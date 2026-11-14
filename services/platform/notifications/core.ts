@@ -51,7 +51,7 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
-import { managedLimit, managedUsed, overQuota } from "./quota";
+import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
 import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
@@ -1487,10 +1487,21 @@ async function attemptOn(
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, tenantId, n, "sms", context), dl.id);
+    return attemptSms(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "sms", context),
+      dl.id,
+      n,
+    );
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () =>
-      messageText(em, tenantId, n, "whatsapp", context),
+    return attemptWhatsApp(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "whatsapp", context),
+      n,
     );
   return { status: "sent", providerRef: n.id };
 }
@@ -1500,7 +1511,8 @@ async function attemptOn(
  * (`text-copy.ts`): the notice's own title and body may name a child, so they never reach a text.
  * An academy's published SMS / WhatsApp copy (2.47) still wins, with `{{defaultTitle}}` /
  * `{{defaultBody}}` filled by the same kind-only line. An SMS names the academy first; WhatsApp's
- * template carries it as its own parameter.
+ * template carries it as its own parameter. A never-metered kind (safety, check-in; quota.ts) always
+ * uses this fixed wording: an academy override stored for it is ignored.
  */
 export async function textNoticeBody(
   em: EntityManager,
@@ -1510,8 +1522,10 @@ export async function textNoticeBody(
 ): Promise<string> {
   const c = await context();
   const line = textNotice(n, c.locale);
-  const copy = await renderCopy(em, { ...n, title: line, body: line }, channel, async () => c);
-  if (copy.overridden) return copy.body;
+  if (!fixedTextWording(`${n.category}.${n.kind}`, channel)) {
+    const copy = await renderCopy(em, { ...n, title: line, body: line }, channel, async () => c);
+    if (copy.overridden) return copy.body;
+  }
   return channel === "sms" ? smsText(c.academyName, line) : line;
 }
 
@@ -1591,10 +1605,14 @@ async function smsStopped(em: EntityManager, toHash: string): Promise<boolean> {
 export const smsCallbackUrl = (provider: string, tenantId: string) =>
   `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
 
+/** The notice a text is for (its kind decides the managed allowance); null = metered (a digest). */
+type TextNotice = Pick<NotificationE, "category" | "kind"> | null;
+
 /**
  * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
  * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again.
+ * (7.7); nothing more is sent on SMS until it is verified again. Over the managed monthly
+ * allowance ⇒ skipped, except a never-metered notice (safety, check-in; quota.ts).
  */
 async function attemptSms(
   em: EntityManager,
@@ -1602,16 +1620,14 @@ async function attemptSms(
   dl: DeliveryE,
   body: Text,
   idempotencyKey: string,
+  n: TextNotice,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
   if (!cfg || cfg.status !== "verified")
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
-  if (
-    cfg.accountModel === "managed" &&
-    overQuota(await managedUsed(em, "sms"), await managedLimit(tenantId))
-  )
+  if (cfg.accountModel === "managed" && (await managedQuotaReached(em, tenantId, "sms", n)))
     return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -1646,14 +1662,20 @@ async function attemptSms(
   }
 }
 
-/** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
+/**
+ * WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. Over the
+ * managed monthly allowance ⇒ skipped, except a never-metered notice (quota.ts). WhatsApp never
+ * carries the child-safety kinds today (`TEXT_POLICY`), so for them this is a backstop; the
+ * opted-in attendance / check-in notices do reach it.
+ */
 async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
   text: Text,
+  n: TextNotice,
 ): Promise<SendOutcome> {
-  if (overQuota(await managedUsed(em, "whatsapp"), await managedLimit(tenantId)))
+  if (await managedQuotaReached(em, tenantId, "whatsapp", n))
     return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -1936,17 +1958,24 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.
+        // A digest is metered unless every notice in it is on the never-metered list (a member who
+        // digests attendance texts; an urgent kind is never digested). In the month's count each
+        // row counts by its own kind (quota.ts).
         const text = digestText(academy.name, batch);
         const first = rows[0]!;
+        const quotaNotice = rows.every((r) => unmetered(notes.get(r.notificationId) ?? null))
+          ? (notes.get(first.notificationId) ?? null)
+          : null;
         out =
           batch.channel === "whatsapp"
-            ? await attemptWhatsApp(em, tenantId, first, text)
+            ? await attemptWhatsApp(em, tenantId, first, text, quotaNotice)
             : await attemptSms(
                 em,
                 tenantId,
                 first,
                 text,
                 `digest:${batch.recipientUserId}:${batch.sendAt}`,
+                quotaNotice,
               );
         for (const r of rows.slice(1)) {
           r.provider = first.provider;

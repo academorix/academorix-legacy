@@ -35449,12 +35449,30 @@ export namespace notifications {
      * * BYO accounts are the academy's own bill and are never limited. Usage is counted from the delivery
      * * log (units for SMS, one per WhatsApp message), so there is no counter to drift. The limit is the
      * * academy plan's `managedMessagesPerMonth` per channel (row 20.40; `null` = unlimited).
+     * *
+     * * The owner's never-metered list (`isBillingExemptNotice` in the domain: every safeguarding kind,
+     * * the incident reports and the family's attendance / check-in notices) is never counted toward
+     * * `managedUsed` and never blocked: those texts go out even when the academy is over its limit.
+     * * Their SMS / WhatsApp words are always Academorix's fixed wording (`fixedTextWording`), so no
+     * * academy copy can ride on them free of the allowance. WhatsApp never carries the child-safety
+     * * kinds today (`TEXT_POLICY`), so for them its check is a backstop; the opted-in attendance /
+     * * check-in notices can go by WhatsApp and are exempt there too.
      */
     export type ManagedChannel = "sms" | "whatsapp"
 
     export interface ManagedUsage {
         channel: ManagedChannel
+        /**
+         * Managed sends this month that count toward the allowance.
+         */
         used: number
+
+        /**
+         * Managed sends this month on the never-metered list (safety, check-in): sent and billed by the
+         * provider, but not counted toward the allowance. `used + notCounted` matches the provider bill.
+         */
+        notCounted: number
+
         /**
          * The plan's monthly allowance on this channel; null = unlimited.
          */

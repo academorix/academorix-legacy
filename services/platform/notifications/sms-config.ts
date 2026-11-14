@@ -4,7 +4,12 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { settings } from "~encore/clients";
-import { fakeProviders, PREVIEW_ACCOUNTS, PREVIEW_SIGNING } from "../../lib/provider-mode";
+import {
+  assertFakesAllowed,
+  fakeProviders,
+  PREVIEW_ACCOUNTS,
+  PREVIEW_SIGNING,
+} from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
@@ -70,8 +75,19 @@ const PREVIEW_MANAGED: Readonly<Record<SmsProviderId, SmsCredentials>> = {
   },
 };
 
+let testManaged: SmsCredentials | null | undefined;
+/**
+ * Tests only: pretend Academorix's managed SMS account is configured here (its sends still go to
+ * the test's fake fetch, `setProviderFetchForTests`). `undefined` restores the real secrets.
+ */
+export function setManagedSmsForTests(c: SmsCredentials | null | undefined) {
+  if (c !== undefined) assertFakesAllowed("setManagedSmsForTests");
+  testManaged = c;
+}
+
 /** Academorix's own provider account for the managed model, or null when not configured here. */
 export function managedCredentials(provider: SmsProviderId): SmsCredentials | null {
+  if (testManaged !== undefined) return testManaged;
   if (fakeProviders()) return PREVIEW_MANAGED[provider];
   if (provider === "unifonic") {
     const appSid = readAppSecret(unifonicAppSid);

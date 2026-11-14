@@ -11,6 +11,18 @@
 - Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
+- The managed SMS / WhatsApp monthly allowance (`quota.ts`) never meters or blocks the owner's
+  never-metered list (the domain's `isBillingExemptNotice`: every safeguarding kind, the incident
+  reports, and the family's attendance / check-in notices `attendance.session_update`,
+  `checked_in`, `marked_absent`, `marked_late`): they go out over the limit and don't count toward
+  it; the console's usage figure reports them apart (`notCounted`). Their SMS / WhatsApp words are
+  Academorix's fixed wording (`fixedTextWording`): an academy override is refused on save and
+  ignored when sending, so nothing rides on them free of the allowance. It is billing only: quiet
+  hours, digests, mutes and opt-in are unchanged (an attendance text still needs the opt-in). The
+  check is made on SMS; WhatsApp never carries the child-safety kinds today (`TEXT_POLICY`), so
+  there the check is a backstop, while opted-in attendance texts do go by WhatsApp and are exempt
+  there too. A digest is metered unless every notice in it is on the list (`quota-safety.test.ts`).
+
 - Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
   what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
   `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the

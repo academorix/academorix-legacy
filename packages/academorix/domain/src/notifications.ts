@@ -718,8 +718,56 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
  * academy turned that off; see `shouldDeliver`.)
  */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
+  return isChildSafetyNotice(intent) || intent.category === "account";
+}
+
+/**
+ * The child-safety notices: every safeguarding kind (emergency roll-call, pickup, welfare,
+ * incidents, concerns to the DSL rota) and the incident reports that follow the safeguarding rules.
+ * The urgent set without account security. Owner rule: these are never metered and never blocked
+ * by a plan allowance (the managed SMS / WhatsApp quota in notifications).
+ */
+export function isChildSafetyNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
+  return intent.category === "safeguarding" || isIncidentNotice(intent);
+}
+
+/** The family's attendance and check-in notices (registers, check-in, the live session tracker). */
+const ATTENDANCE_SAFETY_KINDS: readonly string[] = [
+  "session_update", // live session tracker: arrived / running / ended
+  "checked_in",
+  "marked_absent",
+  "marked_late",
+];
+
+/**
+ * Account security notices (owner, 15 Nov: "security alerts are never blocked by the text-message
+ * allowance"): a new sign-in, a password change, a change to who can access the account. Identity's
+ * security emails go through `sendTransactionalEmail` and never touch the allowance.
+ */
+const ACCOUNT_SECURITY_KINDS: readonly string[] = [
+  "new_sign_in",
+  "password_changed",
+  "access_changed",
+];
+
+/**
+ * Never metered and never blocked by a plan allowance (the managed SMS / WhatsApp quota). Owner:
+ * "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and their
+ * messages": the child-safety notices plus the family's attendance / check-in notices. Billing
+ * only: it changes nothing about quiet hours, digests, mutes or opt-in (`isUrgent` is built on
+ * `isChildSafetyNotice`, not on this), so an attendance text still needs the member's opt-in.
+ * The medical / injury / clearance status kinds never go by text (`TEXT_POLICY`), so no
+ * allowance applies to them.
+ */
+export function isBillingExemptNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
   return (
-    intent.category === "safeguarding" || intent.category === "account" || isIncidentNotice(intent)
+    isChildSafetyNotice(intent) ||
+    (intent.category === "attendance" && ATTENDANCE_SAFETY_KINDS.includes(intent.kind)) ||
+    (intent.category === "account" && ACCOUNT_SECURITY_KINDS.includes(intent.kind))
   );
 }
 

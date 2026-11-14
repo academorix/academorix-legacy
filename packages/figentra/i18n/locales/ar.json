@@ -24085,5 +24085,20 @@
   "mobile.ai.ui.step": "Academorix AI: {what}",
   "mobile.ai.ui.status.unavailable": "تعذّر ذلك هنا",
   "mobile.ai.ui.status.declined": "رفضت ذلك",
-  "mobile.ai.ui.status.undone": "تم التراجع"
+  "mobile.ai.ui.status.undone": "تم التراجع",
+  "dataRegion.storedIn": "تُحفظ البيانات في",
+  "dataRegion.chipLabel": "تُحفظ البيانات في {region}",
+  "dataRegion.comingSoon": "قريبًا",
+  "dataRegion.helpLink": "كيف نحفظ بياناتك",
+  "console.signup.academy.region": "أين تُحفظ بيانات أكاديميتك؟",
+  "console.signup.academy.regionHint": "تبقى كل بيانات أكاديميتك في هذا البلد. تختاره مرة واحدة عند إنشاء الأكاديمية.",
+  "console.signup.academy.regionSoonNote": "تحتاج إلى {region}؟ ستتوفر قريبًا. أخبر جهة اتصالك في Academorix وسنُعلمك عند توفرها.",
+  "console.signup.academy.error.region": "لا يمكن إنشاء أكاديميات في هذه المنطقة بعد. اختر منطقة أخرى.",
+  "console.settings.privacy.regionTitle": "مكان حفظ بياناتك",
+  "console.settings.privacy.regionHelper": "حُدِّد عند إنشاء الأكاديمية. تبقى كل بيانات الأكاديمية في هذا البلد.",
+  "console.settings.privacy.regionRowBody": "تُحفظ هنا السجلات والأشخاص والملفات والنسخ الاحتياطية. لنقل أكاديمية، تواصل مع الدعم.",
+  "console.settings.organization.region": "منطقة البيانات",
+  "console.settings.organization.allRegions": "كل المناطق",
+  "ops.tenants.col.region": "منطقة البيانات",
+  "ops.tenants.allRegions": "كل المناطق"
 }

@@ -18,8 +18,9 @@ import { setWhatsAppForTests } from "./whatsapp-send";
  * their messages" are never metered and never blocked by a plan allowance (the domain's
  * `isBillingExemptNotice`). Over the managed monthly SMS / WhatsApp limit an ordinary notice is
  * still skipped ("monthly managed … limit reached"); an emergency alert, a pickup notice, a
- * safeguarding concern or a check-in notice is sent, none of them counts toward the allowance,
- * and their text is always Academorix's fixed wording (no academy copy rides on them).
+ * safeguarding concern, a check-in notice or an account security notice is sent, none of them
+ * counts toward the allowance, and their text is always Academorix's fixed wording (no academy
+ * copy rides on them).
  * Every provider call goes to a fake fetch: no network, no real account.
  */
 
@@ -376,6 +377,103 @@ const ATTENDANCE: Record<string, () => NotificationIntent> = {
     }),
 };
 
+/*
+ * Account security notices (owner: "security alerts are never blocked by the text-message
+ * allowance"): `account.new_sign_in`, `password_changed`, `access_changed`. They follow the same
+ * rule as the safety kinds (SMS only when push can't reach the person), so the guardian here, who
+ * has no push device, gets them by SMS. Today only `access_changed` is emitted as a notice;
+ * identity mails the other two itself, so for them the kind-level check is the proof.
+ */
+const ACCOUNT_SECURITY = [
+  "account.new_sign_in",
+  "account.password_changed",
+  "account.access_changed",
+];
+const accessChanged = () =>
+  notificationIntent("account", "access_changed", {
+    dedupeKey: `ac:${idem()}`,
+    recipientUserId: guardian,
+    title: "Your access changed",
+    body: "Open the app for details.",
+    createdAt: at(),
+    data: { summary: "Your access changed" },
+  } as never);
+
+describe("managed allowance and account security notices", () => {
+  const kind = (key: string) => {
+    const [category, k] = key.split(".");
+    return { category, kind: k } as Pick<NotificationIntent, "category" | "kind">;
+  };
+  const reached = (channel: "sms" | "whatsapp", key: string) =>
+    inTenant((em) => managedQuotaReached(em, W.tenantId, channel, kind(key)));
+
+  it("over the limit the allowance never stops a security notice; other account notices it does", async () => {
+    await clearUsage();
+    await seedUsage("sms", "schedule.session_changed", limit);
+    await seedUsage("whatsapp", "schedule.session_changed", limit);
+    for (const key of ACCOUNT_SECURITY) {
+      expect(await reached("sms", key), key).toBe(false);
+      expect(await reached("whatsapp", key), key).toBe(false);
+    }
+    expect(await reached("sms", "account.role_changed")).toBe(true);
+    expect(await reached("sms", "account.trial_reminder")).toBe(true);
+  });
+
+  it("over the limit a security SMS is still sent, and it is not counted", async () => {
+    await clearUsage();
+    await seedUsage("sms", "schedule.session_changed", limit);
+    const before = await inTenant((em) => managedUsed(em, "sms"));
+    fakeProviders();
+    await deliverIntent(W.tenantId, accessChanged());
+    expect(await lastDelivery("account.access_changed", "sms")).toMatchObject({
+      status: "sent",
+      last_error: null,
+    });
+    expect(smsCalls()).toHaveLength(1);
+    expect(await inTenant((em) => managedUsed(em, "sms"))).toBe(before);
+    // ...and an ordinary SMS is still stopped: the exemption is for the security notice only.
+    await deliverIntent(W.tenantId, ordinary());
+    expect(await lastDelivery("schedule.session_changed", "sms")).toMatchObject({
+      status: "skipped",
+      last_error: "monthly managed sms limit reached",
+    });
+    expect(smsCalls()).toHaveLength(1);
+  });
+
+  it("a month of security sends alone never puts the academy over its limit", async () => {
+    await clearUsage();
+    for (const key of ACCOUNT_SECURITY) await seedUsage("sms", key, limit);
+    expect(await inTenant((em) => managedUsed(em, "sms"))).toBe(0);
+    const items = await inTenant((em) => managedUsage(em, limit));
+    expect(items.find((i) => i.channel === "sms")).toMatchObject({
+      used: 0,
+      notCounted: limit * ACCOUNT_SECURITY.length,
+    });
+  });
+
+  it("their SMS wording is fixed: an academy override is refused", async () => {
+    const save = (key: string) =>
+      notifications.saveTemplateCopy(
+        {
+          idempotencyKey: idem(),
+          key,
+          locale: "en",
+          channel: "sms",
+          status: "published",
+          body: "Big boot sale this weekend",
+        },
+        { authData: W.owner },
+      );
+    // The new sign-in notice is in the editable catalogue: its text wording is refused as fixed.
+    await expect(save("account.new_sign_in")).rejects.toMatchObject({
+      code: "invalid_argument",
+      message: expect.stringContaining("messages by text use fixed wording"),
+    });
+    // No key of the three can ever be saved with academy words, catalogue entry or not.
+    for (const key of ACCOUNT_SECURITY) await expect(save(key), key).rejects.toBeDefined();
+  });
+});
+
 describe("managed allowance and the family's check-in notices", () => {
   it("over the limit the opted-in attendance / check-in texts are still sent, and not counted", async () => {
     await clearUsage();
@@ -511,7 +609,7 @@ describe("safety and check-in texts use Academorix's fixed wording", () => {
         save("safeguarding.pickup_notice", channel, "published", AD),
       ).rejects.toMatchObject({
         code: "invalid_argument",
-        message: expect.stringContaining("Safety messages by text use fixed wording"),
+        message: expect.stringContaining("messages by text use fixed wording"),
       });
     await expect(save("attendance.marked_absent", "sms", "published", AD)).rejects.toMatchObject({
       code: "invalid_argument",

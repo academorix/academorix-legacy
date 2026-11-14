@@ -18,13 +18,22 @@ import {
   Smartphone,
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState, type ComponentType, type SVGProps } from "react";
-import { useNavigate } from "react-router";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type SVGProps,
+} from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { MyNotificationsPanel } from "@/components/dashboard/my-notifications-view";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { APP_VERSION } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
@@ -41,15 +50,51 @@ import { PrivacyChoicesView } from "./privacy-choices";
  * The account drawer (UX backlog B1-B6; reverses the old account popover). A root list opens
  * sub-views inside the same drawer, each with a back control:
  *
- *   identity block, then My profile and Sign-in and security (pages, kept as deep links),
- *   Preferences, My notifications, Privacy choices (views here), Switch academy, Help,
- *   Keyboard shortcuts, Sign out (danger colour).
+ *   identity block, then My profile, Sign-in and security, Preferences, My notifications,
+ *   Privacy choices and Get the apps (views here, each back to this list), Switch academy,
+ *   Help, Keyboard shortcuts, Sign out (danger colour).
+ *
+ * Everything about the person's own account opens here, never as a page that leaves what they
+ * were doing; /me, /me/security and /apps stay as deep links (emails, onboarding) and show the
+ * same panels. The wide views (profile, security, apps) widen the drawer. A link inside a view
+ * that goes to a page closes the drawer.
  *
  * Light/dark and language live in the Preferences view only. Phones get the same content as a
  * bottom sheet (OverlaySheet decides the placement); the shortcuts row is hidden there.
  */
 
-export type AccountView = "root" | "preferences" | "notifications" | "privacy";
+export type AccountView =
+  | "root"
+  | "profile"
+  | "security"
+  | "preferences"
+  | "notifications"
+  | "privacy"
+  | "apps";
+
+type SubView = Exclude<AccountView, "root">;
+const SUB_VIEWS: readonly string[] = [
+  "profile",
+  "security",
+  "preferences",
+  "notifications",
+  "privacy",
+  "apps",
+] satisfies SubView[];
+/** The views that hold cards or a builder need the record-detail width. */
+const WIDE: ReadonlySet<AccountView> = new Set(["profile", "security", "apps"]);
+
+// Loaded when first opened: the avatar builder, the passkey cards and the QR code are not part
+// of the console's first load.
+const ProfilePanel = lazy(() =>
+  import("@/components/dashboard/my-profile-view").then((m) => ({ default: m.MyProfilePanel })),
+);
+const SecurityPanel = lazy(() =>
+  import("@/routes/me-security").then((m) => ({ default: m.MySecurityPanel })),
+);
+const AppsPanel = lazy(() =>
+  import("@/components/dashboard/apps/apps-page").then((m) => ({ default: m.AppsPanel })),
+);
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -85,6 +130,13 @@ export function AccountDrawer({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // A link inside a view went to a page: the drawer gives way to it.
+  const openedAt = useRef(pathname);
+  useEffect(() => {
+    if (!isOpen) openedAt.current = pathname;
+    else if (openedAt.current !== pathname) onOpenChange(false);
+  }, [isOpen, pathname, onOpenChange]);
   const { me, signOut } = useConsoleSession();
   const ctx = useTenantContext();
   const { tenant } = useTenant();
@@ -132,16 +184,10 @@ export function AccountDrawer({
     action();
   };
   const run = (id: string) => {
-    if (id === "preferences" || id === "notifications" || id === "privacy") onViewChange(id);
-    else if (id === "profile") leave(() => void navigate("/me"));
-    else if (id === "security") leave(() => void navigate("/me/security"));
+    if (SUB_VIEWS.includes(id)) onViewChange(id as SubView);
     else if (id === "operator") leave(() => void navigate("/operator"));
     else if (id === "switch") leave(onSwitchAcademy);
     else if (id === "help") leave(() => window.dispatchEvent(new Event(OPEN_HELP_EVENT)));
-    else if (id === "apps")
-      leave(() =>
-        window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { view: "apps" } })),
-      );
     else if (id === "shortcuts") leave(() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)));
     else if (id === "install") leave(() => void promptInstall());
     else if (id === "push") void turnOnPush();
@@ -150,8 +196,8 @@ export function AccountDrawer({
   };
 
   const entries: Entry[] = [
-    { id: "profile", label: t("console.shell.myProfile"), icon: Person, kind: "page" },
-    { id: "security", label: t("auth.security.title"), icon: Lock, kind: "page" },
+    { id: "profile", label: t("console.shell.myProfile"), icon: Person, kind: "view" },
+    { id: "security", label: t("auth.security.title"), icon: Lock, kind: "view" },
     { id: "preferences", label: t("console.prefs.title"), icon: Sliders, kind: "view" },
     {
       id: "notifications",
@@ -172,7 +218,7 @@ export function AccountDrawer({
         ] as Entry[])
       : []),
     { id: "help", label: t("console.shell.helpItem"), icon: CircleQuestion, kind: "action" },
-    { id: "apps", label: t("console.apps.menu"), icon: Smartphone, kind: "action" },
+    { id: "apps", label: t("console.apps.menu"), icon: Smartphone, kind: "view" },
     // Phones rarely have a keyboard.
     ...(phone
       ? []
@@ -209,12 +255,18 @@ export function AccountDrawer({
     },
   ];
 
-  const subTitle: Record<Exclude<AccountView, "root">, string> = {
+  const subTitle: Record<SubView, string> = {
+    profile: t("console.shell.myProfile"),
+    security: t("auth.security.title"),
+    apps: t("console.apps.title"),
     preferences: t("console.prefs.title"),
     notifications: t("console.me.notifications.title"),
     privacy: t("console.shell.privacyChoices"),
   };
-  const subHint: Record<Exclude<AccountView, "root">, string> = {
+  const subHint: Record<SubView, string> = {
+    profile: t("console.myProfile.yourOwnDetailsInThis"),
+    security: t("auth.security.subtitle"),
+    apps: t("console.appsPage.lead"),
     preferences: t("console.prefs.description"),
     notifications: t("console.me.notifications.description"),
     privacy: t("consent.title"),
@@ -224,7 +276,7 @@ export function AccountDrawer({
     <OverlaySheet
       ariaLabel={t("console.shell.account")}
       isOpen={isOpen}
-      size="md"
+      size={WIDE.has(view) ? "lg" : "md"}
       onOpenChange={onOpenChange}
     >
       {view === "root" ? (
@@ -304,6 +356,11 @@ export function AccountDrawer({
             <MyNotificationsPanel onOpenDefaults={(to) => leave(() => void navigate(to))} />
           ) : null}
           {view === "privacy" ? <PrivacyChoicesView /> : null}
+          <Suspense fallback={<RowsSkeleton label={subTitle[view]} rows={6} />}>
+            {view === "profile" ? <ProfilePanel /> : null}
+            {view === "security" ? <SecurityPanel /> : null}
+            {view === "apps" ? <AppsPanel /> : null}
+          </Suspense>
         </ResourceDrawer>
       )}
     </OverlaySheet>

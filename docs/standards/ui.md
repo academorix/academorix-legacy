@@ -110,11 +110,13 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   never `bg-surface` inside `bg-surface`. **Motion (mobile):** Reanimated springs (interruptible), not timing
   curves, except linear progress that tracks real time; honour reduced motion.
 - **Account drawer.** The account menu is a drawer (a bottom sheet on phones), not a popover: identity
-  block, then My profile and Sign-in and security (pages), Preferences, My notifications and Privacy
-  choices (views inside the drawer, each with a back control), Switch academy, Help, Keyboard shortcuts,
-  Sign out (danger colour). Light/dark and language live in Preferences only. `/me/notifications` and the
-  preferences shortcut are deep links that open the drawer on that view. The header keeps the bell and
-  shows the assistant as icon plus word; it carries no language switch.
+  block, then My profile, Sign-in and security, Preferences, My notifications, Privacy choices and Get
+  the apps (all views inside the drawer, each with a back control; the wide views use the `lg` width),
+  Switch academy, Help, Keyboard shortcuts, Sign out (danger colour). Light/dark and language live in
+  Preferences only. `/me`, `/me/security` and `/apps` stay as pages for deep links and show the same
+  panels; `/me/notifications` and the preferences shortcut are deep links that open the drawer on that
+  view. The header keeps the bell and shows the assistant as icon plus word; it carries no language
+  switch.
 - **Sidebar "Automatic".** Full sidebar at 1280px and wider, the icon rail below it; while the rail shows,
   hovering or focusing it expands it until pointer and focus leave. Expanded and Icons only never react
   to hover (`resolveSidebarShown`).

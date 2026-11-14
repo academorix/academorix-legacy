@@ -27,7 +27,12 @@ describe("managed quota", () => {
     expect(unmetered(k("schedule", "session_changed"))).toBe(false);
     expect(unmetered(k("marketing", "promotion"))).toBe(false);
     expect(unmetered(k("payments", "payment_failed"))).toBe(false);
-    expect(unmetered(k("account", "new_sign_in"))).toBe(false);
+    // Account security notices are on the list too; the rest of the account category is not.
+    expect(unmetered(k("account", "new_sign_in"))).toBe(true);
+    expect(unmetered(k("account", "password_changed"))).toBe(true);
+    expect(unmetered(k("account", "access_changed"))).toBe(true);
+    expect(unmetered(k("account", "role_changed"))).toBe(false);
+    expect(unmetered(k("account", "trial_reminder"))).toBe(false);
     expect(unmetered(null)).toBe(false);
   });
 
@@ -47,6 +52,9 @@ describe("managed quota", () => {
     expect(fixedTextWording("safeguarding.pickup_notice", "sms")).toBe(true);
     expect(fixedTextWording("safeguarding.pickup_notice", "whatsapp")).toBe(true);
     expect(fixedTextWording("attendance.marked_absent", "sms")).toBe(true);
+    expect(fixedTextWording("account.new_sign_in", "sms")).toBe(true);
+    expect(fixedTextWording("account.new_sign_in", "email")).toBe(false);
+    expect(fixedTextWording("account.role_changed", "sms")).toBe(false);
     expect(fixedTextWording("safeguarding.pickup_notice", "email")).toBe(false);
     expect(fixedTextWording("safeguarding.pickup_notice", "push")).toBe(false);
     expect(fixedTextWording("schedule.session_changed", "sms")).toBe(false);

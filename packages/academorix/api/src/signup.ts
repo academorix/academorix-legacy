@@ -8,6 +8,7 @@ import {
   type AcademyPlanLimits,
   type AcademyPlanStatus,
   type BillingInterval,
+  type DataRegionId,
   type Id,
   type Money,
   type PlanLimitKind,
@@ -104,10 +105,23 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
+  /**
+   * Where the academy's data is stored (ADR 0046); omitted = the cell's own region. The server
+   * accepts only its own live region (`tenancy_data_region_not_served` otherwise).
+   */
+  dataRegion?: DataRegionId;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
   /** Ad attribution from the sign-up page; the server ignores it without `advertising: true`. */
   attribution?: SignupAttribution;
+}
+
+/** `GET /signup/data-regions`: the cell's region and whether sign-up shows the region choice. */
+export interface SignupDataRegions {
+  /** The only region an academy created here can live in. */
+  cellRegion: DataRegionId;
+  /** Flag `tenancy.signup.regionPicker`: show "Where should your academy's data be stored?". */
+  pickerEnabled: boolean;
 }
 
 /**
@@ -380,6 +394,8 @@ export interface SignupApi {
   signupAvailability(): Promise<{ open: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
+  /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */
+  signupDataRegions(): Promise<SignupDataRegions>;
   /** `POST /signup/academy` — a verified, signed-in account without an academy of this slug. */
   createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
   /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and usage. */

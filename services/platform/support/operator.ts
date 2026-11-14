@@ -104,6 +104,7 @@ export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): O
     planStatus: t.planStatus,
     trialEndsAt: t.trialEndsAt,
     country: t.country,
+    dataRegion: t.dataRegion,
     createdAt: t.createdAt,
     live: state?.live ?? null,
     liveAt: state?.liveAt ?? null,

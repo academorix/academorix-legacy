@@ -778,6 +778,7 @@ export const organizationHome = api(
           name: t.name,
           slug: t.slug,
           status: t.status,
+          dataRegion: t.dataRegion,
           currency: r.currency,
           activeAthletes: r.activeAthletes,
           overdueInvoices: r.overdueInvoices,

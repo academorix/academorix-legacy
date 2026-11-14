@@ -42,6 +42,9 @@ test("pre-commit checks and never rewrites or re-stages", () => {
 });
 
 test("the scan reads this file's shape (a planted command is found, a missing one fails)", () => {
-  assert.equal(runOf("pre-push", "typecheck"), "pnpm exec turbo run typecheck --affected");
+  assert.equal(
+    runOf("pre-commit", "oxlint"),
+    "pnpm exec oxlint -c .oxlintrc.json --no-error-on-unmatched-pattern {staged_files}",
+  );
   assert.throws(() => runOf("pre-commit", "nope"));
 });

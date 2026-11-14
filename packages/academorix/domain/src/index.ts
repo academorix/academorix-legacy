@@ -89,6 +89,7 @@ export * from "./onboarding-guide";
 export * from "./marketing";
 export * from "./site";
 export * from "./site-v2";
+export * from "./site-image";
 export * from "./coach-insights";
 export * from "./referrals";
 export * from "./walkthroughs";

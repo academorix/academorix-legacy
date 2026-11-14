@@ -2056,6 +2056,8 @@
   "console.care.safety.emergency.alertSent": "Alert sent",
   "console.care.safety.emergency.alsoCancel": "Also cancel these sessions",
   "console.care.safety.emergency.alsoCancelHint": "The alert title is recorded as the cancellation reason.",
+  "console.care.safety.emergency.cancelPending": "Session cancellation is still pending. Check again shortly.",
+  "console.care.safety.emergency.cancelRunning": "Cancelling the sessions…",
   "console.care.safety.emergency.cancelSessionsNow": "Cancel the sessions",
   "console.care.safety.emergency.close": "Close",
   "console.care.safety.emergency.closeAlert": "Close alert",

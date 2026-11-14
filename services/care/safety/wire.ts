@@ -489,11 +489,12 @@ export interface EmergencyBroadcastWire {
   /** Sessions it was asked to cancel but left as they were, with the reason. */
   notCancelled: SessionNotCancelledWire[];
   /**
-   * The sender asked to cancel the sessions, the alert went out, and the step hasn't run yet (no
-   * path with the authority to run it has seen the delivery): the console offers "Cancel the
-   * sessions" (it runs on Send again).
+   * The sender asked to cancel the sessions, the alert went out, and the step has no result yet.
+   * The console offers "Cancel the sessions" (it runs on Send again), disabled while cancelRunning.
    */
   cancelPending: boolean;
+  /** The cancel step has no result yet and another run still holds its five-minute lease. */
+  cancelRunning: boolean;
   /**
    * On a send / Send again answer only: false when recipients are left and the job that hands
    * them off couldn't be staged (staff: "Send to the rest").

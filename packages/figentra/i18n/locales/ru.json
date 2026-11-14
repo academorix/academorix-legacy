@@ -2056,6 +2056,8 @@
   "console.care.safety.emergency.alertSent": "Оповещение отправлено",
   "console.care.safety.emergency.alsoCancel": "Также отменить эти занятия",
   "console.care.safety.emergency.alsoCancelHint": "Заголовок оповещения записывается как причина отмены.",
+  "console.care.safety.emergency.cancelPending": "Отмена занятий ещё не завершена. Проверьте снова чуть позже.",
+  "console.care.safety.emergency.cancelRunning": "Отменяем занятия…",
   "console.care.safety.emergency.cancelSessionsNow": "Отменить занятия",
   "console.care.safety.emergency.close": "Закрыть",
   "console.care.safety.emergency.closeAlert": "Закрыть оповещение",

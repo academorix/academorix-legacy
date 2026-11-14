@@ -2056,6 +2056,8 @@
   "console.care.safety.emergency.alertSent": "أُرسل التنبيه",
   "console.care.safety.emergency.alsoCancel": "إلغاء هذه الحصص أيضًا",
   "console.care.safety.emergency.alsoCancelHint": "يُسجَّل عنوان التنبيه سببًا للإلغاء.",
+  "console.care.safety.emergency.cancelPending": "لا يزال إلغاء الحصص قيد الانتظار. تحقق مرة أخرى بعد قليل.",
+  "console.care.safety.emergency.cancelRunning": "جارٍ إلغاء الحصص…",
   "console.care.safety.emergency.cancelSessionsNow": "ألغِ الحصص",
   "console.care.safety.emergency.close": "إغلاق",
   "console.care.safety.emergency.closeAlert": "إغلاق التنبيه",

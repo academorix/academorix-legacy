@@ -154,6 +154,7 @@ describe("SAFETY_READ", () => {
     expect(endpointsTagged(SAFETY_READ)).toEqual(
       [
         "academy/attendance/api.ts attendance",
+        "academy/attendance/api.ts myRegistersToday",
         "academy/attendance/api.ts registerSummaries",
         "academy/attendance/credentials.ts listCredentials",
         "academy/attendance/credentials.ts listGates",
@@ -166,6 +167,7 @@ describe("SAFETY_READ", () => {
         "care/medical/api.ts teamMedicalStatus",
         "care/safety/coach.ts emergencyBroadcast",
         "care/safety/coach.ts pickupPersonPhoto",
+        "care/safety/coach.ts safetyAthleteName",
         "care/safety/coach.ts sessionSafety",
         "care/safety/console.ts adminAccessLog",
         "care/safety/console.ts adminIncidents",

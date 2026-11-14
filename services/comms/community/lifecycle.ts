@@ -655,7 +655,7 @@ export async function reconcileAthleteFacts(
     // Ordered by people's seq, read with the data: an equal or older read changes nothing (and
     // runs no side effect again); a greater one applies in full, a missed grant included. A row
     // with no version yet is only touched when its consent or status differs.
-    if (f.sourceSeq !== null) {
+    if (f.sourceSeq != null) {
       if (x.factsSeq <= f.sourceSeq) continue;
     } else if (f.photoConsent === x.photoConsent && f.status === x.status) continue;
     const r = await applyAthleteFacts({

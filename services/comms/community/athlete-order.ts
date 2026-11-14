@@ -12,13 +12,13 @@
 export type FactsMode = "full" | "withdraw" | "none";
 
 export function factsMode(
-  cur: { sourceSeq: number | null; updatedAt: Date } | null,
+  cur: { sourceSeq?: number | null; updatedAt: Date } | null,
   seq: number | undefined,
   at: Date,
 ): FactsMode {
   if (!cur) return "full";
   if (seq !== undefined) {
-    if (cur.sourceSeq === null || seq > cur.sourceSeq) return "full";
+    if (cur.sourceSeq == null || seq > cur.sourceSeq) return "full";
     return seq === cur.sourceSeq ? "withdraw" : "none";
   }
   // Unversioned (an older people instance, a legacy read): the old clock rule.

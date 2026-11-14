@@ -309,7 +309,7 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     const mode = factsMode(cur ?? null, x.factsSeq, at);
     if (cur && mode === "none") continue;
     // A row an unversioned event wrote after people's read stays (the old clock rule).
-    if (cur && cur.sourceSeq === null && cur.updatedAt >= at) continue;
+    if (cur && cur.sourceSeq == null && cur.updatedAt >= at) continue;
     if (cur && mode === "withdraw") {
       if (cur.photoConsent && !x.photoConsent) cur.photoConsent = false;
       continue;

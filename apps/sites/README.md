@@ -200,3 +200,47 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
   `smoke:cf` runs a third academy: a valid token answers 200 with the R1 headers and only Next's
   scripts plus the bridge; a wrong or malformed token, a missing draft page and the host's published
   pages answer with today's headers exactly, and the published pages never load the bridge.
+
+## Widgets
+
+Study `03-embed-widgets`, boards `EmbedCatalogue`, `EmbedTrialHost`, `EmbedPopupHost`,
+`EmbedFallback`. An academy puts its own site's lists on another website with one script and one
+element per widget. **Off unless `SITES_WIDGETS=on`** (every embed path is a 404 otherwise).
+
+```html
+<script async src="https://<slug>.sites.academorix.com/embed/v1/loader.js"></script>
+<academorix-timetable look="card" theme="auto" lang="auto" mode="inline">
+  <a href="https://<slug>.sites.academorix.com/timetable">Training times at the academy</a>
+</academorix-timetable>
+```
+
+| URL | Serves |
+| --- | --- |
+| `/~embed/<widget>?v=1&look=&theme=&id=` (`/ar/…`, `/en/…`, `/ru/…`) | the frame: `timetable`, `programmes`, `open-day`, `trial`, `branches` |
+| `/embed/v1/loader.js` | the loader (plain script, no dependencies, under 6 KB gzipped) |
+| `/embed/v1/frame.js` | the frame's script: height and ready messages, theme message |
+
+- **Display only.** Each widget reads the first section of its kind on the academy's published site
+  and the same `GET /sites/data` as the site (`components/site/widgets`), in its theme, `WidgetShell`
+  and words (`lib/strings/widgets.ts`). The trial widget is the hand-off: the next dates and a
+  button to the academy's own booking link (or its `/trial` page) in a new tab, never a form. A 429
+  from the API shows "too many requests" with the academy's phone; an outage the quiet line.
+- **Framing (`lib/embed.ts`).** The Worker sends embed paths down their own branch
+  (`custom-worker.mjs`): a 200 is never cached or indexed and stays `frame-ancestors 'none'` unless
+  `SITES_EMBED_FRAMING=dev`, which opens it to exactly one `http://localhost:<port>` or
+  `http://127.0.0.1:<port>` parent: the page's `Referer` origin, written on `<html data-parent-origin>`
+  and checked again in the Worker. Any other value keeps `'none'` until publishable keys with their
+  allowed-origin lists exist in the API.
+- **Loader.** Finds the `academorix-*` elements, keeps the child link until the frame posts `ready`
+  (after 4 s without it: a short panel above the link), builds a titled, sandboxed iframe
+  (`referrerpolicy="strict-origin"`) in a closed shadow root and sets its height from `resize`
+  messages. Messages: `{ source: "academorix-embed", v: 1, id, type, … }`, accepted only from that
+  iframe's window and the sites origin (`ready`, `resize` with a number); the loader posts only
+  `theme` back, to that origin; the frame posts only to its rendered parent, never `*`.
+  `mode="button"` opens a native modal `<dialog>` (44 px close, Escape and the scrim close it, focus
+  returns to the button; a bottom sheet on phones). No cookie, storage or request of its own.
+- **Trying it.** `node apps/sites/scripts/embed-host.mjs [port] [site origin]` serves a made-up
+  host page with every widget on `http://localhost:3175`. Frames show only behind the Worker entry
+  (`pnpm preview:cf` with both variables set): under `next dev` every path keeps the site's
+  `frame-ancestors 'none'`, so the page shows the fallback panels.
+- **Checks.** `scripts/site-embed.test.mjs`.

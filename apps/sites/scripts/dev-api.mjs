@@ -13,11 +13,37 @@
 //
 //   node apps/sites/scripts/dev-api.mjs [port]   (default 3161)
 //   ACADEMORIX_API_URL=http://127.0.0.1:3161 next dev --port 3160
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 
 const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);
 
 const t = (en, ar, ru) => ({ en, ...(ar ? { ar } : {}), ...(ru ? { ru } : {}) });
+
+// The sample's pictures (content contract §6): the fictional cast from the design's photo set,
+// resized into ./fixtures/photos/<key>.webp (each under 60 KB, dev only, never deployed). Served
+// by `/sites/image` below as the API would: a 302 to a short-lived URL (here, this server's own
+// `/~photos/<key>.webp`). Sizes are the files' own; alt text describes the scene, never a child's name.
+const PHOTOS = {
+  img_elitehero004: [1200, 798],
+  img_elitegal008: [960, 638],
+  img_elitegal016: [960, 638],
+  img_elitegal020: [960, 638],
+  img_elitegal024: [960, 638],
+  img_elitegal028: [960, 638],
+  img_elitegal032: [960, 638],
+  img_elitetext065: [720, 900],
+  stf_elitecoach064: [480, 600],
+  stf_elitecoach065: [480, 600],
+  stf_elitecoach066: [480, 600],
+  stf_elitecoach067: [480, 600],
+  stf_elitecoach068: [480, 600],
+  stf_elitecoach069: [480, 600],
+};
+/** A picture as the public document carries it (`PublicSiteImage`). */
+const photo = (key, alt) => ({ key, alt, width: PHOTOS[key][0], height: PHOTOS[key][1] });
+/** A coach's official photo as the live data carries it (`SiteLivePhoto`). */
+const staffPhoto = (key) => ({ key, width: PHOTOS[key][0], height: PHOTOS[key][1] });
 
 const ELITE_DOC = {
   schema: 2,
@@ -77,7 +103,15 @@ const ELITE_DOC = {
             "حصص بإشراف مدربين في كرة القدم والسباحة والتنس والكاراتيه، أربع أمسيات في الأسبوع وصباح السبت.",
             "Тренировки по футболу, плаванию, теннису и карате четыре вечера в неделю и по субботам.",
           ),
-          background: "brand",
+          background: "photo",
+          image: photo(
+            "img_elitehero004",
+            t(
+              "A young player dribbles the ball across the pitch at evening training",
+              "لاعب صغير يراوغ بالكرة في الملعب خلال تدريب المساء",
+              "Юный игрок ведёт мяч по полю на вечерней тренировке",
+            ),
+          ),
           layout: "start",
           cta: {
             label: t("Book a free trial", "احجز تجربة مجانية", "Бесплатное занятие"),
@@ -248,6 +282,109 @@ const ELITE_DOC = {
                 "The second and every further child from one family pays 10% less on monthly and term fees.",
                 "يحصل الطفل الثاني وكل طفل بعده من العائلة نفسها على خصم 10% على الرسوم الشهرية والفصلية.",
                 "Второй и каждый следующий ребёнок из одной семьи платит на 10% меньше за месяц и за четверть.",
+              ),
+            },
+          ],
+        },
+        {
+          id: "gallery",
+          kind: "gallery",
+          title: t("A week at the academy", "أسبوع في الأكاديمية", "Неделя в академии"),
+          intro: t(
+            "Pictures from our sessions, shared with the families' permission.",
+            "صور من حصصنا، تُنشر بإذن العائلات.",
+            "Фотографии с наших занятий, опубликованные с согласия семей.",
+          ),
+          items: [
+            photo(
+              "img_elitegal008",
+              t(
+                "A girl runs after the ball during a football drill",
+                "فتاة تركض خلف الكرة أثناء تمرين كرة القدم",
+                "Девочка бежит за мячом во время футбольного упражнения",
+              ),
+            ),
+            photo(
+              "img_elitegal016",
+              t(
+                "A tennis player stretches for a forehand on the hard court",
+                "لاعب تنس يمدّ ذراعه لضربة أمامية على الملعب الصلب",
+                "Теннисист тянется к мячу для удара справа на хардовом корте",
+              ),
+            ),
+            photo(
+              "img_elitegal020",
+              t(
+                "A karate student holds a front stance in the dojo",
+                "طالبة كاراتيه تثبت وقفة أمامية في قاعة التدريب",
+                "Ученица карате держит переднюю стойку в додзё",
+              ),
+            ),
+            photo(
+              "img_elitegal024",
+              t(
+                "A gymnast balances on the beam during practice",
+                "لاعبة جمباز تحافظ على توازنها فوق العارضة أثناء التمرين",
+                "Гимнастка держит равновесие на бревне во время тренировки",
+              ),
+            ),
+            photo(
+              "img_elitegal028",
+              t(
+                "A runner pushes off the start line on the track",
+                "عدّاء ينطلق من خط البداية على المضمار",
+                "Бегун стартует с линии на беговой дорожке",
+              ),
+            ),
+            photo(
+              "img_elitegal032",
+              t(
+                "A volleyball player jumps to serve in the sports hall",
+                "لاعبة كرة طائرة تقفز لأداء الإرسال في الصالة الرياضية",
+                "Волейболистка в прыжке подаёт мяч в спортивном зале",
+              ),
+            ),
+          ],
+        },
+        {
+          id: "reviews",
+          kind: "quotes",
+          title: t("What families say", "ماذا تقول العائلات", "Что говорят семьи"),
+          items: [
+            {
+              quote: t(
+                "The coaches know every child by name. My son asks to go to training even on rainy days.",
+                "يعرف المدربون كل طفل باسمه. ابني يطلب الذهاب إلى التدريب حتى في الأيام الممطرة.",
+                "Тренеры знают каждого ребёнка по имени. Сын просится на тренировку даже в дождь.",
+              ),
+              role: t(
+                "Parent of a U10 footballer",
+                "وليّ أمر لاعب كرة قدم تحت 10 سنوات",
+                "Родитель футболиста до 10 лет",
+              ),
+            },
+            {
+              quote: t(
+                "She was afraid of deep water in September. By December she swam her first length on her own.",
+                "كانت تخاف من الماء العميق في سبتمبر، وفي ديسمبر سبحت أول طول للمسبح وحدها.",
+                "В сентябре она боялась глубокой воды, а в декабре сама проплыла первую дорожку.",
+              ),
+              role: t(
+                "Parent of a beginner swimmer",
+                "وليّة أمر سبّاحة مبتدئة",
+                "Мама начинающей пловчихи",
+              ),
+            },
+            {
+              quote: t(
+                "Booking, payments and the weekly timetable are all in one app, so we never miss a session.",
+                "الحجز والدفع والجدول الأسبوعي كلها في تطبيق واحد، فلا تفوتنا أي حصة.",
+                "Запись, оплата и расписание в одном приложении, поэтому мы не пропускаем занятия.",
+              ),
+              role: t(
+                "Parent of two tennis players",
+                "وليّ أمر لاعبَي تنس",
+                "Родитель двух теннисистов",
               ),
             },
           ],
@@ -585,6 +722,25 @@ const ELITE_DOC = {
             "Every coach holds a current licence for their sport and first aid.\n\nNew coaches shadow a senior coach for a month before they lead a group.",
             "يحمل كل مدرب رخصة سارية في رياضته وشهادة إسعافات أولية.\n\nيرافق المدربون الجدد مدرباً أقدم لمدة شهر قبل قيادة مجموعة.",
             "У каждого тренера действующая лицензия и первая помощь.\n\nНовые тренеры месяц работают рядом со старшим тренером.",
+          ),
+          image: photo(
+            "img_elitetext065",
+            t(
+              "A football coach in the academy polo stands on the pitch with a whistle",
+              "مدرب كرة قدم بقميص الأكاديمية يقف في الملعب حاملاً صافرة",
+              "Футбольный тренер в поло академии стоит на поле со свистком",
+            ),
+          ),
+          imageSide: "end",
+        },
+        {
+          id: "team",
+          kind: "coaches",
+          title: t("Meet the coaches", "تعرّف على المدربين", "Познакомьтесь с тренерами"),
+          intro: t(
+            "Six coaches across four sports, each with a current licence and first aid.",
+            "ستة مدربين في أربع رياضات، يحمل كل منهم رخصة سارية وشهادة إسعافات أولية.",
+            "Шесть тренеров по четырём видам спорта, у каждого действующая лицензия и первая помощь.",
           ),
         },
       ],
@@ -971,6 +1127,62 @@ const ELITE_DATA = {
         },
       ],
     },
+    {
+      sectionId: "team",
+      kind: "coaches",
+      items: [
+        [
+          "c1",
+          t("Hana", "هناء", "Хана"),
+          t("Swimming coach", "مدربة سباحة", "Тренер по плаванию"),
+          ["swimming"],
+          "stf_elitecoach064",
+        ],
+        [
+          "c2",
+          t("Karim", "كريم", "Карим"),
+          t("Head football coach", "مدرب كرة القدم الأول", "Главный тренер по футболу"),
+          ["football"],
+          "stf_elitecoach065",
+        ],
+        [
+          "c3",
+          t("Maya", "مايا", "Майя"),
+          t("Tennis coach", "مدربة تنس", "Тренер по теннису"),
+          ["tennis"],
+          "stf_elitecoach066",
+        ],
+        [
+          "c4",
+          t("Yusuf", "يوسف", "Юсуф"),
+          t("Karate coach", "مدرب كاراتيه", "Тренер по карате"),
+          ["karate"],
+          "stf_elitecoach067",
+        ],
+        [
+          "c5",
+          t("Priya", "بريا", "Прия"),
+          t("Swimming coach", "مدربة سباحة", "Тренер по плаванию"),
+          ["swimming"],
+          "stf_elitecoach068",
+        ],
+        [
+          "c6",
+          t("Tariq", "طارق", "Тарик"),
+          t("Early-years football coach", "مدرب كرة القدم للصغار", "Тренер по футболу для малышей"),
+          ["football"],
+          "stf_elitecoach069",
+        ],
+      ].map(([key, label, description, sports, photoKey]) => ({
+        key,
+        label,
+        description,
+        place: null,
+        address: null,
+        sports,
+        photo: staffPhoto(photoKey),
+      })),
+    },
     ...["where", "cbr"].map((sectionId) => ({
       sectionId,
       kind: "branches",
@@ -1029,6 +1241,10 @@ const DUNES_NUMBERS = [
   { value: t("25 m", "25 م"), label: t("Indoor pool", "مسبح داخلي") },
   { value: t("9", "9"), label: t("Years coaching", "سنوات من التدريب") },
 ];
+const DUNES_LEAVES_OUT = new Set(["gallery", "quotes", "coaches"]);
+const withoutPhoto = ({ image: _image, imageSide: _side, ...s }) =>
+  s.background === "photo" ? { ...s, background: "brand" } : s;
+
 const DUNES_DOC = {
   ...ELITE_DOC,
   defaultLocale: "ar",
@@ -1050,34 +1266,38 @@ const DUNES_DOC = {
     .filter((p) => p.id !== "camps")
     .map((p) => ({
       ...p,
-      sections: p.sections.map((s) =>
-        p.id === "home" && s.kind === "hero"
-          ? {
-              ...s,
-              title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
-              eyebrow: t("Abu Dhabi", "أبوظبي"),
-              subtitle: t(
-                "Coached swimming and tennis on Saadiyat, after school and on Saturday mornings.",
-                "حصص سباحة وتنس بإشراف مدربين في السعديات، بعد المدرسة وصباح السبت.",
-              ),
-            }
-          : p.id === "home" && s.kind === "numbers"
-            ? { ...s, items: DUNES_NUMBERS }
-            : // Dunes keeps its fees to itself: the cards say "Ask us about fees".
-              s.kind === "programmes"
-              ? { ...s, showFee: false }
-              : // Its only event is over: the section shows its quiet state.
-                s.kind === "events"
-                ? {
-                    ...s,
-                    items: s.items.map((e) => ({
-                      ...e,
-                      startsAt: "2026-10-10T09:00",
-                      endsAt: "2026-10-10T12:00",
-                    })),
-                  }
-                : s,
-      ),
+      // Elite's pictures, reviews and coaches stay Elite's: Dunes shows the brand illustration.
+      sections: p.sections
+        .filter((s) => !DUNES_LEAVES_OUT.has(s.kind))
+        .map(withoutPhoto)
+        .map((s) =>
+          p.id === "home" && s.kind === "hero"
+            ? {
+                ...s,
+                title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
+                eyebrow: t("Abu Dhabi", "أبوظبي"),
+                subtitle: t(
+                  "Coached swimming and tennis on Saadiyat, after school and on Saturday mornings.",
+                  "حصص سباحة وتنس بإشراف مدربين في السعديات، بعد المدرسة وصباح السبت.",
+                ),
+              }
+            : p.id === "home" && s.kind === "numbers"
+              ? { ...s, items: DUNES_NUMBERS }
+              : // Dunes keeps its fees to itself: the cards say "Ask us about fees".
+                s.kind === "programmes"
+                ? { ...s, showFee: false }
+                : // Its only event is over: the section shows its quiet state.
+                  s.kind === "events"
+                  ? {
+                      ...s,
+                      items: s.items.map((e) => ({
+                        ...e,
+                        startsAt: "2026-10-10T09:00",
+                        endsAt: "2026-10-10T12:00",
+                      })),
+                    }
+                  : s,
+        ),
     })),
   seo: { title: t("Dunes Swim and Tennis", "الكثبان للسباحة والتنس") },
 };
@@ -1247,8 +1467,71 @@ async function upstream(u, req) {
   }
 }
 
+const PHOTO_DIR = new URL("./fixtures/photos/", import.meta.url);
+const WIDTHS = new Set(["480", "960", "1600"]);
+
+/** `/sites/image` for the samples: a 302 to this server's copy, as the API answers. */
+async function sampleImage(u, req, res) {
+  const key = u.searchParams.get("key") ?? "";
+  const ok =
+    siteFor(u.searchParams.get("host")) &&
+    Object.hasOwn(PHOTOS, key) &&
+    WIDTHS.has(u.searchParams.get("w") ?? "");
+  if (!ok) {
+    res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify({ code: "not_found" }));
+    return;
+  }
+  res.writeHead(302, {
+    location: `http://${req.headers.host}/~photos/${key}.webp`,
+    "cache-control": "private, max-age=60",
+    "x-site-image-audience": "public",
+  });
+  res.end();
+}
+
+/** The "bucket": a sample picture's bytes (any other path is a 404). */
+async function samplePhoto(u, res) {
+  const key = /^\/~photos\/([a-z]{3}_[a-z0-9]+)\.webp$/.exec(u.pathname)?.[1];
+  if (!key || !Object.hasOwn(PHOTOS, key)) {
+    res.writeHead(404, { "cache-control": "no-store" });
+    res.end();
+    return;
+  }
+  const bytes = await readFile(new URL(`${key}.webp`, PHOTO_DIR));
+  res.writeHead(200, { "content-type": "image/webp", "content-length": bytes.length });
+  res.end(bytes);
+}
+
+/** A local API's picture redirect, passed through as is; null when it has none. */
+async function upstreamImage(u) {
+  if (!UPSTREAM) return null;
+  const host = u.searchParams.get("host") ?? "";
+  const q = new URLSearchParams(u.searchParams);
+  if (host.endsWith(".localhost"))
+    q.set("host", `${host.slice(0, -".localhost".length)}.${LOCAL_APEX}`);
+  try {
+    const r = await fetch(`${UPSTREAM}/sites/image?${q}`, { redirect: "manual" });
+    return r.status === 302 ? r : null;
+  } catch {
+    return null;
+  }
+}
+
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
+  if (u.pathname.startsWith("/~photos/")) return samplePhoto(u, res);
+  if (u.pathname === "/sites/image") {
+    const real = await upstreamImage(u);
+    if (!real) return sampleImage(u, req, res);
+    res.writeHead(302, {
+      location: real.headers.get("location"),
+      "cache-control": "private, max-age=60",
+      "x-site-image-audience": real.headers.get("x-site-image-audience") ?? "",
+    });
+    res.end();
+    return;
+  }
   const real = await upstream(u, req);
   if (real || u.pathname === "/sites/preview") {
     res.writeHead(real ? 200 : 404, {

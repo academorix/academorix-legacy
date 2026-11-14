@@ -4,6 +4,16 @@
 links hold the detail. If two sources disagree, the order below wins (brand → this file → spec 051 →
 component docs). A screen that invents its own style is a review BLOCK, even if it looks good.
 
+**Strict, for every session and every agent (owner, 14 Nov 2026).** This file is mandatory, not advice:
+- Every brief for UI work (console, Ops, mobile, website, academy sites, widgets, command centre, desktop,
+  emails, PDFs, design boards) names this file and the sections that apply, and the work follows it.
+- Every review checks the work against it; a breach is a BLOCK, never a "nice to have".
+- A pattern that is not here is added here first (in its own commit), then built. No session invents one.
+- When the owner decides something about how things look or behave, it is written here the same day, and
+  every running session is told.
+- Design boards follow the same rules as code; where a board and this file disagree, this file wins and the
+  board is redrawn.
+
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
@@ -1006,6 +1016,69 @@ What these rules replace, and when:
 | Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
 | Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
+
+## 5f. Owner decisions on every surface (13 and 14 Nov 2026)
+
+These hold everywhere unless a row names one surface. Where an older rule above says otherwise, this
+section wins.
+
+**Screens**
+- **No annotations on product screens.** No notes, numbered pins, legends or "what changed" text drawn on
+  a screen or a design board of a screen; explanations live in docs, comments or the PR.
+- **Create and edit open as route drawers** (the address changes, Back closes it): widths 560, 760, 1040 or
+  full; a long flow is steps inside the drawer; a stacked drawer creates a parent while creating a child; a
+  focus modal hosts builders; anything with a visible result opens a live preview beside the drawer.
+- **Stat tiles are the KPI components** (`MetricKpi`, `KpiStrip`, HeroUI Pro KPI); never a hand-made card.
+- **One rich text editor** (markdown shortcuts, toolbar, mentions, slash commands, field tokens) wherever
+  staff write more than a line; text messages and push stay plain text.
+- **Keyboard keys** appear in menus, tooltips, search and the shortcuts sheet, never printed on buttons.
+- **A standalone link** is a quiet action link or link card, never underlined body text.
+- **Row swipe** exists on phones only; desktop rows use the row's actions menu.
+- **Settings show the result, never a provider dropdown** ("Text messages: sent through Unifonic · Change").
+- **Your settings and Academy settings are separate** (personal Assistant settings under You, the academy's
+  under Academy).
+- **Major changes ask for step-up confirmation** in the console and Ops (which changes: configurable in Ops).
+- **Set-up mode** shows one strip on every page ("Set-up mode · nothing reaches families yet · Go live"),
+  the app-strip level of the notice table; settings are never locked by mode.
+- **Set-up guide** is a floating card opened from the rail footer (not a Home card); what a provider or the
+  law requires goes to the Requirements page; help goes to the Support centre with cases.
+
+**Console shell (`apps/console`, `apps/operator`)**
+- **Rail head like Linear:** a small academy switcher with a compose (pencil) button beside it; search
+  stays separate; history is not in the rail.
+- **Marketing and Analytics are their own rail sections** (campaigns, audiences, automations, templates,
+  consent, ads; overview, website and search incl. AI-search visibility, social, reputation, reports).
+- **Apps catalogue = capabilities with providers:** an app is a capability priced once (Ads, Accounting,
+  Text messages ...); providers connect inside it. Plans differ by capacity only; white label, own domain,
+  own sender and the branded app are add-ons in it.
+- **The station lock screen has the sign-in screens' identity:** two panels, the lit art panel (crest, large
+  clock, tiles) and one task in the form column (staff list, then the chosen person with the PIN pad).
+- **The academy's look loads before the first paint;** switching academies feels instant.
+
+**People and pictures**
+- **Staff show their approved official photo** with a small verified mark wherever staff appear; no
+  photo yet: their drawn character and "Photo needed". **Families and athletes always keep drawn avatars.**
+- **Marketing surfaces, demos and design boards use realistic photographs** of a fictional cast (adults and
+  children); never a real child, a real academy as a customer, or a real sportswear brand.
+- **The accent follows the academy's brand** (lime when none), never the sport; sport colours appear on
+  tags, stripes, dots, calendar blocks and chart series only.
+
+**AI**
+- **AI leads, it does not wait:** the Assistant summarises, points at what matters and prepares the
+  action (a draft ready, one press to approve); "I'm here if you need me" is not an AI surface.
+- **The composer uses @ mentions** for what it is about, not a scope chip.
+- **AI visuals are the brand:** the AI mark, glow and thinking state use brand lime and the slanted speed
+  bars, never purple, rainbow gradients or sparkle icons. In navigation, AI is a branded item with its mark.
+
+**Coaching and community**
+- **The player card is a real flip card** (3D turn; a crossfade under reduced motion), console and phone.
+- **Community feels like a real social network** (posts with photos and reactions, spaces, live moments)
+  while staff can still run and moderate it.
+
+**Public website header (`apps/web`)**
+- Main navigation: Product · AI (branded) · Solutions (By role, By organisation, By sport) · Pricing ·
+  Resources · Company. Right side, utilities only: language · Sign in · Book a demo (the primary button).
+  The help chat is a floating launcher at the bottom end corner.
 
 ## 6. Copy
 

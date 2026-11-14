@@ -28,7 +28,7 @@ import {
 
 import { toPublicId } from "@academorix/db";
 import type { AuthData } from "../../lib/auth-data";
-import { cancelPending } from "./emergency-cancel";
+import { cancelPending, cancelRunning } from "./emergency-cancel";
 import {
   ageOf,
   athletesById,
@@ -414,6 +414,7 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
       message: x.message,
     })),
     cancelPending: cancelPending(b),
+    cancelRunning: cancelRunning(b),
     rollCall: {
       ...rc,
       pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),

@@ -10,8 +10,9 @@ import { careWorld, code, type CareWorld } from "./test-world";
 /*
  * `GET /safety/athletes/:athleteId/name` (review of 23fc2ae83, M-B / M-C): the name a concern or
  * incident screen shows when opened for one child. The child's coaches (at any time: "Concerned"
- * is open to them whenever), the DSL rota and the child's guardians get first name, last initial
- * and team; everyone else, another academy and an unknown id get the same not_found. It is a
+ * is open to them whenever), owners, admins and roles with attendance.take on a child's team,
+ * the DSL rota and the child's guardians get first name, last initial and team; everyone else,
+ * another academy and an unknown id get the same not_found. It is a
  * safety read, so it answers while the academy is suspended.
  */
 
@@ -37,6 +38,16 @@ describe("who reads a child's name for a safety screen", () => {
     await sessionLaterToday(w);
     expect(await nameOf(adam, w.headCoach)).toEqual({ ...ADAM, athleteId: adam });
   });
+
+  it.each(["owner", "admin"] as const)(
+    "the academy's %s, including while suspended",
+    async (role) => {
+      expect(await nameOf(adam, w[role])).toEqual({ ...ADAM, athleteId: adam });
+      expect(await nameOf(adam, sus(w[role]))).toEqual({ ...ADAM, athleteId: adam });
+      expect(await code(nameOf(adam, B[role]))).toBe("not_found");
+      expect(await code(nameOf(newPublicId("athlete"), w[role]))).toBe("not_found");
+    },
+  );
 
   it("a guardian of the child and the DSL rota", async () => {
     expect(await nameOf(adam, w.guardian)).toEqual({ ...ADAM, athleteId: adam });

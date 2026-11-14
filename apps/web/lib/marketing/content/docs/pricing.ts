@@ -438,7 +438,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "extra-athletes",
             name: "Extra athletes",
-            body: "Grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.",
+            body: "Coming soon: grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.",
             price: null,
             badge: SOON,
             pictogram: "athlete",
@@ -446,7 +446,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "extra-branches",
             name: "Extra branches and academies",
-            body: "Add a branch or another academy to the plan you are on.",
+            body: "Coming soon: add a branch or another academy to the plan you are on.",
             price: null,
             badge: SOON,
             pictogram: "venue",
@@ -454,7 +454,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "white-label",
             name: "White label",
-            body: "Show only your academy's brand in the apps and on your pages.",
+            body: "Coming soon: show only your academy's brand in the apps and on your pages.",
             price: null,
             badge: SOON,
             pictogram: "class",
@@ -462,7 +462,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "own-senders",
             name: "Your own email sender and WhatsApp number",
-            body: "Messages to families come from your academy's own address and number.",
+            body: "Coming soon: messages to families come from your academy's own address and number.",
             price: null,
             badge: SOON,
             pictogram: "guardian",
@@ -470,7 +470,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "live-streaming",
             name: "Live streaming",
-            body: "Stream matches to your families and keep the replays.",
+            body: "Coming soon: stream matches to your families and keep the replays.",
             price: null,
             badge: SOON,
             pictogram: "report",
@@ -478,7 +478,7 @@ export const PRICING_PAGES: PageDoc[] = [
           {
             id: "branded-app",
             name: "Your own app",
-            body: "Your academy's own app in the App Store and Google Play.",
+            body: "Coming soon: your academy's own app in the App Store and Google Play.",
             price: null,
             badge: SOON,
             pictogram: "athlete",

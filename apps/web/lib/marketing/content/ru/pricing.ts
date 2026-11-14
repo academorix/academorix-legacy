@@ -190,21 +190,21 @@ export const STRINGS: Record<string, string> = {
   "Extras you will be able to add without moving up a plan. They aren't on sale yet; we'll publish each price before it is.":
     "Дополнения, которые можно будет подключить без перехода на старший тариф. Они ещё не продаются; цену каждого мы опубликуем до начала продаж.",
   "Extra athletes": "Дополнительные спортсмены",
-  "Grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.":
-    "Растите сверх лимита спортсменов без перехода на старший тариф. Пока это не запущено, дополнительные спортсмены на платных тарифах не оплачиваются.",
+  "Coming soon: grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.":
+    "Скоро: растите сверх лимита спортсменов без перехода на старший тариф. Пока это не запущено, дополнительные спортсмены на платных тарифах не оплачиваются.",
   "Extra branches and academies": "Дополнительные филиалы и академии",
-  "Add a branch or another academy to the plan you are on.":
-    "Добавьте филиал или ещё одну академию к текущему тарифу.",
+  "Coming soon: add a branch or another academy to the plan you are on.":
+    "Скоро: добавьте филиал или ещё одну академию к текущему тарифу.",
   "White label": "White label",
-  "Show only your academy's brand in the apps and on your pages.":
-    "Только бренд вашей академии в приложениях и на ваших страницах.",
-  "Messages to families come from your academy's own address and number.":
-    "Сообщения семьям приходят с адреса и номера вашей академии.",
-  "Stream matches to your families and keep the replays.":
-    "Транслируйте матчи для семей и сохраняйте повторы.",
+  "Coming soon: show only your academy's brand in the apps and on your pages.":
+    "Скоро: только бренд вашей академии в приложениях и на ваших страницах.",
+  "Coming soon: messages to families come from your academy's own address and number.":
+    "Скоро: сообщения семьям приходят с адреса и номера вашей академии.",
+  "Coming soon: stream matches to your families and keep the replays.":
+    "Скоро: транслируйте матчи для семей и сохраняйте повторы.",
   "Your own app": "Ваше собственное приложение",
-  "Your academy's own app in the App Store and Google Play.":
-    "Собственное приложение вашей академии в App Store и Google Play.",
+  "Coming soon: your academy's own app in the App Store and Google Play.":
+    "Скоро: собственное приложение вашей академии в App Store и Google Play.",
   "Prices are published before each add-on goes on sale.":
     "Цены публикуются до начала продаж каждого дополнения.",
 };

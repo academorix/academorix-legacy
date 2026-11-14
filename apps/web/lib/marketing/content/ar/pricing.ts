@@ -201,21 +201,21 @@ export const STRINGS: Record<string, string> = {
   "Extras you will be able to add without moving up a plan. They aren't on sale yet; we'll publish each price before it is.":
     "إضافات ستتمكن من إضافتها دون الانتقال إلى خطة أعلى. لم تُطرح للبيع بعد، وسننشر سعر كل منها قبل طرحها.",
   "Extra athletes": "رياضيون إضافيون",
-  "Grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.":
-    "انمُ فوق عدد رياضيي خطتك دون الانتقال إلى خطة أعلى. وحتى يتوفر ذلك، لا يُفوتَر الرياضيون الإضافيون في الخطط المدفوعة.",
+  "Coming soon: grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.":
+    "قريباً: انمُ فوق عدد رياضيي خطتك دون الانتقال إلى خطة أعلى. وحتى يتوفر ذلك، لا يُفوتَر الرياضيون الإضافيون في الخطط المدفوعة.",
   "Extra branches and academies": "فروع وأكاديميات إضافية",
-  "Add a branch or another academy to the plan you are on.":
-    "أضف فرعاً أو أكاديمية أخرى إلى خطتك الحالية.",
+  "Coming soon: add a branch or another academy to the plan you are on.":
+    "قريباً: أضف فرعاً أو أكاديمية أخرى إلى خطتك الحالية.",
   "White label": "علامة بيضاء",
-  "Show only your academy's brand in the apps and on your pages.":
-    "اعرض علامة أكاديميتك وحدها في التطبيقات وعلى صفحاتك.",
-  "Messages to families come from your academy's own address and number.":
-    "تصل الرسائل إلى العائلات من عنوان أكاديميتك ورقمها.",
-  "Stream matches to your families and keep the replays.":
-    "بُثّ المباريات مباشرة لعائلاتك واحتفظ بالإعادات.",
+  "Coming soon: show only your academy's brand in the apps and on your pages.":
+    "قريباً: اعرض علامة أكاديميتك وحدها في التطبيقات وعلى صفحاتك.",
+  "Coming soon: messages to families come from your academy's own address and number.":
+    "قريباً: تصل الرسائل إلى العائلات من عنوان أكاديميتك ورقمها.",
+  "Coming soon: stream matches to your families and keep the replays.":
+    "قريباً: بُثّ المباريات مباشرة لعائلاتك واحتفظ بالإعادات.",
   "Your own app": "تطبيقك الخاص",
-  "Your academy's own app in the App Store and Google Play.":
-    "تطبيق أكاديميتك الخاص في App Store وGoogle Play.",
+  "Coming soon: your academy's own app in the App Store and Google Play.":
+    "قريباً: تطبيق أكاديميتك الخاص في App Store وGoogle Play.",
   "Prices are published before each add-on goes on sale.": "تُنشر الأسعار قبل طرح كل إضافة للبيع.",
 };
 

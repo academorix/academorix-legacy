@@ -180,6 +180,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
 | `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
+| `SesAccessKeyId`, `SesSecretAccessKey` | notifications | only with `email.provider = ses` | Amazon SES sending (default provider stays Resend); empty or `off` = SES off |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.

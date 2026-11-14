@@ -16,7 +16,7 @@
 - SMS goes only through `providers/` (the port). Never log a number, a body or a credential; a
   provider error is its code (`ProviderError.providerCode`). WhatsApp the same, through
   `providers/whatsapp.ts` only.
-- Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
+- Public webhooks verify a signature before reading anything (Svix for Resend, the SNS certificate + topic ARN for Amazon SES, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
 - The managed SMS / WhatsApp monthly allowance (`quota.ts`) never meters or blocks the owner's
@@ -60,7 +60,7 @@
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
 | BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
-| Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
+| Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (hard bounce / complaint from Resend or Amazon SES, by configuration), per academy           |
 | Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name; the one named push (first name) to the scorer's own guardians; injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
 | "Live match alerts" choice         | settings `notifications.match.liveAlerts` (user scope) | internal | the member's own opt-in; off by default                       |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |

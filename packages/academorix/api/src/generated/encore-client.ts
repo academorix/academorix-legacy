@@ -36233,6 +36233,7 @@ export namespace notifications {
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
             this.sendEmailBrandingTest = this.sendEmailBrandingTest.bind(this)
+            this.sesWebhook = this.sesWebhook.bind(this)
             this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
             this.smsProviderConfig = this.smsProviderConfig.bind(this)
             this.smsWebhook = this.smsWebhook.bind(this)
@@ -36731,6 +36732,13 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/email-branding/test-send`, JSON.stringify(body), {headers})
             return await resp.json() as TestSendResultWire
+        }
+
+        /**
+         * `POST /notifications/webhooks/ses` — PUBLIC (SNS → us): SNS-signed and topic-checked; 401 / 403 otherwise.
+         */
+        public async sesWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/ses`, body, options)
         }
 
         /**

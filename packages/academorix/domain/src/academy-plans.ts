@@ -133,7 +133,8 @@ export const ANNUAL_MONTHS_CHARGED = 10;
  * (services/lib/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
  * and the pricing page's feature lines say the same (apps/web pricing document).
  *   academyBranding — the academy's crest and colours in the apps and emails (every plan).
- *   customDomains   — the academy's own domain for its console / sign-up (Business and up).
+ *   customDomains   — the academy's own domain for its console / sign-up (Pro and up; Starter
+ *                     buys it as the AED 29 "own domain" add-on, `pricing-catalogue.ts`).
  */
 export type PlanFeatureKey = "academyBranding" | "customDomains";
 
@@ -151,8 +152,8 @@ export interface AcademyPlanDefinition {
   priceFrom: boolean;
   /**
    * Academorix Pay's application fee on each card payment, in basis points (150 = 1.5 %). The
-   * pricing page and the charge both read this. Enterprise's published rate is "agreed in the
-   * Order Form" (custom), so until a contract says otherwise it is charged at Business's rate.
+   * pricing page and the charge both read this. Enterprise lists 0.5 % (D23); a contract may agree
+   * less, never below `PAY_FEE_CONTRACT_FLOOR_BPS`.
    */
   payFeeBps: number;
   /**
@@ -162,12 +163,19 @@ export interface AcademyPlanDefinition {
   aiCreditsPerMonth: number | null;
   /** Features the plan includes (`PlanFeatureKey`). */
   features: readonly PlanFeatureKey[];
-  /** File storage included, in bytes; `null` = unlimited. */
+  /**
+   * File storage included, in bytes (GB = 1,073,741,824 bytes, D6); `null` = unlimited. Uploads
+   * past it are refused on the self-serve plans until storage overage is billed (D6, D28 stage
+   * 2); Enterprise is never refused (`storageRefusalBytes`).
+   */
   storageBytes: number | null;
   /**
-   * Messages per calendar month, per channel (SMS units / WhatsApp messages), on Academorix's
-   * managed senders; an academy's own (BYO) account is never limited. `null` = unlimited.
-   * shortcut: 1,000 on every plan (the old platform-wide default) until the owner prices them.
+   * The SEND CEILING per calendar month, per channel (SMS units / WhatsApp messages), on
+   * Academorix's managed senders; an academy's own (BYO) account is never limited. `null` =
+   * unlimited. Not the included allowance: D3's allowances (SMS 25 / 50 / 100 / 200, WhatsApp
+   * 300 / 600 / 1,000 / 2,500) live in `pricing-catalogue.ts` and are billed past by overage
+   * once the usage ledger exists (D28). Until then this 1,000 guard stays so nothing is sent
+   * unbilled without bound, and lowering it to the allowance would skip family messages.
    */
   managedMessagesPerMonth: number | null;
   /**
@@ -175,69 +183,79 @@ export interface AcademyPlanDefinition {
    * subscription per organization; the plan's athlete / branch / staff limits apply across all its
    * academies, `academies` is how many academies the subscription includes (`null` = unlimited),
    * and every academy or branch past the allowance is an add-on seat billed per month at
-   * `addOnMonthlyMinor` (fils). `null` add-ons = none sold (Enterprise: agreed in the Order Form).
-   * shortcut: add-on prices are placeholders on the AED list until the owner prices them.
+   * `addOnMonthlyMinor` (fils). `null` = not sold on this plan: an extra academy needs Pro or
+   * higher (G3); Enterprise agrees both in the Order Form. Prices: D-pack table 2.4 (2026-11-15).
    */
   organization: {
     academies: number | null;
-    addOnMonthlyMinor: { academy: number; branch: number } | null;
+    addOnMonthlyMinor: { academy: number | null; branch: number | null } | null;
   };
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
+  // Owner decisions D1–D29, 2026-11-15 (pricing-final.md): Business AED 1,099 (D1), Enterprise
+  // from AED 3,299 with 2,000 athletes and 5 academies (D2), staff logins 5 / 15 (D24), own
+  // domain from Pro (29 a month on Starter, an add-on), Enterprise Pay fee 0.5 % (D23), storage
+  // 20 / 100 / 200 / 500 GB (D6). Allowances, add-ons and usage prices: `pricing-catalogue.ts`.
   starter: {
     id: "starter",
     name: "Starter",
-    limits: { athletes: 50, athletesHardCap: false, branches: 1, staffLogins: 3 },
+    limits: { athletes: 50, athletesHardCap: false, branches: 1, staffLogins: 5 },
     monthlyPriceMinor: 24_900,
     priceFrom: false,
     payFeeBps: 150,
     aiCreditsPerMonth: 100,
     features: ["academyBranding"],
-    storageBytes: 10 * GB,
+    storageBytes: 20 * GB,
     managedMessagesPerMonth: 1_000,
-    organization: { academies: 1, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
+    organization: { academies: 1, addOnMonthlyMinor: { academy: null, branch: 9_900 } },
   },
   pro: {
     id: "pro",
     name: "Pro",
-    limits: { athletes: 200, athletesHardCap: false, branches: 2, staffLogins: 10 },
+    limits: { athletes: 200, athletesHardCap: false, branches: 2, staffLogins: 15 },
     monthlyPriceMinor: 44_900,
     priceFrom: false,
     payFeeBps: 100,
     aiCreditsPerMonth: 500,
-    features: ["academyBranding"],
-    storageBytes: 50 * GB,
+    features: ["academyBranding", "customDomains"],
+    storageBytes: 100 * GB,
     managedMessagesPerMonth: 1_000,
-    organization: { academies: 1, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
+    organization: { academies: 1, addOnMonthlyMinor: { academy: 34_900, branch: 9_900 } },
   },
   business: {
     id: "business",
     name: "Business",
     limits: { athletes: 750, athletesHardCap: false, branches: 5, staffLogins: null },
-    monthlyPriceMinor: 79_900,
+    monthlyPriceMinor: 109_900,
     priceFrom: false,
     payFeeBps: 75,
     aiCreditsPerMonth: 2_000,
     features: ["academyBranding", "customDomains"],
     storageBytes: 200 * GB,
     managedMessagesPerMonth: 1_000,
-    organization: { academies: 3, addOnMonthlyMinor: { academy: 24_900, branch: 9_900 } },
+    organization: { academies: 3, addOnMonthlyMinor: { academy: 32_900, branch: 7_900 } },
   },
   enterprise: {
     id: "enterprise",
     name: "Enterprise",
-    limits: { athletes: null, athletesHardCap: false, branches: null, staffLogins: null },
-    monthlyPriceMinor: 250_000,
+    limits: { athletes: 2_000, athletesHardCap: false, branches: null, staffLogins: null },
+    monthlyPriceMinor: 329_900,
     priceFrom: true,
-    payFeeBps: 75,
+    payFeeBps: 50,
     aiCreditsPerMonth: null,
     features: ["academyBranding", "customDomains"],
-    storageBytes: null,
+    storageBytes: 500 * GB,
     managedMessagesPerMonth: 1_000,
-    organization: { academies: null, addOnMonthlyMinor: null },
+    // More academies than 5 are agreed in the Order Form; branches are unlimited.
+    organization: { academies: 5, addOnMonthlyMinor: null },
   },
 };
+
+/**
+ * The lowest Academorix Pay fee an Enterprise contract may agree (D23: 0.5 % list, 0.4 % floor).
+ */
+export const PAY_FEE_CONTRACT_FLOOR_BPS = 40;
 
 /**
  * The Academorix Pay fee (bps) for an academy in `plan` with `status`: a trial pays Pro's rate;
@@ -340,28 +358,61 @@ export function aiCreditAllowance(plan: string | null): number | null {
 
 /**
  * Sidekick credits per month (one credit = US$0.01 of provider cost, ADR 0038). Owner decision
- * 2026-11-12 (AI-OWNER-DECISIONS items 3 and 7): Starter 500, Pro 1,000, Business 3,000,
- * Enterprise 10,000 (more by contract).
+ * D3 (2026-11-15, replacing 2026-11-12's 500 / 1,000 / 3,000 / 10,000): Starter 500, Pro 1,000,
+ * Business 2,000, Enterprise 6,000 (more by contract). Past it, AED 0.10 a credit (catalogue).
  */
 export const AI_TOKEN_CREDITS_PER_MONTH: Readonly<Record<AcademyPlanId, number | null>> = {
+  starter: 500,
+  pro: 1_000,
+  business: 2_000,
+  enterprise: 6_000,
+};
+
+/**
+ * The first price-book version whose allowances these tables are (M5, 2026-11-15). A
+ * subscription pinned to an earlier version keeps that version's allowances (below) until it
+ * changes plan (the change re-pins it) or the D1 job moves it; new subscriptions, trials and
+ * academies without a live subscription get these.
+ */
+export const ALLOWANCES_FROM_VERSION = 4;
+
+/** Sidekick credits per month on price-book versions 1–3 (owner decision 2026-11-12). */
+export const AI_TOKEN_CREDITS_BEFORE_V4: Readonly<Record<AcademyPlanId, number>> = {
   starter: 500,
   pro: 1_000,
   business: 3_000,
   enterprise: 10_000,
 };
 
-/** Sidekick credits per month during the 15-day trial. */
-export const AI_TRIAL_TOKEN_CREDITS = 300;
-
-/** Video Analytics videos per month (owner decision 2026-11-12). */
-export const VIDEO_ANALYSES_PER_MONTH: Readonly<Record<AcademyPlanId, number>> = {
+/** Video Analytics videos per month on price-book versions 1–3 (owner decision 2026-11-12). */
+export const VIDEO_ANALYSES_BEFORE_V4: Readonly<Record<AcademyPlanId, number>> = {
   starter: 1,
   pro: 2,
   business: 6,
   enterprise: 20,
 };
 
-/** Video Analytics videos per month during the trial. */
+/** True when a pinned price-book version predates these allowances (null = none pinned). */
+const beforeV4 = (version: number | null | undefined): boolean =>
+  typeof version === "number" && version < ALLOWANCES_FROM_VERSION;
+
+/** Sidekick credits per month during the 15-day trial. */
+export const AI_TRIAL_TOKEN_CREDITS = 300;
+
+/**
+ * Video Analytics videos per month. Owner decision D5 (2026-11-15) sells footage HOURS: 2 / 4 /
+ * 8 / 24 a month (`pricing-catalogue.ts`). The pool still counts 120-minute videos, so the hours
+ * are held here as videos (2 h = 1 video); metering in footage minutes with a 10-minute minimum
+ * per job is the next step (D5, `footageMinutesFor`).
+ */
+export const VIDEO_ANALYSES_PER_MONTH: Readonly<Record<AcademyPlanId, number>> = {
+  starter: 1,
+  pro: 2,
+  business: 4,
+  enterprise: 12,
+};
+
+/** Video Analytics videos per month during the trial (2 footage hours). */
 export const VIDEO_TRIAL_ANALYSES = 1;
 
 /** Footage minutes one video covers (a full match with half-time); longer counts as more. */
@@ -401,15 +452,25 @@ export function withContractAllowance(
 export function aiTokenCreditAllowance(
   plan: string | null,
   status: string | null = null,
+  pinnedVersion: number | null = null,
 ): number | null {
   if (status === "trialing") return AI_TRIAL_TOKEN_CREDITS;
-  return AI_TOKEN_CREDITS_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+  const id = isAcademyPlanId(plan) ? plan : TRIAL_PLAN;
+  return beforeV4(pinnedVersion) ? AI_TOKEN_CREDITS_BEFORE_V4[id] : AI_TOKEN_CREDITS_PER_MONTH[id];
 }
 
-/** A plan's Video Analytics videos a month (a trial: the trial's; unknown / no plan: Pro's). */
-export function videoAnalysisAllowance(plan: string | null, status: string | null = null): number {
+/**
+ * A plan's Video Analytics videos a month (a trial: the trial's; unknown / no plan: Pro's). A
+ * live subscription pinned before version 4 keeps that version's figure (M5).
+ */
+export function videoAnalysisAllowance(
+  plan: string | null,
+  status: string | null = null,
+  pinnedVersion: number | null = null,
+): number {
   if (status === "trialing") return VIDEO_TRIAL_ANALYSES;
-  return VIDEO_ANALYSES_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+  const id = isAcademyPlanId(plan) ? plan : TRIAL_PLAN;
+  return beforeV4(pinnedVersion) ? VIDEO_ANALYSES_BEFORE_V4[id] : VIDEO_ANALYSES_PER_MONTH[id];
 }
 
 /** The plan whose entitlements apply: an unknown id or no plan record gets the trial's (Pro). */
@@ -427,6 +488,17 @@ export function managedMessageAllowance(plan: string | null): number | null {
  */
 export function storageAllowance(plan: string | null): number | null {
   return plan === null ? null : entitledPlan(plan).storageBytes;
+}
+
+/**
+ * The storage size at which uploads are refused, or null when they never are. D6: storage is
+ * never refused, past the allowance it is billed as overage. Until storage overage reaches the
+ * invoice (D28 stage 2) the self-serve plans keep the stop at their (larger) allowance; Enterprise
+ * is never refused (its overage is invoiced under the contract).
+ */
+export function storageRefusalBytes(plan: string | null): number | null {
+  if (plan === "enterprise") return null;
+  return storageAllowance(plan);
 }
 
 /**

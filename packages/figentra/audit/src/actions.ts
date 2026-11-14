@@ -396,6 +396,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
+  // A member's account erased: their contact details cleared from the academy's people records
+  // (services/academy/people/member-erasure.ts); ids and counts only.
+  "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
@@ -701,6 +704,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.added": a("Card saved", "billing", "payment_method", "create", "financial"),
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
+  // A member's account erased: saved-card details and the provider customer reference cleared
+  // (services/money/commerce/member-erasure.ts); ids and counts only. Financial records stay.
+  "commerce_member.erased": a(
+    "Member's saved payment details erased",
+    "billing",
+    "user",
+    "delete",
+    "financial",
+  ),
   "membership.created": a("Membership created", "billing", "membership", "create", "financial"),
   "membership.paused": a("Membership paused", "billing", "membership", "transition", "financial"),
   "membership.resumed": a("Membership resumed", "billing", "membership", "transition", "financial"),

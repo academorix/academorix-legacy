@@ -2,7 +2,7 @@ import type { AvatarRole } from "@academorix/domain";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Ellipsis, type Pencil } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Label, Tabs } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ContextMenu, type ContextMenuSpec } from "@/components/platform/context-menu";
 import { CopyId } from "@/components/platform/copy-id";
@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 
 import { ResourceDrawer, type DrawerAction } from "../drawer";
 import { RoleAvatar } from "../role-avatar";
+import { VerifiedPhotoMark } from "../staff-avatar";
 import { person360ContextActions } from "./person-360-menu";
 
 /*
@@ -101,6 +102,11 @@ export interface Person360Props {
   name: string;
   /** Round photo; the branded role avatar when absent (ACA-503). */
   photoUrl?: string | null;
+  /**
+   * The photo is a staff member's approved official photo: draw the verified mark and name it
+   * "<name>, official photo" (ui.md "Staff official photos"). Athletes and guardians pass nothing.
+   */
+  photoVerified?: boolean;
   avatarRole: AvatarRole;
   /** The person's stable public id: picks the default avatar's tint. Never a name. */
   avatarSeed?: string | null;
@@ -138,6 +144,7 @@ export interface Person360Props {
 export function Person360({
   name,
   photoUrl,
+  photoVerified = false,
   avatarRole,
   avatarSeed,
   avatarSportKey,
@@ -160,6 +167,9 @@ export function Person360({
   children,
 }: Person360Props) {
   const t = useT();
+  // A photo that fails to load (an expired link, a removed file) falls back to the character.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const shownPhoto = photoUrl && photoUrl !== failedUrl ? photoUrl : null;
   const contextActions = menu ? person360ContextActions(menu.actions) : [];
   const headerMenu = (): ContextMenuSpec | null =>
     menu && contextActions.length
@@ -192,11 +202,27 @@ export function Person360({
               {coverUrl ? <img alt="" className="size-full object-cover" src={coverUrl} /> : null}
             </div>
             <div className="flex items-end gap-4 px-5 pb-3">
-              {photoUrl ? (
+              {shownPhoto && photoVerified ? (
+                <span
+                  aria-label={t("staffPhoto.verifiedA11y", { name })}
+                  className="relative -mt-10 inline-flex size-20 shrink-0"
+                  data-testid="staff-photo"
+                  role="img"
+                >
+                  <img
+                    alt=""
+                    className="size-full rounded-full border-4 border-background bg-surface object-cover"
+                    src={shownPhoto}
+                    onError={() => setFailedUrl(shownPhoto)}
+                  />
+                  <VerifiedPhotoMark size="lg" />
+                </span>
+              ) : shownPhoto ? (
                 <img
                   alt=""
                   className="-mt-10 size-20 shrink-0 rounded-full border-4 border-background bg-surface object-cover"
-                  src={photoUrl}
+                  src={shownPhoto}
+                  onError={() => setFailedUrl(shownPhoto)}
                 />
               ) : (
                 <RoleAvatar

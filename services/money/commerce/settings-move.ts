@@ -24,8 +24,8 @@ export async function moveTenantSettings(tenantId: string): Promise<number> {
 /**
  * Review M4: ONE grace setting. An academy that set `payments.dunning.policy`'s `suspendAfterDays`
  * keeps its day: it is copied into `commerce.dunning.graceDays` once — only while the academy holds
- * no grace value of its own, so a re-run, or a grace saved since, is left alone. Returns 1 when it
- * copied.
+ * no grace value of its own, so a re-run, or a grace saved since, is left alone. Capped at 60 days,
+ * the setting's range (an old 0–365 value would otherwise lock the form). Returns 1 when it copied.
  */
 export async function moveSuspendAfterDays(tenantId: string): Promise<number> {
   const [payments, commerce] = await Promise.all(
@@ -37,7 +37,7 @@ export async function moveSuspendAfterDays(tenantId: string): Promise<number> {
   const days = (policy.value as { suspendAfterDays?: unknown } | null)?.suspendAfterDays;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 0) return 0;
   await settings.importLegacyOverrides({
-    rows: [{ layer: "tenant", tenantId, key: SETTING_KEYS.graceDays, value: Math.min(days, 365) }],
+    rows: [{ layer: "tenant", tenantId, key: SETTING_KEYS.graceDays, value: Math.min(days, 60) }],
     actor: "system:commerce-grace-move",
   });
   dropTenantValues(tenantId);

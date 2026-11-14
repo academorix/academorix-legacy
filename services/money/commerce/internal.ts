@@ -3,16 +3,18 @@ import { createHash } from "node:crypto";
 import {
   addDaysIso,
   addMonthsIso,
+  cadenceMonths,
+  type CycleAnchor,
   dunningSchedule,
   firstAutopayOffset,
-  refreshPlan,
+  firstCycle,
+  firstCycleWorking,
   type LedgerAccount,
   type LedgerTxnKind,
   payByDate,
-  firstCycle,
-  firstCycleWorking,
+  PLAN_CADENCE_MONTHS,
   prorateFirstCycle,
-  type CycleAnchor,
+  refreshPlan,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -194,8 +196,6 @@ export interface StartMembershipRequest {
   note?: string | null;
 }
 
-const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
-
 export async function startMembershipCore(
   actor: Actor,
   req: StartMembershipRequest,
@@ -217,7 +217,7 @@ export async function startMembershipCore(
     async (tx) => {
       const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
       if (existing) return membershipWire(existing);
-      const months = PERIOD_MONTHS[req.cadence];
+      const months = PLAN_CADENCE_MONTHS[req.cadence];
       // D1 (billing day 1): the plan's `cycleAnchor` (its price version on the start date). A
       // calendar-month plan starting after the 1st pays a first, partial cycle to the end of its
       // block, prorated in price and sessions; a plan without terms rolls from the start date.
@@ -531,7 +531,7 @@ async function renewRow(
         : "Scheduled plan no longer exists",
     });
   }
-  const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
+  const months = cadenceMonths(row.cadence);
   const start = row.nextBillOn;
   const next = addMonthsIso(start, months);
   const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

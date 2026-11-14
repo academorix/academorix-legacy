@@ -2218,12 +2218,17 @@ export const updateCommerceSettings = api(
             };
             patch.dunning = policy;
           }
-          const graceDays = patch.graceDays ?? before.graceDays;
-          if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 60)
+          // Re-review L2: checked only when this patch sets it, so a stored value from before the
+          // 0–60 range never locks the rest of the form.
+          if (
+            patch.graceDays !== undefined &&
+            (!Number.isInteger(patch.graceDays) || patch.graceDays < 0 || patch.graceDays > 60)
+          )
             throw coded.invalidArgument(
               "commerce_grace_days_0_60",
               "Renewal grace: 0–60 whole days after the due date",
             );
+          const graceDays = patch.graceDays ?? before.graceDays;
           const next: Settings = {
             ...before,
             ...patch,

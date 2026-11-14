@@ -1,11 +1,12 @@
 import {
+  cadenceMonths,
+  type CycleAnchor,
+  type Eligibility,
   eligibilityOf,
   firstCycle,
   firstCycleWorking,
   offerFitsChild,
   prorateFirstCycle,
-  type CycleAnchor,
-  type Eligibility,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
@@ -40,8 +41,6 @@ import { allowanceUnitsFor, policyInEffect, priceInEffect } from "./units";
  *
  * Read-only; ids, amounts and the academy's own offer names only.
  */
-
-const PERIOD_MONTHS: Record<string, number> = { monthly: 1, termly: 4, annual: 12 };
 
 export interface PlanOfferWire {
   /** pln_… */
@@ -144,7 +143,7 @@ export const childOffers = api(
           const version = await priceInEffect(em, "plan", uuid, day);
           if (!fits(version?.eligibility ?? {})) continue;
           const t = version?.terms ?? {};
-          const months = PERIOD_MONTHS[p.cadence] ?? 1;
+          const months = cadenceMonths(p.cadence);
           const anchor: CycleAnchor =
             t.cycleAnchor === "calendar_month" ? "calendar_month" : "subscription_start";
           const first = firstCycle(day, months, anchor);

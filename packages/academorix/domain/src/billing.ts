@@ -8,6 +8,17 @@ export interface Money {
 
 export type Cadence = "monthly" | "termly" | "annual";
 
+/** Months in one billing cycle of each plan cadence (renewals, proration, offers, comparisons). */
+export const PLAN_CADENCE_MONTHS: Readonly<Record<Cadence, number>> = {
+  monthly: 1,
+  termly: 4,
+  annual: 12,
+};
+
+/** The months of a cadence read from storage (an unknown one counts as monthly). */
+export const cadenceMonths = (cadence: string): number =>
+  PLAN_CADENCE_MONTHS[cadence as Cadence] ?? 1;
+
 export interface MembershipPlan {
   id: Id<"plan">;
   name: string;

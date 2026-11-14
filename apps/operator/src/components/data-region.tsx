@@ -20,7 +20,7 @@ export function DataRegionName({ id }: { id: string }) {
       {Art ? (
         <span
           aria-hidden
-          className="inline-block h-3 w-[18px] shrink-0 overflow-hidden rounded-[2px] ring-1 ring-separator"
+          className="inline-block h-3 w-[18px] shrink-0 overflow-hidden rounded-sm ring-1 ring-separator"
         >
           <Art aria-hidden className="block size-full" preserveAspectRatio="xMidYMid slice" />
         </span>

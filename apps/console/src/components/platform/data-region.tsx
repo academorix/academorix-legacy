@@ -29,8 +29,8 @@ export function DataRegionFlag({ region, className }: { region: DataRegion; clas
     <span
       aria-hidden
       className={clsx(
-        "relative inline-block h-3 w-[18px] shrink-0 overflow-hidden rounded-[2px] bg-surface-secondary",
-        "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--color-separator)]",
+        "relative inline-block h-3 w-[18px] shrink-0 overflow-hidden rounded-sm bg-surface-secondary",
+        "after:pointer-events-none after:absolute after:inset-0 after:rounded-sm after:shadow-[inset_0_0_0_1px_var(--color-separator)]",
         className,
       )}
     >

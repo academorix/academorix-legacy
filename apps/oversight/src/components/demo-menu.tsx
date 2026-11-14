@@ -48,7 +48,8 @@ export function DemoMenu() {
     <Dropdown>
       <Button size="sm" variant="secondary">
         <Sliders aria-hidden className="size-4" />
-        {t("oversight.demo.menu")}
+        {/* On a phone the page's name needs the room: the button keeps its name for a screen reader. */}
+        <span className="max-sm:sr-only">{t("oversight.demo.menu")}</span>
       </Button>
       <Dropdown.Popover className="min-w-72" placement="bottom end">
         <Dropdown.Menu aria-label={t("oversight.demo.menu")}>

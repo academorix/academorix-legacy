@@ -341,7 +341,7 @@ function Participation({ data }: { data: OverviewView }) {
                     <RateValue value={row.share} />
                   </span>
                   {row.growthPct ? (
-                    <span className="text-xs text-success">
+                    <span className="text-xs text-success" dir="ltr">
                       {t("oversight.overview.growth", { pct: row.growthPct })}
                     </span>
                   ) : null}

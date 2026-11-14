@@ -73,7 +73,7 @@ export function KpiTile({
       )}
     >
       <KPI.Header>
-        <KPI.Title className={clsx(wall ? "text-lg" : "truncate")}>
+        <KPI.Title className={clsx("min-w-0 text-balance", wall && "text-lg")}>
           {onPress ? (
             <button
               aria-pressed={isSelected}

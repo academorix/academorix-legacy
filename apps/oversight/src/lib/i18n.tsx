@@ -117,7 +117,8 @@ const lower = (text: string, locale: string) => (locale === "en" ? text.toLowerC
  * `{licences}`, `{Licence}`, `{Licences}`, `{theLicence}`, `{theLicences}`; the licence term also
  * has `{licensed}`, `{Licensed}` and `{licensing}` (the field, as in a job title); the inspection
  * term also has `{inspector}`, `{inspectors}`, `{Inspector}` and `{Inspectors}` (who carries it out). `{area}` / `{areas}` are the profile's smallest geographic
- * level, `{unit}` / `{units}` its word for an office, `{minCount}` its floor for small numbers.
+ * level, `{unit}` / `{units}` its word for an office, `{minCount}` its floor for small numbers,
+ * `{thousand}` the number 1,000 in the authority's grouping.
  */
 function termValues(
   profile: JurisdictionProfile | null,
@@ -199,7 +200,11 @@ export function useI18n(): OversightI18nValue {
   const profile = useProfile();
   return useMemo(() => {
     const locale = base.locale;
-    const terms = termValues(profile, locale, (key, fallback) => base.t.dynamic(key, fallback));
+    const terms = {
+      ...termValues(profile, locale, (key, fallback) => base.t.dynamic(key, fallback)),
+      // "per 1,000" is written with the authority's own digit grouping, like every other number.
+      thousand: base.format.number(1000),
+    };
     return {
       locale,
       dir: base.dir,

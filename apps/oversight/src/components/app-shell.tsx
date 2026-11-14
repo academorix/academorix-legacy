@@ -74,7 +74,7 @@ function NavPanel({ session }: { session: OversightSession }) {
               <p className="type-section-title truncate">
                 {t("oversight.shell.product", { authority: authority.shortName })}
               </p>
-              <p className="truncate text-xs opacity-90">{text(authority.name)}</p>
+              <p className="text-xs text-balance opacity-90">{text(authority.name)}</p>
             </div>
           )}
         </div>

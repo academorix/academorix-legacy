@@ -20,7 +20,7 @@ import { Panel, QueryState, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
-import { OVERSIGHT_LOCALES, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { notify } from "@/lib/notify";
@@ -35,13 +35,9 @@ import { matchesQuery } from "@/lib/picker";
 
 /** A language edition in its own script; a language the app has no name for shows its code. */
 export function useEditionNames() {
-  const { format } = useI18n();
+  const { format, td } = useI18n();
   return (codes: readonly string[]) =>
-    format.list(
-      codes.map((c) =>
-        c === "en" || c === "ar" ? OVERSIGHT_LOCALES.get(c).nativeLabel : c.toUpperCase(),
-      ),
-    );
+    format.list(codes.map((c) => td(`oversight.language.${c}`, c.toUpperCase())));
 }
 
 export function useReportWords() {

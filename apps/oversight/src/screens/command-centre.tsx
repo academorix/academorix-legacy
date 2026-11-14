@@ -504,8 +504,8 @@ function WallBody({
   const { open } = useDrawers();
   const marks = useMapMarks(data);
   const map = (
-    <div className={clsx("flex min-w-0 flex-col gap-3", wall ? "h-full" : "")}>
-      <div className={wall ? "min-h-0 flex-1" : "h-[26rem]"}>
+    <div className={clsx("flex min-w-0 flex-col gap-3", wall ? "xl:h-full" : "")}>
+      <div className={wall ? "h-[38rem] xl:h-auto xl:min-h-0 xl:flex-1" : "h-[26rem]"}>
         <LazyOversightMap
           ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
           clusters={marks.clusters}
@@ -526,11 +526,12 @@ function WallBody({
   );
   if (wall) {
     return (
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4">
-        <div className="grid min-h-0 grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,32rem)] gap-4">
+      // The wall is one fixed picture on a large screen; on a narrower one it becomes a page that scrolls.
+      <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-rows-[minmax(0,1fr)_auto]">
+        <div className="grid gap-4 xl:min-h-0 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,32rem)]">
           <Counters data={data} wall />
           {map}
-          <div className="flex min-h-0 flex-col gap-4 overflow-hidden">
+          <div className="flex flex-col gap-4 xl:min-h-0 xl:overflow-hidden">
             <AlertsFeed data={data} now={session.now} wall />
             <InspectionsToday data={data} wall />
           </div>
@@ -568,9 +569,9 @@ export function WallScreen({ session }: { session: OversightSession }) {
   const navigate = useNavigate();
   const wall = useWall();
   return (
-    <div className="wall flex h-screen min-h-[48rem] flex-col">
+    <div className="wall flex min-h-screen flex-col xl:h-screen xl:min-h-[48rem]">
       {session.environment === "beta" ? <BetaStrip large /> : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
             <InitialsTile initials={session.authority.brand.markInitials} size="lg" tone="brand" />

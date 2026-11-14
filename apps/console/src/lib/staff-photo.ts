@@ -1,4 +1,9 @@
-import { staffPhotoShownFor, type StaffPhotoStatus } from "@academorix/domain";
+import {
+  avatarRoleFor,
+  staffPhotoShownFor,
+  type AvatarRole,
+  type StaffPhotoStatus,
+} from "@academorix/domain";
 
 // Relative (not `@/`): `scripts/staff-photo.test.mjs` runs this file under plain Node.
 import { stableCodeOf } from "../components/platform/errors";
@@ -139,6 +144,10 @@ export type StaffPhotoFailure =
   | "stillChecking"
   /** The rejection reason did not pass the server's rule. */
   | "reasonNeeded"
+  /** The person holds no staff role here (a leaver, a guardian-only login): no photo for them. */
+  | "notStaff"
+  /** The upload is already another staff member's official photo: upload it again. */
+  | "usedElsewhere"
   /** Anything else: the toast says what the server said. */
   | "other";
 
@@ -150,21 +159,35 @@ export function staffPhotoFailure(e: unknown): StaffPhotoFailure {
       return "stillChecking";
     case "tenancy_staff_photo_reason_needed":
       return "reasonNeeded";
+    case "tenancy_staff_photo_not_staff":
+      return "notStaff";
+    case "tenancy_staff_photo_used_elsewhere":
+      return "usedElsewhere";
     default:
       return "other";
   }
 }
 
 /**
- * What the queue does with a refused write, besides toasting the server's message: a newer photo
- * reloads the queue; "still checking" offers a retry when the action can be repeated.
+ * What the queue does with a refused write, besides toasting its message: a newer photo reloads
+ * the queue; "still checking" offers a retry when the action can be repeated; a photo already
+ * another staff member's clears the upload so the reviewer picks a new one.
  */
 export function staffPhotoFailureAction(
   e: unknown,
   canRetry: boolean,
-): { reload: boolean; offerRetry: boolean } {
+): { reload: boolean; offerRetry: boolean; newUpload: boolean } {
   const kind = staffPhotoFailure(e);
-  return { reload: kind === "changed", offerRetry: kind === "stillChecking" && canRetry };
+  return {
+    reload: kind === "changed",
+    offerRetry: kind === "stillChecking" && canRetry,
+    newUpload: kind === "usedElsewhere",
+  };
+}
+
+/** The character a queue row falls back to: from the person's title (admin, front desk, coach). */
+export function queueAvatarRole(title: string): AvatarRole {
+  return avatarRoleFor(title);
 }
 
 /** A file the dropzone handed over (the subset of `FileRef` this needs). */

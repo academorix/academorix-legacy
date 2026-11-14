@@ -27,6 +27,7 @@ import {
   photoUsable,
   QUEUE_EMPTY_KEY,
   QUEUE_FILTERS,
+  queueAvatarRole,
   queueCount,
   scanOutlastedPolling,
   staffPhotoFailure,
@@ -160,10 +161,14 @@ function StaffPhotoQueueCard() {
   // a newly sent photo starts the count again).
   useCheckingPoll(checkingIds !== "", refetch, CHECKING_POLL_MS, checkingIds);
 
-  /** A refused write: a newer photo reloads the queue; "still checking" offers a retry. */
-  const failed = (e: unknown, retry?: () => void) => {
-    const { reload, offerRetry } = staffPhotoFailureAction(e, !!retry);
+  /**
+   * A refused write: a newer photo reloads the queue; "still checking" offers a retry; a photo
+   * already another staff member's clears the upload (`reset`) for a new one.
+   */
+  const failed = (e: unknown, retry?: () => void, reset?: () => void) => {
+    const { reload, offerRetry, newUpload } = staffPhotoFailureAction(e, !!retry);
     if (reload) void refetch();
+    if (newUpload) reset?.();
     notify.apiError(
       e,
       offerRetry && retry
@@ -209,7 +214,7 @@ function StaffPhotoQueueCard() {
   const remove = (row: StaffPhotoRow) =>
     set.mutateAsync({ staffId: row.staffId, fileId: null }).catch((e: unknown) => failed(e));
 
-  const addFor = (row: StaffPhotoRow, fileId: FileRef["id"], done: () => void) =>
+  const addFor = (row: StaffPhotoRow, fileId: FileRef["id"], done: () => void, reset: () => void) =>
     set.mutate(
       { staffId: row.staffId, fileId },
       {
@@ -217,7 +222,7 @@ function StaffPhotoQueueCard() {
           notify.success(t("staffPhoto.status.approved"));
           done();
         },
-        onError: (e) => failed(e, () => addFor(row, fileId, done)),
+        onError: (e) => failed(e, () => addFor(row, fileId, done, reset), reset),
       },
     );
 
@@ -274,7 +279,7 @@ function StaffPhotoQueueCard() {
                   busy === row.staffId || (set.isPending && set.variables?.staffId === row.staffId)
                 }
                 row={row}
-                onAdd={(fileId, done) => addFor(row, fileId, done)}
+                onAdd={(fileId, done, reset) => addFor(row, fileId, done, reset)}
                 onApprove={() => approve(row)}
                 onReject={() => setRejecting(row)}
                 onRemove={() => setRemoving(row)}
@@ -330,7 +335,7 @@ function QueueRow({
   onApprove: () => void;
   onReject: () => void;
   onRemove: () => void;
-  onAdd: (fileId: FileRef["id"], done: () => void) => void;
+  onAdd: (fileId: FileRef["id"], done: () => void, reset: () => void) => void;
 }) {
   const t = useT();
   const l = useStaffLabels();
@@ -343,15 +348,24 @@ function QueueRow({
   const [stalled, setStalled] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
+  /** Empty the dropzone (after a success, or for a new upload). */
+  const clear = () => {
+    setUpload(null);
+    setStalled(false);
+    sent.current = null;
+    unchecked.current = null;
+  };
+
   const send = (fileId: string) => {
     sent.current = fileId;
-    onAdd(fileId as FileRef["id"], () => {
-      setAdding(false);
-      setUpload(null);
-      setStalled(false);
-      sent.current = null;
-      unchecked.current = null;
-    });
+    onAdd(
+      fileId as FileRef["id"],
+      () => {
+        setAdding(false);
+        clear();
+      },
+      clear,
+    );
   };
 
   // A photo added for someone is approved at once: send it only once the scan says clean.
@@ -384,9 +398,10 @@ function QueueRow({
             </span>
           ) : (
             <RoleAvatar
+              avatar={row.avatar ?? undefined}
               className="size-16"
               name={row.name}
-              role="coach"
+              role={queueAvatarRole(row.title)}
               seed={row.userId}
               shape="circle"
             />

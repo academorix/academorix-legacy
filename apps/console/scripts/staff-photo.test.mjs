@@ -26,6 +26,7 @@ import {
   QUEUE_EMPTY_KEY,
   QUEUE_FILTERS,
   queueCount,
+  queueAvatarRole,
   scanOutlastedPolling,
   staffAvatarShowsPhoto,
   staffPhotoFailure,
@@ -268,6 +269,23 @@ describe("review queue actions", () => {
   });
 });
 
+describe("the queue's fallback character", () => {
+  test("follows the person's role from their title, not always the coach", () => {
+    assert.equal(queueAvatarRole("admin"), "admin");
+    assert.equal(queueAvatarRole("front_desk"), "admin");
+    assert.equal(queueAvatarRole("head_coach"), "coach");
+    assert.equal(queueAvatarRole("assistant_coach"), "coach");
+    assert.equal(queueAvatarRole("coach"), "coach");
+  });
+
+  test("source guard: the queue passes the row's avatar and role, never a hard-coded coach", () => {
+    const s = src("components/dashboard/settings/staff-photos-panel.tsx");
+    assert.match(s, /avatar=\{row\.avatar \?\? undefined\}/);
+    assert.match(s, /role=\{queueAvatarRole\(row\.title\)\}/);
+    assert.doesNotMatch(s, /role="coach"/);
+  });
+});
+
 describe("error codes", () => {
   const err = (errorCode) => ({ code: "failed_precondition", message: "m", errorCode });
 
@@ -275,6 +293,8 @@ describe("error codes", () => {
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_changed")), "changed");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_still_checking")), "stillChecking");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_reason_needed")), "reasonNeeded");
+    assert.equal(staffPhotoFailure(err("tenancy_staff_photo_not_staff")), "notStaff");
+    assert.equal(staffPhotoFailure(err("tenancy_staff_photo_used_elsewhere")), "usedElsewhere");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_not_own_review")), "other");
     assert.equal(staffPhotoFailure(err("tenancy_choose_photo_uploaded_as_staff_photo")), "other");
     assert.equal(staffPhotoFailure(new Error("network")), "other");
@@ -284,15 +304,23 @@ describe("error codes", () => {
   test("a newer photo reloads the queue; still checking offers a retry when there is one", () => {
     const changed = err("tenancy_staff_photo_changed");
     const checking = err("tenancy_staff_photo_still_checking");
-    assert.deepEqual(staffPhotoFailureAction(changed, true), { reload: true, offerRetry: false });
-    assert.deepEqual(staffPhotoFailureAction(checking, true), { reload: false, offerRetry: true });
-    assert.deepEqual(staffPhotoFailureAction(checking, false), {
+    const none = { reload: false, offerRetry: false, newUpload: false };
+    assert.deepEqual(staffPhotoFailureAction(changed, true), { ...none, reload: true });
+    assert.deepEqual(staffPhotoFailureAction(checking, true), { ...none, offerRetry: true });
+    assert.deepEqual(staffPhotoFailureAction(checking, false), none);
+    assert.deepEqual(
+      staffPhotoFailureAction(err("tenancy_staff_photo_not_own_review"), true),
+      none,
+    );
+    // Not staff here: retrying can't help, so no retry is offered.
+    assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_not_staff"), true), none);
+  });
+
+  test("a photo already another staff member's clears the upload and asks for a new one", () => {
+    assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_used_elsewhere"), true), {
       reload: false,
       offerRetry: false,
-    });
-    assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_not_own_review"), true), {
-      reload: false,
-      offerRetry: false,
+      newUpload: true,
     });
   });
 
@@ -301,6 +329,9 @@ describe("error codes", () => {
       "tenancy_staff_photo_changed",
       "tenancy_staff_photo_still_checking",
       "tenancy_staff_photo_not_own_review",
+      "tenancy_staff_photo_not_staff",
+      "tenancy_staff_photo_used_elsewhere",
+      "tenancy_staff_photo_reason_needed",
       "tenancy_choose_photo_uploaded_as_staff_photo",
       "tenancy_no_staff_role_in_this_academy",
     ])
@@ -312,6 +343,7 @@ describe("error codes", () => {
     const s = src("components/dashboard/settings/staff-photos-panel.tsx");
     assert.match(s, /staffPhotoFailureAction\(e, !!retry\)/);
     assert.match(s, /if \(reload\) void refetch\(\);/);
+    assert.match(s, /if \(newUpload\) /);
     assert.match(s, /notify\.apiError\(/);
     const own = src("components/dashboard/staff/official-photo-panel.tsx");
     assert.match(own, /notify\.apiError\(e\)/);

@@ -45,6 +45,7 @@ import {
   fullName,
   guardiansOf,
   hashCode,
+  holdsDsl,
   isConsole,
   isGuardianOf,
   loadSettings,
@@ -62,6 +63,7 @@ import {
   sessionOr404,
   sessionRef,
   staffOfUser,
+  teamsOf,
   today,
   type Caller,
   type Em,
@@ -150,7 +152,8 @@ async function sessionView(
   const now = new Date();
   const day = today();
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
-  const alerts = await em.find(BroadcastRow, { closedAt: null });
+  // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
+  const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
     active.push(await alertView(em, b, a.userID));
@@ -222,12 +225,70 @@ async function sessionView(
 }
 
 export const sessionSafety = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/sessions/:eventId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/sessions/:eventId",
+  },
   async ({ eventId }: { eventId: string }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
       return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+    }),
+);
+
+/**
+ * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+ * incident) when it was opened for one child and not from a session: first name, last initial,
+ * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+ * and an incident report are open to them whenever), the DSL rota, or the child's guardians;
+ * anyone else, another academy and an unknown id get the same not_found. The team is the
+ * caller's own team with the child where there is one, else the child's first team by name.
+ * Safety read (it works while an academy is suspended, where people's profile does not).
+ */
+export const safetyAthleteName = api(
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/athletes/:athleteId/name",
+  },
+  async ({
+    athleteId,
+  }: {
+    athleteId: string;
+  }): Promise<{
+    athleteId: string;
+    firstName: string;
+    lastInitial: string;
+    teamName: string | null;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", athleteId);
+      const notFound = () => coded.notFound("safety_athlete_not_found", "athlete not found");
+      return withTenant(await getOrm(), a, async (em) => {
+        const teams = (await teamsOf(em, athleteId)).sort(
+          (p, q) => p.teamName.localeCompare(q.teamName) || p.teamId.localeCompare(q.teamId),
+        );
+        const coached = teams.filter((t) => coachesTeam(a, t.teamId, t.teamPath));
+        const allowed =
+          coached.length > 0 || holdsDsl(a) || (await isGuardianOf(em, a.userID, athleteId));
+        if (!allowed) throw notFound();
+        const x = await em.findOne(AthleteRow, { id: athleteId as never });
+        if (!x) throw notFound();
+        const team = coached[0] ?? teams[0] ?? null;
+        return {
+          athleteId,
+          firstName: x.firstName,
+          lastInitial: x.lastName ? x.lastName.charAt(0) : "",
+          teamName: team?.teamName ?? null,
+        };
+      });
     }),
 );
 
@@ -240,6 +301,7 @@ export const sessionSafety = api(
 export const pickupPersonPhoto = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
@@ -1146,7 +1208,13 @@ export const raiseCommunityConcern = api(
 // --- emergency roll-call (coach view) -------------------------------------------------------------
 
 export const emergencyBroadcast = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/emergency-broadcasts/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/emergency-broadcasts/:id",
+  },
   async ({ id }: { id: string }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1160,7 +1228,8 @@ export const emergencyBroadcast = api(
               role: "staff",
             })
           : null;
-        if (!b || !(isConsole(a) || staffRecipient))
+        // A coach reads an alert only once it was sent; console staff see "Not sent" ones too.
+        if (!b || !(isConsole(a) || (staffRecipient && b.notifiedAt)))
           throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);
       });

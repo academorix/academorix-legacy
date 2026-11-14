@@ -4,10 +4,17 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- `GET /attendance/today` (safety-read): the caller's registers today (sessions starting today in
+  their own time zone whose register they may take), with state; scheduling's read is narrowed to
+  the academy's local day and the caller's own grants (`startingToday`, `mine`), so a busy academy
+  never pushes the caller's sessions past its 300 limit; the register read carries
+  `session` (name, time, venue, team) and `settings` (default status, close-after hours), so the
+  coach's screens work where scheduling's event reads are closed (a suspended academy).
 - Read-only academy: taking and correcting a register is child safety (owner rule) and stays open
   — `saveAttendance`, `markAthlete`, `correctMark` and the gate `checkIn` carry
-  `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS). Send-back / lock, credentials,
-  gates and the history import stay refused. A suspended academy refuses them all. A write-scoped
+  `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS), and so do `reportCredentialLost` /
+  `revokeCredential` (a lost band stops working at once; owner decision 2026-11-14). Send-back /
+  lock, issuing / activating / replacing credentials, gates and the history import stay refused. A suspended academy refuses them all. A write-scoped
   academy API key and a support session acting as a member get the same reach as that person while
   read-only. Commerce creates no NEW charge for these marks while the academy is paused: units are
   consumed as usual, but no extra or pay-as-you-go invoice is raised (`money/commerce/billing-pause.ts`);

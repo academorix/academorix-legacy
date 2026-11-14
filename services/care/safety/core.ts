@@ -189,6 +189,13 @@ export async function teamsOf(em: Em, athleteId: string) {
   return em.find(AthleteTeamRow, { athleteId: athleteId as never });
 }
 
+/** The teams of these athletes (whose sessions a family's safety views show). */
+export async function teamIdsOfAthletes(em: Em, athleteIds: readonly string[]): Promise<string[]> {
+  if (!athleteIds.length) return [];
+  const rows = await em.find(AthleteTeamRow, { athleteId: { $in: [...athleteIds] as never[] } });
+  return [...new Set(rows.map((r) => r.teamId as string))];
+}
+
 /** The caller coaches one of the athlete's teams (own-teams: their grant covers the team node). */
 export async function coachesAthlete(em: Em, a: AuthData, athleteId: string): Promise<boolean> {
   for (const t of await teamsOf(em, athleteId))
@@ -308,8 +315,16 @@ export async function sessionOr404(eventId: string): Promise<Session> {
   }
 }
 
-export async function sessionsBetween(from: Date, to: Date): Promise<Session[]> {
-  const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
+export async function sessionsBetween(
+  from: Date,
+  to: Date,
+  narrow: { teamIds?: string[]; startingToday?: boolean } = {},
+): Promise<Session[]> {
+  const r = await scheduling.sessionsBetween({
+    from: from.toISOString(),
+    to: to.toISOString(),
+    ...narrow,
+  });
   return r.sessions;
 }
 
@@ -352,11 +367,61 @@ export function localDate(at: string | Date, timeZone: string | null | undefined
 
 // --- notifications + events ----------------------------------------------------------------------
 
-/** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */
-export async function notify(intents: readonly NotificationIntent[]): Promise<void> {
-  if (intents.length === 0) return;
-  try {
-    await notifications.emitIntents({
+type IntentsRequest = {
+  intents: {
+    category: string;
+    kind: string;
+    dedupeKey: string;
+    recipientUserId: string;
+    athleteId: string | null;
+    title: string;
+    body: string;
+    createdAt: string;
+    data: Record<string, string | number | boolean | null>;
+  }[];
+};
+
+async function emitThroughNotifications(
+  req: IntentsRequest,
+  opts?: { authData?: AuthData },
+): Promise<unknown> {
+  return notifications.emitIntents(req, opts);
+}
+
+/**
+ * The hand-off to notifications. TESTS ONLY may replace `emit` (to make one hand-off fail);
+ * production code never touches it.
+ */
+export const intentsPort: {
+  emit: (req: IntentsRequest, opts?: { authData?: AuthData }) => Promise<unknown>;
+} = {
+  emit: emitThroughNotifications,
+};
+
+/** At most this many intents per hand-off (notifications' own batch size). */
+export const INTENTS_PER_HANDOFF = 500;
+
+/**
+ * Hand intents to notifications in chunks of INTENTS_PER_HANDOFF and let a failure reach the
+ * caller. Only the emergency broadcast uses it directly: an alert that didn't go out must not read
+ * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a
+ * per-recipient dedupe key, so the chunks that went out are not sent twice.
+ */
+export async function emitIntentsOrThrow(
+  intents: readonly NotificationIntent[],
+  /** The academy's AuthData where no request carries one (the hand-off job). */
+  authData?: AuthData,
+): Promise<void> {
+  for (let i = 0; i < intents.length; i += INTENTS_PER_HANDOFF)
+    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData);
+}
+
+async function emitChunk(
+  intents: readonly NotificationIntent[],
+  authData?: AuthData,
+): Promise<void> {
+  await intentsPort.emit(
+    {
       intents: intents.map((i) => ({
         category: i.category,
         kind: i.kind,
@@ -368,7 +433,15 @@ export async function notify(intents: readonly NotificationIntent[]): Promise<vo
         createdAt: i.createdAt,
         data: i.data as unknown as Record<string, string | number | boolean | null>,
       })),
-    });
+    },
+    authData ? { authData } : undefined,
+  );
+}
+
+/** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */
+export async function notify(intents: readonly NotificationIntent[]): Promise<void> {
+  try {
+    await emitIntentsOrThrow(intents);
   } catch (e) {
     warn("safety: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),

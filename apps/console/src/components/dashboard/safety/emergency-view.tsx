@@ -1,10 +1,16 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import { type EmergencyBroadcastView, type EmergencyCandidate } from "@academorix/api";
+import {
+  type EmergencyBroadcastView,
+  type EmergencyCandidate,
+  type SentEmergencyBroadcastView,
+} from "@academorix/api";
 import {
   useCloseEmergencyBroadcast,
+  useDiscardEmergencyBroadcast,
   useEmergencyBroadcast,
   useEmergencyBroadcasts,
   useEmergencyCandidates,
+  useResendEmergencyBroadcast,
   useSendEmergencyBroadcast,
 } from "@academorix/api/react";
 import {
@@ -31,11 +37,46 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { sentToast } from "./emergency-model";
+import { alertNotSent, alertState, sentToast } from "./emergency-model";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { Notice } from "@/components/platform";
 type Translate = ReturnType<typeof useT>;
+
+/** After an alert went out (a send or "Send again"): the toast, or the sessions left as they were. */
+function announceSent(t: Translate, b: SentEmergencyBroadcastView) {
+  // Told so far, of everyone: the rest are still being handed off while it reads "Sending".
+  const recipients =
+    b.handoffCompletedAt === null
+      ? t("console.care.safety.emergency.sendingCount", {
+          sent: b.handedOff,
+          total: b.recipients.length,
+        })
+      : t("console.care.safety.emergency.recipientCount", { count: b.recipients.length });
+  // The alert always goes out first; sessions the server left as they were (none are cancelled
+  // while the academy has no active plan) are a warning, never "cancelled"; "sessions cancelled"
+  // only for sessions it really cancelled.
+  const toast = sentToast(b);
+  if (toast.kind === "success")
+    notify.success(t("console.care.safety.emergency.alertSent"), {
+      description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelledCount", { count: toast.sessionsCancelled })}` : ""}`,
+    });
+  else
+    notify.warning(
+      t("console.care.safety.emergency.sessionsNotCancelled", { count: toast.count }),
+      { description: `${recipients} · ${t(toast.reasonKey)}` },
+    );
+  // The rest couldn't be queued: say so, the alert keeps "Send to the rest".
+  if (b.restQueued === false) notify.warning(t("console.care.safety.emergency.restNotQueued"));
+}
+
+/** The alert itself didn't go out: a danger toast; the stored alert waits as "Not sent". */
+function announceNotSent(t: Translate, replay: boolean) {
+  notify.danger(
+    t("console.care.safety.emergency.alertNotSent"),
+    replay ? { description: t("console.care.safety.emergency.alertNotSentReplay") } : undefined,
+  );
+}
 
 /*
  * Emergency broadcasts:
@@ -167,15 +208,7 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2">
                 <span className="type-h3">{b.title}</span>
-                <ToneChip
-                  icon={b.closedAt ? CircleCheck : Megaphone}
-                  label={
-                    b.closedAt
-                      ? t("console.care.safety.emergency.closed")
-                      : t("console.care.safety.emergency.open")
-                  }
-                  tone={b.closedAt ? "default" : "danger"}
-                />
+                <StateChip b={b} />
                 <span className="type-small text-muted">{labels.emergencyKind(b.kind)}</span>
               </p>
               <p className="type-small mt-0.5 text-muted">
@@ -189,10 +222,86 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
               className="mt-1 size-4 shrink-0 text-muted rtl:-scale-x-100"
             />
           </div>
-          <RollCallSummary b={b} />
+          {alertState(b) === "not_sent" ? (
+            <p className="type-small text-warning">
+              {t("console.care.safety.emergency.notSentHint")}
+            </p>
+          ) : alertState(b) === "discarded" ? null : (
+            <>
+              {alertState(b) === "sending" ? (
+                <p className="type-small text-warning">
+                  {t("console.care.safety.emergency.sendingHint", {
+                    sent: b.handedOff,
+                    total: b.recipients.length,
+                  })}
+                </p>
+              ) : null}
+              <RollCallSummary b={b} />
+            </>
+          )}
         </Card>
       </Link>
     </li>
+  );
+}
+
+/** The alert's state as a chip with an icon and words (never colour alone). */
+function StateChip({ b, long = false }: { b: EmergencyBroadcastView; long?: boolean }) {
+  const t = useT();
+  const state = alertState(b);
+  if (state === "not_sent")
+    return (
+      <ToneChip
+        icon={TriangleExclamation}
+        label={t("console.care.safety.emergency.notSent")}
+        tone="warning"
+      />
+    );
+  if (state === "sending")
+    return (
+      <ToneChip
+        icon={Clock}
+        label={t("console.care.safety.emergency.sendingCount", {
+          sent: b.handedOff,
+          total: b.recipients.length,
+        })}
+        tone="warning"
+      />
+    );
+  if (state === "discarded")
+    return (
+      <ToneChip
+        icon={CircleCheck}
+        label={t("console.care.safety.emergency.discarded")}
+        tone="default"
+      />
+    );
+  if (state === "closed")
+    return (
+      <ToneChip
+        icon={CircleCheck}
+        label={
+          // Closed before everyone was told: say how far it got.
+          b.notifiedAt && b.handoffCompletedAt === null
+            ? t("console.care.safety.emergency.closedPartial", {
+                sent: b.handedOff,
+                total: b.recipients.length,
+              })
+            : long && b.closedAt
+              ? t("console.care.safety.emergency.closedAt", { when: formatWhen(b.closedAt) })
+              : t("console.care.safety.emergency.closed")
+        }
+        tone="default"
+      />
+    );
+  return (
+    <ToneChip
+      icon={Megaphone}
+      label={
+        long ? t("console.care.safety.emergency.openLive") : t("console.care.safety.emergency.open")
+      }
+      tone="danger"
+    />
   );
 }
 
@@ -345,29 +454,22 @@ export function EmergencyCreateRoute() {
       data={candidates.data}
       flow={flow}
       onSubmit={async (v, { idempotencyKey }) => {
-        const b = await send.mutateAsync({
-          idempotencyKey,
-          kind: v.kind as EmergencyKind,
-          title: v.title.trim(),
-          message: v.message.trim(),
-          eventIds: v.eventIds as Id<"event">[],
-          cancelSessions: v.cancelSessions,
-        });
-        const recipients = t("console.care.safety.emergency.recipientCount", {
-          count: b.rollCall.total,
-        });
-        // The alert always goes out first; sessions the server left as they were (none are
-        // cancelled while the academy has no active plan) are a warning, never "cancelled".
-        const toast = sentToast(b, v.cancelSessions);
-        if (toast.kind === "success")
-          notify.success(t("console.care.safety.emergency.alertSent"), {
-            description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelled")}` : ""}`,
+        const b = await send
+          .mutateAsync({
+            idempotencyKey,
+            kind: v.kind as EmergencyKind,
+            title: v.title.trim(),
+            message: v.message.trim(),
+            eventIds: v.eventIds as Id<"event">[],
+            cancelSessions: v.cancelSessions,
+          })
+          .catch((e: unknown) => {
+            // The alert itself didn't go out: say so loudly; the form stays for a retry, which
+            // sends the stored alert (so edits made now don't apply to it).
+            if (alertNotSent(e)) announceNotSent(t, true);
+            throw e;
           });
-        else
-          notify.warning(
-            t("console.care.safety.emergency.sessionsNotCancelled", { count: toast.count }),
-            { description: `${recipients} · ${t(toast.reasonKey)}` },
-          );
+        announceSent(t, b);
         return { to: `/health/emergency/${b.id}` };
       }}
     />
@@ -430,7 +532,10 @@ function RollCall({ id }: { id: string | null }) {
   const labels = useSafetyLabels();
   const q = useEmergencyBroadcast(id);
   const close = useCloseEmergencyBroadcast();
+  const resend = useResendEmergencyBroadcast();
+  const discard = useDiscardEmergencyBroadcast();
   const [confirm, setConfirm] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const groups = useMemo(() => {
     const rs = q.data?.recipients ?? [];
@@ -460,6 +565,9 @@ function RollCall({ id }: { id: string | null }) {
         <RowsSkeleton label={t("console.care.safety.emergency.loadingRollCall")} rows={6} />
       </ResourceDrawer>
     );
+  const state = alertState(b);
+  // Nobody was told about an unsent or discarded alert: no roll-call groups to show.
+  const told = state === "sent" || state === "sending" || state === "closed";
 
   return (
     <>
@@ -467,68 +575,122 @@ function RollCall({ id }: { id: string | null }) {
         cancelLabel={t("console.care.safety.emergency.close")}
         meta={
           <>
-            <ToneChip
-              icon={b.closedAt ? CircleCheck : Megaphone}
-              label={
-                b.closedAt
-                  ? t("console.care.safety.emergency.closedAt", { when: formatWhen(b.closedAt) })
-                  : t("console.care.safety.emergency.openLive")
-              }
-              tone={b.closedAt ? "default" : "danger"}
-            />
+            <StateChip b={b} long />
             <span className="type-small text-muted">{labels.emergencyKind(b.kind)}</span>
           </>
         }
         primary={
-          b.closedAt
-            ? undefined
-            : {
-                label: t("console.care.safety.emergency.closeAlert"),
-                onPress: () => setConfirm(true),
+          state === "not_sent" || state === "sending"
+            ? {
+                label:
+                  state === "sending"
+                    ? t("console.care.safety.emergency.sendToRest")
+                    : t("console.care.safety.emergency.sendAgain"),
+                isPending: resend.isPending,
+                onPress: () => {
+                  resend
+                    .mutateAsync({ id: b.id })
+                    .then((sent) => announceSent(t, sent))
+                    .catch((e: unknown) => {
+                      if (alertNotSent(e)) announceNotSent(t, false);
+                      else notify.apiError(e);
+                    });
+                },
                 access: { resource: "emergency-broadcasts", action: "edit" },
               }
+            : state === "sent"
+              ? {
+                  label: t("console.care.safety.emergency.closeAlert"),
+                  onPress: () => setConfirm(true),
+                  access: { resource: "emergency-broadcasts", action: "edit" },
+                }
+              : undefined
+        }
+        secondary={
+          state === "not_sent"
+            ? [
+                {
+                  label: t("console.care.safety.emergency.discard"),
+                  variant: "danger-soft",
+                  onPress: () => setConfirmDiscard(true),
+                  access: { resource: "emergency-broadcasts", action: "edit" },
+                },
+              ]
+            : b.cancelPending
+              ? [
+                  {
+                    // The step couldn't run yet: run it now with this person's authority.
+                    label: t("console.care.safety.emergency.cancelSessionsNow"),
+                    isPending: resend.isPending,
+                    onPress: () => {
+                      resend
+                        .mutateAsync({ id: b.id })
+                        .then((sent) => announceSent(t, sent))
+                        .catch((e: unknown) => notify.apiError(e));
+                    },
+                    access: { resource: "emergency-broadcasts", action: "edit" },
+                  },
+                ]
+              : undefined
         }
         subtitle={`${t("console.care.safety.emergency.sentBy", { name: b.sentByName })} · ${formatWhen(b.sentAt)}`}
         title={b.title}
       >
         <div className="space-y-6">
           <p className="max-w-prose type-small whitespace-pre-line">{b.message}</p>
-          <RollCallSummary b={b} />
-          <DrawerSection
-            title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}
-          >
-            {groups.help.length ? (
-              <div className="rounded-lg border border-danger/50 bg-danger-soft/40 p-1">
+          {state === "not_sent" ? (
+            <p className="max-w-prose type-small text-warning">
+              {t("console.care.safety.emergency.notSentHint")}
+            </p>
+          ) : null}
+          {state === "sending" ? (
+            <p className="max-w-prose type-small text-warning">
+              {t("console.care.safety.emergency.sendingHint", {
+                sent: b.handedOff,
+                total: b.recipients.length,
+              })}
+            </p>
+          ) : null}
+          {told ? <RollCallSummary b={b} /> : null}
+          {told ? (
+            <>
+              <DrawerSection
+                title={`${t("console.care.safety.emergency.needHelp")} (${groups.help.length})`}
+              >
+                {groups.help.length ? (
+                  <div className="rounded-lg border border-danger/50 bg-danger-soft/40 p-1">
+                    <RecipientList
+                      empty=""
+                      items={groups.help}
+                      label={t("console.care.safety.emergency.needHelp")}
+                    />
+                  </div>
+                ) : (
+                  <p className="type-small text-muted">
+                    {t("console.care.safety.emergency.nobodyHelp")}
+                  </p>
+                )}
+              </DrawerSection>
+              <DrawerSection
+                title={`${t("console.care.safety.emergency.waiting")} (${groups.pending.length})`}
+              >
                 <RecipientList
-                  empty=""
-                  items={groups.help}
-                  label={t("console.care.safety.emergency.needHelp")}
+                  empty={t("console.care.safety.emergency.everyoneAnswered")}
+                  items={groups.pending}
+                  label={t("console.care.safety.emergency.waiting")}
                 />
-              </div>
-            ) : (
-              <p className="type-small text-muted">
-                {t("console.care.safety.emergency.nobodyHelp")}
-              </p>
-            )}
-          </DrawerSection>
-          <DrawerSection
-            title={`${t("console.care.safety.emergency.waiting")} (${groups.pending.length})`}
-          >
-            <RecipientList
-              empty={t("console.care.safety.emergency.everyoneAnswered")}
-              items={groups.pending}
-              label={t("console.care.safety.emergency.waiting")}
-            />
-          </DrawerSection>
-          <DrawerSection
-            title={`${t("console.care.safety.emergency.safe")} (${groups.safe.length})`}
-          >
-            <RecipientList
-              empty={t("console.care.safety.emergency.noOneYet")}
-              items={groups.safe}
-              label={t("console.care.safety.emergency.safe")}
-            />
-          </DrawerSection>
+              </DrawerSection>
+              <DrawerSection
+                title={`${t("console.care.safety.emergency.safe")} (${groups.safe.length})`}
+              >
+                <RecipientList
+                  empty={t("console.care.safety.emergency.noOneYet")}
+                  items={groups.safe}
+                  label={t("console.care.safety.emergency.safe")}
+                />
+              </DrawerSection>
+            </>
+          ) : null}
           <DrawerSection
             title={`${t("console.care.safety.emergency.stepSessions")} (${b.sessions.length})`}
           >
@@ -566,6 +728,24 @@ function RollCall({ id }: { id: string | null }) {
           }
         }}
         onOpenChange={setConfirm}
+      />
+      <ConfirmDialog
+        isOpen={confirmDiscard}
+        spec={{
+          title: t("console.care.safety.emergency.discardTitle"),
+          body: t("console.care.safety.emergency.discardBody"),
+          confirmLabel: t("console.care.safety.emergency.discard"),
+          tone: "danger",
+        }}
+        onConfirm={async () => {
+          try {
+            await discard.mutateAsync({ id: b.id });
+            notify.success(t("console.care.safety.emergency.alertDiscarded"));
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+        onOpenChange={setConfirmDiscard}
       />
     </>
   );

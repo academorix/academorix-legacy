@@ -133,8 +133,14 @@ async function decide(
   if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
     const from = new Date(Date.now() - 3 * 3_600_000);
     const to = new Date(Date.now() + 7 * 86_400_000);
-    const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
     const teamIds = new Set(coached.map((t) => t.teamId));
+    // Only the coached teams' sessions: scheduling's read stops at 300, so a busy academy's other
+    // sessions must not push the coach's own out of it (the window itself stays as it is).
+    const r = await scheduling.sessionsBetween({
+      from: from.toISOString(),
+      to: to.toISOString(),
+      teamIds: [...teamIds],
+    });
     sessions = r.sessions
       .filter(
         (s) =>
@@ -401,7 +407,13 @@ const accessWire = (d: MedicalProfileAccess) => ({
 // --- the medical card (safety's contract) -------------------------------------------------------
 
 export const medicalCard = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/cards/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/cards/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -660,7 +672,13 @@ async function profileView(
 
 /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
 export const medicalProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/profiles/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/profiles/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -1024,7 +1042,7 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/roster" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1114,7 +1132,13 @@ export const medicalRoster = api(
 
 /** Coach roster / Studio: status words for a team the caller coaches (or console staff). */
 export const teamMedicalStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/teams/:teamId/status" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/teams/:teamId/status",
+  },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

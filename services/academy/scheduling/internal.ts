@@ -1,7 +1,10 @@
 import {
+  addDays,
+  localDateOf,
   planSubdivision,
   toFreeBusy,
   validateRatioRules,
+  zonedWallToUtc,
   type Id,
   type RatioRule,
 } from "@academorix/domain";
@@ -597,18 +600,53 @@ export const staffUsers = api(
     }),
 );
 
-/** Sessions overlapping [from, to) (front desk's day board). */
+/**
+ * Sessions overlapping [from, to) (front desk's day board), earliest first, at most 300. A caller
+ * that needs one day's sessions narrows the read so a busy academy's other sessions can't push
+ * its own past the limit:
+ *   - `startingToday`: only sessions that start on the academy's local today (its calendar time
+ *     zone), so yesterday's sessions in a wide window don't come first;
+ *   - `teamIds`: only these teams' sessions (the caller resolved them from its own records);
+ *   - `mine`: only sessions under the caller's own grants (AuthData, never input): a coach's
+ *     teams. Every session the caller may act on lies under one of its grants.
+ */
 export const sessionsBetween = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },
-  async (req: { from: string; to: string }): Promise<{ sessions: SessionInfo[] }> =>
+  async (req: {
+    from: string;
+    to: string;
+    teamIds?: string[];
+    mine?: boolean;
+    startingToday?: boolean;
+  }): Promise<{ sessions: SessionInfo[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
+      const teamIds = req.teamIds ? [...new Set(req.teamIds)].slice(0, 200) : null;
+      if (teamIds && !teamIds.length) return { sessions: [] };
+      let startsAt: Record<string, Date> = { $lt: new Date(req.to) };
+      if (req.startingToday) {
+        const { timeZone } = await loadCalendar(a.tenantID);
+        const day = localDateOf(new Date(), timeZone);
+        const dayStart = zonedWallToUtc(`${day}T00:00`, timeZone);
+        const dayEnd = zonedWallToUtc(`${addDays(day, 1)}T00:00`, timeZone);
+        const to = new Date(req.to);
+        startsAt = { $gte: dayStart, $lt: dayEnd < to ? dayEnd : to };
+      }
       return withTenant(orm, a, async (em) => {
         const rows = await em.find(
           EventRow,
-          { startsAt: { $lt: new Date(req.to) }, endsAt: { $gt: new Date(req.from) } },
-          { orderBy: { startsAt: "asc" }, limit: 300 },
+          {
+            startsAt,
+            endsAt: { $gt: new Date(req.from) },
+            ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
+          },
+          {
+            orderBy: { startsAt: "asc" },
+            limit: 300,
+            // The caller's own grants only (never the active scope view filter, never input).
+            ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
+          },
         );
         return { sessions: await sessionInfos(em, a.tenantID, rows) };
       });

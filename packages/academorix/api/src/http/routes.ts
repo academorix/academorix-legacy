@@ -1505,6 +1505,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /attendance/:eventId",
     impl: (c) => (eventId) => wire(c.enc.attendance.attendance(eventId)),
   },
+  myRegistersToday: {
+    service: "attendance",
+    endpoint: "GET /attendance/today",
+    impl: (c) => async () => wire((await c.enc.attendance.myRegistersToday()).registers),
+  },
   saveAttendance: {
     service: "attendance",
     endpoint: "POST /attendance/:eventId",

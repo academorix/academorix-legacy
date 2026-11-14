@@ -369,6 +369,13 @@ export interface AdminAccessLogRow extends AccessLogEntry {
   athleteName: string;
 }
 
+export interface SafetyAthleteName {
+  athleteId: Id<"athlete">;
+  firstName: string;
+  lastInitial: string;
+  teamName: string | null;
+}
+
 export interface EmergencyCandidate {
   session: SessionRef;
   recipients: number;
@@ -377,6 +384,25 @@ export interface EmergencyCandidate {
 export interface EmergencyBroadcastView extends EmergencyBroadcast {
   rollCall: RollCall;
   sessions: readonly SessionRef[];
+  /**
+   * When the first recipients were handed off (live for coaches and families from then on);
+   * null = "Not sent" (nobody was told: Send again or Discard).
+   */
+  notifiedAt: Iso | null;
+  /** Recipients handed off so far, of `recipients.length` ("Sending: n of N"). */
+  handedOff: number;
+  /** Every recipient was handed off ("Sent"). */
+  handoffCompletedAt: Iso | null;
+  /** Staff discarded the alert before anyone was told (closed, never went out). */
+  discardedAt: Iso | null;
+  /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
+  sessionsCancelled: number;
+  /** Sessions it was asked to cancel but left as they were, with the reason. */
+  notCancelled: readonly SessionNotCancelled[];
+  /** On a send / Send again answer: false when the rest couldn't be queued ("Send to the rest"). */
+  restQueued?: boolean;
+  /** Sessions still to cancel (the step couldn't run yet): offer "Cancel the sessions". */
+  cancelPending: boolean;
 }
 
 /**
@@ -387,14 +413,12 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
  */
 export interface SessionNotCancelled {
   eventId: Id<"event">;
-  reason: "academy_read_only" | "cancel_failed";
+  reason: "academy_read_only" | "academy_suspended" | "cancel_failed";
   message: string;
 }
 
-/** `sendEmergencyBroadcast`'s answer: "Alert sent. N sessions could not be cancelled". */
-export interface SentEmergencyBroadcastView extends EmergencyBroadcastView {
-  notCancelled?: readonly SessionNotCancelled[];
-}
+/** `sendEmergencyBroadcast` / "Send again": the broadcast as it stands now. */
+export type SentEmergencyBroadcastView = EmergencyBroadcastView;
 
 export interface SendEmergencyInput extends Idempotent {
   kind: EmergencyKind;
@@ -464,6 +488,11 @@ export interface SafetyApi {
 
   // coach
   sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  /**
+   * A child's display name for a safety screen opened for one child (concern, incident): first
+   * name, last initial, team. The child's on-duty coach, the DSL rota or a guardian only.
+   */
+  safetyAthleteName(athleteId: Id<"athlete">): Promise<SafetyAthleteName>;
   /** A pickup person's photo for the gate: a 5-minute signed URL, inside the duty window only. */
   pickupPersonPhoto(input: {
     eventId: Id<"event">;
@@ -548,4 +577,8 @@ export interface SafetyApi {
   emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
   sendEmergencyBroadcast(input: SendEmergencyInput): Promise<SentEmergencyBroadcastView>;
   closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
+  /** "Send again" an alert that was stored but not sent (the stored recipients, once each). */
+  resendEmergencyBroadcast(input: Idempotent & { id: string }): Promise<SentEmergencyBroadcastView>;
+  /** "Discard" an alert that was never sent (closed, kept for the record). */
+  discardEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
 }

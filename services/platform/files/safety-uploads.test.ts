@@ -230,3 +230,26 @@ describe("the safety margin is bounded", () => {
     ]);
   });
 });
+
+describe("a suspended academy reads the status of safety records' files only (L2b)", () => {
+  it("a pickup photo's status answers; a document's answers academy_suspended", async () => {
+    const make = (purpose: string, mime: string) =>
+      files.requestUpload(
+        { idempotencyKey: idem(), purpose, name: "f", mime, sizeBytes: 5 },
+        { authData: B.guardian },
+      );
+    const photo = await make("pickup_photo", "image/png");
+    const doc = await make("document", "application/pdf");
+    const suspended = { authData: { ...B.guardian, tenantStatus: "suspended" as const } };
+    expect((await files.fileStatus({ fileId: photo.file.id }, suspended)).purpose).toBe(
+      "pickup_photo",
+    );
+    const e = await refusal(files.fileStatus({ fileId: doc.file.id }, suspended));
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    // Active again, the document's status answers as before.
+    expect(
+      (await files.fileStatus({ fileId: doc.file.id }, { authData: B.guardian })).purpose,
+    ).toBe("document");
+  });
+});

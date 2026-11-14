@@ -3,6 +3,10 @@
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.
+- Suspended academy: the inbox and counts show only the child-safety notices (`safeguarding`, and
+  staff's `incident_reported_staff`): never message previews, billing or marketing.
+  `markNotifications` carries `safety-always`; while the academy is read-only or suspended it marks
+  exactly those notices ("all" = those; a named id outside them gets the guard's own refusal).
 - Read-only academy: `registerPushDevice` / `unregisterPushDevice` carry `tags: ["safety-always"]`
   (`lib/read-only.ts` SAFETY_ALWAYS) so a guardian or coach on a new phone still gets emergency
   pushes. Delivery (`emitIntents`, subscriptions, crons) never runs the guard. Everything else

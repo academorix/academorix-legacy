@@ -28,6 +28,7 @@ import {
 
 import { toPublicId } from "@academorix/db";
 import type { AuthData } from "../../lib/auth-data";
+import { cancelPending } from "./emergency-cancel";
 import {
   ageOf,
   athletesById,
@@ -261,17 +262,22 @@ export async function marksFor(em: Em, eventIds: readonly string[]) {
   return out;
 }
 
-/** Today's sessions for these athletes (from scheduling), newest state first. */
 /**
- * Sessions that start today in their own academy's time zone. A wide UTC window is fetched (any
- * local day lies within 24 h of now), then each session is kept only if its start falls on the
- * current local date. The old UTC-day window dropped sessions just after UTC midnight, which are
- * still "today" for academies ahead of UTC (03:40–04:00 in Dubai).
+ * Today's sessions of these teams: those that start today in the academy's own time zone.
+ * Scheduling narrows the read to the local day and to the teams, so a busy academy's other
+ * sessions (yesterday's, other teams') can't push these past its limit; each start is checked
+ * against the local date again here. The old UTC-day window dropped sessions just after UTC
+ * midnight, which are still "today" for academies ahead of UTC (03:40–04:00 in Dubai).
  */
-export async function todaysSessions(now = new Date()): Promise<Session[]> {
+export async function todaysSessions(
+  teamIds: readonly string[],
+  now = new Date(),
+): Promise<Session[]> {
+  if (!teamIds.length) return [];
   const sessions = await sessionsBetween(
     new Date(now.getTime() - 26 * 3_600_000),
     new Date(now.getTime() + 26 * 3_600_000),
+    { teamIds: [...new Set(teamIds)], startingToday: true },
   );
   return sessions.filter((s) => startsLocalToday(s.event.startsAt, s.timeZone, now));
 }
@@ -379,7 +385,10 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
   const recipients = (
     await em.find(RecipientRow, { broadcastId: b.id as never }, { orderBy: { name: "asc" } })
   ).map(recipientWire);
-  const rc = rollCall({ recipients: recipients as never });
+  // An alert nobody was told about has no roll-call yet (it would read "0 of N acknowledged").
+  const rc = b.notifiedAt
+    ? rollCall({ recipients: recipients as never })
+    : { total: 0, acknowledged: 0, needHelp: 0, pending: [], rate: 0 };
   return {
     id: b.id,
     kind: b.kind,
@@ -391,6 +400,20 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     sentAt: iso(b.sentAt)!,
     recipients,
     closedAt: iso(b.closedAt),
+    notifiedAt: iso(b.notifiedAt),
+    handedOff: b.handedOff ?? 0,
+    handoffCompletedAt: iso(b.handoffCompletedAt),
+    discardedAt: iso(b.discardedAt),
+    sessionsCancelled: b.cancelResult?.cancelled ?? 0,
+    notCancelled: (b.cancelResult?.notCancelled ?? []).map((x) => ({
+      eventId: x.eventId,
+      reason:
+        x.reason === "academy_read_only" || x.reason === "academy_suspended"
+          ? x.reason
+          : "cancel_failed",
+      message: x.message,
+    })),
+    cancelPending: cancelPending(b),
     rollCall: {
       ...rc,
       pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),

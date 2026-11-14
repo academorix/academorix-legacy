@@ -166,7 +166,7 @@ export function sessionRow(
  * branch's subtree.
  */
 export const receptionBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/board" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/board" },
   async (q: {
     date?: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;

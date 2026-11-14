@@ -9,11 +9,16 @@
   and refuse every other purpose with the read-only error, as before. Their bytes count toward the
   allowance. A write-scoped academy API key and a support session acting as a member get the same
   reach as that person while read-only.
+- Suspended academy: `fileStatus` answers only for a safety record's file (`SAFETY_UPLOAD_PURPOSES`);
+  any other file answers `academy_suspended`.
 - `attachFiles` takes `purposes`: messaging passes `["message"]`, documents `["document"]`; any
-  other purpose is `files_file_was_uploaded_for_something_else`. Owners that omit it accept any of
-  the caller's clean files: safety's pickup photo and medical's injury media check the purpose
-  themselves (`fileInfo`); incident attachments, safeguarding evidence, dispute evidence, expense
-  receipts and community posts do not yet (follow-up: opt them in).
+  other purpose is `files_file_was_uploaded_for_something_else`. Owners that omit it check the purpose
+  themselves through `fileInfo` before attaching: safety (`ownUploads` for incident attachments and
+  safeguarding evidence; pickup photos), medical injury media, community posts (`api-posts.ts`),
+  commerce dispute evidence and case attachments, finance receipts, documents and staff documents,
+  tenancy entity documents and profile photos, activity attachments, player-card photos,
+  development goal photos (`coaching/development/goal-photos.ts`) and studio prop images
+  (`coaching/studio/props.ts`). A new owner does one or the other.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.

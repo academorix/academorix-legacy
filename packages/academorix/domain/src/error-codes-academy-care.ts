@@ -360,7 +360,13 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_your_role_cannot_verify_documents",
   // safety
   "safety_add_note",
+  "safety_alert_check_failed",
   "safety_alert_not_found",
+  "safety_alert_not_sent",
+  "safety_alert_not_sent_yet",
+  "safety_alert_sending",
+  "safety_alert_was_discarded",
+  "safety_alert_was_sent",
   "safety_athlete_not_found",
   "safety_attach_files_you_uploaded_for_this",
   "safety_attach_up_to_files",

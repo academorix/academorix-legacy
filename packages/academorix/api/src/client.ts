@@ -2,6 +2,7 @@ import { consoleRolesWith } from "@academorix/iam";
 import type {
   AttendanceMark,
   AttendanceSheet,
+  TodayRegister,
   Athlete,
   AttributeValues,
   Announcement,
@@ -375,6 +376,8 @@ export interface CoreApi {
   team(id: Id<"team">): Promise<TeamDetail>;
   athlete(id: Id<"athlete">): Promise<AthleteDetail>;
   attendance(eventId: Id<"event">): Promise<AttendanceSheet>;
+  /** The caller's registers today (a safety read: works while the academy is suspended). */
+  myRegistersToday(): Promise<readonly TodayRegister[]>;
   saveAttendance(
     input: Idempotent & {
       eventId: Id<"event">;

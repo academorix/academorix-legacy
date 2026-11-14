@@ -47,6 +47,7 @@ import {
   requireConsentDecider,
   requireGuardian,
   selfAthleteOf,
+  teamIdsOfAthletes,
   type Caller,
   type Em,
 } from "./core";
@@ -110,11 +111,14 @@ const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(awai
 // --- overview -----------------------------------------------------------------------------------
 
 export const familySafety = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/family" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/family" },
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const sessions = await todaysSessions();
+      const teams = await read(a, async (em) =>
+        teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]),
+      );
+      const sessions = await todaysSessions(teams);
       return read(a, async (em) => {
         const kids = [
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
@@ -149,6 +153,7 @@ export const familySafety = api(
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },
               closedAt: null,
+              notifiedAt: { $ne: null },
             })
           : 0;
         return { children, openAlerts: open };
@@ -186,7 +191,13 @@ async function overview(em: Em, a: Caller, athleteId: string): Promise<PickupOve
 }
 
 export const pickupOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/pickup-overview/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/pickup-overview/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<PickupOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -226,7 +237,15 @@ async function attachPhoto(em: Em, athleteId: string, ownerId: string, photoRef:
 }
 
 export const savePickupPerson = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-people" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-people",
+    // A guardian naming who may collect their own child (`requireGuardian`), owner decision
+    // 2026-11-14; staff pickup rules (`savePickupPolicy`) stay refused while paused.
+    tags: ["safety-always"],
+  },
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -503,12 +522,21 @@ export const cancelPickupCode = api(
 // --- tracker, consents, access log --------------------------------------------------------------
 
 export const sessionTracker = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/tracker/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/tracker/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<SessionTrackerWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("athlete", athleteId);
-      const sessions = await todaysSessions();
+      // The child's teams (read before the access check, used only after it).
+      const sessions = await todaysSessions(
+        await read(a, (em) => teamIdsOfAthletes(em, [athleteId])),
+      );
       return read(a, async (em) => {
         const mine =
           (await isGuardianOf(em, a.userID, athleteId)) ||
@@ -521,7 +549,13 @@ export const sessionTracker = api(
 );
 
 export const consentCenter = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/consents/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/consents/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -675,7 +709,13 @@ export async function accessEntries(em: Em, where: Record<string, unknown>, limi
 
 /** "Who viewed my child's data" — safeguarding reads are withheld from the family view. */
 export const accessLog = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/access-log/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/access-log/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<AccessLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -727,7 +767,7 @@ export async function incidentViews(
 }
 
 export const incidents = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/incidents" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents" },
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -753,7 +793,7 @@ export const incidents = api(
 );
 
 export const incident = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/incidents/:id" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents/:id" },
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -783,6 +823,7 @@ export const incident = api(
 export const incidentAttachmentUrl = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/incidents/:incidentId/attachments/:fileId",
@@ -873,14 +914,18 @@ export const signOffIncident = api(
 // --- emergency alerts -----------------------------------------------------------------------------
 
 export const myEmergencyAlerts = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/alerts/mine" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/alerts/mine" },
   async (): Promise<{ alerts: EmergencyAlertWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em) => {
         const mine = await em.find(RecipientRow, { userId: a.userID as never });
         const list = mine.length
-          ? await em.find(BroadcastRow, { id: { $in: mine.map((m) => m.broadcastId) as never[] } })
+          ? await em.find(BroadcastRow, {
+              id: { $in: mine.map((m) => m.broadcastId) as never[] },
+              // Only alerts that went out ("Not sent" ones are staff-only).
+              notifiedAt: { $ne: null },
+            })
           : [];
         list.sort(
           (x, y) =>
@@ -916,7 +961,8 @@ export const acknowledgeEmergency = api(
           userId: a.userID as never,
         });
         const b = r ? await em.findOne(BroadcastRow, { id: req.broadcastId as never }) : null;
-        if (!r || !b) throw coded.notFound("safety_alert_not_found", "alert not found");
+        if (!r || !b || !b.notifiedAt)
+          throw coded.notFound("safety_alert_not_found", "alert not found");
         if (req.status !== "safe" && req.status !== "need_help")
           throw coded.invalidArgument(
             "safety_choose_safe_or_need_help",

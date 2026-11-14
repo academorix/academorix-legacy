@@ -246,6 +246,20 @@ export namespace attendance {
          * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
          */
         canCorrect: boolean
+
+        /**
+         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+         */
+        session?: RegisterSessionWire
+
+        /**
+         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
+         */
+        settings?: {
+            defaultStatus: "rsvp" | "present" | "absent"
+            closeAfterHours: number
+        }
     }
 
     export interface CheckInResultWire {
@@ -352,6 +366,19 @@ export namespace attendance {
         lastName: string
     }
 
+    export interface RegisterSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
     export interface RegisterSummaryWire {
         eventId: string
         /**
@@ -380,6 +407,30 @@ export namespace attendance {
         version: number
 
         submit: boolean
+    }
+
+    /**
+     * One of the caller's registers today (`GET /attendance/today`).
+     */
+    export interface TodayRegisterWire {
+        /**
+         * The register's id (a register is keyed by its session).
+         */
+        registerId: string
+
+        state: string
+        marked: number
+        canTake: boolean
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
     }
 
     export interface TransitionRequest {
@@ -411,6 +462,7 @@ export namespace attendance {
             this.listGates = this.listGates.bind(this)
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
+            this.myRegistersToday = this.myRegistersToday.bind(this)
             this.registerSummaries = this.registerSummaries.bind(this)
             this.rejectAttendance = this.rejectAttendance.bind(this)
             this.replaceCredential = this.replaceCredential.bind(this)
@@ -674,6 +726,22 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}/marks`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        /**
+         * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+         * session's own time zone) whose register they may take, with the register's state. What the
+         * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+         * academy is suspended). Safety read.
+         */
+        public async myRegistersToday(): Promise<{
+    registers: TodayRegisterWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/today`)
+            return await resp.json() as {
+    registers: TodayRegisterWire[]
+}
         }
 
         /**
@@ -11207,6 +11275,50 @@ export namespace safety {
         sentAt: string
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
+        /**
+         * When the first recipients were handed off: from then on the alert is live for coaches and
+         * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
+         */
+        notifiedAt: string | null
+
+        /**
+         * Recipients handed off so far, of `recipients.length` ("Sending: n of N").
+         */
+        handedOff: number
+
+        /**
+         * Every recipient was handed off ("Sent"); null while sending or not sent.
+         */
+        handoffCompletedAt: string | null
+
+        /**
+         * Staff discarded the alert before anyone was told (it is closed and never went out).
+         */
+        discardedAt: string | null
+
+        /**
+         * Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be).
+         */
+        sessionsCancelled: number
+
+        /**
+         * Sessions it was asked to cancel but left as they were, with the reason.
+         */
+        notCancelled: SessionNotCancelledWire[]
+
+        /**
+         * The sender asked to cancel the sessions, the alert went out, and the step hasn't run yet (no
+         * path with the authority to run it has seen the delivery): the console offers "Cancel the
+         * sessions" (it runs on Send again).
+         */
+        cancelPending: boolean
+
+        /**
+         * On a send / Send again answer only: false when recipients are left and the job that hands
+         * them off couldn't be staged (staff: "Send to the rest").
+         */
+        restQueued?: boolean
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }
@@ -11561,34 +11673,21 @@ export namespace safety {
     }
 
     /**
-     * What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were.
+     * What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now.
      */
-    export interface SentEmergencyBroadcastWire {
-        notCancelled: SessionNotCancelledWire[]
-        id: string
-        kind: string
-        title: string
-        message: string
-        eventIds: string[]
-        sentBy: string
-        sentByName: string
-        sentAt: string
-        recipients: EmergencyRecipientWire[]
-        closedAt: string | null
-        rollCall: RollCallWire
-        sessions: SessionRefWire[]
-    }
+    export type SentEmergencyBroadcastWire = EmergencyBroadcastWire
 
     /**
      * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
      * regardless; the console says "Alert sent. N sessions could not be cancelled".
      * academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
      * schedule, outside the safety acts, so nothing is cancelled
+     * academy_suspended  the same, while the academy is suspended
      * cancel_failed      scheduling refused or failed; `message` is its answer
      */
     export interface SessionNotCancelledWire {
         eventId: string
-        reason: "academy_read_only" | "cancel_failed"
+        reason: "academy_read_only" | "academy_suspended" | "cancel_failed"
         message: string
     }
 
@@ -11687,6 +11786,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
@@ -11701,9 +11801,11 @@ export namespace safety {
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
+            this.resendEmergencyBroadcast = this.resendEmergencyBroadcast.bind(this)
             this.revokePickupPerson = this.revokePickupPerson.bind(this)
             this.safeguardingCase = this.safeguardingCase.bind(this)
             this.safeguardingCases = this.safeguardingCases.bind(this)
+            this.safetyAthleteName = this.safetyAthleteName.bind(this)
             this.safetySettings = this.safetySettings.bind(this)
             this.saveAutonomyPolicy = this.saveAutonomyPolicy.bind(this)
             this.saveCredential = this.saveCredential.bind(this)
@@ -11929,6 +12031,26 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        /**
+         * "Discard" an alert nobody was told about: it is closed and kept for the record
+         * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
+         * while a hand-off attempt is running; the hand-off takes the same row lock, so neither can slip
+         * past the other. Tagged `safety-always`: it sends nothing, and in a read-only academy it is the
+         * only way out of an unsent alert.
+         */
+        public async discardEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
         public async emergencyBroadcast(id: string): Promise<EmergencyBroadcastWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts/${encodeURIComponent(id)}`)
@@ -12142,6 +12264,24 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * "Send again" an alert that is not yet sent to everyone ("Not sent", or "Sending: n of N"):
+         * hands the remaining recipients off (keyed per recipient, so nobody hears it twice). If this
+         * call makes the alert live, it runs the "cancel sessions" step the first send asked for, once.
+         */
+        public async resendEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<SentEmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/resend`, undefined, {headers})
+            return await resp.json() as SentEmergencyBroadcastWire
+        }
+
         public async revokePickupPerson(id: string, params: {
     idempotencyKey: string
 }): Promise<PickupPersonWire> {
@@ -12165,6 +12305,31 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases`)
             return await resp.json() as SafeguardingQueueWire
+        }
+
+        /**
+         * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+         * incident) when it was opened for one child and not from a session: first name, last initial,
+         * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+         * and an incident report are open to them whenever), the DSL rota, or the child's guardians;
+         * anyone else, another academy and an unknown id get the same not_found. The team is the
+         * caller's own team with the child where there is one, else the child's first team by name.
+         * Safety read (it works while an academy is suspended, where people's profile does not).
+         */
+        public async safetyAthleteName(athleteId: string): Promise<{
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/athletes/${encodeURIComponent(athleteId)}/name`)
+            return await resp.json() as {
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}
         }
 
         public async safetySettings(): Promise<SafetySettingsWire> {
@@ -36264,6 +36429,9 @@ export namespace notifications {
 
         /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+         * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+         * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+         * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
          */
         public async markNotifications(params: {
     idempotencyKey: string

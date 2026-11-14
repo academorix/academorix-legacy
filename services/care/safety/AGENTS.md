@@ -13,8 +13,9 @@
   locked by a plan or by billing) and keep working: `advanceSession`, `verifyPickup`,
   `reportIncident`, `advanceRtp`, `raiseConcern`, `updateSafeguardingCase`, `recordRtpClearance`,
   `sendEmergencyBroadcast`, `closeEmergencyBroadcast`, `revokePickupPerson`, `issuePickupCode`,
-  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`. Settings, credentials
-  and `savePickupPerson` stay refused (the owner hasn't decided on adding collectors). Never tag
+  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`, and
+  `savePickupPerson` (a guardian naming who may collect their own child; owner decision
+  2026-11-14). Settings (pickup rules included) and credentials stay refused. Never tag
   set-up or administration; a new tag is added to the pinned list in `lib/read-only.test.ts`. A
   suspended academy refuses them all.
   - `setConsent` while read-only: a withdrawal of any kind goes through; a new grant only for
@@ -24,8 +25,41 @@
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
     `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled
     at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
-    the safety list, even though a cancel gives units and money back. Remember: an internal call to another service's EXPOSED write runs that
-    service's read-only guard with the caller's AuthData.
+    the safety list, even though a cancel gives units and money back. Remember: an internal call to
+    another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
+  - The hand-off (`emergency-handoff.ts`) goes to notifications in recipient order, chunks of 500,
+    each keyed per broadcast and recipient. The request (send, Send again) hands off the FIRST
+    chunk itself and runs the "cancel sessions" step with the caller's authority when THAT call
+    made the alert live (once; the stored `cancel_sessions` decides); the rest is the
+    `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from
+    `handed_off`).
+- Emergency broadcast states (migration 8): The "cancel sessions" step runs after a confirmed
+  delivery (`sent_recorded_at`) from whichever path sees it first: the request, Send again, Close,
+  or the job (only when the step is due, then acting with the sender's own grants and iam's active
+  paths; if those can't be read the step stays pending and the console offers "Cancel the
+  sessions", which runs it on Send again). Its claim (`cancel_claimed_at`, `emergency-cancel.ts`)
+  is a 5-minute lease: a claim that never wrote `cancel_result` (a crash) is taken again after it,
+  and `cancelPending` is "asked, delivered, no result yet". A session whose state scheduling
+  can't give (anything but not_found) is listed `cancel_failed`, never skipped. While read-only
+  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
+  attempt ever started and nobody is recorded as told; an unreadable answer refuses with
+  `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
+  first name, last initial and team for a concern / incident screen opened for one child, only for
+  the child's coaches (any time, as "Concerned" is), the DSL rota or a guardian; the team is the
+  caller's own with the child, else the first by name. Today's sessions for the family views
+  (`todaysSessions`) are read for the children's teams and the academy's local day only. `notified_at` null = "Not sent" (nobody told: Send
+  again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
+  when notifications holds any of the alert (`deliveredIntents`): live for coaches and families
+  from then on. `handoff_completed_at` null with `notified_at` set = "Sending: n of N" (Send again
+  pushes the rest). Every attempt claims the row under lock and refuses a discarded alert
+  (`safety_alert_was_discarded`); `handoff_started_at` marks a running attempt. Discard
+  (`safety-always`) takes the same lock and is refused once anyone was told
+  (`safety_alert_was_sent`) or while an attempt runs (`safety_alert_sending`). A failed attempt
+  with nobody told answers `safety_alert_not_sent` and records `emergency.send_failed`;
+  `emergency.sent` is recorded once, by the call that made it live. Two first sends with the
+  same key: the unique `request_key` makes the second a replay. The wire carries `handedOff`,
+  `handoffCompletedAt`, `sessionsCancelled` and `notCancelled` (stored `cancel_result`). The
+  backfill in migration 8 runs under `app.bypass_rls` (RLS FORCE; `migrations-backfill.test.ts`).
 
 ## PII
 

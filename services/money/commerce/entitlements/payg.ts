@@ -2,15 +2,16 @@ import { paygMoneyOnCancel } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 import { raiseFinanceAlert } from "../alerts";
 import { applyTransition } from "../billing";
-import { InvoiceRow, OrderRow, type Order } from "../entities";
+import { InvoiceRow, OrderRow, type Invoice, type Order } from "../entities";
 import { liveChargeOrder, nextChargeRef, voidExternalOrder } from "../external-orders";
 import { resolveIssuer } from "../issuer";
-import { invoicePayments, lockInvoice } from "../ledger";
+import { invoicePayments, lockInvoice, refundChannelsLeft } from "../ledger";
 import { tenantRoot, type Tx } from "../op";
 import { bookingOfPaygRef } from "./payg-confirm";
 import { createOrder } from "../orders";
 import { loadSettings } from "../settings";
 import { creditInvoiceBalance, createRefund, refundable, targetOf } from "../refunds";
+import { isWalkInPayer } from "../walk-in";
 
 /*
  * Spec 058 E.22 — pay-as-you-go money. A PAYG funding locks its price (`amount_minor`, sibling rule
@@ -33,6 +34,9 @@ import { creditInvoiceBalance, createRefund, refundable, targetOf } from "../ref
  * reversing posting; a paid one becomes wallet credit; a part-paid one is both — what was paid
  * comes back to the wallet and the unpaid rest is credited, so nobody chases it), a forfeit keeps
  * it. An academy cancel always gives it back (`paygMoneyOnCancel`).
+ *
+ * A walk-in visitor (the academy's walk-in payer) is never credited to the shared walk-in wallet:
+ * their payment comes back the way it was paid as a held staff refund, with a finance alert.
  *
  * A paid invoice is given back through the ordinary refund path (`createRefund`, destination
  * wallet, pre-approved, raised by the system rule): it issues a credit note that reverses revenue
@@ -132,7 +136,13 @@ async function giveBack(
     }
   }
   const { left } = await refundable(tx.em, o, inv);
-  if (left > 0) {
+  // Review M2: a visitor's money never goes to the academy's shared walk-in wallet (nobody could
+  // spend it but the next visitor). It goes back the way it was paid, as a staff refund waiting in
+  // the approvals inbox, and Finance alerts say so.
+  if (left > 0 && (await isWalkInPayer(tx.em, inv.payerUserId))) {
+    await refundWalkIn(tx, order, inv, left);
+    credited = true;
+  } else if (left > 0) {
     await createRefund(tx, await loadSettings(tx.em), {
       orderId: order.id,
       invoiceId: null,
@@ -157,6 +167,42 @@ async function giveBack(
       note: `cancelled: ${reason}`,
     });
   return credited ? "credited" : "none";
+}
+
+/**
+ * Review M2: give a walk-in visitor's payment back the way it was paid — one held staff refund per
+ * payment channel (cash, card, bank transfer, card terminal), never wallet credit — and raise a
+ * `walk_in_refund_due` finance alert so the desk pays the visitor out.
+ */
+async function refundWalkIn(tx: Tx, order: Order, inv: Invoice, left: number): Promise<void> {
+  const settings = await loadSettings(tx.em);
+  let rest = left;
+  for (const channel of ["card", "cash", "bank_transfer", "card_terminal"] as const) {
+    if (rest <= 0) break;
+    const amount = Math.min(rest, (await refundChannelsLeft(tx.em, inv.id))[channel]);
+    if (amount <= 0) continue;
+    await createRefund(tx, settings, {
+      orderId: order.id,
+      invoiceId: null,
+      amountMinor: amount,
+      destination: channel,
+      reason: "session_cancelled",
+      note: "Walk-in pay-as-you-go session cancelled: pay the visitor back the way they paid",
+      requestedBy: "staff",
+      holdForApproval: true,
+      bySystemRule: true,
+    });
+    rest -= amount;
+  }
+  await raiseFinanceAlert(tx.em, {
+    kind: "walk_in_refund_due",
+    invoiceId: inv.id,
+    payerUserId: inv.payerUserId,
+    amountMinor: left,
+    currency: inv.currency,
+    detail: `A walk-in visitor's pay-as-you-go session on invoice ${inv.number} was cancelled in time. Approve the refund waiting in Refunds and pay the visitor back the way they paid${rest > 0 ? "; part of it was not paid by card, cash or transfer, so settle that part by hand" : ""}.`,
+    dedupeKey: `walk_in_refund_due:${inv.id}`,
+  });
 }
 
 /**

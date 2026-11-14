@@ -483,7 +483,12 @@ export const bookSession = api(
                   athleteId: b.athleteId,
                   // The desk books on the lot payer's behalf (or names the paying guardian for a desk
                   // pay-as-you-go booking); a family books as the payer.
-                  payerUserId: desk ? (req.payerUserId ?? null) : a.userID,
+                  // Review H1: the desk names a payer only for desk pay as you go.
+                  payerUserId: desk
+                    ? req.paygCollect
+                      ? (req.payerUserId ?? null)
+                      : null
+                    : a.userID,
                   paygCollect: desk ? (req.paygCollect ?? null) : null,
                   session: await fundingSession(em, a.tenantID, e),
                   paygAuthorized: req.paygAuthorized === true,
@@ -653,7 +658,7 @@ export const sessionBookingQuote = api(
       const desk = manages(a, found.e);
       const quote = await commerce.quoteFunding({
         athleteId: req.athleteId,
-        payerUserId: desk ? (req.payerUserId ?? null) : a.userID,
+        payerUserId: desk ? (req.paygCollect ? (req.payerUserId ?? null) : null) : a.userID,
         paygCollect: desk ? (req.paygCollect ?? null) : null,
         session: found.session,
         paygAuthorized: req.paygAuthorized === true,

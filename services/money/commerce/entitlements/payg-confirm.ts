@@ -7,7 +7,7 @@ import {
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 
 import { OrderRow, type Invoice } from "../entities";
-import type { Tx } from "../op";
+import { tenantRoot, type Tx } from "../op";
 import { stageNotice } from "./notices";
 
 /*
@@ -127,11 +127,12 @@ async function applyPendingMark(tx: Tx, r: HeldRow, policy: BookingPolicy): Prom
           WHERE tenant_id = ${T} AND id = ?`,
         [now, r.id],
       );
-      await tx.em.execute(
+      const key = entitlementExceptionKeys.unresolved(r.booking_id);
+      const raised = await tx.em.execute<{ id: string }[]>(
         `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id,
            session_id, booking_id, kept_status, first_seen_at, last_seen_at)
          VALUES (?, ${T}, ?, 'unresolved_reservation', ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (tenant_id, exception_key) DO NOTHING`,
+         ON CONFLICT (tenant_id, exception_key) DO NOTHING RETURNING id::text AS id`,
         [
           fromPublicId("entitlementException", newPublicId("entitlementException")),
           entitlementExceptionKeys.unresolved(r.booking_id),
@@ -143,13 +144,53 @@ async function applyPendingMark(tx: Tx, r: HeldRow, policy: BookingPolicy): Prom
           now,
         ],
       );
+      // Review L6: the system-raised exception is in the audit trail like any other.
+      if (raised[0])
+        await tx.audit({
+          action: "entitlement_exception.raised",
+          scopePath: await tenantRoot(tx),
+          target: {
+            type: "entitlement_exception",
+            id: toPublicId("entitlementException", raised[0].id),
+            athleteId: toPublicId("athlete", r.athlete_id),
+            eventId: toPublicId("event", r.session_id),
+          },
+          changes: [
+            { field: "kind", after: "unresolved_reservation", class: "public" },
+            { field: "keptStatus", after: mark, class: "public" },
+          ],
+          reason: "Paid after the register marked the session",
+          dedupeKey: `entitlement_exception.raised:${key}`,
+        });
     }
   }
-  await tx.em.execute(
+  const closed = await tx.em.execute<
+    { id: string; athlete_id: string; session_id: string | null }[]
+  >(
     `UPDATE entitlement_exceptions
         SET status = 'resolved', resolution = 'keep', resolved_at = ?,
             resolution_reason = 'Paid in the app'
-      WHERE tenant_id = ${T} AND exception_key = ? AND status = 'open'`,
+      WHERE tenant_id = ${T} AND exception_key = ? AND status = 'open'
+      RETURNING id::text AS id, athlete_id::text AS athlete_id, session_id::text AS session_id`,
     [now, entitlementExceptionKeys.paymentPending(r.booking_id)],
   );
+  // Review L6: the system's close of `payment_pending` (no staff member behind it) is audited.
+  for (const c of closed)
+    await tx.audit({
+      action: "entitlement_exception.resolved",
+      scopePath: await tenantRoot(tx),
+      target: {
+        type: "entitlement_exception",
+        id: toPublicId("entitlementException", c.id),
+        athleteId: toPublicId("athlete", c.athlete_id),
+        eventId: c.session_id ? toPublicId("event", c.session_id) : null,
+      },
+      changes: [
+        { field: "status", before: "open", after: "resolved", class: "public" },
+        { field: "resolution", after: "keep", class: "public" },
+        { field: "kind", after: "payment_pending", class: "public" },
+      ],
+      reason: "Paid in the app",
+      dedupeKey: `entitlement_exception.resolved:${c.id}`,
+    });
 }

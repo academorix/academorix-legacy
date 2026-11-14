@@ -37,6 +37,7 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../../lib/authz";
 import { guard, coded } from "../../../lib/errors";
 import { mayIssueNewInvoices } from "../billing-pause";
+import { isPayingGuardian } from "../guardians";
 import { familyPriceAt } from "../family-price";
 import type { FamilyPriceWire } from "../wire";
 import { holds } from "../shared";
@@ -822,6 +823,8 @@ export const quoteFunding = api(
   async (req: FundingQuoteRequest): Promise<FundingQuote> =>
     guard(async () => {
       const a = tenantCaller();
+      // Review H1: a quote names the same payer a booking may name.
+      await checkPayer(a, req);
       const billing = await mayIssueNewInvoices(a.tenantID);
       const quote = await withTenant(await getOrm(), a, async (em) => {
         const policy = await currentPolicy(em, a.tenantID);
@@ -886,8 +889,8 @@ export const reserveFunding = api(
       // Read before the transaction (no service call while a connection is held): may a NEW
       // charge be raised now (waitlist gate, item 6; D6)?
       const billing = await mayIssueNewInvoices(a.tenantID);
-      // Item 7: only staff book pay as you go for a family, and only for the athlete's own guardian.
-      if (req.paygCollect) await checkDeskPayg(a, req);
+      // Item 7 / review H1: the payer is the caller, or a desk PAYG booking's checked guardian.
+      await checkPayer(a, req);
       return writeOp(
         userActor(a),
         {
@@ -1244,16 +1247,28 @@ export const releaseFunding = api(
  * part was paid — R5) and has scheduling cancel the booking, so its seat goes back.
  */
 export async function expireHolds(tenantId: string, now = new Date()): Promise<number> {
+  // Review M5: a hold kept for a present / late mark (its `payment_pending` raised) waits for the
+  // payment or a corrected mark; the sweeper doesn't look at it again until the mark changes.
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ booking_id: string; hold_expires_at: string | Date }[]>(
-      `SELECT booking_id::text AS booking_id, hold_expires_at FROM booking_fundings
-        WHERE tenant_id = ${T} AND status = 'held' AND hold_expires_at < ?`,
+    em.execute<
+      { booking_id: string; hold_expires_at: string | Date; pending_revision: number | null }[]
+    >(
+      `SELECT f.booking_id::text AS booking_id, f.hold_expires_at, f.pending_revision
+         FROM booking_fundings f
+        WHERE f.tenant_id = ${T} AND f.status = 'held' AND f.hold_expires_at < ?
+          AND NOT (f.pending_mark IN ('present', 'late') AND EXISTS (
+                SELECT 1 FROM entitlement_exceptions e
+                 WHERE e.tenant_id = f.tenant_id
+                   AND e.exception_key = 'payment_pending:' || f.booking_id::text))`,
       [now.toISOString()],
     ),
   );
   let n = 0;
   for (const d of due)
-    if (await expireHold(tenantId, d.booking_id, now, new Date(d.hold_expires_at))) n++;
+    if (
+      await expireHold(tenantId, d.booking_id, now, new Date(d.hold_expires_at), d.pending_revision)
+    )
+      n++;
   return n;
 }
 
@@ -1268,12 +1283,14 @@ export async function expireHold(
   /** The hold's end as the sweeper saw it: the write is keyed on it, so a renewed hold is
    * looked at again when its new end passes (a skipped run is never replayed as "skip"). */
   seenHoldEnd: Date,
+  /** The pending register mark's revision as seen (review M5): a corrected mark is a new look. */
+  seenMarkRevision: number | null = null,
 ): Promise<boolean> {
   return writeOp(
     systemActor(tenantId, "Booking hold expiry"),
     {
       op: "expireFundingHold",
-      key: `hold-expiry:${booking_id}:${seenHoldEnd.toISOString()}`,
+      key: `hold-expiry:${booking_id}:${seenHoldEnd.toISOString()}${seenMarkRevision === null ? "" : `:m${seenMarkRevision}`}`,
       request: { booking_id },
     },
     async (tx) => {
@@ -1284,6 +1301,24 @@ export async function expireHold(
       if (!r || r.status !== "held") return false;
       if (!r.hold_expires_at || new Date(r.hold_expires_at).getTime() >= now.getTime())
         return false;
+      // Review M5: the child is on the register (present or late) — they had the session. The seat
+      // and the invoice stay; staff see `payment_pending` and take the payment at the desk (the
+      // payment confirms the booking and applies the mark). A mark corrected to absent / excused
+      // lets the next sweep expire the hold as usual.
+      if (waitsForPayment(r) && (r.pending_mark === "present" || r.pending_mark === "late")) {
+        await raisePaymentPending(
+          tx,
+          {
+            bookingId: r.booking_id,
+            athleteId: r.athlete_id,
+            sessionId: await sessionUuidOf(tx, r.id),
+            amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+            currency: r.currency,
+          },
+          r.pending_mark,
+        );
+        return false;
+      }
       await releaseUnits(tx, r);
       // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
       if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
@@ -1408,6 +1443,23 @@ export const _fundingHolds = new CronJob("commerce-funding-holds", {
 });
 
 /**
+ * Review H1: who may be the payer of a booking. A family books as itself (the payer is the caller);
+ * only a desk pay-as-you-go booking names another payer, and then only after `checkDeskPayg`. Any
+ * other named payer is refused — a staff member can't make someone the payer of a child's booking.
+ */
+async function checkPayer(
+  a: ReturnType<typeof tenantCaller>,
+  req: FundingQuoteRequest,
+): Promise<void> {
+  if (req.paygCollect) return checkDeskPayg(a, req);
+  if (req.payerUserId && req.payerUserId !== a.userID)
+    throw coded.permissionDenied(
+      "commerce_payer_must_be_caller",
+      "Only the family books as the payer; the desk names a payer only for pay as you go collected at the desk or on arrival",
+    );
+}
+
+/**
  * Item 7: a desk pay-as-you-go booking — staff only (`orders.manage`), and the named payer must be a
  * guardian of the athlete (people's links, active or still pending). `arrival` always needs a named
  * payer (the invoice follows the register); `desk` without one is a visitor paying on the spot.
@@ -1434,15 +1486,8 @@ async function checkDeskPayg(
       );
     return;
   }
-  const [active, inactive] = await Promise.all(
-    [false, true].map((x) =>
-      people
-        .guardianChildrenInternal({ tenantId: a.tenantID, userId: req.payerUserId!, inactive: x })
-        .catch(() => ({ links: [] as { athleteId: string }[] })),
-    ),
-  );
-  const linked = [...active!.links, ...inactive!.links].some((l) => l.athleteId === req.athleteId);
-  if (!linked)
+  // Review M1: active or pending links only, never a suspended one.
+  if (!(await isPayingGuardian(a.tenantID, req.payerUserId, req.athleteId)))
     throw coded.failedPrecondition(
       "commerce_desk_payg_payer_not_guardian",
       "The payer must be a guardian of this child: find the guardian, or take payment on the spot",

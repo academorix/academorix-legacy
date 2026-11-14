@@ -5,7 +5,9 @@ import { api, type Header } from "encore.dev/api";
 import { coded, guard } from "../../../lib/errors";
 import { tenantRoot, userActor, writeOp } from "../op";
 import { bookingPolicySettings, tenantValues } from "../settings-read";
-import { me, staff } from "../shared";
+import { isPayingGuardian } from "../guardians";
+import { loadNames } from "../names";
+import { holds, me, staff } from "../shared";
 import { lockAthleteUnits } from "./consumption";
 import { payerOfAthlete } from "./extras";
 import { grantUnits, policyInEffect } from "./units";
@@ -65,6 +67,17 @@ export const grantTrial = api(
         );
       staff(a, "orders.manage", req.programmePath);
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
+      // Review L4: the child must exist in this academy and be inside the staff member's reach
+      // (anything else is not_found: no existence leak), and a named payer must be one of the
+      // child's guardians (active or pending link, never suspended).
+      const child = (await loadNames([req.athleteId], [])).athlete(req.athleteId);
+      if (!child || !holds(a, "orders.manage", child.scopePath))
+        throw coded.notFound("commerce_athlete_not_found", "athlete not found");
+      if (req.payerUserId && !(await isPayingGuardian(a.tenantID, req.payerUserId, req.athleteId)))
+        throw coded.failedPrecondition(
+          "commerce_trial_payer_not_guardian",
+          "The payer must be a guardian of this child: pick one of the child's guardians",
+        );
       const units = trialSessionsFor(
         (await tenantValues(a.tenantID)).get("trial.sessions"),
         req.programmePath,

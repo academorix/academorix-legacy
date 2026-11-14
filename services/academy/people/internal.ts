@@ -814,6 +814,12 @@ export const guardianChildrenInternal = api(
      * must stop addressing a guardian whose link was suspended (community follows, M5).
      */
     inactive?: boolean;
+    /**
+     * Billing day 1 (review M1): active AND pending links (a guardian the desk added who hasn't
+     * claimed the invite yet), never suspended — who may be named the payer of a desk booking.
+     * Ignored with `inactive`.
+     */
+    includePending?: boolean;
   }): Promise<{
     links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
   }> =>
@@ -821,7 +827,11 @@ export const guardianChildrenInternal = api(
       if (req.userId) fromPublicId("user", req.userId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(GuardianLinkRow, {
-          status: req.inactive ? { $ne: "active" } : "active",
+          status: req.inactive
+            ? { $ne: "active" }
+            : req.includePending
+              ? { $in: ["active", "pending_claim", "pending_confirmation"] }
+              : "active",
           ...(req.userId ? { userId: req.userId as never } : {}),
         });
         // The athlete's record date stands for the enrolment date; archived athletes aren't live.

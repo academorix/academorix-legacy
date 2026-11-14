@@ -4211,7 +4211,7 @@ export namespace people {
     export interface AthleteDataExportWire {
         generatedAt: string
         /**
-         * Where the academy holds this data (ADR 0033): this cell's region id, e.g. `uae`.
+         * Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`.
          */
         dataRegion: string
 
@@ -34264,7 +34264,7 @@ export namespace identity {
                 logoUrl: string | null
                 brandColor: string
                 /**
-                 * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
                  */
                 dataRegion?: string
             }
@@ -38655,7 +38655,7 @@ export namespace support {
         trialEndsAt: string | null
         country: string | null
         /**
-         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
          */
         dataRegion: string
 
@@ -40812,7 +40812,7 @@ export namespace tenancy {
         language: string
         slug: string
         /**
-         * Where the academy's data is stored (ADR 0033): a region id. Optional — omitted means this
+         * Where the academy's data is stored (ADR 0046): a region id. Optional — omitted means this
          * cell's region. Any other region, or one that is not live, is refused
          * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
          */
@@ -44132,7 +44132,7 @@ export namespace tenancy {
         }
 
         /**
-         * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0033):
+         * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0046):
          * this cell's region and whether the choice is shown. The regions themselves (names, flags,
          * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
          */
@@ -45696,7 +45696,7 @@ export namespace contracts {
         slug: string
         status: string
         /**
-         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
          */
         dataRegion: string
 
@@ -45725,7 +45725,7 @@ export namespace contracts {
         status: string
         brandColor: string
         /**
-         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
          */
         dataRegion: string
     }
@@ -45798,7 +45798,7 @@ export namespace contracts {
         status: string
         brandColor: string
         /**
-         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
          */
         dataRegion: string
     }
@@ -45951,7 +45951,7 @@ export namespace contracts {
             logoUrl: string | null
             brandColor: string
             /**
-             * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+             * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
              */
             dataRegion?: string
         }
@@ -46026,7 +46026,7 @@ export namespace contracts {
         reportingCurrency: string
         sports: TenantSportWire[]
         /**
-         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`. Read-only.
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
          */
         dataRegion: string
     }

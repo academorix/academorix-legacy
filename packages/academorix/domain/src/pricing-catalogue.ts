@@ -1378,7 +1378,8 @@ const yearMonths = (a: AddOnDefinition): number =>
   a.billing === "year" ? 12 : ANNUAL_MONTHS_CHARGED;
 
 /**
- * Stripe's anchor configuration for a new subscription (D19, M3): renew on the 1st, 00:00:00 UTC.
+ * Stripe's anchor configuration for a new monthly subscription without a trial (D19, M3): renew on
+ * the 1st, 00:00:00 UTC (a yearly plan starts on its purchase day; a trial converts on its last day).
  * Stripe works the timestamp out when the subscription is created, so a Checkout that completes
  * after the month turns never carries a stale anchor. Stripe's Checkout can't combine it with a
  * trial ("Checkout doesn't support combining a trial with the billing cycle anchor",
@@ -1411,8 +1412,8 @@ export function seatMonthlyMinor(
 }
 
 /**
- * The anchor of a new subscription's billing cycle (D19): 00:00 UTC on the 1st of the next month.
- * The first period is prorated up to it.
+ * The anchor of a new monthly subscription without a trial (D19): 00:00 UTC on the 1st of the next
+ * month. The first period is prorated up to it. Yearly plans and trial conversions are not anchored.
  */
 export function billingCycleAnchor(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));

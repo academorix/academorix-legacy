@@ -617,7 +617,7 @@ describe("Enterprise terms and Stripe (D8, D19, D20, D21)", () => {
     expect(onboardingClawbackMinor(20)).toBe(0);
   });
 
-  it("every subscription renews on the 1st, 00:00 UTC", () => {
+  it("a monthly subscription without a trial renews on the 1st, 00:00 UTC", () => {
     expect(billingCycleAnchor(new Date("2026-11-15T21:30:00+04:00")).toISOString()).toBe(
       "2026-12-01T00:00:00.000Z",
     );

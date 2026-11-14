@@ -8,7 +8,7 @@ import type { SessionNotCancelled } from "@academorix/api";
  */
 
 export type SentToast =
-  | { kind: "success"; sessionsCancelled: boolean }
+  | { kind: "success"; sessionsCancelled: number }
   | {
       kind: "warning";
       count: number;
@@ -17,12 +17,14 @@ export type SentToast =
         | "console.care.safety.emergency.notCancelledFailed";
     };
 
-export function sentToast(
-  answer: { notCancelled?: readonly SessionNotCancelled[] },
-  cancelSessions: boolean,
-): SentToast {
+export function sentToast(answer: {
+  notCancelled?: readonly SessionNotCancelled[];
+  sessionsCancelled?: number;
+}): SentToast {
   const left = answer.notCancelled ?? [];
-  if (left.length === 0) return { kind: "success", sessionsCancelled: cancelSessions };
+  // Say "sessions cancelled" only for sessions the server actually cancelled (review M1).
+  if (left.length === 0)
+    return { kind: "success", sessionsCancelled: answer.sessionsCancelled ?? 0 };
   return {
     kind: "warning",
     count: left.length,
@@ -45,19 +47,25 @@ export function alertNotSent(e: unknown): boolean {
   );
 }
 
-export type AlertState = "not_sent" | "sent" | "closed" | "discarded";
+export type AlertState = "not_sent" | "sending" | "sent" | "closed" | "discarded";
 
 /**
- * Where an alert stands for staff. `not_sent`: stored but never handed to notifications (staff
- * may Send again or Discard; coaches and families don't see it). `discarded`: closed without ever
- * going out. Older answers without `notifiedAt` were all sent.
+ * Where an alert stands for staff. `not_sent`: nobody was told (Send again or Discard; coaches
+ * and families don't see it). `sending`: live for those told so far, the rest still being handed
+ * off ("Sending: n of N", Send again to push the rest). `discarded`: closed before anyone was
+ * told. Older answers without these fields were all sent.
  */
 export function alertState(b: {
   closedAt: string | null;
   notifiedAt?: string | null;
+  handoffCompletedAt?: string | null;
   discardedAt?: string | null;
 }): AlertState {
-  if (b.discardedAt) return "discarded";
+  // Discarded only ever applies to an alert nobody was told about (the server refuses otherwise).
+  if (b.discardedAt && !b.notifiedAt) return "discarded";
   if (b.notifiedAt === null && !b.closedAt) return "not_sent";
-  return b.closedAt ? "closed" : "sent";
+  if (b.closedAt) return "closed";
+  // Live for those already told; the rest are still being handed off (or need Send again).
+  if (b.notifiedAt && b.handoffCompletedAt === null) return "sending";
+  return "sent";
 }

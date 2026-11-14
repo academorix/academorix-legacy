@@ -3,7 +3,6 @@ import {
   CREDENTIAL_LABELS,
   checkSafeguardingTransition,
   dslQueue,
-  emergencyAlertIntents,
   isWithin,
   parseIsoDate,
   validateAutonomyPolicy,
@@ -25,11 +24,10 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { warn } from "encore.dev/log";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard, withCode } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -37,9 +35,7 @@ import {
   athletesById,
   consoleCovers,
   dslRota,
-  emitIntentsOrThrow,
   enrolInRota,
-  iso,
   fullName,
   guardiansOf,
   COMMUNITY_RAISER,
@@ -48,7 +44,6 @@ import {
   notify,
   ownUploads,
   primaryRole,
-  publishAlert,
   recordAccess,
   rememberCaller,
   rememberTenant,
@@ -63,6 +58,7 @@ import {
   type Session,
 } from "./core";
 import { caseUpdateNotices } from "./case-notices";
+import { runHandOff, stageHandOff } from "./emergency-handoff";
 import { notifyRtp } from "./rtp-notices";
 import {
   AthleteRow,
@@ -92,7 +88,7 @@ import {
   ratioFor,
   teamNameMap,
 } from "./views";
-import type { InferEntity } from "@mikro-orm/core";
+import { UniqueConstraintViolationException, type InferEntity } from "@mikro-orm/core";
 import type {
   AdminAccessLogRowWire,
   AdminPickupEventWire,
@@ -1075,76 +1071,6 @@ const USER_FACING: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Hand a stored broadcast's alert to notifications (chunks of 500, keyed per broadcast and
- * recipient, so a second hand-off sends nobody anything twice), then mark it notified. The first
- * successful hand-off records `emergency.sent` and publishes `safety-alert`; a failed one records
- * `emergency.send_failed` (ids and counts only) and answers "The alert was not sent. Try again."
- * Recipients are read from the stored rows, so a retry or "Send again" reaches the same people.
- */
-async function handOff(a: Caller, broadcastId: string): Promise<void> {
-  const { b, recipientIds } = await withTenant(await getOrm(), a, async (em) => {
-    const b = await em.findOneOrFail(BroadcastRow, { id: broadcastId as never });
-    const rs = await em.find(RecipientRow, { broadcastId: b.id as never });
-    return { b, recipientIds: rs.map((r) => r.userId as string) };
-  });
-  try {
-    await emitIntentsOrThrow(
-      emergencyAlertIntents({
-        broadcastId: b.id,
-        title: b.title,
-        message: b.message,
-        recipientUserIds: recipientIds,
-        at: iso(b.sentAt)!,
-      }),
-    );
-  } catch (e) {
-    warn("safety: emergency alert hand-off failed", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    await recordAudit(a, a.tenantID, {
-      action: "emergency.send_failed",
-      scopePath: a.grantedPaths[0] ?? "",
-      target: { type: "emergency", id: b.id, label: b.kind },
-      changes: [{ field: "recipients", after: recipientIds.length, class: "internal" }],
-    });
-    throw withCode(
-      APIError.unavailable("The alert was not sent. Try again."),
-      "safety_alert_not_sent",
-    );
-  }
-  // Only the hand-off that moves it from "Not sent" records it as sent.
-  const first = await withTenant(await getOrm(), a, (em) =>
-    em.execute<{ id: string }[]>(
-      `UPDATE emergency_broadcasts SET notified_at = now()
-        WHERE id = ? AND notified_at IS NULL
-          AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-        RETURNING id::text AS id`,
-      [fromPublicId("emergencyBroadcast", b.id)],
-    ),
-  );
-  if (first.length) {
-    await recordAudit(a, a.tenantID, {
-      action: "emergency.sent",
-      scopePath: a.grantedPaths[0] ?? "",
-      target: { type: "emergency", id: b.id, label: b.title },
-      changes: [
-        { field: "kind", after: b.kind, class: "public" },
-        { field: "recipients", after: recipientIds.length, class: "internal" },
-      ],
-    });
-  }
-  await publishAlert(a.tenantID, {
-    kind: "emergency_sent",
-    refId: b.id,
-    athleteId: null,
-    eventId: null,
-    staffId: null,
-    severity: b.kind,
-    recipientUserIds: recipientIds,
-  });
-}
-
-/**
  * The "cancel sessions" step of a sent alert, after the hand-off. Best effort per session (a
  * refusal is listed, never thrown). While the academy is read-only nothing is cancelled: the
  * alert is child safety, cancelling is a bulk administrative act on the schedule, outside the
@@ -1153,8 +1079,9 @@ async function handOff(a: Caller, broadcastId: string): Promise<void> {
 async function cancelAfterAlert(
   a: Caller,
   b: { id: string; title: string; eventIds: readonly string[] },
-): Promise<SessionNotCancelledWire[]> {
+): Promise<{ cancelled: number; notCancelled: SessionNotCancelledWire[] }> {
   const notCancelled: SessionNotCancelledWire[] = [];
+  let cancelled = 0;
   for (const eventId of b.eventIds) {
     const s = await sessionOr404(eventId).catch(() => null);
     if (!s || s.event.status !== "scheduled") continue;
@@ -1173,6 +1100,7 @@ async function cancelAfterAlert(
         eventId: s.event.id,
         reason: b.title,
       });
+      cancelled += 1;
     } catch (e) {
       // Scheduling's own sentence only when it is an answer written for people (a coded 4xx);
       // anything else (internal, unavailable) gets a generic line.
@@ -1186,13 +1114,38 @@ async function cancelAfterAlert(
       });
     }
   }
-  return notCancelled;
+  return { cancelled, notCancelled };
 }
 
 const freshView = async (a: Caller, id: string) =>
   withTenant(await getOrm(), a, async (em) =>
     broadcastView(em, await em.findOneOrFail(BroadcastRow, { id: id as never })),
   );
+
+/**
+ * Hand an alert off from a request (send, Send again): the first chunk now (the alert is live at
+ * once), the "cancel sessions" step with the caller's own authority when THIS call made it live
+ * (once, whatever happens concurrently; the stored `cancel_sessions` decides), and the rest staged
+ * as the `emergency-handoff` job. Answers the alert as it stands (Sending, n of N).
+ */
+async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyBroadcastWire> {
+  const r = await runHandOff(a, id, 1);
+  if (r.first) {
+    const b = await withTenant(await getOrm(), a, (em) =>
+      em.findOneOrFail(BroadcastRow, { id: id as never }),
+    );
+    if (b.cancelSessions) {
+      const result = await cancelAfterAlert(a, b);
+      await withTenant(await getOrm(), a, async (em) => {
+        const row = await em.findOneOrFail(BroadcastRow, { id: id as never });
+        row.cancelResult = result;
+        await em.flush();
+      });
+    }
+  }
+  if (!r.complete) await stageHandOff(a.tenantID, id);
+  return freshView(a, id);
+}
 
 export const sendEmergencyBroadcast = api(
   {
@@ -1218,67 +1171,85 @@ export const sendEmergencyBroadcast = api(
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
       const sessions: Session[] = [];
       for (const id of req.eventIds) sessions.push(await sessionOr404(id));
-      const out = await write(a, "sendEmergencyBroadcast", req.idempotencyKey, async (em) => {
-        // A retry finds its broadcast by the stored key, even when the idempotency record is gone.
-        const earlier = req.idempotencyKey
-          ? await em.findOne(BroadcastRow, { requestKey: req.idempotencyKey })
+      const byKey = async () =>
+        req.idempotencyKey
+          ? withTenant(await getOrm(), a, (em) =>
+              em.findOne(BroadcastRow, { requestKey: req.idempotencyKey }),
+            )
           : null;
-        if (earlier) return broadcastView(em, earlier);
-        await rememberCaller(em, a, "staff");
-        const recipients = await recipientsFor(em, req.eventIds);
-        const why = validateBroadcast({
-          title: req.title,
-          message: req.message,
-          recipientCount: recipients.length,
-        });
-        if (why) throw coded.invalidArgument("safety_invalid_argument", why);
-        const b = em.create(BroadcastRow, {
-          id: newPublicId("emergencyBroadcast") as never,
-          tenantId: a.tenantID as never,
-          kind: req.kind,
-          title: req.title.trim(),
-          message: req.message.trim(),
-          eventIds: sessions.map((s) => s.event.id),
-          sessions: sessions.map(sessionRef),
-          sentBy: a.userID as never,
-          sentByName: a.displayName,
-          sentAt: new Date(),
-          closedAt: null,
-          notifiedAt: null,
-          requestKey: req.idempotencyKey || null,
-          cancelSessions: req.cancelSessions,
-          discardedAt: null,
-        });
-        for (const r of recipients)
-          em.create(RecipientRow, {
-            broadcastId: b.id as never,
-            userId: r.userId as never,
-            tenantId: a.tenantID as never,
-            name: r.name,
-            role: r.role,
-            athleteIds: [...r.athleteIds],
-            ackAt: null,
-            ackStatus: null,
-            ackNote: null,
+      let out: EmergencyBroadcastWire;
+      try {
+        out = await write(a, "sendEmergencyBroadcast", req.idempotencyKey, async (em) => {
+          // A retry finds its broadcast by the stored key, even when the idempotency record is gone.
+          const earlier = req.idempotencyKey
+            ? await em.findOne(BroadcastRow, { requestKey: req.idempotencyKey })
+            : null;
+          if (earlier) return broadcastView(em, earlier);
+          await rememberCaller(em, a, "staff");
+          const recipients = await recipientsFor(em, req.eventIds);
+          const why = validateBroadcast({
+            title: req.title,
+            message: req.message,
+            recipientCount: recipients.length,
           });
-        await em.flush();
-        return broadcastView(em, b);
-      });
-      // The alert goes out FIRST, before anything happens to the sessions. A failed hand-off
-      // fails the call ("The alert was not sent. Try again.") and leaves the alert "Not sent"
-      // (staff see it with Send again / Discard; coaches and families don't); the retry with the
-      // same key finds the stored broadcast and sends to the stored recipients, once each.
-      await handOff(a, out.id);
-      const notCancelled = req.cancelSessions ? await cancelAfterAlert(a, out) : [];
-      return { ...(await freshView(a, out.id)), notCancelled };
+          if (why) throw coded.invalidArgument("safety_invalid_argument", why);
+          const b = em.create(BroadcastRow, {
+            id: newPublicId("emergencyBroadcast") as never,
+            tenantId: a.tenantID as never,
+            kind: req.kind,
+            title: req.title.trim(),
+            message: req.message.trim(),
+            eventIds: sessions.map((s) => s.event.id),
+            sessions: sessions.map(sessionRef),
+            sentBy: a.userID as never,
+            sentByName: a.displayName,
+            sentAt: new Date(),
+            closedAt: null,
+            notifiedAt: null,
+            handedOff: 0,
+            handoffCompletedAt: null,
+            handoffStartedAt: null,
+            requestKey: req.idempotencyKey || null,
+            cancelSessions: req.cancelSessions,
+            cancelResult: null,
+            discardedAt: null,
+          });
+          for (const r of recipients)
+            em.create(RecipientRow, {
+              broadcastId: b.id as never,
+              userId: r.userId as never,
+              tenantId: a.tenantID as never,
+              name: r.name,
+              role: r.role,
+              athleteIds: [...r.athleteIds],
+              ackAt: null,
+              ackStatus: null,
+              ackNote: null,
+            });
+          await em.flush();
+          return broadcastView(em, b);
+        });
+      } catch (e) {
+        // Two first sends with the same key at once: the loser's insert hits the unique key; it
+        // is a replay of the winner's broadcast, not an error.
+        const earlier = isUniqueViolation(e) ? await byKey() : null;
+        if (!earlier) throw e;
+        out = await freshView(a, earlier.id);
+      }
+      // The alert goes out FIRST, before anything happens to the sessions; the stored
+      // `cancel_sessions` decides the cancel step (a retry's own flag doesn't).
+      return deliverFromRequest(a, out.id);
     }),
 );
 
+const isUniqueViolation = (e: unknown) =>
+  e instanceof UniqueConstraintViolationException ||
+  (e as { code?: string } | null)?.code === "23505";
+
 /**
- * "Send again" for an alert that was stored but not sent (the hand-off failed and staff left the
- * page): hands the stored recipients off again (keyed per recipient, so nobody hears it twice),
- * marks it sent and runs the "cancel sessions" step exactly as the first send would have. An alert
- * that already went out is handed off again harmlessly and answers as it is.
+ * "Send again" an alert that is not yet sent to everyone ("Not sent", or "Sending: n of N"):
+ * hands the remaining recipients off (keyed per recipient, so nobody hears it twice). If this
+ * call makes the alert live, it runs the "cancel sessions" step the first send asked for, once.
  */
 export const resendEmergencyBroadcast = api(
   {
@@ -1300,27 +1271,25 @@ export const resendEmergencyBroadcast = api(
         em.findOne(BroadcastRow, { id: req.id as never }),
       );
       if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
-      if (b.discardedAt)
-        throw coded.failedPrecondition(
-          "safety_alert_was_discarded",
-          "This alert was discarded. Send a new alert instead.",
-        );
-      const wasSent = !!b.notifiedAt;
-      await handOff(a, b.id);
-      const notCancelled =
-        !wasSent && b.cancelSessions
-          ? await cancelAfterAlert(a, { id: b.id, title: b.title, eventIds: b.eventIds })
-          : [];
-      return { ...(await freshView(a, b.id)), notCancelled };
+      return deliverFromRequest(a, b.id);
     }),
 );
 
 /**
- * "Discard" an alert that was stored but never sent: it is closed and kept for the record
- * (`emergency.discarded`), and never reaches anyone. Not available once the alert was sent.
+ * "Discard" an alert nobody was told about: it is closed and kept for the record
+ * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
+ * while a hand-off attempt is running; the hand-off takes the same row lock, so neither can slip
+ * past the other. Tagged `safety-always`: it sends nothing, and in a read-only academy it is the
+ * only way out of an unsent alert.
  */
 export const discardEmergencyBroadcast = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/emergency-broadcasts/:id/discard" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/emergency-broadcasts/:id/discard",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -1328,16 +1297,31 @@ export const discardEmergencyBroadcast = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
+      fromPublicId("emergencyBroadcast", req.id);
       return write(a, "discardEmergencyBroadcast", req.idempotencyKey, async (em) => {
-        fromPublicId("emergencyBroadcast", req.id);
-        const b = await em.findOne(BroadcastRow, { id: req.id as never });
-        if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
-        if (b.notifiedAt)
+        const [row] = await em.execute<
+          { notified: boolean; running: boolean; discarded: boolean }[]
+        >(
+          `SELECT notified_at IS NOT NULL AS notified, handoff_started_at IS NOT NULL AS running,
+                  discarded_at IS NOT NULL AS discarded
+             FROM emergency_broadcasts
+            WHERE id = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+            FOR UPDATE`,
+          [fromPublicId("emergencyBroadcast", req.id)],
+        );
+        if (!row) throw coded.notFound("safety_alert_not_found", "alert not found");
+        if (row.notified)
           throw coded.failedPrecondition(
             "safety_alert_was_sent",
-            "This alert was sent, so it can't be discarded. Close it instead.",
+            "This alert reached people, so it can't be discarded. Close it instead.",
           );
-        if (!b.discardedAt) {
+        if (row.running)
+          throw coded.failedPrecondition(
+            "safety_alert_sending",
+            "This alert is being sent. Wait a moment, then look again.",
+          );
+        const b = await em.findOneOrFail(BroadcastRow, { id: req.id as never });
+        if (!row.discarded) {
           const now = new Date();
           b.discardedAt = now;
           b.closedAt = now;

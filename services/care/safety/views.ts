@@ -395,7 +395,15 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     recipients,
     closedAt: iso(b.closedAt),
     notifiedAt: iso(b.notifiedAt),
+    handedOff: b.handedOff ?? 0,
+    handoffCompletedAt: iso(b.handoffCompletedAt),
     discardedAt: iso(b.discardedAt),
+    sessionsCancelled: b.cancelResult?.cancelled ?? 0,
+    notCancelled: (b.cancelResult?.notCancelled ?? []).map((x) => ({
+      eventId: x.eventId,
+      reason: x.reason === "academy_read_only" ? "academy_read_only" : "cancel_failed",
+      message: x.message,
+    })),
     rollCall: {
       ...rc,
       pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),

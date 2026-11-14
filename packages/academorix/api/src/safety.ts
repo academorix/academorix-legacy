@@ -378,12 +378,20 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   rollCall: RollCall;
   sessions: readonly SessionRef[];
   /**
-   * When the alert was handed to notifications; null = "Not sent" (stored, nobody was told: Send
-   * again or Discard).
+   * When the first recipients were handed off (live for coaches and families from then on);
+   * null = "Not sent" (nobody was told: Send again or Discard).
    */
   notifiedAt: Iso | null;
-  /** Staff discarded the unsent alert (closed, never went out). */
+  /** Recipients handed off so far, of `recipients.length` ("Sending: n of N"). */
+  handedOff: number;
+  /** Every recipient was handed off ("Sent"). */
+  handoffCompletedAt: Iso | null;
+  /** Staff discarded the alert before anyone was told (closed, never went out). */
   discardedAt: Iso | null;
+  /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
+  sessionsCancelled: number;
+  /** Sessions it was asked to cancel but left as they were, with the reason. */
+  notCancelled: readonly SessionNotCancelled[];
 }
 
 /**
@@ -398,10 +406,8 @@ export interface SessionNotCancelled {
   message: string;
 }
 
-/** `sendEmergencyBroadcast`'s answer: "Alert sent. N sessions could not be cancelled". */
-export interface SentEmergencyBroadcastView extends EmergencyBroadcastView {
-  notCancelled?: readonly SessionNotCancelled[];
-}
+/** `sendEmergencyBroadcast` / "Send again": the broadcast as it stands now. */
+export type SentEmergencyBroadcastView = EmergencyBroadcastView;
 
 export interface SendEmergencyInput extends Idempotent {
   kind: EmergencyKind;

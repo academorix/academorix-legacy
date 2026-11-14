@@ -1405,6 +1405,24 @@ export const emitIntents = api(
     }),
 );
 
+/**
+ * Internal: how many of these intents (by dedupe key, in the caller's academy) were delivered to
+ * someone's inbox. Safety asks after a failed emergency hand-off: if any alert went out, the alert
+ * is live and must not be shown as "Not sent" or discarded. Keys only, no content; at most 500.
+ */
+export const deliveredIntents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/notifications/intents/delivered" },
+  async (req: { dedupeKeys: string[] }): Promise<{ delivered: number }> =>
+    guard(async () => {
+      const a = me();
+      const keys = [...new Set(req.dedupeKeys)].slice(0, 500);
+      if (!keys.length) return { delivered: 0 };
+      return read(a, async (em) => ({
+        delivered: await em.count(NotificationRow, { dedupeKey: { $in: keys } }),
+      }));
+    }),
+);
+
 // --- crons ------------------------------------------------------------------------------------------------------
 
 /** Internal: due deliveries (instant / quiet-hours deferred / retries) and scheduled announcements. */

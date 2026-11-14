@@ -366,15 +366,20 @@ type IntentsRequest = {
   }[];
 };
 
-async function emitThroughNotifications(req: IntentsRequest): Promise<unknown> {
-  return notifications.emitIntents(req);
+async function emitThroughNotifications(
+  req: IntentsRequest,
+  opts?: { authData?: AuthData },
+): Promise<unknown> {
+  return notifications.emitIntents(req, opts);
 }
 
 /**
  * The hand-off to notifications. TESTS ONLY may replace `emit` (to make one hand-off fail);
  * production code never touches it.
  */
-export const intentsPort: { emit: (req: IntentsRequest) => Promise<unknown> } = {
+export const intentsPort: {
+  emit: (req: IntentsRequest, opts?: { authData?: AuthData }) => Promise<unknown>;
+} = {
   emit: emitThroughNotifications,
 };
 
@@ -387,25 +392,35 @@ export const INTENTS_PER_HANDOFF = 500;
  * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a
  * per-recipient dedupe key, so the chunks that went out are not sent twice.
  */
-export async function emitIntentsOrThrow(intents: readonly NotificationIntent[]): Promise<void> {
+export async function emitIntentsOrThrow(
+  intents: readonly NotificationIntent[],
+  /** The academy's AuthData where no request carries one (the hand-off job). */
+  authData?: AuthData,
+): Promise<void> {
   for (let i = 0; i < intents.length; i += INTENTS_PER_HANDOFF)
-    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF));
+    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData);
 }
 
-async function emitChunk(intents: readonly NotificationIntent[]): Promise<void> {
-  await intentsPort.emit({
-    intents: intents.map((i) => ({
-      category: i.category,
-      kind: i.kind,
-      dedupeKey: i.dedupeKey,
-      recipientUserId: i.recipientUserId,
-      athleteId: i.athleteId ?? null,
-      title: i.title,
-      body: i.body,
-      createdAt: i.createdAt,
-      data: i.data as unknown as Record<string, string | number | boolean | null>,
-    })),
-  });
+async function emitChunk(
+  intents: readonly NotificationIntent[],
+  authData?: AuthData,
+): Promise<void> {
+  await intentsPort.emit(
+    {
+      intents: intents.map((i) => ({
+        category: i.category,
+        kind: i.kind,
+        dedupeKey: i.dedupeKey,
+        recipientUserId: i.recipientUserId,
+        athleteId: i.athleteId ?? null,
+        title: i.title,
+        body: i.body,
+        createdAt: i.createdAt,
+        data: i.data as unknown as Record<string, string | number | boolean | null>,
+      })),
+    },
+    authData ? { authData } : undefined,
+  );
 }
 
 /** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */

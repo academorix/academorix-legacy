@@ -370,12 +370,25 @@ export const BroadcastRow = defineEntity({
     sentByName: p.text(),
     sentAt: ts(),
     closedAt: ts().nullable(),
-    /** Handed to notifications (first send or "Send again"); null = "Not sent". */
+    /** The first recipients were handed off: live for coaches and families. Null = "Not sent". */
     notifiedAt: ts().nullable(),
+    /** Recipients confirmed handed off so far (recipient order, chunks of 500). */
+    handedOff: p.integer().default(0),
+    /** Every recipient was handed off ("Sent"). */
+    handoffCompletedAt: ts().nullable(),
+    /** A hand-off attempt is running (Discard is refused meanwhile). */
+    handoffStartedAt: ts().nullable(),
     /** The idempotency key of the send that stored it (unique per academy). */
     requestKey: p.text().nullable(),
     cancelSessions: p.boolean().default(false),
-    /** Staff discarded the unsent alert. */
+    /** What the "cancel sessions" step did, once. */
+    cancelResult: p
+      .json<{
+        cancelled: number;
+        notCancelled: { eventId: string; reason: string; message: string }[];
+      }>()
+      .nullable(),
+    /** Staff discarded an alert nobody was told about. */
     discardedAt: ts().nullable(),
   },
 });

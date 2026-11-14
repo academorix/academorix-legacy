@@ -12,22 +12,26 @@ const left = (reason: "academy_read_only" | "cancel_failed", n = 1) =>
 
 describe("sentToast", () => {
   it("says sessions were cancelled only when the server left none behind", () => {
-    assert.deepEqual(sentToast({ notCancelled: [] }, true), {
+    assert.deepEqual(sentToast({ notCancelled: [], sessionsCancelled: 2 }), {
       kind: "success",
-      sessionsCancelled: true,
+      sessionsCancelled: 2,
     });
-    assert.deepEqual(sentToast({}, true), { kind: "success", sessionsCancelled: true });
-    assert.deepEqual(sentToast({}, false), { kind: "success", sessionsCancelled: false });
+    // Nothing asked (or Send again of an alert that asked nothing): no "sessions cancelled".
+    assert.deepEqual(sentToast({ notCancelled: [], sessionsCancelled: 0 }), {
+      kind: "success",
+      sessionsCancelled: 0,
+    });
+    assert.deepEqual(sentToast({}), { kind: "success", sessionsCancelled: 0 });
   });
 
   it("warns with the count, and the no-active-plan reason first", () => {
-    assert.deepEqual(sentToast({ notCancelled: left("academy_read_only", 3) }, true), {
+    assert.deepEqual(sentToast({ notCancelled: left("academy_read_only", 3) }), {
       kind: "warning",
       count: 3,
       reasonKey: "console.care.safety.emergency.notCancelledReadOnly",
     });
     assert.deepEqual(
-      sentToast({ notCancelled: [...left("cancel_failed"), ...left("academy_read_only")] }, true),
+      sentToast({ notCancelled: [...left("cancel_failed"), ...left("academy_read_only")] }),
       {
         kind: "warning",
         count: 2,
@@ -37,7 +41,7 @@ describe("sentToast", () => {
   });
 
   it("a scheduling refusal reads as a warning, never as success", () => {
-    assert.deepEqual(sentToast({ notCancelled: left("cancel_failed") }, true), {
+    assert.deepEqual(sentToast({ notCancelled: left("cancel_failed") }), {
       kind: "warning",
       count: 1,
       reasonKey: "console.care.safety.emergency.notCancelledFailed",
@@ -71,5 +75,30 @@ describe("alertState", () => {
       "discarded",
     );
     assert.equal(alertState({ closedAt: null }), "sent");
+  });
+});
+
+describe("alertState: sending and partial", () => {
+  it("live for some, not yet all: 'sending'; a discarded flag never hides an alert that reached anyone", () => {
+    assert.equal(
+      alertState({ closedAt: null, notifiedAt: "2026-11-14T10:00:00Z", handoffCompletedAt: null }),
+      "sending",
+    );
+    assert.equal(
+      alertState({
+        closedAt: null,
+        notifiedAt: "2026-11-14T10:00:00Z",
+        handoffCompletedAt: "2026-11-14T10:01:00Z",
+      }),
+      "sent",
+    );
+    assert.equal(
+      alertState({
+        closedAt: "2026-11-14T11:00:00Z",
+        notifiedAt: "2026-11-14T10:00:00Z",
+        discardedAt: "2026-11-14T11:00:00Z",
+      }),
+      "closed",
+    );
   });
 });

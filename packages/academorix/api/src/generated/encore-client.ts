@@ -11076,15 +11076,35 @@ export namespace safety {
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
         /**
-         * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
-         * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
+         * When the first recipients were handed off: from then on the alert is live for coaches and
+         * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
          */
         notifiedAt: string | null
 
         /**
-         * Staff discarded the unsent alert (it is closed and never went out).
+         * Recipients handed off so far, of `recipients.length` ("Sending: n of N").
+         */
+        handedOff: number
+
+        /**
+         * Every recipient was handed off ("Sent"); null while sending or not sent.
+         */
+        handoffCompletedAt: string | null
+
+        /**
+         * Staff discarded the alert before anyone was told (it is closed and never went out).
          */
         discardedAt: string | null
+
+        /**
+         * Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be).
+         */
+        sessionsCancelled: number
+
+        /**
+         * Sessions it was asked to cancel but left as they were, with the reason.
+         */
+        notCancelled: SessionNotCancelledWire[]
 
         rollCall: RollCallWire
         sessions: SessionRefWire[]
@@ -11440,34 +11460,9 @@ export namespace safety {
     }
 
     /**
-     * What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were.
+     * What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now.
      */
-    export interface SentEmergencyBroadcastWire {
-        notCancelled: SessionNotCancelledWire[]
-        id: string
-        kind: string
-        title: string
-        message: string
-        eventIds: string[]
-        sentBy: string
-        sentByName: string
-        sentAt: string
-        recipients: EmergencyRecipientWire[]
-        closedAt: string | null
-        /**
-         * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
-         * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
-         */
-        notifiedAt: string | null
-
-        /**
-         * Staff discarded the unsent alert (it is closed and never went out).
-         */
-        discardedAt: string | null
-
-        rollCall: RollCallWire
-        sessions: SessionRefWire[]
-    }
+    export type SentEmergencyBroadcastWire = EmergencyBroadcastWire
 
     /**
      * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
@@ -11822,8 +11817,11 @@ export namespace safety {
         }
 
         /**
-         * "Discard" an alert that was stored but never sent: it is closed and kept for the record
-         * (`emergency.discarded`), and never reaches anyone. Not available once the alert was sent.
+         * "Discard" an alert nobody was told about: it is closed and kept for the record
+         * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
+         * while a hand-off attempt is running; the hand-off takes the same row lock, so neither can slip
+         * past the other. Tagged `safety-always`: it sends nothing, and in a read-only academy it is the
+         * only way out of an unsent alert.
          */
         public async discardEmergencyBroadcast(id: string, params: {
     idempotencyKey: string
@@ -12052,10 +12050,9 @@ export namespace safety {
         }
 
         /**
-         * "Send again" for an alert that was stored but not sent (the hand-off failed and staff left the
-         * page): hands the stored recipients off again (keyed per recipient, so nobody hears it twice),
-         * marks it sent and runs the "cancel sessions" step exactly as the first send would have. An alert
-         * that already went out is handed off again harmlessly and answers as it is.
+         * "Send again" an alert that is not yet sent to everyone ("Not sent", or "Sending: n of N"):
+         * hands the remaining recipients off (keyed per recipient, so nobody hears it twice). If this
+         * call makes the alert live, it runs the "cancel sessions" step the first send asked for, once.
          */
         public async resendEmergencyBroadcast(id: string, params: {
     idempotencyKey: string

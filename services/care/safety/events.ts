@@ -65,3 +65,21 @@ export interface ConsentChangedV1 {
 export const consentChanged = new Topic<ConsentChangedV1>("consent-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `safety.emergency-handoff` v1 — internal to safety: hand the rest of a stored emergency alert's
+ * recipients to notifications, in chunks of 500, from where the last confirmed chunk ended. Keyed
+ * per broadcast; a handler failure is retried by Pub/Sub until every recipient was handed off.
+ * Ids only.
+ */
+export interface EmergencyHandoffV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  broadcastId: string;
+  occurredAt: string;
+}
+
+export const emergencyHandoff = new Topic<EmergencyHandoffV1>("emergency-handoff", {
+  deliveryGuarantee: "at-least-once",
+});

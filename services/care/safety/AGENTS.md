@@ -26,20 +26,25 @@
     at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
     the safety list, even though a cancel gives units and money back. Remember: an internal call to
     another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
-  - The hand-off goes to notifications in chunks of 500 (`emitIntentsOrThrow`); a failure fails the
-    call ("The alert was not sent. Try again.", `safety_alert_not_sent`) and records
-    `emergency.send_failed` (ids and counts). `emergency.sent` is recorded only by the hand-off that
-    sets `notified_at`.
-- Emergency broadcast states (migration 7): `notified_at` null = "Not sent" (stored, nobody told).
-  Staff see it with "Send again" (`resendEmergencyBroadcast`, `safety-always`: hands the stored
-  recipients off again, keyed per recipient, then runs the "cancel sessions" step the first send
-  asked for, stored as `cancel_sessions`) and "Discard" (`discardEmergencyBroadcast`: sets
-  `discarded_at` + `closed_at`, `emergency.discarded`; refused once sent; not tagged, so refused
-  while read-only). Coaches' active alerts, `emergencyBroadcast` for a coach recipient,
-  `myEmergencyAlerts`, `openAlerts`, `acknowledgeEmergency` and the roll-call figures all ignore an
-  unsent alert; `closeEmergencyBroadcast` refuses one. `request_key` (unique per academy) lets a
-  retry of the send find its broadcast after the idempotency record is gone. Rows stored before
-  migration 7 count as notified at their send time.
+  - The hand-off (`emergency-handoff.ts`) goes to notifications in recipient order, chunks of 500,
+    each keyed per broadcast and recipient. The request (send, Send again) hands off the FIRST
+    chunk itself and runs the "cancel sessions" step with the caller's authority when THAT call
+    made the alert live (once; the stored `cancel_sessions` decides); the rest is the
+    `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from
+    `handed_off`).
+- Emergency broadcast states (migration 7): `notified_at` null = "Not sent" (nobody told: Send
+  again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
+  when notifications holds any of the alert (`deliveredIntents`): live for coaches and families
+  from then on. `handoff_completed_at` null with `notified_at` set = "Sending: n of N" (Send again
+  pushes the rest). Every attempt claims the row under lock and refuses a discarded alert
+  (`safety_alert_was_discarded`); `handoff_started_at` marks a running attempt. Discard
+  (`safety-always`) takes the same lock and is refused once anyone was told
+  (`safety_alert_was_sent`) or while an attempt runs (`safety_alert_sending`). A failed attempt
+  with nobody told answers `safety_alert_not_sent` and records `emergency.send_failed`;
+  `emergency.sent` is recorded once, by the call that made it live. Two first sends with the
+  same key: the unique `request_key` makes the second a replay. The wire carries `handedOff`,
+  `handoffCompletedAt`, `sessionsCancelled` and `notCancelled` (stored `cancel_result`). The
+  backfill in migration 7 runs under `app.bypass_rls` (RLS FORCE; `migrations-backfill.test.ts`).
 
 ## PII
 

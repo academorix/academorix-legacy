@@ -474,12 +474,20 @@ export interface EmergencyBroadcastWire {
   recipients: EmergencyRecipientWire[];
   closedAt: string | null;
   /**
-   * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
-   * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
+   * When the first recipients were handed off: from then on the alert is live for coaches and
+   * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
    */
   notifiedAt: string | null;
-  /** Staff discarded the unsent alert (it is closed and never went out). */
+  /** Recipients handed off so far, of `recipients.length` ("Sending: n of N"). */
+  handedOff: number;
+  /** Every recipient was handed off ("Sent"); null while sending or not sent. */
+  handoffCompletedAt: string | null;
+  /** Staff discarded the alert before anyone was told (it is closed and never went out). */
   discardedAt: string | null;
+  /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
+  sessionsCancelled: number;
+  /** Sessions it was asked to cancel but left as they were, with the reason. */
+  notCancelled: SessionNotCancelledWire[];
   rollCall: RollCallWire;
   sessions: SessionRefWire[];
 }
@@ -497,10 +505,8 @@ export interface SessionNotCancelledWire {
   message: string;
 }
 
-/** What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were. */
-export interface SentEmergencyBroadcastWire extends EmergencyBroadcastWire {
-  notCancelled: SessionNotCancelledWire[];
-}
+/** What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now. */
+export type SentEmergencyBroadcastWire = EmergencyBroadcastWire;
 
 export interface EmergencyCandidateWire {
   session: SessionRefWire;

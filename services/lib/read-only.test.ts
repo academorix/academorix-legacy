@@ -88,6 +88,7 @@ describe("SAFETY_ALWAYS", () => {
         "care/safety/coach.ts reportIncident",
         "care/safety/coach.ts verifyPickup",
         "care/safety/console.ts closeEmergencyBroadcast",
+        "care/safety/console.ts discardEmergencyBroadcast",
         "care/safety/console.ts recordRtpClearance",
         "care/safety/console.ts resendEmergencyBroadcast",
         "care/safety/console.ts sendEmergencyBroadcast",

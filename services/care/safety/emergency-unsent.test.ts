@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { notifications, safety } from "~encore/clients";
+import { notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { forgetLocalIdempotency } from "../../lib/idempotency";
@@ -8,6 +8,7 @@ import { idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { intentsPort } from "./core";
+import { onEmergencyHandoff } from "./emergency-handoff";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
 import { careWorld, code, type CareWorld } from "./test-world";
@@ -55,6 +56,9 @@ async function sendFailing(req: ReturnType<typeof alert>, as: AuthData = w.owner
   expect(b).toBeDefined();
   return b!;
 }
+
+const fields = (e: unknown) =>
+  (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 
 const guardianAlerts = async (id: string) =>
   (await notifications.notifications({}, { authData: w.guardian })).items.filter(
@@ -206,5 +210,177 @@ describe("tenant isolation of Send again and Discard", () => {
     const still = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
     expect(still).toMatchObject({ notifiedAt: null, discardedAt: null, closedAt: null });
     expect(await guardianAlerts(b.id)).toEqual([]);
+  });
+});
+
+describe("the hand-off and Discard never cross (review B2)", () => {
+  it("Discard is refused while a hand-off attempt is running, and once anyone was told", async () => {
+    const eventId = await soonSession(w, 90);
+    const req = alert(eventId, "Gate closed — in flight");
+    const through = intentsPort.emit;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+      await gate;
+      return through(r, o);
+    });
+    try {
+      const sending = safety.sendEmergencyBroadcast(req, { authData: w.owner });
+      // Wait until the attempt has claimed the alert, then try to discard it.
+      let id = "";
+      await vi.waitFor(
+        async () => {
+          const b = (await safety.emergencyBroadcasts({ authData: w.owner })).broadcasts.find(
+            (x) => x.title === req.title,
+          );
+          expect(b).toBeDefined();
+          id = b!.id;
+          const e = await safety
+            .discardEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner })
+            .then(
+              () => null,
+              (x: unknown) => x,
+            );
+          expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_sending" });
+        },
+        { timeout: 10_000, interval: 100 },
+      );
+      release();
+      const b = await sending;
+      expect(b.discardedAt).toBeNull();
+      expect(b.notifiedAt).not.toBeNull();
+      const e = await safety
+        .discardEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner })
+        .then(
+          () => null,
+          (x: unknown) => x,
+        );
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_was_sent" });
+    } finally {
+      release();
+      spy.mockRestore();
+    }
+  });
+
+  it("a discarded alert is never handed off, even by a job staged before the discard", async () => {
+    const eventId = await soonSession(w, 100);
+    const b = await sendFailing(alert(eventId, "Gate closed — discarded job"));
+    await safety.discardEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: w.owner },
+    );
+    await onEmergencyHandoff({
+      version: 1,
+      dedupeKey: `emergency-handoff:${b.id}`,
+      tenantId: w.tenantId,
+      broadcastId: b.id,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(await guardianAlerts(b.id)).toEqual([]);
+    const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+    expect(now).toMatchObject({ notifiedAt: null, handedOff: 0 });
+  });
+});
+
+describe("a hand-off that fails part-way (review B3)", () => {
+  it("anyone told makes the alert live: never 'Not sent', never discardable, and the rest follow", async () => {
+    const eventId = await soonSession(w, 110);
+    const req = alert(eventId, "Gate closed — part way");
+    const through = intentsPort.emit;
+    let first = true;
+    const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+      if (!first) return through(r, o);
+      first = false;
+      // Notifications takes the first recipient's alert, then fails.
+      await through({ intents: r.intents.slice(0, 1) }, o);
+      throw new Error("notifications failed part-way");
+    });
+    try {
+      const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
+      expect(b.notifiedAt).not.toBeNull();
+      expect(b.handoffCompletedAt).toBeNull();
+      expect(
+        (await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.map((x) => x.id),
+      ).toContain(b.id);
+      expect(
+        await code(
+          safety.discardEmergencyBroadcast(
+            { idempotencyKey: idem(), id: b.id },
+            { authData: w.owner },
+          ),
+        ),
+      ).toBe("failed_precondition");
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
+              .handoffCompletedAt,
+          ).not.toBeNull(),
+        { timeout: 30_000, interval: 500 },
+      );
+      expect(await guardianAlerts(b.id)).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  }, 60_000);
+});
+
+describe("Send again, concurrently and with sessions (review B4, M1, M2)", () => {
+  it("two Send again presses at once: the cancel step runs once, from the stored flag", async () => {
+    const later = await soonSession(w, 120);
+    const req = { ...alert(later, "Gate closed — concurrent"), cancelSessions: true };
+    const b = await sendFailing(req);
+    const spy = vi.spyOn(scheduling, "cancelSession");
+    try {
+      const [x, y] = await Promise.all([
+        safety.resendEmergencyBroadcast(
+          { idempotencyKey: idem(), id: b.id },
+          { authData: w.owner },
+        ),
+        safety.resendEmergencyBroadcast(
+          { idempotencyKey: idem(), id: b.id },
+          { authData: w.owner },
+        ),
+      ]);
+      expect(spy.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
+      const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+      expect(now.sessionsCancelled).toBe(1);
+      expect([x.id, y.id]).toEqual([b.id, b.id]);
+      expect(await guardianAlerts(b.id)).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("Send again of an alert that asked no cancelling reports none cancelled", async () => {
+    const b = await sendFailing(alert(await soonSession(w, 130), "Gate closed — no cancel"));
+    const sent = await safety.resendEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: w.owner },
+    );
+    expect(sent.sessionsCancelled).toBe(0);
+    expect(sent.notCancelled).toEqual([]);
+  });
+
+  it("two first sends with the same key at once: one broadcast, a replay, never a 500", async () => {
+    const req = alert(await soonSession(w, 140), "Gate closed — same key");
+    const [x, y] = await Promise.all([
+      safety.sendEmergencyBroadcast(req, { authData: w.owner }),
+      safety.sendEmergencyBroadcast(req, { authData: w.owner }),
+    ]);
+    expect(x.id).toBe(y.id);
+    expect(await broadcastsTitled(req.title)).toBe(1);
+    expect(await guardianAlerts(x.id)).toHaveLength(1);
+  });
+
+  it("a read-only academy can discard an alert nobody was told about", async () => {
+    const b = await sendFailing(
+      alert(await soonSession(w, 150), "Gate closed — read-only discard"),
+    );
+    const d = await safety.discardEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: { ...w.owner, tenantReadOnly: true } },
+    );
+    expect(d.discardedAt).not.toBeNull();
   });
 });

@@ -1,19 +1,40 @@
--- Emergency alerts that were stored but never handed to notifications (review of 3e9870103, M1).
+-- Emergency alerts: whether and how far the hand-off to notifications got (review of 3e9870103).
 --
---   notified_at      set once the alert was handed off (first send or "Send again"). While null
---                    the alert is "Not sent": staff see it with Send again / Discard; coaches and
---                    families never see it, and it counts in no roll-call figure.
---   request_key      the idempotency key of the send that created it (unique per academy): a retry
---                    finds its broadcast even after the idempotency record is gone.
---   cancel_sessions  the sender asked to cancel the sessions; "Send again" runs that step too.
---   discarded_at     staff discarded an unsent alert (never one that was sent).
---
--- Every broadcast stored before this migration was handed off at send time (the old code swallowed
--- a failed hand-off), so they count as notified at their send time.
+--   notified_at           set once the first recipients were handed off (first chunk, or a failed
+--                         attempt after which notifications holds any of the alerts): from then on
+--                         the alert is live for coaches and families. Null = "Not sent".
+--   handed_off            recipients confirmed handed off so far (in recipient order, chunks of 500).
+--   handoff_completed_at  every recipient was handed off ("Sent"). Null with notified_at set =
+--                         "Sending" / "Sent to n of N" (the hand-off job carries on; Send again
+--                         stages it again).
+--   handoff_started_at    a hand-off attempt is running; Discard is refused meanwhile.
+--   request_key           the idempotency key of the send that created it (unique per academy): a
+--                         retry finds its broadcast even after the idempotency record is gone.
+--   cancel_sessions       the sender asked to cancel the sessions (run once, by the call that made
+--                         the alert live).
+--   cancel_result         what that step did: { "cancelled": n, "notCancelled": [...] }.
+--   discarded_at          staff discarded an alert nobody was told about.
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS notified_at timestamptz NULL;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handed_off integer NOT NULL DEFAULT 0;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_completed_at timestamptz NULL;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_started_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS request_key text NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_sessions boolean NOT NULL DEFAULT false;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_result jsonb NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS discarded_at timestamptz NULL;
-UPDATE emergency_broadcasts SET notified_at = sent_at WHERE notified_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS emergency_broadcasts_request_key
   ON emergency_broadcasts (tenant_id, request_key) WHERE request_key IS NOT NULL;
+
+-- Every broadcast stored before this migration was handed off in full at send time (the old code
+-- did it inline), so it counts as sent then. The table has RLS ENABLE + FORCE and the migrator does
+-- not bypass it: without the bypass this UPDATE would change no row and every live alert would
+-- turn "Not sent" (review B1). migrations-backfill.test.ts runs this block as the migrator would.
+-- backfill:begin
+SELECT set_config('app.bypass_rls', 'on', false);
+UPDATE emergency_broadcasts b
+   SET notified_at = b.sent_at,
+       handoff_completed_at = b.sent_at,
+       handed_off = (SELECT count(*) FROM emergency_recipients r WHERE r.broadcast_id = b.id)
+ WHERE b.notified_at IS NULL;
+SELECT set_config('app.bypass_rls', '', false);
+-- backfill:end

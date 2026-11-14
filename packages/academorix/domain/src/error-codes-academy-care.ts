@@ -362,6 +362,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_alert_not_found",
   "safety_alert_not_sent",
   "safety_alert_not_sent_yet",
+  "safety_alert_sending",
   "safety_alert_was_discarded",
   "safety_alert_was_sent",
   "safety_athlete_not_found",

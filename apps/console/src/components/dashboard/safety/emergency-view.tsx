@@ -44,20 +44,22 @@ import { Notice } from "@/components/platform";
 type Translate = ReturnType<typeof useT>;
 
 /** After an alert went out (a send or "Send again"): the toast, or the sessions left as they were. */
-function announceSent(
-  t: Translate,
-  b: EmergencyBroadcastView & { notCancelled?: SentEmergencyBroadcastView["notCancelled"] },
-  cancelSessions: boolean,
-) {
-  const recipients = t("console.care.safety.emergency.recipientCount", {
-    count: b.rollCall.total,
-  });
+function announceSent(t: Translate, b: SentEmergencyBroadcastView) {
+  // Told so far, of everyone: the rest are still being handed off while it reads "Sending".
+  const recipients =
+    b.handoffCompletedAt === null
+      ? t("console.care.safety.emergency.sendingCount", {
+          sent: b.handedOff,
+          total: b.recipients.length,
+        })
+      : t("console.care.safety.emergency.recipientCount", { count: b.recipients.length });
   // The alert always goes out first; sessions the server left as they were (none are cancelled
-  // while the academy has no active plan) are a warning, never "cancelled".
-  const toast = sentToast(b, cancelSessions);
+  // while the academy has no active plan) are a warning, never "cancelled"; "sessions cancelled"
+  // only for sessions it really cancelled.
+  const toast = sentToast(b);
   if (toast.kind === "success")
     notify.success(t("console.care.safety.emergency.alertSent"), {
-      description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelled")}` : ""}`,
+      description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelledCount", { count: toast.sessionsCancelled })}` : ""}`,
     });
   else
     notify.warning(
@@ -218,13 +220,23 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
               className="mt-1 size-4 shrink-0 text-muted rtl:-scale-x-100"
             />
           </div>
-          {alertState(b) === "sent" || alertState(b) === "closed" ? (
-            <RollCallSummary b={b} />
-          ) : alertState(b) === "not_sent" ? (
+          {alertState(b) === "not_sent" ? (
             <p className="type-small text-warning">
               {t("console.care.safety.emergency.notSentHint")}
             </p>
-          ) : null}
+          ) : alertState(b) === "discarded" ? null : (
+            <>
+              {alertState(b) === "sending" ? (
+                <p className="type-small text-warning">
+                  {t("console.care.safety.emergency.sendingHint", {
+                    sent: b.handedOff,
+                    total: b.recipients.length,
+                  })}
+                </p>
+              ) : null}
+              <RollCallSummary b={b} />
+            </>
+          )}
         </Card>
       </Link>
     </li>
@@ -240,6 +252,17 @@ function StateChip({ b, long = false }: { b: EmergencyBroadcastView; long?: bool
       <ToneChip
         icon={TriangleExclamation}
         label={t("console.care.safety.emergency.notSent")}
+        tone="warning"
+      />
+    );
+  if (state === "sending")
+    return (
+      <ToneChip
+        icon={Clock}
+        label={t("console.care.safety.emergency.sendingCount", {
+          sent: b.handedOff,
+          total: b.recipients.length,
+        })}
         tone="warning"
       />
     );
@@ -438,7 +461,7 @@ export function EmergencyCreateRoute() {
             if (alertNotSent(e)) announceNotSent(t, true);
             throw e;
           });
-        announceSent(t, b, v.cancelSessions);
+        announceSent(t, b);
         return { to: `/health/emergency/${b.id}` };
       }}
     />
@@ -536,7 +559,7 @@ function RollCall({ id }: { id: string | null }) {
     );
   const state = alertState(b);
   // Nobody was told about an unsent or discarded alert: no roll-call groups to show.
-  const told = state === "sent" || state === "closed";
+  const told = state === "sent" || state === "sending" || state === "closed";
 
   return (
     <>
@@ -549,14 +572,17 @@ function RollCall({ id }: { id: string | null }) {
           </>
         }
         primary={
-          state === "not_sent"
+          state === "not_sent" || state === "sending"
             ? {
-                label: t("console.care.safety.emergency.sendAgain"),
+                label:
+                  state === "sending"
+                    ? t("console.care.safety.emergency.sendToRest")
+                    : t("console.care.safety.emergency.sendAgain"),
                 isPending: resend.isPending,
                 onPress: () => {
                   resend
                     .mutateAsync({ id: b.id })
-                    .then((sent) => announceSent(t, sent, sent.notCancelled !== undefined))
+                    .then((sent) => announceSent(t, sent))
                     .catch((e: unknown) => {
                       if (alertNotSent(e)) announceNotSent(t, false);
                       else notify.apiError(e);
@@ -594,7 +620,15 @@ function RollCall({ id }: { id: string | null }) {
               {t("console.care.safety.emergency.notSentHint")}
             </p>
           ) : null}
-          {state === "sent" || state === "closed" ? <RollCallSummary b={b} /> : null}
+          {state === "sending" ? (
+            <p className="max-w-prose type-small text-warning">
+              {t("console.care.safety.emergency.sendingHint", {
+                sent: b.handedOff,
+                total: b.recipients.length,
+              })}
+            </p>
+          ) : null}
+          {told ? <RollCallSummary b={b} /> : null}
           {told ? (
             <>
               <DrawerSection

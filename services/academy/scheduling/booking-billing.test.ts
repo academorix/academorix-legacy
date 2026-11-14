@@ -1,6 +1,6 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce, scheduling, settings, tenancy } from "~encore/clients";
+import { commerce, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { forgetLocalIdempotency } from "../../lib/idempotency";
 import { idem } from "../../lib/testing";
@@ -106,6 +106,12 @@ describe("D4: pay as you go online at booking", () => {
     expect(again.id).toBe(b.id);
     expect(again.paymentDue).toEqual(b.paymentDue);
 
+    // Item 12: the booking list says the booking waits for its payment, until it is paid.
+    const listed = await scheduling.sessionBookings({ id: session }, { authData: w.guardian });
+    expect(listed.bookings.find((x) => x.id === b.id)?.waitingForPayment).toMatchObject({
+      invoiceId: b.paymentDue!.invoiceId,
+    });
+
     await commerce.recordInvoicePayment(
       {
         id: b.paymentDue!.invoiceId,
@@ -117,6 +123,8 @@ describe("D4: pay as you go online at booking", () => {
       { authData: w.owner },
     );
     expect(await fundingOf(b.id)).toBe("reserved");
+    const after = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
+    expect(after.bookings.find((x) => x.id === b.id)?.waitingForPayment).toBeNull();
   });
 
   it("online, never paid: the hold ends, the invoice is void and the seat goes back", async () => {
@@ -241,5 +249,63 @@ describe("D5: a family cancels its own booking while the academy is read-only", 
     const left = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
     expect(left.bookings.map((b) => b.id)).toEqual([theirs.id]);
     await tenancy.setAcademyPlan({ plan: "pro" }, { authData: w.owner });
+  });
+});
+
+describe("item 7: the desk books a visiting child, paid on the spot", () => {
+  it("register the guest, see price and deadline, book pay as you go, take payment; the booking stands", async () => {
+    await put("booking.funding", "entitlements"); // the D5 test turned it off
+    const session = await bookableSession(11);
+    const guest = await people.registerGuestAthlete(
+      {
+        idempotencyKey: idem(),
+        athlete: {
+          firstName: "Visiting",
+          lastName: "Child",
+          dateOfBirth: "2016-06-01",
+          gender: "female",
+        },
+        guardian: {
+          email: `visitor.${Date.now()}@example.com`,
+          firstName: "Sara",
+          lastName: "Visitor",
+        },
+        consent: { version: "visitor-2026-11", terms: true, photo: false, medical: true },
+      },
+      { authData: w.owner },
+    );
+    const athleteId = guest.athlete.id;
+    // Before confirming: the price as the family sees it and the cancellation deadline.
+    const q = await scheduling.sessionBookingQuote(
+      { id: session, athleteId, paygAuthorized: true, paygCollect: "desk" },
+      { authData: w.owner },
+    );
+    expect(q.quote).toMatchObject({ source: "payg", paygAvailable: true });
+    expect(q.quote?.cancelDeadline).toBeTruthy();
+    const b = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId, paygAuthorized: true, paygCollect: "desk" },
+      { authData: w.owner },
+    );
+    expect(b.paymentDue).toBeNull();
+    expect(b.invoiceToCollect).not.toBeNull();
+    expect(await fundingOf(b.id)).toBe("reserved");
+    // Cash at the desk; the receipt follows the paid invoice (an invoice-changed `paid`).
+    await commerce.recordInvoicePayment(
+      {
+        id: b.invoiceToCollect!.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: b.invoiceToCollect!.amountMinor,
+        reference: "DESK-GUEST",
+      },
+      { authData: w.owner },
+    );
+    const inv = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ status: string }[]>(
+        `SELECT status FROM invoices WHERE tenant_id = ${T} AND id = ?`,
+        [fromPublicId("invoice", b.invoiceToCollect!.invoiceId)],
+      ),
+    );
+    expect(inv[0]!.status).toBe("paid");
   });
 });

@@ -42,6 +42,7 @@ const ELITE: Tenant = {
   logoUrl: null,
   brandColor: "#0E7C66",
   reportingCurrency: "AED",
+  dataRegion: "uae",
   sports: [
     { sportKey: "football", enabled: true },
     { sportKey: "swimming", enabled: true },
@@ -57,6 +58,7 @@ const ACE: Tenant = {
   logoUrl: null,
   brandColor: "#7A3FD1",
   reportingCurrency: "AED",
+  dataRegion: "uae",
   sports: [{ sportKey: "tennis", enabled: true }],
 };
 const node = (

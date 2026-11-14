@@ -16,7 +16,7 @@ import { coded } from "../../../../lib/errors";
  * Offered, and run, only when every gate holds (checked again inside `run`, before anything is
  * read):
  * - `ai.video.ask` is on for the academy;
- * - the academy is a US-region academy (tenancy's data region is "us"; the UAE `primary` region
+ * - the academy is a US-region academy (tenancy's data region is "us"; the UAE region `uae`
  *   and an unknown region are refused — docs/policies/dpia-ai-agent-addendum.md §1a);
  * - the platform/ai gate is open (`ai.availability`: the kill switch `ai.engine` and the academy's
  *   own AI switch);

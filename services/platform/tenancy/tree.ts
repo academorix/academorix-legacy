@@ -82,6 +82,7 @@ export function tenantWire(t: Tenant): TenantWire {
     brandColor: brandColorOf(t),
     reportingCurrency: t.reportingCurrency,
     sports: t.sports,
+    dataRegion: t.dataRegion,
   };
 }
 
@@ -94,6 +95,7 @@ export function academyWire(t: Tenant): AccountAcademyWire {
     businessTypeLabel: BUSINESS_TYPES[t.businessType as BusinessType]?.label ?? t.businessType,
     status: t.status,
     brandColor: brandColorOf(t),
+    dataRegion: t.dataRegion,
   };
 }
 
@@ -150,6 +152,7 @@ export async function buildSnapshot(
               slug: t.slug,
               logoUrl: t.logoUrl ?? null,
               brandColor: brandColorOf(t),
+              dataRegion: t.dataRegion,
             },
             personas: m.personas,
           },

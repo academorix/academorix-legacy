@@ -418,6 +418,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_country_must_be_iso_3166_1",
   "tenancy_country_must_be_two_letter_iso",
   "tenancy_currency_is_three_letter_iso_code",
+  "tenancy_data_region_not_served",
   "tenancy_days_must_be_1",
   "tenancy_decision_is_approve_reject_or_cancel",
   "tenancy_demopassword_must_be_at_least_12",

@@ -973,6 +973,7 @@ export function createFixtureClient(
     signOffIncident: (...args) => run("signOffIncident", args),
     signOut: (...args) => run("signOut", args),
     signupAvailability: (...args) => run("signupAvailability", args),
+    signupDataRegions: (...args) => run("signupDataRegions", args),
     signupOutbox: (...args) => run("signupOutbox", args),
     signupStatus: (...args) => run("signupStatus", args),
     siteEditor: (...args) => run("siteEditor", args),

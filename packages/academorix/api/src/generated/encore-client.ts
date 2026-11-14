@@ -25860,6 +25860,42 @@ export namespace commerce {
         subtitle: string | null
     }
 
+    /**
+     * `PATCH /commerce/admin/settings` (review M4): every field but `can`; the dunning policy without
+     * `suspendAfterDays` — the suspension day is `graceDays`.
+     */
+    export interface CommerceSettingsPatch {
+        currency?: string
+        refundApprovalThreshold?: Money
+        sibling?: {
+            secondChildBps: number
+            thirdPlusBps: number
+        }
+        freeze?: {
+            minDays: number
+            maxDays: number
+            maxDaysPerYear: number
+            noticeDays: number
+        }
+        graceDays?: number
+        prorateFirstPeriod?: boolean
+        maxInstalments?: number
+        makeUpCreditExpiryDays?: number | null
+        invoiceDueDays?: number
+        numbering?: {
+            invoicePrefix: string
+            creditNotePrefix: string
+            orderPrefix: string
+        }
+        planRecommendations?: boolean
+        reportingCurrency?: string | null
+        dunning?: {
+            reminderDays: number[]
+            retryDays: number[]
+            autopayNoticeDays?: number
+        }
+    }
+
     export interface CommerceSettingsWire {
         currency: string
         refundApprovalThreshold: Money
@@ -25876,12 +25912,23 @@ export namespace commerce {
         dunning: {
             reminderDays: number[]
             retryDays: number[]
+            /**
+             * Read-only (review M4): the suspension day is `graceDays`, the one renewal grace setting.
+             * Shown here for the dunning schedule; a patch never writes it.
+             */
             suspendAfterDays: number
+
             /**
              * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
              */
             autopayNoticeDays?: number
         }
+        /**
+         * Billing day 1 (item 10, review M4): `commerce.dunning.graceDays` — days after the due date
+         * that reminders give as "Pay by" and on which an unpaid membership is suspended (0–60).
+         */
+        graceDays: number
+
         prorateFirstPeriod: boolean
         maxInstalments: number
         makeUpCreditExpiryDays: number | null
@@ -26218,7 +26265,7 @@ export namespace commerce {
         currency: string
     }
 
-    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open"
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open" | "walk_in_refund_due"
 
     export interface FinanceAlertWire {
         id: string
@@ -30391,40 +30438,7 @@ export namespace commerce {
          */
         public async updateCommerceSettings(params: {
     idempotencyKey: string
-    patch: {
-        currency?: string
-        refundApprovalThreshold?: Money
-        sibling?: {
-            secondChildBps: number
-            thirdPlusBps: number
-        }
-        freeze?: {
-            minDays: number
-            maxDays: number
-            maxDaysPerYear: number
-            noticeDays: number
-        }
-        dunning?: {
-            reminderDays: number[]
-            retryDays: number[]
-            suspendAfterDays: number
-            /**
-             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
-             */
-            autopayNoticeDays?: number
-        }
-        prorateFirstPeriod?: boolean
-        maxInstalments?: number
-        makeUpCreditExpiryDays?: number | null
-        invoiceDueDays?: number
-        numbering?: {
-            invoicePrefix: string
-            creditNotePrefix: string
-            orderPrefix: string
-        }
-        planRecommendations?: boolean
-        reportingCurrency?: string | null
-    }
+    patch: CommerceSettingsPatch
 }): Promise<CommerceSettingsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({

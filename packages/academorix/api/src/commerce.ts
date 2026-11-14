@@ -431,7 +431,9 @@ export type FinanceAlertKind =
   | "refund_payout_due"
   | "issuing_blocked"
   /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
-  | "payg_balance_open";
+  | "payg_balance_open"
+  /** A walk-in visitor's cancelled pay-as-you-go session: approve the held refund and pay them back. */
+  | "walk_in_refund_due";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {
@@ -637,7 +639,13 @@ export interface CommerceSettings {
   refundApprovalThreshold: Money;
   sibling: SiblingRule;
   freeze: FreezePolicy;
+  /** `suspendAfterDays` is read-only: it equals `graceDays` (a patch never sends it). */
   dunning: DunningPolicy;
+  /**
+   * Billing day 1: the ONE renewal grace (`commerce.dunning.graceDays`, 0–60 days) — reminders say
+   * "Pay by" due + grace and an unpaid membership is suspended that day.
+   */
+  graceDays: number;
   prorateFirstPeriod: boolean;
   maxInstalments: number;
   /** Default expiry for make-up credit, days; null = never. */
@@ -651,6 +659,13 @@ export interface CommerceSettings {
   /** `instalments: false` — instalment plans are not available yet: hide the option. */
   can: { edit: boolean; instalments?: boolean };
 }
+
+/** What the Memberships settings form may change: the dunning policy without its suspension day. */
+export type CommerceSettingsPatch = Partial<
+  Omit<CommerceSettings, "currency" | "can" | "dunning">
+> & {
+  dunning?: Omit<DunningPolicy, "suspendAfterDays">;
+};
 
 /** Value-only reasons (numbers, no names) the client words in en/ar/ru. */
 export type PlanRecommendationReason =
@@ -1475,7 +1490,7 @@ export interface CommerceApi {
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;
   updateCommerceSettings(
-    input: Idempotent & { patch: Partial<Omit<CommerceSettings, "currency" | "can">> },
+    input: Idempotent & { patch: CommerceSettingsPatch },
   ): Promise<CommerceSettings>;
   invoicingSettings(): Promise<InvoicingSettingsView>;
   updateZatcaProfile(input: Idempotent & { profile: ZatcaProfile }): Promise<InvoicingSettingsView>;

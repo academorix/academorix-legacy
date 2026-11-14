@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "17eqwyb";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1eu87z9";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -9492,7 +9492,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         3,
         7
       ],
-      "suspendAfterDays": 7,
       "autopayNoticeDays": 3
     },
     "scopes": [
@@ -9505,8 +9504,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "dunning",
       "reminder",
       "retry",
-      "overdue",
-      "suspend"
+      "overdue"
     ],
     "page": "payments",
     "group": "dunning",

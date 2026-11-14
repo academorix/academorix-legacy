@@ -80,6 +80,7 @@ import type {
   CustomAttributeValue,
   AvatarConfig,
   AvatarConfigWire,
+  StaffPhotoStatus,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -892,6 +893,11 @@ export interface AdminStaffRow {
   staff: Staff;
   /** The member's character avatar (preset ids); absent / null = their default. */
   avatar?: AvatarConfigWire | null;
+  /**
+   * Their official photo's state here (never a file id or URL); "Photo needed" = `!hasApproved`.
+   * Draw the photo with `useStaffPhoto(staff.userId)`.
+   */
+  officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];

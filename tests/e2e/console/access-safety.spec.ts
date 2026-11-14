@@ -142,7 +142,8 @@ test.describe("safeguarding — the DSL rota only", () => {
         arrivals.getByRole("listitem").filter({ hasText: "Expected" }).first(),
       ).toBeVisible();
       const rows = (await arrivals.getByRole("listitem").allInnerTexts()).map((t) => ({
-        name: t.split("\n")[0]!.trim(),
+        // The row reads "<name>[Medical alert] Expected …" (the badges follow the name inline).
+        name: t.replace(/\s*(Medical alert)?\s*(Expected|Arrived|Checked in)[\s\S]*$/, "").trim(),
         expected: /\bExpected\b/.test(t),
       }));
       const name = rows.find(
@@ -150,7 +151,6 @@ test.describe("safeguarding — the DSL rota only", () => {
       )?.name;
       expect(name, "a child still expected at reception").toBeTruthy();
       const child = arrivals.getByRole("listitem").filter({ hasText: name! });
-      // No "Medical alert" here: the flag comes from the safety medical card, which the seed doesn't create.
       await expect(child).toContainText("Expected");
       // The strip is a KpiStrip (role group); its second figure is "On site".
       const onSite = page

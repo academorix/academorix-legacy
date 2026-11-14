@@ -315,10 +315,68 @@ export async function sessionOr404(eventId: string): Promise<Session> {
   }
 }
 
+/** Scheduling answers at most this many sessions by id per call. */
+export const SESSIONS_PER_CALL = 300;
+
+/**
+ * Sessions by id, as `sessionOr404` gives them, in the order asked: one scheduling call per 300.
+ * Unknown ids (and other academies') are left out.
+ */
+export async function sessionsByIds(eventIds: readonly string[]): Promise<Session[]> {
+  const ids = [...new Set(eventIds)];
+  const out: Session[] = [];
+  for (let i = 0; i < ids.length; i += SESSIONS_PER_CALL)
+    out.push(
+      ...(await scheduling.sessionsInfo({ eventIds: ids.slice(i, i + SESSIONS_PER_CALL) }))
+        .sessions,
+    );
+  return out;
+}
+
+/** The academy's root scope path: the first label every grant of the caller shares. */
+export function academyRootOf(a: AuthData): string | null {
+  const shortest = [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0];
+  return shortest ? shortest.split(".")[0]! : null;
+}
+
+/** A grant on the whole academy (its root path). */
+export function academyWide(a: AuthData): boolean {
+  const root = academyRootOf(a);
+  return !!root && a.grantedPaths.includes(root);
+}
+
+/** Scope paths of these sessions (one scheduling call per 300); a deleted session is absent. */
+export async function sessionPaths(eventIds: readonly string[]): Promise<Map<string, string>> {
+  return new Map((await sessionsByIds(eventIds)).map((s) => [s.event.id as string, s.scopePath]));
+}
+
+/**
+ * Whether an emergency alert is in the caller's reach (the console list, one alert's view): a
+ * grant on the whole academy, or at least one of its sessions under the caller's own grants.
+ * `paths` from `sessionPaths` (read once for a page of alerts).
+ */
+export function alertInReach(
+  a: AuthData,
+  b: { eventIds: readonly string[] },
+  paths: ReadonlyMap<string, string>,
+): boolean {
+  if (academyWide(a)) return true;
+  return b.eventIds.some((id) => {
+    const path = paths.get(id);
+    return !!path && a.grantedPaths.some((g) => isWithin(path, g));
+  });
+}
+
 export async function sessionsBetween(
   from: Date,
   to: Date,
-  narrow: { teamIds?: string[]; startingToday?: boolean } = {},
+  narrow: {
+    teamIds?: string[];
+    startingToday?: boolean;
+    mine?: boolean;
+    scheduledOnly?: boolean;
+    first?: number;
+  } = {},
 ): Promise<Session[]> {
   const r = await scheduling.sessionsBetween({
     from: from.toISOString(),

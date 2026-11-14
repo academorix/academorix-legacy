@@ -59,6 +59,8 @@ export const UPLOAD_PURPOSES = [
   "story_media",
   // community (spec 055): a post's or story's photo.
   "community_media",
+  // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
+  "staff_official_photo",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

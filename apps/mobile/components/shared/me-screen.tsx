@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
-import { useTenantContext } from "@academorix/api/react";
+import { useMyStaffPhoto, useTenantContext } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
 import { Button, ListGroup, Skeleton } from "heroui-native";
 import {
   ArrowLeftRight,
+  BadgeCheck,
   ChevronRight,
   LifeBuoy,
   LogOut,
@@ -33,6 +34,7 @@ import { useLeaveGuard } from "@/lib/leave-guard";
 import { useModuleOn } from "@/lib/modules";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
+import { isStaffPersona, staffPhotoPill } from "@/lib/staff-photo";
 
 /**
  * The "Me" tab body shared by every persona (S2): profile, academy, switcher, links, sign out.
@@ -50,6 +52,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const communityOn = useModuleOn("community");
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
+  // Staff official photo (2026-11-14): only in a staff persona, and only when the server says
+  // the member holds a staff role here (`eligible`). Families and athletes never see a slot.
+  const staff = isStaffPersona(persona);
+  const mine = useMyStaffPhoto(staff);
+  const official = staff && mine.data?.eligible ? mine.data : null;
+  const officialPill = official ? staffPhotoPill(official) : null;
 
   const doSignOut = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -90,7 +98,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
-          photoUrl={me.user.avatarUrl}
+          // A staff persona shows the approved official photo or the character (round either
+          // way), never the sign-in picture; other personas keep what they had.
+          photoUrl={staff ? official?.approved?.url : me.user.avatarUrl}
+          verified={!!official?.approved}
+          photoCachePolicy={official?.approved ? "memory" : undefined}
+          shape={staff ? "circle" : undefined}
           size="xl"
           seed={me.user.id}
           avatar={me.user.avatar}
@@ -124,6 +137,32 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           <Button.Label>{t("avatar.picker.open")}</Button.Label>
         </Button>
       </View>
+
+      {official && officialPill ? (
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            testID="me.officialPhoto"
+            accessibilityRole="button"
+            accessibilityLabel={`${t("mobile.staffPhoto.rowTitle")}, ${t(officialPill.labelKey)}`}
+            onPress={() => router.push("/official-photo")}
+          >
+            <ListGroup.ItemPrefix>
+              <Icon as={BadgeCheck} size={20} color="muted" />
+            </ListGroup.ItemPrefix>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.staffPhoto.rowTitle")}
+              </ListGroup.ItemTitle>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix>
+              <View className="flex-row items-center gap-2">
+                <Pill label={t(officialPill.labelKey)} tone={officialPill.tone} />
+                <Icon as={ChevronRight} mirror size={18} color="muted" />
+              </View>
+            </ListGroup.ItemSuffix>
+          </ListGroup.Item>
+        </ListGroup>
+      ) : null}
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
       <SampleDataBanner />

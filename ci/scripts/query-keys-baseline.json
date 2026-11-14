@@ -68,7 +68,7 @@
   "packages/academorix/api/src/react/scheduling.tsx": 1,
   "packages/academorix/api/src/react/settings-fw.tsx": 3,
   "packages/academorix/api/src/react/signup.tsx": 4,
-  "packages/academorix/api/src/react/staff.tsx": 20,
+  "packages/academorix/api/src/react/staff.tsx": 24,
   "packages/academorix/api/src/react/studio.tsx": 2,
   "packages/academorix/api/src/react/support.tsx": 16,
   "packages/academorix/api/src/react/tenancy.tsx": 2,

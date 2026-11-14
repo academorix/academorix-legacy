@@ -36,6 +36,31 @@
   cross-tenant policy or query for it. The roll-up (`academy_rollups`, `rollup_concerns`) is
   tenant-owned and read per academy; safeguarding is a count of `concern_raised` alerts, never a
   read of safety's cases.
+- Staff official photos (owner decision 2026-11-14, `staff-photos.ts`, migration 44): one photo per
+  staff record in `staff_official_photos` (approved + at most one waiting; RLS ENABLE + FORCE); the
+  images are `staff_official_photo` files owned by the staff record. Tenancy decides every read:
+  links are signed per request with `files.ownedFileUrls` (derived copy only, 5 minutes); read
+  models carry no file id or URL. Adding one's own photo needs any staff role; approving needs
+  `staff.photos.review` and never one's own photo unless the caller is the only reviewer. Leavers
+  (`iam.grant-changed`, no staff role left) stop showing at once and are purged 30 days later
+  (`tenancy-staff-photo-purge`, schedule in the global `staff_photo_purge_schedule`). No face
+  detection, recognition or matching, ever.
+  - "Staff" is iam's answer (`iam.activeStaff`: built-in or custom role, dates applied), never
+    `holdsStaffRole(a.grants)`; "the only reviewer" counts every holder `iam.effectiveHolders`
+    returns (custom roles, direct grants). A reviewer adds a photo only for someone staff now.
+  - Files leave only through `doomed_file_ids`: set in the same locked transaction that lets a
+    file go, cleared per id once `files.removeOwnedFiles` confirmed it (strict for this purpose).
+    Never delete "every file of the staff record"; the sweep retries what failed (due today).
+  - The purge claims a row under its lock and re-checks `left_at` there; the sweep first
+    reconciles every academy's rows with iam (expired / started grants, lost events). A restore
+    happens only within the 30 days; erasure marks rows due at once.
+  - Idempotency for these routes is bound to the caller (`op:<userId>`), authorised before any
+    replay, stores only the stable outcome, and builds every answer fresh.
+- The vetting gate and photos: safety's `staffClearance` calls the internal
+  `staffPhotoClearance`; with `staff.officialPhoto.missing` = `block` a staff member without an
+  approved photo is refused for team, session and private-session assignment (code
+  `staff_not_cleared`, reason "<name> can't be assigned: official photo not approved", joined to any
+  credential reason with "; "). It fails closed. Ratios and existing assignments are untouched.
 
 ## PII
 
@@ -59,5 +84,6 @@
 | Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
+| Staff official photos (status, reviewer, reason; file ids) | `staff_official_photos` | pii | signed per read through ownedFileUrls; ids and words only in audit; purged 30 days after the last staff role |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, Setting Values `pages.<page>` (retired `scope_settings`) | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
 | Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |

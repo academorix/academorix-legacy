@@ -213,6 +213,8 @@ describe("SAFETY_READ", () => {
         "platform/files/api.ts fileStatus",
         "platform/notifications/api.ts notificationCounts",
         "platform/notifications/api.ts notifications",
+        // Staff official photos stay on the safety screens of a suspended academy.
+        "platform/tenancy/staff-photos.ts staffPhotoLinks",
       ].sort(),
     );
   });

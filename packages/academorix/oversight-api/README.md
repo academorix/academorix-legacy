@@ -12,8 +12,8 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 
 | Entry | What it gives |
 | --- | --- |
-| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
-| `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useStartSignIn`, `useDemo`, ...) |
+| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages, the academies, inspections and cases domains), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
+| `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useAcademies`, `useScorecard`, `useInspections`, `usePlanInspection`, `useCases`, `useIssueCaseStep`, `useStartSignIn`, `useDemo`, ...) |
 | `@academorix/oversight-api/fixture` | `createFixtureOversightApi`: the invented sample world behind the contract. It behaves like the server: session, reach, `not_found` outside reach, suppression, latency, forced errors, idempotent replay, writes kept in storage. Imported only by an app's backend file |
 | `@academorix/oversight-api/http` | `createHttpOversightApi`: the future Encore binding. Today every call answers `unavailable` |
 
@@ -36,12 +36,20 @@ The demo extension (`api.demo`) exists only while the session domain is on the f
 
 A new domain also adds its name to `OVERSIGHT_DOMAINS` and its fixture to `src/fixture/index.ts`.
 
+A sentence the server chooses (a reason, a note, what would raise a standard) is sent as a
+`TextRef { key, params? }`, never as wording. Add its key to `OVERSIGHT_TEXT_KEYS`
+(`src/contracts/text-keys.ts`) under the field that carries it; the contract suite refuses a key
+that is not listed, and an app checks its catalogue against the list.
+
 ## The sample world
 
 `src/fixture/base.ts` holds what belongs to no jurisdiction (who the sample officials and academies
-are and how they stand). `src/fixture/authorities.ts` holds the two invented authorities and
-everything that belongs to a jurisdiction: places, names, the words of its law, its floor for small
-numbers, its sign-in scheme. No real authority, official, academy or child appears anywhere.
+are and how they stand; `inspections-data.ts`, `cases-data.ts` and `academies-data.ts` hold the
+visits, the cases and the standards pack, staff rosters and licence dates the same way).
+`src/fixture/authorities.ts` holds the two invented authorities and
+everything that belongs to a jurisdiction: places, names (staff included), the words of its law
+and its article labels, its reference prefixes, its floor for small numbers, its sign-in scheme.
+No real authority, official, academy or child appears anywhere.
 
 ## Test
 

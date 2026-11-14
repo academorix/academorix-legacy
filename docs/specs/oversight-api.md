@@ -197,14 +197,126 @@ drawer can be shared and closed with Back.
 Kinds today: `academy` (licence, band, score and the seven pillars, staff verified, open findings,
 cases and requests, incidents in 12 months as a `BandedCount`, last and next inspection, branches),
 `area` and `office` (figures, band mix, open work, safety counts, participation per 1,000 children,
-its academies), `alert`, `inspection`. Kinds to come with their domains: `case`, `request`,
-`finding`, `incident` (counts only, never a child).
+its academies), `alert`, `inspection` (every visit of the calendar, with its number, checklist and
+whether the academy is told), `case` (where it stands, its last three entries, the steps the ladder
+allows next, `can.issueStep`). Kinds to come with their domains: `request`, `finding`, `incident`
+(counts only, never a child).
 
 - **Outside reach or role is `not_found`, never `permission_denied`**: a drawer address can be
   shared, so the existence of a thing must not leak. An alert is `not_found` for a role without the
   alerts section, and a safeguarding alert is `not_found` for everyone but the safeguarding role.
 - No entity carries a child's name. An academy's safety figures are banded.
-- `related` lists only things the caller may open.
+- `related` lists only things the caller may open: an academy lists its cases only for a role with
+  the cases section, and its visits only as far as the caller may know of them.
+- A `case` is `not_found` outside reach and for a role without the cases section. An unannounced
+  `inspection` still to come is `not_found` for anyone without `can.planInspections`.
+
+### ACADEMIES (`VITE_OVERSIGHT_DATA_ACADEMIES`)
+
+The register, one academy's page, its scorecard and its people. An academy is inside reach when
+its main branch or any of its branches is in an area the official sees; outside it every call
+answers `not_found`, the same as an unknown id. Athletes are a `Count`, never a list.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listAcademies({ q?, scope?, sport?, band?, licenceStatus?, reportsThrough?, cursor?, limit? })` | `GET /oversight/academies` | A, B, C | `academies` section | no | `Page<RegisterRow>`, lowest band first, then lowest score. A row: academy, initials, area, office, sports, athletes (`Count` or `null`), licence `{ number, status, validTo?, date? }`, band, score, `gateFailed`, last inspection `{ date, findings }` or `null`, open findings (and by severity), corrective actions overdue, `reportsThrough`, `selfDeclared` (and how many items), `figuresFrom?`, `canOpen`, `canPlanInspection`. `total` counts every academy the filters keep. `licenceStatus` is one status or a group: `any_licensed` (licensed, with conditions or expiring), `paused_or_suspended` |
+| `getRegisterSummary({ scope? })` | `GET /oversight/academies/summary` | A | `academies` section | no | the figures of the register's head (total, licensed and with conditions, expiring within 30 days, below standard and by a gate, paused or suspended, lapsed, applicants, academies per reporting route), and the same as `figures[]`, each with the `filter` to pass to `listAcademies` |
+| `getAcademy({ academyId })` | `GET /oversight/academies/:academyId` | A, B, C | `academies` section | no | identity and areas; licence with conditions, a measure in force, who issued it and the history of renewals; requirements (approved, needs the academy, in review, not yet; the open ones with their standard); staff summary and the staff whose credential needs something; branches with premises approval, athletes (`Count`), last and next visit; six months of scores; pillars; last and next inspection; tab counts; a timeline of system events; `can { planInspection, requestRecords, openCase }` |
+| `getScorecard({ academyId })` | `GET /oversight/academies/:academyId/scorecard` | B, C | `academies` section | no | score, band, the pack in force, score by month with the month a pack came into force, the move since last month; seven pillars with points and weight; per pillar its standards and a "why this number" block. A provisional academy answers `provisional { daysOfData, scoreOn, linkedOn, pillars[] }` and `pillars: null`. A failed gate answers `failedGate` and its pillar first |
+| `listAcademyStaff({ academyId })` | `GET /oversight/academies/:academyId/staff` | B (adults only) | `academies` section | no | the staff the academy named for the coach register: name, role, branch, four credentials each with status, date and the last four characters of a reference, coach register status; a summary (total, fully verified, expiring, not verified, coaches, on the register, in grace, share verified as a `Rate`) |
+
+Details the server must honour:
+
+- **The scorecard adds up.** Standards' points add up to their pillar's, pillars' to the score,
+  pillar weights to 100 (tested). A failed gate standard has 0 points and sets the lowest band
+  whatever the score; `failedGate.ifResolved` says what the score and band would be without it.
+- **A standard** carries `key` (`<pillar>.<standard>`, also the catalogue key of its title),
+  `value`, `source` (`system`, `document`, `inspection`, `survey`, `declaration`, `registry`),
+  `verifiedOn`, `selfDeclared`, `gate`, `gateFailed`, `points`, `weight` and, under full points,
+  `whatWouldRaise { textKey, points, params? }`. `value` is `of` (met of how many adults, teams,
+  branches, reports or answers: never children), `rate` (a `Rate` about sessions or incidents,
+  `tooFew` under the rate base), `status`, or `per100`.
+- **Safeguarding on a scorecard is counts and times only.** The concerns behind "triaged on time"
+  are a `SafetyCount`: a band for everyone, the exact count for the safeguarding role; the rate is
+  `tooFew` at one academy. `why.askOfficial` names the official who may see more.
+- **Staff are adults named for the coach register** (level B). A credential is a status, dates and
+  `maskedReference` (four characters); the result of a background check never leaves the academy.
+  `verifiedShare` is `tooFew` under the rate base (adults, so no floor).
+- **Words are keys.** Where a row says something in a sentence (a condition, a note, a reason, what
+  would raise a standard) it sends a `TextRef { key, params? }`, never wording. Every key a server
+  may send is in `OVERSIGHT_TEXT_KEYS` (`contracts/text-keys.ts`), by the field that carries it; the
+  contract suite refuses a key that is not listed.
+- A role without the cases section learns no case from an academy: `counts.cases` is `null` and a
+  measure carries no `caseId`.
+
+### INSPECTIONS (`VITE_OVERSIGHT_DATA_INSPECTIONS`)
+
+A visit is at a branch an academy published, and belongs to that branch's area and office.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listInspections({ from, to, scope?, inspectorId?, kind? })` | `GET /oversight/inspections` | A, B | `inspections` section | no | the visits of a period, oldest first: id, number, academy, branch, office, kind, date, time, inspector, status, findings by severity, `noticeToAcademy`, who planned it, a `problem` to sort out; `summary { total, done, today, unannounced }` over the period and scope (before the inspector and kind filters); `problems[]` (a clash, an inspector on leave, a branch closed that day); each inspector's load and leave; `canPlan` |
+| `getInspectionPlanOptions({ academyId })` | `GET /oversight/academies/:academyId/inspection-options` | A, B | `can.planInspections` | no | the academy's standing (band, score, licence status, a measure in force with its case, an appeal decision date, why it is on the risk list), its branches (last inspected, a visit already planned, closure days), the kinds of visit with the notice each gives, the inspectors who cover it with their visits from today on and their leave, open findings a follow-up would re-check, the checklist of the pack in force (items, answered by evidence on file, to see on site), the length of a visit |
+| `planInspection({ academyId, branchId, kind, date, time, inspectorId })` | `POST /oversight/inspections` | B | `can.planInspections` | yes | answers the new visit, `noticeToAcademy`, `academyToldOn?`, `measureInForce`, `addedToCaseId?`, `branchClosed`. Audited |
+| `getRiskList({ scope? })` | `GET /oversight/inspections/due` | B | `inspections` section | no | "due by risk": academies in reach, the riskiest first, each with its level, reasons (`TextRef`), last inspected, the next visit the caller may know of, `canPlan` |
+
+Details the server must honour:
+
+- **An unannounced visit is not told to the academy** (`noticeToAcademy: false`), and until the
+  day it is known only to officials with `can.planInspections`: for everyone else it is in no
+  list, no academy page, no `related`, and its drawer is `not_found`. It is still counted.
+- `planInspection` answers, in this order: `permission_denied` without the capability;
+  `not_found` for an academy outside reach; `invalid_argument` (field details) for a branch of
+  another academy, an unknown kind, a date or time in the past, an inspector who does not cover the
+  branch; `failed_precondition` with reason `no_licence_yet` (an applicant is visited through its
+  application), `inspector_on_leave` or `inspector_busy` (another visit of theirs within the
+  length of a visit).
+- Planning for an academy with a measure in force is allowed and flagged; the visit is added to
+  the measure's case. A closure day does not refuse: the answer says `branchClosed`.
+- A planned visit shows at once in the calendar, the overview's and the map's counts for its
+  month, the academy's page and drawer as the next visit, and the risk list.
+- The tablet copy of a checklist holds facilities, staff statuses and documents. Nothing about
+  children.
+
+### CASES (`VITE_OVERSIGHT_DATA_CASES`)
+
+Every suspected breach from the first notice to closure. A case belongs to the area of its
+academy's main branch.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listCases({ scope?, step?, ownerId?, cursor?, limit? })` | `GET /oversight/cases` | B | `cases` section | no | `Page<CaseRow>` in the order opened, with `summary { open, byStep, appeals, measuresInForce, closedThisYear }` and `canIssueSteps`. A row: case number (also its id), title key, academy, area, office, standard key and whether it is a gate, origin, opened, `step`, `ladderStep`, a measure, an appeal, the next deadline (`passed` when behind the clock), a note, the owner. No `step`: open cases; a ladder step: open cases standing there; `appeal`; `closed` (this year) |
+| `getCase({ caseId })` | `GET /oversight/cases/:caseId` | B | `cases` section | no | the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `can { issueStep, approve }` |
+| `issueCaseStep({ caseId, kind, reason, correctivePeriodDays?, secondApproverId?, fineReference?, measure? })` | `POST /oversight/cases/:caseId/steps` | B | `can.issueCaseSteps` | yes | `kind`: `notice`, `warning`, `fine_reference`, `measure`, `close`. Answers the case as it stands after the step. Audited; the academy sees the step the moment it is issued |
+
+Details the server must honour:
+
+- **A case never names a child** and never holds a record about one: those are reached only
+  through a named record request (level D). A document of a case is a name and a reference;
+  opening it is the evidence domain's signed link.
+- **The timeline is append-only.** Nothing is edited or deleted; a correction is a new entry.
+  An entry: kind, time, who (an official, the academy or the system), `text` (a `TextRef`) or the
+  official's own `reason`, `issuedAt` and `approvedBy` / `approvedAt` where a second official
+  approved, the appeal committee's members, documents, a note, and where they apply a fine, a
+  measure, a corrective date, a branch, an inspection.
+- **Four eyes.** A fine reference and a measure always need a second approver; an authority may
+  ask for one on warnings too (`approverNeededFor`). The approver holds `can.approveMeasures`, has
+  the case inside reach, and is never the official who issues the step.
+- `issueCaseStep` answers, in this order: `permission_denied` without the capability; `not_found`
+  outside reach; `invalid_argument` with field details (`reason` 20 to 500 characters;
+  `correctivePeriodDays` 7, 14 or 30; `fineReference.reference`, `fineReference.amountMinor` a
+  whole amount above 0; `measure.kind`, `measure.until` after today); `failed_precondition` with
+  reason `case_closed`, `step_not_allowed` (the ladder never runs back), `approver_required`,
+  `same_approver` or `approver_not_allowed`.
+- **A fine lives in the government's fines system.** A case keeps its reference, amount and status:
+  `amountMinor` is integer minor units in the profile's `fineCurrency`. Never shown on the public
+  register, like the notice, the finding's words and the score.
+- A step moves the case's `ladderStep` and next deadline (a notice or a warning: the corrective
+  period; a fine: its due date; a measure: its end) and the counts everywhere they are shown: the
+  rail's badge (`session.counts.cases`), the wall, the overview, an office's or an area's drawer,
+  the map. A closed case leaves "open" and joins "closed this year".
+- The legal reference and the reference prefixes (case, inspection, fine, measure decision) are
+  the authority's own configuration.
 
 ### Small safety counts
 
@@ -232,6 +344,30 @@ starts and whether incident counts need it.
 | Coverage | a routing engine on self-hosted road data in the authority's region; the demo draws a circle of 0.75 km per minute around each venue, places venues around each area's centre, and uses the board's gap figures for every sport |
 | Map tiles | self-hosted tiles in the authority's data region (the demo uses a public tile service as a placeholder) |
 | Entity drawers | each kind composed from its own domain's store |
+| Register totals under a filter | a real query. The demo names twelve academies and answers a filter's `total` from the figures of each area; two filters together are an estimate (each one's share of the area, multiplied), and a search (`q`) finds named academies only |
+| Scorecards down to the standard | the standards pack as configuration (standards, weights, gates, floor and target of each rate) and the scorecard computation with its monthly snapshots. The demo holds points per pillar and shares them out over the standards |
+| Staff and credentials | the coach register and each academy's credential statuses, sent as status, dates and four characters of a reference. The demo names up to five staff per academy (fourteen for the first) |
+| Licence history, requirements, activity | the licence record with its renewals, the requirement status per standard, an event log per academy. Officials' notes ("a note for the authority's officials") are on the canvas and not in this contract yet |
+| Inspections calendar, leave, closure days | the inspections store, the inspectors' calendar (leave), closure days an academy marks per branch, and a rule for working days per jurisdiction (the demo counts Monday to Friday) |
+| `planInspection` | the write, its audit entry, the notice to the academy on the right day, and the hiding of unannounced visits from the academy's side |
+| "Due by risk" | the risk model over findings, cases, late reports, evidence verified and time since the last visit. The demo's list is fixed |
+| Cases, steps and four eyes | the cases store with its append-only timeline, **a pending state between "issued" and "approved"** (the demo records the approver and applies the step at once; `can.approve` is the capability only), the academy-side notification of each step, the link to the fines system (reference, amount, status), appeals and their committee |
+| Public register effect of a measure | publishing a safety measure at once and others after the appeal window. In the demo a measure issued on a case shows in that case's `publicRegister` only; the academy's licence status elsewhere does not move |
+
+Sample numbers that are the fixture's own, not the canvas's (milestone 3): the per-office split of
+the month's inspections (4 / 15 / 4 visits, following the visits listed) and of cases closed this
+year (9 / 12 / 10 of 31); every visit of the month but the four of today, the planned one of
+18 Nov and the one of 10 Nov, and each visit's number; the visits before November but the ones the
+boards date; the cases numbered 036 (a warning about pool checks) and 009 (closed), and every
+timeline but the first; the weights of the standards inside a pillar (the boards give them for two
+pillars) and each academy's points per standard but the first's two pillars and the failed gate's;
+score history of every academy but the first; requirements of every academy but two; staff names,
+roles and credentials but the eight the board draws; masked reference endings; licence first-issue
+dates and application numbers but the first's; the risk list after its first three rows; branch
+athletes of the second two-branch academy. (The inspector's leave and the closure day are the
+boards'.) Where two boards disagree the fixture follows the academy's own board: the pillar points
+of the paused academy (9 of 20 for people, as its scorecard, not 6 as the case board), and "last
+inspected" follows the listed visits, so the portal football school shows 4 Nov, not 2 Apr.
 
 Sample numbers that are the fixture's own, not the canvas's: the per-office split above; two
 unnamed late academies beside the named one; the academy the sample safeguarding alert names (for
@@ -242,6 +378,13 @@ heat map cells; the places and figures the second sample authority shows.
 
 ## 6. Later milestones
 
-Domains still to be specified here as their screens are built: ACADEMIES (register, academy page,
-scorecard), INSPECTIONS, CASES, SAFEGUARDING, REPORTS, REQUESTS (named record requests, level D),
-REGISTER (public), PORTAL, ASSISTANT; and the entity kinds that come with them.
+Domains still to be specified here as their screens are built: SAFEGUARDING, REPORTS, REQUESTS
+(named record requests, level D), EVIDENCE (the queue, documents an academy sent and their signed
+links), STANDARDS (the pack and its versions), ALERTS, REGISTER (public), PORTAL, ASSISTANT; and
+the entity kinds that come with them.
+
+Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and facilities detail
+(board "licence and documents"), officials' notes, comparing academies, exports, moving or
+cancelling a visit, routes of the day, corrective actions as rows, the inspector's tablet,
+opening a case, appeals as their own flow (committee, hearing, decision), and corrections to a
+timeline entry.

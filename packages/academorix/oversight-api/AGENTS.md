@@ -26,5 +26,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 | --- | --- | --- |
 | Sample officials (invented adults: name, initials, role) | `src/fixture/authorities.ts` | fake; shown on their own authority's screens only |
 | Sample academies (invented: name, branches as places, licence numbers) | `src/fixture/authorities.ts`, `src/fixture/base.ts` | fake; places are branches and town centres, never a home |
+| Sample academy staff (invented adults: name, role, credential statuses and dates, four characters of a reference) | names in `src/fixture/authorities.ts`; roles and credentials in `src/fixture/academies-data.ts` | fake; level B, adults only; a background check is a status, never its result |
+| Sample cases (timeline, the official's reason for a step, a fine as reference + integer minor units) | `src/fixture/cases-data.ts`; steps issued in the demo in the app's `localStorage` | fake; a case never names a child; reasons typed in the demo stay on the device |
 | Children | nowhere | the fixture holds counts only; no child's name, date of birth or record exists in this package |
 | Demo state (which sample official is signed in, which authority) | the app's `localStorage`, key `academorix.oversight.demo.v1` | fake ids only; cleared by "Reset demo data" |

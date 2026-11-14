@@ -1,0 +1,983 @@
+import { randomBytes } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+import {
+  SITE_IMAGE_MAX_ATHLETES,
+  SITE_IMAGE_PURGE_DAYS,
+  isSiteImageKey,
+  isSiteImageWidth,
+  isSiteV2,
+  siteImageAthleteConsent,
+  siteImageDeclarationProblems,
+  siteImageDeclarations,
+  siteImagesOf,
+  siteImageVisible,
+  strictestDeclaration,
+  upgradeSite,
+  type SiteDocument,
+  type SiteDocumentV2,
+  type SiteImageDeclaration,
+  type SiteImageLookup,
+  type SiteImagePeople,
+} from "@academorix/domain";
+import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { error, warn } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+import { config, files, people, safety, tenancy } from "~encore/clients";
+
+import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { requirePermission } from "../../lib/authz";
+import { coded, guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { consume, refusedRaw, writeRateLimited } from "../../lib/rate-limit";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
+import { idempotencyStore, sendLimits } from "./cache";
+import { knownTenants } from "./campaigns";
+import { getOrm } from "./orm";
+import { inTenant, me, rootOf, type Caller } from "./shared";
+import { purgeSiteCache } from "./site-purge";
+import { tid } from "./tenant-sql";
+
+/*
+ * Pictures on an academy website (sites revamp, content contract §2 and §6). The bytes live in
+ * platform/files (purpose `site_image`: JPEG / PNG / WebP up to 10 MB, scan-gated, EXIF-free
+ * widths 480 / 960 / 1600, owner = the academy's site); this file keeps which pictures the site
+ * has (`site_images`), who is in each, and whether it may be public now.
+ *
+ *   POST  /marketing/site/v2/images            an editor registers an uploaded picture for the draft
+ *   PATCH /marketing/site/v2/images/:key       … changes who is in it
+ *   GET   /marketing/site/v2/images            … lists the site's pictures (state, size, removal)
+ *   GET   /marketing/site/v2/images/:key/url   … a short-lived link to one width (editor thumbnails)
+ *   GET   /sites/image?host=&key=&w=           PUBLIC: 302 to a short-lived signed URL of one width
+ *
+ * The photo rule (the same as community's): a picture of athletes is public only while EVERY
+ * tagged athlete has people's photo answer AND an explicit Consent Centre Photo yes; an explicit
+ * no in either wins, no decision is no, an untagged picture of athletes is never public. Answers
+ * are read from people (`athleteFacts`) and safety (`mediaConsents`), the reads community makes,
+ * and kept for an hour per athlete (`site_image_consents`); `safety.consent-changed` and
+ * `people.athlete-updated` hide a picture at once, and a withdrawal the owners confirm deletes it
+ * at once (files and all). Pictures no document uses are deleted 30 days later (hourly sweep).
+ *
+ * Tenant from the session (editor) or from the host (public), never from the request. Audit
+ * carries keys and counts only: never alt text, never an athlete id.
+ */
+
+/** platform/files owner id of every website picture (files are tenant-scoped by RLS). */
+export const SITE_IMAGE_OWNER = "site";
+
+const PURPOSE = "site_image";
+
+/** Per visitor IP: a page draws up to ~20 pictures and the Worker caches them for 5 minutes. */
+export const IMAGE_IP = { bucket: "site-image-ip", max: 1800, windowMs: 600_000 };
+/** Per academy, like /sites/data's academy budget. */
+export const IMAGE_TENANT = { bucket: "site-image-tenant", max: 30_000, windowMs: 600_000 };
+
+/** How long a read consent answer is trusted before people and safety are asked again. */
+export const CONSENT_TTL_MS = 60 * 60 * 1000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A pg array literal of already-validated keys or ids (the ORM would expand a JS array). */
+const pgArray = (xs: readonly string[]): string => `{${xs.join(",")}}`;
+
+const system = (tenantId: string) => ({
+  authData: authAs({ tenantID: tenantId, name: "Website" }),
+});
+
+/** An opaque per-site key: `img_` + 16 URL-safe characters. */
+const newKey = (): string => `img_${randomBytes(12).toString("base64url")}`;
+
+// --- rows ------------------------------------------------------------------------------------
+
+interface ImageRow {
+  key: string;
+  file_id: string;
+  people: SiteImagePeople;
+  athletes: string[];
+  width: number | null;
+  height: number | null;
+  unused_since: Date | null;
+  purged_at: Date | null;
+  purge_reason: "unused" | "withdrawn" | null;
+}
+
+const COLUMNS =
+  "key, file_id, people, athletes, width, height, unused_since, purged_at, purge_reason";
+
+async function rowsByKey(em: EntityManager, keys: readonly string[]): Promise<ImageRow[]> {
+  const ok = keys.filter(isSiteImageKey);
+  if (!ok.length) return [];
+  return em.execute<ImageRow[]>(
+    `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND key = ANY(?::text[])`,
+    [tid(em), pgArray(ok)],
+  );
+}
+
+const declarationOf = (r: Pick<ImageRow, "people" | "athletes">): SiteImageDeclaration => ({
+  people: r.people,
+  athletes: [...(r.athletes ?? [])],
+});
+
+// --- consent ---------------------------------------------------------------------------------
+
+/** What the owners say of one athlete now (`unknown`: people does not list them). */
+export interface AthleteAnswer {
+  allowed: boolean;
+  /** The Consent Centre's latest Photo answer is an explicit no. */
+  centreNo: boolean;
+  archived: boolean;
+  unknown: boolean;
+}
+
+/**
+ * The photo rule for these athletes, read afresh from people and safety (the reads community's
+ * backfill makes), as the website (no member). Pure over the two answers; exported for tests.
+ */
+export function answersFrom(
+  ids: readonly string[],
+  athletes: readonly { athleteId: string; photoConsent: boolean; status: string }[],
+  decisions: readonly { athleteId: string; kind: string; granted: boolean; at: string }[],
+): Map<string, AthleteAnswer> {
+  const facts = new Map(athletes.map((a) => [a.athleteId, a]));
+  // The latest Photo decision per athlete (safety answers the latest already; keep the newest).
+  const photo = new Map<string, { granted: boolean; at: string }>();
+  for (const d of decisions) {
+    if (d.kind !== "photo") continue;
+    const cur = photo.get(d.athleteId);
+    if (!cur || cur.at < d.at) photo.set(d.athleteId, { granted: d.granted, at: d.at });
+  }
+  const out = new Map<string, AthleteAnswer>();
+  for (const id of ids) {
+    const f = facts.get(id);
+    const centre = photo.get(id);
+    out.set(id, {
+      allowed: siteImageAthleteConsent(
+        f
+          ? {
+              photoConsent: f.photoConsent,
+              status: f.status,
+              consentCentrePhoto: centre ? centre.granted : null,
+            }
+          : null,
+      ),
+      centreNo: centre?.granted === false,
+      archived: f?.status === "archived",
+      unknown: !f,
+    });
+  }
+  return out;
+}
+
+/** Ask people and safety now. */
+async function readAnswers(
+  tenantId: string,
+  ids: readonly string[],
+): Promise<Map<string, AthleteAnswer>> {
+  if (!ids.length) return new Map();
+  const [{ athletes }, { decisions }] = await Promise.all([
+    people.athleteFacts(system(tenantId)),
+    safety.mediaConsents(system(tenantId)),
+  ]);
+  return answersFrom(ids, athletes, decisions);
+}
+
+async function storeAnswers(
+  em: EntityManager,
+  answers: ReadonlyMap<string, { allowed: boolean }>,
+): Promise<void> {
+  const t = tid(em);
+  for (const [id, a] of answers)
+    await em.execute(
+      `INSERT INTO site_image_consents (tenant_id, athlete_id, allowed, checked_at)
+       VALUES (?::uuid, ?, ?, now())
+       ON CONFLICT (tenant_id, athlete_id)
+       DO UPDATE SET allowed = EXCLUDED.allowed, checked_at = EXCLUDED.checked_at`,
+      [t, id, a.allowed],
+    );
+}
+
+/**
+ * Whether each athlete may be shown now: the kept answer while it is under an hour old, else a
+ * fresh read (stored). A failed read answers no for the athletes it could not settle.
+ */
+export async function consentsFor(
+  tenantId: string,
+  ids: readonly string[],
+): Promise<Map<string, boolean>> {
+  const wanted = [...new Set(ids)].filter((id) => tryFromPublicId("athlete", id));
+  const out = new Map<string, boolean>();
+  if (!wanted.length) return out;
+  const orm = await getOrm();
+  const kept = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ athlete_id: string; allowed: boolean; checked_at: Date }[]>(
+      `SELECT athlete_id, allowed, checked_at FROM site_image_consents
+        WHERE tenant_id = ?::uuid AND athlete_id = ANY(?::text[])`,
+      [tid(em), pgArray(wanted)],
+    ),
+  );
+  const fresh = Date.now() - CONSENT_TTL_MS;
+  for (const k of kept)
+    if (new Date(k.checked_at).getTime() > fresh) out.set(k.athlete_id, k.allowed);
+  const stale = wanted.filter((id) => !out.has(id));
+  if (stale.length) {
+    try {
+      const answers = await readAnswers(tenantId, stale);
+      await withTenant(orm, { tenantID: tenantId }, (em) => storeAnswers(em, answers));
+      for (const [id, a] of answers) out.set(id, a.allowed);
+    } catch (e) {
+      warn("site images: consent read failed; pictures of these athletes stay hidden", {
+        athletes: stale.length,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
+  for (const id of wanted) if (!out.has(id)) out.set(id, false);
+  return out;
+}
+
+// --- files' side: state and size -------------------------------------------------------------
+
+export type SiteImageState = "checking" | "ready" | "failed";
+
+/**
+ * The state of rows still without a size, asked from files; a ready file's size (its largest
+ * width) is copied onto the row so later reads need not ask again.
+ */
+async function settleSizes(
+  tenantId: string,
+  rows: ImageRow[],
+): Promise<Map<string, SiteImageState>> {
+  const state = new Map<string, SiteImageState>();
+  const open: ImageRow[] = [];
+  for (const r of rows) {
+    if (r.purged_at) state.set(r.key, "failed");
+    else if (r.width && r.height) state.set(r.key, "ready");
+    else open.push(r);
+  }
+  if (!open.length) return state;
+  const { files: found } = await files.siteImageFiles(
+    { ownerId: SITE_IMAGE_OWNER, fileIds: open.map((r) => r.file_id) },
+    system(tenantId),
+  );
+  const byFile = new Map(found.map((f) => [f.fileId, f]));
+  const sized: ImageRow[] = [];
+  for (const r of open) {
+    const f = byFile.get(r.file_id);
+    if (!f || f.status === "infected" || f.status === "unscannable") {
+      state.set(r.key, "failed");
+      continue;
+    }
+    if (f.status === "clean" && f.width && f.height && f.variants.includes("1600")) {
+      r.width = f.width;
+      r.height = f.height;
+      sized.push(r);
+      state.set(r.key, "ready");
+    } else state.set(r.key, "checking");
+  }
+  if (sized.length)
+    await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      for (const r of sized)
+        await em.execute(
+          `UPDATE site_images SET width = ?, height = ? WHERE tenant_id = ?::uuid AND key = ?`,
+          [r.width, r.height, tid(em), r.key],
+        );
+    });
+  return state;
+}
+
+// --- the public view's helper ----------------------------------------------------------------
+
+/**
+ * The lookup `publicSiteView` / `safePublicSiteView` take (@academorix/domain): for each picture a
+ * visitor could see in `doc`, its size when it may be public NOW (registered here, not removed,
+ * scanned clean with its widths made, and for a picture of athletes every athlete tagged in the
+ * document or at upload consenting), else null so the projection drops it. Built in one pass
+ * before projecting; fails closed (no picture) when files or the consent read cannot answer.
+ */
+export async function siteImageLookup(
+  tenantId: string,
+  doc: SiteDocumentV2,
+): Promise<SiteImageLookup> {
+  const shown = siteImagesOf(doc, { shown: true });
+  if (!shown.length) return () => null;
+  try {
+    const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      rowsByKey(
+        em,
+        shown.map((i) => i.key),
+      ),
+    );
+    const live = rows.filter((r) => !r.purged_at);
+    const state = await settleSizes(tenantId, live);
+    const docDecl = siteImageDeclarations(doc);
+    const decl = new Map(
+      live.map((r) => [r.key, strictestDeclaration(declarationOf(r), docDecl.get(r.key))!]),
+    );
+    const tagged = [...decl.values()].flatMap((d) => (d.people === "athletes" ? d.athletes : []));
+    const consent = await consentsFor(tenantId, tagged);
+    const byKey = new Map(live.map((r) => [r.key, r]));
+    return (image) => {
+      const r = byKey.get(image.key);
+      if (!r || state.get(r.key) !== "ready" || !r.width || !r.height) return null;
+      const d = decl.get(r.key);
+      return siteImageVisible(d, (id) => consent.get(id) === true)
+        ? { width: r.width, height: r.height }
+        : null;
+    };
+  } catch (e) {
+    warn("site images: lookup failed; the site shows no pictures this time", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return () => null;
+  }
+}
+
+/**
+ * The `img_` keys a document names that this academy never registered (the save check: a draft
+ * may only use its own pictures). A removed picture still counts as registered, so a withdrawal
+ * never blocks the editor's next save; the public view drops it.
+ */
+export async function unregisteredSiteImages(
+  tenantId: string,
+  doc: SiteDocumentV2,
+): Promise<string[]> {
+  const keys = siteImagesOf(doc).map((i) => i.key);
+  if (!keys.length) return [];
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    rowsByKey(em, keys),
+  );
+  const have = new Set(rows.map((r) => r.key));
+  return keys.filter((k) => !have.has(k));
+}
+
+// --- editor endpoints ------------------------------------------------------------------------
+
+export interface SiteImageWire {
+  key: string;
+  people: SiteImagePeople;
+  /** The athletes tagged (`ath_…`); staff with `site.content.edit` only, never public. */
+  athletes: string[];
+  /** The largest width's size once ready; null before. */
+  width: number | null;
+  height: number | null;
+  state: SiteImageState;
+  /** Set when the picture was deleted: unused for 30 days, or a family withdrew photo consent. */
+  removed: "unused" | "withdrawn" | null;
+}
+
+const wire = (r: ImageRow, state: SiteImageState | undefined): SiteImageWire => ({
+  key: r.key,
+  people: r.people,
+  athletes: [...(r.athletes ?? [])],
+  width: r.width ?? null,
+  height: r.height ?? null,
+  state: r.purged_at ? "failed" : (state ?? "checking"),
+  removed: r.purged_at ? (r.purge_reason ?? "unused") : null,
+});
+
+const editor = (): Caller => {
+  const a = me();
+  requirePermission(a, "site.content.edit", null);
+  return a;
+};
+
+async function requireBuilder(): Promise<void> {
+  if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
+    throw coded.failedPrecondition(
+      "marketing_website_editor_is_not_available",
+      "The Website editor isn't available for this academy",
+    );
+}
+
+/** Refuses a declaration that is malformed or tags someone outside the academy's roster. */
+async function checkDeclaration(
+  tenantId: string,
+  d: { people: unknown; athletes?: unknown },
+): Promise<SiteImageDeclaration> {
+  const problems = siteImageDeclarationProblems(d);
+  if (problems.length) throw coded.invalidArgument("marketing_site_invalid_input", problems[0]!);
+  const athletes = d.people === "athletes" ? (d.athletes as string[]) : [];
+  if (athletes.length) {
+    // The roster is people's: an id it does not list (another academy's child, a typo) is refused.
+    const answers = await readAnswers(tenantId, athletes);
+    if (athletes.some((id) => answers.get(id)?.unknown !== false))
+      throw coded.invalidArgument(
+        "marketing_site_invalid_input",
+        "Tag athletes from your academy's roster",
+      );
+  }
+  return { people: d.people as SiteImagePeople, athletes };
+}
+
+interface DeclarationRequest {
+  people: SiteImagePeople;
+  /** Every athlete in the picture when `people` is "athletes" (at most 40). */
+  athletes?: string[];
+}
+
+/**
+ * Register an uploaded picture for the website (the editor then puts its key in the draft). The
+ * file must be the caller's own clean or still-scanning `site_image` upload; it is attached to
+ * the site for good. Who is in it is the editor's declaration, audited.
+ */
+export const registerSiteImage = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/images" },
+  async (
+    req: { idempotencyKey: Header<"Idempotency-Key">; fileId: string } & DeclarationRequest,
+  ): Promise<SiteImageWire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      if (!tryFromPublicId("file", req.fileId))
+        throw coded.notFound("marketing_site_not_found", "picture not found");
+      const d = await checkDeclaration(a.tenantID, req);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "registerSiteImage", key: req.idempotencyKey },
+        async () => {
+          // Files checks the uploader, the purpose and the scan; a picture already on the site
+          // answers not_found (it belongs to its site for good).
+          await files.attachFiles({
+            fileIds: [req.fileId],
+            ownerId: SITE_IMAGE_OWNER,
+            readers: [],
+            purposes: [PURPOSE],
+          });
+          const row = await inTenant(a, async (em) => {
+            const [r] = await em.execute<ImageRow[]>(
+              `INSERT INTO site_images (tenant_id, key, file_id, people, athletes, created_by, created_at)
+               VALUES (?::uuid, ?, ?, ?, ?::text[], ?::uuid, now())
+               ON CONFLICT (tenant_id, file_id) DO NOTHING
+               RETURNING ${COLUMNS}`,
+              [
+                tid(em),
+                newKey(),
+                req.fileId,
+                d.people,
+                pgArray(d.athletes),
+                fromPublicId("user", a.userID),
+              ],
+            );
+            if (r) return { row: r, created: true };
+            const [existing] = await em.execute<ImageRow[]>(
+              `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND file_id = ?`,
+              [tid(em), req.fileId],
+            );
+            return { row: existing!, created: false };
+          });
+          if (row.created)
+            await recordAudit(a, a.tenantID, {
+              action: "site_image.registered",
+              scopePath: rootOf(a),
+              target: { type: "site", id: row.row.key, label: "Website picture" },
+              changes: [
+                { field: "people", after: d.people, class: "public" },
+                { field: "athletesTagged", after: d.athletes.length, class: "internal" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+          const state = await settleSizes(a.tenantID, [row.row]);
+          return wire(row.row, state.get(row.row.key));
+        },
+      );
+    }),
+);
+
+/** Change who is in a picture (the editor's declaration, audited); the site follows at once. */
+export const updateSiteImage = api(
+  { expose: true, auth: true, method: "PATCH", path: "/marketing/site/v2/images/:key" },
+  async (
+    req: { idempotencyKey: Header<"Idempotency-Key">; key: string } & DeclarationRequest,
+  ): Promise<SiteImageWire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      if (!isSiteImageKey(req.key) || !req.key.startsWith("img_"))
+        throw coded.notFound("marketing_site_not_found", "picture not found");
+      const d = await checkDeclaration(a.tenantID, req);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateSiteImage", key: req.idempotencyKey },
+        async () => {
+          const { before, after } = await inTenant(a, async (em) => {
+            const [prev] = await rowsByKey(em, [req.key]);
+            if (!prev || prev.purged_at)
+              throw coded.notFound("marketing_site_not_found", "picture not found");
+            const [r] = await em.execute<ImageRow[]>(
+              `UPDATE site_images SET people = ?, athletes = ?::text[], updated_by = ?::uuid,
+                 updated_at = now()
+               WHERE tenant_id = ?::uuid AND key = ? AND purged_at IS NULL
+               RETURNING ${COLUMNS}`,
+              [d.people, pgArray(d.athletes), fromPublicId("user", a.userID), tid(em), req.key],
+            );
+            return { before: prev, after: r! };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "site_image.updated",
+            scopePath: rootOf(a),
+            target: { type: "site", id: req.key, label: "Website picture" },
+            changes: [
+              { field: "people", before: before.people, after: d.people, class: "public" },
+              {
+                field: "athletesTagged",
+                before: before.athletes.length,
+                after: d.athletes.length,
+                class: "internal",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          // A picture can become hidden (a new tag without consent): the next render follows.
+          await purgeSiteCache(a.tenantID);
+          const state = await settleSizes(a.tenantID, [after]);
+          return wire(after, state.get(after.key));
+        },
+      );
+    }),
+);
+
+/** The site's pictures, newest first (removed ones too, so the editor can say why). */
+export const listSiteImages = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/images" },
+  async (): Promise<{ images: SiteImageWire[] }> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      const rows = await inTenant(a, (em) =>
+        em.execute<ImageRow[]>(
+          `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid
+            ORDER BY created_at DESC LIMIT 500`,
+          [tid(em)],
+        ),
+      );
+      const state = await settleSizes(a.tenantID, rows);
+      return { images: rows.map((r) => wire(r, state.get(r.key))) };
+    }),
+);
+
+/**
+ * A 5-minute link to one width of a picture, for the editor's own thumbnails (members with
+ * `site.content.edit`; no consent rule: the academy's staff see their own uploads).
+ */
+export const siteImagePreviewUrl = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/images/:key/url" },
+  async (req: { key: string; w?: Query<"w"> }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      const w = Number(req.w ?? 480);
+      if (!isSiteImageKey(req.key) || !isSiteImageWidth(w))
+        throw coded.notFound("marketing_site_not_found", "picture not found");
+      const [row] = await inTenant(a, (em) => rowsByKey(em, [req.key]));
+      if (!row || row.purged_at)
+        throw coded.notFound("marketing_site_not_found", "picture not found");
+      return files.ownedFileUrl(
+        { fileId: row.file_id, ownerId: SITE_IMAGE_OWNER, purpose: PURPOSE, variant: String(w) },
+        system(a.tenantID),
+      );
+    }),
+);
+
+// --- the public path -------------------------------------------------------------------------
+
+/** The header that tells the sites Worker the picture is public (it may cache it at the CDN). */
+export const AUDIENCE_HEADER = "X-Site-Image-Audience";
+
+export type ServeResult = { status: "redirect"; url: string } | { status: "not_found" };
+
+const NOT_FOUND: ServeResult = { status: "not_found" };
+
+/** The published v2 document of the academy a host resolves to, or null. */
+async function publishedFor(
+  host: string,
+): Promise<{ tenantId: string; doc: SiteDocumentV2 } | null> {
+  const { academy } = await tenancy.academyProfile({ siteHost: host });
+  if (!academy) return null;
+  const [row] = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
+    em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
+      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    ),
+  );
+  const p = row?.published;
+  if (!p || !isSiteV2(p)) return null;
+  return { tenantId: academy.id, doc: upgradeSite(p) };
+}
+
+/**
+ * What `GET /sites/image` answers (exported for tests): a signed URL of the asked width, or the
+ * same `not_found` for every miss — a malformed key or width, an unknown host, a site not live,
+ * a picture the visitor cannot see on it (hidden page or section, not on the site at all), a
+ * picture removed, not scanned clean, its widths not made, or failing the photo rule now.
+ * `budget` counts the academy's allowance once the host resolved (false: over it).
+ */
+export async function serveSiteImage(
+  q: { host: string; key: string; w: string },
+  budget: (tenantId: string) => Promise<boolean> = async () => true,
+): Promise<ServeResult | { status: "limited" }> {
+  const host = q.host.slice(0, 253);
+  const w = Number(q.w);
+  if (!host || !isSiteImageKey(q.key) || !/^[1-9]\d{2,3}$/.test(q.w) || !isSiteImageWidth(w))
+    return NOT_FOUND;
+  // A coach's official photo (`stf_…`, content contract §4) arrives with staff photos; until
+  // then no such key is served.
+  if (!q.key.startsWith("img_")) return NOT_FOUND;
+  const live = await publishedFor(host);
+  if (!live) return NOT_FOUND;
+  if (!(await budget(live.tenantId))) return { status: "limited" };
+  const shown = siteImagesOf(live.doc, { shown: true }).some((i) => i.key === q.key);
+  if (!shown) return NOT_FOUND;
+  const [row] = await withTenant(await getOrm(), { tenantID: live.tenantId }, (em) =>
+    rowsByKey(em, [q.key]),
+  );
+  if (!row || row.purged_at) return NOT_FOUND;
+  const d = strictestDeclaration(declarationOf(row), siteImageDeclarations(live.doc).get(q.key));
+  const tagged = d?.people === "athletes" ? d.athletes : [];
+  if (tagged.length > SITE_IMAGE_MAX_ATHLETES) return NOT_FOUND;
+  const consent = await consentsFor(live.tenantId, tagged);
+  if (!siteImageVisible(d, (id) => consent.get(id) === true)) return NOT_FOUND;
+  try {
+    const signed = await files.ownedFileUrl(
+      { fileId: row.file_id, ownerId: SITE_IMAGE_OWNER, purpose: PURPOSE, variant: String(w) },
+      system(live.tenantId),
+    );
+    return { status: "redirect", url: signed.url };
+  } catch {
+    // Not clean yet, widths not made, or gone: the same answer as any miss.
+    return NOT_FOUND;
+  }
+}
+
+function writeNotFound(res: ServerResponse): void {
+  res.statusCode = 404;
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify({ code: "not_found", message: "image not found", details: null }));
+}
+
+/**
+ * `GET /sites/image?host=&key=&w=` — PUBLIC on purpose: a picture the academy put on its live
+ * website. 302 to a signed URL of the EXIF-free width that lives a few minutes, `Cache-Control:
+ * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it).
+ * Rate-limited per IP and per academy, like /sites/data; never sets or reads a cookie.
+ */
+export const siteImage = api.raw(
+  { expose: true, auth: false, method: "GET", path: "/sites/image" },
+  async (req: IncomingMessage, res: ServerResponse) => {
+    res.setHeader("Referrer-Policy", "no-referrer");
+    try {
+      if (req.method !== "GET" && req.method !== "HEAD") return writeNotFound(res);
+      if (await refusedRaw(sendLimits, IMAGE_IP, req.headers, res)) return;
+      const u = new URL(req.url ?? "/", "http://api.invalid");
+      let retryAfter = 0;
+      const r = await serveSiteImage(
+        {
+          host: u.searchParams.get("host") ?? "",
+          key: u.searchParams.get("key") ?? "",
+          w: u.searchParams.get("w") ?? "",
+        },
+        async (tenantId) => {
+          const d = await consume(sendLimits, IMAGE_TENANT, tenantId);
+          retryAfter = d.retryAfter;
+          return d.allowed;
+        },
+      );
+      if (r.status === "limited") return writeRateLimited(res, retryAfter);
+      if (r.status !== "redirect") return writeNotFound(res);
+      res.writeHead(302, {
+        Location: r.url,
+        "Cache-Control": "private, max-age=60",
+        [AUDIENCE_HEADER]: "public",
+      });
+      res.end();
+    } catch (e) {
+      error("site images: serving failed", { error: e instanceof Error ? e.message : "unknown" });
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader("Cache-Control", "no-store");
+      }
+      res.end();
+    }
+  },
+);
+
+// --- removal: withdrawals at once, unused pictures after 30 days ------------------------------
+
+/**
+ * Delete these pictures: their files (every width) leave the bucket, the rows are marked removed
+ * so the key answers not_found everywhere, the site's cache is dropped, and one system audit
+ * entry says how many and why (keys only).
+ */
+export async function removeSiteImages(
+  tenantId: string,
+  keys: readonly string[],
+  reason: "unused" | "withdrawn",
+): Promise<number> {
+  if (!keys.length) return 0;
+  const orm = await getOrm();
+  const { rows, scope } = await withTenant(orm, { tenantID: tenantId }, async (em) => ({
+    rows: (await rowsByKey(em, keys)).filter((r) => !r.purged_at),
+    scope: await rootPathOf(em),
+  }));
+  if (!rows.length) return 0;
+  await files.removeOwnedFiles(
+    { ownerId: SITE_IMAGE_OWNER, purpose: PURPOSE, fileIds: rows.map((r) => r.file_id) },
+    system(tenantId),
+  );
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE site_images SET purged_at = now(), purge_reason = ?
+        WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND purged_at IS NULL`,
+      [reason, tid(em), pgArray(rows.map((r) => r.key))],
+    ),
+  );
+  await recordSystemAudit(
+    tenantId,
+    {
+      action: "site_image.removed",
+      target: { type: "site", id: "website", label: "Website pictures" },
+      changes: [
+        { field: "pictures", after: rows.length, class: "internal" },
+        { field: "reason", after: reason, class: "internal" },
+      ],
+      dedupeKey: `site-image-removed:${reason}:${rows
+        .map((r) => r.key)
+        .sort()
+        .join(",")}`,
+    },
+    scope,
+  );
+  await purgeSiteCache(tenantId);
+  return rows.length;
+}
+
+/** The draft and published documents' pictures, by key, with every declaration they make. */
+async function documentDeclarations(em: EntityManager): Promise<Map<string, SiteImageDeclaration>> {
+  const [row] = await em.execute<
+    {
+      draft: SiteDocument | SiteDocumentV2 | null;
+      published: SiteDocument | SiteDocumentV2 | null;
+    }[]
+  >(`SELECT draft, published FROM site_documents WHERE tenant_id = ?::uuid`, [tid(em)]);
+  const out = new Map<string, SiteImageDeclaration>();
+  for (const d of [row?.draft, row?.published])
+    for (const [k, v] of siteImageDeclarations(d ?? null))
+      out.set(k, strictestDeclaration(out.get(k), v)!);
+  return out;
+}
+
+/** The live pictures that tag this athlete, at upload or in either document. */
+async function picturesOf(tenantId: string, athleteId: string): Promise<string[]> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<ImageRow[]>(
+      `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND purged_at IS NULL`,
+      [tid(em)],
+    );
+    if (!rows.length) return [];
+    const docs = await documentDeclarations(em);
+    return rows
+      .filter(
+        (r) =>
+          r.athletes.includes(athleteId) || (docs.get(r.key)?.athletes ?? []).includes(athleteId),
+      )
+      .map((r) => r.key);
+  });
+}
+
+/** Whether the site keeps any answer for, or any picture of, this athlete (cheap pre-check). */
+async function concerns(tenantId: string, athleteId: string): Promise<boolean> {
+  const [r] = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT (SELECT count(*) FROM site_images WHERE tenant_id = ?::uuid AND purged_at IS NULL)
+            + (SELECT count(*) FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?)
+              AS n`,
+      [tid(em), tid(em), athleteId],
+    ),
+  );
+  return Number(r?.n ?? 0) > 0;
+}
+
+/**
+ * One athlete's answer may have changed (an event, or the hourly re-read). The picture is hidden
+ * at once (the kept answer is set to no) and the owners are asked again: a withdrawal they
+ * confirm — the Consent Centre's latest Photo answer is no, the athlete is archived, or an athlete
+ * who was allowed is no longer — deletes every picture tagging them at once. A plain "not yet"
+ * (never consented) only hides. A failed read leaves the picture hidden; the sweep settles it.
+ */
+export async function recheckAthlete(
+  tenantId: string,
+  athleteId: string,
+  hint: "withdrawn" | "granted",
+): Promise<{ removed: number }> {
+  if (!tryFromPublicId("athlete", athleteId)) return { removed: 0 };
+  if (!(await concerns(tenantId, athleteId))) return { removed: 0 };
+  const orm = await getOrm();
+  const [kept] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ allowed: boolean }[]>(
+      `SELECT allowed FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?`,
+      [tid(em), athleteId],
+    ),
+  );
+  const wasAllowed = kept?.allowed === true;
+  if (hint === "withdrawn") {
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      storeAnswers(em, new Map([[athleteId, { allowed: false }]])),
+    );
+    await purgeSiteCache(tenantId);
+  }
+  let answer: AthleteAnswer | undefined;
+  try {
+    answer = (await readAnswers(tenantId, [athleteId])).get(athleteId);
+  } catch (e) {
+    warn("site images: consent re-read failed; the picture stays hidden until the sweep", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    if (hint === "granted")
+      // Forget the kept answer: the next view asks again.
+      await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute(`DELETE FROM site_image_consents WHERE tenant_id = ?::uuid AND athlete_id = ?`, [
+          tid(em),
+          athleteId,
+        ]),
+      );
+    return { removed: 0 };
+  }
+  if (!answer) return { removed: 0 };
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    storeAnswers(em, new Map([[athleteId, answer]])),
+  );
+  if (answer.allowed) {
+    if (hint === "granted") await purgeSiteCache(tenantId);
+    return { removed: 0 };
+  }
+  const withdrawn = answer.centreNo || answer.archived || wasAllowed;
+  if (!withdrawn) return { removed: 0 };
+  return {
+    removed: await removeSiteImages(tenantId, await picturesOf(tenantId, athleteId), "withdrawn"),
+  };
+}
+
+/** `safety.consent-changed`: a Consent Centre Photo answer (other kinds change nothing here). */
+export async function onSiteConsentChanged(msg: ConsentChangedV1): Promise<{ removed: number }> {
+  if (msg.version !== 1 || msg.kind !== "photo") return { removed: 0 };
+  return recheckAthlete(msg.tenantId, msg.athleteId, msg.granted ? "granted" : "withdrawn");
+}
+
+/** `people.athlete-updated`: people's photo answer or the athlete's status. */
+export async function onSiteAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ removed: number }> {
+  if (msg.version !== 1) return { removed: 0 };
+  const shown = msg.photoConsent && msg.status !== "archived";
+  return recheckAthlete(msg.tenantId, msg.athleteId, shown ? "granted" : "withdrawn");
+}
+
+export const _siteImageConsent = new Subscription(consentChanged, "marketing-site-image-consent", {
+  handler: async (m) => {
+    await onSiteConsentChanged(m);
+  },
+});
+
+export const _siteImageAthletes = new Subscription(
+  athleteUpdated,
+  "marketing-site-image-athletes",
+  {
+    handler: async (m) => {
+      await onSiteAthleteUpdated(m);
+    },
+  },
+);
+
+/**
+ * One academy's hourly pass: (1) every tagged athlete's answer is read afresh (a lost event is
+ * caught here; a confirmed withdrawal deletes the pictures), (2) a picture neither document uses
+ * starts its 30 days, one used again stops them, and one unused for 30 days is deleted.
+ */
+export async function sweepSiteImages(
+  tenantId: string,
+  now = new Date(),
+): Promise<{ withdrawn: number; unused: number }> {
+  const orm = await getOrm();
+  const { rows, docs, kept } = await withTenant(orm, { tenantID: tenantId }, async (em) => ({
+    rows: await em.execute<ImageRow[]>(
+      `SELECT ${COLUMNS} FROM site_images WHERE tenant_id = ?::uuid AND purged_at IS NULL`,
+      [tid(em)],
+    ),
+    docs: await documentDeclarations(em),
+    kept: await em.execute<{ athlete_id: string; allowed: boolean }[]>(
+      `SELECT athlete_id, allowed FROM site_image_consents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    ),
+  }));
+  if (!rows.length) return { withdrawn: 0, unused: 0 };
+  // (1) consent
+  const declOf = (r: ImageRow) => strictestDeclaration(declarationOf(r), docs.get(r.key))!;
+  const tagged = [...new Set(rows.flatMap((r) => declOf(r).athletes))];
+  const was = new Map(kept.map((k) => [k.athlete_id, k.allowed]));
+  const gone = new Set<string>();
+  if (tagged.length) {
+    const answers = await readAnswers(tenantId, tagged);
+    await withTenant(orm, { tenantID: tenantId }, (em) => storeAnswers(em, answers));
+    for (const [id, a] of answers)
+      if (!a.allowed && (a.centreNo || a.archived || was.get(id) === true)) gone.add(id);
+  }
+  const withdrawnKeys = rows
+    .filter((r) => declOf(r).athletes.some((id) => gone.has(id)))
+    .map((r) => r.key);
+  const withdrawn = await removeSiteImages(tenantId, withdrawnKeys, "withdrawn");
+  // (2) unused
+  const left = rows.filter((r) => !withdrawnKeys.includes(r.key));
+  const used = left.filter((r) => docs.has(r.key)).map((r) => r.key);
+  const unusedNow = left.filter((r) => !docs.has(r.key) && !r.unused_since).map((r) => r.key);
+  const cutoff = now.getTime() - SITE_IMAGE_PURGE_DAYS * DAY_MS;
+  const expired = left
+    .filter(
+      (r) => !docs.has(r.key) && r.unused_since && new Date(r.unused_since).getTime() <= cutoff,
+    )
+    .map((r) => r.key);
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    if (used.length)
+      await em.execute(
+        `UPDATE site_images SET unused_since = NULL
+          WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND unused_since IS NOT NULL`,
+        [tid(em), pgArray(used)],
+      );
+    if (unusedNow.length)
+      await em.execute(
+        `UPDATE site_images SET unused_since = ?
+          WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND unused_since IS NULL`,
+        [now, tid(em), pgArray(unusedNow)],
+      );
+  });
+  const unused = await removeSiteImages(tenantId, expired, "unused");
+  return { withdrawn, unused };
+}
+
+/** Internal: the hourly pass over every academy this service knows. */
+export const runSiteImageSweep = api(
+  { expose: false, method: "POST", path: "/internal/marketing/site-images/sweep" },
+  async (): Promise<{ tenants: number; removed: number }> => {
+    const out = { tenants: 0, removed: 0 };
+    for (const tenantId of await knownTenants())
+      try {
+        const r = await sweepSiteImages(tenantId);
+        out.tenants++;
+        out.removed += r.withdrawn + r.unused;
+      } catch (e) {
+        error("site images: sweep failed for an academy", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    return out;
+  },
+);
+
+export const _siteImageSweep = new CronJob("marketing-site-images-sweep", {
+  title: "Website pictures: re-read photo consent, delete withdrawn and long-unused pictures",
+  every: "1h",
+  endpoint: runSiteImageSweep,
+});

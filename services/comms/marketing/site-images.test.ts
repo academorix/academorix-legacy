@@ -1,0 +1,401 @@
+import {
+  safePublicSiteView,
+  type SiteDocumentV2,
+  type SiteImage,
+  type SiteSectionV2,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { files, marketing, people, safety, tenancy } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { getOrm } from "./orm";
+import {
+  answersFrom,
+  consentsFor,
+  onSiteConsentChanged,
+  recheckAthlete,
+  serveSiteImage,
+  siteImageLookup,
+  sweepSiteImages,
+  unregisteredSiteImages,
+} from "./site-images";
+
+/*
+ * Website pictures (sites revamp, content contract §2): registration as an editor, the photo
+ * rule (every tagged athlete needs people's photo answer AND a Consent Centre Photo yes; one
+ * without hides the picture), the public path's single `not_found` for every miss, a withdrawal
+ * deleting the picture at once, the 30-day purge of unused pictures, and tenant isolation.
+ * platform/files is stubbed here (its own tests cover the purpose); people and safety are
+ * stubbed with the answers each case needs.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+interface World extends OpsWorld {
+  host: string;
+}
+
+async function world(tag: string): Promise<World> {
+  const w = await opsWorld(tag);
+  const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
+  return { ...w, host: `${academy!.slug}.sites.academorix.test` };
+}
+
+/** What people and safety answer: athletes listed with photo consent, and Consent Centre yeses. */
+const answers = {
+  listed: new Map<string, { photoConsent: boolean; status: string }>(),
+  centre: new Map<string, boolean>(),
+};
+
+function owners(): void {
+  vi.spyOn(people, "athleteFacts").mockImplementation((async () => ({
+    athletes: [...answers.listed].map(([athleteId, f]) => ({ athleteId, ...f })),
+  })) as never);
+  vi.spyOn(safety, "mediaConsents").mockImplementation((async () => ({
+    decisions: [...answers.centre].map(([athleteId, granted]) => ({
+      athleteId,
+      kind: "photo",
+      granted,
+      at: new Date().toISOString(),
+    })),
+  })) as never);
+}
+
+/** files: every registered picture is clean with its widths; removals are recorded. */
+const removed: string[] = [];
+function fileStore(): void {
+  vi.spyOn(files, "attachFiles").mockResolvedValue({ files: [] } as never);
+  vi.spyOn(files, "siteImageFiles").mockImplementation((async (req: { fileIds: string[] }) => ({
+    files: req.fileIds
+      .filter((id) => !removed.includes(id))
+      .map((fileId) => ({
+        fileId,
+        status: "clean",
+        variants: ["480", "960", "1600"],
+        width: 1600,
+        height: 1067,
+      })),
+  })) as never);
+  vi.spyOn(files, "ownedFileUrl").mockImplementation((async (req: {
+    fileId: string;
+    variant?: string;
+  }) => {
+    if (removed.includes(req.fileId)) throw Object.assign(new Error("gone"), { code: "not_found" });
+    return {
+      url: `https://bucket.test/${req.fileId}/v/${req.variant}?sig=x`,
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    };
+  }) as never);
+  vi.spyOn(files, "removeOwnedFiles").mockImplementation((async (req: { fileIds?: string[] }) => {
+    removed.push(...(req.fileIds ?? []));
+    return { removed: req.fileIds?.length ?? 0 };
+  }) as never);
+}
+
+beforeEach(() => {
+  owners();
+  fileStore();
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function register(w: World, who: SiteImage["people"], athletes: string[] = []) {
+  const fileId = newPublicId("file");
+  const img = await marketing.registerSiteImage(
+    { idempotencyKey: idem(), fileId, people: who, ...(athletes.length ? { athletes } : {}) },
+    { authData: w.owner },
+  );
+  return { ...img, fileId };
+}
+
+const picture = (key: string, who: SiteImage["people"], athletes?: string[]): SiteImage => ({
+  key,
+  alt: { en: "Players warming up on the pitch at sunset" },
+  people: who,
+  ...(athletes ? { athletes } : {}),
+});
+
+const doc = (sections: SiteSectionV2[]): SiteDocumentV2 => ({
+  schema: 2,
+  defaultLocale: "en",
+  locales: ["en"],
+  design: { preset: "bold", mode: "system" },
+  announcement: null,
+  header: { links: [], button: null },
+  footer: { links: [] },
+  pages: [{ id: "home", path: "/", title: { en: "Home" }, sections }],
+  seo: {},
+});
+
+async function publish(w: World, d: SiteDocumentV2) {
+  const v = await marketing.siteEditorV2({ authData: w.owner });
+  const saved = await marketing.saveSiteV2(
+    { idempotencyKey: idem(), version: v.version, draft: d },
+    { authData: w.owner },
+  );
+  await marketing.publishSiteV2(
+    { idempotencyKey: idem(), version: saved.version },
+    { authData: w.owner },
+  );
+}
+
+let A: World;
+let B: World;
+beforeAll(async () => {
+  A = await world("simga");
+  B = await world("simgb");
+});
+
+describe("the photo rule (pure)", () => {
+  it("needs people's answer AND an explicit Consent Centre yes; a no or no decision hides", () => {
+    const [yes, noCentre, undecided, archived, unknown] = ["a", "b", "c", "d", "e"].map(
+      (s) => `ath_${s.repeat(12)}`,
+    ) as [string, string, string, string, string];
+    const r = answersFrom(
+      [yes, noCentre, undecided, archived, unknown],
+      [
+        { athleteId: yes, photoConsent: true, status: "active" },
+        { athleteId: noCentre, photoConsent: true, status: "active" },
+        { athleteId: undecided, photoConsent: true, status: "active" },
+        { athleteId: archived, photoConsent: true, status: "archived" },
+      ],
+      [
+        { athleteId: yes, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: noCentre, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: noCentre, kind: "photo", granted: false, at: "2026-11-02T00:00:00Z" },
+        { athleteId: undecided, kind: "video", granted: true, at: "2026-11-01T00:00:00Z" },
+        { athleteId: archived, kind: "photo", granted: true, at: "2026-11-01T00:00:00Z" },
+      ],
+    );
+    expect(r.get(yes)).toMatchObject({ allowed: true, centreNo: false });
+    expect(r.get(noCentre)).toMatchObject({ allowed: false, centreNo: true });
+    expect(r.get(undecided)).toMatchObject({ allowed: false, centreNo: false });
+    expect(r.get(archived)).toMatchObject({ allowed: false, archived: true });
+    expect(r.get(unknown)).toMatchObject({ allowed: false, unknown: true });
+  });
+});
+
+describe("registering pictures", () => {
+  it("an editor registers a picture; who is in it is checked against the roster", async () => {
+    const [kid] = A.u10.athletes as [string];
+    answers.listed.set(kid, { photoConsent: true, status: "active" });
+    const img = await register(A, "athletes", [kid]);
+    expect(img.key).toMatch(/^img_[A-Za-z0-9_-]{16}$/);
+    expect(img).toMatchObject({ people: "athletes", athletes: [kid], state: "ready", width: 1600 });
+    // Untagged children, a stranger's child, a tag on a staff picture: refused.
+    for (const bad of [
+      { people: "athletes" as const, athletes: [] },
+      { people: "athletes" as const, athletes: [newPublicId("athlete")] },
+      { people: "staff" as const, athletes: [kid] },
+    ])
+      expect(
+        await code(
+          marketing.registerSiteImage(
+            { idempotencyKey: idem(), fileId: newPublicId("file"), ...bad },
+            { authData: A.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+    // A coach without site.content.edit can't.
+    expect(
+      await code(
+        marketing.registerSiteImage(
+          { idempotencyKey: idem(), fileId: newPublicId("file"), people: "none" },
+          { authData: A.coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const list = await marketing.listSiteImages({ authData: A.owner });
+    expect(list.images.map((i) => i.key)).toContain(img.key);
+  });
+
+  it("isolation: B never sees, changes or links A's pictures; RLS fails closed", async () => {
+    const img = await register(A, "none");
+    expect(
+      (await marketing.listSiteImages({ authData: B.owner })).images.map((i) => i.key),
+    ).not.toContain(img.key);
+    expect(
+      await code(
+        marketing.updateSiteImage(
+          { idempotencyKey: idem(), key: img.key, people: "staff" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(marketing.siteImagePreviewUrl({ key: img.key, w: "480" }, { authData: B.owner })),
+    ).toBe("not_found");
+    const orm = await getOrm();
+    for (const t of ["site_images", "site_image_consents"]) {
+      const rows = await withGlobal(orm, (em) =>
+        em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`),
+      );
+      expect(rows[0]!.n, t).toBe(0);
+    }
+    // A's key in B's document is not B's picture.
+    expect(
+      await unregisteredSiteImages(B.tenantId, doc([gallery([picture(img.key, "none")])])),
+    ).toEqual([img.key]);
+  });
+});
+
+const gallery = (items: SiteImage[], hidden = false): SiteSectionV2 =>
+  ({
+    id: hidden ? "gallery-hidden" : "gallery",
+    kind: "gallery",
+    items,
+    ...(hidden ? { hidden } : {}),
+  }) as SiteSectionV2;
+
+describe("the public picture path", () => {
+  let staffKey: string;
+  let teamKey: string;
+  let hiddenKey: string;
+  let strayKey: string;
+  let kids: [string, string];
+
+  beforeAll(async () => {
+    owners();
+    fileStore();
+    kids = [A.u12.athletes[0]!, A.u12.athletes[1]!];
+    for (const k of kids) answers.listed.set(k, { photoConsent: true, status: "active" });
+    // One of the two athletes has a Consent Centre yes, the other has no decision.
+    answers.centre.set(kids[0], true);
+    staffKey = (await register(A, "staff")).key;
+    teamKey = (await register(A, "athletes", kids)).key;
+    hiddenKey = (await register(A, "none")).key;
+    strayKey = (await register(A, "none")).key;
+    await publish(
+      A,
+      doc([
+        {
+          id: "hero",
+          kind: "hero",
+          title: { en: "Play more" },
+          background: "photo",
+          image: picture(staffKey, "staff"),
+        } as SiteSectionV2,
+        gallery([picture(staffKey, "staff"), picture(teamKey, "athletes", kids)]),
+        gallery([picture(hiddenKey, "none")], true),
+      ]),
+    );
+    vi.restoreAllMocks();
+  });
+
+  it("one athlete without consent hides the picture; everyone consenting shows it", async () => {
+    const live = await marketing.resolveSite({ host: A.host, accept: "v2" });
+    expect(JSON.stringify(live)).not.toMatch(/ath_/);
+    // The lookup the live view uses: the staff picture passes, the team picture does not.
+    const pub = (
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ published: SiteDocumentV2 }[]>(
+          `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      )
+    )[0]!.published;
+    const lookup = await siteImageLookup(A.tenantId, pub);
+    const view = safePublicSiteView(pub, lookup)!.view;
+    const g = view.pages[0]!.sections.find((s) => s.kind === "gallery") as unknown as {
+      items: { key: string; width: number; height: number }[];
+    };
+    expect(g.items.map((i) => i.key)).toEqual([staffKey]);
+    expect(g.items[0]).toMatchObject({ width: 1600, height: 1067 });
+    expect(JSON.stringify(view)).not.toMatch(/ath_|athletes/);
+    expect(await serveSiteImage({ host: A.host, key: teamKey, w: "960" })).toEqual({
+      status: "not_found",
+    });
+    expect(await serveSiteImage({ host: A.host, key: staffKey, w: "960" })).toMatchObject({
+      status: "redirect",
+      url: expect.stringContaining("/v/960"),
+    });
+    // The second athlete's family says yes in the Consent Centre: the picture shows.
+    answers.centre.set(kids[1], true);
+    await recheckAthlete(A.tenantId, kids[1], "granted");
+    expect(await serveSiteImage({ host: A.host, key: teamKey, w: "480" })).toMatchObject({
+      status: "redirect",
+    });
+    expect((await consentsFor(A.tenantId, kids)).get(kids[1])).toBe(true);
+  });
+
+  it("not_found for every miss", async () => {
+    const misses = [
+      { host: "nobody.sites.academorix.test", key: staffKey, w: "960" },
+      { host: "", key: staffKey, w: "960" },
+      { host: A.host, key: "img_short", w: "960" },
+      { host: A.host, key: "../etc/passwd", w: "960" },
+      { host: A.host, key: staffKey, w: "800" },
+      { host: A.host, key: staffKey, w: "" },
+      { host: A.host, key: staffKey, w: "0960" },
+      // On a hidden section, on no page at all, another academy's site, a staff photo key, unknown.
+      { host: A.host, key: hiddenKey, w: "960" },
+      { host: A.host, key: strayKey, w: "960" },
+      { host: B.host, key: staffKey, w: "960" },
+      { host: A.host, key: "stf_abcdefghijkl", w: "960" },
+      { host: A.host, key: "img_abcdefghijklmnop", w: "960" },
+    ];
+    for (const q of misses)
+      expect(await serveSiteImage(q), JSON.stringify(q)).toEqual({ status: "not_found" });
+  });
+
+  it("a withdrawal hides the picture at once and deletes it", async () => {
+    // Allowed now (previous case), then the family says no in the Consent Centre.
+    answers.centre.set(kids[0], false);
+    const r = await onSiteConsentChanged({
+      version: 1,
+      dedupeKey: idem(),
+      tenantId: A.tenantId,
+      athleteId: kids[0],
+      kind: "photo",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(r.removed).toBe(1);
+    expect(files.removeOwnedFiles).toHaveBeenCalled();
+    expect(await serveSiteImage({ host: A.host, key: teamKey, w: "960" })).toEqual({
+      status: "not_found",
+    });
+    const list = await marketing.listSiteImages({ authData: A.owner });
+    expect(list.images.find((i) => i.key === teamKey)).toMatchObject({ removed: "withdrawn" });
+    // Untouched: the staff picture.
+    expect(await serveSiteImage({ host: A.host, key: staffKey, w: "1600" })).toMatchObject({
+      status: "redirect",
+    });
+  });
+
+  it("an athlete who never said yes is only hidden, never deleted", async () => {
+    const [kid] = [A.u12.athletes[2]!];
+    answers.listed.set(kid, { photoConsent: false, status: "active" });
+    answers.centre.delete(kid);
+    const img = await register(A, "athletes", [kid]);
+    const r = await recheckAthlete(A.tenantId, kid, "withdrawn");
+    expect(r.removed).toBe(0);
+    const list = await marketing.listSiteImages({ authData: A.owner });
+    expect(list.images.find((i) => i.key === img.key)).toMatchObject({ removed: null });
+  });
+
+  it("pictures no document uses are deleted 30 days later", async () => {
+    const t0 = new Date();
+    await sweepSiteImages(A.tenantId, t0);
+    expect(
+      (await marketing.listSiteImages({ authData: A.owner })).images.find(
+        (i) => i.key === strayKey,
+      ),
+    ).toMatchObject({ removed: null });
+    const r = await sweepSiteImages(A.tenantId, new Date(t0.getTime() + 31 * 86_400_000));
+    expect(r.unused).toBeGreaterThanOrEqual(1);
+    const after = (await marketing.listSiteImages({ authData: A.owner })).images;
+    expect(after.find((i) => i.key === strayKey)).toMatchObject({ removed: "unused" });
+    // Still on the published site: kept.
+    expect(after.find((i) => i.key === staffKey)).toMatchObject({ removed: null });
+    expect(after.find((i) => i.key === hiddenKey)).toMatchObject({ removed: null });
+  });
+});

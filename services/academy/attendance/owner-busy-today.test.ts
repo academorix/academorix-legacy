@@ -1,6 +1,6 @@
 import { localDateOf, zonedWallToUtc } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { attendance, scheduling } from "~encore/clients";
+import { attendance, frontdesk, scheduling } from "~encore/clients";
 
 import {
   TZ,
@@ -35,5 +35,13 @@ describe("an owner's safety reads on a busy day", () => {
         (r) => localDateOf(new Date(r.startsAt), TZ) === localDateOf(start, TZ),
       ),
     ).toBe(true);
+
+    // The staff side of the family tracker (the desk board: who has arrived, who is collected)
+    // lists every session today too, the one after the first 300 included.
+    const board = await frontdesk.receptionBoard({}, { authData: w.owner });
+    const boardIds = board.sessions.map((s) => s.eventId);
+    expect(boardIds).toHaveLength(321);
+    expect(new Set(boardIds).size).toBe(321);
+    expect(boardIds).toContain(target);
   });
 });

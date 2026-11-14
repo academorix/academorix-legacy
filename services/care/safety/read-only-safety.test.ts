@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, medical, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { coded } from "../../lib/errors";
 import { authAs, grant, idem } from "../../lib/testing";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { intentsPort } from "./core";
@@ -362,29 +363,44 @@ describe("read-only academy: child-safety acts keep working", () => {
 
 describe("an emergency alert never waits for a session cancel", () => {
   it("a normal academy: one cancel fails, the alert still reaches families, the other is cancelled", async () => {
-    // A manager of the U10 team only: may send the alert (safety.manage) and cancel U10's session,
-    // but scheduling refuses to cancel U12's.
+    // A manager of the U10 team: may send the alert (safety.manage) and cancel U10's sessions.
+    // Scheduling refuses one cancel (here: it has started by the time the step runs). Another
+    // team's session can't be in the alert at all (outside the sender's safety scope).
     const manager = authAs({
       tenantID: w.tenantId,
       grants: [grant("branch_manager", w.u10.path)],
       name: "Mona Manager",
     });
     const later = await soonSession(w, 70);
-    const started = await soonSession(w, 75, { teamId: w.u12.id });
-    const b = await safety.sendEmergencyBroadcast(
-      {
-        idempotencyKey: idem(),
-        kind: "facility",
-        title: "Power cut — training stopped",
-        message: "The power is out. Training is stopped; collect your child from reception.",
-        eventIds: [started, later],
-        cancelSessions: true,
-      },
-      { authData: manager },
-    );
-    // Scheduling's coded refusal (the U12 session is outside the manager's reach) is passed on.
+    const started = await soonSession(w, 75);
+    const through = scheduling.cancelSession;
+    const refuse = vi.spyOn(scheduling, "cancelSession").mockImplementation(async (req, o) => {
+      if (req.eventId === started)
+        throw coded.failedPrecondition(
+          "scheduling_this_session_has_already_started",
+          "this session has already started",
+        );
+      return through(req, o);
+    });
+    let b: Awaited<ReturnType<typeof safety.sendEmergencyBroadcast>>;
+    try {
+      b = await safety.sendEmergencyBroadcast(
+        {
+          idempotencyKey: idem(),
+          kind: "facility",
+          title: "Power cut — training stopped",
+          message: "The power is out. Training is stopped; collect your child from reception.",
+          eventIds: [started, later],
+          cancelSessions: true,
+        },
+        { authData: manager },
+      );
+    } finally {
+      refuse.mockRestore();
+    }
+    // Scheduling's coded refusal is passed on.
     expect(b.notCancelled).toEqual([
-      { eventId: started, reason: "cancel_failed", message: "session not found" },
+      { eventId: started, reason: "cancel_failed", message: "this session has already started" },
     ]);
     expect(
       (await inbox(w.guardian)).some(
@@ -619,14 +635,18 @@ describe("a suspended academy, end to end (L4, L6)", () => {
   });
 
   it("untagged calls stay refused", async () => {
-    for (const p of [
+    // Each refusal is caught as soon as the call starts (both run at once; a refusal that lands
+    // before its turn in the loop must not count as unhandled).
+    const settled = [
       safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, sus(w.owner)),
       safety.safetySettings(sus(w.owner)),
-    ]) {
-      const e = await p.then(
+    ].map((p) =>
+      p.then(
         () => null,
         (x: unknown) => x,
-      );
+      ),
+    );
+    for (const e of await Promise.all(settled)) {
       expect(e).toMatchObject({ code: "failed_precondition" });
       expect(fields(e)).toEqual(expect.arrayContaining(suspendedFields));
     }

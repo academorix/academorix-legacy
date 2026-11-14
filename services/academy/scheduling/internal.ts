@@ -9,6 +9,7 @@ import {
   type RatioRule,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { raw } from "@mikro-orm/core";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
@@ -600,15 +601,27 @@ export const staffUsers = api(
     }),
 );
 
+/** The most sessions one `sessionsBetween` read returns; a window holding more is refused. */
+export const SESSIONS_BETWEEN_CEILING = 5_000;
+const SESSIONS_PAGE = 300;
+
 /**
  * Sessions overlapping [from, to) (front desk's day board), earliest first. Read every page
- * in batches of 300, ordered by start and id so equal start times cannot drop sessions. Callers
- * narrow the read to avoid loading unrelated sessions:
+ * in batches of 300, ordered by start and id so equal start times cannot drop sessions. The next
+ * page starts after the last row's stored `(starts_at, id)`, compared in SQL on the stored value,
+ * so sub-millisecond start times can't repeat or skip a row at a page boundary.
+ *
+ * Never a short list read as complete: a window holding more than `SESSIONS_BETWEEN_CEILING`
+ * sessions is refused (`resource_exhausted`). Only `first` asks for a prefix, and says so.
+ *
+ * Callers narrow the read to avoid loading unrelated sessions:
  *   - `startingToday`: only sessions that start on the academy's local today (its calendar time
  *     zone), so yesterday's sessions in a wide window don't come first;
  *   - `teamIds`: only these teams' sessions (the caller resolved them from its own records);
  *   - `mine`: only sessions under the caller's own grants (AuthData, never input): a coach's
- *     teams. Every session the caller may act on lies under one of its grants.
+ *     teams. Every session the caller may act on lies under one of its grants;
+ *   - `scheduledOnly`: only sessions still scheduled (not cancelled or done);
+ *   - `first`: only the first 1 to 300 matches, earliest first (a preview, never the whole list).
  */
 export const sessionsBetween = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },
@@ -618,9 +631,19 @@ export const sessionsBetween = api(
     teamIds?: string[];
     mine?: boolean;
     startingToday?: boolean;
+    scheduledOnly?: boolean;
+    first?: number;
   }): Promise<{ sessions: SessionInfo[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      if (
+        req.first !== undefined &&
+        !(Number.isInteger(req.first) && req.first >= 1 && req.first <= SESSIONS_PAGE)
+      )
+        throw coded.invalidArgument(
+          "scheduling_ask_for_1_to_300_sessions",
+          "Ask for the first 1 to 300 sessions",
+        );
       const orm = await getOrm();
       const teamIds = req.teamIds ? [...new Set(req.teamIds)] : null;
       if (teamIds && !teamIds.length) return { sessions: [] };
@@ -633,9 +656,11 @@ export const sessionsBetween = api(
         const to = new Date(req.to);
         startsAt = { $gte: dayStart, $lt: dayEnd < to ? dayEnd : to };
       }
+      const pageSize = req.first ?? SESSIONS_PAGE;
       return withTenant(orm, a, async (em) => {
         const sessions: SessionInfo[] = [];
-        let after: Pick<Event, "startsAt" | "id"> | undefined;
+        let read = 0;
+        let afterId: string | undefined;
         for (;;) {
           const rows = await em.find(
             EventRow,
@@ -643,25 +668,38 @@ export const sessionsBetween = api(
               startsAt,
               endsAt: { $gt: new Date(req.from) },
               ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
-              ...(after
+              ...(req.scheduledOnly ? { status: "scheduled" } : {}),
+              ...(afterId
                 ? {
-                    $or: [
-                      { startsAt: { $gt: after.startsAt } },
-                      { startsAt: after.startsAt, id: { $gt: after.id } },
+                    // After the previous page's last row, on its stored (starts_at, id).
+                    $and: [
+                      {
+                        [raw(
+                          (al) =>
+                            `(${al}.starts_at, ${al}.id) > (SELECT c.starts_at, c.id FROM events c WHERE c.id = ?::uuid)`,
+                          [fromPublicId("event", afterId)],
+                        )]: [],
+                      },
                     ],
                   }
                 : {}),
             },
             {
               orderBy: { startsAt: "asc", id: "asc" },
-              limit: 300,
+              limit: pageSize,
               // The caller's own grants only (never the active scope view filter, never input).
               ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
             },
           );
+          read += rows.length;
+          if (read > SESSIONS_BETWEEN_CEILING)
+            throw coded.resourceExhausted(
+              "scheduling_too_many_sessions",
+              `More than ${SESSIONS_BETWEEN_CEILING.toLocaleString("en")} sessions fall in this window. Ask for a shorter window or fewer teams.`,
+            );
           sessions.push(...(await sessionInfos(em, a.tenantID, rows)));
-          if (rows.length < 300) return { sessions };
-          after = rows[rows.length - 1]!;
+          if (req.first !== undefined || rows.length < pageSize) return { sessions };
+          afterId = rows[rows.length - 1]!.id as string;
         }
       });
     }),

@@ -567,9 +567,11 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
   const lead = new Map<string, string>();
   for (const d of office) lead.set(d.userId, d.name);
   for (const x of staff) if (x.userId) lead.set(x.userId, x.name);
-  const upcoming = (await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY)))
-    .filter((x) => x.event.status === "scheduled")
-    .slice(0, 8);
+  // A preview: the first 8 scheduled sessions only (never the whole two days).
+  const upcoming = await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY), {
+    first: 8,
+    scheduledOnly: true,
+  });
   const preview = [];
   for (const x of upcoming)
     preview.push({ session: sessionRef(x), ratio: (await ratioFor(em, x, s)).ratio });
@@ -1022,37 +1024,66 @@ export const recordRtpClearance = api(
 
 // --- emergency broadcasts -----------------------------------------------------------------------
 
-async function recipientsFor(em: Em, eventIds: readonly string[]) {
-  const out = new Map<
-    string,
-    { userId: string; name: string; role: string; athleteIds: Set<string> }
-  >();
-  for (const id of eventIds) {
-    const s = await sessionOr404(id);
-    const ids = s.roster.filter((r) => !s.declined.includes(r.athleteId)).map((r) => r.athleteId);
-    const g = await guardiansOf(em, ids);
-    for (const athleteId of ids)
-      for (const u of g.get(athleteId) ?? []) {
-        const cur = out.get(u) ?? {
-          userId: u,
-          name: "",
-          role: "guardian",
-          athleteIds: new Set<string>(),
-        };
+interface Recipient {
+  userId: string;
+  name: string;
+  role: string;
+  athleteIds: Set<string>;
+}
+
+/**
+ * Who an alert for each of these sessions reaches, per session: the guardians of the roster
+ * (minus the athletes who declined), then the session's coaches who have a login. Counted from
+ * the sessions in hand: one guardian lookup over every athlete and one staff lookup over every
+ * coach, whatever the number of sessions (the emergency list may hold hundreds).
+ */
+async function recipientsBySession(
+  em: Em,
+  sessions: readonly Session[],
+): Promise<Map<string, Map<string, Recipient>>> {
+  const athletesOf = (s: Session) =>
+    s.roster.filter((r) => !s.declined.includes(r.athleteId)).map((r) => r.athleteId);
+  const guardians = await guardiansOf(em, sessions.flatMap(athletesOf));
+  const coachIds = [...new Set(sessions.flatMap((s) => s.coachStaffIds))];
+  const staff = new Map(
+    (coachIds.length ? await em.find(StaffRow, { id: { $in: coachIds as never[] } }) : []).map(
+      (st) => [st.id as string, st],
+    ),
+  );
+  const out = new Map<string, Map<string, Recipient>>();
+  for (const s of sessions) {
+    const by = new Map<string, Recipient>();
+    for (const athleteId of athletesOf(s))
+      for (const u of guardians.get(athleteId) ?? []) {
+        const cur = by.get(u) ?? { userId: u, name: "", role: "guardian", athleteIds: new Set() };
         cur.athleteIds.add(athleteId);
-        out.set(u, cur);
+        by.set(u, cur);
       }
-    for (const st of s.coachStaffIds.length
-      ? await em.find(StaffRow, { id: { $in: s.coachStaffIds as never[] } })
-      : [])
-      if (st.userId && !out.has(st.userId))
-        out.set(st.userId, {
+    for (const id of s.coachStaffIds) {
+      const st = staff.get(id);
+      if (st?.userId && !by.has(st.userId))
+        by.set(st.userId, {
           userId: st.userId,
           name: st.name,
           role: "staff",
           athleteIds: new Set(),
         });
+    }
+    out.set(s.event.id, by);
   }
+  return out;
+}
+
+/** Everyone an alert for these sessions reaches, in session order, each person once, named. */
+async function recipientsFor(em: Em, sessions: readonly Session[]) {
+  const per = await recipientsBySession(em, sessions);
+  const out = new Map<string, Recipient>();
+  for (const s of sessions)
+    for (const r of per.get(s.event.id)?.values() ?? []) {
+      const cur = out.get(r.userId);
+      if (!cur) out.set(r.userId, { ...r, athleteIds: new Set(r.athleteIds) });
+      else for (const id of r.athleteIds) cur.athleteIds.add(id);
+    }
   const names = await userNames(em, [...out.keys()]);
   return [...out.values()].map((r) => ({
     ...r,
@@ -1077,13 +1108,13 @@ export const emergencyCandidates = api(
         await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY), { mine: true })
       ).filter((x) => x.event.status === "scheduled");
       return withTenant(await getOrm(), a, async (em) => {
-        const out = [];
-        for (const s of sessions)
-          out.push({
+        const per = await recipientsBySession(em, sessions);
+        return {
+          candidates: sessions.map((s) => ({
             session: sessionRef(s),
-            recipients: (await recipientsFor(em, [s.event.id])).length,
-          });
-        return { candidates: out };
+            recipients: per.get(s.event.id)?.size ?? 0,
+          })),
+        };
       });
     }),
 );
@@ -1152,8 +1183,16 @@ export const sendEmergencyBroadcast = api(
       requirePermission(a, "safety.manage", null);
       if (!["weather", "lightning", "facility", "security", "other"].includes(req.kind))
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
+      // Only sessions inside the sender's own safety scope: the set the candidate list shows.
+      // Another branch's session answers exactly like one that doesn't exist (no existence
+      // leak); an academy-wide alert needs safety.manage on the whole academy.
       const sessions: Session[] = [];
-      for (const id of req.eventIds) sessions.push(await sessionOr404(id));
+      for (const id of req.eventIds) {
+        const s = await sessionOr404(id);
+        if (!can(a, "safety.manage", s.scopePath))
+          throw coded.notFound("safety_session_not_found", "session not found");
+        sessions.push(s);
+      }
       const byKey = async () =>
         req.idempotencyKey
           ? withTenant(await getOrm(), a, (em) =>
@@ -1169,7 +1208,7 @@ export const sendEmergencyBroadcast = api(
             : null;
           if (earlier) return broadcastView(em, earlier);
           await rememberCaller(em, a, "staff");
-          const recipients = await recipientsFor(em, req.eventIds);
+          const recipients = await recipientsFor(em, sessions);
           const why = validateBroadcast({
             title: req.title,
             message: req.message,

@@ -1,8 +1,9 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { EventRow } from "./entities";
+import { SESSIONS_BETWEEN_CEILING } from "./internal";
 import { getOrm } from "./orm";
 import { copySessions, opsWorld, soonSession } from "./test-world";
 
@@ -31,5 +32,89 @@ describe("sessionsBetween pagination", () => {
     expect(
       (await scheduling.sessionsBetween({ ...query, teamIds: [] }, { authData: w.owner })).sessions,
     ).toEqual([]);
+  });
+});
+
+const failure = (p: Promise<unknown>) =>
+  p.then(
+    () => null,
+    (e: { code?: string; message?: string }) => ({ code: e.code, message: e.message }),
+  );
+
+describe("sessionsBetween cursor", () => {
+  it("keeps every session when start times differ by microseconds across a page boundary", async () => {
+    const w = await opsWorld("sessionmicros");
+    const template = await soonSession(w, 60);
+    const info = await scheduling.sessionInfo({ eventId: template }, { authData: w.owner });
+    const start = new Date(info.event.startsAt);
+    const end = new Date(info.event.endsAt);
+    await copySessions(w, template, 620, start, end);
+    // A writer with sub-millisecond times (SQL `now()`, say): all 621 inside one millisecond.
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.execute(
+        `UPDATE events e
+            SET starts_at = ?::timestamptz + n.rn * interval '1 microsecond', ends_at = ?::timestamptz
+           FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM events WHERE team_id = ?) n
+          WHERE e.id = n.id`,
+        [start.toISOString(), end.toISOString(), fromPublicId("team", w.u10.id)],
+      ),
+    );
+    const query = { from: start.toISOString(), to: end.toISOString(), mine: true };
+    const ids = (await scheduling.sessionsBetween(query, { authData: w.owner })).sessions.map(
+      (s) => s.event.id,
+    );
+    expect(ids).toHaveLength(621);
+    expect(new Set(ids).size).toBe(621);
+    expect(ids).toEqual([...ids].sort());
+  });
+});
+
+describe("sessionsBetween ceiling", () => {
+  it(`reads up to ${SESSIONS_BETWEEN_CEILING} sessions; one more is an error, never a short list`, async () => {
+    const w = await opsWorld("sessionceiling");
+    const template = await soonSession(w, 60);
+    const info = await scheduling.sessionInfo({ eventId: template }, { authData: w.owner });
+    const start = new Date(info.event.startsAt);
+    const end = new Date(info.event.endsAt);
+    await copySessions(w, template, SESSIONS_BETWEEN_CEILING - 1, start, end);
+    const query = { from: start.toISOString(), to: end.toISOString() };
+    const all = await scheduling.sessionsBetween(query, { authData: w.owner });
+    expect(all.sessions).toHaveLength(SESSIONS_BETWEEN_CEILING);
+
+    // A preview asks for the first few, earliest first, and is not limited by the ceiling.
+    await copySessions(w, template, 1, new Date(end.getTime() - 1), end);
+    const head = await scheduling.sessionsBetween({ ...query, first: 8 }, { authData: w.owner });
+    expect(head.sessions.map((s) => s.event.id)).toEqual(
+      all.sessions.slice(0, 8).map((s) => s.event.id),
+    );
+
+    const over = await failure(scheduling.sessionsBetween(query, { authData: w.owner }));
+    expect(over).toEqual({
+      code: "resource_exhausted",
+      message: `More than ${SESSIONS_BETWEEN_CEILING.toLocaleString("en")} sessions fall in this window. Ask for a shorter window or fewer teams.`,
+    });
+  });
+
+  it("a preview of scheduled sessions skips cancelled ones and asks for 1 to 300", async () => {
+    const w = await opsWorld("sessionpreview");
+    const cancelled = await soonSession(w, 60);
+    const kept = await soonSession(w, 180);
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.nativeUpdate(EventRow, { id: cancelled as never }, { status: "cancelled" }),
+    );
+    const query = {
+      from: new Date().toISOString(),
+      to: new Date(Date.now() + 6 * 3_600_000).toISOString(),
+    };
+    const preview = await scheduling.sessionsBetween(
+      { ...query, first: 1, scheduledOnly: true },
+      { authData: w.owner },
+    );
+    expect(preview.sessions.map((s) => s.event.id)).toEqual([kept]);
+    for (const first of [0, 301])
+      expect(
+        (await failure(scheduling.sessionsBetween({ ...query, first }, { authData: w.owner })))
+          ?.code,
+      ).toBe("invalid_argument");
   });
 });

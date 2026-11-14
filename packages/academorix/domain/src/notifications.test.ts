@@ -549,6 +549,9 @@ describe("billing-exempt notices (the owner's never-metered list)", () => {
     const exempt = keys.filter((key) => isBillingExemptNotice(k(key))).sort();
     expect(exempt).toEqual(
       [
+        "account.access_changed",
+        "account.new_sign_in",
+        "account.password_changed",
         "attendance.checked_in",
         "attendance.marked_absent",
         "attendance.marked_late",

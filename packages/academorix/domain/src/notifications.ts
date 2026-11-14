@@ -742,6 +742,17 @@ const ATTENDANCE_SAFETY_KINDS: readonly string[] = [
 ];
 
 /**
+ * Account security notices (owner, 15 Nov: "security alerts are never blocked by the text-message
+ * allowance"): a new sign-in, a password change, a change to who can access the account. Identity's
+ * security emails go through `sendTransactionalEmail` and never touch the allowance.
+ */
+const ACCOUNT_SECURITY_KINDS: readonly string[] = [
+  "new_sign_in",
+  "password_changed",
+  "access_changed",
+];
+
+/**
  * Never metered and never blocked by a plan allowance (the managed SMS / WhatsApp quota). Owner:
  * "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and their
  * messages": the child-safety notices plus the family's attendance / check-in notices. Billing
@@ -755,7 +766,8 @@ export function isBillingExemptNotice(
 ): boolean {
   return (
     isChildSafetyNotice(intent) ||
-    (intent.category === "attendance" && ATTENDANCE_SAFETY_KINDS.includes(intent.kind))
+    (intent.category === "attendance" && ATTENDANCE_SAFETY_KINDS.includes(intent.kind)) ||
+    (intent.category === "account" && ACCOUNT_SECURITY_KINDS.includes(intent.kind))
   );
 }
 

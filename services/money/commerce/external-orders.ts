@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { applyTransition } from "./billing";
+import { applyTransition, syncInvoiceUnderLock } from "./billing";
 import { InvoiceRow, OrderRow, type Order } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { invoicePayments } from "./ledger";
@@ -289,9 +289,18 @@ export async function voidExternalOrder(tx: Tx, externalRef: string, reason: str
   const inv = o.invoiceId
     ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId }, { filters: { scope: false } })
     : null;
-  if (inv && inv.status !== "void") {
-    if ((await invoicePayments(tx.em, inv.id)).total > 0) return false;
-    await voidInvoice(tx, inv, reason);
+  if (inv) {
+    // The invoice lock first (billing day 1, B1): a payment in flight holds it, so the void waits
+    // for it and then sees the payment — never a void posting under a paid invoice.
+    await syncInvoiceUnderLock(tx, inv);
+    if (inv.status !== "void") {
+      if (!VOIDABLE.has(inv.status) || (await invoicePayments(tx.em, inv.id)).total > 0)
+        return false;
+      await voidInvoice(tx, inv, reason);
+    }
+    // The order may have moved under the lock too (the payment settled it).
+    await tx.em.refresh(o);
+    if (o.status !== "pending_payment") return false;
   }
   applyTransition(o, "cancelled", {
     at: tx.now.toISOString(),
@@ -302,6 +311,9 @@ export async function voidExternalOrder(tx: Tx, externalRef: string, reason: str
 }
 
 // --- charges keyed by a fact (billing day 1, risk R1) ------------------------------------------
+
+/** Invoice states a charge can still be voided from: issued and nothing paid on it. */
+const VOIDABLE = new Set(["issued", "overdue"]);
 
 /** Orders that no longer charge anybody: cancelled (invoice void) or refunded in full. */
 const DEAD = new Set(["cancelled", "refunded"]);

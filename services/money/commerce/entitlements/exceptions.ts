@@ -7,7 +7,7 @@ import {
   type EntitlementExceptionResolution,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -16,8 +16,8 @@ import {
   attendanceConflictDetected,
   type AttendanceConflictDetectedV1,
 } from "../../../academy/attendance/events";
-import { coded, guard } from "../../../lib/errors";
-import { mayIssueNewInvoices } from "../billing-pause";
+import { coded, guard, withCode } from "../../../lib/errors";
+import { billingState } from "../billing-pause";
 import { loadNames } from "../names";
 import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
@@ -348,14 +348,34 @@ export const listEntitlementExceptions = api(
 
 // --- resolving -------------------------------------------------------------------------------------
 
+/**
+ * Why staff can't Invoice a held session now (D6): billing paused, or its state unknown — this one
+ * action fails CLOSED (a wrong guess would bill a paused academy's family). Null = go ahead.
+ */
+export function heldInvoiceRefusal(billing: boolean | null): Error | null {
+  if (billing === null)
+    return withCode(
+      APIError.unavailable(
+        "Couldn't check whether billing is paused for this academy; try again in a moment",
+      ),
+      "commerce_billing_state_unknown",
+    );
+  if (!billing)
+    return coded.failedPrecondition(
+      "commerce_billing_paused_invoice_later",
+      "Billing is paused for this academy: invoice held sessions once it resumes",
+    );
+  return null;
+}
+
 /** Resolve one exception inside a write; returns its resolution. `billing`: the academy's billing
- * is not paused (read before the write) — invoicing a held session needs it. */
+ * state read before the write (null = unknown). */
 async function resolveOne(
   tx: Tx,
   id: string,
   resolution: string,
   reason: string | undefined,
-  billing: boolean,
+  billing: boolean | null,
 ): Promise<EntitlementExceptionResolution> {
   const uuid = fromPublicId("entitlementException", id);
   const [row] = await tx.em.execute<ExceptionRow[]>(`${SELECT} AND id = ? FOR UPDATE`, [uuid]);
@@ -374,14 +394,11 @@ async function resolveOne(
     row.booking_id &&
     (r === "release" || r === "forfeit")
   )
-    await settleUnresolvedReservation(tx, row.booking_id, r, { billing });
+    await settleUnresolvedReservation(tx, row.booking_id, r, { billing: billing ?? true });
   // D6: a held pay-as-you-go session is invoiced (once) only while billing is not paused.
   if (row.kind === "payg_held" && r === "invoice") {
-    if (!billing)
-      throw coded.failedPrecondition(
-        "commerce_billing_paused_invoice_later",
-        "Billing is paused for this academy: invoice held sessions once it resumes",
-      );
+    const refusal = heldInvoiceRefusal(billing);
+    if (refusal) throw refusal;
     if (!row.booking_id)
       throw coded.failedPrecondition(
         "commerce_held_session_no_longer_chargeable",
@@ -441,7 +458,7 @@ export const resolveEntitlementException = api(
     guard(async () => {
       const a = me();
       staff(a, "entitlements.adjust");
-      const billing = await mayIssueNewInvoices(a.tenantID);
+      const billing = await billingState(a.tenantID);
       const resolution = await writeOp(
         userActor(a),
         { op: "resolveEntitlementException", key: req.idempotencyKey, request: req },
@@ -478,7 +495,7 @@ export const resolveEntitlementExceptions = api(
           "commerce_choose_between_1_and_exceptions",
           `Choose between 1 and ${MAX_BATCH} exceptions`,
         );
-      const billing = await mayIssueNewInvoices(a.tenantID);
+      const billing = await billingState(a.tenantID);
       const results = await writeOp(
         userActor(a),
         { op: "resolveEntitlementExceptions", key: req.idempotencyKey, request: req },

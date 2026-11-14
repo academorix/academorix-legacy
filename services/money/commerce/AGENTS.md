@@ -26,19 +26,38 @@
   `liveChargeOrder` / `nextChargeRef`). Never look an order up by the bare key alone.
   `voidExternalOrder` never cancels an order with a payment on it; a part-paid PAYG release refunds
   what was paid to the wallet, credits the unpaid rest (`creditInvoiceBalance`) and cancels the
-  order (`payg.ts`; a ZATCA invoice's balance is left for staff).
+  order (`payg.ts`; a ZATCA invoice's balance stays open and raises the finance alert
+  `payg_balance_open` for staff to credit with a refund).
+- Lock order for a PAYG charge (review B1): the invoice lock (`lockPaygInvoice` / `lockInvoice`),
+  then the athlete's unit lock, then the funding row — the order a payment takes them in
+  (`applyPayment` → `settleDependents` → `confirmPaidPaygBooking`). `voidExternalOrder` re-reads
+  the invoice under its lock and voids only an `issued` / `overdue` invoice with nothing paid.
 - Online-at-booking PAYG (D4) is paid before it is confirmed: the funding stays `held` while the
   family pays the invoice (`confirmFunding` answers `paymentDue`), `settleDependents` confirms it in
-  the payment's transaction (`payg-confirm.ts`), a failed payment ends the hold
-  (`payment-attempts.ts` → `endHoldOnFailedPayment`) and the hold sweeper releases units, voids or
-  credits the invoice and has scheduling cancel the booking. A waitlist offer's hold raises no
-  invoice; the family's acceptance does (refused while paused). The quote's `paygAvailable` is
-  true only when the policy, a rate, a family payer and (online) billing allow it.
-- A pack whose money goes back (any processed refund, a lost or accepted dispute) takes back its
-  unused credits (`pack-reversal.ts`, `pack-return:<grant>:<owed>` adjust txn + deferred revenue
-  released) and flags the used or booked ones as `pack_reversed` (never below zero).
-- A parent's answer to an extra (`extraId`) after its session started is refused and the extra goes
-  to staff review (D7, `parentApprovalBlocker`; `extra_sessions.session_starts_at`).
+  the payment's transaction (`payg-confirm.ts`). A declined card keeps the hold until `payBy`
+  (the family may retry); `payment_intent.canceled` or the hold's end releases units, voids or
+  credits the invoice and stages `session-booking-release` in the outbox, which scheduling's
+  subscriber turns into a cancelled booking (retried until done). The hold never outlasts the
+  session start, and a session starting sooner than the hold minutes refuses online PAYG
+  (`commerce_payg_too_close_to_start`). Only an app that declares `clientCaps: ["pay_sheet"]` may
+  book online PAYG; any other gets `commerce_update_app_to_pay` (B2). A fully discounted booking
+  (amount 0) confirms at once. A funding still waiting for payment when the register marks the
+  athlete consumes and charges nothing and raises `payment_pending` (migration 44). A waitlist
+  offer's hold raises no invoice; the family's acceptance does (refused while paused). The quote's
+  `paygAvailable` is true only when the policy, a rate, a family payer, the app's capability and
+  (online) billing allow it.
+- A pack whose money goes back (any processed refund, a lost or accepted dispute) takes back the
+  unused credits of the lot whose own invoice line the money came from (`pack-reversal.ts`: a
+  refund of a return belongs to that line only, an invoice-wide refund or dispute is shared by line
+  gross; `pack-return:<grant>:<owed>` reverse txn + deferred revenue released) and flags the used or
+  booked ones as `pack_reversed` (never below zero).
+- An extra made at or after its session's start goes straight to staff review (the parent is never
+  asked); a parent's answer to an extra (`extraId`) after its start is refused
+  (`commerce_extra_session_already_started`) and the extra goes to staff review (D7,
+  `parentApprovalBlocker` in the academy's time zone; `extra_sessions.session_starts_at`). A staff
+  Void stays void through later corrections.
+- Invoicing a `payg_held` row fails CLOSED when the pause state can't be read
+  (`commerce_billing_state_unknown`, "try again"); everything else fails open.
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that

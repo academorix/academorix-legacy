@@ -30,7 +30,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { people, scheduling } from "~encore/clients";
+import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
 import { guard, coded } from "../../../lib/errors";
@@ -45,7 +45,13 @@ import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
 import { recogniseDraws } from "./deferred";
 import { noticeLowUnits, stageNotice } from "./notices";
 import { ensurePaygCharge } from "./held";
-import { paygInvoiceDue, paygPaid, raisePaygInvoice, settlePaygOnCancel } from "./payg";
+import {
+  lockPaygInvoice,
+  paygInvoiceDue,
+  paygPaid,
+  raisePaygInvoice,
+  settlePaygOnCancel,
+} from "./payg";
 import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
 
 /*
@@ -115,6 +121,12 @@ export interface FundingQuoteRequest {
   prefer?: string | null;
   /** A promotion code for a pay-as-you-go booking (spec 058 E.35). */
   promoCode?: string | null;
+  /**
+   * What the calling app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for a
+   * booking's `paymentDue`. Without it, online-at-booking pay as you go is refused ("Update the
+   * app"), never held and silently released.
+   */
+  clientCaps?: string[] | null;
 }
 
 export interface FundingDrawWire {
@@ -310,6 +322,8 @@ export async function sessionPaygRate(
 interface Quoted {
   /** Pay as you go can fund this booking at all (`paygAvailable`). */
   paygOpen: boolean;
+  /** Why online pay as you go is closed for THIS booking though the academy takes it, if so. */
+  paygBlocked: PaygBlock | null;
   choice: FundingChoice;
   units: number;
   grants: FundingGrant[];
@@ -401,15 +415,56 @@ async function paygPrice(
   return { price, message };
 }
 
+/** The client capability the app declares when it opens the payment sheet (B2). */
+export const PAY_SHEET = "pay_sheet";
+
+type PaygBlock = "update_app" | "too_soon";
+
 /**
- * Pay as you go is open for this booking: the policy allows it (online, or unpaid permitted), a
- * family books it (the payer agrees; the desk can't yet) and, online, the academy can take a
- * payment now (billing not paused).
+ * Pay as you go for this booking: `closed` when the policy doesn't allow it, the desk books (the
+ * family must agree; the desk can't yet) or, online, the academy's billing is paused. Online it is
+ * also blocked when the app can't open the payment sheet (`update_app`, B2) or the session starts
+ * before a payment could finish (`too_soon`, S2). A waitlist offer's hold skips those two: the
+ * family's acceptance is the booking that must be paid.
  */
-const paygOpenFor = (policy: BookingPolicy, req: FundingQuoteRequest, billing: boolean) =>
-  paygBookingAllowed(policy) &&
-  req.payerUserId != null &&
-  (policy.paygMode !== "online" || billing);
+function paygGate(
+  policy: BookingPolicy,
+  req: FundingQuoteRequest,
+  billing: boolean,
+  offer: boolean,
+): "open" | "closed" | PaygBlock {
+  if (!paygBookingAllowed(policy) || req.payerUserId == null) return "closed";
+  if (policy.paygMode !== "online") return "open";
+  if (!billing) return "closed";
+  if (offer) return "open";
+  if (!(req.clientCaps ?? []).includes(PAY_SHEET)) return "update_app";
+  return paymentWindowOpen(req.session.startsAt, policy) ? "open" : "too_soon";
+}
+
+/** S2: an online payment needs a whole hold before the session starts. */
+const paymentWindowOpen = (startsAt: string | Date, policy: BookingPolicy, now = Date.now()) =>
+  new Date(startsAt).getTime() - now >= policy.holdMinutes * 60_000;
+
+/** S2: an online payment's hold ends at the policy's hold minutes, never after the session start. */
+const paymentHoldEnd = (nowIso: string, startsAt: string | Date | null, policy: BookingPolicy) => {
+  const hold = holdExpiresAt(nowIso, policy);
+  if (!startsAt) return hold;
+  const start = new Date(startsAt).toISOString();
+  return start < hold ? start : hold;
+};
+
+const PAYG_BLOCK_ERROR: Record<PaygBlock, () => Error> = {
+  update_app: () =>
+    coded.failedPrecondition(
+      "commerce_update_app_to_pay",
+      "Update the app to pay for this session",
+    ),
+  too_soon: () =>
+    coded.failedPrecondition(
+      "commerce_payg_too_close_to_start",
+      "This session starts too soon to pay in the app: pay at the desk or pick another session",
+    ),
+};
 
 async function quoteWith(
   em: EntityManager,
@@ -418,12 +473,14 @@ async function quoteWith(
   policy: BookingPolicy,
   lock: boolean,
   billing: boolean,
+  offer = false,
 ): Promise<Quoted> {
   const f = facts(req);
   const athleteUuid = fromPublicId("athlete", req.athleteId);
   const grants = await athleteGrants(em, athleteUuid, lock);
   const creditUnits = await sessionCreditCost(em, f);
-  const paygOpen = paygOpenFor(policy, req, billing);
+  const gate = paygGate(policy, req, billing, offer);
+  const paygOpen = gate === "open";
   // A closed PAYG is no source at all: the quote then says `no_eligible_source`, never
   // `payg_not_allowed`, so the app shows no switch that could never enable the booking.
   const payg = paygOpen ? await sessionPaygRate(em, f) : null;
@@ -446,8 +503,15 @@ async function quoteWith(
       ? choice.draws.reduce((s, d) => s + d.units, 0)
       : 0;
   const priced = choice.source === "payg" ? await paygPrice(em, tenantId, req, f, choice) : null;
+  const blocked =
+    gate === "update_app" || gate === "too_soon"
+      ? (await sessionPaygRate(em, f)) !== null
+        ? gate
+        : null
+      : null;
   return {
     paygOpen: paygOpen && payg !== null,
+    paygBlocked: blocked,
     choice,
     units,
     grants,
@@ -540,6 +604,7 @@ interface FundingRow {
   parent_override: boolean;
   payer_user_id: string;
   session_scope_path: string | null;
+  session_starts_at: string | Date | null;
   policy_terms: Record<string, unknown>;
 }
 
@@ -547,7 +612,7 @@ const FUNDING_SELECT = `SELECT f.id::text AS id, f.booking_id::text AS booking_i
        f.athlete_id::text AS athlete_id, f.status, f.source, f.draws, f.units, f.amount_minor,
        f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override,
        f.payer_user_id::text AS payer_user_id, f.session_scope_path::text AS session_scope_path,
-       p.terms AS policy_terms
+       f.session_starts_at, p.terms AS policy_terms
   FROM booking_fundings f
   JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
  WHERE f.tenant_id = ${T}`;
@@ -583,9 +648,14 @@ const fundingWire = (
   paymentDue,
 });
 
-/** D4: an online pay-as-you-go funding confirms only once its invoice is paid. */
-const waitsForPayment = (r: Pick<FundingRow, "source" | "policy_terms">) =>
-  r.source === "payg" && paygInvoiceMoment(bookingPolicy(r.policy_terms)) === "booking";
+/**
+ * D4: an online pay-as-you-go funding confirms only once its invoice is paid — when there IS
+ * something to pay (B3: a fully discounted session, amount 0, confirms at once).
+ */
+const waitsForPayment = (r: Pick<FundingRow, "source" | "policy_terms" | "amount_minor">) =>
+  r.source === "payg" &&
+  Number(r.amount_minor ?? 0) > 0 &&
+  paygInvoiceMoment(bookingPolicy(r.policy_terms)) === "booking";
 
 /** The invoice a held online-PAYG funding waits for, as the booking sheet shows it. */
 async function paymentDueOf(
@@ -777,6 +847,12 @@ export const reserveFunding = api(
                   "This academy can't take payments for sessions right now; book with plan sessions or credits",
                 );
               const policy = bookingPolicy(existing.policy_terms);
+              if (!(req.clientCaps ?? []).includes(PAY_SHEET)) throw PAYG_BLOCK_ERROR.update_app();
+              if (
+                existing.session_starts_at &&
+                !paymentWindowOpen(existing.session_starts_at, policy)
+              )
+                throw PAYG_BLOCK_ERROR.too_soon();
               await raisePaygInvoice(tx, {
                 bookingId: existing.booking_id,
                 athleteId: existing.athlete_id,
@@ -788,7 +864,11 @@ export const reserveFunding = api(
               await tx.em.execute(
                 `UPDATE booking_fundings SET hold_expires_at = ?, updated_at = ?
                   WHERE tenant_id = ${T} AND id = ?`,
-                [holdExpiresAt(tx.now.toISOString(), policy), tx.now.toISOString(), existing.id],
+                [
+                  paymentHoldEnd(tx.now.toISOString(), existing.session_starts_at, policy),
+                  tx.now.toISOString(),
+                  existing.id,
+                ],
               );
               const again = (await fundingOf(tx.em, bookingUuid))!;
               return fundingWire(again, await paymentDueOf(tx, again));
@@ -804,8 +884,20 @@ export const reserveFunding = api(
               `${tx.tenantID}|promo|${normalizePromoCode(req.promoCode)}`,
             ]);
           const { id: policyId, policy } = await lockedPolicy(tx);
-          const q = await quoteWith(tx.em, tx.tenantID, req, policy, true, billing);
+          const q = await quoteWith(
+            tx.em,
+            tx.tenantID,
+            req,
+            policy,
+            true,
+            billing,
+            holdUntil !== null,
+          );
           const c = q.choice;
+          // B2 / S2: the family asked to pay as you go, the academy takes it online, but this app
+          // can't pay or the session starts too soon — say so instead of "no sessions left".
+          if (c.source === "none" && req.paygAuthorized === true && q.paygBlocked)
+            throw PAYG_BLOCK_ERROR[q.paygBlocked]();
           if (c.source === "none")
             throw coded.failedPrecondition(
               "commerce_funding_not_allowed_now",
@@ -862,7 +954,11 @@ export const reserveFunding = api(
               c.source === "payg" ? c.rateId : null,
               policyId,
               cancellationDeadline(new Date(req.session.startsAt).toISOString(), policy),
-              holdUntil !== null ? new Date(holdUntil).toISOString() : holdExpiresAt(now, policy),
+              holdUntil !== null
+                ? new Date(holdUntil).toISOString()
+                : c.source === "payg" && paygInvoiceMoment(policy) === "booking"
+                  ? paymentHoldEnd(now, req.session.startsAt, policy)
+                  : holdExpiresAt(now, policy),
               c.override,
               now,
               now,
@@ -993,6 +1089,8 @@ export const releaseFunding = api(
         userActor(a),
         { op: "releaseFunding", key: `release:${bookingUuid}`, request: req },
         async (tx) => {
+          // B1: invoice lock before the funding row, as a payment takes them.
+          await lockPaygInvoice(tx, bookingUuid);
           const r = await fundingOf(tx.em, bookingUuid, true);
           if (!r)
             throw coded.notFound("commerce_booking_funding_not_found", "booking funding not found");
@@ -1066,40 +1164,57 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
     ),
   );
   let n = 0;
-  const unpaid: string[] = [];
   for (const { booking_id } of due)
     await writeOp(
       systemActor(tenantId, "Booking hold expiry"),
       { op: "expireFundingHold", key: `hold-expiry:${booking_id}`, request: { booking_id } },
       async (tx) => {
+        // B1: the invoice lock first — a payment in flight finishes (and confirms) before we look.
+        await lockPaygInvoice(tx, booking_id);
         const r = await fundingOf(tx.em, booking_id, true);
         // Confirmed (or settled) since the scan: nothing to do.
         if (!r || r.status !== "held") return;
         await releaseUnits(tx, r);
         // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
         if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
-        if (waitsForPayment(r)) unpaid.push(toPublicId("sessionBooking", booking_id));
+        // D4 / S4: the seat of an unpaid online booking goes back. Staged in the outbox with this
+        // write, so scheduling's subscriber retries until it is done (a no-op for a booking that
+        // never committed or a waitlist offer, which has no booking row).
+        if (waitsForPayment(r))
+          await tx.emit({
+            topic: "session-booking-release",
+            message: {
+              version: 1,
+              dedupeKey: `session-booking-release:${booking_id}`,
+              tenantId,
+              bookingId: toPublicId("sessionBooking", booking_id),
+              reason: "Payment wasn't completed in time",
+              occurredAt: tx.now.toISOString(),
+            },
+          });
         await setStatus(tx, r, "expired");
         n++;
       },
     );
-  // D4: the seat of an unpaid online booking goes back (no-op for a booking that never committed
-  // or a waitlist offer, which has no booking row). Its cancel event finds the funding settled.
-  if (unpaid.length)
-    await scheduling
-      .cancelBookingsInternal({
-        tenantId,
-        bookingIds: unpaid,
-        reason: "Payment wasn't completed in time",
-      })
-      .catch((e: unknown) =>
-        warn("unpaid booking release deferred", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        }),
-      );
   return n;
 }
+
+/**
+ * S9: the payment a booking waits for (D4), read-only — what `bookSession` answers again when a
+ * retried request finds its booking already made (the `confirm:<booking>` result may be older).
+ */
+export const bookingPaymentDue = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/commerce/funding/payment-due" },
+  async (req: BookingRef): Promise<{ paymentDue: FundingPaymentDueWire | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
+      return withTenant(await getOrm(), a, async (em) => {
+        const r = await fundingOf(em, bookingUuid);
+        return { paymentDue: r ? await paymentDueOf({ em }, r) : null };
+      });
+    }),
+);
 
 async function sessionUuidOf(tx: Tx, fundingUuid: string): Promise<string> {
   const rows = await tx.em.execute<{ s: string }[]>(

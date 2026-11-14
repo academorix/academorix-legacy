@@ -370,3 +370,25 @@ export interface ExtraSessionChangedV1 {
 export const extraSessionChanged = new Topic<ExtraSessionChangedV1>("extra-session-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `commerce.session-booking-release` v1 (billing day 1, D4 / S4) — an online pay-as-you-go booking
+ * was not paid before its hold ended: scheduling cancels the booking so its seat goes back. Staged
+ * in commerce's outbox with the hold's expiry (so it is published at least once, and a failed
+ * delivery retries); scheduling's handler is idempotent per booking (it cancels only a live one).
+ * Ids and a fixed reason only.
+ */
+export interface SessionBookingReleaseV1 {
+  version: 1;
+  /** `session-booking-release:<booking uuid>`. */
+  dedupeKey: string;
+  tenantId: string;
+  /** sbk_… */
+  bookingId: string;
+  reason: string;
+  occurredAt: string;
+}
+
+export const sessionBookingRelease = new Topic<SessionBookingReleaseV1>("session-booking-release", {
+  deliveryGuarantee: "at-least-once",
+});

@@ -6,8 +6,10 @@ import {
   checkAuthorizationInput,
   entitlementKeys,
   extraDecisionBlocker,
+  askParentForExtra,
   extraTreatment,
   parentApprovalBlocker,
+  timezoneForCountry,
   type ExtraAuthorization,
   type ExtraDecision,
   type ExtraFlag,
@@ -330,7 +332,8 @@ export async function applyExtraMark(
 
   if (row) {
     if (chargeable) {
-      if (row.status !== "voided") return row.status;
+      // S5: only a correction's void (no staff decision on it) is re-treated; a staff Void stays.
+      if (row.status !== "voided" || row.decided_by !== null) return row.status;
     } else return retractExtra(tx, row);
   } else if (!chargeable) return null;
 
@@ -351,14 +354,21 @@ export async function applyExtraMark(
   // A paused academy (read-only, unpaid past the threshold, suspended) raises no new invoice: an
   // extra that would be invoiced at once waits for staff review instead, flagged so staff see why
   // (`consumption.ts`, D6).
-  const t =
-    !gate.billing && treated.status === "invoiced"
-      ? { ...treated, status: "pending_review" as const, flag: "academy_paused" as const }
-      : treated;
   const startsAt =
     m.sessionStartsAt && !Number.isNaN(Date.parse(m.sessionStartsAt))
       ? new Date(m.sessionStartsAt).toISOString()
       : null;
+  // D7 (S7): made at or after its session's start, an extra can't be approved by the parent any
+  // more — it goes straight to staff review and the parent is never asked.
+  const asked =
+    treated.status === "pending_authorization" &&
+    !askParentForExtra({ sessionStartsAt: startsAt, now: tx.now.toISOString() })
+      ? { ...treated, status: "pending_review" as const }
+      : treated;
+  const t =
+    !gate.billing && asked.status === "invoiced"
+      ? { ...asked, status: "pending_review" as const, flag: "academy_paused" as const }
+      : asked;
   const id = row?.id ?? fromPublicId("extraSession", newPublicId("extraSession"));
   const now = tx.now.toISOString();
   if (row)
@@ -1026,6 +1036,22 @@ export interface GiveAuthorizationRequest extends Idem {
 }
 
 /**
+ * The academy's time zone, from its billing entity's country (the one invoices are dated in); the
+ * default zone when it can't be read. For extras made before their start time was recorded (D7).
+ */
+async function academyTimeZone(a: ReturnType<typeof me>): Promise<string> {
+  try {
+    const currency = (await read(a, (em) => loadSettings(em))).currency;
+    const root = [...a.grantedPaths].sort((x, y) => x.length - y.length)[0];
+    const issuer = await resolveIssuer(userActor(a), { path: root ?? "" }, currency);
+    return timezoneForCountry(issuer.entity?.country);
+  } catch (e) {
+    warn("academy time zone unavailable", { error: e instanceof Error ? e.message : "unknown" });
+    return timezoneForCountry(undefined);
+  }
+}
+
+/**
  * Owner decision D7: a parent answering an extra (`extraId`) after its session started. The extra
  * goes to staff review (once, in its own write, so it stands although the answer is refused) and
  * the caller gets the refusal message; null when the answer may go ahead.
@@ -1040,7 +1066,9 @@ async function refuseLateApproval(
   const [row] = await read(a, (em) => em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ?`, [uuid]));
   if (!row || row.payer_user_id !== payerUuid || row.athlete_id !== athleteUuid)
     throw coded.notFound("commerce_extra_session_not_found", "extra session not found");
+  const timeZone = await academyTimeZone(a);
   const blocker = parentApprovalBlocker({
+    timeZone,
     sessionStartsAt: row.session_starts_at ? new Date(row.session_starts_at).toISOString() : null,
     attendedOn: row.attended_on,
     now: new Date().toISOString(),

@@ -29,6 +29,7 @@ import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
 import { reversePackCredits } from "./entitlements/pack-reversal";
+import { endHoldOnCanceledPayment } from "./entitlements/payg";
 import {
   accountState,
   connectWebhookSecret,
@@ -432,6 +433,15 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             dedupeKey: `invoice.payment_failed:${obj.id}`,
           });
           return "applied";
+        }
+        case "payment_intent.canceled": {
+          // Billing day 1 (D4 / S1): the intent is dead, so an online pay-as-you-go booking waiting
+          // for it gives its seat back now (a declined card does NOT: the family may retry until
+          // the hold's end).
+          const pi = await intentForEvent(tx, obj, event.account);
+          if (!pi || (pi.accountRef ?? undefined) !== event.account || !pi.invoiceId)
+            return "ignored";
+          return (await endHoldOnCanceledPayment(tx, pi.invoiceId)) ? "applied" : "ignored";
         }
         case "charge.dispute.created": {
           const pi = obj.payment_intent

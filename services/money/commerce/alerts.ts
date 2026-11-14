@@ -19,7 +19,9 @@ export type FinanceAlertKind =
   | "reconciliation_drift"
   | "dispute_funds"
   | "refund_payout_due"
-  | "issuing_blocked";
+  | "issuing_blocked"
+  /** Billing day 1: a cancelled part-paid PAYG invoice on a ZATCA issuer whose balance stays open. */
+  | "payg_balance_open";
 
 export interface FinanceAlertInput {
   kind: FinanceAlertKind;

@@ -1,12 +1,13 @@
 import {
   entitlementExceptionKeys,
+  lineShareOfReturn,
   packUnitsOwedBack,
   reverseEntries,
   unitMoves,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 
-import { DisputeRow, RefundRow, type Invoice } from "../entities";
+import { DisputeRow, OrderRow, RefundRow, ReturnRow, type Invoice } from "../entities";
 import { tenantRoot, type Tx } from "../op";
 import { settleLot } from "./deferred";
 import { postUnits } from "./units";
@@ -14,10 +15,13 @@ import { postUnits } from "./units";
 /*
  * Billing day 1 (risk R3): a session pack whose money went back keeps no free credits. When a
  * pack's invoice is refunded (any refund, processed) or its card payment is lost in a dispute (lost
- * or accepted), each lot it granted gives back its share of the money in credits
- * (`packUnitsOwedBack`: the share of the money returned, rounded up):
+ * or accepted), each lot it granted gives back the share of ITS OWN invoice line that went back,
+ * in credits (`packUnitsOwedBack`, rounded up). A refund of a return belongs to the returned line
+ * only (a refund of another line takes nothing); a refund or dispute on the whole invoice is shared
+ * by the lines in proportion to their gross (`lineShareOfReturn`). Two siblings' packs on one
+ * invoice are two lines, each with its own lot:
  *
- *   - unused (available) credits are taken back — an `adjust` unit txn keyed
+ *   - unused (available) credits are taken back — a `reverse` unit txn of the grant keyed
  *     `pack-return:<grant>:<owed>`, so a replay or a second event takes nothing twice — and the
  *     pack's deferred revenue for them is released (like an admin removal, `adjust.ts`);
  *   - credits already used or booked can't be taken back: they are never pushed below zero, and the
@@ -29,16 +33,40 @@ import { postUnits } from "./units";
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
-/** Money of this invoice that went back to the payer: processed refunds + lost / accepted disputes. */
-async function moneyReturned(tx: Tx, inv: Invoice): Promise<number> {
+/** Money of this invoice that went back for one line: its refunds (by return line, or shared) and
+ * lost / accepted disputes (shared). */
+async function returnedForLine(
+  tx: Tx,
+  inv: Invoice,
+  line: { id: string; grossMinor: number },
+  invoiceGrossMinor: number,
+): Promise<number> {
   const refunds = await tx.em.find(RefundRow, { invoiceId: inv.id as never, status: "processed" });
+  const returnIds = refunds.flatMap((r) => (r.returnId ? [r.returnId as string] : []));
+  const returns = returnIds.length
+    ? await tx.em.find(ReturnRow, { id: { $in: returnIds as never[] } })
+    : [];
+  const lineOfReturn = new Map(returns.map((r) => [r.id as string, r.lineId]));
   const disputes = await tx.em.find(DisputeRow, {
     invoiceId: inv.id as never,
     status: { $in: ["lost", "accepted"] },
   });
-  return (
-    refunds.reduce((s, r) => s + r.amountMinor, 0) + disputes.reduce((s, d) => s + d.amountMinor, 0)
-  );
+  const share = (amountMinor: number, returnLineId: string | null) =>
+    lineShareOfReturn({
+      amountMinor,
+      returnLineId,
+      lineId: line.id,
+      lineGrossMinor: line.grossMinor,
+      invoiceGrossMinor,
+    });
+  const total =
+    refunds.reduce(
+      (s, r) =>
+        s +
+        share(r.amountMinor, r.returnId ? (lineOfReturn.get(r.returnId as string) ?? null) : null),
+      0,
+    ) + disputes.reduce((s, d) => s + share(d.amountMinor, null), 0);
+  return Math.min(total, line.grossMinor);
 }
 
 interface LotRow {
@@ -53,16 +81,29 @@ interface LotRow {
 /** Take back what the pack lots of `inv` owe after money went back; returns the credits taken. */
 export async function reversePackCredits(tx: Tx, inv: Invoice): Promise<number> {
   const invoiceUuid = fromPublicId("invoice", inv.id);
-  const lots = await tx.em.execute<{ id: string; athlete_id: string }[]>(
-    `SELECT id::text AS id, athlete_id::text AS athlete_id FROM entitlement_grants
+  const lots = await tx.em.execute<{ id: string; athlete_id: string; grant_key: string }[]>(
+    `SELECT id::text AS id, athlete_id::text AS athlete_id, grant_key FROM entitlement_grants
       WHERE tenant_id = ${T} AND invoice_id = ? AND source = 'pack' ORDER BY athlete_id, id`,
     [invoiceUuid],
   );
-  if (!lots.length) return 0;
-  const returned = await moneyReturned(tx, inv);
-  if (returned <= 0) return 0;
+  if (!lots.length || !inv.orderId) return 0;
+  const order = await tx.em.findOne(OrderRow, { id: inv.orderId as never });
+  if (!order) return 0;
+  const gross = (l: { netMinor: number; taxMinor: number }) => l.netMinor + l.taxMinor;
+  const invoiceGross = order.lines.reduce((s, l) => s + gross(l), 0);
   let takenTotal = 0;
   for (const lot of lots) {
+    // The lot's own line (`pack:<invoice>:<line>`) and what went back for it.
+    const line = order.lines.find((l) => `pack:${invoiceUuid}:${l.id}` === lot.grant_key);
+    if (!line) continue;
+    const lineGross = gross(line);
+    const returned = await returnedForLine(
+      tx,
+      inv,
+      { id: line.id, grossMinor: lineGross },
+      invoiceGross,
+    );
+    if (returned <= 0) continue;
     // The athlete's unit lock (the same one funding and consumption take; inlined, so refunds don't
     // import the consumption subscribers).
     await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
@@ -88,14 +129,16 @@ export async function reversePackCredits(tx: Tx, inv: Invoice): Promise<number> 
     const owed = packUnitsOwedBack({
       lotUnits: g.units,
       returnedMinor: returned,
-      paidMinor: inv.totalMinor,
+      paidMinor: lineGross,
     });
     const need = owed - Number(g.taken) - (g.flagged ?? 0);
     if (need <= 0) continue;
     const take = Math.min(need, Math.max(0, Number(g.available)));
     if (take > 0) {
       await postUnits(tx, {
-        kind: "adjust",
+        // A compensating reverse of the grant (the credits were never earned): system actors (a
+        // webhook's lost dispute, a system-rule refund) may post it, unlike a staff `adjust`.
+        kind: "reverse",
         key: `pack-return:${g.id}:${owed}`,
         athleteUuid: g.athlete_id,
         entries: reverseEntries(unitMoves.grant(g.id, take)),

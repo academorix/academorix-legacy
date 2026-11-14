@@ -19,14 +19,23 @@ import { billingPausedBy } from "../../lib/billing-pause";
  * import cycle through `internal.ts`.
  */
 export async function mayIssueNewInvoices(tenantId: string): Promise<boolean> {
+  return (await billingState(tenantId)) ?? true;
+}
+
+/**
+ * May billing raise new charges: true / false, or null when the plan state can't be read. Callers
+ * that bill by themselves fail OPEN on null (`mayIssueNewInvoices`); a staff action that invoices a
+ * session held from a paused period fails CLOSED (it asks them to try again).
+ */
+export async function billingState(tenantId: string): Promise<boolean | null> {
   try {
     return !billingPausedBy(await tenancy.planState({ tenantId }));
   } catch (e) {
-    warn("plan state unreadable; billing goes on", {
+    warn("plan state unreadable", {
       tenant: tenantId,
       error: e instanceof Error ? e.message : "unknown",
     });
-    return true;
+    return null;
   }
 }
 

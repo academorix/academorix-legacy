@@ -7,6 +7,7 @@ import {
   bookingPolicy,
   cancellationOutcome,
   chooseFunding,
+  entitlementExceptionKeys,
   entitlementKeys,
   paygInvoiceMoment,
   reverseEntries,
@@ -15,7 +16,7 @@ import {
   type EntitlementTxnKind,
   type UnitEntry,
 } from "@academorix/domain";
-import { toPublicId, tryFromPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
@@ -34,14 +35,14 @@ import {
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
 import { billingAtAct } from "../billing-pause";
-import { systemActor, writeOp, type Tx } from "../op";
+import { systemActor, tenantRoot, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
 import { noticeBooking, sessionCreditCost } from "./funding";
 import { stageNotice } from "./notices";
 import { athleteGrants } from "./units";
 import { ensurePaygCharge, withdrawHeldPayg, type ChargeableFunding } from "./held";
-import { paygPaid, settlePaygOnCancel } from "./payg";
+import { lockPaygInvoice, paygPaid, settlePaygOnCancel } from "./payg";
 
 /*
  * Spec 058 E.14 + E.15 — what attendance and cancellations do to a booking's units, by the policy
@@ -332,8 +333,8 @@ export async function applyAttendance(
   const athlete = tryFromPublicId("athlete", msg.athleteId);
   if (!session || !athlete) return "no_booking";
   await lockAthleteUnits(tx, athlete);
-  const ids = await tx.em.execute<{ id: string }[]>(
-    `SELECT id::text AS id FROM booking_fundings
+  const ids = await tx.em.execute<{ id: string; booking_id: string; source: string }[]>(
+    `SELECT id::text AS id, booking_id::text AS booking_id, source FROM booking_fundings
       WHERE tenant_id = ${TENANT} AND session_id = ? AND athlete_id = ?
         AND (status IN ('held', 'reserved') OR attendance_revision IS NOT NULL)
       ORDER BY created_at DESC LIMIT 1`,
@@ -352,8 +353,17 @@ export async function applyAttendance(
     await applyExtraMark(tx, msg, gate);
     return "no_booking";
   }
+  // B1: a PAYG charge's invoice lock before the funding row (a payment takes them in that order).
+  if (ids[0].source === "payg") await lockPaygInvoice(tx, ids[0].booking_id);
   const f = await fundingForUpdate(tx, ids[0].id);
   if (f.attendance_revision !== null && msg.revision <= f.attendance_revision) return "stale";
+  // S2: an online pay-as-you-go booking still waiting for its payment was never confirmed: the
+  // mark consumes, forfeits and charges nothing; staff see it (`payment_pending`) and settle it at
+  // the desk. Its hold still ends as usual.
+  if (f.status === "held" && awaitsPayment(f) && !(await paygPaid(tx, f.booking_id))) {
+    await raisePaymentPending(tx, f, msg.status);
+    return "unfunded";
+  }
 
   // A correction: undo what the previous revision did, back to the reservation.
   // shortcut: reversing a release whose unit was spent since fails at commit (bucket < 0) and the
@@ -534,6 +544,52 @@ async function applyDirectDraw(
 
 const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;
 
+/** D4 / B3: an online pay-as-you-go funding with something to pay is confirmed by its payment. */
+const awaitsPayment = (f: FundingRow) =>
+  f.source === "payg" &&
+  Number(f.amount_minor ?? 0) > 0 &&
+  paygInvoiceMoment(policyOf(f)) === "booking";
+
+/** S2: one `payment_pending` exception per booking marked while its payment was still due. */
+async function raisePaymentPending(tx: Tx, f: FundingRow, mark: string) {
+  const key = entitlementExceptionKeys.paymentPending(f.booking_id);
+  const now = tx.now.toISOString();
+  const rows = await tx.em.execute<{ id: string; fresh: boolean }[]>(
+    `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id, session_id,
+       booking_id, kept_status, amount_minor, currency, first_seen_at, last_seen_at)
+     VALUES (?, ${TENANT}, ?, 'payment_pending', ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (tenant_id, exception_key) DO UPDATE
+       SET occurrences = entitlement_exceptions.occurrences + 1,
+           last_seen_at = EXCLUDED.last_seen_at, kept_status = EXCLUDED.kept_status
+     RETURNING id::text AS id, (xmax = 0) AS fresh`,
+    [
+      fromPublicId("entitlementException", newPublicId("entitlementException")),
+      key,
+      f.athlete_id,
+      f.session_id,
+      f.booking_id,
+      ["present", "late", "absent", "excused"].includes(mark) ? mark : null,
+      f.amount_minor === null ? null : Number(f.amount_minor),
+      f.currency,
+      now,
+      now,
+    ],
+  );
+  if (rows[0]?.fresh)
+    await tx.audit({
+      action: "entitlement_exception.raised",
+      scopePath: await tenantRoot(tx),
+      target: {
+        type: "entitlement_exception",
+        id: toPublicId("entitlementException", rows[0].id),
+        athleteId: toPublicId("athlete", f.athlete_id),
+        eventId: toPublicId("event", f.session_id),
+      },
+      changes: [{ field: "kind", after: "payment_pending", class: "public" }],
+      dedupeKey: `entitlement_exception.raised:${key}`,
+    });
+}
+
 const attendanceOp = async (msg: AttendanceMessage, op: string) => {
   // The pause state at the mark (carried by the message), else read now — before the
   // transaction: no service call while a connection is held.
@@ -581,11 +637,16 @@ export async function applyBookingCancelled(
     [booking],
   );
   if (!found[0]) return "noop";
+  // B1: invoice lock (a PAYG charge's), then the athlete's units, then the funding row.
+  await lockPaygInvoice(tx, booking);
   await lockAthleteUnits(tx, found[0].athlete_id);
   const f = await fundingForUpdate(tx, found[0].id);
   if (!LIVE.has(f.status)) return "noop";
   const deadline = new Date(f.cancel_deadline).toISOString();
-  const { units } = cancellationOutcome(deadline, msg.at, policyOf(f));
+  // S3: a hold was never a confirmed booking, so cancelling it is a release (as `releaseFunding`
+  // does), never a late-cancel forfeit.
+  const units =
+    f.status === "held" ? "release" : cancellationOutcome(deadline, msg.at, policyOf(f)).units;
   if (f.draws.length)
     await postUnits(
       tx,
@@ -673,12 +734,7 @@ export async function applyBookingBooked(
     [booking],
   );
   if (!held) return "noop";
-  if (
-    held.source === "payg" &&
-    paygInvoiceMoment(policyOf(held)) === "booking" &&
-    !(await paygPaid(tx, booking))
-  )
-    return "noop";
+  if (awaitsPayment(held) && !(await paygPaid(tx, booking))) return "noop";
   const rows = await tx.em.execute<{ id: string }[]>(
     `UPDATE booking_fundings SET status = 'reserved', hold_expires_at = NULL, updated_at = ?
       WHERE tenant_id = ${TENANT} AND booking_id = ? AND status = 'held'

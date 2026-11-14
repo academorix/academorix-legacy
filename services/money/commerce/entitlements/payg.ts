@@ -1,12 +1,11 @@
 import { paygMoneyOnCancel } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
-import { warn } from "encore.dev/log";
-
+import { raiseFinanceAlert } from "../alerts";
 import { applyTransition } from "../billing";
 import { InvoiceRow, OrderRow, type Order } from "../entities";
 import { liveChargeOrder, nextChargeRef, voidExternalOrder } from "../external-orders";
 import { resolveIssuer } from "../issuer";
-import { invoicePayments } from "../ledger";
+import { invoicePayments, lockInvoice } from "../ledger";
 import { tenantRoot, type Tx } from "../op";
 import { bookingOfPaygRef } from "./payg-confirm";
 import { createOrder } from "../orders";
@@ -116,8 +115,15 @@ async function giveBack(
     // Part-paid: the rest is no longer owed. A KSA (ZATCA) invoice can't be credited here (its
     // credit note is a cleared e-document): staff settle its balance through a refund.
     if (inv.zatca)
-      warn("part-paid pay-as-you-go invoice on a ZATCA issuer left open for staff", {
-        invoice: inv.id,
+      // Staff see it in Finance alerts (kind `payg_balance_open`) and settle it with a refund.
+      await raiseFinanceAlert(tx.em, {
+        kind: "payg_balance_open",
+        invoiceId: inv.id,
+        payerUserId: inv.payerUserId,
+        amountMinor: inv.totalMinor,
+        currency: inv.currency,
+        detail: `A cancelled pay-as-you-go session's invoice ${inv.number} was part-paid. What was paid went back to the family's wallet; its unpaid rest is a ZATCA e-invoice balance, so credit it with a refund (the credit note is cleared with ZATCA).`,
+        dedupeKey: `payg_balance_open:${inv.id}`,
       });
     else {
       await creditInvoiceBalance(tx, inv, reason);
@@ -195,11 +201,22 @@ export async function paygInvoiceDue(
 }
 
 /**
- * D4: a payment of an online PAYG booking's invoice failed. Its hold ends now (the hold sweeper
- * releases it within the minute: units, invoice, seat), so a failed payment never leaves a
- * confirmed booking. Any other invoice: nothing.
+ * B1 (billing day 1): take the invoice lock of the booking's live PAYG charge, BEFORE the funding
+ * row's lock. A payment holds the invoice lock and then confirms the funding (`settleDependents`),
+ * so every path that may void or settle a PAYG invoice locks invoice → funding in the same order.
  */
-export async function endHoldOnFailedPayment(tx: Tx, invoiceId: string): Promise<boolean> {
+export async function lockPaygInvoice(tx: Tx, bookingUuid: string): Promise<void> {
+  const order = await livePaygOrder(tx, bookingUuid);
+  if (order?.invoiceId) await lockInvoice(tx.em, tx.tenantID, order.invoiceId);
+}
+
+/**
+ * D4 / S1: the card payment of an online PAYG booking's invoice was CANCELLED (the intent is
+ * dead: `payment_intent.canceled`). Its hold ends now (the hold sweeper releases units, invoice and
+ * seat within the minute). A declined card does not end it: the family may try again until
+ * `payBy`. Any other invoice: nothing.
+ */
+export async function endHoldOnCanceledPayment(tx: Tx, invoiceId: string): Promise<boolean> {
   const order = await tx.em.findOne(
     OrderRow,
     { invoiceId: invoiceId as never },

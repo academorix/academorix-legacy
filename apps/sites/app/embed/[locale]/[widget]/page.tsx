@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+
+import { EmbedFrame } from "@/components/site/widgets/frame";
+import { widgetLive } from "@/components/site/widgets/data";
+import { embedOptions, isEmbedWidget, widgetsOn } from "@/lib/embed";
+import { currentSite, requestHost } from "@/lib/site";
+import { httpsUrl, localeFor } from "@/lib/site-url";
+import { WIDGETS } from "@/lib/strings/widgets";
+
+/*
+ * One widget frame: `/~embed/<widget>`, optionally after a language prefix, rewritten here by
+ * next.config.mjs. Display widgets only (timetable, programmes, open day, trial hand-off,
+ * branches), drawn from the same published document and live data as the site itself. A request
+ * a browser makes for anything but a frame (`Sec-Fetch-Dest` present and not `iframe`) is a 404,
+ * as is a widget that is off, unknown, or a site that isn't a revamped one.
+ */
+
+type Props = {
+  params: Promise<{ locale: string; widget: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+async function resolve(params: Props["params"]) {
+  if (!widgetsOn(process.env.SITES_WIDGETS)) return null;
+  const { locale: segment, widget } = await params;
+  if (!isEmbedWidget(widget)) return null;
+  const dest = (await headers()).get("sec-fetch-dest");
+  if (dest && dest !== "iframe") return null;
+  const found = await currentSite();
+  if (!found?.v2) return null;
+  const asked = localeFor(segment, found.v2.defaultLocale);
+  if (!asked) return null;
+  const locale = found.v2.locales.includes(asked) ? asked : found.v2.defaultLocale;
+  return { found: { ...found, v2: found.v2 }, widget, locale };
+}
+
+/** The frame's document title names the widget and the academy (the loader's iframe title too). */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const r = await resolve(params);
+  if (!r) return {};
+  return { title: `${WIDGETS[r.locale].title[r.widget]} · ${r.found.academy.name}` };
+}
+
+export default async function EmbedPage({ params, searchParams }: Props) {
+  const r = await resolve(params);
+  if (!r) notFound();
+  const { found, widget, locale } = r;
+  const host = await requestHost();
+  return (
+    <EmbedFrame
+      academy={{
+        name: found.academy.name,
+        logo: httpsUrl(found.academy.logoUrl),
+        primary: found.academy.theme?.primary,
+        brandColor: found.academy.brandColor,
+        radius: found.academy.theme?.radius,
+      }}
+      doc={found.v2}
+      live={await widgetLive(host)}
+      locale={locale}
+      now={new Date()}
+      options={embedOptions(await searchParams)}
+      siteAddress={found.primaryHost}
+      widget={widget}
+    />
+  );
+}

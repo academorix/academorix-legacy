@@ -1,14 +1,20 @@
 import type { FileRef } from "@academorix/api";
 import { useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
 import type { AvatarRole } from "@academorix/domain";
-import { Button, Spinner } from "@heroui/react";
+import { Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
-import { LifecycleChip, Notice } from "@/components/platform";
+import { ConfirmPressButton, LifecycleChip, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
-import { ownPhotoView, photoToSend, PHOTO_STATUS_LIFECYCLE } from "@/lib/staff-photo";
+import {
+  ownPhotoView,
+  photoToSend,
+  photoUsable,
+  pollAgain,
+  PHOTO_STATUS_LIFECYCLE,
+} from "@/lib/staff-photo";
 
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
@@ -20,6 +26,28 @@ export const OFFICIAL_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "i
 
 /** How often "My photo" re-reads while the waiting photo is being checked. */
 const CHECKING_POLL_MS = 4000;
+
+/**
+ * Re-read every `everyMs` while `active`, at most `CHECKING_POLL_MAX` times (as the phone does).
+ * The count starts again when `active` turns on again or `resetKey` changes (a new send).
+ */
+export function useCheckingPoll(
+  active: boolean,
+  refetch: () => unknown,
+  everyMs: number,
+  resetKey: unknown,
+) {
+  useEffect(() => {
+    if (!active) return;
+    let done = 0;
+    const id = window.setInterval(() => {
+      if (!pollAgain(done)) return window.clearInterval(id);
+      done += 1;
+      void refetch();
+    }, everyMs);
+    return () => window.clearInterval(id);
+  }, [active, refetch, everyMs, resetKey]);
+}
 
 /*
  * My profile › Official photo (docs/standards/ui.md "Staff official photos"): a staff member adds
@@ -47,16 +75,13 @@ export function OfficialPhotoPanel({
   // Remounts the dropzone once a photo was sent, so it is ready for the next one.
   const [round, setRound] = useState(0);
   const sent = useRef<string | null>(null);
+  // The approved photo's link that failed to load: the character shows until a fresh link.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const view = mine.data ? ownPhotoView(mine.data) : null;
-  const checking = view?.checking ?? false;
-  const refetch = mine.refetch;
-  // The scan runs on the server: re-read until the waiting photo has been checked.
-  useEffect(() => {
-    if (!checking) return;
-    const id = window.setInterval(() => void refetch(), CHECKING_POLL_MS);
-    return () => window.clearInterval(id);
-  }, [checking, refetch]);
+  // The scan runs on the server: re-read until the waiting photo has been checked (capped; a
+  // new send starts the count again).
+  useCheckingPoll(view?.checking ?? false, mine.refetch, CHECKING_POLL_MS, round);
 
   const title = t("console.staffPhoto.panelTitle");
   if (mine.isPending)
@@ -106,7 +131,7 @@ export function OfficialPhotoPanel({
     >
       <div className="space-y-4" data-testid="official-photo-panel">
         <div className="flex flex-wrap items-start gap-6">
-          {view.approvedUrl ? (
+          {photoUsable(view.approvedUrl, failedUrl) ? (
             <span
               aria-label={t("staffPhoto.verifiedA11y", { name })}
               className="relative inline-flex size-24 shrink-0"
@@ -116,6 +141,7 @@ export function OfficialPhotoPanel({
                 alt=""
                 className="size-full rounded-full bg-surface object-cover"
                 src={view.approvedUrl}
+                onError={() => setFailedUrl(view.approvedUrl)}
               />
               <VerifiedPhotoMark size="lg" />
             </span>
@@ -153,14 +179,15 @@ export function OfficialPhotoPanel({
                     )}
                   </p>
                 )}
-                <Button
+                {/* Cheap to redo (send it again), so press-again, not a dialog (ui.md "Confirming"). */}
+                <ConfirmPressButton
+                  armedLabel={t("console.staffPhoto.withdrawArmed")}
                   isDisabled={submit.isPending}
+                  label={t("console.staffPhoto.withdraw")}
                   size="sm"
                   variant="secondary"
-                  onPress={withdraw}
-                >
-                  {t("console.staffPhoto.withdraw")}
-                </Button>
+                  onConfirm={withdraw}
+                />
               </div>
             </div>
           ) : null}

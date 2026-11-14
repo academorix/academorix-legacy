@@ -13,7 +13,7 @@ import {
   type StaffPhotoMode,
 } from "@academorix/domain";
 import { Button, Description, Label, Radio, RadioGroup, Spinner } from "@heroui/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { AttentionChip, EmptyState, LifecycleChip } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
@@ -24,9 +24,13 @@ import {
   canRemove,
   PHOTO_STATUS_LIFECYCLE,
   photoToSend,
+  photoUsable,
+  QUEUE_EMPTY_KEY,
   QUEUE_FILTERS,
   queueCount,
+  scanOutlastedPolling,
   staffPhotoFailure,
+  staffPhotoFailureAction,
   stillChecking,
   type QueueFilter,
 } from "@/lib/staff-photo";
@@ -36,7 +40,7 @@ import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
-import { OFFICIAL_PHOTO_TYPES } from "../staff/official-photo-panel";
+import { OFFICIAL_PHOTO_TYPES, useCheckingPoll } from "../staff/official-photo-panel";
 import { STATUS_KEY } from "../staff/staff-photo";
 import { useStaffLabels } from "../staff/staff-labels";
 import { RowsSkeleton } from "../ui";
@@ -147,22 +151,22 @@ function StaffPhotoQueueCard() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const rows = queue.data?.rows ?? [];
-  const checking = rows.some(stillChecking);
+  const checkingIds = rows
+    .filter(stillChecking)
+    .map((r) => r.pendingFileId)
+    .join(",");
   const refetch = queue.refetch;
-  // The scan runs on the server: re-read while a waiting photo is still being checked.
-  useEffect(() => {
-    if (!checking) return;
-    const id = window.setInterval(() => void refetch(), CHECKING_POLL_MS);
-    return () => window.clearInterval(id);
-  }, [checking, refetch]);
+  // The scan runs on the server: re-read while a waiting photo is still being checked (capped;
+  // a newly sent photo starts the count again).
+  useCheckingPoll(checkingIds !== "", refetch, CHECKING_POLL_MS, checkingIds);
 
   /** A refused write: a newer photo reloads the queue; "still checking" offers a retry. */
   const failed = (e: unknown, retry?: () => void) => {
-    const kind = staffPhotoFailure(e);
-    if (kind === "changed") void refetch();
+    const { reload, offerRetry } = staffPhotoFailureAction(e, !!retry);
+    if (reload) void refetch();
     notify.apiError(
       e,
-      kind === "stillChecking" && retry
+      offerRetry && retry
         ? { action: { label: t("console.state.retry"), onPress: retry } }
         : undefined,
     );
@@ -256,9 +260,10 @@ function StaffPhotoQueueCard() {
           <EmptyState
             className="py-10"
             pictogram="coach"
-            title={t("console.staffPhoto.queue.empty")}
-            // The next step a reviewer has: add a photo for someone (approved at once).
-            why={t("console.staffPhoto.queue.addHint")}
+            title={t(QUEUE_EMPTY_KEY[filter])}
+            // The next step a reviewer has: add a photo for someone (approved at once). Nothing
+            // to add when everyone already has an approved photo.
+            why={filter === "needed" ? undefined : t("console.staffPhoto.queue.addHint")}
           />
         ) : (
           <ul className="divide-y divide-separator" data-testid="staff-photo-queue">
@@ -333,25 +338,37 @@ function QueueRow({
   const [adding, setAdding] = useState(false);
   const [upload, setUpload] = useState<FileRef | null>(null);
   const sent = useRef<string | null>(null);
+  // The file last handed over still unchecked, and whether its scan outlasted the polling.
+  const unchecked = useRef<string | null>(null);
+  const [stalled, setStalled] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  // A photo added for someone is approved at once: send it only once the scan says clean.
-  const onUpload = (file: FileRef | null) => {
-    setUpload(file);
-    const fileId = photoToSend(file, sent.current, { waitForScan: true });
-    if (!fileId) return;
+  const send = (fileId: string) => {
     sent.current = fileId;
     onAdd(fileId as FileRef["id"], () => {
       setAdding(false);
       setUpload(null);
+      setStalled(false);
       sent.current = null;
+      unchecked.current = null;
     });
+  };
+
+  // A photo added for someone is approved at once: send it only once the scan says clean.
+  const onUpload = (file: FileRef | null) => {
+    setUpload(file);
+    setStalled(scanOutlastedPolling(file, unchecked.current));
+    unchecked.current =
+      file && (file.status === "scanning" || file.status === "pending") ? file.id : null;
+    const fileId = photoToSend(file, sent.current, { waitForScan: true });
+    if (fileId) send(fileId);
   };
 
   return (
     <li aria-labelledby={nameId} className="space-y-3 py-4" role="group">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          {row.approvedUrl ? (
+          {photoUsable(row.approvedUrl, failedUrl) ? (
             <span
               aria-label={t("staffPhoto.verifiedA11y", { name: row.name })}
               className="relative inline-flex size-16 shrink-0"
@@ -361,6 +378,7 @@ function QueueRow({
                 alt=""
                 className="size-full rounded-full bg-surface object-cover"
                 src={row.approvedUrl}
+                onError={() => setFailedUrl(row.approvedUrl)}
               />
               <VerifiedPhotoMark size="lg" />
             </span>
@@ -463,6 +481,15 @@ function QueueRow({
           value={upload}
           onChange={onUpload}
         />
+      ) : null}
+      {adding && stalled && upload ? (
+        // The scan outlasted the dropzone's polling: the server may finish it any moment.
+        <p className="type-small flex flex-wrap items-center gap-2 text-muted" role="status">
+          {t("error.code.tenancy_staff_photo_still_checking")}
+          <Button isDisabled={busy} size="sm" variant="tertiary" onPress={() => send(upload.id)}>
+            {t("console.state.retry")}
+          </Button>
+        </p>
       ) : null}
     </li>
   );

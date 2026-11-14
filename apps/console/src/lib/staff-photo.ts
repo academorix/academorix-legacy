@@ -31,9 +31,18 @@ export function staffAvatarShowsPhoto(input: {
   url: string | null | undefined;
   failedUrl: string | null;
 }): boolean {
-  return (
-    staffPhotoQueried(input.role, input.userId) && !!input.url && input.url !== input.failedUrl
-  );
+  return staffPhotoQueried(input.role, input.userId) && photoUsable(input.url, input.failedUrl);
+}
+
+/**
+ * Whether a photo link can be drawn: there is one, and it is not the link that last failed to
+ * load (a failed image shows the character until a fresh link comes).
+ */
+export function photoUsable(
+  url: string | null | undefined,
+  failedUrl: string | null,
+): url is string {
+  return !!url && url !== failedUrl;
 }
 
 /**
@@ -65,6 +74,39 @@ export const PHOTO_STATUS_LIFECYCLE: Readonly<Record<StaffPhotoStatus, Lifecycle
 /** The review queue's filters (Users and access › Photos), in order. */
 export const QUEUE_FILTERS = ["needed", "pending", "approved"] as const;
 export type QueueFilter = (typeof QUEUE_FILTERS)[number];
+
+/** What an empty queue says, per filter. */
+export const QUEUE_EMPTY_KEY = {
+  needed: "console.staffPhoto.queue.emptyNeeded",
+  pending: "console.staffPhoto.queue.empty",
+  approved: "console.staffPhoto.queue.emptyApproved",
+} as const satisfies Record<QueueFilter, string>;
+
+/**
+ * While a photo is being checked the screen re-reads, at most this many times per send (the
+ * phone's cap, `CHECK_POLL_MAX` in apps/mobile/app/official-photo.tsx): a scan that takes longer
+ * shows the latest answer on the next visit or reload.
+ */
+export const CHECKING_POLL_MAX = 30;
+
+/** Whether to re-read again after `done` re-reads for the current send. */
+export function pollAgain(done: number, max: number = CHECKING_POLL_MAX): boolean {
+  return done < max;
+}
+
+/**
+ * The dropzone hands a file over twice while it is scanned: when the upload ends, then when its
+ * own polling ends. Still unchecked the second time (same file) means the scan outlasted the
+ * polling, so the screen asks the reviewer to try again in a moment.
+ */
+export function scanOutlastedPolling(
+  file: UploadedPhoto | null | undefined,
+  lastUnchecked: string | null,
+): boolean {
+  return (
+    !!file && (file.status === "scanning" || file.status === "pending") && file.id === lastUnchecked
+  );
+}
 
 /** How many staff members a filter shows, from the queue's counts. */
 export function queueCount(
@@ -111,6 +153,18 @@ export function staffPhotoFailure(e: unknown): StaffPhotoFailure {
     default:
       return "other";
   }
+}
+
+/**
+ * What the queue does with a refused write, besides toasting the server's message: a newer photo
+ * reloads the queue; "still checking" offers a retry when the action can be repeated.
+ */
+export function staffPhotoFailureAction(
+  e: unknown,
+  canRetry: boolean,
+): { reload: boolean; offerRetry: boolean } {
+  const kind = staffPhotoFailure(e);
+  return { reload: kind === "changed", offerRetry: kind === "stillChecking" && canRetry };
 }
 
 /** A file the dropzone handed over (the subset of `FileRef` this needs). */

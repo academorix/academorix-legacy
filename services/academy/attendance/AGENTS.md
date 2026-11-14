@@ -7,7 +7,7 @@
 - Read-only academy: taking and correcting a register is child safety (owner rule) and stays open
   — `saveAttendance`, `markAthlete`, `correctMark` and the gate `checkIn` carry
   `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS), and so do `reportCredentialLost` /
-  `revokeCredential` (a lost band stops working at once; owner decision 2026-11-15). Send-back /
+  `revokeCredential` (a lost band stops working at once; owner decision 2026-11-14). Send-back /
   lock, issuing / activating / replacing credentials, gates and the history import stay refused. A suspended academy refuses them all. A write-scoped
   academy API key and a support session acting as a member get the same reach as that person while
   read-only. Commerce creates no NEW charge for these marks while the academy is paused: units are

@@ -11106,6 +11106,12 @@ export namespace safety {
          */
         notCancelled: SessionNotCancelledWire[]
 
+        /**
+         * On a send / Send again answer only: false when recipients are left and the job that hands
+         * them off couldn't be staged (staff: "Send to the rest").
+         */
+        restQueued?: boolean
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }

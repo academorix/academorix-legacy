@@ -233,7 +233,7 @@ export const savePickupPerson = api(
     method: "POST",
     path: "/safety/pickup-people",
     // A guardian naming who may collect their own child (`requireGuardian`), owner decision
-    // 2026-11-15; staff pickup rules (`savePickupPolicy`) stay refused while paused.
+    // 2026-11-14; staff pickup rules (`savePickupPolicy`) stay refused while paused.
     tags: ["safety-always"],
   },
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>

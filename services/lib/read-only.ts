@@ -30,14 +30,19 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     safeguarding, medical, incidents, emergency alerts and their messages"). Only the acts
  *     themselves carry it: marking and correcting a register, check-in / arrival at the desk,
  *     station, gate or by the coach, pickup release and code checks (a blocked pickup included),
- *     a guardian's pickup codes and revocations, the visitor log (who is on site, escorts),
+ *     a guardian's pickup codes, revocations and pickup people (`savePickupPerson`, their own
+ *     child only; owner decision 2026-11-14), reporting a lost or revoking a check-in band, the
+ *     visitor log (who is on site, escorts),
  *     raising a safeguarding concern and the DSL's case actions, incident and injury reports,
- *     return-to-play progress, clearance and sign-off, emergency broadcasts and roll-call
- *     acknowledgements, the medical card and profile (emergency plan), a guardian's consent
+ *     return-to-play progress, clearance and sign-off, emergency broadcasts, "Send again" and
+ *     "Discard" of an unsent alert (Discard sends nothing; it is the only way out of an unsent
+ *     alert) and roll-call acknowledgements, the medical card and profile (emergency plan), a
+ *     guardian's consent
  *     WITHDRAWALS (and a medical-sharing grant: `setConsent`), registering a phone for push (so
  *     an emergency alert reaches a new device), and the upload of a safety record's file (files
  *     checks the purpose itself). Set-up and administration in the same services (session
- *     templates, ratio / pickup / autonomy settings, credentials, exports, imports) stay refused.
+ *     templates, ratio / pickup / autonomy settings, issuing credentials, exports, imports) stay
+ *     refused.
  *     The billing rule (owner decision 2026-11-14): no NEW charge is created while the academy is
  *     paused — commerce raises no new extra or pay-as-you-go invoice for a register marked then
  *     (`money/commerce/billing-pause.ts`) — but releases and credits still happen: an excused
@@ -46,8 +51,8 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:
  *     cancelling is a bulk administrative act on the schedule, outside the safety list; the alert
  *     itself always goes out. The acts' notices are internal `emitIntents` calls and Pub/Sub,
- *     which this guard does not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
- *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
+ *     which this guard does not check. The tag lifts the read-only refusal only: auth,
+ *     permissions, RLS and SUSPENDED are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
  *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
  *     these acts exactly as that person would.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read

@@ -392,6 +392,8 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   sessionsCancelled: number;
   /** Sessions it was asked to cancel but left as they were, with the reason. */
   notCancelled: readonly SessionNotCancelled[];
+  /** On a send / Send again answer: false when the rest couldn't be queued ("Send to the rest"). */
+  restQueued?: boolean;
 }
 
 /**

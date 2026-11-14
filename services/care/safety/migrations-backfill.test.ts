@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { authAs, grant } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 
@@ -32,40 +31,48 @@ beforeAll(async () => {
   w = await opsWorld("embackfill");
 });
 
+const ROLLBACK = new Error("rollback: the test asserts inside and leaves nothing behind");
+
 describe("migration 7 backfill", () => {
-  it("marks a broadcast stored before it as notified and fully handed off", async () => {
-    const owner = authAs({ tenantID: w.tenantId, grants: [grant("owner", w.rootPath)] });
+  it("marks a broadcast stored before it as notified and fully handed off (rolled back after)", async () => {
     const id = newPublicId("emergencyBroadcast");
     const uuid = fromPublicId("emergencyBroadcast", id);
     const tenant = fromPublicId("tenant", w.tenantId);
-    // A row as migration 6 knew it (the new columns at their defaults), with two recipients.
-    await withTenant(await getOrm(), owner, async (em) => {
-      await em.execute(
-        `INSERT INTO emergency_broadcasts (id, tenant_id, kind, title, message, sent_by, sent_by_name, sent_at)
-         VALUES (?, ?, 'weather', 'Storm', 'Stay inside', ?, 'Owner', now() - interval '2 days')`,
-        [uuid, tenant, fromPublicId("user", w.owner.userID)],
-      );
-      for (const name of ["A", "B"])
-        await em.execute(
-          `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role)
-           VALUES (?, ?, ?, ?, 'guardian')`,
-          [uuid, fromPublicId("user", newPublicId("user")), tenant, name],
-        );
-    });
-
-    // The migrator: no tenant context, one connection, the statements in order.
     const orm = await getOrm();
-    await orm.em.fork({ disableContextResolution: true }).transactional(async (em) => {
-      for (const statement of block()) await em.execute(statement);
-    });
-
-    const [row] = await withTenant(await getOrm(), owner, (em) =>
-      em.execute<{ notified: boolean; completed: boolean; handed_off: number }[]>(
-        `SELECT notified_at = sent_at AS notified, handoff_completed_at = sent_at AS completed, handed_off
-           FROM emergency_broadcasts WHERE id = ?`,
-        [uuid],
-      ),
-    );
-    expect(row).toEqual({ notified: true, completed: true, handed_off: 2 });
+    let row: Record<string, unknown> | undefined;
+    // One transaction on one connection: set the row up, run the block exactly as the migrator
+    // does (no tenant set, confined like every ORM session), read it back, then roll everything
+    // back so the shared test cluster keeps no trace of the UPDATE.
+    await orm.em
+      .fork({ disableContextResolution: true })
+      .transactional(async (em) => {
+        await em.execute("SELECT set_config('app.bypass_rls', 'on', true)");
+        await em.execute(
+          `INSERT INTO emergency_broadcasts (id, tenant_id, kind, title, message, sent_by, sent_by_name, sent_at)
+           VALUES (?, ?, 'weather', 'Storm', 'Stay inside', ?, 'Owner', now() - interval '2 days')`,
+          [uuid, tenant, fromPublicId("user", w.owner.userID)],
+        );
+        for (const name of ["A", "B"])
+          await em.execute(
+            `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role)
+             VALUES (?, ?, ?, ?, 'guardian')`,
+            [uuid, fromPublicId("user", newPublicId("user")), tenant, name],
+          );
+        await em.execute("SELECT set_config('app.bypass_rls', '', true)");
+        await em.execute("SELECT set_config('app.tenant_id', '', true)");
+        for (const statement of block()) await em.execute(statement);
+        await em.execute("SELECT set_config('app.bypass_rls', 'on', true)");
+        [row] = await em.execute<Record<string, unknown>[]>(
+          `SELECT notified_at = sent_at AS notified, sent_recorded_at = sent_at AS recorded,
+                  handoff_completed_at = sent_at AS completed, handed_off
+             FROM emergency_broadcasts WHERE id = ?`,
+          [uuid],
+        );
+        throw ROLLBACK;
+      })
+      .catch((e: unknown) => {
+        if (e !== ROLLBACK) throw e;
+      });
+    expect(row).toEqual({ notified: true, recorded: true, completed: true, handed_off: 2 });
   });
 });

@@ -6,6 +6,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
 import { INTENTS_PER_HANDOFF, intentsPort } from "./core";
+import { emergencyHandoff } from "./events";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*
@@ -89,7 +90,7 @@ describe("an alert to more than 500 recipients", () => {
     );
   }, 120_000);
 
-  it("the third chunk fails: the alert stays live, the job retries, and a retry with the same key still ends at one each", async () => {
+  it("a job chunk fails once: the job is retried by itself and every recipient gets one alert (N1)", async () => {
     const req = alert(await soonSession(w, 45));
     const through = intentsPort.emit;
     let calls = 0;
@@ -102,7 +103,7 @@ describe("an alert to more than 500 recipients", () => {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
       const n = b.recipients.length;
       expect(n).toBeGreaterThan(2 * INTENTS_PER_HANDOFF);
-      // While the job is failing or retrying, families who got it can see and acknowledge it.
+      // While the job is retrying, families who got it can see it, and it can't be discarded.
       const oneOfThem = authAs({
         tenantID: w.tenantId,
         userID: many[0]!,
@@ -119,17 +120,76 @@ describe("an alert to more than 500 recipients", () => {
           ),
         ),
       ).toBe("failed_precondition");
-      // The retry of the send (same key) is a replay that pushes the rest too.
-      const again = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
-      expect(again.id).toBe(b.id);
+      // No manual retry: the job's own retry finishes it.
       await vi.waitFor(
         async () =>
-          expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
+              .handoffCompletedAt,
+          ).not.toBeNull(),
         { timeout: 90_000, interval: 1_000 },
       );
-      expect(calls).toBeGreaterThanOrEqual(3);
+      expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS });
+      expect(calls).toBeGreaterThanOrEqual(4);
     } finally {
       spy.mockRestore();
     }
   }, 150_000);
+
+  it("the job can't be staged: the answer says so and the alert keeps 'Sending' (L1)", async () => {
+    const spy = vi
+      .spyOn(emergencyHandoff, "publish")
+      .mockRejectedValue(new Error("pubsub unavailable"));
+    try {
+      const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 60)), {
+        authData: w.owner,
+      });
+      expect(b.restQueued).toBe(false);
+      expect(spy).toHaveBeenCalledTimes(3);
+      expect(b.handedOff).toBe(INTENTS_PER_HANDOFF);
+      expect(b.handoffCompletedAt).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  }, 60_000);
+
+  it("closing the alert stops the rest of the hand-off (L2)", async () => {
+    const through = intentsPort.emit;
+    let calls = 0;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+      calls += 1;
+      if (calls === 2) await held; // the job's first chunk waits until the alert is closed
+      return through(r, o);
+    });
+    try {
+      const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 75)), {
+        authData: w.owner,
+      });
+      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 20_000, interval: 100 });
+      await safety.closeEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
+      );
+      release();
+      // The chunk already on its way lands; nothing after it does.
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
+          ).toBe(2 * INTENTS_PER_HANDOFF),
+        { timeout: 20_000, interval: 200 },
+      );
+      await new Promise((r) => setTimeout(r, 3_000));
+      const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+      expect(now.handedOff).toBe(2 * INTENTS_PER_HANDOFF);
+      expect(now.handoffCompletedAt).toBeNull();
+      expect((await delivered(b.id)).alerts).toBe(2 * INTENTS_PER_HANDOFF);
+      expect(calls).toBe(2);
+    } finally {
+      release();
+      spy.mockRestore();
+    }
+  }, 60_000);
 });

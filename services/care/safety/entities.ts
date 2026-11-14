@@ -376,8 +376,12 @@ export const BroadcastRow = defineEntity({
     handedOff: p.integer().default(0),
     /** Every recipient was handed off ("Sent"). */
     handoffCompletedAt: ts().nullable(),
-    /** A hand-off attempt is running (Discard is refused meanwhile). */
+    /** When the latest hand-off attempt started (stale after 2 minutes: a crashed attempt). */
     handoffStartedAt: ts().nullable(),
+    /** Hand-off attempts running now (Discard is refused while above 0). */
+    handoffRunning: p.integer().default(0),
+    /** A confirmed delivery recorded `emergency.sent` and ran the cancel step (once). */
+    sentRecordedAt: ts().nullable(),
     /** The idempotency key of the send that stored it (unique per academy). */
     requestKey: p.text().nullable(),
     cancelSessions: p.boolean().default(false),

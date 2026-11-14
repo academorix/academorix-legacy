@@ -66,6 +66,8 @@ function announceSent(t: Translate, b: SentEmergencyBroadcastView) {
       t("console.care.safety.emergency.sessionsNotCancelled", { count: toast.count }),
       { description: `${recipients} · ${t(toast.reasonKey)}` },
     );
+  // The rest couldn't be queued: say so, the alert keeps "Send to the rest".
+  if (b.restQueued === false) notify.warning(t("console.care.safety.emergency.restNotQueued"));
 }
 
 /** The alert itself didn't go out: a danger toast; the stored alert waits as "Not sent". */
@@ -279,9 +281,15 @@ function StateChip({ b, long = false }: { b: EmergencyBroadcastView; long?: bool
       <ToneChip
         icon={CircleCheck}
         label={
-          long && b.closedAt
-            ? t("console.care.safety.emergency.closedAt", { when: formatWhen(b.closedAt) })
-            : t("console.care.safety.emergency.closed")
+          // Closed before everyone was told: say how far it got.
+          b.notifiedAt && b.handoffCompletedAt === null
+            ? t("console.care.safety.emergency.closedPartial", {
+                sent: b.handedOff,
+                total: b.recipients.length,
+              })
+            : long && b.closedAt
+              ? t("console.care.safety.emergency.closedAt", { when: formatWhen(b.closedAt) })
+              : t("console.care.safety.emergency.closed")
         }
         tone="default"
       />

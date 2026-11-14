@@ -58,7 +58,13 @@ import {
   type Session,
 } from "./core";
 import { caseUpdateNotices } from "./case-notices";
-import { runHandOff, stageHandOff } from "./emergency-handoff";
+import {
+  anyoneTold,
+  markLiveForVisibility,
+  runHandOff,
+  STALE_ATTEMPT_MS,
+  stageHandOff,
+} from "./emergency-handoff";
 import { notifyRtp } from "./rtp-notices";
 import {
   AthleteRow,
@@ -1143,8 +1149,10 @@ async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyB
       });
     }
   }
-  if (!r.complete) await stageHandOff(a.tenantID, id);
-  return freshView(a, id);
+  // The rest goes to the job; if it can't be staged (after a few tries) staff are told, and the
+  // alert keeps reading "Sending: n of N" with "Send to the rest".
+  const restQueued = r.complete ? true : await stageHandOff(a.tenantID, id);
+  return { ...(await freshView(a, id)), restQueued };
 }
 
 export const sendEmergencyBroadcast = api(
@@ -1209,6 +1217,8 @@ export const sendEmergencyBroadcast = api(
             handedOff: 0,
             handoffCompletedAt: null,
             handoffStartedAt: null,
+            handoffRunning: 0,
+            sentRecordedAt: null,
             requestKey: req.idempotencyKey || null,
             cancelSessions: req.cancelSessions,
             cancelResult: null,
@@ -1298,16 +1308,36 @@ export const discardEmergencyBroadcast = api(
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
+      const marker = async () =>
+        withTenant(await getOrm(), a, (em) => em.findOne(BroadcastRow, { id: req.id as never }));
+      // A running marker older than 2 minutes is an attempt that crashed: before trusting it,
+      // ask notifications whether anyone holds the alert. If anyone may, it is live: refuse.
+      const before = await marker();
+      if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
+      const stale =
+        !before.notifiedAt &&
+        before.handoffRunning > 0 &&
+        (!before.handoffStartedAt ||
+          Date.now() - before.handoffStartedAt.getTime() > STALE_ATTEMPT_MS);
+      if (stale && (await anyoneTold(a, req.id))) {
+        await markLiveForVisibility(a, req.id);
+        throw coded.failedPrecondition(
+          "safety_alert_was_sent",
+          "This alert reached people, so it can't be discarded. Close it instead.",
+        );
+      }
       return write(a, "discardEmergencyBroadcast", req.idempotencyKey, async (em) => {
         const [row] = await em.execute<
           { notified: boolean; running: boolean; discarded: boolean }[]
         >(
-          `SELECT notified_at IS NOT NULL AS notified, handoff_started_at IS NOT NULL AS running,
+          `SELECT notified_at IS NOT NULL AS notified,
+                  (handoff_running > 0 AND (? = false OR handoff_started_at > now() - interval '2 minutes'))
+                    AS running,
                   discarded_at IS NOT NULL AS discarded
              FROM emergency_broadcasts
             WHERE id = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
             FOR UPDATE`,
-          [fromPublicId("emergencyBroadcast", req.id)],
+          [stale, fromPublicId("emergencyBroadcast", req.id)],
         );
         if (!row) throw coded.notFound("safety_alert_not_found", "alert not found");
         if (row.notified)
@@ -1325,6 +1355,8 @@ export const discardEmergencyBroadcast = api(
           const now = new Date();
           b.discardedAt = now;
           b.closedAt = now;
+          // A crashed attempt's marker (checked above: nobody holds the alert) is cleared.
+          b.handoffRunning = 0;
           await recordAudit(a, a.tenantID, {
             action: "emergency.discarded",
             scopePath: a.grantedPaths[0] ?? "",

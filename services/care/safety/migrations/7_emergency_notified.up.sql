@@ -7,7 +7,13 @@
 --   handoff_completed_at  every recipient was handed off ("Sent"). Null with notified_at set =
 --                         "Sending" / "Sent to n of N" (the hand-off job carries on; Send again
 --                         stages it again).
---   handoff_started_at    a hand-off attempt is running; Discard is refused meanwhile.
+--   handoff_running       hand-off attempts running now (each adds one, and takes it off when it
+--                         ends); Discard is refused while it is above 0.
+--   handoff_started_at    when the latest attempt started (a marker older than 2 minutes is stale:
+--                         a crashed attempt; Discard checks notifications before trusting it).
+--   sent_recorded_at      a confirmed delivery recorded `emergency.sent` and ran the cancel step
+--                         (once). An alert assumed live after an unreadable check has notified_at
+--                         but not this.
 --   request_key           the idempotency key of the send that created it (unique per academy): a
 --                         retry finds its broadcast even after the idempotency record is gone.
 --   cancel_sessions       the sender asked to cancel the sessions (run once, by the call that made
@@ -18,6 +24,8 @@ ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS notified_at timestampt
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handed_off integer NOT NULL DEFAULT 0;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_completed_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_started_at timestamptz NULL;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_running integer NOT NULL DEFAULT 0;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS sent_recorded_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS request_key text NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_sessions boolean NOT NULL DEFAULT false;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_result jsonb NULL;
@@ -33,6 +41,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS emergency_broadcasts_request_key
 SELECT set_config('app.bypass_rls', 'on', false);
 UPDATE emergency_broadcasts b
    SET notified_at = b.sent_at,
+       sent_recorded_at = b.sent_at,
        handoff_completed_at = b.sent_at,
        handed_off = (SELECT count(*) FROM emergency_recipients r WHERE r.broadcast_id = b.id)
  WHERE b.notified_at IS NULL;

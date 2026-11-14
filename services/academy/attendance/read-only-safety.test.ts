@@ -90,7 +90,7 @@ describe("read-only academy: the register keeps working", () => {
     expect(corrected.marks.find((m) => m.athleteId === adam)?.status).toBe("present");
   });
 
-  it("a lost band can still be reported and revoked (owner decision 2026-11-15)", async () => {
+  it("a lost band can still be reported and revoked (owner decision 2026-11-14)", async () => {
     const band = () => `04${Math.random().toString(16).slice(2, 12).toUpperCase()}`;
     const athlete = (await people.createAthlete(draft(null) as never, { authData: w.owner }))
       .athlete.id;

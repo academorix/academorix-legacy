@@ -265,7 +265,7 @@ describe("read-only academy: child-safety acts keep working", () => {
     );
   });
 
-  it("a guardian can still add a pickup person for their own child (owner decision 2026-11-15)", async () => {
+  it("a guardian can still add a pickup person for their own child (owner decision 2026-11-14)", async () => {
     const p = await safety.savePickupPerson(
       {
         idempotencyKey: idem(),

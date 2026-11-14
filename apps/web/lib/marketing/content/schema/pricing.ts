@@ -51,7 +51,7 @@ export interface PricingPlan {
   yearly: PriceTable | null;
   /** "From" price per month for a plan priced with the academy (Enterprise). */
   fromPrice?: PriceTable | null;
-  /** One-line limits summary, e.g. "50 athletes · 1 branch · 3 staff logins". */
+  /** One-line limits summary, e.g. "50 athletes · 1 branch · 5 staff logins". */
   limits: string;
   /** Athletes included in the price; more are billed at `overage`. `null` = unlimited. */
   includedAthletes: number | null;

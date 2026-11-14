@@ -99,8 +99,8 @@ const storageGb = (plan: AcademyPlanId): number | null => {
 };
 
 /**
- * A plan's Sidekick credits a month from the platform price list (owner decision 2026-11-12:
- * "500" … "10,000+"; Enterprise is a contracted figure, so it reads "from").
+ * A plan's Sidekick credits a month from the platform price list (D3, 2026-11-15: "500" …
+ * "6,000+"; Enterprise is a contracted figure, so it reads "+").
  */
 const aiCredits = (plan: AcademyPlanId): string => {
   const n = AI_TOKEN_CREDITS_PER_MONTH[plan];

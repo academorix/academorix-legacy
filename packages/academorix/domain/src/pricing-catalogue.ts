@@ -353,12 +353,12 @@ export interface AddOnDefinition {
   /** A free Connection that does the same job (G1 counts the add-on at half its price). */
   freeSubstitute?: string;
   onDowngrade: "convert_to_paid" | "end_at_period_end" | "run_to_term_end";
-  launchState: "live" | "soon" | "after_launch" | "unlisted";
   /**
    * Whether it can be bought today: `live` only for what an academy gets now (included features).
    * Every priced add-on is `soon` until its purchase flow ships (D28): it is shown "Not on sale
    * yet" in Ops and "Coming soon" on the site, never with a price promise (review 2026-11-14).
    */
+  launchState: "live" | "soon" | "after_launch" | "unlisted";
   /** Must be named in a signed DPIA before it is sold (D25: Cloudflare Stream, outside the UAE). */
   needsDpia?: boolean;
   rule: PriceRule | null;

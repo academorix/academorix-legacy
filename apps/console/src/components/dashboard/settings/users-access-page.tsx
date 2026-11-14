@@ -14,6 +14,7 @@ import {
   useGiveAccessGrant,
   useRevokeAccessGrant,
   useStaffInvites,
+  useStaffPhotoQueue,
 } from "@academorix/api/react";
 import { avatarRoleForAny, roleAllowedFor, type ScopeNode } from "@academorix/domain";
 import {
@@ -52,20 +53,23 @@ import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } fr
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { RoleAvatar } from "../role-avatar";
+import { StaffAvatar } from "../staff-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { InvitesCard } from "./invites-card";
 import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { StaffPhotosPanel, useStaffPhotoFilter } from "./staff-photos-panel";
 
 /*
  * Settings → Users & access (row 20.33, Azure/Claude style): three tabs — Members (a table of
  * everyone with access: name, email, role, scope, status; role / status filters; an assignment
  * drawer per person), Roles (the role catalogue with what each role can do per permission
- * group) and API keys (the same table + drawer pattern, api-keys-card.tsx). Deep link a tab
- * with `?tab=roles` / `?tab=api-keys`.
+ * group), API keys (the same table + drawer pattern, api-keys-card.tsx) and, for holders of
+ * `staff.photos.review`, Photos (the staff official photo queue, staff-photos-panel.tsx; its
+ * label carries the number waiting). Deep link a tab with `?tab=roles` / `?tab=api-keys` /
+ * `?tab=photos`.
  *
  * Members: everyone with access, with their grants (role @ scope), drawers to
  * give / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
@@ -176,8 +180,8 @@ function GrantChip({
   );
 }
 
-type AccessTab = "members" | "roles" | "api-keys";
-const TABS: readonly AccessTab[] = ["members", "roles", "api-keys"];
+type AccessTab = "members" | "roles" | "api-keys" | "photos";
+const TABS: readonly AccessTab[] = ["members", "roles", "api-keys", "photos"];
 
 interface MemberRow {
   person: AccessPerson;
@@ -208,8 +212,21 @@ export function UsersAccessContent() {
   const t = useT();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab: AccessTab = TABS.find((x) => x === params.get("tab")) ?? "members";
+  // Photos only for reviewers (hides the tab; the queue endpoint re-checks the permission).
+  const canReviewPhotos = useCan("staff.photos.review", null);
+  const tabs = TABS.filter((x) => x !== "photos" || canReviewPhotos);
+  const tab: AccessTab = tabs.find((x) => x === params.get("tab")) ?? "members";
   const invites = useStaffInvites();
+  // The same read as the Photos panel (same filter, same key), so the count costs nothing extra.
+  const [photoFilter] = useStaffPhotoFilter();
+  const photoQueue = useStaffPhotoQueue(photoFilter, canReviewPhotos);
+  const waiting = photoQueue.data?.counts.pending ?? 0;
+  const tabLabel = (x: AccessTab) =>
+    x === "photos"
+      ? waiting
+        ? t("console.staffPhoto.queue.tabCount", { count: waiting })
+        : t("console.staffPhoto.queue.tab")
+      : t(`console.settings.users.tab.${x}`);
 
   return (
     <SettingsPage
@@ -240,9 +257,9 @@ export function UsersAccessContent() {
       >
         <Tabs.ListContainer>
           <Tabs.List aria-label={t("console.settings.users.title")}>
-            {TABS.map((x) => (
+            {tabs.map((x) => (
               <Tabs.Tab key={x} id={x}>
-                {t(`console.settings.users.tab.${x}`)}
+                {tabLabel(x)}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}
@@ -258,6 +275,11 @@ export function UsersAccessContent() {
         <Tabs.Panel className="pt-4" id="api-keys">
           <ApiKeysPanel />
         </Tabs.Panel>
+        {canReviewPhotos ? (
+          <Tabs.Panel className="pt-4" id="photos">
+            <StaffPhotosPanel />
+          </Tabs.Panel>
+        ) : null}
       </Tabs>
       <Outlet />
     </SettingsPage>
@@ -383,10 +405,11 @@ function MembersPanel() {
       value: (r) => r.person.name,
       cell: (r) => (
         <span className="flex items-center gap-3">
-          <RoleAvatar
+          <StaffAvatar
             name={r.person.name}
             role={avatarRoleForAny(r.grants.map((g) => g.role))}
             seed={r.person.userId}
+            userId={r.person.userId}
           />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{r.person.name}</span>

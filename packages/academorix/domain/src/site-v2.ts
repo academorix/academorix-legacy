@@ -141,7 +141,11 @@ export interface SiteQuoteItem {
   quote: SiteText;
   /** "Parent of a U10 swimmer": a role, never a name. */
   role: SiteText;
-  permission: SiteQuotePermission;
+  /**
+   * Optional on the wire so a half-typed review still saves (the editor saves as it goes); the
+   * publish check refuses a review without it and the public view never carries one without it.
+   */
+  permission?: SiteQuotePermission | null;
 }
 
 /** Reviews (new kind `quotes`, authored): at most `SITE_V2_LIMITS.quoteItems`. */

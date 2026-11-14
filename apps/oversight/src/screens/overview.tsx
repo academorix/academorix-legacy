@@ -7,6 +7,7 @@ import type {
 import { useOverview } from "@academorix/oversight-api/react";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { BarChart } from "@heroui-pro/react/bar-chart";
+import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
@@ -14,7 +15,7 @@ import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
 import { EntityLink } from "@/components/entity-link";
-import { KpiTile, KpiTiles } from "@/components/kpi";
+import { KpiTile, KpiTiles, type KpiMenu } from "@/components/kpi";
 import {
   AsOfLine,
   BandsBar,
@@ -29,6 +30,7 @@ import {
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
+import { useAssistantPanel } from "@/lib/assistant";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -48,7 +50,24 @@ function Kpis({ data }: { data: OverviewView }) {
   const { t } = useI18n();
   const { n, pct } = useFmt();
   const words = usePrivacyText();
+  const assistant = useAssistantPanel();
   const k = data.kpis;
+  // "Explain this number" only where the Assistant is on and the server has a question for the
+  // figure; a figure it cannot explain gets no menu.
+  const explain = (figure: keyof typeof EXPLAINS, label: string): KpiMenu | undefined =>
+    assistant.enabled && assistant.offers(EXPLAINS[figure])
+      ? {
+          label: t("oversight.assistant.kpiMenu", { label }),
+          items: [
+            {
+              id: "explain",
+              label: t("oversight.assistant.explain"),
+              icon: <AiMark className="h-3.5 w-auto" />,
+              onAction: () => void assistant.askSuggestion(EXPLAINS[figure]),
+            },
+          ],
+        }
+      : undefined;
   return (
     <KpiTiles label={t("oversight.overview.kpis")}>
       <KpiTile
@@ -62,6 +81,7 @@ function Kpis({ data }: { data: OverviewView }) {
       <KpiTile
         hint={t("oversight.overview.kpi.licensedHint", { count: k.licensed.expiringIn30Days })}
         label={t("oversight.overview.kpi.licensed")}
+        menu={explain("licensed", t("oversight.overview.kpi.licensed"))}
         value={n(k.licensed.licensed)}
       />
       <KpiTile
@@ -70,6 +90,7 @@ function Kpis({ data }: { data: OverviewView }) {
           boys: words.rate(k.athletes.boysShare),
         })}
         label={t("oversight.overview.kpi.athletes")}
+        menu={explain("athletes", t("oversight.overview.kpi.athletes"))}
         value={<CountValue value={k.athletes.total} />}
       />
       <KpiTile
@@ -79,6 +100,7 @@ function Kpis({ data }: { data: OverviewView }) {
           soon: n(k.staffVerified.expiringSoon),
         })}
         label={t("oversight.overview.kpi.staff")}
+        menu={explain("staff", t("oversight.overview.kpi.staff"))}
         value={pct(k.staffVerified.pct)}
       />
       <KpiTile
@@ -93,12 +115,30 @@ function Kpis({ data }: { data: OverviewView }) {
   );
 }
 
-/** The Assistant's brief: three headlines from the night's figures. Opening one only opens a list. */
+/** The figures of the headline row the Assistant can explain, each by the server's own question. */
+const EXPLAINS = {
+  licensed: "licences_expiring",
+  athletes: "athletes_by_sport",
+  staff: "first_aid_expired",
+} as const;
+
+/** The questions a headline of the brief leads to. A headline with none offers no action. */
+const BRIEF_QUESTION: Partial<Record<BriefItem["kind"], string>> = {
+  licences_expiring: "licences_expiring",
+  sport_growth: "athletes_by_sport",
+};
+const BRIEF_DRAFT = "draft_monthly_brief";
+
+/**
+ * The Assistant's brief (ui.md "The Assistant's fixed places": a brief card at the top of the
+ * overview): three headlines from the night's figures and up to three suggested actions. An
+ * action opens the Assistant's panel with that question asked; nothing is sent or changed.
+ */
 function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
   const { t, td } = useI18n();
   const { time, day, n } = useFmt();
   const names = useNames();
-  const navigate = useNavigate();
+  const assistant = useAssistantPanel();
   const sentence = (item: BriefItem) => {
     const p = item.params;
     const values: Record<string, string | number> = { ...p };
@@ -106,11 +146,15 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
     if (typeof p.officeId === "string") values.office = names.office(p.officeId);
     if (typeof p.sport === "string") values.sport = td(`oversight.sport.${p.sport}`, p.sport);
     if (typeof p.athletes === "number") values.athletes = n(p.athletes);
-    return {
-      text: td(`oversight.brief.${item.kind}.text`, "", values),
-      action: td(`oversight.brief.${item.kind}.action`, t("oversight.brief.open"), values),
-    };
+    return td(`oversight.brief.${item.kind}.text`, "", values);
   };
+  const wanted = [...brief.items.map((item) => BRIEF_QUESTION[item.kind]), BRIEF_DRAFT].filter(
+    (id): id is string => Boolean(id),
+  );
+  const actions = (assistant.availability?.enabled ? assistant.availability.suggestions : [])
+    .filter((s) => wanted.includes(s.id))
+    .sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
+    .slice(0, 3);
   return (
     <section className="rounded-lg border border-(--ai-ink)/40 bg-surface p-4 sm:p-5">
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -120,29 +164,44 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
           {t("oversight.brief.from", { time: time(brief.from) })}
         </p>
       </header>
-      <p className="mb-3 font-semibold">
+      <p className="mb-2 font-semibold">
         {t("oversight.brief.lead", { count: brief.items.length })}
       </p>
-      <ul className="space-y-3">
-        {brief.items.map((item) => {
-          const s = sentence(item);
-          return (
-            <li
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
-            >
-              <p className="min-w-0 flex-1 basis-80">{s.text}</p>
-              {/* A headline opens its list once that list's screen is in this build. */}
-              {isBuilt(item.target) ? (
-                <Button size="sm" variant="secondary" onPress={() => void navigate(item.target)}>
-                  {s.action}
-                </Button>
-              ) : null}
-            </li>
-          );
-        })}
+      <ul className="list-disc space-y-1.5 ps-5">
+        {brief.items.map((item) => (
+          <li key={item.id}>{sentence(item)}</li>
+        ))}
       </ul>
-      <p className="mt-3 text-xs text-muted">{t("oversight.brief.note")}</p>
+      {actions.length ? (
+        <>
+          <PromptSuggestion
+            aria-label={t("oversight.assistant.suggestions")}
+            className="mt-4"
+            role="group"
+          >
+            <PromptSuggestion.Items className="lg:grid-cols-3!">
+              {actions.map((s) => (
+                <PromptSuggestion.Item
+                  key={s.id}
+                  isDisabled={assistant.isAsking}
+                  onPress={() => void assistant.askSuggestion(s.id)}
+                >
+                  <span className="min-w-0">
+                    {assistant.words(s)}
+                    {s.kind === "draft" ? (
+                      <span className="text-xs text-muted">
+                        {" "}
+                        · {t("oversight.assistant.draftTag")}
+                      </span>
+                    ) : null}
+                  </span>
+                </PromptSuggestion.Item>
+              ))}
+            </PromptSuggestion.Items>
+          </PromptSuggestion>
+          <p className="mt-3 text-xs text-muted">{t("oversight.brief.note")}</p>
+        </>
+      ) : null}
     </section>
   );
 }

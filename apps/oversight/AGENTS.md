@@ -65,7 +65,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 | Sample officials and academies | `@academorix/oversight-api/fixture` | invented; no real person, academy or authority |
 | Children | nowhere | counts only |
 | A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0`), never copied into other state, not printed; every opening is logged by the server |
-| Questions typed to the Assistant | memory of the open `/assistant` screen only | sent to `askAssistant`; gone when the screen closes |
+| Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `askAssistant`; never stored; gone on reload, sign-out or a change of official |
 | Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
 | The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
 | Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |

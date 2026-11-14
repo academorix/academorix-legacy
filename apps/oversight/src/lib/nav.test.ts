@@ -15,6 +15,9 @@ test("the rail shows only the sections the server granted", () => {
 test("an official lands on the first section they may open", () => {
   assert.equal(homeFor(["wall", "overview"]), "/");
   assert.equal(homeFor(["overview"]), "/overview");
+  // The Assistant is a panel beside a page, never the page an official lands on.
+  assert.equal(homeFor(["assistant", "overview"]), "/overview");
+  assert.equal(homeFor(["assistant"]), "/");
 });
 
 test("a path belongs to the item with the longest matching address", () => {

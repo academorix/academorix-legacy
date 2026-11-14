@@ -1,6 +1,7 @@
 import { Check } from "@gravity-ui/icons";
 import { KPI } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
+import { Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
@@ -11,7 +12,16 @@ import type { ReactNode } from "react";
  * because it formats a raw number itself.
  *
  * `wall` is the command centre on a large screen: the same parts, larger, nothing under 18px.
+ *
+ * `menu` is the figure's own menu (ui.md "The Assistant's fixed places": "Explain this number"
+ * lives in the widget's menu). It opens below its button, lined up with the button's end edge.
  */
+
+export interface KpiMenu {
+  /** The menu button's accessible name: it says which figure the menu is about. */
+  label: string;
+  items: readonly { id: string; label: string; icon?: ReactNode; onAction: () => void }[];
+}
 
 export function KpiTiles({
   label,
@@ -50,6 +60,7 @@ export function KpiTile({
   children,
   onPress,
   isSelected = false,
+  menu,
 }: {
   label: string;
   value?: ReactNode;
@@ -62,6 +73,7 @@ export function KpiTile({
   onPress?: () => void;
   /** The filter this figure sets is the one in force (said by the tick, not by colour alone). */
   isSelected?: boolean;
+  menu?: KpiMenu;
 }) {
   return (
     <KPI
@@ -73,7 +85,7 @@ export function KpiTile({
       )}
     >
       <KPI.Header>
-        <KPI.Title className={clsx("min-w-0 text-balance", wall && "text-lg")}>
+        <KPI.Title className={clsx("min-w-0 text-balance", wall && "text-lg", menu && "pe-7")}>
           {onPress ? (
             <button
               aria-pressed={isSelected}
@@ -88,6 +100,26 @@ export function KpiTile({
           )}
         </KPI.Title>
         {onPress && isSelected ? <Check aria-hidden className="size-4 shrink-0" /> : null}
+        {menu && menu.items.length ? (
+          <Dropdown>
+            <KPI.Actions aria-label={menu.label} className="z-10" />
+            <Dropdown.Popover placement="bottom end">
+              <Dropdown.Menu aria-label={menu.label}>
+                {menu.items.map((item) => (
+                  <Dropdown.Item
+                    key={item.id}
+                    id={item.id}
+                    textValue={item.label}
+                    onAction={item.onAction}
+                  >
+                    {item.icon}
+                    <Label>{item.label}</Label>
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        ) : null}
       </KPI.Header>
       <KPI.Content className="grid-cols-1">
         {children ?? (

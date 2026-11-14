@@ -15,7 +15,18 @@ import {
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
 import { Button, Chip } from "@heroui/react";
-import { useEffect, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  type SVGProps,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
@@ -24,6 +35,12 @@ import { DemoMenu } from "@/components/demo-menu";
 import { InitialsTile } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import {
+  ASSISTANT_PANEL_ID,
+  ASSISTANT_TOGGLE_ID,
+  AssistantProvider,
+  useAssistantPanel,
+} from "@/lib/assistant";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { locate, visibleNav, type NavIcon } from "@/lib/nav";
@@ -33,7 +50,15 @@ import { locate, visibleNav, type NavIcon } from "@/lib/nav";
  * sidebar whose band carries the authority's own name, and a top bar. The items come from
  * `lib/nav.ts`, filtered by the sections the server granted; the authority, the official and the
  * badge counts come from the session.
+ *
+ * The Assistant is a panel docked at the end side of the page (board CcAiAssist), opened from the
+ * top bar or the rail on whatever page is open. It pushes the page and has no scrim.
  */
+
+// Its own chunk: the conversation parts load when the panel is first opened.
+const AssistantPanel = lazy(async () => ({
+  default: (await import("@/components/assistant-panel")).AssistantPanel,
+}));
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -61,6 +86,7 @@ function NavPanel({ session }: { session: OversightSession }) {
   const { n } = useFmt();
   const { pathname } = useLocation();
   const rail = useRail();
+  const assistant = useAssistantPanel();
   const current = locate(pathname)?.section;
   const { authority, official } = session;
   return (
@@ -96,9 +122,10 @@ function NavPanel({ session }: { session: OversightSession }) {
                   return (
                     <Sidebar.MenuItem
                       key={item.section}
-                      href={item.to}
+                      // The Assistant opens beside the page that is open; every other item is a page.
+                      {...(item.panel ? { onAction: assistant.open } : { href: item.to })}
                       id={item.section}
-                      isCurrent={current === item.section}
+                      isCurrent={!item.panel && current === item.section}
                       textValue={label}
                     >
                       <Sidebar.MenuIcon>
@@ -150,8 +177,15 @@ function NavPanel({ session }: { session: OversightSession }) {
   );
 }
 
-function TopBar({ session }: { session: OversightSession }) {
+function TopBar({
+  session,
+  barRef,
+}: {
+  session: OversightSession;
+  barRef: RefObject<HTMLDivElement | null>;
+}) {
   const { t } = useI18n();
+  const assistant = useAssistantPanel();
   const { pathname } = useLocation();
   const { isOpen, isMobile, toggleSidebar } = useSidebar();
   const found = locate(pathname);
@@ -162,7 +196,7 @@ function TopBar({ session }: { session: OversightSession }) {
       ? t("oversight.shell.collapseSidebar")
       : t("oversight.shell.expandSidebar");
   return (
-    <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <div ref={barRef} className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       {session.environment === "beta" ? <BetaStrip /> : null}
       <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
         <Button
@@ -182,12 +216,31 @@ function TopBar({ session }: { session: OversightSession }) {
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
           {item ? t(item.labelKey) : ""}
         </p>
+        {assistant.available ? (
+          <Button
+            aria-controls={assistant.isOpen ? ASSISTANT_PANEL_ID : undefined}
+            aria-expanded={assistant.isOpen}
+            id={ASSISTANT_TOGGLE_ID}
+            size="sm"
+            variant={assistant.isOpen ? "secondary" : "ghost"}
+            onPress={assistant.isOpen ? assistant.close : assistant.open}
+          >
+            <AiMark className="h-4 w-auto" />
+            <span className="max-sm:sr-only">{t("oversight.assistant.title")}</span>
+          </Button>
+        ) : null}
         <DemoMenu />
         <ThemeToggle />
         <LanguageMenu />
       </div>
     </div>
   );
+}
+
+/** The panel's chunk is asked for only once the panel is open. */
+function DockedAssistant({ session }: { session: OversightSession }) {
+  const { isOpen } = useAssistantPanel();
+  return isOpen ? <AssistantPanel session={session} /> : null;
 }
 
 export function AppShell({
@@ -201,6 +254,18 @@ export function AppShell({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const product = t("oversight.shell.product", { authority: session.authority.shortName });
+  // The docked panel starts under the top bar, whatever height the strip gives it.
+  const bar = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(56);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const measure = () => setBarHeight(Math.round(el.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const item = locate(pathname);
@@ -208,25 +273,35 @@ export function AppShell({
   }, [pathname, t, product]);
 
   return (
-    <AppLayout
-      navbar={<TopBar session={session} />}
-      navigate={(href: string) => void navigate(href)}
-      sidebarCollapsible="icon"
-      toggleShortcut={false}
-      sidebar={
-        <>
-          <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
-            <NavPanel session={session} />
-          </Sidebar>
-          <Sidebar.Mobile>
-            <NavPanel session={session} />
-          </Sidebar.Mobile>
-        </>
-      }
-    >
-      <div className="mx-auto w-full max-w-7xl px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
-        {children}
-      </div>
-    </AppLayout>
+    <AssistantProvider session={session}>
+      <AppLayout
+        navbar={<TopBar barRef={bar} session={session} />}
+        navigate={(href: string) => void navigate(href)}
+        sidebarCollapsible="icon"
+        toggleShortcut={false}
+        sidebar={
+          <>
+            <Sidebar aria-label={t("oversight.nav.label")} className="max-md:hidden">
+              <NavPanel session={session} />
+            </Sidebar>
+            <Sidebar.Mobile>
+              <NavPanel session={session} />
+            </Sidebar.Mobile>
+          </>
+        }
+      >
+        <div
+          className="flex items-start"
+          style={{ "--shell-top": `${barHeight}px` } as CSSProperties}
+        >
+          <div className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+            {children}
+          </div>
+          <Suspense fallback={null}>
+            <DockedAssistant session={session} />
+          </Suspense>
+        </div>
+      </AppLayout>
+    </AssistantProvider>
   );
 }

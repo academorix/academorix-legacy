@@ -26,6 +26,12 @@ export interface NavItem {
   to: string;
   labelKey: AppKey;
   icon: NavIcon;
+  /**
+   * The item opens a panel docked beside the current page instead of a page of its own (the
+   * Assistant). Its `to` is kept for old links, which land on the official's home with the panel
+   * open.
+   */
+  panel?: true;
   /** Which of the session's open counts shows as the item's badge. */
   count?: "alerts" | "evidence" | "cases" | "requests";
 }
@@ -107,6 +113,7 @@ export const NAV: readonly NavGroup[] = [
         to: "/assistant",
         labelKey: "oversight.nav.assistant",
         icon: "assistant",
+        panel: true,
       },
     ],
   },
@@ -130,9 +137,9 @@ export function locate(pathname: string): NavItem | null {
   return hits.sort((a, b) => b.to.length - a.to.length)[0] ?? null;
 }
 
-/** Where an official lands: the first section they may open. */
+/** Where an official lands: the first page they may open (a docked panel is not a page). */
 export function homeFor(sections: readonly OversightSection[]): string {
-  return NAV_ITEMS.find((i) => sections.includes(i.section))?.to ?? "/";
+  return NAV_ITEMS.find((i) => !i.panel && sections.includes(i.section))?.to ?? "/";
 }
 
 /** Whether an app address has a screen in this build (a link to one that has none is not shown). */

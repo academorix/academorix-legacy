@@ -76,9 +76,9 @@ describe("checkoutSessionForm", () => {
       "subscription_data[billing_cycle_anchor_config][minute]": 0,
       "subscription_data[billing_cycle_anchor_config][second]": 0,
       "subscription_data[proration_behavior]": "create_prorations",
-      "custom_text[submit][message]":
-        "Your first charge covers the days until the 1st of next month. After that the full price is charged on the 1st of each month.",
     });
+    // No fixed-language note on Checkout's page (the console says it in the academy's language).
+    expect(Object.keys(f).some((k) => k.startsWith("custom_text"))).toBe(false);
     // Never a fixed timestamp that a late completion could leave in the past.
     expect(f["subscription_data[billing_cycle_anchor]"]).toBeUndefined();
     // Checkout can't combine a trial with an anchor: a running trial keeps its trial-end anchor.
@@ -89,7 +89,19 @@ describe("checkoutSessionForm", () => {
     });
     expect(Object.keys(t).some((k) => k.includes("billing_cycle_anchor"))).toBe(false);
     expect(t["subscription_data[proration_behavior]"]).toBeUndefined();
-    expect(t["custom_text[submit][message]"]).toBeUndefined();
+  });
+
+  it("never anchors a yearly plan: it starts on the purchase day and renews a year later", () => {
+    const y = checkoutSessionForm({
+      ...base,
+      interval: "year",
+      trialEnd: null,
+      anchorOnFirst: true,
+    });
+    expect(Object.keys(y).some((k) => k.includes("billing_cycle_anchor"))).toBe(false);
+    expect(y["subscription_data[proration_behavior]"]).toBeUndefined();
+    expect(Object.keys(y).some((k) => k.startsWith("custom_text"))).toBe(false);
+    expect(y["subscription_data[metadata][interval]"]).toBe("year");
   });
 
   it("stamps price_book and billing_country on the Subscription for Radar", () => {

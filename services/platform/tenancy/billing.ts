@@ -487,7 +487,8 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
-              // D19: renew on the 1st (UTC), first period prorated; Stripe's anchor config.
+              // D19: a monthly plan without a trial renews on the 1st (UTC), first period
+              // prorated; yearly plans start today (the form decides from interval and trial).
               anchorOnFirst: true,
               successUrl,
               cancelUrl,

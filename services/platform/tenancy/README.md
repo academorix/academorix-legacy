@@ -231,9 +231,12 @@ the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book
 reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Owner decisions D1–D29
 (2026-11-15, price book version 4): a live subscription keeps its pin for the plan it is on (a Business
 academy subscribed before then keeps AED 799); a move to another plan, or a new subscription, is priced
-on the version in force and re-pins after the change succeeds (`quoteForPlanChange`). A new
-subscription without a trial is anchored on the 1st, 00:00 UTC, prorated (D19,
-`subscription_data[billing_cycle_anchor]`). Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
+on the version in force and re-pins after the change succeeds (`chargeQuote`, `quoteForPlanChange`;
+the plan view's `prices` use the same quote). A new monthly subscription without a trial is anchored
+on the 1st, 00:00:00 UTC, first period prorated (D19, `subscription_data[billing_cycle_anchor_config]`);
+a yearly plan starts on the purchase day, and a trial converts on its last day (Checkout refuses a
+trial with an anchor). A trial with 2 days or less left is not carried into Stripe (Checkout needs
+`trial_end` at least 48 hours out). Checkout adds no tax and turns Adaptive Pricing off. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
 working (`billingStatus` on `GET /tenancy/plan`, console banner), unpaid / canceled → read_only. An
 older webhook event never overwrites a newer state (`provider_event_at`). Local / test: a fake
 provider (checkout completes at once); elsewhere without `StripeSecretKey` billing reports

@@ -101,8 +101,9 @@ export interface BillingProvider {
      * prorated up to it (sandbox, 2026-11-14: accepted; AED 249 quoted AED 141.10 from 14 Nov to
      * 1 Dec). Not sent with a trial: Checkout refuses both ("You may only specify one of these
      * parameters: billing_cycle_anchor, trial_end", sandbox 2026-11-14), so an academy that
-     * converts from a trial is billed monthly from the day its trial ends. Aligning those to the
-     * 1st with a subscription schedule is after launch (decision, 2026-11-14).
+     * converts from a trial is billed from the day its trial ends. Aligning those to the 1st with
+     * a subscription schedule is after launch (decision, 2026-11-14). Monthly plans only: a yearly
+     * plan starts on the day it is bought and renews a year later (review, 2026-11-14).
      */
     anchorOnFirst?: boolean;
     successUrl: string;
@@ -307,10 +308,6 @@ export function priceForm(p: PriceInput): Record<string, string | number> {
   };
 }
 
-/** Checkout's line for a subscription anchored on the 1st: why the first charge is smaller. */
-export const FIRST_CHARGE_NOTE =
-  "Your first charge covers the days until the 1st of next month. After that the full price is charged on the 1st of each month.";
-
 export function checkoutSessionForm(p: CheckoutInput): Record<string, string | number | undefined> {
   return {
     mode: "subscription",
@@ -338,7 +335,10 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
-    ...(p.anchorOnFirst && !p.trialEnd
+    // Monthly plans without a trial only. No note above the pay button: Checkout's `custom_text`
+    // is one fixed string, while the page picks its language from the browser, so the console
+    // says it in the academy's language before Checkout opens (`console.plan.page.firstCharge*`).
+    ...(p.anchorOnFirst && !p.trialEnd && p.interval === "month"
       ? {
           "subscription_data[billing_cycle_anchor_config][day_of_month]":
             BILLING_CYCLE_ANCHOR_CONFIG.day_of_month,
@@ -348,8 +348,6 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
           "subscription_data[billing_cycle_anchor_config][second]":
             BILLING_CYCLE_ANCHOR_CONFIG.second,
           "subscription_data[proration_behavior]": "create_prorations",
-          // Shown above Checkout's pay button, beside the prorated first charge (D19).
-          "custom_text[submit][message]": FIRST_CHARGE_NOTE,
         }
       : {}),
     "metadata[tenant_id]": p.tenantId,

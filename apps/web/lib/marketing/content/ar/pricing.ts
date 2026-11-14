@@ -49,7 +49,7 @@ export const STRINGS: Record<string, string> = {
   "Private sessions": "الحصص الخاصة",
   "AI assistants (coming soon)": "المساعدون الأذكياء (قريباً)",
   "Full reports": "تقارير كاملة",
-  "Footbar & wearables add-on": "Footbar والأجهزة القابلة للارتداء كإضافة",
+  "Footbar & wearables (coming soon)": "Footbar والأجهزة القابلة للارتداء (قريباً)",
   "Email & chat support": "دعم عبر البريد الإلكتروني والمحادثة",
   "Most popular": "الأكثر شيوعاً",
   Business: "الأعمال",
@@ -71,8 +71,7 @@ export const STRINGS: Record<string, string> = {
   "Everything in Business": "كل ما في خطة الأعمال",
   "SSO & choice of data location": "تسجيل الدخول الموحّد واختيار موقع البيانات",
   "SLA & dedicated manager": "اتفاقية مستوى الخدمة ومدير مخصّص",
-  "Footbar & wearables for 100 athletes included":
-    "Footbar والأجهزة القابلة للارتداء لـ 100 رياضي مشمولة",
+  "Footbar & wearables included": "Footbar والأجهزة القابلة للارتداء مشمولة",
   "Custom reports": "تقارير مخصّصة",
   "12-month agreement": "اتفاقية لمدة 12 شهراً",
   "Contact sales": "تواصل مع المبيعات",
@@ -89,20 +88,20 @@ export const STRINGS: Record<string, string> = {
   // Estimator
   Estimator: "حاسبة السعر",
   "Estimate your monthly price": "قدّر سعرك الشهري",
-  "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.":
-    "حرّك المؤشرات لتناسب حجمك. نختار الخطة الأقل تكلفة التي تناسبك، مع احتساب الرياضيين الإضافيين حين يكون ذلك أقل تكلفة من الانتقال إلى خطة أعلى.",
+  "Move the sliders to your size. We pick the lowest-cost plan that fits your athletes and branches.":
+    "حرّك المؤشرات لتناسب حجمك. نختار الخطة الأقل تكلفة التي تناسب رياضييك وفروعك.",
   "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.":
     "تقدير فقط، قبل رسوم الدفع الإلكتروني ورسوم معالجة البطاقات. لا تُفرض ضريبة القيمة المضافة حالياً. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
   "You're Enterprise-sized": "حجمك يناسب خطة المؤسسات",
-  "More than five branches: Business adds a branch for AED 79 a month, and Enterprise has no branch limit. We price it with you, based on your branches, programmes and rollout.":
-    "أكثر من خمسة فروع: تضيف خطة الأعمال فرعاً مقابل 79 درهماً شهرياً، ولا حدّ للفروع في خطة المؤسسات. نسعّرها معك، بناءً على فروعك وبرامجك وخطة الإطلاق.",
+  "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
+    "أكثر من خمسة فروع يعني خطة المؤسسات. نسعّرها معك، بناءً على فروعك وبرامجك وخطة الإطلاق.",
   "Get an exact quote": "احصل على عرض سعر دقيق",
 
   // Comparison
   "Compare plans": "قارِن الخطط",
   "Everything in each plan": "كل ما تتضمّنه كل خطة",
-  "Limits are per academy account. Athletes up to 5 % over your plan are free; past that, each extra athlete is billed monthly at your plan's rate, counted on the busiest day of the month.":
-    "الحدود لكل حساب أكاديمية. الرياضيون حتى 5% فوق حدّ خطتك مجاناً؛ وبعد ذلك يُفوتَر كل رياضي إضافي شهرياً بسعر خطتك، ويُحتسب العدد في أكثر أيام الشهر ازدحاماً.",
+  "Limits are per academy account. Items marked “Coming soon” aren't on sale yet.":
+    "الحدود لكل حساب أكاديمية. العناصر المعلّمة بـ«قريباً» غير متاحة للشراء بعد.",
   "Plan limits": "حدود الخطط",
   "Every plan": "كل الخطط",
   "Player cards": "بطاقات اللاعبين",
@@ -129,8 +128,8 @@ export const STRINGS: Record<string, string> = {
   // Enterprise band
   "Schools & enterprise": "المدارس والمؤسسات",
   "Running schools, federations or several brands?": "تدير مدارس أو اتحادات أو عدة علامات تجارية؟",
-  "Enterprise starts with 2,000 athletes and five academies, unlimited branches and staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager, on a 12-month agreement.":
-    "تبدأ خطة المؤسسات بـ 2,000 رياضي وخمس أكاديميات، مع فروع وموظفين بلا حدود، ونسعّرها معك: تسجيل دخول موحّد، واختيارك لموقع البيانات، واتفاقية مستوى خدمة، ومدير مخصّص، باتفاقية لمدة 12 شهراً.",
+  "Enterprise starts with 2,000 athletes and unlimited branches and staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager, on a 12-month agreement.":
+    "تبدأ خطة المؤسسات بـ 2,000 رياضي، مع فروع وموظفين بلا حدود، ونسعّرها معك: تسجيل دخول موحّد، واختيارك لموقع البيانات، واتفاقية مستوى خدمة، ومدير مخصّص، باتفاقية لمدة 12 شهراً.",
   "School partnerships and after-school programmes": "الشراكات المدرسية وبرامج ما بعد المدرسة",
   "Federations and multi-brand groups": "الاتحادات والمجموعات متعددة العلامات التجارية",
   "Data migration and staff training": "ترحيل البيانات وتدريب الموظفين",
@@ -139,14 +138,14 @@ export const STRINGS: Record<string, string> = {
   // FAQ
   "Pricing questions": "أسئلة الأسعار",
   "Is there a free trial?": "هل هناك تجربة مجانية؟",
-  "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 15 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.":
-    "نعم. تحصل كل أكاديمية جديدة على 15 يومًا مجاناً بكل مزايا الخطة الاحترافية: حتى 200 رياضي وفرعين و15 حساب دخول للموظفين، دون الحاجة إلى بطاقة دفع للبدء. نذكّرك عبر البريد الإلكتروني وداخل التطبيق في اليومين العاشر والرابع عشر، ويمكنك اختيار خطة في أي وقت خلال التجربة.",
+  "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 15 staff logins, and no card needed to start. Your own domain can be connected once you choose a plan. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.":
+    "نعم. تحصل كل أكاديمية جديدة على 15 يومًا مجاناً بكل مزايا الخطة الاحترافية: حتى 200 رياضي وفرعين و15 حساب دخول للموظفين، دون الحاجة إلى بطاقة دفع للبدء. ويمكن ربط نطاقك الخاص بعد اختيار خطة. نذكّرك عبر البريد الإلكتروني وداخل التطبيق في اليومين العاشر والرابع عشر، ويمكنك اختيار خطة في أي وقت خلال التجربة.",
   "What happens when the trial ends?": "ماذا يحدث عند انتهاء التجربة؟",
   "If you haven't chosen a plan after 15 days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.":
     "إذا لم تختر خطة بعد 15 يومًا، تصبح أكاديميتك للقراءة فقط. تُحفظ كل بياناتك ويبقى كل شيء متاحاً للاطلاع، من الجداول والرياضيين إلى الفواتير والتقارير. وتتوقف التعديلات مع رسالة «اختر خطة لمواصلة العمل» إلى أن تختار خطة، ثم تكمل من حيث توقفت. لا يُحذف أي شيء.",
   "What happens when I pass my athlete limit?": "ماذا يحدث عندما أتجاوز حدّ الرياضيين؟",
-  "Nothing stops. Up to 5 % over your plan's athletes is free; past that, each extra athlete is billed monthly at your plan's extra-athlete rate, counted on the busiest day of the month. If moving up a plan would cost less, your invoice is capped at the higher plan's price. The free trial stops at 200 athletes, so you choose a plan to add more.":
-    "لا يتوقف شيء. حتى 5% فوق عدد رياضيي خطتك مجاناً؛ وبعد ذلك يُفوتَر كل رياضي إضافي شهرياً بسعر الرياضي الإضافي في خطتك، ويُحتسب العدد في أكثر أيام الشهر ازدحاماً. وإذا كان الانتقال إلى خطة أعلى أقل تكلفة، تُحدَّد فاتورتك بسعر الخطة الأعلى. التجربة المجانية تتوقف عند 200 رياضي، فتختار خطة لإضافة المزيد.",
+  "On a paid plan nothing stops when you pass your plan's athletes. Billing for extra athletes is coming: we'll publish its price and give you notice before it starts. The free trial stops at 200 athletes, so you choose a plan to add more.":
+    "في الخطط المدفوعة لا يتوقف شيء عند تجاوز عدد رياضيي خطتك. فوترة الرياضيين الإضافيين قادمة: سننشر سعرها ونُشعرك مسبقاً قبل بدئها. التجربة المجانية تتوقف عند 200 رياضي، فتختار خطة لإضافة المزيد.",
   "What is the payment fee?": "ما رسوم الدفع؟",
   "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business and 0.5% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
     "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، و0.5% في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتظهر قبل تفعيل المدفوعات. وعند ردّ مبلغ لعائلة، يُردّ الجزء المقابل من رسومنا أيضاً.",
@@ -170,8 +169,8 @@ export const STRINGS: Record<string, string> = {
   "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
     "تُفوتَر الأكاديميات بعملتها المحلية في الإمارات (AED) والسعودية (SAR) وقطر (QAR) والكويت (KWD) والبحرين (BHD) وعُمان (OMR)، وفي غيرها بالدولار (USD). لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
-  "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and can be added to any other plan.":
-    "لا رسوم إعداد في أي خطة. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. والإعداد بمرافقة (استيراد البيانات وجلستا تدريب) مشمول في خطة المؤسسات ويمكن إضافته إلى أي خطة أخرى.",
+  "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and is coming soon for the other plans.":
+    "لا رسوم إعداد في أي خطة. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. والإعداد بمرافقة (استيراد البيانات وجلستا تدريب) مشمول في خطة المؤسسات، وقريباً للخطط الأخرى.",
 
   // Closing call to action
   "Get a price for your academy": "احصل على سعر لأكاديميتك",
@@ -186,27 +185,38 @@ export const STRINGS: Record<string, string> = {
   "Video Analytics: footage hours a month (beta)": "تحليل الفيديو: ساعات تصوير شهرياً (تجريبي)",
   // Owner pricing decisions D1–D29 (2026-11-15)
   "E-signatures for consents and pickup": "التوقيعات الإلكترونية للموافقات والاستلام",
-  "Up to 3 academies, multi-branch & regions": "حتى 3 أكاديميات، وتعدد الفروع والمناطق",
-  "Finance, expenses & payroll for 25 staff": "المالية والمصروفات والرواتب لـ 25 موظفاً",
-  "White label: your brand only": "علامة بيضاء: علامتك التجارية فقط",
   "Your own email sender and WhatsApp number": "مُرسِل بريد إلكتروني ورقم واتساب خاصّان بك",
-  "Developer API (100,000 requests a month)": "واجهة برمجة للمطوّرين (100,000 طلب شهرياً)",
-  "5 academies, unlimited branches": "5 أكاديميات وفروع بلا حدود",
-  "SLA & dedicated manager, 4-hour response": "اتفاقية مستوى خدمة ومدير مخصّص، واستجابة خلال 4 ساعات",
-  "Live streaming and guided onboarding included": "البث المباشر والإعداد بمرافقة مشمولان",
   "E-signatures (consents, pickup authorisations)":
     "التوقيعات الإلكترونية (الموافقات وتفويضات الاستلام)",
-  "100 athletes included": "100 رياضي مشمولون",
-  "Academies included": "الأكاديميات المشمولة",
-  "25 staff included": "25 موظفاً مشمولون",
-  "100 staff included": "100 موظف مشمولون",
   "White label (your brand only)": "علامة بيضاء (علامتك التجارية فقط)",
   "Your own email sender": "مُرسِل بريد إلكتروني خاص بك",
   "Your own WhatsApp number": "رقم واتساب خاص بك",
   "Live streaming": "البث المباشر",
   "Branded app in the App Store and Google Play": "تطبيق بعلامتك في App Store وGoogle Play",
   "Guided, included": "بمرافقة، مشمول",
-  "Dedicated, 4-hour response": "مخصّص، استجابة خلال 4 ساعات",
+  // Owner pricing decisions D1–D29 (2026-11-15)
+  "Guided onboarding included": "الإعداد بمرافقة مشمول",
+  "Add-ons": "الإضافات",
+  "Coming to your plan": "قريباً في خطتك",
+  "Extras you will be able to add without moving up a plan. They aren't on sale yet; we'll publish each price before it is.":
+    "إضافات ستتمكن من إضافتها دون الانتقال إلى خطة أعلى. لم تُطرح للبيع بعد، وسننشر سعر كل منها قبل طرحها.",
+  "Extra athletes": "رياضيون إضافيون",
+  "Grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.":
+    "انمُ فوق عدد رياضيي خطتك دون الانتقال إلى خطة أعلى. وحتى يتوفر ذلك، لا يُفوتَر الرياضيون الإضافيون في الخطط المدفوعة.",
+  "Extra branches and academies": "فروع وأكاديميات إضافية",
+  "Add a branch or another academy to the plan you are on.":
+    "أضف فرعاً أو أكاديمية أخرى إلى خطتك الحالية.",
+  "White label": "علامة بيضاء",
+  "Show only your academy's brand in the apps and on your pages.":
+    "اعرض علامة أكاديميتك وحدها في التطبيقات وعلى صفحاتك.",
+  "Messages to families come from your academy's own address and number.":
+    "تصل الرسائل إلى العائلات من عنوان أكاديميتك ورقمها.",
+  "Stream matches to your families and keep the replays.":
+    "بُثّ المباريات مباشرة لعائلاتك واحتفظ بالإعادات.",
+  "Your own app": "تطبيقك الخاص",
+  "Your academy's own app in the App Store and Google Play.":
+    "تطبيق أكاديميتك الخاص في App Store وGoogle Play.",
+  "Prices are published before each add-on goes on sale.": "تُنشر الأسعار قبل طرح كل إضافة للبيع.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
@@ -215,4 +225,5 @@ export const MARKS: Record<string, string> = {
   "Estimate your monthly price": "سعرك الشهري",
   "Everything in each plan": "كل خطة",
   "Running schools, federations or several brands?": "عدة علامات تجارية",
+  "Coming to your plan": "قريباً",
 };

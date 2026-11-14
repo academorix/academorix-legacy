@@ -11,8 +11,8 @@ import "../../../tools/scripts/ts-resolve.mjs";
 
 const D = "../../../packages/academorix/domain/src";
 const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/academy-plans.ts`);
-const { priceBookVersionAt, quotedPeriodMinor } = await import(`${D}/price-books.ts`);
-const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
+const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
+  await import(`${D}/price-books.ts`);
 const { PRICING_PAGES } = await import("../lib/marketing/content/docs/pricing.ts");
 
 const section = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingPlans");
@@ -36,9 +36,8 @@ for (const plan of plans) {
     assert.equal(plan.staffLogins, def.limits.staffLogins);
     assert.equal(plan.storageGb, def.storageBytes === null ? null : def.storageBytes / 1024 ** 3);
     if (plan.paymentFeeBps !== null) assert.equal(plan.paymentFeeBps, def.payFeeBps);
-    // D1–D29: AED 3 / 2 / 2 / 1.25 (SAR the same digits; USD 0.85 / 0.57 / 0.57 / 0.36).
-    for (const currency of ["AED", "SAR", "USD"])
-      assert.equal(plan.overage?.[currency], PLAN_CATALOGUE[plan.id].athleteOverage[currency]);
+    // Extra athletes aren't billed yet (pricing review 2026-11-14): no extra-athlete price shown.
+    assert.equal(plan.overage, null);
   });
 
   test(`${plan.id}: USD comes from the price book where the version in force authors it`, () => {
@@ -48,14 +47,15 @@ for (const plan of plans) {
     assert.equal(shown?.USD, usd);
   });
 
-  test(`${plan.id}: price-book amounts match price book version ${book.version}`, () => {
+  test(`${plan.id}: amounts match what checkouts quote in each currency (M1 gate included)`, () => {
     for (const currency of ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"]) {
-      const listed = book.books.high[currency]?.[plan.id];
-      assert.ok(listed !== undefined, `${currency} ${plan.id} is in the price book`);
+      const version = quotableVersionAt(new Date(), "high", currency).version;
+      const listed = quotedMonthlyMinor({ book: "high", version, currency }, plan.id);
+      assert.ok(listed !== null, `${currency} ${plan.id} is in the price book`);
       const shown = def.priceFrom ? plan.fromPrice : plan.monthly;
       assert.equal(shown?.[currency], listed, `${currency} monthly`);
       if (!def.priceFrom) {
-        const q = { book: "high", version: book.version, currency };
+        const q = { book: "high", version, currency };
         assert.equal(
           plan.yearly?.[currency],
           quotedPeriodMinor(q, plan.id, "year") / 12,
@@ -96,15 +96,22 @@ const tables = plans.flatMap((plan) =>
     ["overage", plan.overage],
   ]
     .filter(([, t]) => t)
-    .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table })),
+    .map(([kind, table]) => ({ name: `${plan.id} ${kind}`, kind, table, plan: plan.id })),
 );
 
-for (const { name, kind, table } of tables) {
+for (const { name, kind, table, plan } of tables) {
   test(`${name}: Gulf price points are within 5 % of AED and clean`, () => {
     for (const [currency, rate] of Object.entries(AED_PER)) {
       const local = table[currency];
       assert.ok(Number.isInteger(local) && local > 0, `${currency} is authored`);
-      const aed = table.AED / 100;
+      // Against the AED price of the version this currency is quoted on (M1: an unconfirmed
+      // currency still quotes version 3, so it is compared with version 3's AED).
+      const version = quotableVersionAt(new Date(), "high", currency).version;
+      const aedMinor =
+        kind === "monthly" || kind === "from"
+          ? quotedMonthlyMinor({ book: "high", version, currency: "AED" }, plan)
+          : table.AED;
+      const aed = aedMinor / 100;
       const asAed = (local / 10 ** EXP[currency]) * rate;
       // Yearly follows from monthly (next test); rounding down small dinar amounts can pass 5 %.
       if (kind !== "yearly") {
@@ -176,4 +183,40 @@ test("a Studio table without a Gulf amount shows USD, never a converted or zero 
   const table = { AED: 249_00, SAR: 249_00, USD: 68_00 };
   assert.deepEqual(priceIn(table, "BHD"), priceIn(table, "USD"));
   assert.equal(priceIn({ ...table, BHD: 25_000 }, "BHD").amountMinor, 25_000);
+});
+
+// Pricing review 2026-11-14 (H2): the page offers only what an academy can get today. Anything
+// priced but not purchasable reads "Coming soon" and carries no price.
+test("add-ons not on sale yet read Coming soon and carry no price", () => {
+  const addOns = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingAddOns");
+  assert.ok(addOns && addOns.items.length > 0, "the page lists the coming add-ons");
+  for (const item of addOns.items) {
+    assert.equal(item.price, null, `${item.id} has no price`);
+    assert.equal(item.badge, "Coming soon", `${item.id} is marked Coming soon`);
+  }
+});
+
+test("the comparison promises no add-on or limit that isn't live", () => {
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
+  const rows = compare.groups.flatMap((g) => g.rows);
+  const texts = rows
+    .flatMap((r) => r.values)
+    .filter((v) => typeof v === "object")
+    .map((v) => v.text);
+  assert.ok(!texts.includes("Add-on"), "no cell offers a purchasable add-on");
+  const cell = (feature, i) => rows.find((r) => r.feature === feature)?.values[i];
+  for (const feature of [
+    "White label (your brand only)",
+    "Live streaming",
+    "Your own email sender",
+  ])
+    for (const i of [2, 3]) assert.deepEqual(cell(feature, i), { text: "Coming soon" }, feature);
+  assert.equal(
+    rows.some((r) => r.feature === "Academies included"),
+    false,
+    "academies per organization aren't enforced yet",
+  );
+  const all = JSON.stringify(PRICING_PAGES);
+  for (const claim of ["busiest day", "AED 79", "capped at the higher plan", "5 % over"])
+    assert.ok(!all.includes(claim), `no "${claim}" claim`);
 });

@@ -963,6 +963,34 @@ parts, footers, marketing pages, widgets or boards.
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
 
+**Frames: how a screen is presented (owner, 14 Nov).** Wherever we SHOW our product (the website, academy
+sites, app store pages, decks, the 360, emails, demos and showcase boards), one set of frames, chosen by what
+is shown. A design board of a screen has no frame: the board is the screen.
+
+| What is shown | Frame | Rules |
+| --- | --- | --- |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `app.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
+| The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
+| Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
+| The front-desk station or a check-in kiosk | **Tablet frame** (iPad, landscape) | same rules as the phone |
+| A lock-screen notification, a widget, a Wallet pass | inside the **phone frame** | the real platform look |
+| An email | **Email frame** | a quiet card with the sender, subject and preheader above the message; no fake mail-app chrome |
+| An academy-site widget | **Browser frame** around a plausible host page | the widget at its real size in the host page |
+| A component or a fragment (a card, a chart, a KPI, a menu, a table slice, the player card) | **No device frame: the stage** | a surface panel (radius 16, padding 24, the page's own theme, optional faint dot grid), never a dark box pretending to be a screen; the component at real size or 2x |
+| Logic, flows, data, architecture | **No frame** | a diagram in the diagram style |
+
+- One of each: never two different phone or browser frames on one site; build them once as shared
+  components (web: `BrowserFrame`, `PhoneFrame` with `platform="ios" | "android"`, `TabletFrame`,
+  `WindowFrame`, `EmailFrame`, `Stage`) and reuse them.
+- Real content only: the screen inside a frame is the real product screen with the fictional cast, never
+  grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
+- Right to left: the content mirrors; the device hardware does not.
+- Motion inside a frame (auto-scrolling screen, a tap sequence) is allowed, stops on hover or focus, and
+  is still under reduced motion.
+- Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
+  phones the browser frame drops its toolbar to a thin bar and the phone frame keeps its proportions.
+
 **Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
 goes to Activity. All of them are `Notice`.
 

@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 
 import { storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { ObjectNotFound } from "encore.dev/storage/objects";
 import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -590,6 +592,28 @@ export const fileStatus = api(
 
 // --- internal (owner services) --------------------------------------------------------------------
 
+/** Purposes whose file, once attached to a record, is never attached to another. */
+const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
+  "community_media",
+  "staff_official_photo",
+]);
+
+/**
+ * Purposes whose `removeOwnedFiles` reports a failed object deletion instead of logging it and
+ * dropping the row (other purposes keep their best-effort removal, unchanged).
+ */
+const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set(["staff_official_photo"]);
+
+/** Remove one object; already gone counts as removed, anything else throws. */
+async function removeObjectStrict(key: string) {
+  try {
+    await careFiles.remove(key);
+  } catch (e) {
+    if (e instanceof ObjectNotFound || (e as Error | undefined)?.name === "ObjectNotFound") return;
+    throw e;
+  }
+}
+
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
 export const attachFiles = api(
   {
@@ -610,7 +634,13 @@ export const attachFiles = api(
         const out: FileEntity[] = [];
         for (const id of req.fileIds) {
           fromPublicId("file", id);
-          const f = await em.findOne(FileRow, { id: id as never });
+          // Locked, so two attaches of one file to different records can't both pass the
+          // one-owner check below.
+          const f = await em.findOne(
+            FileRow,
+            { id: id as never },
+            { lockMode: LockMode.PESSIMISTIC_WRITE },
+          );
           // Only the uploader's own files can be attached by their request.
           if (!f || f.uploadedBy !== a.userID)
             throw coded.notFound("files_file_not_found", "file not found");
@@ -632,7 +662,10 @@ export const attachFiles = api(
           // A community photo belongs to one post for good (review 2026-11-12, H1): attaching it
           // to another record would stop it signing for the post it is evidence on, take it out
           // of that post's purge and publish it again. Indistinguishable from a missing file.
-          if (f.purpose === "community_media" && f.ownerId && f.ownerId !== req.ownerId)
+          // A staff official photo likewise belongs to one staff record (review 2026-11-14, M3):
+          // re-attached elsewhere it would stop signing for the first record while that record
+          // still counted as having an approved photo. A second record needs its own upload.
+          if (ONE_OWNER_PURPOSES.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
             throw coded.notFound("files_file_not_found", "file not found");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
@@ -694,10 +727,19 @@ export const removeOwnedFiles = api(
           // A match video is stored in parts (video-storage.ts).
           if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
             await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          await careFiles
-            .remove(f.objectKey)
-            .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
-          await removeVariants(f.objectKey, f.variants);
+          if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {
+            // Reported, not swallowed: the error rolls back and every row stays, so the owner
+            // keeps its record of the deletion and retries; an object already gone counts as
+            // removed, so the retry finishes (review 2026-11-14, H4).
+            await removeObjectStrict(f.objectKey);
+            for (const v of f.variants.filter(isVariant))
+              await removeObjectStrict(variantKey(f.objectKey, v));
+          } else {
+            await careFiles
+              .remove(f.objectKey)
+              .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
+            await removeVariants(f.objectKey, f.variants);
+          }
           await dequeueScan(f.objectKey);
         }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });

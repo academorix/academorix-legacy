@@ -20,13 +20,20 @@ import { toolKey } from "./blocks-model";
  * model, and the token it carries is checked inside the write itself (single use, bound to these
  * arguments and this turn, 15 minutes). Only the person's press on Approve sends the approval
  * (with a confirmation haptic); nothing else in the sheet can.
+ *
+ * Approve / Edit / Cancel (plan ai-full-scope §4): Edit cancels the token (a deny, so it can never
+ * be used) and opens the owning flow the server named (`approval.edit.mobile`) for the person to
+ * finish there themselves.
  */
 export function ApprovalCard({
   approval,
   onPress,
+  onEdit,
 }: {
   approval: ApprovalView;
   onPress: (press: "approve" | "deny") => void;
+  /** Deny the token, then open `approval.edit.mobile`. */
+  onEdit?: (to: string) => void;
 }) {
   const { t } = useI18n();
   const p = approval.preview;
@@ -95,9 +102,26 @@ export function ApprovalCard({
             {t("mobile.ai.approval.approve")}
           </Button.Label>
         </Button>
+        {approval.edit?.mobile && onEdit ? (
+          <Button
+            size="md"
+            variant="secondary"
+            isDisabled={sending !== null}
+            accessibilityLabel={t("mobile.ai.approval.editA11y", { title: p.title })}
+            testID="ai-approval-edit"
+            onPress={() => {
+              void Haptics.selectionAsync();
+              onEdit(approval.edit!.mobile);
+            }}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.ai.approval.edit")}
+            </Button.Label>
+          </Button>
+        ) : null}
         <Button
           size="md"
-          variant="secondary"
+          variant="ghost"
           isDisabled={sending !== null}
           accessibilityLabel={t("mobile.ai.approval.cancelA11y", { title: p.title })}
           onPress={() => {

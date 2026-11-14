@@ -1,18 +1,19 @@
 import { PressableFeedback } from "heroui-native";
-import { Sparkles } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { AiMark } from "@/components/ui/ai-mark";
+import { AiNotForRole } from "@/components/ui/ai-not-for-role";
 import { Pill } from "@/components/ui/pill";
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistant, type AssistantOpenRequest } from "./assistant";
 
 /**
- * An inline Academorix AI entry point: bordered surface, ✨, an "AI" pill and a line saying
+ * An inline Academorix AI entry point: bordered surface, the AI mark, an "AI" pill and a line saying
  * what it drafts. Tapping opens the assistant sheet, which runs this topic on the record (the
  * server reads only what the person may see, never medical or safeguarding data) and shows an
- * editable, AI-labelled draft. Inside a native modal use `AiAssessSuggest`-style inline flows
+ * editable, AI-labelled draft. Where the server says AI is not for this role, the card is
+ * replaced by that one line. Inside a native modal use `AiAssessSuggest`-style inline flows
  * instead — the root sheet would render underneath.
  */
 export function AiCard({
@@ -29,7 +30,8 @@ export function AiCard({
   className?: string;
 }) {
   const { t } = useI18n();
-  const { open, available } = useAssistant();
+  const { open, available, notForRole } = useAssistant();
+  if (notForRole) return <AiNotForRole />;
   if (!available) return null;
   return (
     <PressableFeedback
@@ -40,7 +42,7 @@ export function AiCard({
       className={`flex-row items-start gap-3 rounded-md border border-border bg-surface px-4 py-3 ${className}`}
     >
       <View className="size-8 items-center justify-center rounded-full bg-surface-secondary">
-        <Icon as={Sparkles} size={16} color="muted" />
+        <AiMark size={16} />
       </View>
       <View className="flex-1 gap-1">
         <View className="flex-row items-center justify-between gap-2">

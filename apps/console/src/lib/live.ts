@@ -42,9 +42,12 @@ export function createLive() {
   const socket = desktop ? shellConnect() : null;
   // On an academy's custom domain the Worker proxies `/api` with that host's own session
   // (worker/custom-host.ts, ADR 0014 §4): the academorix.com cookie can't reach this page.
-  const baseURL = currentCustomDomainHint()
-    ? `${window.location.origin}${API_PREFIX}`
-    : API_MODE.baseURL;
+  // On workers.dev (dev and pull-request previews, VITE_API_SAME_ORIGIN=1) the Worker serves the
+  // API on this origin too (worker/same-origin-api.ts), so the session cookie is first-party.
+  const sameOrigin =
+    !!currentCustomDomainHint() ||
+    (!desktop && (import.meta.env.VITE_API_SAME_ORIGIN as string | undefined) === "1");
+  const baseURL = sameOrigin ? `${window.location.origin}${API_PREFIX}` : API_MODE.baseURL;
   return {
     baseURL,
     api: createHttpClient({

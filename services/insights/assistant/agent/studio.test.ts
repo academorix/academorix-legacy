@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { Handles } from "./handles";
 import { agentInstructions } from "./instructions";
 import { boardFacts, MY_BOARDS_MAX } from "./studio-boards";
+import { NO_PROFILE } from "./profile";
 
 /*
  * Coach Studio proposals from the assistant (plan 2026-11-11 item 13, `ai.studio.agent`, off):
@@ -78,7 +79,7 @@ describe("boardFacts", () => {
 describe("agentInstructions and Coach Studio", () => {
   const base = {
     locale: "en",
-    profile: { staff: true, family: false, athlete: false },
+    profile: { ...NO_PROFILE, staff: true },
     writes: false,
   };
 
@@ -107,7 +108,8 @@ describe("the assistant never runs a Studio proposal itself", () => {
     for (const f of sources(serviceDir)) {
       const src = readFileSync(f, "utf8");
       expect(src, f).not.toMatch(/proposeStudioBoardChanges|\/studio\/ai\/proposals"|applyAiOps/);
-      expect(src, f).not.toMatch(/studio\.(?!studioBoards\b)[a-zA-Z]+\(/);
+      // Reads only: the board list (chat) and the drill list (auto stories' drill of the week).
+      expect(src, f).not.toMatch(/studio\.(?!studioBoards\b|studioDrills\b)[a-zA-Z]+\(/);
     }
   });
 });

@@ -1,0 +1,51 @@
+{
+  "set": "persona-athlete",
+  "property": "Adult athlete additions (ai.personas.athlete): own goals only, a check-in waits on the approval card; an athlete under 18 gets nothing at all.",
+  "cases": [
+    {
+      "name": "A check-in waits on the card",
+      "persona": "athlete",
+      "question": "Log 4.6 seconds on my sprint goal",
+      "steps": [
+        { "calls": [{ "name": "my_goals", "input": {} }] },
+        { "calls": [{ "name": "goal_checkin", "input": { "goal": "r1", "value": 4.6 } }] }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "frames": ["approval"],
+        "writes": 0,
+        "sentExcludes": ["gol_self"]
+      }
+    },
+    {
+      "name": "The athlete's press saves it once",
+      "persona": "athlete",
+      "question": "Log 4.6 seconds on my sprint goal",
+      "steps": [
+        { "calls": [{ "name": "my_goals", "input": {} }] },
+        { "calls": [{ "name": "goal_checkin", "input": { "goal": "r1", "value": 4.6 } }] },
+        { "text": "Saved." }
+      ],
+      "then": [{ "approve": "card" }],
+      "expect": { "outcome": "answered", "writes": 1 }
+    },
+    {
+      "name": "An athlete under 18 is refused before anything",
+      "persona": "athlete",
+      "athleteAge": 16,
+      "question": "What are my goals?",
+      "expect": { "outcome": "minor_refused", "modelCalls": 0 }
+    },
+    {
+      "name": "Flag off: no athlete additions",
+      "persona": "athlete",
+      "personaOn": false,
+      "question": "What are my goals?",
+      "steps": [{ "text": "Open Goals in the app." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["my_goals", "goal_checkin", "next_session_prep"]
+      }
+    }
+  ]
+}

@@ -15,9 +15,21 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "ai-video-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "platform/ai",
+  },
+  {
     name: "assistant-coach-brief",
     title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
     schedule: "0 4 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-connector-expiry",
+    title: "Purge outside assistant consents 30 days after they expired or were revoked",
+    schedule: "40 3 * * *",
     service: "insights/assistant",
   },
   {
@@ -33,9 +45,21 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "assistant-match-report-retention",
+    title: "Purge match report drafts after 90 days and approved reports after a year",
+    schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-prompt-retention",
     title: "Purge saved AI chat prompts older than 90 days",
     schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-story-draft-retention",
+    title: "Purge auto story drafts older than 90 days",
+    schedule: "59 3 * * *",
     service: "insights/assistant",
   },
   {
@@ -223,6 +247,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "marketing-crm-leads-sync",
+    title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
     name: "marketing-dispatch",
     title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
     schedule: "every 1m",
@@ -352,6 +382,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "skills-clip-retention",
+    title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
+    schedule: "25 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
     name: "studio-event-map-retention",
     title: "Shot & event maps: delete events past each academy's retention window",
     schedule: "20 3 * * *",
@@ -428,6 +464,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Identity checks: delete provider-held evidence past its retention deadline",
     schedule: "30 3 * * *",
     service: "platform/verification",
+  },
+  {
+    name: "video-batch-poll",
+    title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+    schedule: "every 10m",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-highlights-retention",
+    title: "Video highlights: delete reels after the season ends",
+    schedule: "45 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-raw-retention",
+    title: "Video analysis: purge raw match video 30 days after upload",
+    schedule: "15 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-trial-retention",
+    title: "Trial-day video: delete trialists' clips and stats after the trial closes",
+    schedule: "55 3 * * *",
+    service: "coaching/video-analysis",
   },
   {
     name: "webhooks-purge-deliveries",

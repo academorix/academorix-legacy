@@ -1,0 +1,227 @@
+import { api, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { Subscription } from "encore.dev/pubsub";
+
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import {
+  trialVideoConsentChanged,
+  type TrialVideoConsentChangedV1,
+} from "../../academy/people/events";
+import { requireVideoOn } from "./access";
+import { idempotencyStore } from "./cache";
+import {
+  assessTrialists,
+  createSession,
+  deleteSession,
+  linkTrialTrack,
+  playTrialClip,
+  purgeTrialist,
+  requestTrialUpload,
+  requireTrialDayOn,
+  runTrialRetention,
+  saveTrialSettings,
+  slotView,
+  trialistView,
+  trialSettings,
+  trialUploaded,
+} from "./trial-day";
+import type {
+  TrialAssessCutWire,
+  TrialClipPlayWire,
+  TrialistLookupWire,
+  TrialVideoSessionWire,
+  TrialVideoSettingsWire,
+  TrialVideoSlotWire,
+} from "./trial-wire";
+import type { VideoUploadStartWire } from "./wire";
+
+/*
+ * Trial-day assessment endpoints (video.trialDay; needs video.analysis too). Off: every one is
+ * not_found and nothing is stored or started. Only registrations.review staff at the trial's team
+ * (people's answer, as the caller); anyone else gets not_found. Tenant and scope come from the
+ * session. Plus the consent subscriber and the daily retention purge.
+ */
+
+type Caller = ReturnType<typeof tenantCaller>;
+
+async function caller(): Promise<Caller> {
+  const a = tenantCaller();
+  await requireVideoOn(a);
+  await requireTrialDayOn(a);
+  return a;
+}
+
+const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
+  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+
+/** A trial session's video page: the session, tracks and each trialist's clips and stats. */
+export const trialVideoSlot = api(
+  { expose: true, auth: true, method: "GET", path: "/video/trials/slots/:slotId" },
+  async ({ slotId }: { slotId: string }): Promise<TrialVideoSlotWire> =>
+    guard(async () => slotView(await caller(), slotId)),
+);
+
+/** Start the trial session's video (one per trial session). */
+export const createTrialVideo = api(
+  { expose: true, auth: true, method: "POST", path: "/video/trials/slots/:slotId/session" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    slotId: string;
+  }): Promise<TrialVideoSessionWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "createTrialVideo", req.idempotencyKey, () => createSession(a, req.slotId));
+    }),
+);
+
+/** A signed multipart upload of the trial footage into private storage. */
+export const requestTrialVideoUpload = api(
+  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/upload" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+  }): Promise<VideoUploadStartWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
+        requestTrialUpload(a, req.id, { name: req.name, mime: req.mime, sizeBytes: req.sizeBytes }),
+      );
+    }),
+);
+
+/** Every part is up: stored for 30 days and analysed (the local fake runner only). */
+export const trialVideoUploaded = api(
+  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/uploaded" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<TrialVideoSessionWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "trialVideoUploaded", req.idempotencyKey, () => trialUploaded(a, req.id));
+    }),
+);
+
+/** Which track is which trialist (consented trialists only), or clear it. */
+export const setTrialTrack = api(
+  { expose: true, auth: true, method: "PUT", path: "/video/trials/sessions/:id/tracks/:trackId" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    trackId: string;
+    candidateId: string | null;
+  }): Promise<TrialVideoSlotWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "setTrialTrack", req.idempotencyKey, () =>
+        linkTrialTrack(a, req.id, req.trackId, req.candidateId ?? null),
+      );
+    }),
+);
+
+/** Cut the clips of every linked, consented trialist (each keeps only themself visible). */
+export const assessTrialVideo = api(
+  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/assess" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<TrialAssessCutWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "assessTrialVideo", req.idempotencyKey, () => assessTrialists(a, req.id));
+    }),
+);
+
+/** Delete the trial session's video, clips and stats. */
+export const deleteTrialVideo = api(
+  { expose: true, auth: true, method: "DELETE", path: "/video/trials/sessions/:id" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "deleteTrialVideo", req.idempotencyKey, () => deleteSession(a, req.id));
+    }),
+);
+
+/** One trialist's clips and stats, by trial candidate or registration id (the review screens). */
+export const trialistVideo = api(
+  { expose: true, auth: true, method: "GET", path: "/video/trials/trialist" },
+  async (req: {
+    candidateId?: Query<string>;
+    registrationId?: Query<string>;
+  }): Promise<TrialistLookupWire> =>
+    guard(async () =>
+      trialistView(await caller(), {
+        candidateId: req.candidateId || undefined,
+        registrationId: req.registrationId || undefined,
+      }),
+    ),
+);
+
+/** A five-minute signed link to one trialist clip (re-checks permission and consent). */
+export const playTrialClipLink = api(
+  { expose: true, auth: true, method: "POST", path: "/video/trials/clips/:id/play" },
+  async ({ id }: { id: string }): Promise<TrialClipPlayWire> =>
+    guard(async () => playTrialClip(await caller(), id)),
+);
+
+/** The academy's retention for a closed trial's clips and stats. */
+export const trialVideoSettings = api(
+  { expose: true, auth: true, method: "GET", path: "/video/trials/settings" },
+  async (): Promise<TrialVideoSettingsWire> => guard(async () => trialSettings(await caller())),
+);
+
+export const saveTrialVideoSettings = api(
+  { expose: true, auth: true, method: "PUT", path: "/video/trials/settings" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    retentionDays: number;
+  }): Promise<TrialVideoSettingsWire> =>
+    guard(async () => {
+      const a = await caller();
+      return once(a, "saveTrialVideoSettings", req.idempotencyKey, () =>
+        saveTrialSettings(a, req.retentionDays),
+      );
+    }),
+);
+
+// --- consent refusal / withdrawal, retention -------------------------------------------------------
+
+/**
+ * `people.trial-video-consent-changed`: a refusal or withdrawal deletes that trialist's clips and
+ * stats in every trial session (and unlinks their track). Idempotent: a redelivery finds nothing.
+ */
+export async function onTrialVideoConsentChanged(
+  msg: TrialVideoConsentChangedV1,
+): Promise<{ assessments: number; tracks: number }> {
+  if (msg.version !== 1 || msg.granted) return { assessments: 0, tracks: 0 };
+  return purgeTrialist(msg.tenantId, msg.candidateId, "consent");
+}
+
+export const _trialVideoConsent = new Subscription(
+  trialVideoConsentChanged,
+  "video-trial-consent",
+  {
+    handler: async (msg) => {
+      await onTrialVideoConsentChanged(msg);
+    },
+  },
+);
+
+export const trialRetentionDaily = api(
+  { expose: false, method: "POST", path: "/internal/video/trials/retention/daily" },
+  async (): Promise<{ purged: number; sessions: number }> => runTrialRetention(),
+);
+
+export const _trialRetention = new CronJob("video-trial-retention", {
+  title: "Trial-day video: delete trialists' clips and stats after the trial closes",
+  schedule: "55 3 * * *",
+  endpoint: trialRetentionDaily,
+});

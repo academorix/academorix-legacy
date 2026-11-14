@@ -49,6 +49,7 @@ const PLACEHOLDER = "__CI_LOCAL_FONT_FILES__";
 const sha1 = (s) => createHash("sha1").update(s).digest("hex");
 
 function writeAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, data);
   fs.renameSync(tmp, file);
@@ -119,6 +120,8 @@ function nextFontHelpers() {
 function fontCalls() {
   const calls = [];
   for (const file of FONT_FILES) {
+    // A listed file may be gone (apps/web/components/site/fonts.ts was removed): skip it.
+    if (!fs.existsSync(file)) continue;
     const src = fs.readFileSync(file, "utf8");
     const imported = /import\s*\{([^}]+)\}\s*from\s*["']next\/font\/google["']/.exec(src);
     if (!imported) continue;

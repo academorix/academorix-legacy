@@ -24,6 +24,18 @@ export const MARKETING_CHANNEL_SETS = [
   "push,in_app,sms",
   "email,push,in_app,sms",
 ] as const;
+
+/** The hint kinds of `@academorix/domain` `AI_HINT_KINDS` (kept in step by its test). */
+export const AI_HINT_EVENT_KINDS = [
+  "coach.session-notes",
+  "coach.player-summary",
+  "coach.assessment-wording",
+  "coach.brief",
+  "family.billing",
+  "family.week",
+  "family.todo",
+] as const;
+
 export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
 
 /** A channel list as its catalog enum value (canonical order, unknown channels dropped). */
@@ -343,7 +355,35 @@ export const ACADEMORIX_EVENTS = defineEvents({
   presence_room_joined: presenceProps(),
   presence_softlock_shown: presenceProps(),
   presence_conflict: presenceProps(),
+  // --- Academorix AI: hints and the Sidekick settings (plan ai-full-scope §4, §5) ----------
+  // Coded values only: the hint kind and where it showed, never the record, a name or text.
+  ai_hint_shown: aiHintProps(),
+  ai_hint_used: aiHintProps(),
+  ai_hint_dismissed: aiHintProps(),
+  ai_settings_changed: {
+    setting: p.enum([
+      "tone",
+      "length",
+      "language",
+      "dictation",
+      "suggest_hints",
+      "hints_reset",
+      "brief",
+    ]),
+    value: p
+      .enum(["friendly", "formal", "short", "detailed", "auto", "en", "ar", "ru", "on", "off"])
+      .optional(),
+    surface: p.enum(["console", "mobile"]),
+  },
 });
+
+function aiHintProps() {
+  return {
+    hint_kind: p.enum(AI_HINT_EVENT_KINDS),
+    surface: p.enum(["console", "mobile"]),
+    place: p.enum(["inbox", "todo", "home"]),
+  };
+}
 
 function presenceProps() {
   return {

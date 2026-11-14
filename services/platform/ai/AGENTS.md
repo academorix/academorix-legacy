@@ -12,7 +12,7 @@
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
   status / error type / kind: never the provider's own text.
-- Keys are `secret("BedrockApiKey")` / `secret("AnthropicApiKey")`; a human sets the values. Never
+- Keys are `secret("BedrockApiKey")` (Z.ai GLM-5 on Bedrock, eu-north-1 only) / `secret("AnthropicApiKey")` (the Claude API); a human sets the values. Never
   read or print them; never add a `.env`.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
@@ -37,9 +37,40 @@
   the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
   and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product
   never sends `cacheControl` or other provider options (dropped by the allow-list).
-- Credits: one per question. `ai_usage.step` is null for a one-shot call and 1..6 for a step;
-  the cap, the plan allowance, the top-up spend and Settings → AI "calls" count `CREDIT_ROWS`
-  (`step IS NULL OR step = 1`, `usage-fold.ts`). Tokens count every row.
+- Credits (ADR 0038, `ledger.ts`, `credits.ts`, `prices.ts`, `credits-api.ts`): every metered row
+  stores its provider cost (`cost_micros`, `prices.ts`, price table stamped as `price_version`) and
+  its share of the question's rounded credits (`credits`, only `ok` rows; the rows of one turn add
+  up to `max(1, round(cost / 10,000))`). The ledger is append-only: remaining is always derived,
+  never stored. While `ai.credits.tokenPriced` is off (the default) the gate stays the legacy one
+  credit per question (`CREDIT_ROWS`: `step IS NULL OR step = 1`, `usage-fold.ts`); with it on,
+  `admitPriced` runs the gate under `pg_advisory_xact_lock` per (tenant, month): member cap →
+  academy cap (`ai_settings.monthly_cap`, credits) → plan allowance → top-ups, with a 1-credit
+  hold per turn (`ai_credit_holds`, 10 min) so parallel turns never spend the same last credit.
+  Top-ups never lift a cap. An unpriced model id cannot run ("not configured"): add it to
+  `prices.ts` first, with a new `priceVersion`.
+- Alerts: `maybeAlert` publishes `ai-credit-alert` once per (tenant, month, threshold) at 80% /
+  100% (`ai_credit_alerts` unique key); notifications sends in-app + email, never push, numbers
+  only. Never put a member, a question or a child in the alert.
+- Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;
+  the plan's figure from `aiTokenCreditAllowance(plan, status)` — trial 300, Starter 500, Pro
+  1,000, Business 3,000, Enterprise 10,000 — raised only by `ai.credits.contractAllowance`) and
+  Video Analytics, metered in VIDEOS (`video-allowance.ts`, `video-pool.ts`; one video = up to 120
+  minutes): `reserveVideo` / `settleVideo` / `releaseVideo` (internal, tenant from AuthData,
+  idempotent per job id) under a (tenant, month, video) lock: the academy's own
+  `billing.credits.video.academyCap` → the plan's videos (`videoAnalysisAllowance`, raised only by
+  `ai.video.contractAllowance`) → tenancy's video packs, oldest first; a failed / cancelled job's
+  videos stop counting and pack videos go back to their packs; a reservation still `reserved`
+  after 48 hours (a lost job) is given back the same way (`failed`, audited by the `system` actor)
+  by the hourly `ai-video-reservation-expiry` cron. `ai.video.allowance` off = a
+  reserve writes nothing (`metered: false`). Alerts per pool (`alertPool`); `GET /ai/allowances`
+  is the two meters for owners / admins.
+- Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
+  `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
+  anything is spent.
+- Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
+  `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
+  session) need the roster flag and a second factor and are never
+  served inside a support session. Counts and money only.
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
   operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy
@@ -57,7 +88,13 @@
 | Caller's user id per call | `ai_usage` | internal | counts + capability + model only; RLS ENABLE+FORCE |
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
+| A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| The Bedrock Region a call ran in (migration 8) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
+| A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
+| A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
+| Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 7) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
+| Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 7) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
 | Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |
-| Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION` |
+| Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION`; an older one reads as `noticeOutdated` in `GET /ai/settings` (D3) |

@@ -182,6 +182,142 @@ export interface EnterResultOutcomeWire {
   personalBests: RecordedPersonalBestWire[];
 }
 
+// --- Match Day (plan ai-full-scope §16) ------------------------------------------------------------
+
+/** One entry of a fixture's match log, as staff see it (names joined on read). */
+export interface MatchEventWire {
+  id: string;
+  clientEventId: string;
+  /** kickoff | goal | shot | substitution | card | injury_flag | period_end | full_time | note */
+  kind: string;
+  minute: number;
+  period: number;
+  /** goal / shot: ours | theirs */
+  side: string | null;
+  athleteId: string | null;
+  athleteName: string | null;
+  assistAthleteId: string | null;
+  assistName: string | null;
+  inAthleteId: string | null;
+  inName: string | null;
+  outAthleteId: string | null;
+  outName: string | null;
+  /** yellow | red */
+  card: string | null;
+  onPitch: string[];
+  /** The coach's note (staff only; null for everyone else). */
+  noteText: string | null;
+  recordedAt: string;
+  voidedAt: string | null;
+}
+
+/** One tap from the coach's device (ids only). */
+export interface MatchEventInputWire {
+  clientEventId: string;
+  kind: string;
+  minute: number;
+  period: number;
+  side?: string | null;
+  athleteId?: string | null;
+  assistAthleteId?: string | null;
+  inAthleteId?: string | null;
+  outAthleteId?: string | null;
+  card?: string | null;
+  onPitch?: string[];
+  noteText?: string | null;
+  /** When it was tapped on the device (ISO); the server's time when absent or in the future. */
+  recordedAt?: string | null;
+}
+
+export interface MatchStateWire {
+  ours: number;
+  theirs: number;
+  /** not_started | live | break | full_time */
+  phase: string;
+  period: number;
+  minute: number;
+}
+
+export interface MatchLogWire {
+  fixtureId: string;
+  events: MatchEventWire[];
+  state: MatchStateWire;
+  /** The fixture's result version (full time confirms against it). */
+  version: number;
+  /** Full time was confirmed: the result is entered and the log is closed. */
+  confirmed: boolean;
+  /** The caller may record events (scorer permission on the team). */
+  canRecord: boolean;
+  /** The caller may confirm full time (results permission on the team). */
+  canConfirm: boolean;
+}
+
+export interface MatchSyncWire extends MatchLogWire {
+  /** clientEventIds the server holds now (new and already synced). */
+  accepted: string[];
+}
+
+export interface MatchLiveGoalWire {
+  side: string;
+  minute: number;
+  period: number;
+  /** Families: only for their own child. */
+  athleteId: string | null;
+  name: string | null;
+}
+
+export interface MatchLiveChildWire {
+  athleteId: string;
+  name: string | null;
+  onPitch: boolean;
+  minutes: number;
+  goals: number;
+}
+
+export interface MatchInjuryWire {
+  athleteId: string;
+  name: string | null;
+  minute: number;
+  period: number;
+}
+
+export interface FairMinutesRowWire {
+  athleteId: string;
+  name: string | null;
+  minutes: number;
+  target: number;
+  short: number;
+  atRisk: boolean;
+  onPitch: boolean;
+}
+
+export interface FairMinutesWire {
+  target: number;
+  met: number;
+  rows: FairMinutesRowWire[];
+  behind: string[];
+  suggestion: { inAthleteId: string; outAthleteId: string } | null;
+}
+
+/** The role-shaped live view (`role`: staff | family | medical). */
+export interface MatchLiveWire {
+  fixtureId: string;
+  role: string;
+  teamName: string;
+  /** Staff only; families never get the other side's name. */
+  opponent: string | null;
+  state: MatchStateWire;
+  goals: MatchLiveGoalWire[];
+  /** Families: their own children in the squad. */
+  children: MatchLiveChildWire[];
+  /** Staff and medical staff only. */
+  injuries: MatchInjuryWire[];
+  /** Staff only: the whole log. */
+  events: MatchEventWire[];
+  /** Staff only, while `match.fairMinutes` is on. */
+  fairMinutes: FairMinutesWire | null;
+}
+
 // --- ladders (2.34) --------------------------------------------------------------------------------
 
 export interface LadderRulesWire {

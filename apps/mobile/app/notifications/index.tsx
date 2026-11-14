@@ -16,6 +16,7 @@ import { Archive, BellOff, Inbox, SearchX, Settings2 } from "lucide-react-native
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
+import { AiHint, useScreenHint } from "@/components/ai/ai-hint";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_SHORT } from "@/components/notifications/labels";
 import { NotificationRow } from "@/components/notifications/notification-row";
@@ -73,6 +74,8 @@ export default function NotificationsInbox() {
         : q.data?.items,
     [q.data, needle],
   );
+  // "Let AI draft this" (plan ai-full-scope §5): at most one row of the inbox shows its hint.
+  const hinted = useScreenHint(items ?? []);
 
   return (
     <>
@@ -150,10 +153,17 @@ export default function NotificationsInbox() {
         data={items}
         keyExtractor={(n) => n.id}
         renderItem={(n) => (
-          <NotificationRow
-            n={n}
-            childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
-          />
+          <>
+            <NotificationRow
+              n={n}
+              childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
+            />
+            {hinted?.id === n.id && n.ai ? (
+              <View className="px-4 pb-3">
+                <AiHint hint={n.ai} place="inbox" />
+              </View>
+            ) : null}
+          </>
         )}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}

@@ -129,7 +129,8 @@ async function ancestors(tenantId: string, where: { nodeUuid?: string; path?: st
           SELECT a.id::text AS id, a.path::text AS path
           FROM scopes a
           WHERE a.tenant_id = ${tenantUuid}::uuid
-            AND a.path @> ${where.path}::ltree AND a.status <> 'archived'
+            -- Bound as text, then cast: the driver can't send a string as an ltree parameter.
+            AND a.path @> ${where.path}::text::ltree AND a.status <> 'archived'
           ORDER BY nlevel(a.path)`;
     for await (const r of rows)
       out.push({ id: toPublicId("scope", r.id), uuid: r.id, path: r.path });

@@ -1,0 +1,223 @@
+import type { Id, Iso } from "@academorix/domain";
+import type { ActivityJob } from "./assistant";
+
+import type { Idempotent } from "./idempotency";
+
+/*
+ * Video analysis (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint answers
+ * not_found while `video.analysis` is off. Numbers come with their confidence; families see only
+ * approved numbers of their own child at or above `confidenceThreshold`. Never a frame, a face or
+ * a URL to the raw video.
+ */
+
+export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
+export type VideoState = "none" | "stored" | "purged";
+
+export interface VideoJobView {
+  id: Id<"videoJob">;
+  stage: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  attempts: number;
+  runner: string;
+  gpuSeconds: number;
+  credits: number;
+  errorCode: string | null;
+  finishedAt: Iso | null;
+}
+
+export interface VideoMatchView {
+  id: Id<"videoMatch">;
+  fixtureId: Id<"fixture">;
+  teamId: Id<"team">;
+  sportKey: string;
+  teamSide: "home" | "away";
+  startsAt: Iso;
+  status: VideoMatchStatus;
+  videoState: VideoState;
+  durationS: number | null;
+  uploadedAt: Iso | null;
+  retentionUntil: Iso | null;
+  createdAt: Iso;
+  approvedAt: Iso | null;
+  job: VideoJobView | null;
+  /** AI credits per match minute (one decimal); null before a job ran. */
+  creditsPerMatchMinute: number | null;
+  counts: { tracks: number; identified: number; toConfirm: number };
+  confidenceThreshold: number;
+}
+
+export interface VideoMetricView {
+  metric: string;
+  value: number;
+  confidence: number;
+  confident: boolean;
+}
+
+export interface VideoIdentityView {
+  trackId: string;
+  teamSide: "home" | "away" | "unknown";
+  role: "player" | "goalkeeper" | "referee";
+  shirtNumber: number | null;
+  numberConfidence: number;
+  avgXM: number;
+  avgYM: number;
+  ours: boolean;
+  athleteId: Id<"athlete"> | null;
+  athleteName: string | null;
+  suggestedAthleteId: Id<"athlete"> | null;
+  suggestedName: string | null;
+  confirmed: boolean;
+  metrics: readonly VideoMetricView[];
+  /** Where the track spent its time (player stats on): per-mille cells, row-major; else null. */
+  heatmap: VideoHeatmapView | null;
+}
+
+/** A `cols` x `rows` grid over the pitch (x along the length), each cell 0..1000 per mille. */
+export interface VideoHeatmapView {
+  cols: number;
+  rows: number;
+  cells: readonly number[];
+}
+
+export interface VideoIdentities {
+  matchId: Id<"videoMatch">;
+  teamSide: "home" | "away";
+  pitch: { lengthM: number; widthM: number } | null;
+  identities: readonly VideoIdentityView[];
+  roster: readonly {
+    athleteId: Id<"athlete">;
+    name: string;
+    shirtNumber: number | null;
+    consented: boolean;
+  }[];
+  notConsented: number;
+  /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are included. */
+  playerStats: boolean;
+}
+
+/** One marked landmark: where it sits in the video, as shares of the frame (0..1). */
+export interface VideoCalibrationPoint {
+  landmark: string;
+  u: number;
+  v: number;
+}
+
+/** A venue's pitch calibration (`video.analysis.calibration`), kept once per venue and sport. */
+export interface VideoCalibration {
+  matchId: Id<"videoMatch">;
+  venue: string;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The landmarks a coach can mark for this sport, in metres on that pitch. */
+  landmarks: readonly { key: string; xM: number; yM: number }[];
+  calibration: {
+    points: readonly VideoCalibrationPoint[];
+    setAt: Iso;
+    setByMe: boolean;
+  } | null;
+}
+
+export interface VideoUploadStart {
+  fileId: Id<"file">;
+  uploadId: string;
+  partSize: number;
+  /** Single-use signed part URLs (PUT the bytes with the declared content type). */
+  parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  expiresAt: Iso;
+}
+
+export interface VideoSummary {
+  fixtureId: Id<"fixture">;
+  matches: readonly {
+    matchId: Id<"videoMatch">;
+    sportKey: string;
+    approvedAt: Iso;
+    athletes: readonly {
+      athleteId: Id<"athlete">;
+      firstName: string;
+      metrics: readonly VideoMetricView[];
+    }[];
+  }[];
+}
+
+/** One token at a match moment: our player, an opponent or the ball (pitch metres). */
+export interface VideoMomentPlacement {
+  kind: "player" | "opponent" | "ball";
+  trackId: string;
+  xM: number;
+  yM: number;
+  number: number | null;
+  /** Only a coach-confirmed, consented athlete of our roster. */
+  athleteId: Id<"athlete"> | null;
+  /** That athlete's short name; empty for everyone else. */
+  label: string;
+}
+
+/** Who is where at a moment (`video.studioMoment`; not_found while it is off). */
+export interface VideoMoment {
+  matchId: Id<"videoMatch">;
+  tMs: number;
+  durationS: number;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The Coach Studio surface the board uses; null when the sport has no field board. */
+  surfaceId: string | null;
+  placements: readonly VideoMomentPlacement[];
+  /** Players not seen near that moment (or beyond the board's 60 tokens). */
+  leftOut: number;
+  /** Shots, as quick picks for a moment. */
+  keyMoments: readonly { tMs: number; kind: string }[];
+}
+
+export interface VideoMomentBoard {
+  boardId: Id<"board">;
+  title: string;
+  placed: number;
+  leftOut: number;
+}
+
+export interface VideoAnalysisApi {
+  /**
+   * The video work the caller started (match analyses, highlight reel builds, skills attempts),
+   * newest first, at most 50 (the Activity panel's "Jobs" tab). not_found while video is off.
+   */
+  myVideoJobs(): Promise<{ jobs: readonly ActivityJob[] }>;
+  /** The coach of the fixture's team starts the analysis (one per fixture and team). */
+  createVideoMatch(input: Idempotent & { fixtureId: Id<"fixture"> }): Promise<VideoMatchView>;
+  videoMatches(fixtureId: Id<"fixture">): Promise<readonly VideoMatchView[]>;
+  videoMatch(id: Id<"videoMatch">): Promise<VideoMatchView>;
+  requestMatchUpload(
+    input: Idempotent & { id: Id<"videoMatch">; name: string; mime: string; sizeBytes: number },
+  ): Promise<VideoUploadStart>;
+  /** Every part is up: the analysis starts (the local fake runner before the video DPIA). */
+  matchUploaded(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  matchIdentities(id: Id<"videoMatch">): Promise<VideoIdentities>;
+  setTrackIdentity(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      trackId: string;
+      athleteId: Id<"athlete"> | null;
+    },
+  ): Promise<VideoIdentityView>;
+  /** "Review and share": confident numbers of consented, confirmed players reach development. */
+  approveMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
+  /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
+  videoSummary(fixtureId: Id<"fixture">): Promise<VideoSummary>;
+  /** The match venue's calibration and landmarks (not_found while `video.analysis.calibration` is off). */
+  matchCalibration(id: Id<"videoMatch">): Promise<VideoCalibration>;
+  /** Save the venue's calibration: four or more landmarks marked on the video (no frame is sent). */
+  setMatchCalibration(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      points: readonly VideoCalibrationPoint[];
+      pitch?: { lengthM: number; widthM: number } | null;
+    },
+  ): Promise<VideoCalibration>;
+  /** Who is where at `tMs` of the match (the team's coach; `video.studioMoment`). */
+  matchMoment(input: { id: Id<"videoMatch">; tMs: number }): Promise<VideoMoment>;
+  /** A new Coach Studio board for the team with everyone at that moment (`title`: the app's words). */
+  openMomentInStudio(
+    input: Idempotent & { id: Id<"videoMatch">; tMs: number; title: string },
+  ): Promise<VideoMomentBoard>;
+}

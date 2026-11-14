@@ -12,6 +12,8 @@
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 @import "@academorix/brand/avatars.css";
+/* Academorix AI tokens, the thinking streak and the AiAction edge: docs/standards/ui.md, "Academorix AI". */
+@import "@academorix/brand/ai.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
@@ -326,12 +328,12 @@ body {
  * Auth pages (spec 044): the brand panel's stage and the panel's display type.
  *
  * `.auth-stage` is the inset stage beside the form: the brand ground (night in dark, a chalk
- * stage in light) lit by a soft spotlight in `--stage-glow` (volt, or the academy's colour under
- * Academy Context), a second low glow for depth, and a fine grain. No glass: nothing here blurs
+ * stage in light) lit by a soft spotlight in `--stage-glow` (the theme accent: Academorix volt
+ * by default, the academy's colour under Academy Context), a second low glow for depth, and a fine grain. No glass: nothing here blurs
  * what is behind it. The spotlight sits at the reading-end top corner and mirrors in Arabic.
  */
 .auth-stage {
-  --stage-glow: var(--volt);
+  --stage-glow: var(--accent);
   --stage-x: 88%;
   --stage-ground: var(--chalk);
   --stage-ground-2: oklch(0.93 0.02 125);

@@ -115,7 +115,7 @@ function makeFixture(
 }
 
 /** Draws the next knockout round once every tie of `round` is decided; completes the cup. */
-function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pending[]) {
+export function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pending[]) {
   if (b.c.format !== "cup") return;
   const total = knockoutRounds(b.entries.length);
   if (round >= total) {

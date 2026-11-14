@@ -741,8 +741,17 @@ i18n: `console.assistant.studio.*`, `mobile.ai.studio.*`.
 | `branding.import.contextDev` | boolean | false / false / false | no |
 | `ai.studio.agent` | boolean | false / false / false | yes |
 
-Every flag is read on the server; clients only hide entry points from the server's answer (a new
-`features` field on `GET /assistant/availability`: `{ agent, threads, webSearch, studio }`).
+Every flag is read on the server; clients only hide entry points from the server's answer (the
+`features` field on `GET /assistant/availability`).
+
+Phase 4 slice s1-foundations (2026-11-12) registered every phase 4, Match Day, auto stories and video
+flag (off, or empty, in development, staging and production; `ai.credits.tokenPriced`,
+`ai.operator.assist`, `ai.publicHelp` and `video.analysis.runner` ("fake") are global, the rest take a
+tenant override; full list in `flags.ts` and its test). `features` is now always present while AI is
+available, every field a boolean: `{ agent, threads, webSearch, studio, credits, preferences, hints,
+dictation, permissions, connectors, uiTools, guides, liveBoard, studioV2, matchDay, stories, video }`
+(`liveBoard` and `studioV2` for staff only). Medical / safeguarding staff (only those roles) get
+`{ available: false, reason: "role_excluded" }`, and the AI entry points refuse them too.
 
 ## 5. i18n key prefixes
 
@@ -857,7 +866,84 @@ Then: one test pass over everything, one independent safety review (the workflow
     `mobile.ai.studio.{open,openHint}`, `mobile.studio.ai.fromAssistant`. Item 12 has no catalog
     keys (server messages in `services/platform/tenancy/brand-import.ts` are English, like the
     other tenancy errors).
-- Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
+  - Phase 4 s1-foundations (2026-11-12), ar + ru DRAFT for native read: `ai.status.{working,done,
+    needsApproval,paused,notAllowed,thinking}`, `ai.draftLabel.{text,credits}`, `ai.notForRole`
+    (shared by console and mobile; top-level `ai.*`).
+  - Phase 4 s2-credits-ledger (2026-11-12), ar + ru DRAFT for native read:
+    `setting.ai.credits.memberCap`, `setting.ai.credits.memberCap.description`,
+    `setting.unit.credits`; `console.ai.credits.{me.title,left,noLimit,me.used,resets,nearCap}`,
+    `console.ai.credits.academy.{title,used,allowance,topUps,byFeature,byMember,memberCap,
+    noMemberCap,noMembers,unnamed,memberUsed,memberUsedNoCap,ownCap,editCap,editCapOf,capLabel,
+    capHint,saveCap,useAcademyCap,cancel,capSaved}`; operator `ops.section.ai`,
+    `ops.nav.{aiSpend,aiFeedback}`, `ops.ai.spend.*` (14), `ops.ai.feedback.*` (23),
+    `ops.ai.switches.*` (13). Server strings (English only, like the other engine messages): the
+    pause lines in `services/platform/ai/credits.ts` `pauseMessage`, the alert copy in
+    `services/platform/notifications/ai-credits.ts`.
+  - Phase 4 s4-ai-permissions (2026-11-12), ar + ru DRAFT for native read:
+    `setting.ai.permissions{,.description}`, `setting.ai.academy.features{,.description}`;
+    `console.assistant.settings.tab.permissions`; `console.assistant.permissions.{intro,preset,
+    preset.{read_only,ask_first,custom}{,.hint},search,count,locked,lockedSummary,never,noMatch,
+    state.{on,off,locked},approval,saved}`, `.group.*` (11), `.perm.*` (17),
+    `.academy.{heading,hint}`, `.academy.feature.*` (7); the same set under
+    `mobile.ai.permissions.*` plus `{title,row,loadError}`; `mobile.ai.connectors.*` (33: consent
+    screen, scopes, expiry, token, Connected apps, revoke). Server strings (English only):
+    `NOT_PERMITTED` (permissions.ts), `CONSENT_REQUIRED` / `SCOPE_MISSING` (mcp.ts).
+  - Phase 4 s5-persona-additions (2026-11-12), ar + ru DRAFT for native read:
+    `assistant.tool.*` for the 14 persona tools; `console.assistant.permissions.perm.{messages.send,
+    goals.checkin,finance.read,finance.remind}` and `.group.finance`, the same under `mobile.ai.permissions.*`;
+    `console.care.safety.kit.accessResource.ai_draft`, `mobile.safety.access.resource.aiDraft`;
+    `ops.ai.assist.*` (21); `console.branding.import.*` (16). Outside the catalogs: the term-report
+    notice copy (`workflows/term-reports-rule.ts`), the public help refusal line
+    (`public-help-rule.ts` `PUBLIC_CANT_HELP`) and the website help chat words
+    (`apps/web/components/marketing/help-chat-copy.ts`), each marked DRAFT in the source.
+  - Phase 4 s6-ui-tools-guides (2026-11-12), ar + ru DRAFT for native read:
+    `assistant.ui.route.*` (23), `assistant.ui.sheet.*` (16), `assistant.ui.create.*` (7),
+    `assistant.tool.{ui_action,compose_guide}`; `console.assistant.ui.{unavailable,announce.*,mode.*,
+    pressHere,pressHereOn,undo,undoLabel,status.*,step.*}`; `console.guides.{loading,goTo,back,next,
+    done,later,progress,block.*,anchor.*}`; `mobile.ai.ui.*`; `mobile.guides.*`. Server strings: the
+    ask-first yes / no questions in `agent/tools/ui.ts` `askFirstQuestion` (en final; ar / ru DRAFT in
+    the source) and the tool errors (`UI_LIMIT`, `UI_NOT_OPENABLE`, `UI_UNKNOWN_ANCHOR`,
+    `UI_OTHER_APP`, `GUIDE_EMPTY`, `GUIDE_HEALTH`; English, model-facing).
+  - Phase 4 s7-studio (2026-11-12), ar + ru DRAFT for native read: `console.studio.v2.*` (38 keys:
+    modes, panel tabs, rail groups, equipment names, context bar, strip, legend, zoom, More),
+    `console.studio.ai.{kept,keepFailed,readOnly,participant,participants,participantWorking,
+    participantIdle}`, `console.studio.ai.step.*`, `console.studio.ai.v2.*`,
+    `mobile.studio.ai.{participant,participantWorking,participantIdle}`, `mobile.studio.ai.v2.*`.
+  - Phase 4 s9-auto-stories (2026-11-12), ar + ru DRAFT for native read: every
+    `console.stories.*` and `mobile.stories.*` key, `setting.stories.autoPublishScoreCards{,.description}`,
+    `settingGroup.stories`; and the template captions in `@academorix/domain` stories/templates.ts
+    (`templateCaptions`, ar / ru branches), which reach families when a story is posted.
+  - Phase 5 video s10 (2026-11-12), ar + ru DRAFT for native read: every `console.video.*` and
+    `mobile.video.*` key, plus the consent kind `console.care.safety.kit.consentKind.video_analysis`
+    and `mobile.safety.consentKind.video_analysis.{label,description}` (text from
+    `docs/policies/ai-consent-texts.md` part B1, itself a draft).
+  - Wave 2 lane allowances (2026-11-12), ar + ru DRAFT for native read: `console.ai.allowances.*`
+    (21) and `mobile.ai.allowances.*` (18: the two meters "Sidekick" / "Video Analytics", used /
+    allowance / packs, pack lists, "nearly used up", "Packs are bought in the console");
+    `setting.billing.credits.video.academyCap`; the website's AI plan answer and the two pricing
+    comparison rows (`apps/web/lib/marketing/content/{ar,ru}/{ai,pricing}.ts`). Server strings
+    (English only): `videoPauseMessage` (`services/platform/ai/video-pool.ts`), the video alert copy
+    in `services/platform/notifications/ai-credits.ts`, `VIDEO_PACKS_OFF` (tenancy).
+  - AI scope wave 2, video core (w2-detector-stats, 2026-11-12), ar + ru DRAFT for native read:
+    `console.video.metric.{minutes_on_pitch,involvements}`, `console.video.unit.min`,
+    `console.video.stats.*`, `console.video.calibration.*` (incl. the 13 `landmark.*` names),
+    `mobile.video.metric.{minutes_on_pitch,involvements}`, `mobile.video.unit.min`,
+    `mobile.video.stats.*`.
+  - AI scope wave 2, video core (w2-studio-moment-ask, 2026-11-13), ar + ru DRAFT for native read:
+    `console.video.moment.*` (22 keys), `console.video.ask.{action,prompt}`,
+    `mobile.video.moment.*` (17 keys), `mobile.video.ask.action`.
+  - AI scope wave 2, player highlight reels (2026-11-12), ar + ru DRAFT for native read: every
+    `console.video.highlights.*` and `mobile.video.highlights.*` key.
+  - AI scope wave 2, trial-day assessment from video (2026-11-13), ar + ru DRAFT for native read:
+    every `console.trialVideo.*` key.
+  - AI scope wave 2, skills challenges (2026-11-12), ar + ru DRAFT for native read: every
+    `console.skills.*` and `mobile.skills.*` key, the settings `setting.skills.leaderboard.showNames`,
+    `setting.skills.clips.retentionDays` (each with `.description`) and `settingGroup.skills`, and the
+    consent kind `console.care.safety.kit.consentKind.leaderboard_name`,
+    `console.care.safety.kit.consentKindDescription.leaderboard_name`,
+    `mobile.safety.consentKind.leaderboard_name.{label,description}` (text from
+    `docs/policies/dpia-video-analysis.md` section 16, itself a draft).
+- Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own
   files first: the proposal's logo URLs are the provider's).

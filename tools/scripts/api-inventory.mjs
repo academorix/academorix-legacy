@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-order.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -22,9 +23,11 @@ const check = process.argv.includes("--check");
 const ts = createRequire(join(root, "tests/e2e/package.json"))("typescript");
 
 // ---- files ---------------------------------------------------------------------------------
+// Sorted: readdirSync order differs between file systems (APFS here, ext4 in CI), and the order
+// the checker meets files decides type ids, and with them union member order.
 const files = [];
 (function walk(dir) {
-  for (const name of readdirSync(dir)) {
+  for (const name of readdirSync(dir).sort(byCodePoint)) {
     if (["node_modules", "encore.gen", ".encore", "scripts"].includes(name)) continue;
     const p = join(dir, name);
     const st = statSync(p);
@@ -103,7 +106,9 @@ function schemaOf(type, depth = 0, stack = []) {
       rest.every((t) => t.flags & (ts.TypeFlags.StringLiteral | ts.TypeFlags.NumberLiteral))
     ) {
       const t0 = rest[0].flags & ts.TypeFlags.StringLiteral ? "string" : "number";
-      return { type: t0, enum: rest.map((t) => t.value), ...(nullable ? { nullable: true } : {}) };
+      // The checker's member order is type-id order (first mention wins), not source order.
+      const values = sortLiterals(rest.map((t) => t.value));
+      return { type: t0, enum: values, ...(nullable ? { nullable: true } : {}) };
     }
     if (rest.length === 1) {
       const s = schemaOf(rest[0], depth, stack);
@@ -134,7 +139,16 @@ function schemaOf(type, depth = 0, stack = []) {
       return { type: "object", ref: name ?? "anon", truncated: true };
     // Well-known symbol members (`__@iterator@1762`) aren't wire fields, and their numeric suffix
     // differs between machines, which made the committed inventory "stale" in CI.
-    const props = checker.getPropertiesOfType(type).filter((p) => !p.escapedName.startsWith("__@"));
+    // A mapped type's properties (Omit / Pick / Record) come in key-union order, i.e. type-id
+    // order: put them back in source order (declaration file + position; by name without one).
+    const props = orderMappedRuns(
+      checker.getPropertiesOfType(type).filter((p) => !p.escapedName.startsWith("__@")),
+      (p) => Boolean((ts.getCheckFlags?.(p) ?? 0) & (ts.CheckFlags?.Mapped ?? 0)),
+      (p) => {
+        const d = p.declarations?.[0];
+        return d ? [0, relative(root, d.getSourceFile().fileName), d.pos] : [1, p.getName()];
+      },
+    );
     const out = { type: "object", properties: {} };
     const required = [];
     for (const p of props) {
@@ -287,8 +301,11 @@ for (const sf of program.getSourceFiles()) {
   visit(sf);
 }
 
-endpoints.sort((a, b) =>
-  (a.service + a.path + a.methods).localeCompare(b.service + b.path + b.methods),
+// A fixed locale (not the machine's), and the source location breaks ties.
+endpoints.sort(
+  (a, b) =>
+    (a.service + a.path + a.methods).localeCompare(b.service + b.path + b.methods, "en") ||
+    byCodePoint(a.source, b.source),
 );
 const byService = {};
 for (const e of endpoints) byService[e.service] = (byService[e.service] ?? 0) + 1;

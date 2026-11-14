@@ -15,6 +15,8 @@ import {
 import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
+import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
+import { GuideHost } from "@/walkthroughs/guide-host";
 import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
@@ -47,6 +49,7 @@ import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
@@ -197,6 +200,15 @@ export function ConsoleGate() {
     if (status === "ready") clearDeviceStationSignOutNote();
   }, [status]);
 
+  // A stored brand that is not this session's academy (B signed in on the sign-in host and landed
+  // here with A's record) is dropped; ThemeSync stores the right one.
+  const activeTenant = me?.activeTenantId ?? null;
+  useEffect(() => {
+    if (status !== "ready" || !activeTenant) return;
+    const stored = storedBrandTenant();
+    if (stored && stored !== activeTenant) clearAcademyBrand();
+  }, [status, activeTenant]);
+
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
@@ -212,20 +224,24 @@ export function ConsoleGate() {
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
-            {/* A new account's journey opens before the home screen (spec 045). */}
-            <JourneyAutoOpen />
-            {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-            <PageHelpProvider>
-              <ConsoleShell>
-                <Suspense fallback={<PageSkeleton />}>
-                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                  <RouteGate>
-                    <GetStartedCard />
-                    <Outlet />
-                  </RouteGate>
-                </Suspense>
-              </ConsoleShell>
-            </PageHelpProvider>
+            {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+            <UiToolsProvider>
+              <GuideHost />
+              {/* A new account's journey opens before the home screen (spec 045). */}
+              <JourneyAutoOpen />
+              {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+              <PageHelpProvider>
+                <ConsoleShell>
+                  <Suspense fallback={<PageSkeleton />}>
+                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                    <RouteGate>
+                      <GetStartedCard />
+                      <Outlet />
+                    </RouteGate>
+                  </Suspense>
+                </ConsoleShell>
+              </PageHelpProvider>
+            </UiToolsProvider>
           </AssistantProvider>
         </AcademyTitle>
       </ConsoleTenancy>

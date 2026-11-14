@@ -10,11 +10,17 @@ const nextConfig = {
   async redirects() {
     const status = "https://status.academorix.com";
     return [
-      // www → apex (the Worker serves both hosts; production only, staging has no www).
+      // www → apex (the Worker serves both hosts), production and staging (academorix.online).
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.academorix.com" }],
         destination: "https://academorix.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.academorix.online" }],
+        destination: "https://academorix.online/:path*",
         permanent: true,
       },
       // Remove explicit /en prefix: /en/... → /... (English is served unprefixed).

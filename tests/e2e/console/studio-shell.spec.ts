@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
-import { createBoard, studioStatusBar } from "../support/studio";
+import { boardCanvas, createBoard, studioStatusBar } from "../support/studio";
 
 /*
  * Studio shell modes (spec 056 §23): Normal · Focus · Presentation.
@@ -84,7 +84,7 @@ test.describe("studio shell modes", () => {
     await createBoard(page);
 
     // Focus the canvas body
-    await page.getByTestId("studio-board-canvas").focus();
+    await (await boardCanvas(page)).focus();
 
     // Press 'f' to enter Focus mode
     await page.keyboard.press("f");
@@ -152,7 +152,7 @@ test.describe("studio shell modes", () => {
     // Press 'p' to select the player tool (if available in toolbar)
     // Note: The brief mentions "tool key p" but the canvas test id is used
     // For now, we add a player by pressing 'p' and clicking the canvas
-    await page.getByTestId("studio-board-canvas").focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await expect(page.locator("[data-studio-mode='normal']")).toBeVisible();
 

@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
+import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { error } from "encore.dev/log";
 
 import {
@@ -130,6 +131,15 @@ export async function handleStripeWebhook(
   }
   if (!event?.id || !event.type || !event.data?.object)
     return { status: 400, error: "not an event" };
+  // A live-mode event outside production, or a test-mode one in production (other than the
+  // sandbox endpoint's), is refused before anything is recorded or applied.
+  const mode = checkEventLivemode(event.livemode, { signedByTest });
+  if (!mode.ok) {
+    logLivemodeRefusal("webhook event", { eventId: event.id, type: event.type }, mode.reason);
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
+  }
 
   const tenant = await tenantFor(event.data.object, event.account);
   const orm = await getOrm();

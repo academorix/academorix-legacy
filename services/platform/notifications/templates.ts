@@ -280,6 +280,42 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "trial-reminder",
   },
   {
+    key: "account.ai_credits_low",
+    category: "account",
+    name: "AI credits at 80%",
+    description:
+      "Owners and admins: the academy used 80% of this month's AI credits (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_credits_used_up",
+    category: "account",
+    name: "AI credits used up",
+    description:
+      "Owners and admins: the academy used all of this month's AI credits and AI is paused (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_video_low",
+    category: "account",
+    name: "Video Analytics at 80%",
+    description:
+      "Owners and admins: the academy used 80% of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_video_used_up",
+    category: "account",
+    name: "Video Analytics used up",
+    description:
+      "Owners and admins: the academy used all of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
     key: "marketing.promotion",
     category: "marketing",
     name: "Camps & offers",

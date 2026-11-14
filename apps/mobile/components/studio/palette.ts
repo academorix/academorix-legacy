@@ -129,3 +129,38 @@ export const EVENT_PAINT = {
   outline: "#141612",
   marker: "#ffc53d",
 } as const;
+
+/*
+ * Coach Studio v2 realistic pitch (`studio.layout.v2`): the same content hexes as the console's
+ * `pitch/realistic-paint.ts`, kept in sync by hand. Drawn from the shared `pitchGeometry`.
+ */
+export const REALISTIC_FINISH: Readonly<
+  Record<
+    "grass" | "wood" | "hard" | "sport",
+    { base: string; stripe: string | null; runoff: string; line: string }
+  >
+> = {
+  grass: { base: "#2e7d47", stripe: "#28703f", runoff: "#24663a", line: "#f4f7f2" },
+  wood: { base: "#c98f58", stripe: "#c08651", runoff: "#a06d42", line: "#fdfaf5" },
+  hard: { base: "#3b6fa6", stripe: null, runoff: "#2f5b8a", line: "#ffffff" },
+  sport: { base: "#2f7f9a", stripe: null, runoff: "#d08a4e", line: "#ffffff" },
+};
+
+export const REALISTIC_FIXTURE = {
+  post: "#ffffff",
+  net: "rgba(255,255,255,0.55)",
+  netBack: "rgba(0,0,0,0.18)",
+  hoop: "#ff7a1a",
+  backboard: "rgba(255,255,255,0.9)",
+  courtNet: "rgba(250,250,250,0.85)",
+  glass: "rgba(190,230,255,0.75)",
+  mesh: "rgba(30,30,30,0.6)",
+} as const;
+
+/** Academorix AI on the board (ADR 0039): lime cursor and label, same in both themes. */
+export const AI_CURSOR_PAINT = {
+  fill: "#b5ff56",
+  outline: "#151711",
+  labelText: "#151711",
+  drafting: "rgba(181,255,86,0.35)",
+} as const;

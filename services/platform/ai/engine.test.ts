@@ -1,22 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_BASE_URL, BEDROCK_REGION, MODEL_ID } from "./config";
+import { BEDROCK_MODEL, BEDROCK_REGION } from "./bedrock-policy";
+import { MODEL_ID } from "./config";
 import { providerFailure } from "./engine";
 
 /*
- * Row 20.23: every Bedrock call failed — the Converse API with an `eu.` inference-profile id
- * doesn't serve current Claude models, and Sonnet 5.5 isn't on the Mantle endpoint in the EU (404).
- * Bedrock is the Messages API on bedrock-runtime with the EU geo profile id; provider failures are
- * logged with status + message.
+ * The owner's provider set (2026-11-12): the Claude API through `@ai-sdk/anthropic`, and Z.ai
+ * GLM-5 on Amazon Bedrock through the Converse API in eu-north-1 (`@ai-sdk/amazon-bedrock`).
+ * Claude on Bedrock (the Messages API on bedrock-runtime, the EU geo profile) is gone. Provider
+ * failures are logged with status + message.
  */
 
 describe("provider config", () => {
-  it("calls Claude in Amazon Bedrock via the EU geo profile, so data stays in EU Regions", () => {
-    expect(BEDROCK_REGION).toMatch(/^eu-/);
-    expect(BEDROCK_BASE_URL).toBe(
-      `https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/anthropic/v1`,
-    );
-    expect(MODEL_ID.bedrock).toBe("eu.anthropic.claude-sonnet-5-5");
+  it("runs GLM-5 in Stockholm on Bedrock and Sonnet on the Claude API", () => {
+    expect(BEDROCK_REGION).toBe("eu-north-1");
+    expect(MODEL_ID.bedrock).toBe(BEDROCK_MODEL);
+    expect(MODEL_ID.bedrock).toBe("zai.glm-5");
     expect(MODEL_ID.anthropic).toBe("claude-sonnet-5-5");
   });
 });

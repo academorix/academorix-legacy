@@ -60,6 +60,7 @@ export const playerCardExtrasFixture: Res<development.ServiceClient, "playerCard
   },
   photoConsent: false,
   avatarFileId: null,
+  season: null,
   can: {
     awardSpecial: false,
     setPhoto: false,
@@ -109,6 +110,7 @@ export const setCardPhotoFixture: Res<development.ServiceClient, "setCardPhoto">
   },
   photoConsent: false,
   avatarFileId: null,
+  season: null,
   can: {
     awardSpecial: false,
     setPhoto: false,

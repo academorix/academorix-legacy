@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "counter": "keepups",
+  "value": 12.0,
+  "unit": "count",
+  "confidence": 0.863,
+  "durationS": 17.27,
+  "framesAnalysed": 260,
+  "events": [
+    {
+      "kind": "touch",
+      "tMs": 7400
+    },
+    {
+      "kind": "touch",
+      "tMs": 8133
+    },
+    {
+      "kind": "touch",
+      "tMs": 8800
+    },
+    {
+      "kind": "touch",
+      "tMs": 9467
+    },
+    {
+      "kind": "touch",
+      "tMs": 10200
+    },
+    {
+      "kind": "touch",
+      "tMs": 10933
+    },
+    {
+      "kind": "touch",
+      "tMs": 11600
+    },
+    {
+      "kind": "touch",
+      "tMs": 12267
+    },
+    {
+      "kind": "touch",
+      "tMs": 13000
+    },
+    {
+      "kind": "touch",
+      "tMs": 13733
+    },
+    {
+      "kind": "touch",
+      "tMs": 14400
+    },
+    {
+      "kind": "touch",
+      "tMs": 15067
+    },
+    {
+      "kind": "drop",
+      "tMs": 15800
+    }
+  ],
+  "flags": [],
+  "gpuSeconds": 5
+}

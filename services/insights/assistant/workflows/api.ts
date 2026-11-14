@@ -13,17 +13,11 @@ import { idempotencyStore } from "../cache";
 import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
-import {
-  eligible,
-  isWorkflowKind,
-  WORKFLOW_FLAG,
-  WORKFLOW_KINDS,
-  type WorkflowKind,
-} from "./rules";
+import { isOptInKind, OPT_IN_FLAG, OPT_IN_KINDS, optInEligible, type OptInKind } from "./rules";
 
 /*
  * A member's own opt-in to the scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md
- * item 9): nothing runs for anyone who has not asked.
+ * item 9) and to the operator-run term report drafts: nothing runs for anyone who has not asked.
  *
  *   GET /assistant/workflows         each workflow: available here for me, and whether I opted in
  *   PUT /assistant/workflows/:kind   opt in (needs the workflow's flag on, my own eligibility) or
@@ -38,7 +32,7 @@ type Caller = AuthData & { tenantID: string };
 export const WORKFLOW_UNAVAILABLE = "This Academorix AI workflow isn't available here";
 
 export interface AssistantWorkflowWire {
-  /** coach_brief | family_weekly */
+  /** coach_brief | family_weekly | term_report */
   kind: string;
   /** The academy's flag is on and the caller may receive it (server-decided). */
   available: boolean;
@@ -47,17 +41,17 @@ export interface AssistantWorkflowWire {
   locale: string | null;
 }
 
-async function flagOn(a: Caller, kind: WorkflowKind): Promise<boolean> {
+async function flagOn(a: Caller, kind: OptInKind): Promise<boolean> {
   try {
-    return (await config.capabilityFlag({ key: WORKFLOW_FLAG[kind] }, { authData: a })).on;
+    return (await config.capabilityFlag({ key: OPT_IN_FLAG[kind] }, { authData: a })).on;
   } catch {
     return false;
   }
 }
 
-async function availableFor(a: Caller, kind: WorkflowKind): Promise<boolean> {
+async function availableFor(a: Caller, kind: OptInKind): Promise<boolean> {
   if (!(await flagOn(a, kind))) return false;
-  if (!eligible(kind, profileOf(a))) return false;
+  if (!optInEligible(kind, profileOf(a))) return false;
   return !(await callerIsMinorAthlete(a).catch(() => true));
 }
 
@@ -66,7 +60,7 @@ async function listFor(a: Caller): Promise<AssistantWorkflowWire[]> {
     em.find(AssistantWorkflowOptInRow, { userId: a.userID }),
   );
   const out: AssistantWorkflowWire[] = [];
-  for (const kind of WORKFLOW_KINDS) {
+  for (const kind of OPT_IN_KINDS) {
     const row = rows.find((r) => r.kind === kind);
     out.push({
       kind,
@@ -97,7 +91,7 @@ export const setAssistantWorkflow = api(
   async (req: SetWorkflowRequest): Promise<AssistantWorkflowWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isWorkflowKind(req.kind))
+      if (!isOptInKind(req.kind))
         throw coded.notFound("assistant_unknown_workflow", "unknown workflow");
       const kind = req.kind;
       if (typeof req.optedIn !== "boolean")

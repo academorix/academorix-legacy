@@ -1,8 +1,8 @@
-import type { AssistantAction } from "@academorix/api";
+import type { AssistantAction, AssistantGuide } from "@academorix/api";
 import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { BottomSheet, Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
 import {
@@ -13,12 +13,13 @@ import {
   Lock,
   MessageCircleQuestion,
   Send,
-  Sparkles,
+  Settings2,
   Square,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
@@ -29,11 +30,13 @@ import { AiResult } from "./ai-result";
 import { topicCapability } from "./capabilities";
 import type { BlockRoute } from "./chat/blocks-model";
 import { ChatTurn } from "./chat/chat-turn";
+import { DictationButton, useDictationAvailable } from "./dictation/dictation-button";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
 import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
+import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
 
 /** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
 const AGENT_SHEET: { snapPoints: string[]; enableDynamicSizing: boolean } = {
@@ -79,12 +82,23 @@ export function AssistantSheet({
   const agentFlag = useFlag("ai.agent");
   const threadsFlag = useFlag("ai.threads");
   const { agent, saved } = chatMode({ agent: agentFlag, threads: threadsFlag }, chat !== null);
-  const turns = useChatTurns(context, isOpen && agent);
+  // ADR 0037: UI actions only while the server's availability says `features.uiTools`.
+  const uiAvailability = useAssistantAvailability(isOpen && agent);
+  const turns = useChatTurns(
+    context,
+    isOpen && agent,
+    uiAvailability.data?.features?.uiTools === true,
+  );
   const [view, setView] = useState<"chat" | "threads">("chat");
   // Item 11: "Search the web" only with the agent on and the server saying the academy allows it.
   const availability = useAssistantAvailability(isOpen && agent);
   const webOn = agent && availability.data?.features?.webSearch === true;
   const [web, setWeb] = useState(false);
+  // The Sidekick settings (`ai.sidekick.settings`) and the composer's mic (`ai.dictation`), both
+  // from the server's availability answer; nothing shows while they are off.
+  const availabilityAll = useAssistantAvailability(isOpen);
+  const settingsOn = availabilityAll.data?.features?.settings === true;
+  const dictation = useDictationAvailable();
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -128,6 +142,19 @@ export function AssistantSheet({
     });
   };
 
+  /** An AI guide (plan §15): the sheet closes, then the one guide player plays it. */
+  const startGuide = (guide: AssistantGuide) => {
+    onOpenChange(false);
+    playGuide(
+      assistantGuideSteps(
+        guide,
+        context.persona,
+        (k) => t.dynamic(k, ""),
+        (place) => t("mobile.guides.goTo", { place }),
+      ),
+    );
+  };
+
   /** An answer block opens an app screen: the sheet closes first so the screen shows. */
   const openRoute = (route: BlockRoute) => {
     onOpenChange(false);
@@ -143,12 +170,28 @@ export function AssistantSheet({
             <View className="gap-5 pb-6">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1 flex-row items-center gap-2">
-                  <Icon as={Sparkles} size={20} color="foreground" />
+                  <AiMark size={20} />
                   <BottomSheet.Title className="font-heading-semibold text-xl">
                     {t("mobile.ai.name")}
                   </BottomSheet.Title>
                   <Pill label={t("mobile.ai.pill")} icon={null} />
                 </View>
+                {settingsOn ? (
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    accessibilityLabel={t("mobile.ai.settings.open")}
+                    testID="ai-settings-open"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      onOpenChange(false);
+                      router.push("/ai/settings");
+                    }}
+                  >
+                    <Icon as={Settings2} size={18} />
+                  </Button>
+                ) : null}
                 {saved && !context.private ? (
                   <Button
                     isIconOnly
@@ -260,8 +303,16 @@ export function AssistantSheet({
                               busy={turns.busy}
                               onAnswer={(a, label) => turns.answer(turn, a, label)}
                               onPress={(which) => turns.press(turn, which)}
+                              onEdit={(to) => {
+                                // Edit: the token is cancelled first, then the owning flow opens.
+                                turns.press(turn, "deny");
+                                onOpenChange(false);
+                                router.push(to as Href);
+                              }}
                               onRerun={() => turns.rerun(turn)}
                               onRate={(verdict) => turns.rate(turn, verdict)}
+                              onUndo={(uiId) => turns.undo(turn, uiId)}
+                              onGuide={startGuide}
                               onOpen={openRoute}
                             />
                           ))
@@ -314,6 +365,13 @@ export function AssistantSheet({
                             className="font-body"
                           />
                         </TextField>
+                        {dictation ? (
+                          <DictationButton
+                            text={question}
+                            onText={setQuestion}
+                            isDisabled={agent ? turns.busy : ai.state.status === "running"}
+                          />
+                        ) : null}
                         {agent && turns.busy && !turns.opening ? (
                           <Button
                             isIconOnly

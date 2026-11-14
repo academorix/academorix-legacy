@@ -1,3 +1,5 @@
+import { AI_TOOL_PERMISSION, aiAllows, type AiPermissionId } from "@academorix/domain";
+
 import type { AuthData } from "../../../lib/auth-data";
 import { holdsStaffRole } from "../../../lib/staff-role";
 
@@ -16,15 +18,46 @@ export interface AgentProfile {
   family: boolean;
   /** An athlete (an adult; under-18 athletes get no AI at all, minors.ts). */
   athlete: boolean;
+  /** Phase 4: coaches a team (head coach or coach): goals, plans, missed sessions, notes. */
+  coach: boolean;
+  /** Phase 4: an owner, admin or branch manager: the academy's trends and report write-ups. */
+  owner: boolean;
+  /** Phase 4: finance or front desk: overdue and unusual invoices, payment reminders. */
+  finance: boolean;
 }
 
 const FAMILY = new Set(["guardian", "parent_guardian"]);
+const COACH = new Set(["head_coach", "coach"]);
+const OWNER = new Set(["owner", "admin", "branch_manager"]);
+const FINANCE = new Set(["finance", "front_desk"]);
 
-export function profileOf(a: Pick<AuthData, "grants">): AgentProfile {
+/** No audience at all (tests and the minors rule start from it). */
+export const NO_PROFILE: AgentProfile = {
+  staff: false,
+  family: false,
+  athlete: false,
+  coach: false,
+  owner: false,
+  finance: false,
+};
+
+/**
+ * The caller's profile from their own grants. `minorAthlete` (the caller is an athlete under 18,
+ * minors.ts) empties it: no tool at all, whatever else they hold (the chat refuses them first).
+ */
+export function profileOf(
+  a: Pick<AuthData, "grants">,
+  o: { minorAthlete?: boolean } = {},
+): AgentProfile {
+  if (o.minorAthlete) return { ...NO_PROFILE };
+  const has = (set: ReadonlySet<string>) => a.grants.some((g) => !!g.role && set.has(g.role));
   return {
     staff: holdsStaffRole(a.grants),
-    family: a.grants.some((g) => !!g.role && FAMILY.has(g.role)),
+    family: has(FAMILY),
     athlete: a.grants.some((g) => g.role === "athlete"),
+    coach: has(COACH),
+    owner: has(OWNER),
+    finance: has(FINANCE),
   };
 }
 
@@ -33,3 +66,18 @@ export type ToolAudience = keyof AgentProfile;
 /** Whether a tool for these audiences is offered to this profile. */
 export const offered = (p: AgentProfile, audiences: readonly ToolAudience[]): boolean =>
   audiences.some((x) => p[x]);
+
+/**
+ * Layer 3 of AI permissions (plan ai-full-scope §14, permissions.ts): keep only the tools the
+ * person's AI permissions allow, before the model sees a tool. `allowed` is the resolved set
+ * (academy ceiling ∩ the caller's role ∩ their choice); null while `ai.permissions` is off, when
+ * the list stays exactly as it was. Applied after the grants filter, so it only ever narrows: a
+ * tool the caller's grants lack never comes back. Pure.
+ */
+export function permittedTools<T extends { name: string }>(
+  tools: readonly T[],
+  allowed: ReadonlySet<AiPermissionId> | null,
+): T[] {
+  if (!allowed) return [...tools];
+  return tools.filter((t) => aiAllows(allowed, AI_TOOL_PERMISSION, t.name));
+}

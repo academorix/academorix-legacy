@@ -377,6 +377,37 @@ export const capabilityFlag = api(
 );
 
 /**
+ * Several boolean capability flags at once for the caller's own academy and user (one layering,
+ * one read): the assistant's availability answer reads its `features` this way. Same rules as
+ * `capabilityFlag`: every key must be a boolean capability (else invalid_argument), at most 40.
+ */
+export const capabilityFlags = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capabilities" },
+  async (req: { keys: string[] }): Promise<{ on: Record<string, boolean> }> =>
+    guard(async () => {
+      if (!Array.isArray(req.keys) || req.keys.length > 40)
+        throw coded.invalidArgument(
+          "config_keys_at_most_40_capability_flags",
+          "keys: at most 40 capability flags",
+        );
+      for (const k of req.keys) {
+        const def = FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE];
+        if (def?.kind !== "capability" || def.type !== "boolean")
+          throw coded.invalidArgument(
+            "config_is_not_boolean_capability_flag",
+            `${k} is not a boolean capability flag`,
+          );
+      }
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const on: Record<string, boolean> = {};
+      for (const k of req.keys) on[k] = values[k as keyof typeof values] === true;
+      return { on };
+    }),
+);
+
+/**
  * The effective value of a string capability flag for the caller (e.g. the AI model id). Same
  * layering as `capabilityFlag`; a key that is not a string capability is invalid_argument.
  */
@@ -395,6 +426,56 @@ export const capabilityText = api(
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "string" ? v : "" };
+    }),
+);
+
+/**
+ * The effective value of a number capability flag for the caller (e.g. an academy's contracted
+ * AI allowance). Same layering as `capabilityFlag`; a key that is not a number capability is
+ * invalid_argument. A non-finite stored value reads as 0.
+ */
+export const capabilityNumber = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-number" },
+  async (req: { key: string }): Promise<{ value: number }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "number")
+        throw coded.invalidArgument(
+          "config_is_not_number_capability_flag",
+          `${req.key} is not a number capability flag`,
+        );
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "number" && Number.isFinite(v) ? v : 0 };
+    }),
+);
+
+/**
+ * A platform-wide capability flag (one no academy or user can override) as effective for the
+ * platform: the global layer over the catalogue default. For work with no member behind it, such
+ * as a public form or a cron (marketing's `marketing.crm.twenty`). A key that is not a boolean
+ * capability, or that an academy or user can override, is invalid_argument: a per-academy flag is
+ * never answered without its academy. `source` as for `capabilityFlag` (a gate trusts "store").
+ */
+export const platformCapabilityFlag = api(
+  { expose: false, method: "POST", path: "/internal/config/platform-capability" },
+  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (
+        def?.kind !== "capability" ||
+        def.type !== "boolean" ||
+        def.tenantOverridable ||
+        def.userOverridable
+      )
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a platform-wide capability flag`,
+        );
+      const { source, values } = await effectiveFlags(null);
+      return { on: values[req.key as keyof typeof values] === true, source };
     }),
 );
 

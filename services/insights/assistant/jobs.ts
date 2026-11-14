@@ -1,7 +1,10 @@
 import { CronJob } from "encore.dev/cron";
 
+import { purgeConnectorGrantsDaily } from "./connectors";
+import { purgeOldMatchReportsDaily } from "./match-report-retention";
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
+import { purgeOldStoryDraftsDaily } from "./stories/retention";
 import { purgeOldThreadsDaily } from "./thread-retention";
 import { purgeOldWorkflowRunsDaily } from "./workflows/api";
 import { runCoachBriefDaily, runFamilyWeekly } from "./workflows/runner";
@@ -48,4 +51,31 @@ export const _workflowRunRetention = new CronJob("assistant-workflow-run-retenti
   title: "Purge AI workflow run records older than 90 days",
   schedule: "58 3 * * *",
   endpoint: purgeOldWorkflowRunsDaily,
+});
+
+/**
+ * Outside assistant consents (connectors.ts): a grant stops working at its expiry (90 days) or
+ * revocation; the row is deleted 30 days later.
+ */
+export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
+  title: "Purge outside assistant consents 30 days after they expired or were revoked",
+  schedule: "40 3 * * *",
+  endpoint: purgeConnectorGrantsDaily,
+});
+
+/** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */
+export const _storyDraftRetention = new CronJob("assistant-story-draft-retention", {
+  title: "Purge auto story drafts older than 90 days",
+  schedule: "59 3 * * *",
+  endpoint: purgeOldStoryDraftsDaily,
+});
+
+/**
+ * Match reports (match-report-retention.ts): drafts and discarded reports 90 days after they were
+ * made, approved reports 365 days after approval.
+ */
+export const _matchReportRetention = new CronJob("assistant-match-report-retention", {
+  title: "Purge match report drafts after 90 days and approved reports after a year",
+  schedule: "57 3 * * *",
+  endpoint: purgeOldMatchReportsDaily,
 });

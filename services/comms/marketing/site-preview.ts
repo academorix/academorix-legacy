@@ -13,7 +13,7 @@ import {
   type SiteSectionV2,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 import { commerce, config, files, iam, scheduling, tenancy } from "~encore/clients";
 
@@ -22,7 +22,7 @@ import { can, requirePermission } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { ALL_SITE_APEXES, envConfig, type EnvConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { isSiteUrl } from "../../lib/site-hosts";
 import { sendLimits } from "./cache";
@@ -155,7 +155,10 @@ export function previewConsoleOrigin(
 
 async function requireBuilder(): Promise<void> {
   if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
-    throw APIError.failedPrecondition("The Website editor isn't available for this academy");
+    throw coded.failedPrecondition(
+      "marketing_website_editor_is_not_available",
+      "The Website editor isn't available for this academy",
+    );
 }
 
 /** The site's publish stamp, as Postgres spells it ("" = never published or never saved). */
@@ -199,7 +202,10 @@ export const mintSitePreview = api(
       const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
       const consoleOrigin = previewConsoleOrigin(req.origin, envConfig(), academy?.slug);
       if (!consoleOrigin)
-        throw APIError.permissionDenied("Open the Website editor from the console to preview");
+        throw coded.permissionDenied(
+          "marketing_open_website_editor_from_console",
+          "Open the Website editor from the console to preview",
+        );
       const since = await stamp(a);
       const member = { tenant: a.tenantID, user: a.userID };
       const expiresAt = Date.now() + PREVIEW_TTL_SECONDS * 1000;
@@ -333,7 +339,7 @@ export interface SitePreviewWire {
 const PREVIEW_IP = { bucket: "site-preview-ip", max: 600, windowMs: 600_000 };
 const PREVIEW_TENANT = { bucket: "site-preview-tenant", max: 3000, windowMs: 600_000 };
 
-const notFound = () => APIError.notFound("site not found");
+const notFound = () => coded.notFound("marketing_site_not_found", "site not found");
 
 const normalHost = (raw: string): string =>
   raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");

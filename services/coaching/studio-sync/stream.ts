@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { parseDocClientMessage, type CursorWire } from "@academorix/collaboration";
+import {
+  parseDocClientMessage,
+  type AiAwareWire,
+  type CursorWire,
+} from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -19,6 +23,8 @@ interface DocInFrame {
   update?: string;
   cursor?: CursorWire | null;
   selection?: string[];
+  /** aware: the Member's AI part (ADR 0039). */
+  ai?: AiAwareWire | null;
 }
 
 /**

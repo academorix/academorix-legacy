@@ -1,0 +1,217 @@
+import type { SkillAttemptView } from "@academorix/api";
+import { useFlag, useRecordSkillAttempt, useSkillChallenge } from "@academorix/api/react";
+import { SKILL_CLIP_MAX_SECONDS, type Id } from "@academorix/domain";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Button } from "heroui-native";
+import { ShieldCheck } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import {
+  skillFlagLabel,
+  skillKindLabel,
+  skillStatusLabel,
+  skillStatusTone,
+  skillValueText,
+} from "@/components/skills/labels";
+import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
+import { pickSkillClip, type SkillClip } from "@/components/skills/pick-clip";
+import { toastFailure } from "@/components/commerce/feedback";
+import { AiThinking } from "@/components/ui/ai-thinking";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { QueryState, Screen } from "@/components/ui/screen";
+import { Card, Section } from "@/components/ui/section";
+import { DataNum } from "@/components/ui/typography";
+import * as Haptics from "@/lib/haptics";
+import { formatNumber } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/**
+ * Record a skills challenge attempt (AI scope wave 2; behind `video.skillsChallenges`): film up to
+ * 60 seconds with the phone's camera (or pick a clip), upload it privately, and the video worker
+ * counts or times it from body points and the ball — never a face. The raw clip is deleted after
+ * the academy's retention (30 days at most); the result stays on the child's progress. The server
+ * checks the child is the person's own and has a skills challenges consent.
+ */
+export default function RecordSkillAttempt() {
+  const { t } = useI18n();
+  const { challengeId, athleteId } = useLocalSearchParams<{
+    challengeId: string;
+    athleteId: string;
+  }>();
+  const on = useFlag("video.skillsChallenges") === true;
+  const q = useSkillChallenge(challengeId as Id<"skillChallenge">, on);
+  const record = useRecordSkillAttempt();
+  const { toast } = useToast();
+  const [progress, setProgress] = useState<number | null>(null);
+  const [result, setResult] = useState<SkillAttemptView | null>(null);
+  const [primer, setPrimer] = useState(false);
+
+  if (!on)
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: t("mobile.skills.title") }} />
+        <Empty
+          pictogram="report"
+          title={t("mobile.skills.off.title")}
+          description={t("mobile.skills.off.body")}
+        />
+      </Screen>
+    );
+
+  const send = async (clip: SkillClip) => {
+    setProgress(0);
+    try {
+      const done = await record.mutateAsync({
+        challengeId: challengeId as Id<"skillChallenge">,
+        athleteId: athleteId as Id<"athlete">,
+        file: clip.file,
+        durationS: clip.durationS,
+        onProgress: setProgress,
+      });
+      setResult(done);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      toastFailure(toast, t("mobile.skills.uploadFailed"), e);
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const pick = async (source: "camera" | "library") => {
+    const r = await pickSkillClip(source);
+    if (r.ok) return send(r.clip);
+    if (r.reason === "cancelled") return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    toast.show({
+      variant: "danger",
+      label:
+        r.reason === "too_long"
+          ? t("mobile.skills.tooLong", { seconds: SKILL_CLIP_MAX_SECONDS })
+          : r.reason === "denied"
+            ? t("mobile.skills.cameraDenied")
+            : t("mobile.skills.cameraUnavailable"),
+    });
+  };
+
+  // First use of the camera: the primer before the OS prompt (spec 057 V.34).
+  const film = () =>
+    void primerStatus("camera").then((p) =>
+      p === "undetermined" || p === "denied" ? setPrimer(true) : pick("camera"),
+    );
+
+  return (
+    <QueryState query={q}>
+      {(d) => {
+        const c = d.challenge;
+        const who = d.recorders.find((r) => r.athleteId === athleteId);
+        const label = skillKindLabel(t, c.sportKey, c.kind);
+        return (
+          <Screen>
+            <Stack.Screen options={{ title: t("mobile.skills.recordTitle") }} />
+            <PermissionPrimerModal
+              kind="camera"
+              visible={primer}
+              onClose={() => setPrimer(false)}
+              onGranted={() => void pick("camera")}
+            />
+            <View className="gap-1">
+              <Text className="font-heading-semibold text-xl text-foreground">{label}</Text>
+              {who ? (
+                <Text className="font-body text-sm text-muted">
+                  {t("mobile.skills.recordingFor", { name: who.firstName })}
+                </Text>
+              ) : null}
+            </View>
+
+            {result ? (
+              <ResultCard x={result} unit={c.unit} />
+            ) : progress !== null ? (
+              <Card className="gap-3">
+                <AiThinking label={t("mobile.skills.uploading")} />
+                <Text className="font-body text-sm text-muted">
+                  {formatNumber(progress, { style: "percent", maximumFractionDigits: 0 })}
+                </Text>
+              </Card>
+            ) : (
+              <>
+                <Section title={t("mobile.skills.tipsTitle")} pictogram="report">
+                  <Card className="gap-2">
+                    {(["tip1", "tip2", "tip3", "tip4"] as const).map((k) => (
+                      <Text key={k} className="font-body text-sm text-foreground">
+                        {t(`mobile.skills.${k}`, { seconds: SKILL_CLIP_MAX_SECONDS })}
+                      </Text>
+                    ))}
+                  </Card>
+                </Section>
+                <Button
+                  size="lg"
+                  testID="skills.camera"
+                  isDisabled={record.isPending || !who?.consented}
+                  onPress={film}
+                  accessibilityLabel={t("mobile.skills.film")}
+                >
+                  {record.isPending ? <ButtonSpinner /> : null}
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.skills.film")}
+                  </Button.Label>
+                </Button>
+                <Button
+                  variant="secondary"
+                  testID="skills.library"
+                  isDisabled={record.isPending || !who?.consented}
+                  onPress={() => void pick("library")}
+                  accessibilityLabel={t("mobile.skills.pickClip")}
+                >
+                  <Button.Label>{t("mobile.skills.pickClip")}</Button.Label>
+                </Button>
+              </>
+            )}
+
+            <View className="flex-row items-start gap-2 px-1">
+              <Icon as={ShieldCheck} size={14} color="muted" />
+              <Text className="flex-1 font-body text-xs text-muted">
+                {t("mobile.skills.privacyNote")}
+              </Text>
+            </View>
+            {result ? (
+              <Button
+                variant="secondary"
+                onPress={() => router.back()}
+                accessibilityLabel={t("mobile.skills.done")}
+              >
+                <Button.Label>{t("mobile.skills.done")}</Button.Label>
+              </Button>
+            ) : null}
+          </Screen>
+        );
+      }}
+    </QueryState>
+  );
+}
+
+function ResultCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
+  const { t } = useI18n();
+  return (
+    <Card className="gap-3">
+      <Text className="font-body text-sm text-muted">{t("mobile.skills.resultTitle")}</Text>
+      <DataNum className="text-4xl">{skillValueText(t, unit, x.value)}</DataNum>
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Pill label={skillStatusLabel(t, x.status)} tone={skillStatusTone(x.status)} />
+      </View>
+      {x.status === "needs_review" ? (
+        <Text className="font-body text-sm text-foreground">
+          {x.flags.length
+            ? t("mobile.skills.coachChecks", {
+                why: x.flags.map((f) => skillFlagLabel(t, f)).join(" · "),
+              })
+            : t("mobile.skills.coachChecksLow")}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}

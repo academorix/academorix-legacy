@@ -147,6 +147,7 @@ describe("the chat handler (answerAsk): order of the checks (C2, C10, review tes
     let i = 0;
     const deps: ChatDeps = {
       notMinor: async () => undefined,
+      permitted: async () => undefined,
       context: async () => {
         calls.context++;
         return { facts: { athlete: { firstName: "Maya" } }, records: 1 };
@@ -190,6 +191,19 @@ describe("the chat handler (answerAsk): order of the checks (C2, C10, review tes
     });
     expect(await answerAsk(ask, w.deps)).toEqual([
       { t: "error", code: "permission_denied", message: MINOR_AI_OFF },
+    ]);
+    expect(w.calls.context).toBe(0);
+    expect(w.sent).toHaveLength(0);
+  });
+
+  it("AI permissions: chat switched off is refused before the record is read or the engine called", async () => {
+    const w = world(["never"], {
+      permitted: async () => {
+        throw APIError.permissionDenied("not permitted");
+      },
+    });
+    expect(await answerAsk(ask, w.deps)).toEqual([
+      { t: "error", code: "permission_denied", message: "not permitted" },
     ]);
     expect(w.calls.context).toBe(0);
     expect(w.sent).toHaveLength(0);

@@ -59,6 +59,10 @@ check_format() {
       elif [[ "$v" == *[\"\']* ]]; then echo "contains a quote (store the key only)"
       elif (( len < 40 )); then echo "too short ($len chars) for a Bedrock API key"; fi ;;
     GoogleClientSecret|GoogleCalendarClientSecret) [[ "$v" =~ ^GOCSPX- ]] || echo "Google client secrets start GOCSPX-" ;;
+    # Self-hosted tools in the UAE (docs/runbooks/ops-integrations-uae.md).
+    TwentyBaseUrl) [[ "$v" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || echo "must be an https origin with no path, like https://crm.academorix.com" ;;
+    TwentyApiKey) (( len >= 20 )) || echo "too short ($len chars) for a Twenty API key" ;;
+    ChatwootIdentityValidationToken) (( len >= 16 )) || echo "too short ($len chars); copy the website inbox's identity validation (HMAC) token" ;;
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;
@@ -94,7 +98,11 @@ header = \"anthropic-version: 2023-06-01\"" https://api.anthropic.com/v1/models)
   # https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html
   bk="$(get BedrockApiKey)"
   [[ -n "$bk" ]] && report LIVE BedrockApiKey "$(http "header = \"Authorization: Bearer $bk\"" https://bedrock.eu-north-1.amazonaws.com/foundation-models) (200 = valid; 403 can also mean the key's IAM user lacks bedrock:ListFoundationModels)"
-  unset sk acct tok keysid keysec va rk ak bk
+  # Twenty CRM: a read of one person with the API key (marketing crm-twenty.ts uses the same API).
+  local tw twk
+  tw="$(get TwentyBaseUrl)"; twk="$(get TwentyApiKey)"
+  [[ -n "$tw" && -n "$twk" ]] && report LIVE TwentyApiKey "$(http "header = \"Authorization: Bearer $twk\"" "${tw%/}/rest/people?limit=1") (200 = valid)"
+  unset sk acct tok keysid keysec va rk ak bk tw twk
 }
 
 echo "Checking Infisical $env_name:$vault_path (no values are shown)"

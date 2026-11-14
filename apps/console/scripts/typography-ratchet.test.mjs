@@ -24,8 +24,9 @@ const count = (re) =>
 // Ceilings measured 2026-10-24; 588 → 480 on 2026-10-25 (plain <p>/<div> text-sm / text-base →
 // type-small / type-body). Lower them as polish passes convert screens; both reached 0 on 2026-11-09;
 // 2 on 2026-11-11: two display headings added since keep a size override on `type-title`
-// (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role.
-const RAW_TEXT_SIZES = 2;
+// (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role; 1 on 2026-11-13
+// (welcome-tour.tsx no longer has one; inline-help.tsx keeps its override).
+const RAW_TEXT_SIZES = 1;
 const ARBITRARY_RADII = 0;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {

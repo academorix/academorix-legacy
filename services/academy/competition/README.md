@@ -19,6 +19,12 @@ bests through development.
 | `archiveCompetition` | PUT    | `/competition/competitions/:id/archive`          | yes      | managers; hides it, cancels unplayed fixtures; idempotent                                                                                                      |
 | `addCompetitionEntry` | POST  | `/competition/competitions/:id/entries`          | yes      | managers; running league / tournament / gala; new rounds appended against every active entry; cups refuse                                                      |
 | `withdrawCompetitionEntry` | PUT | `/competition/competitions/:id/entries/:entryId/withdraw` | yes | managers; only while none of the entry's fixtures is played; the rest are cancelled, the table marks it; idempotent                                     |
+| `syncMatchEvents`    | POST   | `/competition/fixtures/:fixtureId/events/sync`   | yes      | Match Day (`match.eventLog`): a batch from the coach's device, idempotent on `clientEventId` per fixture; `competitions.match.score` (coaches on their teams, or a scorer grant) |
+| `matchEventLog`      | GET    | `/competition/fixtures/:fixtureId/events`        | yes      | the log with names; the team's staff and scorers; `noteText` for staff only                                                                                     |
+| `voidMatchEvent`     | POST   | `/competition/fixtures/:fixtureId/events/:eventId/void` | yes | scorer or results permission; the score follows; audited (kind only)                                                                                     |
+| `confirmFullTime`    | POST   | `/competition/fixtures/:fixtureId/full-time/confirm` | yes  | `competitions.results.enter`; the log's score + scorers into the result once, under `version`                                                                  |
+| `matchLive`          | GET    | `/competition/fixtures/:fixtureId/live`          | yes      | `match.live`; role-shaped: staff (log, fair minutes with `match.fairMinutes`), family (score, minute, own child; no opponent, no injuries), medical (injury flags) |
+| `matchFacts`         | POST   | `/internal/competition/match-facts`              | internal | ids, kinds and minutes for notifications, development and the assistant; never a note                                                                           |
 | `linkFixtureEvent`   | POST   | `/internal/competition/fixture-events`           | internal | scheduling links its match event (+ Studio lineup) to a fixture                                                                                                |
 | `sync*`              | POST   | `/internal/competition/{teams,squads,guardians}` | internal | read-model backfill (no auth; the caller names the tenant)                                                                                                     |
 
@@ -27,6 +33,10 @@ fixtures involving our teams — scheduling turns them into `match` events and c
 `linkFixtureEvent`) and `audit-recorded`. Subscribes to `athlete-registered`,
 `enrollment-changed`, `guardian-linked` (people) and `scope-changed`.
 Calls `development.recordGalaTimes` synchronously (the result screen shows the PBs).
+Match Day publishes `match-events` v1 (ids + kind: recorded, voided, full time confirmed) while
+`match.eventLog` is on — notifications (goal / full-time / injury alerts) and development
+(real-time profiles) subscribe — and a live `match` notice per channel (family / staff / medical)
+while `match.live` is on.
 
 ## Ladders (2.34)
 

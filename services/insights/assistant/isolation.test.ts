@@ -8,12 +8,14 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import {
   AiDraftRow,
   AiFeedbackRow,
+  AssistantConnectorGrantRow,
   AssistantMessageRow,
   AssistantRequestRow,
   AssistantThreadRow,
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
 } from "./entities";
+import { hashConnectorToken } from "./connectors";
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 import { beginThreadTurn, answerMessage } from "./thread-turns";
@@ -225,7 +227,12 @@ describe("AI drafts", () => {
     });
 
     const orm = await getOrm();
-    for (const table of ["ai_drafts", "ai_feedback"]) {
+    for (const table of [
+      "ai_drafts",
+      "ai_feedback",
+      "match_report_drafts",
+      "assistant_story_drafts",
+    ]) {
       const rows = await orm.em
         .fork()
         .getConnection()
@@ -619,5 +626,96 @@ describe("scheduled workflow opt-ins and runs: isolation (ai.workflows.*)", () =
     }));
     expect(inA.optIns).toBeGreaterThan(0);
     expect(inA.runs).toBeGreaterThan(0);
+  });
+});
+
+describe("outside assistant consents: isolation (ai.connectors.consent)", () => {
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const consentFlag = (tenantId: string, value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId,
+        key: "ai.connectors.consent",
+        value,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+  const guardianIn = (t: typeof A, userID: string) =>
+    authAs({ tenantID: t.tenantId, userID, grants: [grant("guardian", t.rootPath)] });
+  /** A live grant written as createConnectorGrant writes it. */
+  async function seedGrant(tenantId: string, userId: string): Promise<string> {
+    return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      const now = new Date();
+      const row = em.create(AssistantConnectorGrantRow, {
+        id: newPublicId("aiConnectorGrant"),
+        tenantId,
+        userId,
+        clientId: "claude",
+        clientName: "Claude",
+        scopes: ["billing.read"],
+        tokenHash: hashConnectorToken(`acn_${newPublicId("aiConnectorGrant")}`),
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + 90 * 86_400_000),
+        lastUsedAt: null,
+        revokedAt: null,
+      });
+      await em.flush();
+      return row.id;
+    });
+  }
+  let userId: string;
+  let grantId: string;
+
+  beforeAll(async () => {
+    await consentFlag(A.tenantId, true);
+    await consentFlag(B.tenantId, true);
+    userId = newPublicId("user");
+    grantId = await seedGrant(A.tenantId, userId);
+  });
+  afterAll(async () => {
+    await consentFlag(A.tenantId, null);
+    await consentFlag(B.tenantId, null);
+  });
+
+  it("the owner of the grant lists it; another academy (same person) cannot list or revoke it", async () => {
+    const mine = await assistant.connectorGrants({ authData: guardianIn(A, userId) });
+    expect(mine.grants.map((g) => g.id)).toEqual([grantId]);
+    const fromB = guardianIn(B, userId);
+    expect((await assistant.connectorGrants({ authData: fromB })).grants).toEqual([]);
+    await expect(
+      assistant.revokeConnectorGrant({ id: grantId }, { authData: fromB }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const row = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.findOneOrFail(AssistantConnectorGrantRow, { id: grantId }),
+    );
+    expect(row.revokedAt).toBeNull();
+  });
+
+  it("another member of the same academy gets not_found and an empty list", async () => {
+    const other = guardianIn(A, newPublicId("user"));
+    expect((await assistant.connectorGrants({ authData: other })).grants).toEqual([]);
+    await expect(
+      assistant.revokeConnectorGrant({ id: grantId }, { authData: other }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("RLS fails closed: without the tenant set, no grant rows", async () => {
+    const orm = await getOrm();
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ n: string }[]>("SELECT count(*)::text AS n FROM assistant_connector_grants");
+    expect(rows[0]!.n).toBe("0");
+    const fromB = await withTenant(orm, { tenantID: B.tenantId }, async (em) => ({
+      seen: await em.count(AssistantConnectorGrantRow, { id: grantId }),
+      deleted: await em.nativeDelete(AssistantConnectorGrantRow, { id: grantId }),
+    }));
+    expect(fromB).toEqual({ seen: 0, deleted: 0 });
   });
 });

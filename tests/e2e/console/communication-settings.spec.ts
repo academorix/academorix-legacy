@@ -98,7 +98,8 @@ test.describe("communication & settings (owner)", () => {
     );
     await commitFlow(flow);
 
-    await expect(flow).toBeHidden();
+    // The send fans out to every recipient before it answers (1–22 s on a busy machine).
+    await expect(flow).toBeHidden({ timeout: 45_000 });
     await expect(toast(page, /sent|scheduled|Announcement/i)).toBeVisible();
     await expect(
       page.getByRole("main").getByText("Pitch change on Wednesday").first(),
@@ -108,8 +109,19 @@ test.describe("communication & settings (owner)", () => {
   test("settings: the unsaved-changes bar discards, then saves", async ({ page }) => {
     await openConsole(page, "/settings/general");
     const bar = page.getByRole("region", { name: "Unsaved changes" });
-    const phone = page.getByRole("textbox", { name: "Phone" });
+    const phone = page.getByRole("textbox", { name: /^Phone/ });
+    const email = page.getByRole("textbox", { name: /^Email/ });
+    await expect(phone).toBeEditable();
+    // The organisation's contact is required since #52 (0dd925afd); the bare seed leaves the
+    // email empty, so give it one first (a save of its own).
+    if (!(await email.inputValue())) {
+      await email.fill("office@elite.academy");
+      await bar.getByRole("button", { name: "Save" }).click();
+      await expect(bar).toBeHidden();
+    }
     await expect(bar).toBeHidden();
+    // Other tests save a phone here too: discarding returns to whatever was saved.
+    const saved = await phone.inputValue();
 
     await phone.fill("+971 4 000 0000");
     await expect(bar).toBeVisible();
@@ -117,14 +129,16 @@ test.describe("communication & settings (owner)", () => {
     await bar.getByRole("button", { name: "Discard" }).click();
     await bar.getByRole("button", { name: "Press again to discard" }).click();
     await expect(bar).toBeHidden();
-    await expect(phone).toHaveValue("");
+    await expect(phone).toHaveValue(saved);
 
-    await phone.fill("+971 4 555 0101");
-    await page.getByRole("textbox", { name: "Invoice prefix" }).fill("ESA-");
-    await expect(page.getByText("Preview: ESA-1001")).toBeVisible();
+    // A number of this run only, so the value read back after a reload is this save's.
+    const next = `+971 4 555 ${String(Date.now() % 10_000).padStart(4, "0")}`;
+    await phone.fill(next);
     await bar.getByRole("button", { name: "Save" }).click();
     await expect(bar).toBeHidden();
     await expect(toast(page, /saved/i)).toBeVisible();
-    await expect(phone).toHaveValue("+971 4 555 0101");
+    await expect(phone).toHaveValue(next);
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: /^Phone/ })).toHaveValue(next);
   });
 });

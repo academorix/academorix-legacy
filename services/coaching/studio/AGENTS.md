@@ -25,6 +25,15 @@
   `readAppSecret`. Props are archived, never deleted; a placed prop is board equipment with a
   `prop` ref (id, name, image file id) and falls back to its equipment glyph.
 
+- Session drafts (`session-draft.ts`, `POST /studio/ai/session-draft`, `ai.studio.sessionDraft`;
+  `not_found` while off): for the team's coaches only (`canEditTeam`). The model sees the sport's
+  Studio config, the age group, a count of athletes, goal titles of athletes with AI consent
+  (`safety.aiConsents`; no names, health / safeguarding words dropped) and the last three plans'
+  block titles and minutes. Never a name, medical or safeguarding data. Each drill's ops go through
+  `applyAiOps` and come back as a proposal with source `ai`; nothing is saved. Metered once as
+  `studio.session-draft` (idempotent). Keep runs `keepAiDraft` in the editor (acceptProposal: one
+  batch, source `ai`, the normal versioned save; the batch audit carries ids and counts).
+
 ## PII
 
 | Data                                          | Table                      | Class    | Notes                                                                                                     |
@@ -37,6 +46,7 @@
 | Shot & event map tags (athlete, session, kind, court position, result, time) — performance data of a minor | `map_events` | pii | the athlete's coaches (`studio.use` on the team), console staff, the athlete and guardians (live tags only); never marketing; undo voids; kept `studio.eventMaps.retentionMonths` (default 24, 3–84), then hard-deleted nightly with voided rows by `retention.ts` (cron in `jobs.ts`); erased with the academy (row 12.24) |
 | Saved formations (tenant-defined slot layouts: name, sport, slots) | `studio_formations` | internal | the academy's own content, no personal data; removed with the academy by tenant erasure |
 | Studio AI prompt: element ids, kinds, roles, positions, token labels + the coach's instruction | memory only (`ai.ts` → `ai.generate`) | pii | redacted and metered by platform/ai, never stored; no notes, athlete ids or medical status are sent; the proposal is a preview — nothing is saved until the coach applies and saves |
+| Session draft prompt: sport, age group, athlete count, consented athletes' goal titles, last three plans' block titles + minutes, the coach's focus | memory only (`session-draft.ts` → `ai.generate`) | pii | AI-consented athletes only; no names, ids, notes, medical or safeguarding words; nothing stored, the drafts live in the coach's editor until kept |
 | Editor display name in `studio-record-changed` | event (in transit)          | pii      | forwarded by presence to Members admitted to the record's Room                                          |
 | Batch audit (`studio_board.batch_committed`: batch name, op counts, element ids) | audit event | internal | ids and counts only; element ids never carry a name |
 | Squad avatar render id (row 12.25) | none (read per request from development) | pii | only while the athlete's photo consent stands; shown to the team's staff as board tokens, roster pictures and replay figures; signed per viewer; gone on withdrawal |

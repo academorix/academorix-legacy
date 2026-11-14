@@ -424,8 +424,8 @@ export const STRINGS: Record<string, string> = {
     "Anthropic — Academorix AI (Claude API), только когда академия включает его. Обработка в США; данные не используются для обучения моделей ИИ.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — чтение отсканированных документов, которые импортирует академия. Обработка в ЕС (Ирландия).",
-  "Intercom — in-app support chat for academy staff. Hosted in the EU.":
-    "Intercom — чат поддержки в приложении для сотрудников академии. Размещается в ЕС.",
+  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.":
+    "Intercom — чат поддержки в приложении для сотрудников академии, только если мы используем его вместо собственного чата поддержки, который работает на наших серверах в ОАЭ. Размещается в ЕС.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "Этот список будет подтверждён до общего запуска. Актуальный список, включая место обработки данных каждым поставщиком, опубликован в нашем Центре доверия.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":

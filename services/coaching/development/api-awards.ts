@@ -550,6 +550,62 @@ export const shareAward = api(
     }),
 );
 
+// --- Match Day milestones (plan ai-full-scope §16) ------------------------------------------------
+
+/**
+ * Grants a match milestone award (the academy's template per milestone, created on first use),
+ * from development's match-events subscriber. The caller records `milestone_awards` (once per
+ * athlete / kind / fixture) and publishes `award-issued` with `celebration: true` after commit.
+ */
+export async function grantMilestoneAward(
+  em: Em,
+  tenantId: string,
+  input: {
+    athleteId: string;
+    teamId: string | null;
+    label: string;
+    reason: string;
+    issuedBy: string;
+    at: Date;
+  },
+): Promise<{ awardId: string; templateName: string }> {
+  let t = await em.findOne(AwardTemplateRow, { name: input.label, kind: "milestone" });
+  if (!t)
+    t = em.create(AwardTemplateRow, {
+      id: newPublicId("awardTemplate"),
+      tenantId: tenantId as never,
+      kind: "milestone",
+      name: input.label,
+      description: "Granted automatically from the match log.",
+      sportKey: null,
+      levels: [],
+      oncePerPeriod: false,
+      certificate: {
+        title: input.label,
+        body: "{name} reached this milestone at {academy} on {date}.",
+        accent: "gold",
+      },
+      active: true,
+      updatedAt: input.at,
+    });
+  const award = em.create(AwardRow, {
+    id: newPublicId("award"),
+    tenantId: tenantId as never,
+    templateId: t.id,
+    athleteId: input.athleteId as never,
+    teamId: (input.teamId ?? null) as never,
+    level: null,
+    period: null,
+    reason: input.reason,
+    issuedAt: input.at,
+    issuedBy: input.issuedBy as never,
+    issuedByName: "Academorix",
+    revokedAt: null,
+    revokedReason: null,
+  });
+  return { awardId: award.id as string, templateName: t.name };
+}
+
 const MAX_EXPORT = 200;
 
 interface CertificatesPdfRequest {

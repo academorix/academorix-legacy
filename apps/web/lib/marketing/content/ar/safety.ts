@@ -406,7 +406,8 @@ export const STRINGS: Record<string, string> = {
   "SMS messages (when an academy turns them on)": "الرسائل النصية (عندما تفعّلها الأكاديمية)",
   "Recipient phone number, message text": "رقم هاتف المستلم ونص الرسالة",
   "Twilio, Unifonic": "Twilio وUnifonic",
-  "In-app support chat (academy staff)": "محادثة الدعم داخل التطبيق (موظفو الأكاديمية)",
+  "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE":
+    "محادثة الدعم داخل التطبيق (موظفو الأكاديمية)، فقط إذا استخدمنا Intercom بدلاً من محادثتنا في الإمارات",
   "Staff user id, role, academy name and plan, conversation":
     "معرّف المستخدم للموظف ودوره واسم الأكاديمية وخطتها والمحادثة",
   Intercom: "Intercom",

@@ -3,6 +3,18 @@
  * freely — the seed (`pnpm --filter @academorix/studio seed`) checks every entry is used and
  * every English string has one. See `./index.ts` for the voice and the rules.
  */
+import { REGISTRY_SPORT_COUNT, SPORT_PAGE_COUNT, SPORTS_FAQ_ANSWER } from "../sport-counts";
+
+/**
+ * "{n} sports coded" with the Arabic counted noun and its adjective in agreement (Western digits,
+ * as on the rest of the site): 1 رياضة واحدة مبرمجة, 2 رياضتان مبرمجتان, 3–10 رياضات, 11+ رياضة.
+ */
+function arSportsCoded(n: number): string {
+  if (n === 1) return "رياضة واحدة مبرمجة";
+  if (n === 2) return "رياضتان مبرمجتان";
+  return n % 100 >= 3 && n % 100 <= 10 ? `${n} رياضات مبرمجة` : `${n} رياضة مبرمجة`;
+}
+
 export const STRINGS: Record<string, string> = {
   Home: "الرئيسية",
   "Schedules, squads, attendance, progress, safeguarding and payments for every sport. One app for coaches, families and athletes, and a console for academy owners.":
@@ -139,8 +151,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform — a mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين والحماية والمدفوعات في منصة واحدة — تطبيق جوال للمدرّبين والعائلات والرياضيين، ولوحة تحكم على الويب للمالكين والإداريين.",
   "Which sports does it support?": "ما الرياضات التي يدعمها؟",
-  "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.":
-    "كرة القدم والسباحة والتنس وكرة السلة والكاراتيه مبرمجة في سجل الرياضات بمصطلحاتها وبطاقاتها الخاصة. وأي رياضة أخرى تعمل اليوم على الملف العام.",
+  // 2026-11-14: counted from the registry and the sport pages (../sport-counts.ts). DRAFT for a native read.
+  [SPORTS_FAQ_ANSWER]: `${arSportsCoded(REGISTRY_SPORT_COUNT)} في سجل الرياضات لدى Academorix، لكلٍّ منها مصطلحاتها الخاصة، ولـ ${SPORT_PAGE_COUNT} منها صفحات على هذا الموقع. وأي رياضة أخرى تعمل اليوم على الملف العام.`,
   "How is children's data protected?": "كيف تُحمى بيانات الأطفال؟",
   "Access is scoped to each person's role, medical details are shown only to the right coaches, families can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
     "الوصول محدود بدور كل شخص، والتفاصيل الطبية لا تظهر إلا للمدرّبين المعنيين، وترى العائلات من اطّلع على بيانات أطفالها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ستجد التفاصيل في مركز الثقة.",

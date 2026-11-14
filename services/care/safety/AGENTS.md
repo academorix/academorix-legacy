@@ -45,8 +45,10 @@
   attempt ever started and nobody is recorded as told; an unreadable answer refuses with
   `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
   first name, last initial and team for a concern / incident screen opened for one child, only for
-  the child's coaches (any time, as "Concerned" is), the DSL rota or a guardian; the team is the
-  caller's own with the child, else the first by name. Today's sessions for the family views
+  the child's coaches (any time, as "Concerned" is), owners, admins and any other role with
+  `attendance.take` on one of the child's teams, the DSL rota or a guardian; the team is the
+  caller's own with the child, else the first by name. This stays inside the caller's academy;
+  notices never include the child's name. Today's sessions for the family views
   (`todaysSessions`) are read for the children's teams and the academy's local day only. `notified_at` null = "Not sent" (nobody told: Send
   again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
   when notifications holds any of the alert (`deliveredIntents`): live for coaches and families

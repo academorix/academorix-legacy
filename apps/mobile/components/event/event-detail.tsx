@@ -24,7 +24,7 @@ import { CoachPanel } from "@/components/event/coach-panel";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
 import { FamilyPanel } from "@/components/event/family-panel";
 import { SessionBookingPanel } from "@/components/event/session-booking-panel";
-import { Avatar } from "@/components/ui/avatar";
+import { StaffAvatar } from "@/components/ui/staff-avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -406,11 +406,12 @@ function Coaches({ detail }: { detail: EventDetail }) {
               accessibilityLabel={`${c.displayName}, ${t(ROLE[c.role])}`}
               className="flex-row items-center gap-3"
             >
-              <Avatar
+              <StaffAvatar
+                userId={c.userId || null}
                 role="coach"
                 firstName={first}
                 lastName={rest.join(" ")}
-                photoUrl={c.avatarUrl}
+                fallbackPhotoUrl={c.avatarUrl}
                 seed={c.id}
               />
               <View className="flex-1">

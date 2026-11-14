@@ -18,6 +18,7 @@ import { SportIcon } from "@/components/coach/sport-icon";
 import { EventCard } from "@/components/event-card";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { Avatar } from "@/components/ui/avatar";
+import { StaffAvatar } from "@/components/ui/staff-avatar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -160,11 +161,12 @@ function Coaches({ d }: { d: TeamDetail }) {
               accessibilityLabel={`${c.displayName}, ${t(COACH_ROLE_KEY[c.role])}`}
               className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-3"
             >
-              <Avatar
+              <StaffAvatar
+                userId={c.userId || null}
                 role="coach"
                 firstName={first}
                 lastName={rest.join(" ")}
-                photoUrl={c.avatarUrl}
+                fallbackPhotoUrl={c.avatarUrl}
                 seed={c.id}
               />
               <View className="flex-1">

@@ -11,25 +11,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- The brand kit's Arabic faces (Tajawal, Changa), as in the console. -->
     <link rel="stylesheet" href="/fonts/kit-arabic.css" />
-    <script>
-      /* The saved light / dark choice before first paint (dark is the officials' default). */
-      try {
-        if (localStorage.getItem("academorix.oversight.theme") === "light") {
-          document.documentElement.classList.remove("dark");
-          document.documentElement.classList.add("light");
-          document.documentElement.style.colorScheme = "light";
-        }
-      } catch (e) {}
-    </script>
-    <script>
-      /* The saved language's lang / dir before first paint (the i18n provider keeps them in sync). */
-      try {
-        if (localStorage.getItem("academorix.oversight.locale") === "ar") {
-          document.documentElement.dir = "rtl";
-          document.documentElement.lang = "ar";
-        }
-      } catch (e) {}
-    </script>
+    <!-- The saved light / dark choice and language before first paint. A file, not inline, so the
+         Content-Security-Policy (public/_headers) can refuse every inline script. -->
+    <script src="/boot.js"></script>
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
     <div id="root"></div>

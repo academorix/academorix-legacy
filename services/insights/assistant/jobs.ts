@@ -72,10 +72,12 @@ export const _storyDraftRetention = new CronJob("assistant-story-draft-retention
 
 /**
  * Match reports (match-report-retention.ts): drafts and discarded reports 90 days after they were
- * made, approved reports 365 days after approval.
+ * made; approved reports on their `retain_until` (7 years from approval when they concern an
+ * under-18, else 2; fixed at approval).
  */
 export const _matchReportRetention = new CronJob("assistant-match-report-retention", {
-  title: "Purge match report drafts after 90 days and approved reports after a year",
+  title:
+    "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
   schedule: "57 3 * * *",
   endpoint: purgeOldMatchReportsDaily,
 });

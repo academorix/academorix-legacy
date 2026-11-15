@@ -46,7 +46,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "assistant-match-report-retention",
-    title: "Purge match report drafts after 90 days and approved reports after a year",
+    title:
+      "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
     schedule: "57 3 * * *",
     service: "insights/assistant",
   },

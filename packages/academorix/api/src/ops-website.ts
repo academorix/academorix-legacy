@@ -329,6 +329,7 @@ export interface OpsWebsiteApi {
       suits?: readonly string[];
       copyOf?: string;
       layout?: OpsStarterLayout;
+      colour?: SiteTemplateColour;
     },
   ): Promise<{ key: string }>;
   opsEditSiteTemplate(

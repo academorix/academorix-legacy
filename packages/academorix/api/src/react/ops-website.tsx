@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
+import type { SiteTemplateColour, TemplateExportFile } from "@academorix/domain";
+
 import type {
   OpsStarterLayout,
   OpsTemplateEditInput,
@@ -35,6 +37,10 @@ export const opsWebsiteKeys = {
   versions: ["ops-website", "word-versions"] as const,
   templates: (q: OpsTemplatesQuery) => ["ops-website", "templates", q] as const,
   template: (key: string) => ["ops-website", "template", key] as const,
+  approvers: ["ops-website", "word-approvers"] as const,
+  overriders: (key: string) => ["ops-website", "word-overriders", key] as const,
+  reseed: ["ops-website", "words-reseed"] as const,
+  rosterAdmins: ["ops-website", "roster-admins"] as const,
 };
 
 // --- the word catalogue ------------------------------------------------------------------------
@@ -109,7 +115,8 @@ export function useOpsSubmitSiteWords() {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (i: { note?: string } = {}) => api.opsSubmitSiteWords(withIdempotencyKey(i)),
+    mutationFn: (i: { note?: string; approverId?: string } = {}) =>
+      api.opsSubmitSiteWords(withIdempotencyKey(i)),
     onSuccess: refresh,
   });
 }
@@ -183,6 +190,7 @@ export function useOpsCreateSiteTemplate() {
       suits?: readonly string[];
       copyOf?: string;
       layout?: OpsStarterLayout;
+      colour?: SiteTemplateColour;
     }) => api.opsCreateSiteTemplate(withIdempotencyKey(i)),
     onSuccess: refresh,
   });
@@ -252,5 +260,77 @@ export function useOpsBringBackSiteTemplate() {
   return useMutation({
     mutationFn: (i: { key: string }) => api.opsBringBackSiteTemplate(withIdempotencyKey(i)),
     onSuccess: refresh,
+  });
+}
+
+// --- approvers, overriders, the seed, files and who to ask ------------------------------------------
+
+/** The operators who can approve the draft (roster `website_content`, the caller left out). */
+export function useOpsSiteWordApprovers(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: opsWebsiteKeys.approvers,
+    queryFn: () => api.opsSiteWordApprovers(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** The academies that reword a phrase ("3 academies override this: See which"). */
+export function useOpsSiteWordOverriders(key: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: opsWebsiteKeys.overriders(key ?? ""),
+    queryFn: () => api.opsSiteWordOverriders(key!),
+    enabled: key !== null,
+    retry: false,
+  });
+}
+
+/** What putting the code's seed over the catalogue would add, change and leave. */
+export function useOpsSiteWordsReseed(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: opsWebsiteKeys.reseed,
+    queryFn: () => api.opsSiteWordsReseed(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Apply the seed to words no operator has reworded (asks for a fresh second factor). */
+export function useOpsReseedSiteWords() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: () => api.opsReseedSiteWords(withIdempotencyKey({})),
+    onSuccess: refresh,
+  });
+}
+
+/** A template's newest version as a file; a mutation so the screen saves it on a press. */
+export function useOpsExportSiteTemplate() {
+  const api = useApi();
+  return useMutation({ mutationFn: (key: string) => api.opsExportSiteTemplate(key) });
+}
+
+export function useOpsImportSiteTemplate() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (i: { file: TemplateExportFile }) =>
+      api.opsImportSiteTemplate(withIdempotencyKey(i)),
+    onSuccess: refresh,
+  });
+}
+
+/** The operators who administer the roster, by name, for "Ask <name> for access". */
+export function useOpsRosterAdmins(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: opsWebsiteKeys.rosterAdmins,
+    queryFn: () => api.opsRosterAdmins(),
+    enabled,
+    retry: false,
   });
 }

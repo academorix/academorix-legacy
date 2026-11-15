@@ -67,8 +67,30 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
         c.enc.marketing.opsSubmitSiteWords({
           idempotencyKey: i.idempotencyKey,
           ...(i.note ? { note: i.note } : {}),
+          ...(i.approverId ? { approverId: i.approverId } : {}),
         }),
       ),
+  },
+  opsSiteWordApprovers: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/site-words/approvers",
+    impl: (c) => () => wire(c.enc.marketing.opsSiteWordApprovers()),
+  },
+  opsSiteWordOverriders: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/site-words/overriders",
+    impl: (c) => (key) => wire(c.enc.marketing.opsSiteWordOverriders({ key })),
+  },
+  opsSiteWordsReseed: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/site-words/reseed",
+    impl: (c) => () => wire(c.enc.marketing.opsSiteWordsReseed()),
+  },
+  opsReseedSiteWords: {
+    service: "marketing",
+    endpoint: "POST /marketing/ops/site-words/reseed",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.opsReseedSiteWords({ idempotencyKey: i.idempotencyKey })),
   },
   opsWithdrawSiteWords: {
     service: "marketing",
@@ -131,6 +153,7 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
           ...(i.suits ? { suits: [...i.suits] } : {}),
           ...(i.copyOf ? { copyOf: i.copyOf } : {}),
           ...(i.layout ? { layout: i.layout } : {}),
+          ...(i.colour ? { colour: i.colour } : {}),
         }),
       ),
   },
@@ -147,6 +170,7 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
           ...(i.suits ? { suits: [...i.suits] } : {}),
           ...(i.layout ? { layout: i.layout } : {}),
           ...(i.needs === undefined ? {} : { needs: i.needs }),
+          ...(i.colour ? { colour: i.colour } : {}),
           ...(i.words ? { words: i.words as never } : {}),
         }),
       ),
@@ -208,5 +232,28 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
       wire(
         c.enc.marketing.opsBringBackSiteTemplate({ idempotencyKey: i.idempotencyKey, key: i.key }),
       ),
+  },
+  opsExportSiteTemplate: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/site-templates/export",
+    impl: (c) => (key) => wire(c.enc.marketing.opsExportSiteTemplate({ key })),
+  },
+  opsImportSiteTemplate: {
+    service: "marketing",
+    endpoint: "POST /marketing/ops/site-templates/import",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.opsImportSiteTemplate({
+          idempotencyKey: i.idempotencyKey,
+          file: i.file as never,
+        }),
+      ),
+  },
+
+  // --- who to ask for access ---------------------------------------------------------------------
+  opsRosterAdmins: {
+    service: "marketing",
+    endpoint: "GET /marketing/ops/roster-admins",
+    impl: (c) => () => wire(c.enc.marketing.opsRosterAdmins()),
   },
 };

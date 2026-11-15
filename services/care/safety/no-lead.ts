@@ -32,6 +32,9 @@ export const NO_LEAD_ROUTED_TO = "No safeguarding lead is set yet";
 /** Owners and admins: the holders of `settings.tenant.edit` (the people who can name a lead). */
 export const NO_LEAD_RECIPIENT_PERMISSION = "settings.tenant.edit";
 
+/** Academies checked at once by `leadlessTenants`. */
+export const LEADLESS_BATCH = 10;
+
 const system = (tenantId: string) => authAs({ tenantID: tenantId, name: "Safety" });
 
 /** Open cases when the academy has no one on the rota; 0 when there is a lead. A count only. */
@@ -51,7 +54,17 @@ export async function openCasesWithoutLead(tenantId: string): Promise<number> {
  * is the same notice (the dedupe key), never a second one.
  */
 export async function tellOwnersNoLead(tenantId: string, now: Date = new Date()): Promise<number> {
-  const cases = await openCasesWithoutLead(tenantId);
+  let cases = 0;
+  try {
+    cases = await openCasesWithoutLead(tenantId);
+  } catch {
+    // The case is already saved: a failed count must not fail the request that saved it. The daily
+    // reminder tries again. Logged without detail.
+    error("safety: the open-case count failed; the owners were not told about a missing lead", {
+      tenant: tenantId,
+    });
+    return 0;
+  }
   if (cases === 0) return 0;
   const as = system(tenantId);
   let recipients: string[] = [];
@@ -136,19 +149,19 @@ export const leadlessTenants = api(
   async (req: { ids: string[] }): Promise<{ ids: string[] }> =>
     guard(async () => {
       const out: string[] = [];
-      const ids = [...new Set(req.ids)].slice(0, 200);
       const known = new Set(await knownTenants());
-      await Promise.all(
-        ids
-          .filter((id) => known.has(id))
-          .map(async (id) => {
+      const ids = [...new Set(req.ids)].slice(0, 200).filter((id) => known.has(id));
+      // Ten at a time: 200 at once would open 200 transactions together.
+      for (let i = 0; i < ids.length; i += LEADLESS_BATCH)
+        await Promise.all(
+          ids.slice(i, i + LEADLESS_BATCH).map(async (id) => {
             try {
               if ((await openCasesWithoutLead(id)) > 0) out.push(id);
             } catch {
               // Unknown: left out, so the operator console says nothing rather than something false.
             }
           }),
-      );
+        );
       return { ids: out };
     }),
 );

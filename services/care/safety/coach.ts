@@ -1202,6 +1202,7 @@ export const raiseCommunityConcern = api(
       fromPublicId("user", req.raisedBy);
       const intents: Parameters<typeof notify>[0][number][] = [];
       let alert: Parameters<typeof publishAlert>[1] | null = null;
+      let noLead = false;
       const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
         // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
         // the concern: the case is opened without one.
@@ -1240,6 +1241,7 @@ export const raiseCommunityConcern = api(
         });
         await em.flush();
         const rota = await dslRota(em);
+        noLead = rota.length === 0;
         intents.push(
           ...concernRaisedIntents({
             caseId: c.id,
@@ -1278,6 +1280,9 @@ export const raiseCommunityConcern = api(
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // Same as an ordinary concern: with nobody on the rota the owners and admins are told, after
+      // the case committed (nothing about the notice can undo or delay it; no detail goes).
+      if (noLead) await tellOwnersNoLead(a.tenantID);
       return out;
     }),
 );

@@ -2,9 +2,17 @@ import { consoleRolesWith } from "@academorix/iam";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, safety } from "~encore/clients";
 
+import { newPublicId } from "@academorix/db";
+
 import { idem } from "../../lib/testing";
 import * as core from "./core";
-import { NO_LEAD_RECIPIENT_PERMISSION, NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
+import * as internal from "./internal";
+import {
+  LEADLESS_BATCH,
+  NO_LEAD_RECIPIENT_PERMISSION,
+  NO_LEAD_ROUTED_TO,
+  tellOwnersNoLead,
+} from "./no-lead";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*
@@ -151,5 +159,78 @@ describe("the daily reminder and the rota emptying later", () => {
     const other = await careWorld("noleadb");
     await safety.syncDslRota({ members: [] }, { authData: other.owner });
     expect((await safety.leadlessTenants({ ids: [other.tenantId] })).ids).toEqual([]);
+  });
+});
+
+describe("a child-safety concern from the community with an empty rota (L4)", () => {
+  const community = () =>
+    safety.raiseCommunityConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId: null,
+        raisedBy: w.headCoach.userID,
+        summary: "A live stream was reported.",
+      },
+      { authData: w.headCoach },
+    );
+
+  it("tells owners and admins like an ordinary concern, without detail", async () => {
+    await rota([]);
+    iamHolders();
+    const emit = spyEmit();
+    const r = await community();
+    expect(r.reference).toMatch(/^SG-\d{4}-\d{3}$/);
+    const told = noLeadIntents(emit);
+    expect(told.map((i) => i.recipientUserId).sort()).toEqual(
+      [w.owner.userID, w.admin.userID].sort(),
+    );
+    expect(JSON.stringify(told)).not.toMatch(/stream|reported|SG-\d{4}/);
+  });
+
+  it("tells nobody about a missing lead when there is one", async () => {
+    await rota([{ userId: w.dsl.userID, name: "Dana DSL" }]);
+    iamHolders();
+    const emit = spyEmit();
+    await community();
+    expect(noLeadIntents(emit)).toEqual([]);
+  });
+});
+
+describe("the notice never fails the request that saved the concern (L5)", () => {
+  it("a failed open-case count after the commit is logged and the receipt still answers", async () => {
+    await rota([]);
+    iamHolders();
+    const real = core.dslRota;
+    let calls = 0;
+    // The first read is the raise's own transaction; the second is the count after the commit.
+    vi.spyOn(core, "dslRota").mockImplementation(async (em) => {
+      calls += 1;
+      if (calls >= 2) throw new Error("database went away");
+      return real(em);
+    });
+    const r = await raise();
+    expect(r.reference).toMatch(/^SG-\d{4}-\d{3}$/);
+    expect(r).toMatchObject({ noLead: true, ownerTold: false });
+    expect(calls).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("leadlessTenants checks academies in batches (L8)", () => {
+  it(`never runs more than ${LEADLESS_BATCH} checks at once`, async () => {
+    const ids = Array.from({ length: 35 }, () => newPublicId("tenant"));
+    vi.spyOn(internal, "knownTenants").mockResolvedValue(ids);
+    let inflight = 0;
+    let peak = 0;
+    vi.spyOn(core, "dslRota").mockImplementation(async () => {
+      inflight += 1;
+      peak = Math.max(peak, inflight);
+      await new Promise((r) => setTimeout(r, 15));
+      inflight -= 1;
+      return [{ userId: w.dsl.userID, name: "Dana DSL" }] as never;
+    });
+    const out = await safety.leadlessTenants({ ids });
+    expect(out.ids).toEqual([]);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(LEADLESS_BATCH);
   });
 });

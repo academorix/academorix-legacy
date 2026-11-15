@@ -19,6 +19,7 @@ import { DataTable, type Column } from "@/components/data-table";
 import { Panel, QueryState, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
+import { IconButton } from "@/components/kit-console/icon-button";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -60,17 +61,14 @@ function Card({ card }: { card: ReportCard }) {
     <li className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface p-4 shadow-surface">
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 font-semibold">{title}</h3>
-        <Button
-          isIconOnly
-          aria-label={
+        <IconButton
+          label={
             card.starred
               ? t("oversight.reports.card.unstar", { title })
               : t("oversight.reports.card.star", { title })
           }
           aria-pressed={card.starred}
           isPending={star.isPending}
-          size="sm"
-          variant="ghost"
           onPress={() =>
             star.mutate(
               { reportId: card.id, starred: !card.starred },
@@ -83,7 +81,7 @@ function Card({ card }: { card: ReportCard }) {
           ) : (
             <Star aria-hidden className="size-4" />
           )}
-        </Button>
+        </IconButton>
       </div>
       <p className="text-sm text-muted">{words.description(card.descriptionKey)}</p>
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">

@@ -40,7 +40,7 @@ import {
 } from "@/components/kit";
 import { SPORTS, useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
-import { useRouteSheet } from "@/lib/drawer";
+import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -67,7 +67,7 @@ const STATUSES: readonly RegisterLicenceFilter[] = [
   "applicant",
 ];
 /** The table's key: its saved layout, and the order an academy's drawer steps through. */
-export const ACADEMIES_TABLE = "academies";
+const ACADEMIES_TABLE = RECORD_LISTS.academy;
 /** The column a header sorts by, and what the server calls that order. */
 const SORTS: Record<string, RegisterSortKey> = {
   academy: "name",

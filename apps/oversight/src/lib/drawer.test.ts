@@ -6,6 +6,7 @@ import {
   parseDrawers,
   parseSheet,
   pushDrawer,
+  replaceDrawer,
   withoutSheet,
   withSheet,
 } from "./drawer.ts";
@@ -78,4 +79,18 @@ test("an unknown sheet opens nothing, and a sheet waits behind an entity drawer"
   assert.equal(parseSheet(new URLSearchParams("sheet=delete-everything")), null);
   assert.equal(parseSheet(new URLSearchParams("")), null);
   assert.equal(parseSheet(new URLSearchParams("sheet=issue-step&drawer=academy:aca_x")), null);
+});
+
+test("previous / next shows another record in the same drawer", () => {
+  const stack = parseDrawers(["academy:aca_a", "area:area_x"]);
+  // Stepping the bottom drawer closes what was stacked on it: it belonged to the other record.
+  assert.deepEqual(replaceDrawer(stack, 0, { kind: "academy", id: "aca_b" }), [
+    { kind: "academy", id: "aca_b" },
+  ]);
+  assert.deepEqual(replaceDrawer(stack, 1, { kind: "area", id: "area_y" }), [
+    { kind: "academy", id: "aca_a" },
+    { kind: "area", id: "area_y" },
+  ]);
+  // No drawer at that depth: nothing changes.
+  assert.deepEqual(replaceDrawer(stack, 2, { kind: "academy", id: "aca_b" }), stack);
 });

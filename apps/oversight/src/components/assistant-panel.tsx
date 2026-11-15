@@ -35,6 +35,7 @@ import {
 } from "@/lib/assistant";
 import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
+import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n, type AppKey } from "@/lib/i18n";
 import { useAlertText, useNames } from "@/lib/names";
 import { isBuilt, locate } from "@/lib/nav";
@@ -660,16 +661,9 @@ function PanelParts({ session, heading }: { session: OversightSession; heading: 
           </div>
           <p className="text-xs text-pretty text-muted">{lookingAt}</p>
         </div>
-        <Button
-          isIconOnly
-          aria-label={t("oversight.assistant.close")}
-          data-assistant-close=""
-          size="sm"
-          variant="ghost"
-          onPress={close}
-        >
+        <IconButton data-assistant-close="" label={t("oversight.assistant.close")} onPress={close}>
           <Xmark aria-hidden className="size-4" />
-        </Button>
+        </IconButton>
       </header>
       <div
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"

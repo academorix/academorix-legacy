@@ -17,6 +17,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { RequestSheet } from "@/components/request-sheet";
+import { RECORD_LISTS } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -31,7 +32,7 @@ import { useTextRef } from "@/lib/text-ref";
 const TABS = ["all", "open", "shared", "refused", "closed"] as const;
 type TabKey = (typeof TABS)[number];
 /** The table's key: its saved layout, and the order a request's drawer steps through. */
-export const REQUESTS_TABLE = "requests";
+const REQUESTS_TABLE = RECORD_LISTS.request;
 const rowId = (r: RequestRow) => r.id;
 
 function useColumns(): ResourceColumn<RequestRow>[] {

@@ -45,25 +45,56 @@ export function pushDrawer(stack: readonly EntityRef[], ref: EntityRef): EntityR
   return stack.length >= MAX_DRAWERS ? [...stack.slice(0, -1), ref] : [...stack, ref];
 }
 
+/**
+ * The list a record drawer steps through (docs/standards/ui.md "Record drawers: previous and
+ * next"): the key the list's table publishes its order under, by kind of record.
+ */
+export const RECORD_LISTS = {
+  academy: "academies",
+  case: "cases",
+  request: "requests",
+  inspection: "inspections",
+} as const satisfies Partial<Record<EntityKind, string>>;
+
+/** The stack with the drawer at `depth` showing `ref` instead, and nothing above it. */
+export function replaceDrawer(
+  stack: readonly EntityRef[],
+  depth: number,
+  ref: EntityRef,
+): EntityRef[] {
+  return depth < 0 || depth >= stack.length ? [...stack] : [...stack.slice(0, depth), ref];
+}
+
 export function useDrawers() {
   const [params, setParams] = useSearchParams();
   const raw = params.getAll(DRAWER_PARAM).join("\n");
   const stack = useMemo(() => parseDrawers(raw ? raw.split("\n") : []), [raw]);
 
   const write = useCallback(
-    (next: readonly EntityRef[]) =>
-      setParams((prev) => {
-        const out = new URLSearchParams(prev);
-        out.delete(DRAWER_PARAM);
-        for (const value of formatDrawers(next)) out.append(DRAWER_PARAM, value);
-        return out;
-      }),
+    (next: readonly EntityRef[], replace = false) =>
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          out.delete(DRAWER_PARAM);
+          for (const value of formatDrawers(next)) out.append(DRAWER_PARAM, value);
+          return out;
+        },
+        { replace },
+      ),
     [setParams],
   );
 
   return {
     stack,
     open: useCallback((ref: EntityRef) => write(pushDrawer(stack, ref)), [write, stack]),
+    /**
+     * Shows another record in the drawer at `depth` (previous / next): the same entry of the
+     * history, so Back still closes the drawer.
+     */
+    replaceAt: useCallback(
+      (depth: number, ref: EntityRef) => write(replaceDrawer(stack, depth, ref), true),
+      [write, stack],
+    ),
     /** Closes the drawer at `depth` and everything above it. */
     closeFrom: useCallback((depth: number) => write(stack.slice(0, depth)), [write, stack]),
   };

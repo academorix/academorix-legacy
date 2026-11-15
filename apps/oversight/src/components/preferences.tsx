@@ -5,6 +5,7 @@ import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { PersonAvatar } from "@/components/kit";
+import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
 import { OVERSIGHT_LOCALES, useI18n, useOfferedLocales } from "@/lib/i18n";
@@ -131,15 +132,9 @@ export function LanguageMenu() {
       selectedKeys={new Set([locale])}
       selectionMode="single"
       renderTrigger={(open) => (
-        <Button
-          isIconOnly
-          aria-label={t("oversight.prefs.language")}
-          size="sm"
-          variant="ghost"
-          onPress={open}
-        >
+        <IconButton label={t("oversight.prefs.language")} onPress={open}>
           <Globe aria-hidden className="size-4" />
-        </Button>
+        </IconButton>
       )}
       onSelectionChange={(keys) => {
         const next = keys === "all" ? null : [...keys][0];
@@ -165,11 +160,8 @@ export function ThemeToggle() {
   const { mode, setMode } = useMode();
   const next = otherMode(mode);
   return (
-    <Button
-      isIconOnly
-      aria-label={t(next === "light" ? "oversight.prefs.toLight" : "oversight.prefs.toDark")}
-      size="sm"
-      variant="ghost"
+    <IconButton
+      label={t(next === "light" ? "oversight.prefs.toLight" : "oversight.prefs.toDark")}
       onPress={() => setMode(next)}
     >
       {mode === "dark" ? (
@@ -177,6 +169,6 @@ export function ThemeToggle() {
       ) : (
         <Moon aria-hidden className="size-4" />
       )}
-    </Button>
+    </IconButton>
   );
 }

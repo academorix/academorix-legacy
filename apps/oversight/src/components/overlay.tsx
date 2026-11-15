@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -142,6 +143,7 @@ export function OverlaySheet({
   level = 0,
   above = 0,
   footer,
+  headerActions,
   stacked,
   children,
 }: {
@@ -163,6 +165,8 @@ export function OverlaySheet({
   /** How many sheets are stacked on this one: it steps back, dims and goes inert. */
   above?: number;
   footer?: ReactNode;
+  /** Controls in the head, before the close button: a record drawer's previous / next. */
+  headerActions?: ReactNode;
   /** The sheet stacked on this one. */
   stacked?: ReactNode;
   children: ReactNode;
@@ -268,15 +272,9 @@ export function OverlaySheet({
             >
               <div className="flex min-w-0 items-start gap-2">
                 {onBack ? (
-                  <Button
-                    isIconOnly
-                    aria-label={t("oversight.drawer.back")}
-                    size="sm"
-                    variant="ghost"
-                    onPress={onBack}
-                  >
+                  <IconButton label={t("oversight.drawer.back")} onPress={onBack}>
                     <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-                  </Button>
+                  </IconButton>
                 ) : null}
                 <div className="min-w-0">
                   {kicker !== undefined ? (
@@ -287,15 +285,12 @@ export function OverlaySheet({
                   </Sheet.Heading>
                 </div>
               </div>
-              <Button
-                isIconOnly
-                aria-label={t("oversight.drawer.close")}
-                size="sm"
-                variant="ghost"
-                onPress={requestClose}
-              >
-                <Xmark aria-hidden className="size-4" />
-              </Button>
+              <div className="flex shrink-0 items-center gap-1">
+                {headerActions}
+                <IconButton label={t("oversight.drawer.close")} onPress={requestClose}>
+                  <Xmark aria-hidden className="size-4" />
+                </IconButton>
+              </div>
             </Sheet.Header>
             <CloseContext.Provider value={requestClose}>
               <Sheet.Body

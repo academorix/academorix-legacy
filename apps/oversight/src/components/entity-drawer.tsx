@@ -13,7 +13,7 @@ import { isApiError } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -48,7 +48,8 @@ import {
   VisitChip,
 } from "@/components/kit";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
-import { useDrawers } from "@/lib/drawer";
+import { RecordPagerControl } from "@/components/kit-console/record-pager";
+import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useAlertText, useNames } from "@/lib/names";
@@ -598,8 +599,17 @@ function Body({ e }: { e: EntityView }) {
 function Layer({ depth }: { depth: number }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { stack, closeFrom } = useDrawers();
+  const { stack, closeFrom, replaceAt } = useDrawers();
   const ref: EntityRef | undefined = stack[depth];
+  // A drawer opened from a list steps through that list as it is filtered and sorted now.
+  const list = depth === 0 && ref ? RECORD_LISTS[ref.kind as keyof typeof RECORD_LISTS] : undefined;
+  const kind = ref?.kind;
+  const move = useCallback(
+    (id: string) => {
+      if (kind) replaceAt(depth, { kind, id });
+    },
+    [kind, depth, replaceAt],
+  );
   const entity = useEntity(ref ?? null);
   const titleOf = useTitle();
   if (!ref) return null;
@@ -633,6 +643,14 @@ function Layer({ depth }: { depth: number }) {
         head && (data?.kind === "case" || data?.kind === "request") ? (
           // A case's title is its number: Latin, so it keeps its own direction.
           <bdi dir="ltr">{head.title}</bdi>
+        ) : undefined
+      }
+      headerActions={
+        list && ref ? (
+          <RecordPagerControl
+            isDisabled={stack.length - 1 > depth}
+            spec={{ list, id: ref.id, onMove: move }}
+          />
         ) : undefined
       }
       kicker={head?.kicker ?? ""}

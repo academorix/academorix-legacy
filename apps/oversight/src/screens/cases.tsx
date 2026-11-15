@@ -21,6 +21,7 @@ import {
 import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { useOffices } from "@/components/map-filters";
+import { RECORD_LISTS } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -41,7 +42,7 @@ const STEPS: readonly CaseStep[] = [
   "closed",
 ];
 /** The table's key: its saved layout, and the order a case's drawer steps through. */
-export const CASES_TABLE = "cases";
+const CASES_TABLE = RECORD_LISTS.case;
 const rowId = (row: CaseRow) => row.id;
 
 function useColumns(): ResourceColumn<CaseRow>[] {

@@ -37,9 +37,6 @@ import { toast } from "../support/ui";
  */
 
 test.describe.configure({ mode: "serial" });
-// The settings-gate tests clear and set the academy's moderation contact, which every other test
-// in the file needs to be set: run the file's tests one after the other, never beside each other.
-test.describe.configure({ mode: "serial" });
 // The local backend is a dev server: under load a page's first reads take a while.
 test.setTimeout(120_000);
 const SLOW = { timeout: 45_000 };

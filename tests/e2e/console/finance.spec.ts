@@ -27,7 +27,7 @@ test.describe("commerce (owner)", () => {
       await flow.getByRole("textbox", { name: /Note/ }).fill("E2E: family relocating abroad");
       await flow.getByRole("button", { name: "Continue" }).click();
       // Can't refund more than was paid (the order's AED 750).
-      await expect(flow).toContainText(/At most AED 750(\.00)? can still be refunded\./);
+      await expect(flow).toContainText(/At most AED\s750(\.00)? can still be refunded\./);
       await flow.getByRole("textbox", { name: /Amount/ }).fill("700");
       await flow.getByRole("button", { name: "Continue" }).click();
       await commitFlow(flow);
@@ -62,15 +62,18 @@ test.describe("commerce (owner)", () => {
     await choose(page, flow.getByRole("button", { name: /Payer\*/ }), /^Khalid Al Mansoori/);
     await flow.getByRole("button", { name: "Continue" }).click();
     // Khalid's balance is whatever the seed (and earlier runs) left: read it, credit AED 50 on top.
-    const shown = flow.getByText(/Current balance AED [\d,]+\.\d{2}/);
+    const shown = flow.getByText(/Current balance AED\s[\d,]+\.\d{2}/);
     await expect(shown).toBeVisible();
     const before = Number(
-      (/AED ([\d,]+\.\d{2})/.exec((await shown.textContent()) ?? "") ?? [])[1]?.replaceAll(",", ""),
+      (/AED\s([\d,]+\.\d{2})/.exec((await shown.textContent()) ?? "") ?? [])[1]?.replaceAll(
+        ",",
+        "",
+      ),
     );
     expect(before).toBeGreaterThanOrEqual(0);
     const money = (n: number) =>
       new RegExp(
-        `AED ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(".", "\\.")}`,
+        `AED\\s${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(".", "\\.")}`,
       );
     await flow.getByRole("textbox", { name: /Amount/ }).fill("50");
     await flow
@@ -86,7 +89,7 @@ test.describe("commerce (owner)", () => {
       .getByRole("row")
       .filter({ hasText: "Make-up credit for the cancelled camp" });
     await expect(entry).toContainText("Khalid Al Mansoori");
-    await expect(entry).toContainText(/\+AED 50(\.00)?/);
+    await expect(entry).toContainText(/\+AED\s50(\.00)?/);
     await page.getByRole("tab", { name: "Balances" }).click();
     const row = page
       .getByRole("grid", { name: "Wallet balances" })

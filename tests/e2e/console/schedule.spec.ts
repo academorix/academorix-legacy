@@ -17,6 +17,14 @@ const label = (n: number) =>
     month: "short",
     timeZone: "UTC",
   });
+/** "Thu, Nov 19": how the move dialog writes a day (en-US), for the seed week's day n. */
+const dialogDay = (n: number) =>
+  new Date(`${seedDay(n)}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 const day = (page: Page, iso: string) =>
   page.locator(`[data-slot="agenda-day-column"][data-date="${iso}"]`);
 /** Half-hour slot index for a wall-clock HH:MM (the grid starts at 06:00). */
@@ -54,7 +62,7 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await pickMany(page, picker(flow, /Venue \/ resource\*?$/), ["Pitch 1 · holds 22"]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await pickMany(page, picker(flow, /Coaches\*?$/), ["Daniel Costa"]);
+    await pickMany(page, picker(flow, /Coaches\*?$/), [/^Daniel Costa/]);
     await flow.getByRole("button", { name: "Continue" }).click();
     await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
     await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");
@@ -87,7 +95,7 @@ test.describe("schedule (owner)", () => {
     await dragSession(page, session, seedDay(2), "16:00");
     // The chip that follows the pointer explains the block before the drop.
     await expect(page.getByRole("status").filter({ hasText: "Can't drop here" })).toContainText(
-      "Coach Omar",
+      /is booked \d{2}:\d{2}–\d{2}:\d{2} by U10 Boys/,
     );
     await page.mouse.up();
 
@@ -111,7 +119,7 @@ test.describe("schedule (owner)", () => {
     const dialog = page.getByRole("alertdialog", { name: "Move session" });
     // The old → new pair is <FromTo>: an isolated pair with a mirroring arrow icon ("to").
     await expect(dialog.getByRole("img", { name: "to" })).toBeVisible();
-    await expect(dialog).toContainText(new RegExp(`${label(3)} 0?8:00`));
+    await expect(dialog).toContainText(new RegExp(`${dialogDay(3)} 8:00`));
     await expect(dialog.getByRole("radio", { name: /This session/ })).toBeChecked();
     const commit = dialog.getByRole("button", { name: /^Move( anyway)?$/ });
     await expect(commit).toBeEnabled();

@@ -49,7 +49,7 @@ test.describe("settings (owner)", () => {
       // An address of this run only: the invite list keeps earlier runs' invites.
       const address = `e2e-staff-${Date.now()}@example.com`;
       await openConsole(page, "/settings/users");
-      await page.getByRole("button", { name: "Invite staff" }).click();
+      await page.getByRole("button", { name: "Invite staff" }).first().click();
 
       const flow = page.getByRole("dialog", { name: "Invite a staff member" });
       await flow.getByRole("textbox", { name: /^Email addresses/ }).fill(address);
@@ -75,9 +75,9 @@ test.describe("settings (owner)", () => {
       const grid = page.getByRole("grid", { name: /Audit log/ });
       await expect(grid.getByRole("row").nth(1)).toBeVisible();
 
-      // Filter by who (Reem Aziz, the owner): every row left is hers.
-      await setFilter(page, "Who", /Reem Aziz/);
-      await expect(grid.getByRole("row").nth(1)).toContainText("Reem Aziz");
+      // Filter by who (Daniel Costa, a seeded coach): the row left is his.
+      await setFilter(page, "Who", /^Daniel Costa/);
+      await expect(grid.getByRole("row").nth(1)).toContainText("Daniel Costa");
     });
 
     test("audit log shows an athlete registration", async ({ page }) => {

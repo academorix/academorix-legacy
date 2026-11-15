@@ -1,7 +1,9 @@
 import type { IssueCaseStepKind } from "../contracts/cases";
-import type { LngLat, LocalizedText, PersonPicture } from "../contracts/common";
+import type { LngLat, LocalizedText, PersonPicture, SportKey } from "../contracts/common";
 import type { Authority, JurisdictionProfile } from "../contracts/session";
+import type { ConnectionKind } from "../contracts/settings";
 import type { AcademyKey, ArticleKey, LeafSlot, OfficeSlot, OfficialKey } from "./base";
+import type { RuleKey } from "./standards-data";
 
 /*
  * The two invented authorities of the demo. Everything that belongs to a jurisdiction lives
@@ -76,11 +78,56 @@ export interface AuthorityDefinition {
   /** The steps of a case this authority wants a second approver on (always fines and measures). */
   secondApproverFor: readonly IssueCaseStepKind[];
   /**
+   * STANDARDS and EVIDENCE: another authority's pack the officials can read (who owns it, whom
+   * to ask), the rulebook's legal source with each rule's reference and the two articles its
+   * sample draft changes, and the insurer named on the sample certificate. All invented.
+   */
+  standards: {
+    foreignPack: { name: LocalizedText; owner: LocalizedText; contact: LocalizedText };
+    rulebook: {
+      source: LocalizedText;
+      legal: Record<RuleKey, LocalizedText>;
+      draftArticles: readonly [LocalizedText, LocalizedText];
+    };
+    insurer: LocalizedText;
+  };
+  /**
    * The adults each academy named for the coach register (invented), in the order of the roster
    * in ./academies-data.ts. Never a child.
    */
   staff: Record<AcademyKey, readonly LocalizedText[]>;
   officials: Record<OfficialKey, { name: LocalizedText; initials: string; reach: LocalizedText }>;
+  /**
+   * ACCESS, AUDIT and SETTINGS (boards CcRoles, CcSsoSetup, CcBrandSetup, CcConnections,
+   * CcGisImport): the words of this authority's own systems.
+   */
+  access: {
+    /** Only addresses at these domains can be invited; the first is the authority's own. */
+    emailDomains: readonly string[];
+    /** The invited reviewer of another organisation (invented): one sport, read only. */
+    outside: {
+      name: LocalizedText;
+      initials: string;
+      organisation: LocalizedText;
+      sport: SportKey;
+    };
+    /** A fine reference above this amount (minor units) needs a second approver. */
+    fineThresholdMinor: number;
+  };
+  /** The authority's staff directory, as officials know it, and its sign-in host. */
+  directory: { provider: LocalizedText; host: string; groupPrefix: string };
+  /** The other systems the authority links to, each in its own words. */
+  connections: Record<ConnectionKind, { name: LocalizedText; purpose: LocalizedText }>;
+  /** What a boundary file of this authority looks like (the fixture stands in for reading one). */
+  gis: {
+    sampleFile: string;
+    projections: readonly { id: string; label: string }[];
+    usualProjection: string;
+    nameColumn: string;
+    otherNameColumn?: string;
+  };
+  /** The address line of the letterhead on reports and letters. */
+  letterheadAddress: string;
   /**
    * How each named adult above is drawn, by their name in English: an approved official photo
    * or their own drawn character. The files are the app's `public/people/`. A name that is not
@@ -281,6 +328,54 @@ const NYSA: AuthorityDefinition = {
     handball: { name: { en: "Nasser Obaid", ar: "ناصر عبيد" }, initials: "NO" },
   },
   secondApproverFor: ["warning", "fine_reference", "measure"],
+  standards: {
+    foreignPack: {
+      name: { en: "Swim coach and pool standards", ar: "معايير مدربي السباحة والمسابح" },
+      owner: { en: "National Aquatics Federation", ar: "الاتحاد الوطني للرياضات المائية" },
+      contact: { en: "Nadia Fares", ar: "نادية فارس" },
+    },
+    rulebook: {
+      source: {
+        en: "Legal references from Resolution 1 of the NYSA board (sample)",
+        ar: "المراجع القانونية من القرار رقم 1 لمجلس إدارة الهيئة (نموذج)",
+      },
+      legal: {
+        r01: {
+          en: "Resolution 1 of 2026, article 1 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 1 (نموذج)",
+        },
+        r07: {
+          en: "Resolution 1 of 2026, article 7 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 7 (نموذج)",
+        },
+        r12: {
+          en: "Resolution 1 of 2026, article 12 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 12 (نموذج)",
+        },
+        r14: {
+          en: "Resolution 1 of 2026, article 14 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 14 (نموذج)",
+        },
+        r18: {
+          en: "Resolution 1 of 2026, article 18 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 18 (نموذج)",
+        },
+        r21: {
+          en: "Resolution 1 of 2026, article 21 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 21 (نموذج)",
+        },
+        r25: {
+          en: "Resolution 1 of 2026, article 25 (sample)",
+          ar: "القرار رقم 1 لسنة 2026، المادة 25 (نموذج)",
+        },
+      },
+      draftArticles: [
+        { en: "Article 12.2", ar: "المادة 12.2" },
+        { en: "Article 12.4", ar: "المادة 12.4" },
+      ],
+    },
+    insurer: { en: "Sample Insurance Co.", ar: "شركة التأمين النموذجية" },
+  },
   law: {
     pack: { en: "Youth sport establishment standards", ar: "معايير منشآت رياضة الناشئين" },
     articles: {
@@ -412,7 +507,80 @@ const NYSA: AuthorityDefinition = {
       initials: "TA",
       reach: { en: "Academies and alerts only", ar: "الأكاديميات والتنبيهات فقط" },
     },
+    auditor: {
+      name: { en: "Mona Habib", ar: "منى حبيب" },
+      initials: "MH",
+      reach: { en: "Audit log, read only", ar: "سجل التدقيق، للقراءة فقط" },
+    },
   },
+  access: {
+    emailDomains: ["nysa.example", "staff.nysa.example"],
+    outside: {
+      name: { en: "Nadia Fares", ar: "نادية فارس" },
+      initials: "NF",
+      organisation: {
+        en: "National Aquatics Federation",
+        ar: "الاتحاد الوطني للرياضات المائية",
+      },
+      sport: "swimming",
+    },
+    fineThresholdMinor: 1_000_000,
+  },
+  directory: {
+    provider: { en: "NYSA staff directory", ar: "دليل موظفي الهيئة" },
+    host: "login.nysa.example",
+    groupPrefix: "OVS",
+  },
+  // The sign-in card is the authority's own directory (the profile's sign-in method), not a
+  // national identity scheme: no real scheme is named in the sample world.
+  connections: {
+    sign_in: {
+      name: { en: "NYSA staff directory", ar: "دليل موظفي الهيئة" },
+      purpose: { en: "Officials' sign-in", ar: "تسجيل دخول المسؤولين" },
+    },
+    business_registry: {
+      name: { en: "Trade licence registry", ar: "سجل الرخص التجارية" },
+      purpose: {
+        en: "Checks each academy's trade licence",
+        ar: "يتحقق من الرخصة التجارية لكل أكاديمية",
+      },
+    },
+    permit_register: {
+      name: { en: "Sports permit register", ar: "سجل التصاريح الرياضية" },
+      purpose: { en: "Permit number and validity", ar: "رقم التصريح وصلاحيته" },
+    },
+    coach_register: {
+      name: { en: "Coach register", ar: "سجل المدربين" },
+      purpose: { en: "Coaching licences of named staff", ar: "رخص التدريب للعاملين المسمَّين" },
+    },
+    background_checks: {
+      name: { en: "Police clearance service", ar: "خدمة شهادة حسن السيرة والسلوك" },
+      purpose: { en: "Background checks", ar: "التحقق من الخلفية" },
+    },
+    fines: {
+      name: { en: "Fines system", ar: "نظام الغرامات" },
+      purpose: { en: "Fine references only", ar: "مراجع الغرامات فقط" },
+    },
+    federation: {
+      name: { en: "National Aquatics Federation", ar: "الاتحاد الوطني للرياضات المائية" },
+      purpose: { en: "Swimming pathway counts", ar: "أعداد مسار السباحة" },
+    },
+    import_api: {
+      name: { en: "Import API", ar: "واجهة الاستيراد" },
+      purpose: { en: "Academies on other software", ar: "أكاديميات تستخدم برامج أخرى" },
+    },
+  },
+  gis: {
+    sampleFile: "nysa-districts-2026.zip",
+    projections: [
+      { id: "wgs84", label: "WGS 84" },
+      { id: "utm40n", label: "UTM zone 40N" },
+    ],
+    usualProjection: "utm40n",
+    nameColumn: "DISTRICT_EN",
+    otherNameColumn: "DISTRICT_AR",
+  },
+  letterheadAddress: "Dubai, United Arab Emirates",
   // Each person exactly as the design boards draw them: the portrait of the cast where they have
   // one, their own drawn character where a board draws one, and nothing for everybody else (the
   // app then shows their initials). No picture is ever shared by two people.
@@ -705,6 +873,27 @@ const CRYSO: AuthorityDefinition = {
     handball: { name: { en: "Nils Oberg" }, initials: "NO" },
   },
   secondApproverFor: ["fine_reference", "measure"],
+  standards: {
+    foreignPack: {
+      name: { en: "Swim coach and pool standards" },
+      owner: { en: "Coastal Aquatics Federation" },
+      contact: { en: "Nora Falk" },
+    },
+    rulebook: {
+      source: { en: "Legal references from the Youth sport provider code of CRYSO (sample)" },
+      legal: {
+        r01: { en: "Provider code 2026, § 1 (sample)" },
+        r07: { en: "Provider code 2026, § 7 (sample)" },
+        r12: { en: "Provider code 2026, § 12 (sample)" },
+        r14: { en: "Provider code 2026, § 14 (sample)" },
+        r18: { en: "Provider code 2026, § 18 (sample)" },
+        r21: { en: "Provider code 2026, § 21 (sample)" },
+        r25: { en: "Provider code 2026, § 25 (sample)" },
+      },
+      draftArticles: [{ en: "§ 12.2" }, { en: "§ 12.4" }],
+    },
+    insurer: { en: "Sample Mutual Insurance" },
+  },
   law: {
     pack: { en: "Youth sport provider code" },
     articles: {
@@ -821,7 +1010,72 @@ const CRYSO: AuthorityDefinition = {
       initials: "TA",
       reach: { en: "Academies and alerts only" },
     },
+    auditor: {
+      name: { en: "Marta Hobbs" },
+      initials: "MH",
+      reach: { en: "Audit log, read only" },
+    },
   },
+  access: {
+    emailDomains: ["cryso.example"],
+    outside: {
+      name: { en: "Nina Falk" },
+      initials: "NF",
+      organisation: { en: "Coastal Aquatics Federation" },
+      sport: "swimming",
+    },
+    fineThresholdMinor: 250_000,
+  },
+  directory: {
+    provider: { en: "CRYSO staff directory" },
+    host: "login.cryso.example",
+    groupPrefix: "OVS",
+  },
+  connections: {
+    sign_in: {
+      name: { en: "CRYSO staff directory" },
+      purpose: { en: "Officials' sign-in" },
+    },
+    business_registry: {
+      name: { en: "Company register" },
+      purpose: { en: "Checks each provider's company record" },
+    },
+    permit_register: {
+      name: { en: "Sport provider register" },
+      purpose: { en: "Registration number and validity" },
+    },
+    coach_register: {
+      name: { en: "Coach register" },
+      purpose: { en: "Coaching qualifications of named staff" },
+    },
+    background_checks: {
+      name: { en: "Criminal record certificate service" },
+      purpose: { en: "Background checks" },
+    },
+    fines: {
+      name: { en: "Penalty notice system" },
+      purpose: { en: "Penalty references only" },
+    },
+    federation: {
+      name: { en: "Coastal Aquatics Federation" },
+      purpose: { en: "Swimming pathway counts" },
+    },
+    import_api: {
+      name: { en: "Import API" },
+      purpose: { en: "Providers on other software" },
+    },
+  },
+  gis: {
+    sampleFile: "cryso-districts-2026.zip",
+    projections: [
+      { id: "wgs84", label: "WGS 84" },
+      { id: "etrs89", label: "ETRS89 / TM06" },
+      { id: "utm29n", label: "UTM zone 29N" },
+    ],
+    usualProjection: "etrs89",
+    nameColumn: "DISTRICT",
+  },
+  letterheadAddress: "Marvessa, Coastal Region",
   // The design boards draw no person of this authority: nobody has a picture, and nobody
   // borrows another person's.
   pictures: {},

@@ -9,6 +9,14 @@ export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistan
 export { useCase, useCases, useIssueCaseStep } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
 export { useEntity } from "./entities";
+export {
+  useDecideEvidence,
+  useEvidence,
+  useEvidenceAccess,
+  useEvidenceItem,
+  useOpenEvidenceDocument,
+  useReturnEvidenceUnread,
+} from "./evidence";
 export { oversightKey, refreshOversight, type ReadOptions } from "./hooks";
 export {
   useInspectionPlanOptions,
@@ -62,3 +70,53 @@ export {
 export { useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";
+export {
+  useAccess,
+  useApprovals,
+  useDelegateApprovals,
+  useInviteOfficial,
+  useRemindOfficial,
+  useRemoveOfficial,
+} from "./access";
+export {
+  useAddAuditNote,
+  useAuditEntries,
+  useAuditOptions,
+  useAuditWorkspace,
+  useRecordAuditExport,
+  useSetAuditAccessEnd,
+  useShareAuditPapers,
+} from "./audit";
+export {
+  useAskToConnect,
+  useBoundaries,
+  useBrandSettings,
+  useCheckBrandAddress,
+  useConnection,
+  useConnections,
+  useDiscardBrandDraft,
+  useImportBoundaries,
+  useInspectBoundaryFile,
+  usePlanningZones,
+  usePublishBrand,
+  useRemoveBoundaries,
+  useRetryConnection,
+  useRunSignInTest,
+  useSaveBrandDraft,
+  useSaveSignInPolicy,
+  useSignInSettings,
+} from "./settings";
+export {
+  useApprovePackPublication,
+  useDiscardRuleDraft,
+  usePackPublish,
+  useRequestPackPublication,
+  useRule,
+  useRulebook,
+  useSaveStandardChange,
+  useSendRuleDraft,
+  useStandard,
+  useStandardChangeEffect,
+  useStandardPack,
+  useStandardPacks,
+} from "./standards";

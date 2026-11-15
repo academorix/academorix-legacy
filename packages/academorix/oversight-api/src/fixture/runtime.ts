@@ -2,13 +2,16 @@ import type { OversightCalls } from "../contracts/api";
 import { ApiError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
+import { freshAdminState, type AdminState } from "./admin-state";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredCaseStep } from "./cases-data";
+import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredInspection } from "./inspections-data";
 import type { StoredPortalReport } from "./portal";
 import type { StoredReportExport } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
+import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
 
 /** The part of `Storage` the adapter needs (localStorage, or a map in tests). */
@@ -71,6 +74,8 @@ export interface FixtureState {
    * Nothing is sent anywhere.
    */
   assistantDraftsSent: Record<string, Record<string, string>>;
+  /** Access, audit and settings: invitations, delegations, the audit lines, the brand, links. */
+  admin: AdminState;
   /** Visits carried out in the demo, by visit id: answers, findings and the report (field). */
   fieldVisits: Record<string, StoredFieldVisit>;
   /** Inspectors whose device the demo switched offline, by official id. */
@@ -79,6 +84,16 @@ export interface FixtureState {
   routesSent: Record<string, string>;
   /** Decisions on corrective actions made in the demo, by action id, oldest first. */
   correctiveEvents: Record<string, StoredCorrectiveEvent[]>;
+  /** Changes of a standard saved into the draft of the next pack version, by standard key. */
+  standardChanges: Record<string, StoredStandardChange>;
+  /** The draft's publication: asked for by one official, then approved by another. */
+  packPublication: StoredPackPublication | null;
+  /** What was done with a rule's draft in the demo, by rule key. */
+  ruleDrafts: Record<string, { status: "sent" | "discarded"; by: string; on: string }>;
+  /** Decisions on evidence made in the demo, by item id, oldest first. */
+  evidenceDecisions: Record<string, StoredEvidenceDecision[]>;
+  /** Openings of evidence documents made in the demo, oldest first. */
+  evidenceOpenings: StoredEvidenceOpening[];
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -104,10 +119,16 @@ const freshState = (authorityId?: string): FixtureState => ({
   },
   setupReminder: null,
   assistantDraftsSent: {},
+  admin: freshAdminState(),
   fieldVisits: {},
   fieldOffline: {},
   routesSent: {},
   correctiveEvents: {},
+  standardChanges: {},
+  packPublication: null,
+  ruleDrafts: {},
+  evidenceDecisions: {},
+  evidenceOpenings: [],
 });
 
 /** The signed-in official and the world as their authority sees it. */
@@ -180,15 +201,33 @@ export class FixtureRuntime {
   /** The host's authority (in production the host name decides it; here the demo menu does). */
   world(): World {
     const world = worldOf(this.state.authorityId);
-    if (!this.state.shows.brandNotPublished) return world;
+    // A brand published in the demo (SETTINGS domain) replaces the sample authority's own.
+    const saved = this.state.admin?.brands?.[world.authority.id]?.published ?? null;
+    const unpublished = this.state.shows.brandNotPublished;
+    if (!unpublished && !saved) return world;
     // The demo shows the authority before it published its brand: the same world, the brand a draft.
-    let draft = this.drafts.get(world.authority.id);
+    const key = [
+      world.authority.id,
+      unpublished,
+      saved?.colour,
+      saved?.headingFont,
+      saved?.markInitials,
+    ].join("|");
+    let draft = this.drafts.get(key);
     if (!draft) {
-      draft = {
-        ...world,
-        authority: { ...world.authority, brand: { ...world.authority.brand, published: false } },
+      const brand = {
+        ...world.authority.brand,
+        ...(saved
+          ? {
+              colour: saved.colour,
+              headingFont: saved.headingFont,
+              markInitials: saved.markInitials,
+            }
+          : {}),
+        published: !unpublished,
       };
-      this.drafts.set(world.authority.id, draft);
+      draft = { ...world, authority: { ...world.authority, brand } };
+      this.drafts.set(key, draft);
     }
     return draft;
   }

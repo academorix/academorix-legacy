@@ -1,8 +1,11 @@
 import type { AcademiesApi } from "./academies";
+import type { AccessApi } from "./access";
 import type { AssistantApi } from "./assistant";
+import type { AuditApi } from "./audit";
 import type { CasesApi } from "./cases";
 import type { EntitiesApi } from "./entities";
 import type { FieldApi } from "./field";
+import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
 import type { OverviewApi } from "./overview";
@@ -12,7 +15,9 @@ import type { ReportsApi } from "./reports";
 import type { RequestsApi } from "./requests";
 import type { SafeguardingApi } from "./safeguarding";
 import type { OversightDemoApi, SessionApi } from "./session";
+import type { SettingsApi } from "./settings";
 import type { SetupApi } from "./setup";
+import type { StandardsApi } from "./standards";
 
 /** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
 export const OVERSIGHT_DOMAINS = [
@@ -30,6 +35,11 @@ export const OVERSIGHT_DOMAINS = [
   "portal",
   "assistant",
   "setup",
+  "access",
+  "audit",
+  "settings",
+  "standards",
+  "evidence",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -51,7 +61,12 @@ export interface OversightCalls
     RegisterApi,
     PortalApi,
     AssistantApi,
-    SetupApi {}
+    SetupApi,
+    AccessApi,
+    AuditApi,
+    SettingsApi,
+    StandardsApi,
+    EvidenceApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -124,6 +139,54 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   sendAssistantDraft: "assistant",
   getFirstRun: "setup",
   remindWaitingAcademies: "setup",
+  getAccess: "access",
+  inviteOfficial: "access",
+  remindOfficial: "access",
+  removeOfficial: "access",
+  getApprovals: "access",
+  delegateApprovals: "access",
+  listAuditEntries: "audit",
+  getAuditOptions: "audit",
+  recordAuditExport: "audit",
+  setAuditAccessEnd: "audit",
+  getAuditWorkspace: "audit",
+  addAuditNote: "audit",
+  shareAuditPapers: "audit",
+  getSignInSettings: "settings",
+  saveSignInPolicy: "settings",
+  runSignInTest: "settings",
+  getBrandSettings: "settings",
+  saveBrandDraft: "settings",
+  publishBrand: "settings",
+  discardBrandDraft: "settings",
+  checkBrandAddress: "settings",
+  getConnections: "settings",
+  getConnection: "settings",
+  retryConnection: "settings",
+  askToConnect: "settings",
+  getBoundaries: "settings",
+  inspectBoundaryFile: "settings",
+  importBoundaries: "settings",
+  removeBoundaries: "settings",
+  getPlanningZones: "settings",
+  listStandardPacks: "standards",
+  getStandardPack: "standards",
+  getStandard: "standards",
+  getStandardChangeEffect: "standards",
+  saveStandardChange: "standards",
+  getPackPublish: "standards",
+  requestPackPublication: "standards",
+  approvePackPublication: "standards",
+  getRulebook: "standards",
+  getRule: "standards",
+  sendRuleDraft: "standards",
+  discardRuleDraft: "standards",
+  getEvidenceAccess: "evidence",
+  listEvidence: "evidence",
+  getEvidenceItem: "evidence",
+  openEvidenceDocument: "evidence",
+  decideEvidence: "evidence",
+  returnEvidenceUnread: "evidence",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */
@@ -152,4 +215,31 @@ export const OVERSIGHT_WRITES = [
   "askAssistant",
   "sendAssistantDraft",
   "remindWaitingAcademies",
+  "inviteOfficial",
+  "remindOfficial",
+  "removeOfficial",
+  "delegateApprovals",
+  "recordAuditExport",
+  "setAuditAccessEnd",
+  "addAuditNote",
+  "shareAuditPapers",
+  "saveSignInPolicy",
+  "runSignInTest",
+  "saveBrandDraft",
+  "publishBrand",
+  "discardBrandDraft",
+  "checkBrandAddress",
+  "retryConnection",
+  "askToConnect",
+  "inspectBoundaryFile",
+  "importBoundaries",
+  "removeBoundaries",
+  "saveStandardChange",
+  "requestPackPublication",
+  "approvePackPublication",
+  "sendRuleDraft",
+  "discardRuleDraft",
+  "openEvidenceDocument",
+  "decideEvidence",
+  "returnEvidenceUnread",
 ] as const satisfies readonly (keyof OversightCalls)[];

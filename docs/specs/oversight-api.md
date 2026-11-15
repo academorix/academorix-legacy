@@ -609,6 +609,52 @@ An authority's first days: what the overview shows before the first night of fig
 
 An academy outside the caller's reach is neither named nor counted.
 
+### STANDARDS (`VITE_OVERSIGHT_DATA_STANDARDS`)
+
+What academies must meet, as versioned packs; one standard; publishing a version; the rulebook.
+Level B throughout: every figure counts academies, adults or sessions, never children, and no
+response has a field for a child. A pack is the whole authority's; figures are still cut to the
+caller's reach (whole offices) and an academy is named only inside it. A change is drafted by one
+official and takes effect only after a second one approves (four eyes). The version in force is
+kept and never edited.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listStandardPacks()` | `GET /oversight/standards/packs` | B | `standards` section | no | the pack in force, the draft of the next version (its status follows the publication: `draft`, `awaiting_approval`, `published`) and another authority's pack the officials may read (`foreign`); each with its version, dates, standards, pillars, gates and the academies it is asked of inside reach; the number of rules for the tab beside the packs |
+| `getStandardPack({ packId })` | `GET /oversight/standards/packs/:packId` | B | `standards` section | no | the pack's standards pillar by pillar (key, title key, evidence source, renewal, points, gate, verifiers, `changed`, `canOpen`); a draft adds its changes against the version in force (before, after, effect, why, by, at) and its publication; another authority's pack is one flat list with no points, its owner and contact, `countsInScore: false`; `can { draftChange, publish, approve }`. `not_found` for an id that is not a pack of this authority |
+| `getStandard({ standardId })` | `GET /oversight/standards/:standardId` | B | `standards` section | no | its place in the pack, pillar, weight, gate, source, renewal, verifiers; the facts academies read (what it asks, who it applies to, measure, grace, the article of the authority's law, evidence reuse); what one linked academy sees today (`null` outside reach); how academies meet it (met, not met, not yet known, the named ones inside reach with their case only for a role that opens cases, the rest by office, why some are not known); activity; the last two versions side by side; the draft's change of it. `not_found` for an unknown key and for another authority's standard |
+| `getStandardChangeEffect({ standardId, gate, grace })` | `GET /oversight/standards/:standardId/change-effect` | B | `can.draftStandards` | no | what the change would do today, before it is saved: academies that would move to the lowest band, adults inside the grace, by office, the named ones inside reach and how many more |
+| `saveStandardChange({ standardId, gate, grace, why })` | `PUT /oversight/standards/:standardId/draft-change` | B | `can.draftStandards` | yes | saves the change into the draft of the next version; values equal to the version in force take it out again. `invalid_argument` for a reason outside 10 to 500 characters, a grace the standard does not have, or `nothing_changed`; `failed_precondition` `publication_pending` once the draft was sent for publication. Audited |
+| `getPackPublish({ takesEffect?, graceDays?, noticeOn? })` | `GET /oversight/standards/draft/publish` | B | `standards` section | no | everything the publish steps show, worked out for the dates asked about: the changes, the plan (notice days, end of the grace, the earliest date, `tooSoon`), the notice as academies read it, the predicted effect (academies, adults due, coverage now and after), the second approver, the checks, the publication on record, `can { publish, approve }`. A screen never does date sums |
+| `requestPackPublication({ revision, takesEffect, graceDays, noticeOn? })` | `POST /oversight/standards/draft/publication` | B | `can.draftStandards` | yes | the first approval. `invalid_argument` `notice_too_short` for a date sooner than the notice rule allows, a grace not in the list or a notice in the past; `aborted` when the draft changed since `revision`; `failed_precondition` `publication_pending` when already asked. Audited |
+| `approvePackPublication()` | `POST /oversight/standards/draft/publication/approval` | B | `can.approveStandards` | yes | the second approval: the version is published and academies are told. `failed_precondition` `same_approver` for the official who asked, `nothing_to_approve` otherwise. Audited with both names |
+| `getRulebook()` | `GET /oversight/rulebook` | B | `standards` section | no | the rules behind the standards: number, title key, standards, since, version, who it applies to (a count of academies inside reach and a scope), status (`in_force`, `draft` with the version being drafted, `upcoming`), drafts in review, where the legal references come from |
+| `getRule({ ruleId })` | `GET /oversight/rulebook/:ruleId` | B | `standards` section | no | the rule's summary, legal reference, who it applies to as tags, its versions newest first, and its draft: the changed articles, who it changes (academies, would fall below, by office with sessions), notice, the approval steps, `can { send, discard }`. `not_found` for an unknown rule |
+| `sendRuleDraft({ ruleId })` | `POST /oversight/rulebook/:ruleId/draft/send` | B | `can.draftStandards` | yes | sends the draft to its approver. `failed_precondition` `no_draft` |
+| `discardRuleDraft({ ruleId })` | `DELETE /oversight/rulebook/:ruleId/draft` | B | `can.draftStandards` | yes | drops the draft; the version in force stays. `failed_precondition` `no_draft` |
+
+Capabilities: `draftStandards` (head of licensing, analyst) and `approveStandards` (chairman).
+
+### EVIDENCE (`VITE_OVERSIGHT_DATA_EVIDENCE`)
+
+What academies sent for the authority's standards, waiting for a decision, and the review of one
+item. Level B: an item is about an academy and its adults, never a child. A document is never
+part of a read: it opens only through a signed link that lasts five minutes, every opening is
+recorded in the academy's log and the official's, and download is off. Evidence that names a
+child is returned unread and taken out of the authority's store.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getEvidenceAccess()` | `GET /oversight/evidence/access` | B | any signed-in official | no | whether reviews are the caller's, who reviews (adults by name) and who gives the role: what an official without the role is told |
+| `listEvidence({ tab?, q?, scope?, pillar?, source?, reviewer?, cursor?, limit? })` | `GET /oversight/evidence` | B | `evidence` section | no | the queue inside reach, oldest first and safety items first among those that wait the same time (`decided` newest first); rows with the academy, standard, context, source, waiting minutes by the server's clock, `overTarget`, reviewer, status, `canReview`; `summary { waiting, overTarget, targetDays, escalated }` (waiting is the rail's badge and does not move with a filter); this week's figures (`reviewers` only for an official who sees the whole jurisdiction); the caller's own openings today; `oldestId`. `not_found` for an office outside reach |
+| `getEvidenceItem({ itemId })` | `GET /oversight/evidence/:itemId` | B | `evidence` section, item in reach | no | the row plus the document's name and file facts (never its content), what the academy entered (references masked to the last four, money as minor units in the profile's currency), what to check, the decisions the caller may record, the decision on record with the reason the academy sees, the neighbours in the queue, `can { open, returnUnread }`. The reviewers' note is never sent back. `not_found` outside reach |
+| `openEvidenceDocument({ itemId })` | `POST /oversight/evidence/:itemId/openings` | B | `can.reviewEvidence`, item in reach | yes | a signed link (`expiresAt`, `lastsSeconds`, `download: false`) and the opening's id; the opening is written to both logs. `failed_precondition` `document_removed` when there is no file or it was returned unread |
+| `decideEvidence({ itemId, decision, reason?, note? })` | `POST /oversight/evidence/:itemId/decision` | B | `can.reviewEvidence`; an escalated item needs `can.resolveEscalatedEvidence` | yes | `approve`, `ask_again`, `reject` or `escalate` (not offered to whoever resolves escalations). `ask_again` and `reject` need a reason of 10 to 500 characters, which the academy sees; `note` is for reviewers only. The academy's requirement and the queue's count change with it. `failed_precondition` `already_decided`. Audited |
+| `returnEvidenceUnread({ itemId })` | `POST /oversight/evidence/:itemId/return-unread` | B | as `decideEvidence` | yes | the document names a child: closed at once, returned to the academy, removed from the authority's store; the opening and the return stay in both logs. `failed_precondition` `already_decided` |
+
+Capabilities: `reviewEvidence` (head of licensing, inspectors) and `resolveEscalatedEvidence`
+(head of licensing). `session.counts.evidence` is the number waiting inside reach.
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -735,11 +781,45 @@ added to the case's timeline. Search matches an academy's name and an action's n
 finding's words (the server holds no wording). The score does not move when a visit closes: the
 boards do not say it does, and the nightly figures job owns it.
 
+Standards and evidence on sample data. The pack is the one the scorecard already uses: its 28
+standards keep their keys and their pillars (the boards draw premises under licensing and call
+some keys differently; the background check is therefore the sixth standard, not the board's
+seventh). How each standard is renewed and verified follows the boards where they draw it and is
+the fixture's elsewhere. Only the background-check standard carries the boards' full detail
+(measure, grace, comparison of versions 2 and 3, 198 / 3 / 13); for every other standard the
+"what it asks" sentence is the catalogue's and the academies that do not meet it are a fixed
+figure per office. The draft holds the boards' one change; a change saved in the demo can switch
+the gate and, for the background check, remove the grace: weights, measures and renewals cannot
+be edited. The effect of a change, the predicted effect of publishing and the "would fall
+below" of the rule draft are fixed figures per office, not a computation over academies. The
+second approval is real in the demo (sign in as the chairman), but no notice is sent to any
+academy, there is no email, and "Karim Saad changed this draft" (two people editing at once) is
+not simulated: the `aborted` answer exists and is reached only with a stale `revision`. The
+publish form's "saved as you type" is the address of the open step, not a stored draft of the
+form. The rulebook: seven rules, their versions and the one draft are the board's; "Add a rule",
+"Export", "Templates", "Compare" and the full text of a rule have no call. The other authority's
+pack is read only and has no page per standard.
+
+Evidence: nineteen named items (the board's eight rows, one for each requirement the academy
+pages show "in review", one escalated, four decided this week); the other waiting items of the
+badge's 37 belong to academies the sample world does not name and are counted, not listed. There
+is no file store and no file: `openEvidenceDocument` answers a sample first page as fields (the
+board's certificate for the insurance item, a generic page otherwise), the signed link is an
+expiry time the screen counts down, pages two and three do not exist, and zoom has nothing to
+zoom. "In the academy's log and yours" is the demo's list of openings; nothing reaches an
+academy. The checks beside a document are a fixed list per kind of evidence and are not ticked
+by the server. A decision moves the academy's requirement counts and the queue; it does not
+change the academy's score (the nightly figures job owns it). "Self-declared items count half"
+is a sentence, not a computation.
+
 ## 6. Later milestones
 
-Domains still to be specified here as their screens are built: EVIDENCE (the queue, documents an
-academy sent and their signed links), STANDARDS (the pack and its versions), ALERTS,
-PARTICIPATION; and the entity kinds that come with them.
+Domains still to be specified here as their screens are built: ALERTS, PARTICIPATION; and the
+entity kinds that come with them.
+
+Not yet in STANDARDS and EVIDENCE: comparing two pack versions as a page, adding or exporting a
+rule, rule templates, a rule's full text, editing a standard's weight, measure or renewal,
+assigning a reviewer, and the pages of a document beyond the first.
 
 Not yet in SAFEGUARDING, REPORTS, REQUESTS, REGISTER, PORTAL and ASSISTANT: "ask all" academies
 for a lead, messaging the safeguarding lead, the body of any report but the minister's, creating

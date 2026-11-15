@@ -1,6 +1,7 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
 import { caseFigures } from "./cases-data";
+import { evidenceWaiting } from "./evidence-data";
 import { figuresOf } from "./figures";
 import { inReach } from "./reach";
 import { openRequests } from "./requests";
@@ -61,7 +62,8 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
                       serious: f.alerts.serious,
                     }
                   : null,
-                evidence: has("evidence") ? f.evidenceWaiting : null,
+                // Follows the decisions made in the demo: a decided item leaves the badge.
+                evidence: has("evidence") ? evidenceWaiting(rt.state, official.leaves) : null,
                 // Follows the steps issued in the demo: a closed case leaves the badge.
                 cases: has("cases") ? caseFigures(rt.state, official.leaves).open : null,
                 // Requests waiting for an approver or for the academy, inside reach.

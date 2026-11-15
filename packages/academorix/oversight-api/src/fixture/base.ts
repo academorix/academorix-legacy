@@ -48,6 +48,7 @@ export const OFFICIAL_KEYS = [
   "safeguarding",
   "analyst",
   "call_centre",
+  "auditor",
 ] as const;
 export type OfficialKey = (typeof OFFICIAL_KEYS)[number];
 
@@ -62,6 +63,7 @@ export const BASE_OFFICIALS: Record<
   safeguarding: { role: "safeguarding_lead", offices: "all" },
   analyst: { role: "analyst", offices: "all" },
   call_centre: { role: "call_centre", offices: "all" },
+  auditor: { role: "auditor", offices: "all" },
 };
 
 /** The official the sign-in button signs in as. */
@@ -81,6 +83,15 @@ const NOTHING = {
   exportReports: false,
   useAssistant: false,
   manageAlerts: false,
+  viewAccess: false,
+  manageAccess: false,
+  delegateApprovals: false,
+  viewAudit: false,
+  manageSettings: false,
+  draftStandards: false,
+  approveStandards: false,
+  reviewEvidence: false,
+  resolveEscalatedEvidence: false,
 };
 
 /** What each role may do. The server's table: a screen reads the answers, never this. */
@@ -93,16 +104,24 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "academies",
       "map",
       "alerts",
+      "standards",
       "cases",
       "requests",
       "safeguarding",
       "reports",
       "assistant",
+      "settings",
     ),
     approveMeasures: true,
     approveRequests: true,
     exportReports: true,
     useAssistant: true,
+    // Board CcRoles: the chairman approves changes to officials, reads the audit log and may
+    // hand approvals over for a time.
+    viewAccess: true,
+    delegateApprovals: true,
+    viewAudit: true,
+    approveStandards: true,
   },
   head_of_licensing: {
     sections: sections(
@@ -134,6 +153,17 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     exportReports: true,
     useAssistant: true,
     manageAlerts: true,
+    // Board CcRoles: invites officials and changes roles (the chairman approves); holds the
+    // approver role, so may delegate; the audit log is the chairman's and the auditor's.
+    viewAccess: true,
+    manageAccess: true,
+    delegateApprovals: true,
+    viewAudit: false,
+    manageSettings: true,
+    draftStandards: true,
+    approveStandards: false,
+    reviewEvidence: true,
+    resolveEscalatedEvidence: true,
   },
   inspector: {
     ...NOTHING,
@@ -143,11 +173,13 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
       "academies",
       "map",
       "alerts",
+      "evidence",
       "inspections",
       "cases",
       "assistant",
     ),
     useAssistant: true,
+    reviewEvidence: true,
     planInspections: true,
     conductInspections: true,
     reviewCorrectiveActions: true,
@@ -173,7 +205,16 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
   },
   analyst: {
     ...NOTHING,
-    sections: sections("overview", "academies", "map", "participation", "reports", "assistant"),
+    sections: sections(
+      "overview",
+      "academies",
+      "map",
+      "standards",
+      "participation",
+      "reports",
+      "assistant",
+    ),
+    draftStandards: true,
     planLicences: true,
     exportReports: true,
     useAssistant: true,
@@ -184,7 +225,14 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     exportReports: true,
   },
   call_centre: { ...NOTHING, sections: sections("academies", "alerts") },
-  auditor: { ...NOTHING, sections: sections("settings") },
+  // Board CcAuditor: read only, for a window of days. Cases, inspections and reports with no
+  // capability to change anything; the approval chains and the audit log in Settings.
+  auditor: {
+    ...NOTHING,
+    sections: sections("audit", "inspections", "cases", "reports", "settings"),
+    viewAccess: true,
+    viewAudit: true,
+  },
 };
 
 export const ACADEMY_KEYS = [

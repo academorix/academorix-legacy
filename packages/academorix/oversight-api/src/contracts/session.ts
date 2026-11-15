@@ -151,7 +151,9 @@ export type OversightSection =
   | "participation"
   | "reports"
   | "assistant"
-  | "settings";
+  | "settings"
+  /** The internal auditor's workspace (AUDIT domain). */
+  | "audit";
 
 /** The server's answers. A screen hides what is false and never works one out from the role. */
 export interface Capabilities {
@@ -174,6 +176,24 @@ export interface Capabilities {
   /** False when the authority has not agreed in writing to AI processing. */
   useAssistant: boolean;
   manageAlerts: boolean;
+  /** Read who signs in, the roles and the approval chains (ACCESS domain). */
+  viewAccess: boolean;
+  /** Invite officials, remind them and send a removal for approval. */
+  manageAccess: boolean;
+  /** Hand some of one's own approvals to another approver for a time. */
+  delegateApprovals: boolean;
+  /** Read the authority's audit log (AUDIT domain). */
+  viewAudit: boolean;
+  /** Change sign-in, the brand, connections and the map's boundaries (SETTINGS domain). */
+  manageSettings: boolean;
+  /** Draft a change to the standards pack or to a rule of the rulebook. */
+  draftStandards: boolean;
+  /** Give the second approval that publishes a pack version (never to one's own request). */
+  approveStandards: boolean;
+  /** Decide on the evidence academies sent (the reviewer role). */
+  reviewEvidence: boolean;
+  /** Decide on evidence a reviewer escalated. */
+  resolveEscalatedEvidence: boolean;
 }
 
 export interface SessionOfficial {

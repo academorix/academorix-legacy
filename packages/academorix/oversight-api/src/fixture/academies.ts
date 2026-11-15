@@ -47,6 +47,7 @@ import {
   type PackStandard,
   type StaffSeed,
 } from "./academies-data";
+import { requirementsWithEvidence } from "./evidence-data";
 import {
   ACADEMY_STANDING,
   LEAF_OFFICE,
@@ -442,7 +443,8 @@ function page(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage
   const { world, official } = caller;
   const p = privacyFor(world.profile);
   const standing = standingNow(state, a.key);
-  const req = REQUIREMENTS[a.key];
+  // Evidence decided in the demo moves the requirement it answers.
+  const req = requirementsWithEvidence(state, a.key, REQUIREMENTS[a.key]);
   const members = staffMembers(world, a);
   const last = lastInspectionNow(state, a.key);
   const next = nextInspectionOf(state, a.key, official.can.planInspections);

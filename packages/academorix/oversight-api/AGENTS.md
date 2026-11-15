@@ -14,7 +14,9 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    national identity scheme, currency or emergency number in a contract type, a hook or another
    fixture file: they come from the authority's `JurisdictionProfile`. A contract test scans for them.
 5. **Sample data only.** Invented authorities, officials and academies. Never a real government
-   body's name, logo or colours, never a real official, never a child's name, never a photograph.
+   body's name, logo or colours, never a real official, never a child's name, never a picture of
+   a child. An adult's `picture` is a portrait of the fictional cast or a drawn character, as a
+   path under `/people/` set in `src/fixture/authorities.ts` only (`world.pictureOf`).
 6. **The demo extension is not the contract.** `api.demo` exists on the fixture adapter only.
 7. **Writes** carry an idempotency key (added by `useOversightWrite`) and replay on the same key.
 8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
@@ -24,7 +26,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 
 | Data | Where | Notes |
 | --- | --- | --- |
-| Sample officials (invented adults: name, initials, role) | `src/fixture/authorities.ts` | fake; shown on their own authority's screens only |
+| Sample officials (invented adults: name, initials, role, picture) | `src/fixture/authorities.ts` | fake; shown on their own authority's screens only. The picture is a generated portrait of the fictional cast or a drawn character: no real person |
 | Sample academies (invented: name, branches as places, licence numbers) | `src/fixture/authorities.ts`, `src/fixture/base.ts` | fake; places are branches and town centres, never a home |
 | Sample academy staff (invented adults: name, role, credential statuses and dates, four characters of a reference) | names in `src/fixture/authorities.ts`; roles and credentials in `src/fixture/academies-data.ts` | fake; level B, adults only; a background check is a status, never its result |
 | Sample cases (timeline, the official's reason for a step, a fine as reference + integer minor units) | `src/fixture/cases-data.ts`; steps issued in the demo in the app's `localStorage` | fake; a case never names a child; reasons typed in the demo stay on the device |

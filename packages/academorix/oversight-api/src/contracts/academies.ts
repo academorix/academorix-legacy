@@ -13,6 +13,7 @@ import type {
   OfficialRef,
   Page,
   PageQuery,
+  PersonPicture,
   Rate,
   ReportsThrough,
   SportKey,
@@ -275,6 +276,7 @@ export interface AcademyPage {
           staffId: string;
           name: LocalizedText;
           initials: string;
+          picture?: PersonPicture;
           roleKey: StaffRoleKey;
           branchId?: string;
           credential: CredentialKey;
@@ -468,6 +470,7 @@ export interface AcademyStaffMember {
   id: string;
   name: LocalizedText;
   initials: string;
+  picture?: PersonPicture;
   roleKey: StaffRoleKey;
   branchId?: string;
   joinedOn?: IsoDate;

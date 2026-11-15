@@ -169,6 +169,7 @@ export function openRequests(state: Stored, academy?: AcademyKey) {
 const person = (world: World, academy: AcademyKey): AcademyPerson => ({
   name: world.def.owners[academy].name,
   initials: world.def.owners[academy].initials,
+  picture: world.pictureOf(world.def.owners[academy].name),
   role: "owner",
 });
 
@@ -259,7 +260,12 @@ export function requestEntity(caller: Caller, id: string, state: Stored): Reques
 const adult = (world: World, academy: AcademyKey, i: number): RecordAdult => {
   const names = world.def.staff[academy];
   const n = Math.min(i, names.length - 1);
-  return { name: names[n]!, role: staffOf(academy)[n]!.role };
+  return { name: names[n]!, role: staffOf(academy)[n]!.role, picture: world.pictureOf(names[n]!) };
+};
+
+const ownerAdult = (world: World, academy: AcademyKey): RecordAdult => {
+  const { name } = world.def.owners[academy];
+  return { name, role: "owner", picture: world.pictureOf(name) };
 };
 
 /** Four digits that stay the same for a request and a row, so a reference is stable. */
@@ -306,7 +312,7 @@ function recordOf(world: World, r: Req): SharedRecord {
       signOff: {
         state: "signed_off",
         at: world.at(`${addDays(date, 1)}T09:15:00`),
-        by: { name: world.def.owners[r.academy].name, role: "owner" },
+        by: ownerAdult(world, r.academy),
         inTime: true,
       },
     };
@@ -364,7 +370,7 @@ function recordOf(world: World, r: Req): SharedRecord {
     about: { key: "complaint.session_times_changed" },
     academyAnswer: {
       on: addDays(r.askedAt.slice(0, 10), -3),
-      by: { name: world.def.owners[r.academy].name, role: "owner" },
+      by: ownerAdult(world, r.academy),
       text: { key: "complaint.answer_times_restored" },
     },
     state: "answered",

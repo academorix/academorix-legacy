@@ -9,6 +9,7 @@ import type {
   IsoDateTime,
   LicenceStatus,
   LocalizedText,
+  PersonPicture,
   SportKey,
   TextRef,
 } from "./common";
@@ -57,7 +58,13 @@ export interface PortalHome {
     registerSlug: string;
   };
   /** The adult signed in. */
-  owner: { name: LocalizedText; initials: string; role: "owner"; verified: boolean };
+  owner: {
+    name: LocalizedText;
+    initials: string;
+    picture?: PersonPicture;
+    role: "owner";
+    verified: boolean;
+  };
   nextReport: PortalReportStatus;
   lastReport: {
     period: { from: IsoDate; to: IsoDate };

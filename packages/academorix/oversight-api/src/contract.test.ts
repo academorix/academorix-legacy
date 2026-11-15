@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { AUTHORITY_DEFINITIONS } from "./fixture/authorities";
 import { createFixtureOversightApi } from "./fixture/index";
 import { createHttpOversightApi } from "./http/index";
 import {
@@ -3640,6 +3641,129 @@ for (const adapter of ADAPTERS) {
         expect(w.findings).toEqual({ open: 61, critical: 2, major: 17, minor: 42 });
         expect(w.inspectionsToday).toHaveLength(4);
         expect(w.regions.reduce((n, r) => n + r.academies, 0)).toBe(214);
+      });
+    });
+
+    describe("real people, never stand-ins", () => {
+      it("draws every named adult in every answer with a picture from the app's own people files", async () => {
+        const t = adapter.make();
+        const { authority } = await t.api.getSignInContext();
+        const def = AUTHORITY_DEFINITIONS.find((d) => d.authority.id === authority.id)!;
+        const people = new Set(
+          [
+            ...Object.values(def.officials).map((o) => o.name.en),
+            ...Object.values(def.owners).map((o) => o.name.en),
+            ...Object.values(def.staff).flatMap((names) => names.map((n) => n.en)),
+          ].sort(),
+        );
+        // Nobody is left to the fallback, and no picture is listed for a name the world lacks.
+        expect(Object.keys(def.pictures).sort()).toEqual([...people]);
+
+        const answers: unknown[] = [];
+        /** A read the signed-in role may not make is not an answer. */
+        const read = async (call: () => Promise<unknown>) => {
+          try {
+            answers.push(await call());
+          } catch (e) {
+            if (
+              !isApiError(e, "permission_denied") &&
+              !isApiError(e, "not_found") &&
+              !isApiError(e, "failed_precondition")
+            )
+              throw e;
+          }
+        };
+        const officials = await t.api.demo!.listDemoOfficials();
+        answers.push(officials);
+        for (const official of officials) {
+          await t.api.demo!.signInAs({ officialId: official.id, idempotencyKey: key() });
+          const session = await t.api.getSession();
+          answers.push(session);
+          await read(() => t.api.getOverview());
+          await read(() => t.api.getWall());
+          await read(() => t.api.getRiskList());
+          await read(() => t.api.listInspections({ from: "2026-01-01", to: "2026-12-31" }));
+          await read(() => t.api.getCoverage({ sport: "swimming", minutes: 20 }));
+          await read(() => t.api.getSafeguarding());
+          await read(() => t.api.listReports());
+          await read(() => t.api.getMinisterReport());
+          await read(() => t.api.listReportExports());
+          await read(() => t.api.getRequestOptions());
+          await read(() => t.api.getAssistant());
+          await read(() => t.api.getPortalHome());
+          await read(() => t.api.getPortalReportForm());
+          if (session.can.sections.includes("academies")) {
+            const rows = await t.api.listAcademies();
+            for (const row of rows.items) {
+              const academyId = row.academy.id;
+              await read(() => t.api.getAcademy({ academyId }));
+              await read(() => t.api.listAcademyStaff({ academyId }));
+              await read(() => t.api.getEntity({ kind: "academy", id: academyId }));
+              await read(() => t.api.getInspectionPlanOptions({ academyId }));
+            }
+          }
+          if (session.can.sections.includes("inspections")) {
+            const visits = await t.api.listInspections({ from: "2026-01-01", to: "2026-12-31" });
+            for (const visit of visits.items.slice(0, 12))
+              await read(() => t.api.getEntity({ kind: "inspection", id: visit.id }));
+          }
+          if (session.can.sections.includes("cases")) {
+            const cases = await t.api.listCases();
+            answers.push(cases);
+            await read(() => t.api.listCases({ step: "closed" }));
+            for (const c of cases.items) {
+              await read(() => t.api.getCase({ caseId: c.id }));
+              await read(() => t.api.getEntity({ kind: "case", id: c.id }));
+            }
+          }
+          if (session.can.sections.includes("requests"))
+            for (const tab of ["open", "shared", "refused", "closed"] as const) {
+              const requests = await t.api.listRequests({ tab });
+              answers.push(requests);
+              for (const r of requests.items) {
+                await read(() => t.api.getRequestView({ requestId: r.id }));
+                await read(() => t.api.listRequestOpenings({ requestId: r.id }));
+              }
+            }
+        }
+        expect(answers.length).toBeGreaterThan(150);
+
+        const files = readdirSync(
+          fileURLToPath(new URL("../../../../apps/oversight/public/people/", import.meta.url)),
+        );
+        const nodes = answers.flatMap((a) => walk(a));
+        // A picture is only ever a file of the app's own people folder that exists.
+        const pictures = nodes
+          .filter((n) => n.path.endsWith(".picture"))
+          .map((n) => n.value as { kind: string; src: string; verified?: boolean });
+        const outside = pictures.filter(
+          (p) =>
+            !/^\/people\/[a-z0-9-]+\.(webp|svg)$/.test(p.src) ||
+            !files.includes(p.src.slice("/people/".length)),
+        );
+        expect(outside).toEqual([]);
+        // The verified mark belongs to an approved photo and to nothing else.
+        expect(
+          pictures.filter((p) =>
+            p.kind === "photo" ? p.verified !== true : p.kind !== "drawn" || "verified" in p,
+          ),
+        ).toEqual([]);
+        // Every adult named in an answer is drawn as the cast says.
+        const named = nodes.flatMap(({ path, value }) => {
+          const name = (value as { name?: { en?: unknown } } | null)?.name?.en;
+          return typeof name === "string" && people.has(name)
+            ? [{ path, name, picture: (value as { picture?: unknown }).picture }]
+            : [];
+        });
+        expect(named.length).toBeGreaterThan(200);
+        expect(
+          named.filter((n) => JSON.stringify(n.picture) !== JSON.stringify(def.pictures[n.name])),
+        ).toEqual([]);
+        // Every file the demo ships is one a sample adult is drawn with: nothing extra is published.
+        const listed = AUTHORITY_DEFINITIONS.flatMap((d) =>
+          Object.values(d.pictures).map((p) => p.src.slice("/people/".length)),
+        );
+        expect(files.filter((f) => !listed.includes(f))).toEqual([]);
       });
     });
   });

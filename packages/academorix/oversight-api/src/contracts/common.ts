@@ -172,10 +172,27 @@ export interface AcademyRef {
   name: LocalizedText;
 }
 
+/**
+ * How an adult is drawn: their approved official photo, or their drawn character while no photo
+ * is approved. Never a child (a child has no picture and no name in this contract).
+ *
+ * `src` is a path the app can load as an image. The fixture answers a path under `/people/`; a
+ * real backend answers a short-lived signed URL from the files service, never a public URL, and
+ * `photo` only for a photo that was approved.
+ */
+export interface PersonPicture {
+  kind: "photo" | "drawn";
+  src: string;
+  /** On a photo: it is the approved official one, so the small verified mark is drawn. */
+  verified?: boolean;
+}
+
 /** An official named on their own authority's screens (adults only). */
 export interface OfficialRef {
   id: string;
   name: LocalizedText;
-  /** Two letters for the initials tile. Officials never have a photograph. */
+  /** Two letters, for text-only places (an export, a file name). Never drawn in place of a person. */
   initials: string;
+  /** Absent only when the server has nothing: the app then draws its drawn fallback. */
+  picture?: PersonPicture;
 }

@@ -890,7 +890,7 @@ function coverage(
         ? {
             gapIds: planned.map((g) => g.id),
             children: planned.reduce((n, g) => n + g.children, 0),
-            savedBy: { id: saver.id, name: saver.name, initials: saver.initials },
+            savedBy: world.officialRef(saver.key),
             savedAt: plan.savedAt,
           }
         : null,

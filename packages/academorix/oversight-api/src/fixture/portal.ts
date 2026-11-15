@@ -109,7 +109,13 @@ function home(world: World, state: FixtureState): PortalHome {
       selfDeclared: 4,
       registerSlug: slug(a.name.en),
     },
-    owner: { name: owner.name, initials: owner.initials, role: "owner", verified: true },
+    owner: {
+      name: owner.name,
+      initials: owner.initials,
+      picture: world.pictureOf(owner.name),
+      role: "owner",
+      verified: true,
+    },
     nextReport: reportStatus(world, state),
     lastReport: {
       period: { from: "2026-07-01", to: "2026-09-30" },

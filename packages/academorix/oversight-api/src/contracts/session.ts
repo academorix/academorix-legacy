@@ -6,6 +6,7 @@ import type {
   LngLat,
   LocalizedText,
   Office,
+  PersonPicture,
   SportKey,
 } from "./common";
 
@@ -169,6 +170,7 @@ export interface SessionOfficial {
   id: string;
   name: LocalizedText;
   initials: string;
+  picture?: PersonPicture;
   role: OfficialRole;
 }
 

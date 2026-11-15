@@ -32,6 +32,7 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
             id: official.id,
             name: official.name,
             initials: official.initials,
+            picture: official.picture,
             role: official.role,
           },
           reach: {
@@ -93,6 +94,7 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         id: o.id,
         name: o.name,
         initials: o.initials,
+        picture: o.picture,
         role: o.role,
         reachLabel: o.reachLabel,
       })),

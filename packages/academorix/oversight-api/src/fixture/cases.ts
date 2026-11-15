@@ -305,11 +305,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
     },
     nextSteps: c.nextSteps,
     approverNeededFor: needed.filter((k) => c.nextSteps.includes(k)),
-    approvers: approversFor(caller, c).map((o) => ({
-      id: o.id,
-      name: o.name,
-      initials: o.initials,
-    })),
+    approvers: approversFor(caller, c).map((o) => world.officialRef(o.key)),
     can: {
       issueStep: official.can.issueCaseSteps && !c.closed,
       approve: official.can.approveMeasures && !c.closed,

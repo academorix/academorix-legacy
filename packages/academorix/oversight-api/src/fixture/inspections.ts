@@ -258,7 +258,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
           },
           problems,
           inspectors: inspectorsFor(world, official.leaves).map((o) => ({
-            inspector: { id: o.id, name: o.name, initials: o.initials },
+            inspector: world.officialRef(o.key),
             officeIds: o.officeIds,
             // Every visit of theirs in the period, wherever it is: a load is not a place.
             visits: all.filter((i) => i.inspector === o.key && i.date >= from && i.date <= to)
@@ -330,7 +330,7 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
                 a.branches.some((_, n) => covers(o, inspectionLeaf({ academy: a.key, branch: n }))),
             )
             .map((o) => ({
-              inspector: { id: o.id, name: o.name, initials: o.initials },
+              inspector: world.officialRef(o.key),
               officeIds: o.officeIds,
               visits: all
                 .filter((i) => i.inspector === o.key && open(i) && i.date >= LOCAL_TODAY)

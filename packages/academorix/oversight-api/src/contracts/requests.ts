@@ -8,6 +8,7 @@ import type {
   OfficialRef,
   Page,
   PageQuery,
+  PersonPicture,
   SportKey,
   TextRef,
 } from "./common";
@@ -49,6 +50,7 @@ export type RequestTab = "open" | "shared" | "refused" | "closed";
 export interface AcademyPerson {
   name: LocalizedText;
   initials: string;
+  picture?: PersonPicture;
   role: "owner" | "manager";
 }
 
@@ -178,6 +180,7 @@ export interface AthleteReference {
 export interface RecordAdult {
   name: LocalizedText;
   role: StaffRoleKey;
+  picture?: PersonPicture;
 }
 
 export interface SharedIncidentReport {

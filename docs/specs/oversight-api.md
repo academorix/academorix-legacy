@@ -39,6 +39,15 @@ privacy and law, model). Nothing here is legal advice; the lawyer questions of t
    sorting happen on the server.
 8. **No live query into an academy.** Every read is served from the authority's own store, fed by
    each academy's figures job in the same regional cell (study 03, section 11).
+9. **A named adult carries how they are drawn.** Every shape that names an adult (`OfficialRef`,
+   the session's and the demo's official, `AcademyStaffMember` and the staff under `attention`,
+   `AcademyPerson`, `RecordAdult`, the portal's `owner`) has an optional
+   `picture: { kind: "photo" | "drawn", src, verified? }` (level B, as the name is). `photo` is
+   only ever the person's **approved official photo**, with `verified: true`; until one is
+   approved the server answers the person's drawn character (`drawn`). `src` is a short-lived
+   **signed URL from the files service** (the derived, EXIF-free variant), never a public URL and
+   never the original upload. When `picture` is absent the app draws its own drawn fallback,
+   never initials. No shape of this contract carries a picture of a child, and none may be added.
 
 ## 2. Privacy levels
 
@@ -541,6 +550,7 @@ starts and whether incident counts need it.
 | **A request approved in the demo is shared at once** | a demo shortcut, not the contract: the demo has no academy console, so `approveRequest` answers the request already `shared` by the academy's owner, with a record to read. The backend answers `awaiting_academy` and the academy decides. The shared record of a request made in the demo is a fixed sample of its kind |
 | Public register totals | a real search. The demo names eleven licensed academies; a sport or an area counts all of its academies from the figures (a sport inside an area is an estimate), and a search by words finds named ones only |
 | Portal | the portal's own sign-in and session (the owner, verified with the authority's scheme), the requirement uploads, findings replies, CSV upload with the same checks, and the import API (`names_not_accepted`, `unknown_field`, `totals_mismatch`, `wrong_academy`, `key_revoked`, `already_reviewed`, `late`, `duplicate`). The demo opens the portal as the owner of the sample academy that reports through it, and checks names by field name only |
+| Pictures of officials and academy staff | the files service: an official photo per adult, its approval, the derived variant and a signed URL per answer; the drawn character while no photo is approved. The demo answers paths under `/people/` of the app's own files: six cropped portraits of the fictional cast (first authority only) and eight drawn characters of the brand set. Every other sample adult, and every adult of the second authority, borrows one of those eight characters, so several people share a face until each has their own drawing |
 | Per-office split of the sample figures | sample only: the board gives the split for academies, athletes and median score; the rest is the fixture's own |
 | Overdue inspections by area | sample only: the board gives the office totals (seven, six and six); the split by smallest area is the fixture's own. The backend counts inspections past the risk plan's date per area |
 | Map filters by band and licence state | answered from each area's figures, as the register's are; two filters together are an estimate |
@@ -599,7 +609,8 @@ Sample numbers that are the fixture's own, not the canvas's: the per-office spli
 unnamed late academies beside the named one; the academy the sample safeguarding alert names (for
 the safeguarding lead only); each named academy's staff, open findings, cases, requests, incidents
 in 12 months and last inspection; the pillar points of every scored academy but the first (each
-adds up to the academy's score); the Arabic names of academies and officials; every figure of the
+adds up to the academy's score); the Arabic names of academies and officials; which borrowed drawn character each sample adult
+without a file of their own is shown as; every figure of the
 heat map cells; the places and figures the second sample authority shows.
 
 ## 6. Later milestones

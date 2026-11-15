@@ -8,7 +8,7 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { refreshOversight, useRequestView } from "@academorix/oversight-api/react";
-import { ArrowLeft, Check, Clock, Lock } from "@gravity-ui/icons";
+import { Check, Clock, Lock } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,8 @@ import { DataTable, type Column } from "@/components/data-table";
 import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -504,25 +506,23 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
   );
 
   const head = (
-    <header className="space-y-3">
-      <Button
-        size="sm"
-        variant="ghost"
-        onPress={() => void navigate(`/requests/${encodeURIComponent(requestId)}`)}
-      >
-        <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-        <Ltr>{requestId}</Ltr>
-      </Button>
-      <h1 className="type-page-title">{t("oversight.requestView.title")}</h1>
-    </header>
+    <SubPageHeader
+      actions={
+        <span className="text-sm text-muted">
+          <Ltr>{requestId}</Ltr>
+        </span>
+      }
+      fallback={`/requests/${encodeURIComponent(requestId)}`}
+      title={t("oversight.requestView.title")}
+    />
   );
 
   if (view.data)
     return (
-      <div className="space-y-5">
+      <PageShell variant="list">
         {head}
         <Shared view={view.data} />
-      </div>
+      </PageShell>
     );
 
   if (view.isError) {

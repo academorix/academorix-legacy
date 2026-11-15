@@ -1,7 +1,6 @@
 import type { CaseView, OversightSession } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useCase } from "@academorix/oversight-api/react";
-import { ArrowLeft } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -19,6 +18,8 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -170,18 +171,22 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const entries = stepsOnly ? view.timeline.filter((e) => e.isStep) : view.timeline;
 
   return (
-    <div className="space-y-5">
+    <PageShell variant="list">
       <header className="space-y-3">
-        <Button size="sm" variant="ghost" onPress={() => void navigate("/cases")}>
-          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          {t("oversight.nav.cases")}
-        </Button>
+        <SubPageHeader
+          actions={
+            view.can.issueStep && view.nextSteps.length ? (
+              <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
+                {t("oversight.issue.action")}
+              </Button>
+            ) : undefined
+          }
+          fallback="/cases"
+          title={view.id}
+        />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             <div className="min-w-0 space-y-1.5">
-              <h1 className="type-page-title">
-                <Ltr>{view.id}</Ltr>
-              </h1>
               <p className="font-medium">{words.title(view.titleKey)}</p>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {view.ladderStep && view.ladderStep !== view.step ? (
@@ -212,11 +217,6 @@ export function CaseScreen({ session }: { session: OversightSession }) {
               </p>
             </div>
           </div>
-          {view.can.issueStep && view.nextSteps.length ? (
-            <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
-              {t("oversight.issue.action")}
-            </Button>
-          ) : null}
         </div>
       </header>
 
@@ -252,6 +252,6 @@ export function CaseScreen({ session }: { session: OversightSession }) {
           onIssued={() => setIssued(true)}
         />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

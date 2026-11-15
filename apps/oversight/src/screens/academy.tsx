@@ -2,7 +2,6 @@ import type { AcademyActivity, AcademyPage, OversightSession } from "@academorix
 import { isApiError } from "@academorix/oversight-api";
 import { useAcademy } from "@academorix/oversight-api/react";
 import {
-  ArrowLeft,
   Briefcase,
   ChartColumn,
   CircleExclamation,
@@ -44,6 +43,8 @@ import {
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -82,21 +83,33 @@ function Head({
   const licenceLine = useLicenceLine();
   return (
     <header className="space-y-3">
-      <Button
-        size="sm"
-        variant="ghost"
-        onPress={() =>
-          void navigate(session.can.sections.includes("academies") ? "/academies" : "/")
+      <SubPageHeader
+        actions={
+          <>
+            {page.can.requestRecords ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => void navigate(`/requests/new?academy=${page.academy.id}`)}
+              >
+                {t("oversight.academy.requestRecords")}
+              </Button>
+            ) : null}
+            {page.can.planInspection ? (
+              <Button size="sm" variant="primary" onPress={onPlan}>
+                {t("oversight.plan.action")}
+              </Button>
+            ) : null}
+          </>
         }
-      >
-        <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-        {t("oversight.nav.academies")}
-      </Button>
+        className="flex-wrap"
+        fallback={session.can.sections.includes("academies") ? "/academies" : "/"}
+        title={text(page.academy.name)}
+      />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <OrgTile initials={page.initials} size="lg" />
           <div className="min-w-0 space-y-1.5">
-            <h1 className="type-page-title">{text(page.academy.name)}</h1>
             <div className="flex flex-wrap items-center gap-2">
               <LicenceChip status={page.licence.status} />
               <span className="text-sm text-muted">{licenceLine(page.licence)}</span>
@@ -133,24 +146,6 @@ function Head({
                 name={text(page.academy.name)}
               />
             </p>
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <div className="flex flex-wrap gap-2">
-            {page.can.requestRecords ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => void navigate(`/requests/new?academy=${page.academy.id}`)}
-              >
-                {t("oversight.academy.requestRecords")}
-              </Button>
-            ) : null}
-            {page.can.planInspection ? (
-              <Button size="sm" variant="primary" onPress={onPlan}>
-                {t("oversight.plan.action")}
-              </Button>
-            ) : null}
           </div>
         </div>
       </div>
@@ -554,7 +549,7 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
   const data = page.data;
 
   return (
-    <div className="space-y-5">
+    <PageShell variant="list">
       <Head
         page={data}
         session={session}
@@ -586,6 +581,6 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
       {planning && data.can.planInspection ? (
         <PlanInspectionSheet academyId={academyId} onClose={routeSheet.close} />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

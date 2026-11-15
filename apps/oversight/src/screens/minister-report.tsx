@@ -1,12 +1,11 @@
 import type { Count, MinisterReport, OversightSession } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useMinisterReport, useRecordReportExport } from "@academorix/oversight-api/react";
-import { ArrowLeft, Printer } from "@gravity-ui/icons";
+import { Printer } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router";
 
 import { useCaseWords } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
@@ -25,6 +24,8 @@ import {
   VisitChip,
 } from "@/components/kit";
 import { useMode } from "@/lib/brand";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -102,7 +103,7 @@ function PageHead({
           {r.footer.sampleData ? (
             <p className="text-xs text-muted">{t("oversight.minister.sampleAuthority")}</p>
           ) : null}
-          <h1 className="type-page-title mt-1 text-2xl">{t("oversight.minister.title")}</h1>
+          <h2 className="type-page-title mt-1 text-2xl">{t("oversight.minister.title")}</h2>
         </div>
       </div>
       <div className="space-y-1 text-end text-xs text-muted">
@@ -584,16 +585,21 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
             label={t("oversight.safeguarding.kpi.concerns")}
             value={<SafetyValue value={s.concernsRaised30Days} />}
           />
-          <Stat
-            hint={t("oversight.minister.safety.triageHint")}
-            label={t("oversight.safeguarding.kpi.triage")}
-            value={<RateValue value={s.triagedOnTime} />}
-          />
+          {/* Only where triage times are part of the authority's links. */}
+          {s.triagedOnTime ? (
+            <Stat
+              hint={t("oversight.minister.safety.triageHint")}
+              label={t("oversight.safeguarding.kpi.triage")}
+              value={<RateValue value={s.triagedOnTime} />}
+            />
+          ) : null}
           <Stat
             hint={
-              s.referrals.allWithinTime
-                ? t("oversight.overview.referralsHint")
-                : t("oversight.minister.safety.referralsLate")
+              s.referrals.allWithinTime === null
+                ? null
+                : s.referrals.allWithinTime
+                  ? t("oversight.overview.referralsHint")
+                  : t("oversight.minister.safety.referralsLate")
             }
             label={t("oversight.overview.referrals")}
             value={<SafetyValue value={s.referrals.made} />}
@@ -725,7 +731,6 @@ function Pages({ r, session }: { r: MinisterReport; session: OversightSession })
 
 export function MinisterReportScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const report = useMinisterReport();
   const record = useRecordReportExport();
   const { mode, setMode } = useMode();
@@ -760,12 +765,10 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       },
     );
 
-  const back = (
-    <Button size="sm" variant="ghost" onPress={() => void navigate("/reports")}>
-      <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-      {t("oversight.minister.back")}
-    </Button>
+  const header = (actions?: ReactNode) => (
+    <SubPageHeader actions={actions} fallback="/reports" title={t("oversight.minister.title")} />
   );
+  const back = header();
 
   if (!report.data) {
     if (report.isError && isApiError(report.error, "not_found"))
@@ -788,10 +791,9 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
   const r = report.data;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {back}
-        {session.can.exportReports ? (
+    <PageShell variant="list">
+      {header(
+        session.can.exportReports ? (
           <Button
             isPending={record.isPending}
             size="sm"
@@ -801,8 +803,8 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
             <Printer aria-hidden className="size-4" />
             {t("oversight.minister.print")}
           </Button>
-        ) : null}
-      </div>
+        ) : undefined,
+      )}
       {session.can.exportReports ? (
         <p className="text-xs text-muted">{t("oversight.minister.printNote")}</p>
       ) : null}
@@ -816,6 +818,6 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
         </div>,
         document.body,
       )}
-    </div>
+    </PageShell>
   );
 }

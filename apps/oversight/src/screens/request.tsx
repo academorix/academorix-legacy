@@ -6,7 +6,6 @@ import {
   useEntity,
   useRequestOpenings,
 } from "@academorix/oversight-api/react";
-import { ArrowLeft } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -18,6 +17,8 @@ import { CountedText } from "@/components/fields";
 import { Fact, Facts, LoadError, Loading, Panel } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
+import { PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -278,12 +279,7 @@ export function RequestScreen({ session }: { session: OversightSession }) {
   const requestId = useParams().requestId ?? "";
   const entity = useEntity({ kind: "request", id: requestId });
 
-  const back = (
-    <Button size="sm" variant="ghost" onPress={() => void navigate("/requests")}>
-      <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-      {t("oversight.request.back")}
-    </Button>
-  );
+  const back = <SubPageHeader fallback="/requests" title={requestId} />;
 
   const r = entity.data?.kind === "request" ? entity.data : null;
   if (!r) {
@@ -308,14 +304,11 @@ export function RequestScreen({ session }: { session: OversightSession }) {
   const decides = r.can.approve || r.can.decline;
 
   return (
-    <div className="space-y-5">
+    <PageShell variant="list">
       <header className="space-y-3">
         {back}
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="type-page-title">
-              <Ltr>{r.id}</Ltr>
-            </h1>
             <RequestStatusChip size="lg" status={r.status} />
           </div>
           <p className="text-sm text-muted">
@@ -376,6 +369,6 @@ export function RequestScreen({ session }: { session: OversightSession }) {
           </div>
         </Panel>
       </div>
-    </div>
+    </PageShell>
   );
 }

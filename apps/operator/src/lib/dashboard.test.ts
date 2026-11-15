@@ -91,6 +91,21 @@ test("an academy with open safeguarding cases and no lead is listed first, as a 
   );
 });
 
+test("no safeguarding lead never hides a suspended or past-due academy: both are listed, the lead first", () => {
+  const items = academyAttention(
+    [
+      tenant("both", { status: "suspended", noSafeguardingLead: true }),
+      tenant("late", { planStatus: "past_due", noSafeguardingLead: true }),
+    ],
+    [],
+    NOW,
+  );
+  const of = (id: string) => items.filter((i) => i.tenantId === id).map((i) => i.kind);
+  assert.deepEqual(of("both"), ["no_safeguarding_lead", "suspended"]);
+  assert.ok(of("late").includes("no_safeguarding_lead"));
+  assert.equal(new Set(items.map((i) => i.id)).size, items.length);
+});
+
 test("attention lists one reason per academy, serious first", () => {
   const items = academyAttention(
     [

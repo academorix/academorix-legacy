@@ -593,7 +593,6 @@ export const SERVICE_ERROR_CODES = [
   "marketing_words_not_waiting",
   "marketing_words_reason_required",
   "marketing_words_version_not_found",
-  "marketing_template_not_found",
   "marketing_template_not_ready",
   "marketing_template_no_draft",
   "marketing_template_retired",

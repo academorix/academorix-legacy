@@ -33,6 +33,7 @@ import {
   type SiteSeo,
   type SiteText,
 } from "./site";
+import type { PublicPolicies, SiteTerms, SiteWordsPayload } from "./site-words";
 import {
   SITE_IMAGE_PEOPLE,
   isSiteImageKey,
@@ -765,6 +766,12 @@ export interface SiteLiveData {
   sections: SiteLiveSection[];
   /** Fixtures and results, one entry per `results` section a visitor can see (site-results.ts). */
   results?: SiteLiveResults[];
+  /** The platform's words with this academy's own over the fixed-list ones (site-words.ts). */
+  words?: SiteWordsPayload;
+  /** The trial and VAT words the academy chose, from its records (site-words.ts). */
+  terms?: SiteTerms;
+  /** The policies the academy has published (privacy, refunds, terms). */
+  policies?: PublicPolicies;
 }
 
 // --- upgrade ----------------------------------------------------------------------------------

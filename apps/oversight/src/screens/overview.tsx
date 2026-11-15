@@ -661,55 +661,51 @@ function OverviewFigures({ session }: { session: OversightSession }) {
     <PageShell variant="list">
       <PageHeader
         actions={
-          <>
-            <div className="flex max-w-full flex-wrap items-center gap-3 overflow-x-auto">
+          <div className="flex max-w-full flex-wrap items-center gap-3 overflow-x-auto">
+            <Segment
+              aria-label={t("oversight.overview.period")}
+              selectedKey={period}
+              size="sm"
+              onSelectionChange={(key) => setPeriod(key as OverviewPeriod)}
+            >
+              {PERIODS.map((p) => (
+                <Segment.Item key={p} id={p}>
+                  {t(`oversight.period.${p}`)}
+                </Segment.Item>
+              ))}
+            </Segment>
+            {offices.length > 1 ? (
               <Segment
-                aria-label={t("oversight.overview.period")}
-                selectedKey={period}
+                aria-label={t("oversight.scope.label")}
+                selectedKey={scope}
                 size="sm"
-                onSelectionChange={(key) => setPeriod(key as OverviewPeriod)}
+                onSelectionChange={(key) => setScope(String(key))}
               >
-                {PERIODS.map((p) => (
-                  <Segment.Item key={p} id={p}>
-                    {t(`oversight.period.${p}`)}
+                <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
+                {offices.map((o) => (
+                  <Segment.Item key={o.id} id={o.id}>
+                    {text(o.name)}
                   </Segment.Item>
                 ))}
               </Segment>
-              {offices.length > 1 ? (
-                <Segment
-                  aria-label={t("oversight.scope.label")}
-                  selectedKey={scope}
-                  size="sm"
-                  onSelectionChange={(key) => setScope(String(key))}
-                >
-                  <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
-                  {offices.map((o) => (
-                    <Segment.Item key={o.id} id={o.id}>
-                      {text(o.name)}
-                    </Segment.Item>
-                  ))}
-                </Segment>
-              ) : null}
-            </div>
-          </>
+            ) : null}
+          </div>
         }
         description={
-          <>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              {data ? (
-                <>
-                  <span>
-                    {t("oversight.overview.range", {
-                      from: date(data.period.from),
-                      to: date(data.period.to),
-                      scope: data.scope ? names.scope(data.scope) : t("oversight.scope.all"),
-                    })}
-                  </span>
-                  <AsOfLine at={data.asOf.at} />
-                </>
-              ) : null}
-            </p>
-          </>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            {data ? (
+              <>
+                <span>
+                  {t("oversight.overview.range", {
+                    from: date(data.period.from),
+                    to: date(data.period.to),
+                    scope: data.scope ? names.scope(data.scope) : t("oversight.scope.all"),
+                  })}
+                </span>
+                <AsOfLine at={data.asOf.at} />
+              </>
+            ) : null}
+          </p>
         }
         title={t("oversight.overview.title")}
       />

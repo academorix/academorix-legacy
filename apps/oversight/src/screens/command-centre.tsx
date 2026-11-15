@@ -25,6 +25,7 @@ import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useAddressValue } from "@/lib/address";
 import { useDrawers } from "@/lib/drawer";
 import { sameDay, useFmt } from "@/lib/format";
@@ -466,25 +467,27 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
   const setScope = (next: string) => setScopeParam(next === ALL ? null : next);
   const wall = useWall(scope === ALL ? {} : { scope });
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.wall.title")}</h1>
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ScopeSegment session={session} value={scope} onChange={setScope} />
+            <Button size="sm" variant="secondary" onPress={() => void navigate("/wall")}>
+              <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("oversight.wall.openWall")}
+            </Button>
+          </div>
+        }
+        description={
           <p className="text-sm text-muted">
             {t("oversight.wall.subtitle", {
               date: longDate(session.now),
               time: time(session.now),
             })}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <ScopeSegment session={session} value={scope} onChange={setScope} />
-          <Button size="sm" variant="secondary" onPress={() => void navigate("/wall")}>
-            <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-            {t("oversight.wall.openWall")}
-          </Button>
-        </div>
-      </header>
+        }
+        title={t("oversight.wall.title")}
+      />
       <QueryState query={wall} rows={8}>
         {(data) => (
           <WallBody
@@ -495,7 +498,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
           />
         )}
       </QueryState>
-    </div>
+    </PageShell>
   );
 }
 

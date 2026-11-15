@@ -16,6 +16,7 @@ import {
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
@@ -29,10 +30,13 @@ import {
   useFindingsText,
   VisitChip,
 } from "@/components/kit";
-import { ALL, ScopePicker } from "@/components/map-filters";
-import { Picker } from "@/components/picker";
+import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
+import { IconButton } from "@/components/kit-console/icon-button";
+import { usePublishListOrder } from "@/components/kit-console/record-pager";
+import { useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
-import { useRouteSheet } from "@/lib/drawer";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -372,6 +376,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const scope = params.get("scope") ?? undefined;
   const inspectorId = params.get("inspector") ?? undefined;
   // The sheet is in the address: closed, open to choose an academy, or open for one academy.
+  const offices = useOffices(session);
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
   const plan = (academyId?: string) => routeSheet.open("plan-inspection", academyId);
@@ -398,70 +403,86 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const firstFigures = useFirstFigures(session);
   const firstRun = session.setup !== null;
 
+  // The visits as the agenda lists them: the order an inspection's drawer steps through.
+  const items = view.data?.items;
+  const order = useMemo(() => (items ?? []).map((i) => i.id), [items]);
+  usePublishListOrder(RECORD_LISTS.inspection, order);
+
+  const inspectors = view.data?.inspectors ?? [];
+  const filters: ResourceFilter[] = [
+    ...(offices.length > 1
+      ? [
+          {
+            id: "scope",
+            label: t("oversight.scope.label"),
+            allLabel: t("oversight.scope.all"),
+            options: offices.map((o) => ({ id: o.id, label: text(o.name) })),
+            value: scope ?? ALL,
+            onChange: (value: string) => set({ scope: value === ALL ? null : value }),
+          },
+        ]
+      : []),
+    {
+      id: "inspector",
+      label: t("oversight.drawer.inspection.inspector"),
+      allLabel: t("oversight.inspections.allInspectors"),
+      options: [
+        ...inspectors.map((i) => ({ id: i.inspector.id, label: text(i.inspector.name) })),
+        // The address may name an inspector the month's answer has not listed yet.
+        ...(inspectorId && !inspectors.some((i) => i.inspector.id === inspectorId)
+          ? [{ id: inspectorId, label: inspectorId }]
+          : []),
+      ],
+      value: inspectorId ?? ALL,
+      onChange: (value) => set({ inspector: value === ALL ? null : value }),
+    },
+  ];
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.nav.inspections")}</h1>
-          <p className="max-w-3xl text-sm text-muted">{t("oversight.inspections.subtitle")}</p>
-          {firstRun ? <NoFiguresYet /> : null}
-        </div>
-        {session.can.planInspections ? (
-          <Button size="sm" variant="primary" onPress={() => plan()}>
-            {t("oversight.plan.action")}
-          </Button>
-        ) : null}
-      </header>
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          session.can.planInspections ? (
+            <Button size="sm" variant="primary" onPress={() => plan()}>
+              {t("oversight.plan.action")}
+            </Button>
+          ) : null
+        }
+        description={
+          <>
+            <p className="max-w-3xl text-sm text-muted">{t("oversight.inspections.subtitle")}</p>
+            {firstRun ? <NoFiguresYet /> : null}
+          </>
+        }
+        title={t("oversight.nav.inspections")}
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex items-center gap-1">
-          <Button
-            isIconOnly
-            aria-label={t("oversight.inspections.prevMonth")}
-            size="sm"
+          <IconButton
+            label={t("oversight.inspections.prevMonth")}
             variant="secondary"
             onPress={() => set({ month: shiftMonth(month, -1) })}
           >
             <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          </Button>
+          </IconButton>
           <h2 className="type-section-title min-w-40 px-2 text-center">
             {format.date(`${month}-01`, { month: "long", year: "numeric" })}
           </h2>
-          <Button
-            isIconOnly
-            aria-label={t("oversight.inspections.nextMonth")}
-            size="sm"
+          <IconButton
+            label={t("oversight.inspections.nextMonth")}
             variant="secondary"
             onPress={() => set({ month: shiftMonth(month, 1) })}
           >
             <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
-          </Button>
+          </IconButton>
           {month !== current ? (
             <Button size="sm" variant="ghost" onPress={() => set({ month: null })}>
               {t("oversight.inspections.today")}
             </Button>
           ) : null}
         </div>
-        <ScopePicker
-          session={session}
-          value={scope ?? ALL}
-          onChange={(s) => set({ scope: s === ALL ? null : s })}
-        />
-        {view.data ? (
-          <Picker
-            className="w-56"
-            label={t("oversight.drawer.inspection.inspector")}
-            options={[
-              { id: ALL, label: t("oversight.inspections.allInspectors") },
-              ...view.data.inspectors.map((i) => ({
-                id: i.inspector.id,
-                label: text(i.inspector.name),
-              })),
-            ]}
-            value={inspectorId ?? ALL}
-            onChange={(id) => set({ inspector: id === null || id === ALL ? null : id })}
-          />
-        ) : null}
+        <Filters filters={filters} onClearAll={() => set({ scope: null, inspector: null })} />
       </div>
 
       <QueryState query={view} rows={8}>
@@ -519,6 +540,6 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
       {planning !== null && session.can.planInspections ? (
         <PlanInspectionSheet academyId={planning.academyId} onClose={routeSheet.close} />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

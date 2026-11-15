@@ -296,7 +296,8 @@ export function AppShell({
               {children}
             </div>
           ) : (
-            <div className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+            // A page sits in the shell at the list width; `PageShell` narrows a document page.
+            <div className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
               {children}
             </div>
           )}

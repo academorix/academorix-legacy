@@ -20,6 +20,7 @@ import { Panel, QueryState, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { IconButton } from "@/components/kit-console/icon-button";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -459,26 +460,28 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
   const view = params.get("view") === "exports" ? "exports" : "catalogue";
   const reports = useReports();
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.nav.reports")}</h1>
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          <Segment
+            aria-label={t("oversight.reports.view.label")}
+            selectedKey={view}
+            size="sm"
+            onSelectionChange={(key) =>
+              setParams(key === "exports" ? { view: "exports" } : {}, { replace: true })
+            }
+          >
+            <Segment.Item id="catalogue">{t("oversight.reports.view.catalogue")}</Segment.Item>
+            <Segment.Item id="exports">{t("oversight.reports.view.exports")}</Segment.Item>
+          </Segment>
+        }
+        description={
           <p className="max-w-3xl text-sm text-muted">
             {t("oversight.reports.subtitle", { authority: session.authority.shortName })}
           </p>
-        </div>
-        <Segment
-          aria-label={t("oversight.reports.view.label")}
-          selectedKey={view}
-          size="sm"
-          onSelectionChange={(key) =>
-            setParams(key === "exports" ? { view: "exports" } : {}, { replace: true })
-          }
-        >
-          <Segment.Item id="catalogue">{t("oversight.reports.view.catalogue")}</Segment.Item>
-          <Segment.Item id="exports">{t("oversight.reports.view.exports")}</Segment.Item>
-        </Segment>
-      </header>
+        }
+        title={t("oversight.nav.reports")}
+      />
       {view === "exports" ? (
         <Exports />
       ) : (
@@ -486,6 +489,6 @@ export function ReportsScreen({ session }: { session: OversightSession }) {
           {(d) => <Catalogue data={d} session={session} />}
         </QueryState>
       )}
-    </div>
+    </PageShell>
   );
 }

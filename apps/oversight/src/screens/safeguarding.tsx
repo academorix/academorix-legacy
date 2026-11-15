@@ -34,6 +34,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ALL, ScopePicker } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -650,11 +651,11 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
     );
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.nav.safeguarding")}</h1>
-          {view.data ? (
+    <PageShell variant="list">
+      <PageHeader
+        actions={<ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />}
+        description={
+          view.data ? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span>
                 {t("oversight.safeguarding.subtitle", {
@@ -666,10 +667,10 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               </span>
               <AsOfLine at={view.data.asOf.at} />
             </p>
-          ) : null}
-        </div>
-        <ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />
-      </header>
+          ) : null
+        }
+        title={t("oversight.nav.safeguarding")}
+      />
 
       <Notice role="note" title={t("oversight.safeguarding.noticeTitle")}>
         {t("oversight.safeguarding.noticeBody", { authority: session.authority.shortName })}
@@ -737,6 +738,6 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
           </>
         )}
       </QueryState>
-    </div>
+    </PageShell>
   );
 }

@@ -15,6 +15,7 @@ import { NewsSection } from "./news";
 import { NumbersSection } from "./numbers";
 import { ProgrammesSection } from "./programmes";
 import { QuotesSection } from "./quotes";
+import { ResultsSection } from "./results";
 import { ScheduleSection } from "./schedule";
 import { TextSection } from "./text";
 import { TrialsSection } from "./trials";
@@ -69,5 +70,7 @@ export function SiteSection({
       return <CoachesSection ctx={ctx} first={first} s={s} />;
     case "news":
       return <NewsSection ctx={ctx} first={first} s={s} />;
+    case "results":
+      return <ResultsSection ctx={ctx} first={first} s={s} />;
   }
 }

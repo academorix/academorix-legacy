@@ -439,6 +439,7 @@ safeguarding lead; nothing of them ever reaches the authority, and nothing flows
 | --- | --- | --- | --- | --- | --- |
 | `getSafeguarding({ scope? })` | `GET /oversight/safeguarding` | C | `safeguarding` section | no | `kpis` (concerns raised in 30 days, triaged on time over 12 months as a rate with its part and base, triage overdue now, referrals in 30 days and whether all were in time, academies with a named lead, training coverage of staff), `overdue[]`, `byOffice[]` (one row per office wholly in view), `bySeverity[]` (triage times by the severity set at triage; the whole jurisdiction only), `byAcademy`, `restrictedTo`, `withoutLead`, `can { viewByAcademy, askForLead }` |
 | `requestSafeguardingLead({ academyId })` | `POST /oversight/safeguarding/lead-requests` | B | `can.viewSafeguardingByAcademy` (the safeguarding role) | yes | "Ask for a lead": adds the standard "a safeguarding lead is named" to the academy's requirements, due in 14 days; the academy sees who asked. Answers the academy's row with `asked { on, dueOn, by }` |
+| `getReferralHandoff()` | `GET /oversight/safeguarding/referral` | C | `safeguarding` section | no | how a mandatory report reaches the authority: the pack's clocks by severity (hours to triage, hours to report after triage), the minutes before the deputy is called, the referrals of the last 30 days and by office as safety counts (exact from an office up, banded below), whether all were within time (`null` where triage times are not shared), the late count for the safeguarding lead only, and a sample of the academy's record (the body, a masked reference, when, severity and triage time, the academy code the count event carries). No case, child, reporter, body's reply or case id exists in it |
 
 Details the server must honour:
 
@@ -1103,6 +1104,14 @@ board's sample values.
 | Retention of those who joined in November 2025, by area | cohort tracking per athlete, aggregated before it leaves the academy; the board gives it by area, the demo keeps it by smallest area |
 | The pathway of swimming (3,150, 410, 96 and 22 athletes by stage, 212 coaches, 12 nominations) | the federation's squad lists and registration system, linked by a nomination the academy sends with the guardian's consent. The demo signs the official in as the analyst or the head of licensing: the federation's own technical director cannot sign in (access shows that person as blocked), so the pathway is open to any official with the participation section and is not cut to one sport |
 | A nomination as `ATH-•••• 2290` | the reference of the nomination, never the athlete's id; the federation's system holds the name |
+
+### Referral hand-off (board CcReferralFlow)
+
+| The demo shows | The backend needs |
+| --- | --- |
+| The referral clocks (1, 24, 72 and 168 hours to triage, the same to report after triage) and 15 minutes before the deputy is called | the pack's settings for both; the board draws them as a proposal until a lawyer answers which body receives a report and how fast (its questions 6 and 7 are not on the screen) |
+| A sample record (the body, a masked reference `CP-•••• 4471`, 14 Nov 14:20) | nothing of it reaches the authority: the real record is in the academy's safety service. The sample is invented for each authority and stands for what the academy's lead sees |
+| Referrals made 3, one in each office, all within time; none late | the count event at referral (academy code, severity, on time yes or no; no case id), which needs the DPO sign-off of open decision I together with the triage-time event. The board's "late" state (2 of 3 within time) is drawn from the data when a late count exists; the sample world has none |
 
 ## 6. Later milestones
 

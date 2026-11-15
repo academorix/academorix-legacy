@@ -1,11 +1,13 @@
 import type { AcademiesApi } from "./academies";
 import type { AcademyRecordApi } from "./academy-record";
 import type { AccessApi } from "./access";
+import type { AcademySideApi } from "./academy-side";
 import type { AppealsApi } from "./appeals";
 import type { AlertsApi } from "./alerts";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
 import type { CasesApi } from "./cases";
+import type { CompareApi } from "./compare";
 import type { EntitiesApi } from "./entities";
 import type { FieldApi } from "./field";
 import type { EvidenceApi } from "./evidence";
@@ -47,6 +49,7 @@ export const OVERSIGHT_DOMAINS = [
   "evidence",
   "alerts",
   "onboarding",
+  "academySide",
   "academy_record",
   "participation",
 ] as const;
@@ -80,7 +83,9 @@ export interface OversightCalls
     EvidenceApi,
     AlertsApi,
     AcademyRecordApi,
-    OnboardingApi {}
+    CompareApi,
+    OnboardingApi,
+    AcademySideApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -139,6 +144,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getParticipation: "participation",
   getPathway: "participation",
   getSafeguarding: "safeguarding",
+  getReferralHandoff: "safeguarding",
   requestSafeguardingLead: "safeguarding",
   listReports: "reports",
   getMinisterReport: "reports",
@@ -216,6 +222,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   acknowledgeAlert: "alerts",
   assignAlert: "alerts",
   dismissAlert: "alerts",
+  getCompare: "academies",
   getAcademyDocuments: "academy_record",
   openAcademyDocument: "academy_record",
   checkLicenceRegistry: "academy_record",
@@ -237,6 +244,32 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   chooseHosting: "onboarding",
   acceptQuote: "onboarding",
   requestBriefing: "onboarding",
+  getAcademySide: "academySide",
+  getAcademyRequirements: "academySide",
+  getAcademyRequirement: "academySide",
+  sendAcademyRequirement: "academySide",
+  getAuthorityLinks: "academySide",
+  acceptAuthorityLink: "academySide",
+  declineAuthorityLink: "academySide",
+  getWhatWeShare: "academySide",
+  stopSharing: "academySide",
+  getAcademyVisits: "academySide",
+  confirmVisit: "academySide",
+  askToMoveVisit: "academySide",
+  addVisitTask: "academySide",
+  setVisitTask: "academySide",
+  getAcademyFindings: "academySide",
+  getAcademyFinding: "academySide",
+  checkFindingPhoto: "academySide",
+  replyToFinding: "academySide",
+  getAcademyRequests: "academySide",
+  getAcademyRequest: "academySide",
+  shareRequest: "academySide",
+  refuseRequest: "academySide",
+  askRequestQuestion: "academySide",
+  withdrawRequestShare: "academySide",
+  getAcademyBadge: "academySide",
+  saveAcademyBadge: "academySide",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */
@@ -314,4 +347,19 @@ export const OVERSIGHT_WRITES = [
   "chooseHosting",
   "acceptQuote",
   "requestBriefing",
+  "sendAcademyRequirement",
+  "acceptAuthorityLink",
+  "declineAuthorityLink",
+  "stopSharing",
+  "confirmVisit",
+  "askToMoveVisit",
+  "addVisitTask",
+  "setVisitTask",
+  "checkFindingPhoto",
+  "replyToFinding",
+  "shareRequest",
+  "refuseRequest",
+  "askRequestQuestion",
+  "withdrawRequestShare",
+  "saveAcademyBadge",
 ] as const satisfies readonly (keyof OversightCalls)[];

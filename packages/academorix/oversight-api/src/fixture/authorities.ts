@@ -69,6 +69,8 @@ export interface AuthorityDefinition {
     /** Alerts the nightly run raises. */
     alert: string;
   };
+  /** The body a mandatory report goes to, and a masked sample reference of it (invented). */
+  referral: { body: LocalizedText; reference: string };
   /** The registration system of the federation the pathway is for (an invented address). */
   pathwayRegistrationUrl: string;
   /** Where an appeal committee sits (an office and a room, invented). */
@@ -369,6 +371,10 @@ const NYSA: AuthorityDefinition = {
     appeal: "AP",
     appealDecision: "AD",
     nomination: "NOM",
+  },
+  referral: {
+    body: { en: "Child protection line for the emirate", ar: "خط حماية الطفل في الإمارة" },
+    reference: "CP-•••• 4471",
   },
   pathwayRegistrationUrl: "https://registration.aquatics-federation.example",
   appealHearingPlace: {
@@ -996,6 +1002,10 @@ const CRYSO: AuthorityDefinition = {
     appeal: "RV",
     appealDecision: "RD",
     nomination: "NM",
+  },
+  referral: {
+    body: { en: "Child protection office of the region" },
+    reference: "CO-•••• 4471",
   },
   pathwayRegistrationUrl: "https://registration.swim-federation.example",
   appealHearingPlace: { en: "CRYSO Sarmora office, room 2" },

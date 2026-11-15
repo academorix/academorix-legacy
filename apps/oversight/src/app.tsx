@@ -91,6 +91,9 @@ const SafeguardingScreen = lazy(async () => ({
 const ParticipationScreen = lazy(async () => ({
   default: (await import("./screens/participation")).ParticipationScreen,
 }));
+const ReferralScreen = lazy(async () => ({
+  default: (await import("./screens/referral")).ReferralScreen,
+}));
 const ReportsScreen = lazy(async () => ({
   default: (await import("./screens/reports")).ReportsScreen,
 }));
@@ -147,6 +150,9 @@ const PortalHomeScreen = lazy(async () => ({
 }));
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
+}));
+const CompareScreen = lazy(async () => ({
+  default: (await import("./screens/compare")).CompareScreen,
 }));
 const AlertsScreen = lazy(async () => ({
   default: (await import("./screens/alerts")).AlertsScreen,
@@ -370,6 +376,12 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                path: "/academies/compare",
+                element: (
+                  <Section section="academies">{(s) => <CompareScreen session={s} />}</Section>
+                ),
+              },
+              {
                 path: "/academies/:academyId/:tab?",
                 element: (
                   <Section section="academies">{(s) => <AcademyScreen session={s} />}</Section>
@@ -482,6 +494,12 @@ const router = createBrowserRouter([
                   <Section section="safeguarding">
                     {(s) => <SafeguardingScreen session={s} />}
                   </Section>
+                ),
+              },
+              {
+                path: "/safeguarding/referral",
+                element: (
+                  <Section section="safeguarding">{(s) => <ReferralScreen session={s} />}</Section>
                 ),
               },
               {

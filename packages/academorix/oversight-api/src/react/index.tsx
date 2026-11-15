@@ -1,6 +1,7 @@
 export {
   useAcademies,
   useAcademy,
+  useCompare,
   useAcademyStaff,
   useRegisterSummary,
   useScorecard,
@@ -84,6 +85,35 @@ export {
   useSignInHelp,
   useStartEmailSignIn,
 } from "./onboarding";
+export {
+  useAcademyBadge,
+  useAcademyFinding,
+  useAcademyFindings,
+  useAcademyRequest,
+  useAcademyRequests,
+  useAcademyRequirement,
+  useAcademyRequirements,
+  useAcademySide,
+  useAcademyViewers,
+  useAcademyVisits,
+  useAcceptAuthorityLink,
+  useAddVisitTask,
+  useAskRequestQuestion,
+  useAskToMoveVisit,
+  useAuthorityLinks,
+  useCheckFindingPhoto,
+  useConfirmVisit,
+  useDeclineAuthorityLink,
+  useRefuseRequest,
+  useReplyToFinding,
+  useSaveAcademyBadge,
+  useSendAcademyRequirement,
+  useSetVisitTask,
+  useShareRequest,
+  useStopSharing,
+  useWhatWeShare,
+  useWithdrawRequestShare,
+} from "./academy-side";
 export { useOverview, useWall } from "./overview";
 export { useParticipation, usePathway } from "./participation";
 export { usePortalHome, usePortalReportForm, useSubmitPortalReport } from "./portal";
@@ -105,7 +135,7 @@ export {
   useRequests,
   useRequestView,
 } from "./requests";
-export { useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
+export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";
 export {

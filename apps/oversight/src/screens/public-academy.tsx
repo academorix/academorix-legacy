@@ -127,6 +127,21 @@ function Standards({ entry }: { entry: PublicRegisterEntry }) {
   const sentence = useTextRef();
   const { standards } = entry;
   const authority = words.authority;
+  // Before the authority's first full cycle no result arrives: the panel says when they start.
+  if (!standards)
+    return (
+      <Panel title={t("oversight.public.academy.standards")}>
+        <p className="font-semibold">{t("oversight.public.firstCycle.title")}</p>
+        <p className="mt-1 text-sm text-muted">
+          {context.standardsResults.shown
+            ? null
+            : t("oversight.public.firstCycle.body", {
+                authority,
+                date: date(context.standardsResults.from),
+              })}
+        </p>
+      </Panel>
+    );
   const means =
     standards.band === "meets"
       ? t("oversight.public.academy.means.meets", { authority })
@@ -241,7 +256,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
         <div className="flex flex-wrap items-center gap-2">
           <LicenceChip status={entry.licence.status} />
           <span className="text-sm">{licenceLine(entry.licence)}</span>
-          <BandChip band={entry.band} />
+          {entry.band ? <BandChip band={entry.band} /> : null}
         </div>
         <p className="text-sm text-muted">
           {t("oversight.public.updated", {
@@ -353,7 +368,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
                     id: b.id,
                     at: b.at,
                     kind: "branch" as const,
-                    band: entry.band,
+                    band: entry.band ?? undefined,
                     label: t("oversight.public.results.pin", {
                       name: text(b.name),
                       area: names.area(b.areaId),
@@ -467,7 +482,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
               ) : null}
             </Panel>
 
-            {entry.badge ? (
+            {entry.badge && entry.band ? (
               <Panel title={t("oversight.public.academy.badge.title")}>
                 <p className="text-sm text-muted">{t("oversight.public.academy.badge.body")}</p>
                 <div className="mt-3 inline-flex items-center gap-2.5 rounded-lg border border-separator p-2.5 pe-3.5">

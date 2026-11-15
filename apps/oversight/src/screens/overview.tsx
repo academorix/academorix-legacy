@@ -36,6 +36,7 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
+import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock } from "@gravity-ui/icons";
 
 /*
@@ -492,15 +493,18 @@ function Safety({ data }: { data: OverviewView }) {
           label={t("oversight.wall.concerns")}
           value={<SafetyValue value={s.concernsRaised30Days} />}
         />
-        <Stat
-          hint={
-            s.triagedOnTime.kind === "value"
-              ? t("oversight.wall.triagedHint", { base: n(s.triagedOnTime.base) })
-              : null
-          }
-          label={t("oversight.wall.triaged")}
-          value={<RateValue value={s.triagedOnTime} />}
-        />
+        {/* Only where triage times are part of the authority's links. */}
+        {s.triagedOnTime ? (
+          <Stat
+            hint={
+              s.triagedOnTime.kind === "value"
+                ? t("oversight.wall.triagedHint", { base: n(s.triagedOnTime.base) })
+                : null
+            }
+            label={t("oversight.wall.triaged")}
+            value={<RateValue value={s.triagedOnTime} />}
+          />
+        ) : null}
         <Stat
           hint={s.referrals.allWithinTime ? t("oversight.overview.referralsHint") : null}
           label={t("oversight.overview.referrals")}
@@ -623,7 +627,19 @@ function Trend({ data }: { data: OverviewView }) {
   );
 }
 
+/**
+ * On an authority's first day (the session's `setup`) there are no figures to ask for: the
+ * first-day view stands in the overview's place (board CcFirstRun).
+ */
 export function OverviewScreen({ session }: { session: OversightSession }) {
+  return session.setup ? (
+    <OverviewFirstRun session={session} />
+  ) : (
+    <OverviewFigures session={session} />
+  );
+}
+
+function OverviewFigures({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const names = useNames();

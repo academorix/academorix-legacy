@@ -8,6 +8,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { BandChip, LicenceChip, QueryState } from "@/components/kit";
 import { LazyOversightMap, type MapPin } from "@/components/map";
+import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { Ltr } from "@/components/public-layout";
 import { useFmt } from "@/lib/format";
@@ -74,7 +75,8 @@ function Card({ card }: { card: PublicRegisterCard }) {
             {t("oversight.public.card.ages", { from: card.ages.from, to: card.ages.to })}
           </p>
         </div>
-        <BandChip band={card.band} />
+        {/* No band word before the authority's first full cycle: none arrives. */}
+        {card.band ? <BandChip band={card.band} /> : null}
       </div>
       <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div className="min-w-0">
@@ -120,7 +122,7 @@ function Card({ card }: { card: PublicRegisterCard }) {
 }
 
 /** "What the words mean": the licence states and the band words a card can show. */
-function Words({ authority }: { authority: string }) {
+function Words({ authority, bands }: { authority: string; bands: boolean }) {
   const { t, band } = useI18n();
   const rows: readonly (readonly [string, string])[] = [
     [t("oversight.licence.status.licensed"), t("oversight.public.words.licensed", { authority })],
@@ -129,10 +131,15 @@ function Words({ authority }: { authority: string }) {
       t("oversight.public.words.conditions", { authority }),
     ],
     [t("oversight.licence.status.paused"), t("oversight.public.words.paused")],
-    [band("meets"), t("oversight.public.words.meets", { authority })],
-    [band("improving"), t("oversight.public.words.improving")],
-    [band("below"), t("oversight.public.words.below", { authority })],
-    [band("provisional"), t("oversight.public.words.provisional")],
+    // The band words are explained once the register shows them.
+    ...(bands
+      ? ([
+          [band("meets"), t("oversight.public.words.meets", { authority })],
+          [band("improving"), t("oversight.public.words.improving")],
+          [band("below"), t("oversight.public.words.below", { authority })],
+          [band("provisional"), t("oversight.public.words.provisional")],
+        ] as const)
+      : []),
   ];
   return (
     <section className="scroll-mt-4 rounded-lg bg-surface p-4 shadow-surface sm:p-5" id="words">
@@ -263,6 +270,15 @@ export function PublicRegisterScreen() {
         </Button>
       </form>
 
+      {context.standardsResults.shown ? null : (
+        <Notice role="note" title={t("oversight.public.firstCycle.title")}>
+          {t("oversight.public.firstCycle.body", {
+            authority: words.authority,
+            date: date(context.standardsResults.from),
+          })}
+        </Notice>
+      )}
+
       <QueryState query={search} rows={6}>
         {(page) => {
           const pins: MapPin[] = page.items.flatMap((card) =>
@@ -270,7 +286,7 @@ export function PublicRegisterScreen() {
               id: `${card.slug}:${i}`,
               at,
               kind: "branch" as const,
-              band: card.band,
+              band: card.band ?? undefined,
               label: t("oversight.public.results.pin", {
                 name: text(card.name),
                 area: names.area(card.areaIds[i] ?? card.areaId),
@@ -362,7 +378,7 @@ export function PublicRegisterScreen() {
         }}
       </QueryState>
 
-      <Words authority={words.authority} />
+      <Words authority={words.authority} bands={context.standardsResults.shown} />
     </div>
   );
 }

@@ -19,7 +19,9 @@ import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
+import { NoFiguresYet, useFirstFigures } from "@/components/first-run";
 import {
+  AsOfLine,
   PersonAvatar,
   Panel,
   QueryState,
@@ -131,10 +133,38 @@ function Visit({ visit }: { visit: InspectionRow }) {
   );
 }
 
-function Agenda({ view }: { view: InspectionsView }) {
+function Agenda({
+  view,
+  firstRun,
+  onPlan,
+}: {
+  view: InspectionsView;
+  /** The authority's first days: nothing was ever planned (board CcFirstRun). */
+  firstRun: boolean;
+  /** Set where the official may plan a visit. */
+  onPlan?: () => void;
+}) {
   const { t } = useI18n();
   const { day, longDate, n } = useFmt();
   const weeks = groupByWeek(view.items);
+  if (!weeks.length && firstRun)
+    return (
+      <EmptyState>
+        <EmptyState.Header>
+          <EmptyState.Title>{t("oversight.firstRun.agenda.title")}</EmptyState.Title>
+          {onPlan ? (
+            <EmptyState.Description>{t("oversight.firstRun.agenda.body")}</EmptyState.Description>
+          ) : null}
+        </EmptyState.Header>
+        {onPlan ? (
+          <EmptyState.Content>
+            <Button size="sm" variant="primary" onPress={onPlan}>
+              {t("oversight.plan.action")}
+            </Button>
+          </EmptyState.Content>
+        ) : null}
+      </EmptyState>
+    );
   if (!weeks.length)
     return (
       <EmptyState>
@@ -365,6 +395,8 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
     ...(inspectorId ? { inspectorId } : {}),
   });
   const risk = useRiskList(scope ? { scope } : {});
+  const firstFigures = useFirstFigures(session);
+  const firstRun = session.setup !== null;
 
   return (
     <div className="space-y-5">
@@ -372,6 +404,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
         <div className="min-w-0 space-y-1">
           <h1 className="type-page-title">{t("oversight.nav.inspections")}</h1>
           <p className="max-w-3xl text-sm text-muted">{t("oversight.inspections.subtitle")}</p>
+          {firstRun ? <NoFiguresYet /> : null}
         </div>
         {session.can.planInspections ? (
           <Button size="sm" variant="primary" onPress={() => plan()}>
@@ -443,12 +476,24 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
               })}
             </p>
             <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <Agenda view={data} />
+              <Agenda
+                firstRun={firstRun}
+                view={data}
+                onPlan={session.can.planInspections ? () => plan() : undefined}
+              />
               <div className="space-y-4">
                 <Panel title={t("oversight.inspections.risk.title")}>
-                  <QueryState query={risk} rows={3}>
-                    {(rows) => <Risk rows={rows} onPlan={plan} />}
-                  </QueryState>
+                  {firstRun ? (
+                    // The risk list is worked out from figures: there are none yet.
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted">{t("oversight.firstRun.risk.body")}</p>
+                      <AsOfLine at="">{firstFigures}</AsOfLine>
+                    </div>
+                  ) : (
+                    <QueryState query={risk} rows={3}>
+                      {(rows) => <Risk rows={rows} onPlan={plan} />}
+                    </QueryState>
+                  )}
                 </Panel>
                 <Panel
                   aside={

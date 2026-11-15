@@ -369,16 +369,19 @@ function Headline({ data, wall }: { data: WallView; wall: boolean }) {
         value={<SafetyValue value={data.safeguarding.concernsRaised30Days} />}
         wall={wall}
       />
-      <KpiTile
-        hint={
-          data.safeguarding.triagedOnTime.kind === "value"
-            ? t("oversight.wall.triagedHint", { base: n(data.safeguarding.triagedOnTime.base) })
-            : words.rate(data.safeguarding.triagedOnTime)
-        }
-        label={t("oversight.wall.triaged")}
-        value={<RateValue value={data.safeguarding.triagedOnTime} />}
-        wall={wall}
-      />
+      {/* Only where triage times are part of the authority's links. */}
+      {data.safeguarding.triagedOnTime ? (
+        <KpiTile
+          hint={
+            data.safeguarding.triagedOnTime.kind === "value"
+              ? t("oversight.wall.triagedHint", { base: n(data.safeguarding.triagedOnTime.base) })
+              : words.rate(data.safeguarding.triagedOnTime)
+          }
+          label={t("oversight.wall.triaged")}
+          value={<RateValue value={data.safeguarding.triagedOnTime} />}
+          wall={wall}
+        />
+      ) : null}
     </KpiTiles>
   );
 }

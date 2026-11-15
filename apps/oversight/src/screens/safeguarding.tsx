@@ -76,30 +76,37 @@ function Figures({
         label={t("oversight.safeguarding.kpi.concerns")}
         value={<SafetyValue value={k.concernsRaised30Days} />}
       />
-      <KpiTile
-        hint={t("oversight.safeguarding.kpi.triageHint", {
-          onTime: safety(k.triage.onTime),
-          of: safety(k.triage.of),
-        })}
-        label={t("oversight.safeguarding.kpi.triage")}
-        value={<RateValue value={k.triage.rate} />}
-      />
+      {/* Triage times arrive only where they are part of the authority's links. */}
+      {k.triage ? (
+        <KpiTile
+          hint={t("oversight.safeguarding.kpi.triageHint", {
+            onTime: safety(k.triage.onTime),
+            of: safety(k.triage.of),
+          })}
+          label={t("oversight.safeguarding.kpi.triage")}
+          value={<RateValue value={k.triage.rate} />}
+        />
+      ) : null}
+      {k.triageOverdueNow ? (
+        <KpiTile
+          hint={
+            worst
+              ? t("oversight.safeguarding.kpi.overdueHint", { hours: worst })
+              : k.triageOverdueNow.kind === "exact" && k.triageOverdueNow.n === 0
+                ? t("oversight.safeguarding.kpi.overdueNone")
+                : undefined
+          }
+          label={t("oversight.safeguarding.kpi.overdue")}
+          value={<SafetyValue value={k.triageOverdueNow} />}
+        />
+      ) : null}
       <KpiTile
         hint={
-          worst
-            ? t("oversight.safeguarding.kpi.overdueHint", { hours: worst })
-            : k.triageOverdueNow.kind === "exact" && k.triageOverdueNow.n === 0
-              ? t("oversight.safeguarding.kpi.overdueNone")
-              : undefined
-        }
-        label={t("oversight.safeguarding.kpi.overdue")}
-        value={<SafetyValue value={k.triageOverdueNow} />}
-      />
-      <KpiTile
-        hint={
-          k.referralsAllWithinTime
-            ? t("oversight.safeguarding.kpi.referralsInTime")
-            : t("oversight.safeguarding.kpi.referralsLate")
+          k.referralsAllWithinTime === null
+            ? t("oversight.safeguarding.kpi.concernsHint")
+            : k.referralsAllWithinTime
+              ? t("oversight.safeguarding.kpi.referralsInTime")
+              : t("oversight.safeguarding.kpi.referralsLate")
         }
         label={t("oversight.safeguarding.kpi.referrals")}
         value={<SafetyValue value={k.referrals30Days} />}
@@ -171,7 +178,8 @@ function ByOffice({ view }: { view: SafeguardingView }) {
   // The line of everything in view is the head's own figures, never a sum made here.
   if (rows.length > 1)
     rows.push({ ...view.kpis, id: "all", officeId: null, academies: view.kpis.namedLead.of });
-  const columns: Column<OfficeLine>[] = [
+  const shared = view.triageTimes === "shared";
+  const every: (Column<OfficeLine> & { triage?: boolean })[] = [
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
@@ -198,22 +206,25 @@ function ByOffice({ view }: { view: SafeguardingView }) {
     },
     {
       id: "triage",
+      triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      render: (r) => (
-        <>
-          <RateValue value={r.triage.rate} />{" "}
-          <span className="text-xs text-muted">
-            {t("oversight.safeguarding.ofBase", { of: safety(r.triage.of) })}
-          </span>
-        </>
-      ),
+      render: (r) =>
+        r.triage ? (
+          <>
+            <RateValue value={r.triage.rate} />{" "}
+            <span className="text-xs text-muted">
+              {t("oversight.safeguarding.ofBase", { of: safety(r.triage.of) })}
+            </span>
+          </>
+        ) : null,
     },
     {
       id: "overdue",
+      triage: true,
       header: t("oversight.safeguarding.col.overdue"),
       align: "end",
-      render: (r) => <SafetyValue value={r.triageOverdueNow} />,
+      render: (r) => (r.triageOverdueNow ? <SafetyValue value={r.triageOverdueNow} /> : null),
     },
     {
       id: "referrals",
@@ -235,6 +246,8 @@ function ByOffice({ view }: { view: SafeguardingView }) {
       render: (r) => pct(r.training.pct),
     },
   ];
+  // Where triage times are not shared there is no column for them, not an empty one.
+  const columns: Column<OfficeLine>[] = every.filter((c) => shared || !c.triage);
   return (
     <Panel aside={<AsOfLine at={view.asOf.at} />} title={t("oversight.safeguarding.byOffice")}>
       {rows.length ? (
@@ -242,7 +255,7 @@ function ByOffice({ view }: { view: SafeguardingView }) {
           caption={t("oversight.safeguarding.byOffice")}
           columns={columns}
           getRowId={(r) => r.id}
-          minWidth={860}
+          minWidth={shared ? 860 : 640}
           rows={rows}
         />
       ) : (
@@ -279,21 +292,31 @@ function Place({
   );
 }
 
-function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcademy"]> }) {
+function ByAcademyTable({
+  data,
+  shared,
+}: {
+  data: NonNullable<SafeguardingView["byAcademy"]>;
+  /** Triage times are part of the authority's links. */
+  shared: boolean;
+}) {
   const { t, text } = useI18n();
   const { n, pct, time } = useFmt();
   const privacy = usePrivacyText();
-  const [sort, setSort] = useState<Sort>("overdue");
+  const sorts = shared ? SORTS : SORTS.filter((s) => s !== "overdue");
+  const [chosen, setSort] = useState<Sort | null>(null);
+  // Without triage times the server's order is "most concerns first".
+  const sort = chosen && sorts.includes(chosen) ? chosen : shared ? "overdue" : "concerns";
   // The server's order is "overdue first"; the other two orders only re-arrange what arrived.
   const rows =
-    sort === "overdue"
+    sort === "overdue" || (!shared && sort === "concerns")
       ? data.items
       : [...data.items].sort((a, b) =>
           sort === "concerns"
             ? b.concerns30Days - a.concerns30Days
             : (a.trainingPct ?? 101) - (b.trainingPct ?? 101),
         );
-  const columns: Column<SafeguardingAcademyRow>[] = [
+  const every: (Column<SafeguardingAcademyRow> & { triage?: boolean })[] = [
     {
       id: "academy",
       header: t("oversight.safeguarding.col.academy"),
@@ -318,10 +341,11 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
     },
     {
       id: "triage",
+      triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
       render: (r) =>
-        r.triage12Months.of === 0 ? (
+        !r.triage12Months ? null : r.triage12Months.of === 0 ? (
           <span className="text-muted">{t("oversight.safeguarding.row.noBase")}</span>
         ) : (
           t("oversight.safeguarding.xOfY", {
@@ -332,9 +356,10 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
     },
     {
       id: "overdue",
+      triage: true,
       header: t("oversight.safeguarding.col.overdue"),
       render: (r) =>
-        r.overdueNow > 0 ? (
+        r.overdueNow === null ? null : r.overdueNow > 0 ? (
           <span className="flex flex-col items-start gap-1">
             <ToneChip
               icon={Clock}
@@ -383,20 +408,21 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
         ),
     },
   ];
+  const columns: Column<SafeguardingAcademyRow>[] = every.filter((c) => shared || !c.triage);
   return (
     <div className="space-y-3">
       <Picker
         className="w-56"
         label={t("oversight.safeguarding.sort.label")}
-        options={SORTS.map((s) => ({ id: s, label: t(`oversight.safeguarding.sort.${s}`) }))}
+        options={sorts.map((s) => ({ id: s, label: t(`oversight.safeguarding.sort.${s}`) }))}
         value={sort}
-        onChange={(id) => setSort(SORTS.find((s) => s === id) ?? "overdue")}
+        onChange={(id) => setSort(sorts.find((s) => s === id) ?? null)}
       />
       <DataTable
         caption={t("oversight.safeguarding.byAcademy")}
         columns={columns}
         getRowId={(r) => r.academy.id}
-        minWidth={920}
+        minWidth={shared ? 920 : 720}
         rows={rows}
       />
       <p className="text-xs text-muted">
@@ -539,6 +565,30 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
   );
 }
 
+/**
+ * Where triage times are not part of the authority's links (board CcSafeguardingModes): the
+ * page says so in the place the times would be, and shows no empty figure for them.
+ */
+function TriageNotShared({ authority }: { authority: string }) {
+  const { t } = useI18n();
+  return (
+    <Panel
+      aside={
+        <ToneChip
+          icon={Lock}
+          label={t("oversight.safeguarding.triageTimes.notShared", { authority })}
+          tone="default"
+        />
+      }
+      title={t("oversight.safeguarding.triageTimes.title")}
+    >
+      <p className="max-w-prose text-sm text-muted">
+        {t("oversight.safeguarding.triageTimes.body")}
+      </p>
+    </Panel>
+  );
+}
+
 function BySeverity({ view }: { view: SafeguardingView }) {
   const { t } = useI18n();
   const target = useTarget();
@@ -642,7 +692,7 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               title={t("oversight.safeguarding.byAcademy")}
             >
               {d.byAcademy ? (
-                <ByAcademyTable data={d.byAcademy} />
+                <ByAcademyTable data={d.byAcademy} shared={d.triageTimes === "shared"} />
               ) : (
                 <EmptyState>
                   <EmptyState.Header>
@@ -678,7 +728,11 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
             </Panel>
             <div className="grid gap-5 lg:grid-cols-2">
               <WithoutLead view={d} />
-              <BySeverity view={d} />
+              {d.triageTimes === "shared" ? (
+                <BySeverity view={d} />
+              ) : (
+                <TriageNotShared authority={session.authority.shortName} />
+              )}
             </div>
           </>
         )}

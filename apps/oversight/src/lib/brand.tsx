@@ -96,11 +96,20 @@ export function BrandProvider({
     const root = document.documentElement;
     // A copy first: the declaration is live, and removing while walking it skips names.
     const set = Array.from(root.style);
+    // A brand that is not published yet is a draft (board CcBrandStates): officials, academies
+    // and the public see the Academorix look, so none of its tokens stays on the page.
+    const published = brand!.published;
     for (const name of set) {
-      if (name.startsWith("--") && !BRAND_TOKENS.test(name)) root.style.removeProperty(name);
+      if (name.startsWith("--") && !(published && BRAND_TOKENS.test(name)))
+        root.style.removeProperty(name);
     }
-    root.style.setProperty("--font-display", HEADING_STACK[brand!.headingFont]);
-    root.dataset.heading = brand!.headingFont;
+    if (published) {
+      root.style.setProperty("--font-display", HEADING_STACK[brand!.headingFont]);
+      root.dataset.heading = brand!.headingFont;
+    } else {
+      root.style.removeProperty("--font-display");
+      delete root.dataset.heading;
+    }
     first.current = false;
   }, [output, mode, brand]);
 

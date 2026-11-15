@@ -1,3 +1,4 @@
+import type { DemoShow } from "@academorix/oversight-api";
 import { useDemo, useSession } from "@academorix/oversight-api/react";
 import { ArrowRotateLeft, Briefcase, Magnifier, Sliders } from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
@@ -13,11 +14,21 @@ import { notify } from "@/lib/notify";
 /*
  * The demo menu: sign in as another sample official (so the role-based hiding shows), show the
  * sample world as the other invented authority (white label and jurisdiction), open the two
- * public surfaces (the register and the academy portal), start the demo again (after a yes: it
+ * public surfaces (the register and the academy portal), show a state of the product the sample
+ * world is not in by default (design canvas, version 11: the first run and the others; each is
+ * kept by the fixture until the reset), start the demo again (after a yes: it
  * throws away what the demo changed). It exists only while the session comes from the fixture
  * adapter; on a real server `useDemo().available` is false and nothing is drawn. Signing out is
  * in the account menu at the foot of the rail.
  */
+/** The states the demo can switch on, in the order the menu lists them. */
+const SHOWS: readonly DemoShow[] = [
+  "firstRun",
+  "safeguardingWithoutTriage",
+  "registerBeforeFirstCycle",
+  "brandNotPublished",
+];
+
 export function DemoMenu() {
   const { t, td, text } = useI18n();
   const navigate = useNavigate();
@@ -105,6 +116,31 @@ export function DemoMenu() {
                 <Label>{a.shortName}</Label>
                 <span className="truncate text-xs text-muted">{text(a.name)}</span>
               </div>
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Section>
+        <Separator />
+        <Dropdown.Section
+          selectedKeys={new Set(SHOWS.filter((show) => demo.shows?.[show]))}
+          selectionMode="multiple"
+          onSelectionChange={(keys) => {
+            // One press changes one state: find it and tell the fixture.
+            for (const show of SHOWS) {
+              const on = keys === "all" || keys.has(show);
+              if (on === Boolean(demo.shows?.[show])) continue;
+              demo.setShow.mutate(
+                { show, on },
+                { onError: () => notify.error(t("oversight.demo.show.failed")) },
+              );
+              return;
+            }
+          }}
+        >
+          <Header>{t("oversight.demo.show")}</Header>
+          {SHOWS.map((show) => (
+            <Dropdown.Item key={show} id={show} textValue={t(`oversight.demo.show.${show}`)}>
+              <Dropdown.ItemIndicator />
+              <Label>{t(`oversight.demo.show.${show}`)}</Label>
             </Dropdown.Item>
           ))}
         </Dropdown.Section>

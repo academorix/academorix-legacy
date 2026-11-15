@@ -23,6 +23,7 @@ const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 
 export const STRINGS: Record<string, string> = {
+  Chapters: "الفصول",
   // Page
   "Academorix AI: assistant, agents and video for academies":
     "Academorix AI: المساعد والوكلاء والفيديو للأكاديميات",

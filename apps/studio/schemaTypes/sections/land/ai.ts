@@ -74,6 +74,10 @@ export const aiJourneyHero = defineSection(
         str("focus", {
           description: 'Crop, e.g. "16% 32%": people on the far side, clear of the dissolve.',
         }),
+        obj("subject", [num("x"), num("y"), num("w"), num("h")], {
+          description:
+            "Where the athlete stands in the photo (0 to 1): the AI tracking frame locks onto it.",
+        }),
         str("moment", {
           required: true,
           description: 'The moment on the photo ("Tuesday, 18:40. …").',

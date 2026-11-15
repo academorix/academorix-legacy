@@ -382,6 +382,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "reply_assistant_coach",
     "attachment_register",
     "attachment_photo",
+    "attachment_document",
     "ask_count_not_register",
     "no_reply_by",
     "below_ratio_week",

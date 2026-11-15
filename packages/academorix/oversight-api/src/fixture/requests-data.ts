@@ -32,7 +32,7 @@ export interface RequestSeed {
   includeIdentity: boolean;
   answerBy?: string;
   shared?: { at: string; familyTold: boolean };
-  refusal?: { at: string; reasonKey: string };
+  refusal?: { at: string; reasonKey: string; note?: string };
   endedAt?: string;
   /** Openings before the demo began, oldest first. */
   openings?: readonly { by: OfficialKey; at: string }[];

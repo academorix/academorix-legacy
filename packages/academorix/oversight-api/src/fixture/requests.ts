@@ -55,11 +55,11 @@ const ANSWER_DAYS = 7;
 
 type Stored = Pick<
   FixtureState,
-  "requests" | "requestDecisions" | "requestOpenings" | "requestClosures"
+  "requests" | "requestDecisions" | "requestOpenings" | "requestClosures" | "academySide"
 >;
 
 /** A request as it stands now: the sample world's or the demo's, with decisions and openings. */
-interface Req {
+export interface Req {
   serial: string;
   academy: AcademyKey;
   kind: RecordKind;
@@ -122,6 +122,19 @@ function standing(state: Stored, base: RequestSeed | StoredRequest): Req {
     r.status = "closed";
     r.closure = closure;
   }
+  // The academy's own answers (the academy's side of the demo): sharing, refusing, withdrawing.
+  for (const answer of state.academySide?.requestAnswers[r.serial] ?? []) {
+    if (answer.kind === "shared" && r.status === "awaiting_academy") {
+      r.status = "shared";
+      r.shared = { at: answer.at, familyTold: aboutChild(r.kind) };
+    } else if (answer.kind === "refused" && r.status === "awaiting_academy") {
+      r.status = "refused";
+      r.refusal = { at: answer.at, reasonKey: "", note: answer.text };
+    } else if (answer.kind === "withdrawn" && r.status === "shared") {
+      r.status = "ended";
+      r.endedAt = answer.at;
+    }
+  }
   r.openings = [...r.openings, ...(state.requestOpenings[r.serial] ?? [])];
   r.firstOpenedAt = r.openings[0]?.at;
   if (r.firstOpenedAt && r.shared)
@@ -141,7 +154,8 @@ const allRequests = (state: Stored): Req[] => [
   ...REQUEST_SEEDS.map((r) => standing(state, r)),
 ];
 
-const idOf = (world: World, r: Pick<Req, "serial">) => `${world.def.refs.request}-${r.serial}`;
+export const idOf = (world: World, r: Pick<Req, "serial">) =>
+  `${world.def.refs.request}-${r.serial}`;
 
 const OPEN: readonly RequestStatus[] = ["awaiting_approval", "awaiting_academy"];
 const tabOf = (status: RequestStatus): RequestTab =>
@@ -164,6 +178,10 @@ function find(caller: Caller, id: string, state: Stored): Req {
   if (!r) throw notFound();
   return r;
 }
+
+/** Every request made to one academy, newest first, as it stands now (the academy's side). */
+export const requestsOfAcademy = (state: Stored, academy: AcademyKey): Req[] =>
+  allRequests(state).filter((r) => r.academy === academy);
 
 /**
  * Requests waiting for someone (an approver or the academy) or readable now: the rail's badge
@@ -224,6 +242,7 @@ function row(caller: Caller, r: Req): RequestRow {
           at: world.at(r.refusal.at),
           by: person(world, r.academy),
           reason: { key: r.refusal.reasonKey },
+          note: r.refusal.note,
         }
       : undefined,
     declined: r.declined
@@ -304,7 +323,7 @@ const athlete = (r: Req, n = 0): AthleteReference => ({
   identity: r.includeIdentity ? { requested: true, redacted: true } : { requested: false },
 });
 
-function recordOf(world: World, r: Req): SharedRecord {
+export function recordOf(world: World, r: Req): SharedRecord {
   const a = world.academy(r.academy);
   const branch = { name: a.branches[0]!.name, areaId: a.branches[0]!.areaId };
   const sport = a.sports[0]!;

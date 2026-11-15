@@ -311,8 +311,11 @@ export interface StoredFieldVisit {
 }
 
 export interface StoredCorrectiveEvent {
-  kind: "accepted" | "asked_again" | "reopened" | "added_to_case";
-  by: OfficialKey;
+  /** `academy_reply`: the academy answered from its side (words and the kinds of its files). */
+  kind: "accepted" | "asked_again" | "reopened" | "added_to_case" | "academy_reply";
+  /** Absent for an academy's reply. */
+  by?: OfficialKey;
+  files?: readonly { name: string; kind: "photo" | "document" }[];
   on: string;
   time: string;
   message?: string;
@@ -508,7 +511,8 @@ export function correctiveActions(
     const events = state.correctiveEvents?.[a.id] ?? [];
     let status = a.status;
     for (const e of events) {
-      if (e.kind === "accepted") status = "accepted";
+      if (e.kind === "academy_reply") status = "replied";
+      else if (e.kind === "accepted") status = "accepted";
       else if (e.kind === "reopened")
         status = a.repliedOn ? "replied" : a.replyBy < LOCAL_TODAY ? "overdue" : "waiting";
       else if (e.kind === "asked_again") status = a.replyBy < LOCAL_TODAY ? "overdue" : "waiting";

@@ -1,5 +1,6 @@
 import type { OversightApi } from "../contracts/api";
 import { academiesFixture } from "./academies";
+import { academySideFixture } from "./academy-side";
 import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
 import { alertsFixture } from "./alerts";
@@ -62,6 +63,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...alertsFixture(rt),
     ...academyRecordFixture(rt),
     ...onboardingFixture(rt),
+    ...academySideFixture(rt),
     demo: demoFixture(rt),
   };
 }

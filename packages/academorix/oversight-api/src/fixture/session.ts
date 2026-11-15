@@ -3,6 +3,7 @@ import { ApiError } from "../core/errors";
 import { dismissedInDemo } from "./alerts-data";
 import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
+import { academyViewers, signInAsAcademy } from "./academy-side";
 import { requireOpenGate } from "./onboarding";
 import { figuresOf } from "./figures";
 import { openAlertCounts } from "./overview";
@@ -122,6 +123,9 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
           throw new ApiError("not_found", "Not found.");
         rt.state.authorityId = authorityId;
       }),
+    listAcademyViewers: async () => academyViewers(rt),
+    signInAsAcademy: ({ academyId, role, idempotencyKey }) =>
+      rt.write("demo.signInAsAcademy", idempotencyKey, () => signInAsAcademy(rt, academyId, role)),
     getDemoShows: async () => ({ ...rt.state.shows }),
     setDemoShow: ({ show, on, idempotencyKey }) =>
       rt.write("demo.setDemoShow", idempotencyKey, () => {

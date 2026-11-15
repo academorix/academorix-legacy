@@ -321,6 +321,17 @@ export type DemoShow =
 
 export type DemoShows = Record<DemoShow, boolean>;
 
+/** A person the academy's side can be signed in as (the demo's: a real server has a real sign-in). */
+export interface DemoAcademyViewer {
+  academyId: string;
+  academyName: LocalizedText;
+  role: "owner" | "admin";
+  name: LocalizedText;
+  initials: string;
+  picture?: PersonPicture;
+  current: boolean;
+}
+
 export interface OversightDemoApi {
   listDemoAuthorities(): Promise<readonly DemoAuthority[]>;
   listDemoOfficials(): Promise<readonly DemoOfficial[]>;
@@ -332,6 +343,12 @@ export interface OversightDemoApi {
   getDemoShows(): Promise<DemoShows>;
   /** Switches one state of the demo on or off. It is kept until the demo is reset. */
   setDemoShow(input: { show: DemoShow; on: boolean } & Idempotent): Promise<void>;
+  /** The sample owners (and one admin) the academy's side can be signed in as. */
+  listAcademyViewers(): Promise<readonly DemoAcademyViewer[]>;
+  /** Signs in the academy's side as one of them. */
+  signInAsAcademy(
+    input: { academyId: string; role: "owner" | "admin" } & Idempotent,
+  ): Promise<void>;
   /** Forgets every demo write (approvals, plans, steps) and signs out. */
   resetDemoData(input: Idempotent): Promise<void>;
 }

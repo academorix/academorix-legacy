@@ -500,15 +500,29 @@ function actionDetail(
   };
   const fromCase = caseRef(a.fromCase);
   const own = story(caller, a);
-  const event = (e: StoredCorrectiveEvent, n: number): CorrectiveEntry => ({
-    id: `event_${n}`,
-    kind: e.kind,
-    on: e.on,
-    time: e.time,
-    by: world.officialRef(e.by),
-    message: e.message,
-    caseId: caseRef(e.caseSerial),
-  });
+  const event = (e: StoredCorrectiveEvent, n: number): CorrectiveEntry =>
+    // The academy's reply, written on its side of the demo: its words and what kind of files.
+    e.kind === "academy_reply" || !e.by
+      ? {
+          id: `event_${n}`,
+          kind: "reply",
+          on: e.on,
+          time: e.time,
+          message: e.message,
+          attachments: e.files?.map((f) => ({
+            name: { key: f.kind === "photo" ? "attachment_photo" : "attachment_document" },
+            state: "kept" as const,
+          })),
+        }
+      : {
+          id: `event_${n}`,
+          kind: e.kind,
+          on: e.on,
+          time: e.time,
+          by: world.officialRef(e.by),
+          message: e.message,
+          caseId: caseRef(e.caseSerial),
+        };
   const history: CorrectiveEntry[] = [
     {
       id: "raised",

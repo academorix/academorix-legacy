@@ -89,7 +89,13 @@ export interface RequestRow {
   /** For `awaiting_academy`: the day the academy must answer by. */
   answerBy?: IsoDate;
   shared?: { at: IsoDateTime; by: AcademyPerson; familyTold: boolean };
-  refusal?: { at: IsoDateTime; by: AcademyPerson; reason: TextRef };
+  refusal?: {
+    at: IsoDateTime;
+    by: AcademyPerson;
+    reason: TextRef;
+    /** The words the academy typed when it refused on the academy's side of the demo. */
+    note?: string;
+  };
   declined?: { at: IsoDateTime; by: OfficialRef; note: string };
   firstOpenedAt?: IsoDateTime;
   /** Set at the first opening: the reading time runs from there. */

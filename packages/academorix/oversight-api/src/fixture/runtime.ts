@@ -10,6 +10,7 @@ import type { StoredCaseStep } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredInspection } from "./inspections-data";
+import { freshAcademySideState, type AcademySideState } from "./academy-side-data";
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
 import type { StoredPortalReport } from "./portal";
 import type { StoredReportExport } from "./reports";
@@ -114,6 +115,8 @@ export interface FixtureState {
   linkReminders: Record<string, { by: string; on: string }>;
   /** Beta access, the invitation, the pilot set-up, hosting and the quote (ONBOARDING). */
   onboarding: OnboardingState;
+  /** The academy's side: who is signed in, requirements sent, links answered, requests answered. */
+  academySide: AcademySideState;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -157,6 +160,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   registryChecks: {},
   linkReminders: {},
   onboarding: freshOnboardingState(),
+  academySide: freshAcademySideState(),
 });
 
 /** The signed-in official and the world as their authority sees it. */

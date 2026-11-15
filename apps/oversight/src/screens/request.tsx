@@ -6,11 +6,11 @@ import {
   useEntity,
   useRequestOpenings,
 } from "@academorix/oversight-api/react";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { CountedText } from "@/components/fields";
@@ -289,12 +289,10 @@ export function RequestScreen({ session }: { session: OversightSession }) {
     return (
       <div className="space-y-4">
         {back}
-        <EmptyState>
-          <EmptyState.Header>
-            <EmptyState.Title>{t("oversight.request.notFound.title")}</EmptyState.Title>
-            <EmptyState.Description>{t("oversight.request.notFound.body")}</EmptyState.Description>
-          </EmptyState.Header>
-        </EmptyState>
+        <EmptyState
+          title={t("oversight.request.notFound.title")}
+          why={t("oversight.request.notFound.body")}
+        />
       </div>
     );
   }

@@ -10,11 +10,11 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import { useRequestSafeguardingLead, useSafeguarding } from "@academorix/oversight-api/react";
 import { Check, CircleExclamation, Clock, Lock, Xmark } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -700,24 +700,8 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               {d.byAcademy ? (
                 <ByAcademyTable data={d.byAcademy} shared={d.triageTimes === "shared"} />
               ) : (
-                <EmptyState>
-                  <EmptyState.Header>
-                    <EmptyState.Media variant="icon">
-                      <Lock aria-hidden className="size-5" />
-                    </EmptyState.Media>
-                    <EmptyState.Title>
-                      {t("oversight.safeguarding.noAccess.title")}
-                    </EmptyState.Title>
-                    <EmptyState.Description>
-                      {d.restrictedTo
-                        ? t("oversight.safeguarding.noAccess.body", {
-                            name: text(d.restrictedTo.name),
-                          })
-                        : t("oversight.safeguarding.noAccess.bodyNoName")}{" "}
-                      {t("oversight.safeguarding.noAccess.note")}
-                    </EmptyState.Description>
-                  </EmptyState.Header>
-                  <EmptyState.Content>
+                <EmptyState
+                  action={
                     <Button
                       size="sm"
                       variant="secondary"
@@ -728,8 +712,20 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
                     >
                       {t("oversight.safeguarding.noAccess.action")}
                     </Button>
-                  </EmptyState.Content>
-                </EmptyState>
+                  }
+                  icon={<Lock aria-hidden className="size-5" />}
+                  title={t("oversight.safeguarding.noAccess.title")}
+                  why={
+                    <>
+                      {d.restrictedTo
+                        ? t("oversight.safeguarding.noAccess.body", {
+                            name: text(d.restrictedTo.name),
+                          })
+                        : t("oversight.safeguarding.noAccess.bodyNoName")}{" "}
+                      {t("oversight.safeguarding.noAccess.note")}
+                    </>
+                  }
+                />
               )}
             </Panel>
             <div className="grid gap-5 lg:grid-cols-2">

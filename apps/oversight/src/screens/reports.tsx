@@ -8,12 +8,12 @@ import type {
 } from "@academorix/oversight-api";
 import { useReportExports, useReports, useSetReportStarred } from "@academorix/oversight-api/react";
 import { Lock, Star, StarFill, TriangleExclamation } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button, Chip, SearchField } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { OfficialLine } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import { Panel, QueryState, ToneChip } from "@/components/kit";
@@ -344,11 +344,7 @@ function Catalogue({ data, session }: { data: ReportsCatalogue; session: Oversig
       </div>
 
       {shown === 0 ? (
-        <EmptyState>
-          <EmptyState.Header>
-            <EmptyState.Title>{t("oversight.reports.noMatch")}</EmptyState.Title>
-          </EmptyState.Header>
-        </EmptyState>
+        <EmptyState title={t("oversight.reports.noMatch")} />
       ) : (
         <>
           <Group

@@ -15,12 +15,12 @@ import {
   CircleInfo,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { EntityLink } from "@/components/entity-link";
 import { NoFiguresYet, useFirstFigures } from "@/components/first-run";
 import {
@@ -160,30 +160,24 @@ function Agenda({
   const weeks = groupByWeek(view.items);
   if (!weeks.length && firstRun)
     return (
-      <EmptyState>
-        <EmptyState.Header>
-          <EmptyState.Title>{t("oversight.firstRun.agenda.title")}</EmptyState.Title>
-          {onPlan ? (
-            <EmptyState.Description>{t("oversight.firstRun.agenda.body")}</EmptyState.Description>
-          ) : null}
-        </EmptyState.Header>
-        {onPlan ? (
-          <EmptyState.Content>
+      <EmptyState
+        action={
+          onPlan ? (
             <Button size="sm" variant="primary" onPress={onPlan}>
               {t("oversight.plan.action")}
             </Button>
-          </EmptyState.Content>
-        ) : null}
-      </EmptyState>
+          ) : undefined
+        }
+        title={t("oversight.firstRun.agenda.title")}
+        why={onPlan ? t("oversight.firstRun.agenda.body") : undefined}
+      />
     );
   if (!weeks.length)
     return (
-      <EmptyState>
-        <EmptyState.Header>
-          <EmptyState.Title>{t("oversight.inspections.empty.title")}</EmptyState.Title>
-          <EmptyState.Description>{t("oversight.inspections.empty.body")}</EmptyState.Description>
-        </EmptyState.Header>
-      </EmptyState>
+      <EmptyState
+        title={t("oversight.inspections.empty.title")}
+        why={t("oversight.inspections.empty.body")}
+      />
     );
   const thisWeek = weekStart(view.today);
   return (

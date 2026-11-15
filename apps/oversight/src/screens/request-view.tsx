@@ -9,12 +9,12 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import { refreshOversight, useRequestView } from "@academorix/oversight-api/react";
 import { Check, Clock, Lock } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { Ltr } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
@@ -533,25 +533,8 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
       return (
         <div className="space-y-5">
           {head}
-          <EmptyState>
-            <EmptyState.Header>
-              <EmptyState.Media variant="icon">
-                <Clock aria-hidden className="size-5" />
-              </EmptyState.Media>
-              <EmptyState.Title>
-                {ended
-                  ? t("oversight.requestView.expired.title", { date: date(ended) })
-                  : t("oversight.requestView.expired.titleNoDate")}
-              </EmptyState.Title>
-              <EmptyState.Description>
-                <bdi>
-                  {ended
-                    ? t("oversight.requestView.expired.body", { id: requestId, time: time(ended) })
-                    : t("oversight.requestView.expired.bodyNoDate", { id: requestId })}
-                </bdi>
-              </EmptyState.Description>
-            </EmptyState.Header>
-            <EmptyState.Content>
+          <EmptyState
+            action={
               <div className="flex flex-wrap justify-center gap-2">
                 {toRequest}
                 {session.can.requestRecords ? (
@@ -564,8 +547,21 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
                   </Button>
                 ) : null}
               </div>
-            </EmptyState.Content>
-          </EmptyState>
+            }
+            icon={<Clock aria-hidden className="size-5" />}
+            title={
+              ended
+                ? t("oversight.requestView.expired.title", { date: date(ended) })
+                : t("oversight.requestView.expired.titleNoDate")
+            }
+            why={
+              <bdi>
+                {ended
+                  ? t("oversight.requestView.expired.body", { id: requestId, time: time(ended) })
+                  : t("oversight.requestView.expired.bodyNoDate", { id: requestId })}
+              </bdi>
+            }
+          />
         </div>
       );
     }
@@ -573,18 +569,12 @@ export function RequestViewScreen({ session }: { session: OversightSession }) {
       return (
         <div className="space-y-5">
           {head}
-          <EmptyState>
-            <EmptyState.Header>
-              <EmptyState.Media variant="icon">
-                <Lock aria-hidden className="size-5" />
-              </EmptyState.Media>
-              <EmptyState.Title>{t("oversight.requestView.gone.title")}</EmptyState.Title>
-              <EmptyState.Description>
-                <bdi>{t("oversight.requestView.gone.body", { id: requestId })}</bdi>
-              </EmptyState.Description>
-            </EmptyState.Header>
-            <EmptyState.Content>{toRequest}</EmptyState.Content>
-          </EmptyState>
+          <EmptyState
+            action={toRequest}
+            icon={<Lock aria-hidden className="size-5" />}
+            title={t("oversight.requestView.gone.title")}
+            why={<bdi>{t("oversight.requestView.gone.body", { id: requestId })}</bdi>}
+          />
         </div>
       );
     return <LoadError onRetry={() => void view.refetch()} />;

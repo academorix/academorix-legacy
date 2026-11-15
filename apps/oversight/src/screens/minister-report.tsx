@@ -2,11 +2,11 @@ import type { Count, MinisterReport, OversightSession } from "@academorix/oversi
 import { isApiError } from "@academorix/oversight-api";
 import { useMinisterReport, useRecordReportExport } from "@academorix/oversight-api/react";
 import { Printer } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCaseWords } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import {
@@ -775,14 +775,10 @@ export function MinisterReportScreen({ session }: { session: OversightSession })
       return (
         <div className="space-y-4">
           {back}
-          <EmptyState>
-            <EmptyState.Header>
-              <EmptyState.Title>{t("oversight.minister.notFound.title")}</EmptyState.Title>
-              <EmptyState.Description>
-                {t("oversight.minister.notFound.body")}
-              </EmptyState.Description>
-            </EmptyState.Header>
-          </EmptyState>
+          <EmptyState
+            title={t("oversight.minister.notFound.title")}
+            why={t("oversight.minister.notFound.body")}
+          />
         </div>
       );
     if (report.isError) return <LoadError onRetry={() => void report.refetch()} />;

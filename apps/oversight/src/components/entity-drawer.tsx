@@ -11,11 +11,11 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useCallback, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { EmptyState } from "@/components/kit-console/empty-state";
 import {
   CaseStepChip,
   CaseTimeline,
@@ -566,12 +566,10 @@ function useTitle() {
 function Missing() {
   const { t } = useI18n();
   return (
-    <EmptyState>
-      <EmptyState.Header>
-        <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
-        <EmptyState.Description>{t("oversight.drawer.notFound.body")}</EmptyState.Description>
-      </EmptyState.Header>
-    </EmptyState>
+    <EmptyState
+      title={t("oversight.drawer.notFound.title")}
+      why={t("oversight.drawer.notFound.body")}
+    />
   );
 }
 

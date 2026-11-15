@@ -135,6 +135,7 @@ export function CustomDomainsBody() {
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
   const time = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
   const format = (iso: string) => time.format(new Date(iso));
+  const day = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
 
   if (list.isPending)
     return (
@@ -213,6 +214,13 @@ export function CustomDomainsBody() {
               </span>
               <StageChip stage={d.stage} />
             </div>
+            {d.stage === "live" && d.liveAt ? (
+              <p className="type-small -mt-2 text-muted">
+                {t("console.settings.domains.activeSince", {
+                  date: day.format(new Date(d.liveAt)),
+                })}
+              </p>
+            ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
               <div className="min-w-0 space-y-3">

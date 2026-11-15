@@ -79,6 +79,12 @@ const CasesScreen = lazy(async () => ({
   default: (await import("./screens/cases")).CasesScreen,
 }));
 const CaseScreen = lazy(async () => ({ default: (await import("./screens/case")).CaseScreen }));
+const AppealScreen = lazy(async () => ({
+  default: (await import("./screens/appeal")).AppealScreen,
+}));
+const LadderScreen = lazy(async () => ({
+  default: (await import("./screens/ladder")).LadderScreen,
+}));
 const SafeguardingScreen = lazy(async () => ({
   default: (await import("./screens/safeguarding")).SafeguardingScreen,
 }));
@@ -451,8 +457,18 @@ const router = createBrowserRouter([
                 element: <Section section="cases">{(s) => <CasesScreen session={s} />}</Section>,
               },
               {
+                path: "/cases/ladder",
+                element: <Section section="cases">{() => <LadderScreen />}</Section>,
+              },
+              {
                 path: "/cases/:caseId",
                 element: <Section section="cases">{(s) => <CaseScreen session={s} />}</Section>,
+              },
+              {
+                // A committee member may open the appeal without the cases section: the server
+                // answers who may see it.
+                path: "/cases/:caseId/appeal",
+                element: <AnyOfficial>{(s) => <AppealScreen session={s} />}</AnyOfficial>,
               },
               {
                 path: "/safeguarding",

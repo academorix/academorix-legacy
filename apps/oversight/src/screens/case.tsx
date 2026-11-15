@@ -14,11 +14,13 @@ import {
   useCaseWords,
 } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
+import { AppealFileSheet } from "@/components/appeal-file-sheet";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, Panel } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
+import { ActionLink } from "@/components/pressable";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -143,6 +145,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const query = useCase(caseId || null);
   const routeSheet = useRouteSheet();
   const issuing = routeSheet.sheet?.name === "issue-step";
+  const recordingAppeal = routeSheet.sheet?.name === "record-appeal";
   // A step was just issued: the sheet stays for its last step even when no further step is open.
   const [issued, setIssued] = useState(false);
   const [stepsOnly, setStepsOnly] = useState(false);
@@ -165,11 +168,22 @@ export function CaseScreen({ session }: { session: OversightSession }) {
       <header className="space-y-3">
         <SubPageHeader
           actions={
-            view.can.issueStep && view.nextSteps.length ? (
-              <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
-                {t("oversight.issue.action")}
-              </Button>
-            ) : undefined
+            <>
+              {view.appeal ? (
+                <ActionLink href={`/cases/${encodeURIComponent(view.id)}/appeal`}>
+                  {t("oversight.case.openAppeal")}
+                </ActionLink>
+              ) : view.can.issueStep ? (
+                <Button size="sm" variant="ghost" onPress={() => routeSheet.open("record-appeal")}>
+                  {t("oversight.case.recordAppeal")}
+                </Button>
+              ) : null}
+              {view.can.issueStep && view.nextSteps.length ? (
+                <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
+                  {t("oversight.issue.action")}
+                </Button>
+              ) : null}
+            </>
           }
           fallback="/cases"
           title={view.id}
@@ -230,6 +244,10 @@ export function CaseScreen({ session }: { session: OversightSession }) {
         </Panel>
         <Side view={view} />
       </div>
+
+      {recordingAppeal && view.can.issueStep && !view.appeal ? (
+        <AppealFileSheet view={view} onClose={routeSheet.close} />
+      ) : null}
 
       {issuing && (issued || (view.can.issueStep && view.nextSteps.length)) ? (
         <IssueStepSheet

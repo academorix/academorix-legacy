@@ -20,6 +20,7 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
+import { ActionLink } from "@/components/pressable";
 import { useOffices } from "@/components/map-filters";
 import { RECORD_LISTS } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
@@ -206,7 +207,11 @@ export function CasesScreen({ session }: { session: OversightSession }) {
 
   return (
     <PageShell variant="list">
-      <PageHeader description={t("oversight.cases.subtitle")} title={t("oversight.nav.cases")} />
+      <PageHeader
+        actions={<ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>}
+        description={t("oversight.cases.subtitle")}
+        title={t("oversight.nav.cases")}
+      />
 
       {s ? (
         <KpiTiles label={t("oversight.cases.figures")}>

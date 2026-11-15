@@ -109,7 +109,12 @@ export function useDrawers() {
 
 export const SHEET_PARAM = "sheet";
 export const SHEET_ACADEMY_PARAM = "academy";
-export const ROUTE_SHEETS = ["plan-inspection", "issue-step", "change-standard"] as const;
+export const ROUTE_SHEETS = [
+  "plan-inspection",
+  "issue-step",
+  "change-standard",
+  "record-appeal",
+] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
 export type RouteSheet = { name: RouteSheetName; academyId: string | null };
 

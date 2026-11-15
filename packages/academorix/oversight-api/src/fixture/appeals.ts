@@ -405,7 +405,11 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
           );
         const reasons = (input.reasons ?? "").trim();
         const problems: ApiFieldError[] = [];
-        if (!["uphold", "vary", "set_aside"].includes(input.outcome))
+        if (
+          !["uphold", "vary", "set_aside"].includes(input.outcome) ||
+          // Only a measure has an end to shorten.
+          (input.outcome === "vary" && c.appeal!.against !== "measure")
+        )
           problems.push({ field: "outcome", message: "Choose what the committee decides." });
         if (reasons.length < 20 || reasons.length > 700)
           problems.push({ field: "reasons", message: "Write 20 to 700 characters." });

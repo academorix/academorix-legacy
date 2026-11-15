@@ -193,6 +193,19 @@ export interface SiteLiveMatch {
   outcome: SiteMatchOutcome | null;
 }
 
+/**
+ * A team's latest played match, as a programme card carries it (`SiteLiveItem.latest`): the outcome
+ * and the score from our side, the day (`YYYY-MM-DD`, the venue's wall clock) and the opponent as
+ * the academy typed it. Present only while the team's scores show (never under 9).
+ */
+export interface SiteLiveLatest {
+  outcome: SiteMatchOutcome;
+  us: number;
+  them: number;
+  on: string;
+  opponent: string | null;
+}
+
 /** A chosen team's season so far. Won / drew / lost are null while its scores are hidden. */
 export interface SiteResultsRecord {
   played: number;

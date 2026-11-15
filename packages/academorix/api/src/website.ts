@@ -90,6 +90,12 @@ export interface SiteDownloadView {
   state: "checking" | "ready" | "failed";
   /** Deleted after 30 days unused. */
   removed: boolean;
+  /** When the PDF was added (ISO instant) and by whom (a name as identity has it now; null when unknown). */
+  addedAt: Iso;
+  addedByName: string | null;
+  /** When it was removed from the website (ISO instant) and by whom; null while it is in use. */
+  removedAt: Iso | null;
+  removedByName: string | null;
 }
 
 // ───────────────────────────── booking forms ─────────────────────────────
@@ -114,6 +120,11 @@ export interface SiteFormSettingsView {
   /** The verified text message provider (`unifonic`, `twilio`), or null. */
   smsProvider: string | null;
   programmes: readonly SiteFormProgramme[];
+  /**
+   * True when the academy's registration form is on (Settings, Forms): a Register form section needs
+   * it, the panel says "Register needs your registration form" otherwise.
+   */
+  registerReady: boolean;
   /** "Enrolment team · 3": the members who work leads. */
   team: readonly SiteFormPerson[];
   /** "Add someone": staff who may get the notice. */

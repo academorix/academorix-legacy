@@ -516,6 +516,7 @@ describe("the app the site promotes", () => {
     appStoreId: "6740112358",
     playPackage: "com.elitesports.family",
     since: "2026-09-01T00:00:00.000Z",
+    endedAt: null,
   };
 
   it("the academy's own app once live in both stores", () => {

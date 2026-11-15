@@ -21,7 +21,7 @@
 //
 // Pure: no I/O.
 
-import type { SiteLink, SiteText } from "./site";
+import type { SiteLink, SitePictogram, SiteText } from "./site";
 import type { PublicSiteImage, SiteImage } from "./site-image";
 import type { SiteFormKind } from "./site-forms";
 import type { SiteChoice, SiteSectionBase } from "./site-v2";
@@ -71,6 +71,14 @@ export interface SiteSocialSection extends SiteSectionBase {
   image?: SiteImage | null;
 }
 
+/**
+ * Whether a post link still answers (canvas EditorEmbedBlocks "When the post is gone"): marketing
+ * re-reads each live post link from the server now and then and records `gone` when the service
+ * says the post no longer exists (not found or gone, never a timeout). The editor shows it on the
+ * section; the public card says "This post is no longer available on <service>" and keeps the title.
+ */
+export type SiteSocialPostState = "ok" | "gone";
+
 /** A PDF the academy chose from its files for a download section. */
 export interface SiteDownloadFile {
   /** Opaque per site (`dl_…`): names the stored file; the public sees only this key. */
@@ -85,6 +93,8 @@ export interface SiteDownloadSection extends SiteSectionBase {
   /** The link's words ("Winter camp timetable"). */
   title: SiteText;
   body?: SiteText;
+  /** The button's words ("Download the timetable", ≤ `SITE_BLOCK_LIMITS.downloadLabel`); none = the site's own. */
+  label?: SiteText;
   file?: SiteDownloadFile | null;
 }
 
@@ -169,6 +179,11 @@ export interface SitePartnerItem {
   href?: string | null;
   /** Default "partner". */
   group?: SitePartnerGroup;
+  /**
+   * The mark drawn on the partner's tile when there is no logo (canvas EditorSectionPartners): a
+   * name of the brand pictogram set, never an upload. None: the site's award mark.
+   */
+  icon?: SitePictogram | null;
 }
 
 /**
@@ -188,6 +203,7 @@ export interface PublicPartnerItem {
   logo?: PublicSiteImage | null;
   href?: string | null;
   group?: SitePartnerGroup;
+  icon?: SitePictogram | null;
 }
 
 // --- forms, app -------------------------------------------------------------------------------
@@ -231,9 +247,31 @@ export interface PublicFormSection extends SiteSectionBase {
 /** App download (canvas SiteGetApp): the store badges, and a QR code on computers. */
 export interface SiteAppSection extends SiteSectionBase {
   kind: "app";
+  /** The section's heading (required to publish: canvas EditorSectionAppDownload "Add a title"). */
   title?: SiteText;
+  /** The short line under it (≤ `SITE_BLOCK_LIMITS.appIntro`). */
   intro?: SiteText;
+  /**
+   * What the section offers, each on unless switched off (canvas EditorSectionAppDownload "App
+   * Store badge", "Google Play badge", "QR code on computers"). At least one must be on to publish.
+   */
+  appStore?: boolean;
+  googlePlay?: boolean;
+  qr?: boolean;
 }
+
+/** The app section's three switches (pure): on unless the section switched one off. */
+export const SITE_APP_SECTION_SWITCHES = [
+  "appStore",
+  "googlePlay",
+  "qr",
+] as const satisfies readonly (keyof SiteAppSection)[];
+export type SiteAppSectionSwitch = (typeof SITE_APP_SECTION_SWITCHES)[number];
+
+export const siteAppSectionOn = (
+  s: Pick<SiteAppSection, SiteAppSectionSwitch>,
+  which: SiteAppSectionSwitch,
+): boolean => (typeof s[which] === "boolean" ? s[which]! : true);
 
 /**
  * Where the site offers the app (canvas EditorApp "App"), each on unless switched off:
@@ -262,8 +300,12 @@ export const siteAppOn = (
   return typeof v === "boolean" ? v : true;
 };
 
-/** The branded app add-on's state (canvas EditorApp): not taken, in the stores' review, or live. */
-export type SiteBrandedAppStatus = "none" | "in_review" | "live";
+/**
+ * The branded app add-on's state (canvas EditorApp, EditorSectionAppDownload): not taken, in the
+ * stores' review, live, or `ended` (it was live, the add-on stopped: the site promotes the Academorix
+ * app by itself and the editor says "Add-on ended").
+ */
+export type SiteBrandedAppStatus = "none" | "in_review" | "live" | "ended";
 
 /** What the editor's App settings show of the branded store app add-on. */
 export interface SiteBrandedApp {
@@ -276,6 +318,8 @@ export interface SiteBrandedApp {
   playPackage: string | null;
   /** When the add-on became active (ISO instant); null when not taken. */
   since: string | null;
+  /** `ended`: when the add-on stopped (ISO instant); null otherwise. */
+  endedAt: string | null;
 }
 
 /** The Academorix family app (apps/mobile app.json, eas.json submit). */
@@ -337,6 +381,10 @@ export const SITE_BLOCK_LIMITS = {
   formWords: 300,
   /** Programmes a form section can name. */
   formProgrammes: 24,
+  /** A download button's words (canvas EditorEmbedBlocks "Button words 21 / 40"). */
+  downloadLabel: 40,
+  /** The app section's short line (the editor's own limit; the board's 160 is a sample). */
+  appIntro: 240,
   /** A download's file name. */
   fileName: 120,
   /** A download's PDF, in bytes. */
@@ -428,6 +476,8 @@ export interface PublicSocialSection extends SiteSectionBase {
   url: string;
   service: SiteSocialService;
   image?: PublicSiteImage | null;
+  /** True when the post no longer exists on its service (`SiteSocialPostState`); absent = fine. */
+  gone?: boolean;
 }
 
 /** A download as the public sees it: the key for `/sites/download/<key>`, its name and size. */
@@ -441,6 +491,7 @@ export interface PublicDownloadSection extends SiteSectionBase {
   kind: "download";
   title: SiteText;
   body?: SiteText;
+  label?: SiteText;
   /** Null when the file is not ready (still being checked) or was removed. */
   file: PublicSiteDownload | null;
 }

@@ -68,6 +68,8 @@ import {
   type PublicVideoSection,
   type SiteAppBanner,
   type SiteAppSection,
+  siteAppSectionOn,
+  SITE_APP_SECTION_SWITCHES,
   type SiteDownloadFile,
   type SiteDownloadLookup,
   type SiteDownloadSection,
@@ -83,6 +85,7 @@ import { SITE_NEWS_SHOW, type SiteNewsSection } from "./site-news";
 import {
   siteResultsProblems,
   type PublicResultsSection,
+  type SiteLiveLatest,
   type SiteLiveResults,
   type SiteResultsSection,
 } from "./site-results";
@@ -735,6 +738,12 @@ export interface SiteLiveItem {
    * approved official photo served through `/sites/image` by its `stf_…` key.
    */
   coach?: SiteLiveCoach | null;
+  /**
+   * Programmes: the team's latest played match as a card line ("Latest: won 3 to 1 on 8 Nov",
+   * canvas TeamWebsiteSwitches). Only while the team's Results switch is on, its scores show and it
+   * is over 9; null otherwise. Structured, never words: the site says it in the visitor's language.
+   */
+  latest?: SiteLiveLatest | null;
 }
 
 /** A trial's coach in the live payload: the words the public sees and the official photo. */
@@ -1517,6 +1526,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       case "download":
         text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.blockTitle, true);
         text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        text(`${where}.label`, s.label, SITE_BLOCK_LIMITS.downloadLabel, false);
         download(`${where}.file`, s.file);
         return;
       case "openday": {
@@ -1568,6 +1578,8 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
           }
           text(`${at}.name`, it.name, SITE_BLOCK_LIMITS.partnerName, true);
           oneOf(`${at}.group`, it.group, SITE_PARTNER_GROUPS);
+          if (it.icon !== undefined && it.icon !== null && !isSitePictogram(it.icon))
+            out.push(`${at}.icon: choose a pictogram from the list`);
           if (it.href !== undefined && it.href !== null && it.href !== "") {
             if (
               typeof it.href !== "string" ||
@@ -1605,10 +1617,19 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         }
         return;
       }
-      case "app":
-        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
-        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+      case "app": {
+        // The heading is what the section is called on the page: required to publish.
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.intro`, s.intro, SITE_BLOCK_LIMITS.appIntro, false);
+        for (const k of SITE_APP_SECTION_SWITCHES) {
+          const v = s[k];
+          if (v !== undefined && v !== null && typeof v !== "boolean")
+            out.push(`${where}.${k}: on or off`);
+        }
+        if (full && SITE_APP_SECTION_SWITCHES.every((k) => !siteAppSectionOn(s, k)))
+          out.push(`${where}: turn on a badge or the QR code, families need a way to get the app`);
         return;
+      }
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
     }
@@ -1770,6 +1791,11 @@ export interface SitePublicExtras {
    * without it no announcement carries an `offer`.
    */
   offers?: ReadonlyMap<string, string>;
+  /**
+   * The post links (as stored in a social section's `url`) whose post no longer exists, from
+   * marketing's re-check; the section then leaves with `gone: true`. Without it none is gone.
+   */
+  socialGone?: ReadonlySet<string>;
 }
 
 const COMMON = ["id", "kind", "spacing", "anchor"] as const;
@@ -1817,7 +1843,7 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   branches: [...COMMON, "title"],
   video: [...COMMON, "title", "url", "image"],
   social: [...COMMON, "title", "caption", "url", "image"],
-  download: [...COMMON, "title", "body", "file"],
+  download: [...COMMON, "title", "body", "label", "file"],
   map: [...COMMON, "title", "body", "place", "label", "url"],
   openday: [
     ...COMMON,
@@ -1833,7 +1859,7 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   ],
   partners: [...COMMON, "title", "intro", "items"],
   form: [...COMMON, "variant", "title", "intro", "doneText"],
-  app: [...COMMON, "title", "intro"],
+  app: [...COMMON, "title", "intro", "appStore", "googlePlay", "qr"],
 };
 
 /** Nested objects get the same treatment: a link, a list item, an event. */
@@ -1955,6 +1981,7 @@ function cleanSection(
     if (!service || !s.url.trim()) return null;
     out.url = s.url.trim();
     out.service = service;
+    if (extras.socialGone?.has(s.url.trim())) out.gone = true;
   }
   if (s.kind === "map") {
     const service =
@@ -1989,6 +2016,7 @@ function cleanSection(
       if (typeof it.href === "string" && HTTPS.test(it.href) && !INTERNAL_IN_LINK.test(it.href))
         item.href = it.href;
       if ((SITE_PARTNER_GROUPS as readonly unknown[]).includes(it.group)) item.group = it.group;
+      if (isSitePictogram(it.icon)) item.icon = it.icon;
       return [item];
     });
   return out as unknown as PublicSiteSection;

@@ -10,7 +10,7 @@ import { REGISTRY_SPORTS } from "./sports";
 /*
  * News on an academy website (sites revamp, canvas SiteNews, SiteNewsPost, SiteNewsMore; SitesMap
  * "News · Authored · /news"). Staff write short posts in the Website editor: a title, a topic, the
- * post in the one rich text editor (bold, a heading, a link, a picture), a cover picture through
+ * post in the one rich text editor (bold, italic, a heading, a link, lists, a quote, a picture), a cover picture through
  * the site picture path (with its people declaration and consent) and an author chosen from the
  * academy's staff. A post publishes on its own button or at a set time, apart from the site's
  * publish. The public sees published posts on `/news` (a list with topic filters), on
@@ -71,8 +71,9 @@ export interface SiteNewsPostInput {
   topic: string;
   /**
    * The post, per language, in the editor's small markup (one rich text editor): paragraphs apart
-   * by a blank line, `## ` a heading, `**bold**`, `[words](link)`, and a picture on its own line
-   * as `![caption](img_…)` naming one of `images`.
+   * by a blank line, `## ` a heading, `**bold**`, `*italic*`, `[words](link)`, lines starting `- ` a
+   * bulleted list, `1. ` a numbered list, `> ` a quote, and a picture on its own line as
+   * `![caption](img_…)` naming one of `images`.
    */
   body: SiteText;
   cover: SiteImage | null;
@@ -213,17 +214,28 @@ export const siteNewsShownStatus = (
 export type SiteNewsInline =
   | { t: "text"; text: string }
   | { t: "bold"; text: string }
+  | { t: "italic"; text: string }
   | { t: "link"; text: string; href: string };
 
 export type SiteNewsBlock =
   | { t: "p"; parts: SiteNewsInline[] }
   | { t: "h"; text: string }
-  | { t: "img"; key: string; caption: string };
+  | { t: "img"; key: string; caption: string }
+  /** A bulleted list: lines starting `- `. */
+  | { t: "ul"; items: SiteNewsInline[][] }
+  /** A numbered list: lines starting `1. `, `2. ` … (the site numbers them itself). */
+  | { t: "ol"; items: SiteNewsInline[][] }
+  /** A quote: lines starting `> `. */
+  | { t: "quote"; parts: SiteNewsInline[] };
 
 const PICTURE_LINE = /^!\[([^\]\n]{0,200})\]\(((?:img)_[A-Za-z0-9_-]{8,40})\)$/;
 const LINK_HREF =
   /^(?:https:\/\/[^\s()<>"']{1,500}|mailto:[^\s()<>"']{3,200}|tel:\+?[0-9 ()-]{3,30}|\/[a-z0-9/_#-]{0,200})$/;
-const INLINE = /\*\*([^*\n]{1,300})\*\*|\[([^\]\n]{1,200})\]\(([^)\s]{1,500})\)/g;
+const INLINE =
+  /\*\*([^*\n]{1,300})\*\*|(?<![*\w])\*(?![\s*])([^*\n]{1,300}?)(?<![\s*])\*(?![*\w])|\[([^\]\n]{1,200})\]\(([^)\s]{1,500})\)/g;
+const BULLET = /^- (.*)$/;
+const NUMBER = /^\d{1,3}\. (.*)$/;
+const QUOTE = /^> ?(.*)$/;
 
 /** A link the post may carry: https, mailto, tel or a page of the site. */
 export const isNewsHref = (h: string): boolean => LINK_HREF.test(h);
@@ -235,8 +247,9 @@ function inlines(text: string): SiteNewsInline[] {
     const at = m.index ?? 0;
     if (at > last) out.push({ t: "text", text: text.slice(last, at) });
     if (m[1] !== undefined) out.push({ t: "bold", text: m[1] });
-    else if (m[2] !== undefined && m[3] !== undefined && isNewsHref(m[3]))
-      out.push({ t: "link", text: m[2], href: m[3] });
+    else if (m[2] !== undefined) out.push({ t: "italic", text: m[2] });
+    else if (m[3] !== undefined && m[4] !== undefined && isNewsHref(m[4]))
+      out.push({ t: "link", text: m[3], href: m[4] });
     else out.push({ t: "text", text: m[0] });
     last = at + m[0].length;
   }
@@ -256,11 +269,34 @@ export function parseNewsBody(body: string | null | undefined): SiteNewsBlock[] 
       const pic = PICTURE_LINE.exec(b);
       if (pic) return { t: "img", key: pic[2]!, caption: pic[1]!.trim() };
       if (b.startsWith("## ")) return { t: "h", text: b.slice(3).replace(/\s+/g, " ").trim() };
+      // A list or a quote: every line of the block carries the same marker; otherwise it is text.
+      const lines = b.split("\n").map((l) => l.trim());
+      const each = (re: RegExp) => lines.every((l) => re.test(l) && (re.exec(l)?.[1] ?? "").trim());
+      const rest = (re: RegExp) => lines.map((l) => (re.exec(l)?.[1] ?? "").trim());
+      if (each(BULLET)) return { t: "ul", items: rest(BULLET).map(inlines) };
+      if (each(NUMBER)) return { t: "ol", items: rest(NUMBER).map(inlines) };
+      if (each(QUOTE)) return { t: "quote", parts: inlines(rest(QUOTE).join(" ")) };
       return { t: "p", parts: inlines(b.replace(/\s*\n\s*/g, " ")) };
     });
 }
 
 const plain = (parts: SiteNewsInline[]) => parts.map((p) => p.text).join("");
+
+/** The words of any block as plain text (a picture: its caption). */
+export const newsBlockText = (b: SiteNewsBlock): string => {
+  switch (b.t) {
+    case "p":
+    case "quote":
+      return plain(b.parts);
+    case "h":
+      return b.text;
+    case "ul":
+    case "ol":
+      return b.items.map(plain).join(" ");
+    case "img":
+      return b.caption;
+  }
+};
 
 /** The picture keys the post names, in order, each once. */
 export const newsBodyImageKeys = (body: SiteText | null | undefined): string[] => [
@@ -288,7 +324,7 @@ export function newsExcerpt(
 /** Minutes to read (at least 1). */
 export function newsReadMinutes(body: string | null | undefined): number {
   const words = parseNewsBody(body)
-    .map((b) => (b.t === "p" ? plain(b.parts) : b.t === "h" ? b.text : b.caption))
+    .map(newsBlockText)
     .join(" ")
     .split(/\s+/)
     .filter(Boolean).length;
@@ -339,6 +375,62 @@ export function newsHeading(text: string, start: number, end: number): NewsEdit 
     end: b + 3,
   };
 }
+
+/** Italic: the selection between `*` (unwrapped when it already is); nothing chosen, an empty pair. */
+export function newsItalic(text: string, start: number, end: number): NewsEdit {
+  const [a, b] = clampSel(text, start, end);
+  const single = (i: number) => text[i] === "*" && text[i - 1] !== "*" && text[i + 1] !== "*";
+  if (a >= 1 && single(a - 1) && b < text.length && single(b))
+    return {
+      text: text.slice(0, a - 1) + text.slice(a, b) + text.slice(b + 1),
+      start: a - 1,
+      end: b - 1,
+    };
+  const sel = text.slice(a, b);
+  return { text: `${text.slice(0, a)}*${sel}*${text.slice(b)}`, start: a + 1, end: b + 1 };
+}
+
+/**
+ * Lines of the selection that begin with `marker` get it removed when every one has it, else they
+ * all get it (a numbered list counts from 1). Used by the list and quote steps.
+ */
+function lineMarker(
+  text: string,
+  start: number,
+  end: number,
+  kind: "bullet" | "number" | "quote",
+): NewsEdit {
+  const [a, b] = clampSel(text, start, end);
+  const from = text.lastIndexOf("\n", a - 1) + 1;
+  const nl = text.indexOf("\n", b);
+  const to = nl < 0 ? text.length : nl;
+  const lines = text.slice(from, to).split("\n");
+  const re = kind === "bullet" ? /^- / : kind === "number" ? /^\d{1,3}\. / : /^> ?/;
+  const allMarked = lines.every((l) => re.test(l));
+  const next = lines.map((l, i) =>
+    allMarked
+      ? l.replace(re, "")
+      : `${kind === "bullet" ? "- " : kind === "number" ? `${i + 1}. ` : "> "}${l.replace(/^(- |\d{1,3}\. |> ?|## )/, "")}`,
+  );
+  const body = next.join("\n");
+  return {
+    text: text.slice(0, from) + body + text.slice(to),
+    start: from,
+    end: from + body.length,
+  };
+}
+
+/** Bulleted list: each line of the selection starts `- ` (removed when all already do). */
+export const newsBulletList = (text: string, start: number, end: number): NewsEdit =>
+  lineMarker(text, start, end, "bullet");
+
+/** Numbered list: each line of the selection starts `1. `, `2. ` … (removed when all already do). */
+export const newsNumberedList = (text: string, start: number, end: number): NewsEdit =>
+  lineMarker(text, start, end, "number");
+
+/** Quote: each line of the selection starts `> ` (removed when all already do). */
+export const newsQuote = (text: string, start: number, end: number): NewsEdit =>
+  lineMarker(text, start, end, "quote");
 
 /** Link: the selection (or the address itself) as `[words](href)`; null when `href` is not allowed. */
 export function newsLink(text: string, start: number, end: number, href: string): NewsEdit | null {

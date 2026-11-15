@@ -580,7 +580,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 
 | Level    | Control                                                           | Effect                                                                             |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. On by default in every environment from launch (owner decision 2026-11-14; `staging-aws`, `prod-aws` and previews too), but only when read from the flag store. An operator turns it off with a global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
+| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. On by default in development and staging (`staging-aws` and previews too), off in production until the owner signs the AI addendum (section 7); trusted only when read from the flag store. An operator turns it off with a global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
 | Platform | monthly spend cap (USD), alert at 50/80/100%                      | at 100% only paid-allowance traffic continues; free trials pause                   |
 | Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
@@ -1094,7 +1094,7 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed)
 | LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
 | Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
 
-Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except the flags the AI addendum section 3 covers (staging only until the owner signs), `ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the billing packs, and the video family in production; registered
+Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except `ai.engine` and the flags the AI addendum section 3 covers (staging only until the owner signs), `ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the billing packs, and the video family in production; registered
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
 

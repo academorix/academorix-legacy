@@ -151,12 +151,12 @@ describe("module flags", () => {
 });
 
 describe("AI platform kill switch", () => {
-  it("is on by default from launch (owner decision 2026-11-14); an operator flips it globally", () => {
+  it("is on in development and staging, off in production until the AI addendum is signed (section 7); an operator flips it globally", () => {
     // The engine trusts it only when read from the flag store (flagOnFromStore), so the default
     // never switches AI on when the store is unreadable: the kill switch still fails closed.
     expect(defaultFlags("development")["ai.engine"]).toBe(true);
     expect(defaultFlags("staging")["ai.engine"]).toBe(true);
-    expect(defaultFlags("production")["ai.engine"]).toBe(true);
+    expect(defaultFlags("production")["ai.engine"]).toBe(false);
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", false)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", true)).toBe("not_overridable");

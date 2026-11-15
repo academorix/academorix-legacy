@@ -616,13 +616,14 @@ export const CAPABILITY_FLAGS = {
   /**
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
-   * every academy, whatever its own Settings → AI switch says. On by default in every
-   * environment from launch (owner decision 2026-11-14, "everything in launch scope"; AI for all
-   * academies on day 1, processing in the EU / US accepted, 2026-11-12), which covers `staging-aws`,
-   * `prod-aws` and previews too: the server picks the catalogue environment by Encore environment
-   * type (`flagEnvFor`, `selectEnvName`). It fails closed: the engine trusts it only when read
-   * from the flag store (`flagOnFromStore`), so an unreadable store never switches AI on from this
-   * default. A Platform Operator turns it off with a global override (operator app → Flags,
+   * every academy, whatever its own Settings → AI switch says. On by default in development and
+   * staging (which covers `staging-aws` and previews); OFF in production until the owner signs the
+   * AI addendum (docs/policies/dpia-ai-agent-addendum.md section 7, unsigned), then on in
+   * production. The server picks the catalogue environment by Encore environment type and by name
+   * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
+   * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
+   * unreadable store never switches AI on from this default. A Platform Operator flips it with a
+   * global override (operator app → Flags,
    * `PUT /support/operator/flags` → config `setFlagOverride`; second factor, reason required,
    * audited), no deploy. An academy cannot override it (its own switch is `ai_settings.enabled`,
    * plus the accepted AI notice and each child's AI consent).
@@ -631,7 +632,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: true },
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

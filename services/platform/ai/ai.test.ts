@@ -267,40 +267,46 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
-  it("a fresh production environment: the platform switch is on with no stored override (owner decision 2026-11-14), but the academy's own switch and notice still decide", async () => {
+  it("staging reads the engine on with no stored override; a fresh production environment reads it off, even with the academy on and the notice accepted (AI addendum section 7 unsigned)", async () => {
     const P = await academy("aiprod");
     await flag(null); // no stored override: the catalogue default decides
     const llm = fakeAi();
     const usageRows = async () =>
       withTenant(await getOrm(), { tenantID: P.tenantId }, (em) => em.count(AiUsageRow, {}));
-    flagEnvForTest("production");
+    // The academy's own switch on, with the current AI notice accepted (set() sends both).
+    expect((await set(P.owner)).enabled).toBe(true);
+    flagEnvForTest("staging");
     try {
       expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
         on: true,
         source: "store",
       });
-      // The academy has not turned AI on (or accepted the notice): nothing is sent or metered.
-      await expect(gen(P.coach)).rejects.toMatchObject({ code: "failed_precondition" });
-      expect(await ai.availability({ authData: P.coach })).toMatchObject({
+    } finally {
+      flagEnvForTest(null);
+    }
+    flagEnvForTest("production");
+    try {
+      expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
         on: false,
-        reason: "academy_off",
+        source: "store",
       });
-      llm.assertNothingSent(); // no provider call
-      expect(await usageRows()).toBe(0); // nothing metered
-
-      // The academy's own switch on, with the current AI notice accepted (set() sends both).
-      expect((await set(P.owner)).enabled).toBe(true);
-      expect((await gen(P.coach)).aiGenerated).toBe(true);
-      llm.assertSentCount(1);
-      expect(await usageRows()).toBe(1);
-
-      // An explicit operator override still turns the platform off, whatever the academy says.
-      await flag(false);
       await expect(gen(P.coach)).rejects.toMatchObject({
         code: "failed_precondition",
         message: AI_PLATFORM_OFF,
       });
-      llm.assertSentCount(1); // no second provider call
+      expect(await ai.availability({ authData: P.coach })).toEqual({
+        on: false,
+        reason: "platform_off",
+        message: AI_PLATFORM_OFF,
+      });
+      llm.assertNothingSent(); // no provider call
+      expect(await usageRows()).toBe(0); // nothing metered
+
+      // Only an explicit operator override turns it on.
+      await flag(true);
+      expect((await gen(P.coach)).aiGenerated).toBe(true);
+      llm.assertSentCount(1);
+      expect(await usageRows()).toBe(1);
     } finally {
       flagEnvForTest(null);
       llm.restore();

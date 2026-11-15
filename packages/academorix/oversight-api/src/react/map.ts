@@ -13,12 +13,19 @@ export const useMapAreaAcademies = (query: ({ areaId: string } & MapAcademiesQue
     keepPrevious: true,
   });
 
-/** One figures layer of the heat map, for one month. */
-export const useHeatmap = (query: HeatmapQuery) =>
-  useOversightRead("map", "getHeatmap", query, { keepPrevious: true });
+/**
+ * One figures layer of the heat map, for one month. `enabled: false` keeps it off while the
+ * layer is not shown (the map workspace shows one figures layer at a time).
+ */
+export const useHeatmap = (query: HeatmapQuery, options: { enabled?: boolean } = {}) =>
+  useOversightRead("map", "getHeatmap", query, { enabled: options.enabled, keepPrevious: true });
 
-export const useCoverage = (query: { sport: SportKey; minutes: CoverageMinutes; scope?: string }) =>
-  useOversightRead("map", "getCoverage", query, { keepPrevious: true });
+/** Coverage of one sport within a drive time. `enabled: false` keeps it off while not shown. */
+export const useCoverage = (
+  query: { sport: SportKey; minutes: CoverageMinutes; scope?: string },
+  options: { enabled?: boolean } = {},
+) =>
+  useOversightRead("map", "getCoverage", query, { enabled: options.enabled, keepPrevious: true });
 
 /** What a chosen set of gaps holds together. Off while nothing is chosen. */
 export const useCoverageArea = (query: {

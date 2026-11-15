@@ -9,6 +9,7 @@ import type { PublicSite } from "@/lib/site";
 
 import { appPage } from "./app";
 import { branchPage } from "./branch";
+import { orgPage } from "./org";
 import { programmePage } from "./programme";
 import { registerPage } from "./register";
 import { trialPage } from "./trial";
@@ -19,7 +20,14 @@ import type { GeneratedInput, GeneratedPage } from "./types";
  * here only when the published document has no page at the visited path, and only for a revamped
  * (schema 2) site: a page the academy wrote always wins, a classic site has none.
  */
-export const GENERATED: readonly GeneratedPage[] = [trialPage, registerPage, appPage, branchPage, programmePage];
+export const GENERATED: readonly GeneratedPage[] = [
+  trialPage,
+  registerPage,
+  appPage,
+  branchPage,
+  programmePage,
+  orgPage,
+];
 
 async function inputFor(o: {
   found: PublicSite;

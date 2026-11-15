@@ -504,6 +504,15 @@ body {
   }
 }
 
+/* A figure set straight into a panel's layout: the KPI parts with no tile around them. */
+.kpi.kpi--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
 /* A figure that filters the list under it (components/kpi.tsx): the title's pressable is
    stretched over the tile, so the tile shows the states. Selected is the accent tint with the
    tick and the strong weight, never the hover surface. */

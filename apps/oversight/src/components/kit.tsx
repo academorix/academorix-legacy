@@ -32,6 +32,7 @@ import { Button, Chip, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
+import { KpiTile } from "@/components/kpi";
 import { useFmt } from "@/lib/format";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -490,7 +491,11 @@ export function Panel({
   );
 }
 
-/** A figure with its label above and a line under it, inside a panel. */
+/**
+ * A figure with its label above and a line under it, set into a panel's own layout. It is the
+ * KPI component (ui.md 5f: stat tiles are the KPI components, never a hand-made card), without
+ * a tile of its own.
+ */
 export function Stat({
   label,
   value,
@@ -500,13 +505,7 @@ export function Stat({
   value: ReactNode;
   hint?: ReactNode;
 }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="text-2xl leading-tight font-semibold">{value}</p>
-      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
-    </div>
-  );
+  return <KpiTile plain hint={hint} label={label} value={value} />;
 }
 
 /** A page or block loading: skeleton rows in one status region (ui.md §5). */

@@ -64,6 +64,8 @@ export function KpiTile({
   onPress,
   isSelected = false,
   menu,
+  nested = false,
+  plain = false,
 }: {
   label: string;
   value?: ReactNode;
@@ -77,11 +79,16 @@ export function KpiTile({
   /** The filter this figure sets is the one in force (said by the tick, not by colour alone). */
   isSelected?: boolean;
   menu?: KpiMenu;
+  /** The tile sits inside a panel: one surface step up, never a surface on a surface. */
+  nested?: boolean;
+  /** A figure set straight into a panel's own layout: the KPI parts with no tile around them. */
+  plain?: boolean;
 }) {
   return (
     <KPI
       className={clsx(
-        "relative min-w-0 bg-surface",
+        "relative min-w-0",
+        plain ? "kpi--plain" : nested ? "bg-surface-secondary" : "bg-surface",
         // The whole tile is the target (the title's pressable is stretched over it): the tile
         // shows the states. Selected is the accent tint, the tick and the strong weight.
         onPress && "kpi-pressable",

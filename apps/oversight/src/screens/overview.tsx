@@ -272,16 +272,20 @@ function Expiring({ data }: { data: OverviewView }) {
           </div>
         </div>
       ) : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <KpiTiles
+        className="grid-cols-2 sm:grid-cols-4"
+        label={t("oversight.overview.expiring")}
+        layout="grid"
+      >
         {e.buckets.map((b) => (
-          <li key={b.to} className="rounded-md bg-surface-secondary p-3">
-            <p className="text-xs text-muted">
-              {t("oversight.overview.toDate", { date: day(b.to) })}
-            </p>
-            <p className="text-xl font-semibold">{n(b.count)}</p>
-          </li>
+          <KpiTile
+            key={b.to}
+            nested
+            label={t("oversight.overview.toDate", { date: day(b.to) })}
+            value={n(b.count)}
+          />
         ))}
-      </ul>
+      </KpiTiles>
       {/* The list behind this button arrives with the academies screen. */}
       {e.total > 0 && isBuilt("/academies") ? (
         <Button

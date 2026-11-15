@@ -267,6 +267,9 @@ export function AppShell({
     return () => observer.disconnect();
   }, []);
 
+  // The map is a workspace, not a page in the column (nav.ts marks it).
+  const workspace = locate(pathname)?.workspace === true;
+
   useEffect(() => {
     const item = locate(pathname);
     document.title = item ? `${t(item.labelKey)} · ${product}` : product;
@@ -294,9 +297,17 @@ export function AppShell({
           className="flex items-start"
           style={{ "--shell-top": `${barHeight}px` } as CSSProperties}
         >
-          <div className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
-            {children}
-          </div>
+          {workspace ? (
+            // A workspace fills the region under the top bar edge to edge and never scrolls the
+            // page; it resizes beside the docked Assistant.
+            <div className="relative h-[calc(100dvh-var(--shell-top))] min-w-0 flex-1 overflow-hidden">
+              {children}
+            </div>
+          ) : (
+            <div className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+              {children}
+            </div>
+          )}
           <Suspense fallback={null}>
             <DockedAssistant session={session} />
           </Suspense>

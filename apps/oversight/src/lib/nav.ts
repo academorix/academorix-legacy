@@ -32,6 +32,11 @@ export interface NavItem {
    * open.
    */
   panel?: true;
+  /**
+   * The screen is a workspace (the map): it fills the whole region under the top bar, with no
+   * page column and no page scroll.
+   */
+  workspace?: true;
   /** Which of the session's open counts shows as the item's badge. */
   count?: "alerts" | "evidence" | "cases" | "requests";
 }
@@ -68,7 +73,7 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.register",
         icon: "register",
       },
-      { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" },
+      { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map", workspace: true },
     ],
   },
   {

@@ -52,6 +52,8 @@ export function SitePresenceProvider({
 
 /** How many names the "editing" marker spells out before "and N more". */
 const NAMED = 2;
+/** How many small avatars a section row's marker shows (canvas EditorCoedit: three). */
+const SHOWN = 3;
 
 /** The top bar's presence: the avatars, then who is editing in words, announced politely. */
 export function SitePresenceAvatars() {
@@ -68,7 +70,7 @@ export function SitePresenceAvatars() {
       <PresenceAvatars view={view} />
       {editors.length ? (
         <span
-          className="type-small hidden min-w-0 items-center gap-1 truncate text-muted xl:inline-flex"
+          className="type-caption hidden min-w-0 items-center gap-1 truncate text-muted lg:inline-flex"
           data-testid="site-presence-editing"
         >
           <Pencil aria-hidden className="size-3.5 shrink-0" />
@@ -97,16 +99,21 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
     .slice(0, NAMED)
     .map((p) => p.name)
     .join(", ");
+  const sentence =
+    on.length > NAMED
+      ? t("console.website.coedit.editingSectionMore", { names, count: on.length - NAMED })
+      : t("console.website.coedit.editingSection", { names, count: on.length });
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1 type-caption text-muted"
+      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-default ps-0.5 pe-2 type-caption font-semibold text-default-foreground ring-1 ring-border"
       data-testid="site-section-editing"
+      title={sentence}
     >
-      <span aria-hidden className="flex -space-x-1">
-        {on.slice(0, NAMED).map((p) => (
+      <span aria-hidden className="flex -space-x-0.5 rtl:space-x-reverse">
+        {on.slice(0, SHOWN).map((p) => (
           <span
             key={p.userId}
-            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold text-accent-foreground ring-2 ring-surface"
+            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold text-accent-foreground ring-2 ring-default"
             style={{ background: participantColour(p.colour) }}
           >
             {initials(p.name)}
@@ -114,11 +121,7 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
         ))}
       </span>
       <span aria-hidden>{t("console.website.coedit.editingShort")}</span>
-      <span className="sr-only">
-        {on.length > NAMED
-          ? t("console.website.coedit.editingSectionMore", { names, count: on.length - NAMED })
-          : t("console.website.coedit.editingSection", { names, count: on.length })}
-      </span>
+      <span className="sr-only">{sentence}</span>
     </span>
   );
 }

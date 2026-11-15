@@ -1,5 +1,6 @@
 import { BrandDraftProvider } from "./brand-draft";
 import { BrandTab, PublishBrandSummary } from "./brand-tab";
+import { EditorCrest } from "./editor-crest";
 import { LiveItems } from "./live-items";
 import { AppSurface, EmailSurface, InvoiceSurface } from "./samples";
 import { SitePresenceAvatars, SitePresenceProvider, SiteSectionMarker } from "./site-presence";
@@ -29,6 +30,7 @@ function WebsiteProvider({ selectedSectionId, children }: EditorProviderProps) {
 export const WEBSITE_SLOTS: WebsiteEditorSlots = {
   Provider: WebsiteProvider,
   Presence: SitePresenceAvatars,
+  Crest: EditorCrest,
   SectionMarker: SiteSectionMarker,
   BrandTab,
   surfaces: { app: AppSurface, email: EmailSurface, invoice: InvoiceSurface },

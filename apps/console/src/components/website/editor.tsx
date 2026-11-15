@@ -8,8 +8,17 @@ import {
   type SiteLocale,
   type SiteSectionKindV2,
 } from "@academorix/domain";
+import { ChevronRight, Megaphone } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { clsx } from "clsx";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
@@ -18,18 +27,33 @@ import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import {
+  AssistantSectionMarker,
+  AssistantSectionNotice,
+  AssistantToggle,
+} from "./assistant-notices";
+import { EditorAssistant } from "./assistant-panel";
+import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab } from "./design-tab";
+import { EditorPreviewBar } from "./editor-preview-bar";
+import {
+  ScheduleNotices,
+  SchedulePublishDialog,
+  ScheduleTopBarItems,
+} from "./editor-extras-schedule";
 import { AnnouncementForm, FooterForm, HeaderForm, PageForm } from "./frame-forms";
+import { WebsiteHistory } from "./history";
 import { PagesTab, type PageAction, type Selection } from "./pages-tab";
 import { PreviewFrame } from "./preview-frame";
 import { PublishDialog } from "./publish-dialog";
+import { PublishResultNotice } from "./publish-result";
 import { SectionForm } from "./section-forms";
 import { SectionLibrary } from "./section-library";
-import type { SectionAction } from "./section-list";
+import { ActionsMenu, type SectionAction } from "./section-list";
 import { SettingsDrawer } from "./settings-drawer";
 import type { WebsiteEditorSlots } from "./slot-types";
-import { TopBar } from "./top-bar";
-import { CoeditPeersProvider } from "./coedit-context";
+import { WebsiteStart } from "./start";
+import { StandingChip, TopBar } from "./top-bar";
 import { useSharedWebsiteDraft } from "./use-shared-website-draft";
 import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
@@ -43,6 +67,7 @@ import {
   movePage,
   removePage,
   removeSection,
+  sectionActions,
   setSectionHidden,
   updatePage,
   updateSection,
@@ -52,10 +77,13 @@ import {
 } from "./website-model";
 
 /*
- * The Website editor (plan sites-builder-2026-11-12 §3; ui.md §5d): full screen over the console,
- * one draft with local undo / redo and autosave, the live preview in the middle, the settings of
- * the selection on the end side, one Publish. Owners and admins (`site.content.edit`); the server
- * re-checks everything it is sent. At phone width: a read-only preview and Publish.
+ * The Website editor (canvas EditorMain, EditorLibrary, EditorCoedit; plan sites-builder-2026-11-12
+ * §3; ui.md §5d): a focus modal over the console (the screen less 12 px, the console dimmed and
+ * blurred behind it), one draft with local undo / redo and autosave, one top bar, and three
+ * columns: the Pages, Design and Brand tabs (300 px), the live preview with its own bar (what to
+ * preview, width, language), and the settings of the selection (340 px). One Publish. Owners and
+ * admins (`site.content.edit`); the server re-checks everything it is sent. Below 1024 px the
+ * settings open as a drawer; at phone width the editor is a read-only preview with Publish.
  */
 
 export interface WebsiteEditorProps {
@@ -68,7 +96,7 @@ export interface WebsiteEditorProps {
   slots: WebsiteEditorSlots;
   /** Someone else saved first: reload the latest copy. */
   onConflict: () => void;
-  /** The classic site is back (Settings): reload. */
+  /** The classic site is back (Settings), or the draft was replaced on the server: reload. */
   onReverted: () => void;
   /**
    * The shared live draft closed (permission or `sites.coedit` gone): re-read the flags and load
@@ -86,6 +114,10 @@ export interface WebsiteEditorProps {
 
 const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
+
+/** The page colour at 55 % with a 6 px blur behind the editor (ui.md "Overlays"). */
+const SCRIM =
+  "fixed inset-0 z-40 bg-[color-mix(in_oklab,var(--background)_55%,transparent)] backdrop-blur-[6px] motion-reduce:backdrop-blur-none";
 
 export function WebsiteEditor(props: WebsiteEditorProps) {
   return props.coedit ? <SharedWebsiteEditor {...props} /> : <LocalWebsiteEditor {...props} />;
@@ -117,6 +149,24 @@ function SharedWebsiteEditor(props: WebsiteEditorProps) {
         onConflict={() => notify.warning(t("console.website.coedit.publishRaced"))}
       />
     </CoeditPeersProvider>
+  );
+}
+
+/** A section row's markers: the Assistant's "AI draft" tag, then who else is editing it. */
+function useRowMarker(
+  Marker: ComponentType<{ sectionId: string }> | undefined,
+): ComponentType<{ sectionId: string }> {
+  return useMemo(
+    () =>
+      function RowMarker({ sectionId }: { sectionId: string }) {
+        return (
+          <>
+            <AssistantSectionMarker sectionId={sectionId} />
+            {Marker ? <Marker sectionId={sectionId} /> : null}
+          </>
+        );
+      },
+    [Marker],
   );
 }
 
@@ -152,7 +202,11 @@ function EditorBody({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
   const preview = useSitePreview(!!siteOrigin);
+  const RowMarker = useRowMarker(slots.SectionMarker);
+  const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
 
   useShortcut(MOD_Z, draft.undo, !phone && draft.canUndo);
   useShortcut(MOD_SHIFT_Z, draft.redo, !phone && draft.canRedo);
@@ -166,6 +220,11 @@ function EditorBody({
   // Offered whenever everything is saved: a brand staged in the Brand tab is published here too,
   // even when the site itself has nothing new (the dialog says so).
   const canPublish = draft.status.kind === "saved" && draft.version > 0;
+  // The shared live draft is not connected: editing pauses until it is (ui.md §5d).
+  const paused =
+    draft.status.kind === "reconnecting" ||
+    draft.status.kind === "closed" ||
+    draft.status.kind === "connecting";
 
   const selectedSection = selection?.type === "section" ? findSection(doc, selection.id) : null;
   const selectedSectionId = selectedSection?.section.id ?? null;
@@ -279,7 +338,7 @@ function EditorBody({
     [edit],
   );
 
-  // A section chosen in the preview: open its page's list and its settings.
+  // A section chosen in the preview (or named by a notice): open its page's list and its settings.
   const onPreviewSelect = useCallback(
     (id: string) => {
       const at = findSection(doc, id);
@@ -306,137 +365,236 @@ function EditorBody({
       lang={lang}
       selection={selection}
       slots={slots}
+      onSectionAction={onSectionAction}
+      onSelect={setSelection}
     />
   );
   const Surface = surface === "website" ? null : slots.surfaces?.[surface];
   const Provider = slots.Provider ?? PassThrough;
+  const pageName = page ? page.title[lang] || page.title[doc.defaultLocale] || page.path : "";
+  const address =
+    siteHost && page ? publicAddress(siteHost, lang, doc.defaultLocale, page.path) : null;
+
+  const preview_ = (
+    <PreviewFrame
+      address={address}
+      compact={phone}
+      defaultLocale={doc.defaultLocale}
+      device={phone ? "desktop" : device}
+      lang={lang}
+      missing={previewMissing ?? null}
+      origin={siteOrigin}
+      pageName={pageName}
+      path={page?.path ?? "/"}
+      preview={preview}
+      savedVersion={draft.version}
+      selectedSectionId={selectedSectionId}
+      onSelect={onPreviewSelect}
+    />
+  );
+
+  const topBar = (
+    <TopBar
+      Crest={slots.Crest}
+      Presence={slots.Presence}
+      academyName={academyName}
+      canPublish={canPublish}
+      canRedo={draft.canRedo}
+      canUndo={draft.canUndo}
+      compact={phone}
+      historyOpen={historyOpen}
+      save={draft.status}
+      schedule={<ScheduleTopBarItems />}
+      standing={standing}
+      tools={<AssistantToggle />}
+      onClose={goBack}
+      onHistory={() => setHistoryOpen(true)}
+      onPublish={() => setPublishOpen(true)}
+      onRedo={draft.redo}
+      onRetry={draft.retry}
+      onSettings={() => setSettingsOpen(true)}
+      onUndo={draft.undo}
+    />
+  );
+
+  const notices = (
+    <>
+      {banner}
+      <StatusNotices draft={draft} onReload={onClosed} />
+      <ScheduleNotices version={draft.version} onConflict={onConflict} />
+      <PublishResultNotice onGoToSection={onPreviewSelect} />
+    </>
+  );
 
   return (
     <Provider selectedSectionId={selectedSectionId}>
-      <div className="fixed inset-0 z-40 flex flex-col bg-background" data-testid="website-editor">
+      <div className={SCRIM} data-testid="website-editor">
         <title>{t("console.website.docTitle", { academy: academyName })}</title>
-        <TopBar
-          Presence={slots.Presence}
-          academyName={academyName}
-          canPublish={canPublish}
-          canRedo={draft.canRedo}
-          canUndo={draft.canUndo}
-          compact={phone}
-          device={device}
-          lang={lang}
-          locales={doc.locales}
-          save={draft.status}
-          standing={standing}
-          surface={surface}
-          onBack={goBack}
-          onDevice={setDevice}
-          onLang={setLang}
-          onPublish={() => setPublishOpen(true)}
-          onRedo={draft.redo}
-          onRetry={draft.retry}
-          onSettings={() => setSettingsOpen(true)}
-          onSurface={setSurface}
-          onUndo={draft.undo}
-        />
-        {banner}
-        <StatusNotices draft={draft} phone={phone} onReload={onClosed} />
-
-        <div className="flex min-h-0 flex-1">
-          {phone ? null : (
-            <aside
-              aria-label={t("console.website.panel.start")}
-              className="w-[300px] shrink-0 overflow-y-auto border-e border-separator bg-surface p-3"
-            >
-              <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as typeof tab)}>
-                <Tabs.ListContainer>
-                  <Tabs.List aria-label={t("console.website.panel.start")}>
-                    {(["pages", "design", "brand"] as const).map((id) => (
-                      <Tabs.Tab key={id} id={id}>
-                        {t.dynamic(`console.website.tab.${id}`, id)}
-                        <Tabs.Indicator />
-                      </Tabs.Tab>
-                    ))}
-                  </Tabs.List>
-                </Tabs.ListContainer>
-                <Tabs.Panel className="pt-4" id="pages">
-                  {page ? (
-                    <PagesTab
-                      Marker={slots.SectionMarker}
-                      doc={doc}
-                      lang={lang}
-                      pageId={page.id}
-                      selection={selection}
-                      onAddPage={onAddPage}
-                      onAddSection={() => setLibraryOpen(true)}
-                      onOpenPage={(id) => {
-                        setPageId(id);
-                        setSelection(null);
-                      }}
-                      onPageAction={onPageAction}
-                      onReorder={onReorder}
-                      onSectionAction={onSectionAction}
-                      onSelect={setSelection}
-                    />
-                  ) : null}
-                </Tabs.Panel>
-                <Tabs.Panel className="pt-4" id="design">
-                  <DesignTab
-                    design={doc.design}
-                    onChange={(design) => edit((d) => ({ ...d, design }))}
-                  />
-                </Tabs.Panel>
-                <Tabs.Panel className="pt-4" id="brand">
-                  {slots.BrandTab ? (
-                    <slots.BrandTab lang={lang} />
-                  ) : (
-                    <EmptyState
-                      className="py-6"
-                      pictogram="symbol"
-                      title={t("console.website.brand.soon")}
-                    />
-                  )}
-                </Tabs.Panel>
-              </Tabs>
-            </aside>
+        <div
+          aria-label={t("console.website.frameLabel", { academy: academyName })}
+          aria-modal="true"
+          className={clsx(
+            "absolute flex flex-col overflow-hidden bg-background",
+            phone ? "inset-0" : "inset-3 rounded-surface shadow-overlay ring-1 ring-border",
           )}
+          role="dialog"
+        >
+          {topBar}
+          {phone ? (
+            <>
+              {notices}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="px-3 pt-3">
+                  <Notice kind="info">{t("console.website.phoneReadOnly")}</Notice>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-2">
+                  {slots.Presence ? <slots.Presence /> : null}
+                  <StandingChip standing={standing} />
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">{preview_}</div>
+              </div>
+            </>
+          ) : (
+            <>
+              {notices}
+              <div
+                className={clsx(
+                  "grid min-h-0 flex-1",
+                  wide
+                    ? "grid-cols-[300px_minmax(0,1fr)_340px]"
+                    : "grid-cols-[300px_minmax(0,1fr)]",
+                )}
+              >
+                <aside
+                  aria-label={t("console.website.panel.start")}
+                  className={clsx(
+                    "flex min-h-0 min-w-0 flex-col border-e border-separator bg-surface",
+                    paused && "opacity-50",
+                  )}
+                  inert={paused}
+                >
+                  <Tabs
+                    className="flex min-h-0 flex-1 flex-col"
+                    selectedKey={tab}
+                    onSelectionChange={(k) => setTab(k as typeof tab)}
+                  >
+                    <Tabs.ListContainer className="shrink-0 px-4">
+                      <Tabs.List aria-label={t("console.website.panel.start")}>
+                        <Tabs.Tab id="pages">
+                          {t("console.website.tab.pages")}
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="design">
+                          {t("console.website.tab.design")}
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                        <Tabs.Tab id="brand">
+                          {t("console.website.tab.brand")}
+                          <Tabs.Indicator />
+                        </Tabs.Tab>
+                      </Tabs.List>
+                    </Tabs.ListContainer>
+                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="pages">
+                      {page ? (
+                        <div className="flex flex-col gap-3">
+                          <PagesTab
+                            Marker={RowMarker}
+                            doc={doc}
+                            lang={lang}
+                            pageId={page.id}
+                            selection={selection}
+                            onAddPage={onAddPage}
+                            onAddSection={() => setLibraryOpen(true)}
+                            onOpenPage={(id) => {
+                              setPageId(id);
+                              setSelection(null);
+                            }}
+                            onPageAction={onPageAction}
+                            onReorder={onReorder}
+                            onSectionAction={onSectionAction}
+                            onSelect={setSelection}
+                          />
+                          <AssistantSectionNotice doc={doc} sectionId={selectedSectionId} />
+                        </div>
+                      ) : null}
+                    </Tabs.Panel>
+                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="design">
+                      <DesignTab
+                        design={doc.design}
+                        template={null}
+                        onChange={(design) => edit((d) => ({ ...d, design }))}
+                        onChangeTemplate={() => setStartOpen(true)}
+                      />
+                    </Tabs.Panel>
+                    <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="brand">
+                      {slots.BrandTab ? (
+                        <slots.BrandTab lang={lang} />
+                      ) : (
+                        <EmptyState
+                          className="py-6"
+                          pictogram="symbol"
+                          title={t("console.website.brand.soon")}
+                        />
+                      )}
+                    </Tabs.Panel>
+                  </Tabs>
+                </aside>
 
-          <main
-            aria-label={t("console.website.panel.preview")}
-            className="flex min-w-0 flex-1 flex-col bg-surface-secondary p-3"
-          >
-            {surface === "website" ? (
-              <PreviewFrame
-                defaultLocale={doc.defaultLocale}
-                device={phone ? "desktop" : device}
-                lang={lang}
-                missing={previewMissing ?? null}
-                origin={siteOrigin}
-                pageName={page ? page.title[lang] || page.path : ""}
-                path={page?.path ?? "/"}
-                preview={preview}
-                savedVersion={draft.version}
-                selectedSectionId={selectedSectionId}
-                onSelect={onPreviewSelect}
-              />
-            ) : Surface ? (
-              <Surface lang={lang} />
-            ) : (
-              <EmptyState
-                pictogram="report"
-                title={t("console.website.surface.soon")}
-                why={t("console.website.surface.soonWhy")}
-              />
-            )}
-          </main>
+                <div className="flex min-h-0 min-w-0">
+                  <section
+                    aria-label={t("console.website.panel.preview")}
+                    className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-secondary"
+                  >
+                    <EditorPreviewBar
+                      device={device}
+                      lang={lang}
+                      locales={doc.locales}
+                      surface={surface}
+                      onDevice={setDevice}
+                      onLang={setLang}
+                      onSurface={setSurface}
+                    />
+                    <div className="flex min-h-0 flex-1 flex-col p-4">
+                      {surface === "website" ? (
+                        preview_
+                      ) : Surface ? (
+                        <Surface lang={lang} />
+                      ) : (
+                        <EmptyState
+                          pictogram="report"
+                          title={t("console.website.surface.soon")}
+                          why={t("console.website.surface.soonWhy")}
+                        />
+                      )}
+                    </div>
+                  </section>
+                  {/* The Assistant docks beside the preview and works with the page (no scrim). */}
+                  <EditorAssistant
+                    doc={doc}
+                    edit={edit}
+                    lang={lang}
+                    page={page}
+                    phone={phone}
+                    selectedSectionId={selectedSectionId}
+                    onSelect={onPreviewSelect}
+                  />
+                </div>
 
-          {!phone && wide ? (
-            <aside
-              aria-label={t("console.website.panel.end")}
-              className="w-[340px] shrink-0 overflow-y-auto border-s border-separator bg-surface p-3"
-            >
-              {endPanel}
-            </aside>
-          ) : null}
+                {wide ? (
+                  <aside
+                    aria-label={t("console.website.panel.end")}
+                    className={clsx(
+                      "flex min-h-0 min-w-0 flex-col border-s border-separator bg-surface",
+                      paused && "opacity-50",
+                    )}
+                    inert={paused}
+                  >
+                    {endPanel}
+                  </aside>
+                ) : null}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Narrower than 1024 px: the selection's settings open as a drawer. */}
@@ -448,15 +606,29 @@ function EditorBody({
             onOpenChange={(open) => !open && setSelection(null)}
           >
             <ResourceDrawer hideCancel title={t("console.website.panel.end")}>
-              {endPanel}
+              <div className={clsx(paused && "opacity-50")} inert={paused}>
+                {endPanel}
+              </div>
             </ResourceDrawer>
           </OverlaySheet>
         ) : null}
 
         <SectionLibrary
+          afterName={
+            selectedSection && selectedSection.page.id === page?.id
+              ? sectionName(selectedSection.section.id)
+              : null
+          }
+          count={page?.sections.length ?? 0}
           isFull={!!page && page.sections.length >= SITE_LIMITS.sectionsPerPage}
           isOpen={libraryOpen}
+          max={SITE_LIMITS.sectionsPerPage}
+          pageName={pageName}
           onChoose={onAddSection}
+          onChooseAnnouncement={() => {
+            setTab("pages");
+            setSelection({ type: "frame", part: "announcement" });
+          }}
           onOpenChange={setLibraryOpen}
         />
         <SettingsDrawer
@@ -464,7 +636,7 @@ function EditorBody({
           doc={doc}
           edit={edit}
           isOpen={settingsOpen}
-          siteHost={siteOrigin ? new URL(siteOrigin).host : null}
+          siteHost={siteHost}
           view={view}
           onOpenChange={setSettingsOpen}
           onBeforeRevert={draft.pauseSaves}
@@ -475,11 +647,33 @@ function EditorBody({
           doc={doc}
           isOpen={publishOpen}
           lang={lang}
+          siteHost={siteHost}
           version={draft.version}
           view={view}
           onConflict={onConflict}
           onOpenChange={setPublishOpen}
           onPublished={preview.renew}
+        />
+        <SchedulePublishDialog
+          doc={doc}
+          lang={lang}
+          siteHost={siteHost}
+          version={draft.version}
+          view={view}
+          onConflict={onConflict}
+          onPublished={preview.renew}
+        />
+        <WebsiteHistory
+          beforeRestore={draft.pauseSaves}
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          onRestored={onReverted}
+        />
+        <WebsiteStart
+          beforeCreate={draft.pauseSaves}
+          open={startOpen}
+          onClose={() => setStartOpen(false)}
+          onCreated={onReverted}
         />
       </div>
     </Provider>
@@ -490,14 +684,19 @@ function PassThrough({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** The page's public address without the scheme, as the preview's caption shows it. */
+function publicAddress(host: string, lang: SiteLocale, defaultLocale: SiteLocale, path: string) {
+  const prefix = lang === defaultLocale ? "" : `/${lang}`;
+  const rest = path === "/" ? (prefix ? "" : "/") : path;
+  return `${host}${prefix}${rest}`;
+}
+
 /** The autosave's problems that need words above the editor (the top bar has the short form). */
 function StatusNotices({
   draft,
-  phone,
   onReload,
 }: {
   draft: WebsiteDraft;
-  phone: boolean;
   /** The shared live draft closed: load the editor again. */
   onReload?: () => void;
 }) {
@@ -505,11 +704,6 @@ function StatusNotices({
   const s = draft.status;
   return (
     <>
-      {phone ? (
-        <Notice kind="info" layout="banner">
-          {t("console.website.phoneReadOnly")}
-        </Notice>
-      ) : null}
       {/* The shared live draft (sites.coedit): no editing while it is not connected. */}
       {s.kind === "reconnecting" ? (
         <Notice kind="warning" layout="banner" title={t("console.website.coedit.reconnecting")}>
@@ -520,12 +714,12 @@ function StatusNotices({
         <Notice
           actions={
             onReload ? (
-              <Button size="sm" variant="secondary" onPress={onReload}>
+              <Button size="sm" variant="ghost" onPress={onReload}>
                 {t("console.website.coedit.reload")}
               </Button>
             ) : null
           }
-          kind="warning"
+          kind="danger"
           layout="banner"
           title={t("console.website.coedit.closedTitle")}
         >
@@ -556,7 +750,7 @@ function StatusNotices({
   );
 }
 
-/** The end panel: the settings of what is selected. */
+/** The end panel: the head (what is selected, where it is) and the settings of the selection. */
 function EndPanel({
   doc,
   selection,
@@ -564,6 +758,8 @@ function EndPanel({
   edit,
   canShowFees,
   slots,
+  onSectionAction,
+  onSelect,
 }: {
   doc: SiteDocumentV2;
   selection: Selection;
@@ -571,20 +767,49 @@ function EndPanel({
   edit: WebsiteDraft["edit"];
   canShowFees: boolean;
   slots: WebsiteEditorSlots;
+  onSectionAction: (id: string, a: SectionAction) => void;
+  onSelect: (s: Selection) => void;
 }) {
   const t = useT();
   const lp = { lang, defaultLocale: doc.defaultLocale };
+  const pageName = (p: { title: SiteDocumentV2["pages"][number]["title"]; path: string }) =>
+    p.title[lang] || p.title[doc.defaultLocale] || p.path;
+
   if (!selection)
-    return <p className="type-small px-1 py-2 text-muted">{t("console.website.panel.nothing")}</p>;
+    return (
+      <div className="p-4">
+        <p className="type-small text-muted">{t("console.website.panel.nothing")}</p>
+      </div>
+    );
 
   if (selection.type === "section") {
     const at = findSection(doc, selection.id);
     if (!at) return null;
+    const count = at.page.sections.length;
+    const kind = t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind);
+    const where =
+      at.index === 0
+        ? t("console.website.panel.whereFirst", { page: pageName(at.page) })
+        : at.index === count - 1
+          ? t("console.website.panel.whereLast", { page: pageName(at.page) })
+          : t("console.website.panel.whereNth", {
+              page: pageName(at.page),
+              n: at.index + 1,
+              count,
+            });
+    const label = (a: SectionAction) => t.dynamic(`console.website.sectionAction.${a}`, a);
     return (
-      <div className="grid gap-3">
-        <h2 className="type-body font-semibold">
-          {t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind)}
-        </h2>
+      <PanelShell
+        action={
+          <ActionsMenu
+            actions={sectionActions(at.section, at.index, count, label)}
+            label={t("console.website.sectionActionsFor", { name: kind })}
+            onAction={(a) => onSectionAction(at.section.id, a as SectionAction)}
+          />
+        }
+        caption={where}
+        title={kind}
+      >
         <SectionForm
           {...lp}
           LiveItems={slots.LiveItems}
@@ -595,7 +820,7 @@ function EndPanel({
             edit((d) => updateSection(d, selection.id, () => next), `section:${selection.id}`)
           }
         />
-      </div>
+      </PanelShell>
     );
   }
 
@@ -603,21 +828,19 @@ function EndPanel({
     const p = doc.pages.find((x) => x.id === selection.id);
     if (!p) return null;
     return (
-      <div className="grid gap-3">
-        <h2 className="type-body font-semibold">{t("console.website.page.settings")}</h2>
+      <PanelShell caption={p.path} title={t("console.website.page.settings")}>
         <PageForm
           {...lp}
           page={p}
           onChange={(patch) => edit((d) => updatePage(d, p.id, patch), `page:${p.id}`)}
         />
-      </div>
+      </PanelShell>
     );
   }
 
   const title = t.dynamic(`console.website.frame.${selection.part}`, selection.part);
   return (
-    <div className="grid gap-3">
-      <h2 className="type-body font-semibold">{title}</h2>
+    <PanelShell caption={t("console.website.panel.everyPage")} title={title}>
       {selection.part === "announcement" ? (
         <AnnouncementForm
           {...lp}
@@ -625,11 +848,28 @@ function EndPanel({
           onChange={(announcement) => edit((d) => ({ ...d, announcement }), "frame:announcement")}
         />
       ) : selection.part === "header" ? (
-        <HeaderForm
-          {...lp}
-          value={doc.header}
-          onChange={(header) => edit((d) => ({ ...d, header }), "frame:header")}
-        />
+        <div className="flex flex-col gap-5">
+          {/* The bar above the header is set here too (the section list has no row for it). */}
+          <button
+            className="flex min-h-10 items-center gap-2 rounded-control border border-field-border bg-field-background px-3 text-start outline-none transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary"
+            type="button"
+            onClick={() => onSelect({ type: "frame", part: "announcement" })}
+          >
+            <Megaphone aria-hidden className="size-4 shrink-0 text-muted" />
+            <span className="type-small min-w-0 flex-1 truncate font-medium">
+              {t("console.website.frame.announcement")}
+            </span>
+            <span className="type-caption text-muted">
+              {doc.announcement ? t("console.website.frame.on") : t("console.website.frame.off")}
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+          </button>
+          <HeaderForm
+            {...lp}
+            value={doc.header}
+            onChange={(header) => edit((d) => ({ ...d, header }), "frame:header")}
+          />
+        </div>
       ) : (
         <FooterForm
           {...lp}
@@ -637,6 +877,32 @@ function EndPanel({
           onChange={(footer) => edit((d) => ({ ...d, footer }), "frame:footer")}
         />
       )}
+    </PanelShell>
+  );
+}
+
+/** The end panel's head (title, where it is, its actions) over its scrolling body. */
+function PanelShell({
+  title,
+  caption,
+  action,
+  children,
+}: {
+  title: string;
+  caption: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-separator px-4 py-2">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="type-small truncate font-semibold">{title}</h2>
+          <span className="type-caption truncate text-muted">{caption}</span>
+        </span>
+        {action}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">{children}</div>
     </div>
   );
 }

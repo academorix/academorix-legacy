@@ -69,6 +69,8 @@ export interface AuthorityDefinition {
     /** Alerts the nightly run raises. */
     alert: string;
   };
+  /** The registration system of the federation the pathway is for (an invented address). */
+  pathwayRegistrationUrl: string;
   /** Where an appeal committee sits (an office and a room, invented). */
   appealHearingPlace: LocalizedText;
   /** The start of an academy owner's mobile number on an inspector's device (invented). */
@@ -140,6 +142,20 @@ export interface AuthorityDefinition {
   };
   /** The address line of the letterhead on reports and letters. */
   letterheadAddress: string;
+  /**
+   * The academy's side (boards AcRequirements, AcWhatWeShare, AcLinkAccept, AcRequest): the words
+   * of the bodies that ask an academy for things, in this authority's jurisdiction.
+   */
+  academySide: {
+    /** The title of the federation's contact (the invited reviewer named in `access.outside`). */
+    federationTitle: LocalizedText;
+    /** The group of requirements that come from the law and its regulators. */
+    lawGroup: { name: LocalizedText; regulator: LocalizedText; law: LocalizedText };
+    /** The legal basis of the authority's own link, in its words. */
+    linkBasis: LocalizedText;
+    /** The public liability cover a policy must show, in minor units of the profile's currency. */
+    coverMinor: number;
+  };
   /**
    * ONBOARDING (boards CcSignIn, CcBetaAccess, CcBetaRequest, CcPilotSetup, CcPilotInvite,
    * CcPricing): the words, hosts, money and sample code of how this authority comes in.
@@ -354,6 +370,7 @@ const NYSA: AuthorityDefinition = {
     appealDecision: "AD",
     nomination: "NOM",
   },
+  pathwayRegistrationUrl: "https://registration.aquatics-federation.example",
   appealHearingPlace: {
     en: "NYSA Abu Dhabi office, room 3",
     ar: "مكتب الهيئة في أبوظبي، القاعة 3",
@@ -649,6 +666,19 @@ const NYSA: AuthorityDefinition = {
     otherNameColumn: "DISTRICT_AR",
   },
   letterheadAddress: "Dubai, United Arab Emirates",
+  academySide: {
+    federationTitle: { en: "Technical director", ar: "المدير الفني" },
+    lawGroup: {
+      name: { en: "UAE law and regulators", ar: "القانون والجهات التنظيمية في الإمارات" },
+      regulator: { en: "Telecom regulator", ar: "الجهة المنظمة للاتصالات" },
+      law: { en: "UAE law", ar: "القانون الإماراتي" },
+    },
+    linkBasis: {
+      en: "Licence condition 7, report to NYSA",
+      ar: "شرط الترخيص 7: رفع التقارير إلى الهيئة",
+    },
+    coverMinor: 500_000_000,
+  },
   onboarding: {
     idScheme: { en: "UAE PASS", ar: "الهوية الرقمية" },
     beta: {
@@ -967,6 +997,7 @@ const CRYSO: AuthorityDefinition = {
     appealDecision: "RD",
     nomination: "NM",
   },
+  pathwayRegistrationUrl: "https://registration.swim-federation.example",
   appealHearingPlace: { en: "CRYSO Sarmora office, room 2" },
   ownerPhonePrefix: "+351 910 000 0",
   recordBases: [
@@ -1197,6 +1228,16 @@ const CRYSO: AuthorityDefinition = {
     nameColumn: "DISTRICT",
   },
   letterheadAddress: "Marvessa, Coastal Region",
+  academySide: {
+    federationTitle: { en: "Technical director" },
+    lawGroup: {
+      name: { en: "Regional law and regulators" },
+      regulator: { en: "Communications regulator" },
+      law: { en: "Regional law" },
+    },
+    linkBasis: { en: "Registration condition 7, report to CRYSO" },
+    coverMinor: 100_000_000,
+  },
   onboarding: {
     idScheme: { en: "CoastID" },
     beta: {

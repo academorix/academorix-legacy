@@ -22,6 +22,8 @@ export type NavIcon =
   | "standards"
   | "evidence"
   | "safeguarding"
+  | "participation"
+  | "calls"
   | "reports"
   | "assistant";
 
@@ -142,6 +144,14 @@ export const NAV: readonly NavGroup[] = [
         to: "/safeguarding",
         labelKey: "oversight.nav.safeguarding",
         icon: "safeguarding",
+      },
+      {
+        // Board CcRail: Insight lists Safeguarding, Participation and Reports; the pathway is a
+        // second view of Participation, in the address.
+        section: "participation",
+        to: "/participation",
+        labelKey: "oversight.nav.participation",
+        icon: "participation",
       },
       { section: "reports", to: "/reports", labelKey: "oversight.nav.reports", icon: "reports" },
       {

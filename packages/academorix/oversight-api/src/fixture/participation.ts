@@ -373,6 +373,8 @@ function pathway(caller: Caller): PathwayView {
   ];
   return {
     sport: "swimming",
+    federation: world.def.access.outside.organisation,
+    registrationUrl: world.def.pathwayRegistrationUrl,
     period: PERIODS["30d"],
     asOf: { at: world.workedOutAt, lateAcademies: 0 },
     kpis: {

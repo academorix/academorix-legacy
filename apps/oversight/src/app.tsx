@@ -88,6 +88,9 @@ const LadderScreen = lazy(async () => ({
 const SafeguardingScreen = lazy(async () => ({
   default: (await import("./screens/safeguarding")).SafeguardingScreen,
 }));
+const ParticipationScreen = lazy(async () => ({
+  default: (await import("./screens/participation")).ParticipationScreen,
+}));
 const ReportsScreen = lazy(async () => ({
   default: (await import("./screens/reports")).ReportsScreen,
 }));
@@ -478,6 +481,14 @@ const router = createBrowserRouter([
                 element: (
                   <Section section="safeguarding">
                     {(s) => <SafeguardingScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/participation",
+                element: (
+                  <Section section="participation">
+                    {(s) => <ParticipationScreen session={s} />}
                   </Section>
                 ),
               },

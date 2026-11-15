@@ -3,6 +3,8 @@ import {
   Bars,
   Bell,
   Briefcase,
+  ChartAreaStacked,
+  Headphones,
   ChartColumn,
   Display,
   Envelope,
@@ -87,6 +89,8 @@ const ICONS: Record<NavIcon, Icon> = {
   standards: BookOpen,
   evidence: FileCheck,
   safeguarding: ShieldCheck,
+  participation: ChartAreaStacked,
+  calls: Headphones,
   reports: FileText,
   // The Assistant keeps the brand's AI mark in every authority's brand, never a stock glyph.
   assistant: AiMark,

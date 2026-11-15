@@ -128,6 +128,9 @@ export interface PathwayNomination {
 
 export interface PathwayView {
   sport: SportKey;
+  /** The federation the pathway is for, and its own registration system (a link that leaves). */
+  federation: LocalizedText;
+  registrationUrl: string;
   period: { from: IsoDate; to: IsoDate };
   asOf: AsOf;
   kpis: {

@@ -1,6 +1,6 @@
 import { useRegisterSearch } from "@academorix/oversight-api/react";
-import { Link } from "react-router";
 
+import { ActionLink } from "@/components/pressable";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 export function PublicRegisterLink({
   licenceNumber,
   name,
-  className = "",
+  className,
 }: {
   licenceNumber: string;
   /** The academy's name, for the link's accessible name. */
@@ -23,12 +23,12 @@ export function PublicRegisterLink({
   const card = found.data?.items.find((c) => c.licence.number === licenceNumber);
   if (!card) return null;
   return (
-    <Link
-      aria-label={t("oversight.academy.onPublicRegisterLabel", { name })}
-      className={`rounded-sm underline underline-offset-2 outline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-focus ${className}`}
-      to={`/register/${card.slug}`}
+    <ActionLink
+      className={className}
+      href={`/register/${card.slug}`}
+      label={t("oversight.academy.onPublicRegisterLabel", { name })}
     >
       {t("oversight.academy.onPublicRegister")}
-    </Link>
+    </ActionLink>
   );
 }

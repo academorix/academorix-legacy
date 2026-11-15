@@ -5,6 +5,8 @@ import { Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { Pressable } from "@/components/pressable";
+
 /*
  * Headline figures (ui.md §3: KPI rows are HeroUI Pro `KPIGroup` + `KPI`, never hand-made tiles).
  * The only file that touches the Pro KPI parts. The value is formatted by the caller (the i18n
@@ -79,22 +81,23 @@ export function KpiTile({
     <KPI
       className={clsx(
         "relative min-w-0 bg-surface",
-        onPress && "hover:bg-surface-secondary",
-        onPress && isSelected && "bg-surface-secondary",
+        // The whole tile is the target (the title's pressable is stretched over it): the tile
+        // shows the states. Selected is the accent tint, the tick and the strong weight.
+        onPress && "kpi-pressable",
+        onPress && isSelected && "kpi-pressable--selected",
         className,
       )}
     >
       <KPI.Header>
         <KPI.Title className={clsx("min-w-0 text-balance", wall && "text-lg", menu && "pe-7")}>
           {onPress ? (
-            <button
-              aria-pressed={isSelected}
-              className="rounded-sm text-start outline-offset-2 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-focus"
-              type="button"
-              onClick={onPress}
+            <Pressable
+              className="after:absolute after:inset-0"
+              isSelected={isSelected}
+              onPress={onPress}
             >
               {label}
-            </button>
+            </Pressable>
           ) : (
             label
           )}

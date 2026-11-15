@@ -6,9 +6,8 @@ import type {
   RegisterRow,
 } from "@academorix/oversight-api";
 import { ListCheck } from "@gravity-ui/icons";
-import { Link, Slider } from "@heroui/react";
+import { Slider } from "@heroui/react";
 import { clsx } from "clsx";
-import { useNavigate } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -23,6 +22,7 @@ import {
 } from "@/components/kit";
 import type { MapBounds } from "@/components/map";
 import { Notice } from "@/components/notice";
+import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { inBounds, registerLink, type MapView } from "@/lib/map-view";
@@ -250,7 +250,6 @@ export function InViewBody({
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  const navigate = useNavigate();
   // The map was moved when some branch it could show is outside what it shows now.
   const inside = new Set(
     data.branches.filter((b) => inBounds(b.at, bounds)).map((b) => b.academy.id),
@@ -288,9 +287,9 @@ export function InViewBody({
                     : null}
                 </span>
                 {session.can.sections.includes("academies") ? (
-                  <Link className="text-xs" href={register} onPress={() => void navigate(register)}>
+                  <ActionLink href={register}>
                     {t("oversight.map.inView.all", { total: n(data.matching) })}
-                  </Link>
+                  </ActionLink>
                 ) : null}
               </p>
             </div>

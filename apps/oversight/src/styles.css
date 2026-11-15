@@ -258,6 +258,203 @@ body {
   }
 }
 
+/* The shared pressable (docs/standards/ui.md "Every interactive element has every state";
+   components/pressable.tsx). It is HeroUI's React Aria button or link with the look taken off:
+   `all: revert-layer` drops what HeroUI's component layer set, the tripled class outranks its
+   state rules, and a utility class on one pressable still wins. States key on the attributes
+   React Aria sets; the values are tokens. */
+@layer components {
+  .pressable.pressable.pressable {
+    all: revert-layer;
+    --pressable-hover: var(--surface-secondary);
+    --pressable-pressed: var(--surface-tertiary);
+    position: relative;
+    border-radius: var(--radius);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    text-align: start;
+    cursor: var(--cursor-interactive, pointer);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--motion-quick, 140ms),
+      background-color var(--motion-quick, 140ms),
+      box-shadow var(--motion-quick, 140ms),
+      outline-color var(--motion-quick, 140ms);
+
+    &[data-on="secondary"] {
+      --pressable-hover: var(--surface-tertiary);
+      --pressable-pressed: var(--default-hover);
+    }
+    &[data-focus-visible="true"] {
+      outline-color: var(--focus);
+    }
+    &[data-disabled="true"],
+    &[aria-disabled="true"],
+    &:disabled {
+      opacity: var(--disabled-opacity, 0.5);
+      cursor: var(--cursor-disabled, not-allowed);
+    }
+    /* Loading: the spinner takes the content's place and the size stays. */
+    &[data-pending="true"] {
+      cursor: progress;
+    }
+    &[data-pending="true"] > .pressable__content {
+      visibility: hidden;
+    }
+    & > .pressable__content {
+      display: contents;
+    }
+    & > .pressable__spinner {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+    & svg {
+      all: revert-layer;
+    }
+  }
+
+  /* Words in a line or a cell. */
+  .pressable.pressable.pressable.pressable--text {
+    text-underline-offset: 3px;
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        color: var(--foreground);
+        text-decoration-line: underline;
+      }
+    }
+    &[data-pressed="true"] {
+      color: var(--foreground);
+      text-decoration-line: underline;
+      text-decoration-thickness: 2px;
+    }
+    &[data-selected="true"] {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+  }
+
+  /* A standalone link: quiet, with its icon, never underlined. */
+  .pressable.pressable.pressable.pressable--action {
+    display: inline-flex;
+    min-height: calc(var(--spacing) * 8);
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+    padding-inline: calc(var(--spacing) * 2);
+    margin-inline: calc(var(--spacing) * -2);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    @media (pointer: coarse) {
+      min-height: calc(var(--spacing) * 11);
+    }
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        color: var(--foreground);
+        background-color: var(--pressable-hover);
+      }
+    }
+    &[data-pressed="true"] {
+      color: var(--foreground);
+      background-color: var(--pressable-pressed);
+    }
+  }
+
+  /* A row, a tile or a card that is one target. */
+  .pressable.pressable.pressable:is(.pressable--row, .pressable--card) {
+    display: block;
+    width: 100%;
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        background-color: var(--pressable-hover);
+      }
+    }
+    &[data-pressed="true"] {
+      background-color: var(--pressable-pressed);
+    }
+    &[data-selected="true"] {
+      background-color: var(--accent-soft);
+      color: var(--accent-soft-foreground);
+      font-weight: 600;
+    }
+    @media (hover: hover) {
+      &[data-selected="true"][data-hovered="true"] {
+        background-color: var(--accent-soft-hover);
+      }
+    }
+  }
+  .pressable.pressable.pressable.pressable--card {
+    border-radius: var(--radius-lg);
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-pressed="true"] {
+        transform: scale(var(--press-scale, 0.97));
+      }
+    }
+  }
+
+  /* A page in a bar of pages: the open one carries the accent line and the strong weight. */
+  .pressable.pressable.pressable.pressable--nav {
+    display: inline-flex;
+    min-height: calc(var(--spacing) * 11);
+    align-items: center;
+    padding-inline: calc(var(--spacing) * 3);
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: inset 0 -2px 0 transparent;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    @media (hover: hover) {
+      &[data-hovered="true"] {
+        color: var(--foreground);
+        background-color: var(--pressable-hover);
+      }
+    }
+    &[data-pressed="true"] {
+      color: var(--foreground);
+      background-color: var(--pressable-pressed);
+    }
+    &[data-selected="true"] {
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 var(--mark);
+    }
+  }
+}
+
+/* A figure that filters the list under it (components/kpi.tsx): the title's pressable is
+   stretched over the tile, so the tile shows the states. Selected is the accent tint with the
+   tick and the strong weight, never the hover surface. */
+.kpi.kpi-pressable {
+  transition: background-color var(--motion-quick, 140ms);
+}
+@media (hover: hover) {
+  .kpi.kpi-pressable:has(.pressable[data-hovered="true"]) {
+    background-color: var(--surface-secondary);
+  }
+}
+.kpi.kpi-pressable:has(.pressable[data-pressed="true"]) {
+  background-color: var(--surface-tertiary);
+}
+.kpi.kpi-pressable:has(.pressable[data-focus-visible="true"]) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.kpi.kpi-pressable .pressable[data-focus-visible="true"] {
+  outline-color: transparent;
+}
+.kpi.kpi-pressable--selected {
+  background-color: var(--accent-soft);
+}
+.kpi.kpi-pressable--selected .kpi__title {
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .kpi.kpi-pressable--selected:has(.pressable[data-hovered="true"]) {
+    background-color: var(--accent-soft-hover);
+  }
+}
+
 /* Overlays (docs/standards/ui.md "Overlays: every drawer, dialog and sheet dims the page";
    components/overlay.tsx). The scrim is the page colour at 55 % with a 6 px blur, over the whole
    page, a map included; solid where the person asked for less transparency. */

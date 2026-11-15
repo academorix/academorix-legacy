@@ -25,7 +25,8 @@ import {
   useLicenceLine,
 } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import { ExternalLink, Ltr, PublicLink } from "@/components/public-layout";
+import { ActionLink } from "@/components/pressable";
+import { Ltr } from "@/components/public-layout";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -262,9 +263,9 @@ function Home({ home }: { home: PortalHome }) {
               <p className="mt-1 max-w-prose text-sm text-muted">
                 {t("oversight.portal.note.body", { authority: words.authority })}
               </p>
-              <ExternalLink className="text-sm" href={ACADEMORIX_URL}>
+              <ActionLink newTab className="mt-2" href={ACADEMORIX_URL}>
                 {t("oversight.portal.note.link")}
-              </ExternalLink>
+              </ActionLink>
             </section>
           ) : null}
         </div>
@@ -356,9 +357,9 @@ function Home({ home }: { home: PortalHome }) {
                 </li>
               ))}
             </ul>
-            <PublicLink className="mt-2 text-sm" to={`/register/${academy.registerSlug}`}>
+            <ActionLink className="mt-2" href={`/register/${academy.registerSlug}`}>
               {t("oversight.portal.licence.public")}
-            </PublicLink>
+            </ActionLink>
           </Panel>
 
           <Panel title={t("oversight.portal.documents.title")}>

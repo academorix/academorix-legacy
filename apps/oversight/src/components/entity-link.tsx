@@ -1,13 +1,13 @@
 import type { EntityRef } from "@academorix/oversight-api";
-import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { Pressable } from "@/components/pressable";
 import { useDrawers } from "@/lib/drawer";
 
 /**
  * A thing that opens its drawer when pressed: an academy's name, an area, an alert, a visit.
- * A real button, so it has the hand, a focus ring and a keyboard path; it reads as the text it
- * wraps. With `block`, the whole row is the target.
+ * The shared pressable, so it has the hand, every state and a keyboard path; it reads as the
+ * text it wraps. With `block`, the whole row is the target.
  */
 export function EntityLink({
   entity,
@@ -15,6 +15,7 @@ export function EntityLink({
   className,
   block = false,
   label,
+  on,
 }: {
   entity: EntityRef;
   children: ReactNode;
@@ -22,21 +23,20 @@ export function EntityLink({
   block?: boolean;
   /** An accessible name when the content alone does not say what opens. */
   label?: string;
+  /** The surface the row sits on when it is not a plain surface (`block` only). */
+  on?: "surface" | "secondary";
 }) {
   const { open } = useDrawers();
   return (
-    <button
-      aria-haspopup="dialog"
-      aria-label={label}
-      className={clsx(
-        "rounded-sm text-start outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus",
-        block ? "block w-full hover:bg-surface-secondary" : "underline-offset-2 hover:underline",
-        className,
-      )}
-      type="button"
-      onClick={() => open(entity)}
+    <Pressable
+      className={className}
+      label={label}
+      look={block ? "row" : "text"}
+      on={on}
+      popup="dialog"
+      onPress={() => open(entity)}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }

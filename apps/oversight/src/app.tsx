@@ -4,10 +4,10 @@ import {
   useSession,
   useSignInContext,
 } from "@academorix/oversight-api/react";
-import { Toast } from "@heroui/react";
+import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useNavigate } from "react-router";
 
 import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
@@ -104,6 +104,20 @@ function Host({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Every link in the app is a React Aria link (HeroUI `Link`, the shared `Pressable`): this hands
+ * them the router, so an address in the app changes the page without loading it again and stays
+ * a real anchor (a new tab, a copied link).
+ */
+function Links() {
+  const navigate = useNavigate();
+  return (
+    <AriaRouter navigate={(to) => void navigate(to)}>
+      <Outlet />
+    </AriaRouter>
+  );
+}
+
 function Splash({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -170,108 +184,131 @@ function Section({
 
 const router = createBrowserRouter([
   {
-    element: <PublicLayout kind="register" />,
-    children: [
-      { path: "/register", element: <PublicRegisterScreen /> },
-      { path: "/register/:slug", element: <PublicAcademyScreen /> },
-    ],
-  },
-  {
-    element: <PublicLayout kind="portal" />,
-    children: [
-      { path: "/portal", element: <PortalHomeScreen /> },
-      { path: "/portal/report", element: <PortalReportScreen /> },
-    ],
-  },
-  {
-    element: <Gate />,
+    element: <Links />,
     children: [
       {
-        path: "/wall",
-        element: <Section section="wall">{(s) => <WallScreen session={s} />}</Section>,
+        element: <PublicLayout kind="register" />,
+        children: [
+          { path: "/register", element: <PublicRegisterScreen /> },
+          { path: "/register/:slug", element: <PublicAcademyScreen /> },
+        ],
       },
       {
-        element: <InShell />,
+        element: <PublicLayout kind="portal" />,
+        children: [
+          { path: "/portal", element: <PortalHomeScreen /> },
+          { path: "/portal/report", element: <PortalReportScreen /> },
+        ],
+      },
+      {
+        element: <Gate />,
         children: [
           {
-            index: true,
-            element: <Section section="wall">{(s) => <CommandCentreScreen session={s} />}</Section>,
+            path: "/wall",
+            element: <Section section="wall">{(s) => <WallScreen session={s} />}</Section>,
           },
           {
-            path: "/overview",
-            element: <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>,
+            element: <InShell />,
+            children: [
+              {
+                index: true,
+                element: (
+                  <Section section="wall">{(s) => <CommandCentreScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/overview",
+                element: (
+                  <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies",
+                element: (
+                  <Section section="academies">{(s) => <AcademiesScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/academies/:academyId/:tab?",
+                element: (
+                  <Section section="academies">{(s) => <AcademyScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/map",
+                element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
+              },
+              {
+                path: "/inspections",
+                element: (
+                  <Section section="inspections">
+                    {(s) => <InspectionsScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/cases",
+                element: <Section section="cases">{(s) => <CasesScreen session={s} />}</Section>,
+              },
+              {
+                path: "/cases/:caseId",
+                element: <Section section="cases">{(s) => <CaseScreen session={s} />}</Section>,
+              },
+              {
+                path: "/safeguarding",
+                element: (
+                  <Section section="safeguarding">
+                    {(s) => <SafeguardingScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/reports",
+                element: (
+                  <Section section="reports">{(s) => <ReportsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/reports/minister",
+                element: (
+                  <Section section="reports">{(s) => <MinisterReportScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/requests",
+                element: (
+                  <Section section="requests">{(s) => <RequestsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/requests/new",
+                element: (
+                  <Section section="requests">
+                    {(s) => <RequestsScreen asking session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/requests/:requestId",
+                element: (
+                  <Section section="requests">{(s) => <RequestScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/requests/:requestId/view",
+                element: (
+                  <Section section="requests">{(s) => <RequestViewScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/assistant",
+                element: (
+                  <Section section="assistant">{(s) => <AssistantScreen session={s} />}</Section>
+                ),
+              },
+              { path: "*", element: <NotInBetaScreen /> },
+            ],
           },
-          {
-            path: "/academies",
-            element: (
-              <Section section="academies">{(s) => <AcademiesScreen session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/academies/:academyId/:tab?",
-            element: <Section section="academies">{(s) => <AcademyScreen session={s} />}</Section>,
-          },
-          {
-            path: "/map",
-            element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
-          },
-          {
-            path: "/inspections",
-            element: (
-              <Section section="inspections">{(s) => <InspectionsScreen session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/cases",
-            element: <Section section="cases">{(s) => <CasesScreen session={s} />}</Section>,
-          },
-          {
-            path: "/cases/:caseId",
-            element: <Section section="cases">{(s) => <CaseScreen session={s} />}</Section>,
-          },
-          {
-            path: "/safeguarding",
-            element: (
-              <Section section="safeguarding">{(s) => <SafeguardingScreen session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/reports",
-            element: <Section section="reports">{(s) => <ReportsScreen session={s} />}</Section>,
-          },
-          {
-            path: "/reports/minister",
-            element: (
-              <Section section="reports">{(s) => <MinisterReportScreen session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/requests",
-            element: <Section section="requests">{(s) => <RequestsScreen session={s} />}</Section>,
-          },
-          {
-            path: "/requests/new",
-            element: (
-              <Section section="requests">{(s) => <RequestsScreen asking session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/requests/:requestId",
-            element: <Section section="requests">{(s) => <RequestScreen session={s} />}</Section>,
-          },
-          {
-            path: "/requests/:requestId/view",
-            element: (
-              <Section section="requests">{(s) => <RequestViewScreen session={s} />}</Section>
-            ),
-          },
-          {
-            path: "/assistant",
-            element: (
-              <Section section="assistant">{(s) => <AssistantScreen session={s} />}</Section>
-            ),
-          },
-          { path: "*", element: <NotInBetaScreen /> },
         ],
       },
     ],
@@ -284,7 +321,7 @@ export function App() {
       <OversightApiProvider client={api}>
         <Host>
           <RouterProvider router={router} />
-          <Toast.Provider placement="bottom end" />
+          <Toast.Provider placement="bottom" />
         </Host>
       </OversightApiProvider>
     </QueryClientProvider>

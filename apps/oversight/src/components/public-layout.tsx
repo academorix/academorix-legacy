@@ -2,12 +2,13 @@ import type { RegisterContext } from "@academorix/oversight-api";
 import { usePortalHome, useRegisterContext } from "@academorix/oversight-api/react";
 import { clsx } from "clsx";
 import { Suspense, useEffect, type ReactNode } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Outlet, useLocation } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
 import { InitialsTile, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
+import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
@@ -21,7 +22,7 @@ import { usePublicWords } from "@/lib/public";
  * is the public answer of `getRegisterContext`. Built for a phone first, with 44px targets.
  */
 
-/** A text link inside the app (a real anchor, so it opens in a new tab like any link). */
+/** A text link in the footer: muted, the foreground colour and an underline when pointed at. */
 export function PublicLink({
   to,
   children,
@@ -34,43 +35,14 @@ export function PublicLink({
   label?: string;
 }) {
   return (
-    <Link
-      aria-label={label}
-      className={clsx(
-        "inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 outline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-focus",
-        className,
-      )}
-      to={to}
+    <Pressable
+      className={clsx("inline-flex min-h-11 items-center text-muted", className)}
+      href={to}
+      label={label}
+      look="text"
     >
       {children}
-    </Link>
-  );
-}
-
-/** A link that leaves the product. It says, in words, that it opens in a new tab. */
-export function ExternalLink({
-  href,
-  children,
-  className,
-}: {
-  href: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  const { t } = useI18n();
-  return (
-    <a
-      className={clsx(
-        "inline-flex min-h-11 flex-wrap items-center gap-x-1.5 rounded-sm underline underline-offset-2 outline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-focus",
-        className,
-      )}
-      href={href}
-      rel="noreferrer"
-      target="_blank"
-    >
-      {children}
-      <span className="text-sm text-muted">({t("oversight.public.newTab")})</span>
-    </a>
+    </Pressable>
   );
 }
 
@@ -119,17 +91,17 @@ function Header({
   return (
     <header className="border-b border-separator bg-surface">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
-        <Link
-          aria-label={t("oversight.public.home", { authority: authority.shortName, page })}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-          to={kind === "register" ? "/register" : "/portal"}
+        <Pressable
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5"
+          href={kind === "register" ? "/register" : "/portal"}
+          label={t("oversight.public.home", { authority: authority.shortName, page })}
         >
           <InitialsTile initials={authority.brand.markInitials} tone="brand" />
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-semibold">{text(authority.name)}</span>
             <span className="block truncate text-sm text-muted">{page}</span>
           </span>
-        </Link>
+        </Pressable>
         {aside}
         <div className="flex items-center gap-1">
           <ThemeToggle />
@@ -226,19 +198,9 @@ function PortalBar() {
           {items.map((item) => {
             const current = pathname.replace(/\/$/, "") === item.to;
             return (
-              <Link
-                key={item.to}
-                aria-current={current ? "page" : undefined}
-                className={clsx(
-                  "inline-flex min-h-11 items-center border-b-2 px-2 text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus",
-                  current
-                    ? "border-accent text-foreground"
-                    : "border-transparent text-muted hover:text-foreground",
-                )}
-                to={item.to}
-              >
+              <Pressable key={item.to} href={item.to} isSelected={current} look="nav">
                 {item.label}
-              </Link>
+              </Pressable>
             );
           })}
         </nav>

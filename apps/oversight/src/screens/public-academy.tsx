@@ -20,7 +20,8 @@ import {
 } from "@/components/kit";
 import { LazyOversightMap } from "@/components/map";
 import { Notice } from "@/components/notice";
-import { ExternalLink, Ltr } from "@/components/public-layout";
+import { ActionLink } from "@/components/pressable";
+import { Ltr } from "@/components/public-layout";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -253,9 +254,9 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
             {t("oversight.public.academy.report")}
           </Button>
           {entry.website ? (
-            <ExternalLink href={entry.website}>
+            <ActionLink newTab href={entry.website}>
               {t("oversight.public.academy.website")}
-            </ExternalLink>
+            </ActionLink>
           ) : null}
         </div>
       </header>

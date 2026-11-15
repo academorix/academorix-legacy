@@ -449,6 +449,8 @@ export function inspectionsFixture(rt: FixtureRuntime): InspectionsApi {
         const caller = rt.caller("inspections");
         const { world, official } = caller;
         const leaves = rt.leavesFor(caller, scope);
+        // The risk list is worked out from figures: on the first day there are none.
+        if (rt.state.shows.firstRun) return [];
         return RISK.map((r) => ({ r, a: world.academy(r.academy) }))
           .filter(({ a }) => leaves.includes(a.leaf) && inReach(caller, a))
           .map(({ r, a }) => {

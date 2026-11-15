@@ -107,6 +107,12 @@ export interface AuthorityBrand {
   colour: string;
   /** Initials for the authority's tile. An authority never has a seal or a logo image here. */
   markInitials: string;
+  /**
+   * Whether the authority has published its brand. Until it has, officials, academies and the
+   * public see the Academorix look: the colour and the heading face here are a draft and are
+   * not applied anywhere.
+   */
+  published: boolean;
   /** The heading typeface, from the allowed list (each has a Latin and an Arabic face). */
   headingFont: "academorix-display" | "geist" | "barlow";
 }
@@ -182,6 +188,13 @@ export interface OversightSession {
   can: Capabilities;
   /** `beta` shows the permanent "Beta preview · sample data" strip. */
   environment: "beta" | "staging" | "production";
+  /**
+   * The authority's set-up, while it is not finished (its first days): how many of the guide's
+   * steps are done and when the first figures are worked out. `null` once set-up is over. While
+   * it is set, the overview and the queues show their first-day state (SETUP domain) and no
+   * figure about children exists yet.
+   */
+  setup: { done: number; of: number; firstFiguresAt: IsoDateTime } | null;
   /** The server's clock, so "updated 2 min ago" never depends on the device. */
   now: IsoDateTime;
   /** Open counts for the rail's badges. `null` where the official may not see the queue. */
@@ -233,6 +246,22 @@ export interface DemoAuthority {
   current: boolean;
 }
 
+/**
+ * States of the product the demo can show on the sample world (design canvas, version 11). Each
+ * is off until the demo menu switches it on; "Reset demo data" switches all of them off.
+ */
+export type DemoShow =
+  /** The authority's first day: set-up not finished, no figures yet. */
+  | "firstRun"
+  /** Safeguarding where triage times are not part of the authority's links. */
+  | "safeguardingWithoutTriage"
+  /** The public register before the first full cycle of reviews and appeals. */
+  | "registerBeforeFirstCycle"
+  /** The authority has not published its brand yet: the Academorix look everywhere. */
+  | "brandNotPublished";
+
+export type DemoShows = Record<DemoShow, boolean>;
+
 export interface OversightDemoApi {
   listDemoAuthorities(): Promise<readonly DemoAuthority[]>;
   listDemoOfficials(): Promise<readonly DemoOfficial[]>;
@@ -240,6 +269,10 @@ export interface OversightDemoApi {
   signInAs(input: { officialId: string } & Idempotent): Promise<void>;
   /** Shows the sample world as another invented authority: its brand, wording, areas and rules. */
   switchAuthority(input: { authorityId: string } & Idempotent): Promise<void>;
+  /** Which states the demo is showing now. */
+  getDemoShows(): Promise<DemoShows>;
+  /** Switches one state of the demo on or off. It is kept until the demo is reset. */
+  setDemoShow(input: { show: DemoShow; on: boolean } & Idempotent): Promise<void>;
   /** Forgets every demo write (approvals, plans, steps) and signs out. */
   resetDemoData(input: Idempotent): Promise<void>;
 }

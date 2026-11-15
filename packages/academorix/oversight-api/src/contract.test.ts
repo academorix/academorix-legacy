@@ -2374,8 +2374,8 @@ for (const adapter of ADAPTERS) {
         await t.signInAs("head_of_licensing");
         const s = await t.api.getSafeguarding();
         expect(s.kpis.concernsRaised30Days).toEqual({ kind: "exact", n: 17 });
-        expect(s.kpis.triage.rate).toEqual({ kind: "value", pct: 94, base: 212 });
-        expect(s.kpis.triage.onTime).toEqual({ kind: "exact", n: 199 });
+        expect(s.kpis.triage!.rate).toEqual({ kind: "value", pct: 94, base: 212 });
+        expect(s.kpis.triage!.onTime).toEqual({ kind: "exact", n: 199 });
         expect(s.kpis.triageOverdueNow).toEqual({ kind: "exact", n: 1 });
         expect(s.kpis.referrals30Days).toEqual({ kind: "exact", n: 3 });
         expect(s.kpis.referralsAllWithinTime).toBe(true);
@@ -2385,8 +2385,8 @@ for (const adapter of ADAPTERS) {
         expect(s.byOffice).toHaveLength(3);
         const exact = (c: { kind: string; n?: number }) => (c.kind === "exact" ? c.n! : Number.NaN);
         expect(s.byOffice.reduce((n, o) => n + exact(o.concernsRaised30Days), 0)).toBe(17);
-        expect(s.byOffice.reduce((n, o) => n + exact(o.triage.of), 0)).toBe(212);
-        expect(s.byOffice.reduce((n, o) => n + exact(o.triageOverdueNow), 0)).toBe(1);
+        expect(s.byOffice.reduce((n, o) => n + exact(o.triage!.of), 0)).toBe(212);
+        expect(s.byOffice.reduce((n, o) => n + exact(o.triageOverdueNow!), 0)).toBe(1);
         expect(s.byOffice.reduce((n, o) => n + o.namedLead.withLead, 0)).toBe(207);
         expect(s.byOffice.reduce((n, o) => n + o.training.trained, 0)).toBe(
           s.kpis.training.trained,
@@ -2451,7 +2451,7 @@ for (const adapter of ADAPTERS) {
         const area = await t.api.getSafeguarding({ scope: office.areaIds[0]! });
         expect(area.byOffice).toEqual([]);
         expect(area.kpis.concernsRaised30Days.kind).toBe("band");
-        expect(area.kpis.triage.rate).toEqual({ kind: "tooFew" });
+        expect(area.kpis.triage!.rate).toEqual({ kind: "tooFew" });
         expect(area.withoutLead.more.applicants).toBeUndefined();
         await expect(t.api.getSafeguarding({ scope: "off_nowhere" })).rejects.toSatisfy((e) =>
           isApiError(e, "not_found"),
@@ -3135,16 +3135,16 @@ for (const adapter of ADAPTERS) {
         expect(entry.badge).toBe(false);
         const conditions = all.find((c) => c.licence.status === "conditions")!;
         const changed = await api.getRegisterEntry({ slug: conditions.slug });
-        expect(changed.standards.changed).toMatchObject({ on: "2026-10-01", from: "meets" });
+        expect(changed.standards!.changed).toMatchObject({ on: "2026-10-01", from: "meets" });
         expect(OVERSIGHT_TEXT_KEYS.registerChange as readonly string[]).toContain(
-          changed.standards.changed!.reason.key,
+          changed.standards!.changed!.reason.key,
         );
         expect(changed.conditions.length).toBeGreaterThan(0);
         for (const c of changed.conditions)
           expect(OVERSIGHT_TEXT_KEYS.licenceCondition as readonly string[]).toContain(c.key);
         const provisional = all.find((c) => c.band === "provisional")!;
         expect(
-          (await api.getRegisterEntry({ slug: provisional.slug })).standards.period,
+          (await api.getRegisterEntry({ slug: provisional.slug })).standards!.period,
         ).toBeUndefined();
         // Without a named lead the register says so, and never who a lead is.
         expect(all.filter((c) => !c.safeguardingLeadNamed)).toHaveLength(1);

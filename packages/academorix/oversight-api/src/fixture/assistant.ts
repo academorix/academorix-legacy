@@ -13,7 +13,8 @@ import { figuresOf, officeFigures, TOP_SPORTS } from "./figures";
 import { wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
 import { inReach } from "./reach";
-import type { Caller, FixtureRuntime } from "./runtime";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { triageTimesShared } from "./shows";
 
 /*
  * ASSISTANT domain on sample data. Canned: nothing is sent to any service. Each answer is put
@@ -77,7 +78,7 @@ const paragraph = (
   sourceIds: readonly number[],
 ): AssistantBlock => ({ kind: "paragraph", text: { key, params }, sourceIds });
 
-function answer(caller: Caller, id: QuestionId): AssistantAnswer {
+function answer(caller: Caller, id: QuestionId, state: FixtureState): AssistantAnswer {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
   const f = figuresOf(official.leaves);
@@ -257,11 +258,18 @@ function answer(caller: Caller, id: QuestionId): AssistantAnswer {
                 cells: [{ type: "safety", count: p.banded(f.concerns30Days, exact) }],
                 sourceIds: [1],
               },
-              {
-                label: { type: "text", text: { key: "figure.triaged_on_time" } },
-                cells: [{ type: "rate", rate: p.rate(f.triage.onTime, f.triage.of) }],
-                sourceIds: [1],
-              },
+              // Only where triage times are part of the authority's links.
+              ...(triageTimesShared(state)
+                ? [
+                    {
+                      label: { type: "text" as const, text: { key: "figure.triaged_on_time" } },
+                      cells: [
+                        { type: "rate" as const, rate: p.rate(f.triage.onTime, f.triage.of) },
+                      ],
+                      sourceIds: [1],
+                    },
+                  ]
+                : []),
               {
                 label: { type: "text", text: { key: "figure.referrals_made" } },
                 cells: [{ type: "safety", count: p.banded(f.referrals, exact) }],
@@ -467,7 +475,7 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
         if ("questionId" in input && input.questionId !== undefined) {
           const id = SUGGESTIONS.find((s) => s === input.questionId);
           if (!id) throw new ApiError("not_found", "Not found.");
-          return answer(caller, id);
+          return answer(caller, id, rt.state);
         }
         const text = ("text" in input ? input.text : "")?.trim() ?? "";
         if (text.length < 1 || text.length > MAX_LENGTH)
@@ -482,7 +490,7 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
           });
         if (found === "enforcement_decision") return refusal(null, "enforcement_decision");
         if (found === "outside_reach" || found === "outside_role") return refusal(null, found);
-        const canned = answer(caller, found);
+        const canned = answer(caller, found, rt.state);
         // A free question keeps no suggestion's id.
         return { ...canned, questionId: null } as AssistantAnswer;
       }),

@@ -25,7 +25,7 @@ import {
   nextInspectionOf,
 } from "./inspections-data";
 import { academyRow, namedIn, participationOf } from "./map";
-import { TOP_ALERTS, wholeOffices } from "./overview";
+import { alertSeeds, wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
 import { notFound, scoreOn, sumFindings as sum } from "./reach";
 import { openRequests, requestEntity } from "./requests";
@@ -80,7 +80,7 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
   const cases = casesOfAcademy(caller, a.key, state).filter((c) => !c.closed);
   // The same three tests the alert entity makes: the section, reach (the academy's), the role.
   const alerts = has(caller, "alerts")
-    ? TOP_ALERTS.filter(
+    ? alertSeeds(state).filter(
         (x) => x.academy === a.key && (!x.safeguarding || official.can.viewSafeguardingByAcademy),
       )
     : [];
@@ -215,9 +215,10 @@ function place(
   };
 }
 
-function alert(caller: Caller, id: string): AlertEntity {
+function alert(caller: Caller, id: string, state: FixtureState): AlertEntity {
   const { world, official } = caller;
-  const seed = TOP_ALERTS.find((a) => a.id === id);
+  // An alert the authority's links cannot raise answers like an unknown id.
+  const seed = alertSeeds(state).find((a) => a.id === id);
   if (!seed) throw notFound();
   const leaf = seed.academy ? world.academy(seed.academy).leaf : seed.leaf!;
   if (!official.leaves.includes(leaf)) throw notFound();
@@ -293,7 +294,7 @@ function build(caller: Caller, ref: EntityRef, state: FixtureState): EntityView 
     case "office":
       return place(caller, ref.kind, ref.id, state);
     case "alert":
-      return alert(caller, ref.id);
+      return alert(caller, ref.id, state);
     case "inspection":
       return inspection(caller, ref.id, state);
     case "case":

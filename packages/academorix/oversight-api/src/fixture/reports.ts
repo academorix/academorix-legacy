@@ -16,6 +16,7 @@ import { allInspections, inspectionFigures } from "./inspections-data";
 import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { triageTimesShared } from "./shows";
 
 /*
  * REPORTS domain on sample data. Every figure is the same suppressed figure the screens show;
@@ -439,8 +440,11 @@ function ministerReport(caller: Caller, state: FixtureState): MinisterReport {
       sessionsWithinRatio: p.rate(f.ratio.within, f.ratio.sessions, 1),
       reportingAcademies: f.live.reportingAcademies,
       concernsRaised30Days: safety(f.concerns30Days),
-      triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
-      referrals: { made: safety(f.referrals), allWithinTime: true },
+      triagedOnTime: triageTimesShared(state) ? p.rate(f.triage.onTime, f.triage.of) : null,
+      referrals: {
+        made: safety(f.referrals),
+        allWithinTime: triageTimesShared(state) ? true : null,
+      },
       academiesWithLead: { withLead: f.withLead, of: f.academies },
       trainingCoveragePct: Math.round((f.trained / f.staff.of) * 100),
       emergencyAlerts: {

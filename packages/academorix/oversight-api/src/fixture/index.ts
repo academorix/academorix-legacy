@@ -13,6 +13,7 @@ import { requestsFixture } from "./requests";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
 import { safeguardingFixture } from "./safeguarding";
 import { demoFixture, sessionFixture } from "./session";
+import { setupFixture } from "./setup";
 
 export type { FixtureOptions, StorageLike } from "./runtime";
 
@@ -38,6 +39,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...registerFixture(rt),
     ...portalFixture(rt),
     ...assistantFixture(rt),
+    ...setupFixture(rt),
     demo: demoFixture(rt),
   };
 }

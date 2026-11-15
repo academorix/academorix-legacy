@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { DemoShow } from "../contracts/session";
 import { isApiError } from "../core/errors";
 import { useOversightApi } from "./context";
 import { oversightKey, useDemoWrite, useOversightRead, useOversightWrite } from "./hooks";
@@ -72,10 +73,21 @@ export function useDemo() {
     demo ? demo.switchAuthority(i) : unavailable(),
   );
   const reset = useDemoWrite<object>((i) => (demo ? demo.resetDemoData(i) : unavailable()));
+  const shows = useQuery({
+    queryKey: oversightKey("demo", "getDemoShows"),
+    queryFn: () => demo!.getDemoShows(),
+    enabled: demo !== null,
+  });
+  const setShow = useDemoWrite<{ show: DemoShow; on: boolean }>((i) =>
+    demo ? demo.setDemoShow(i) : unavailable(),
+  );
   return {
     available: demo !== null,
     authorities: authorities.data ?? [],
     officials: officials.data ?? [],
+    /** The states of the product the demo is showing (`null` until known). */
+    shows: shows.data ?? null,
+    setShow,
     signInAs,
     switchAuthority,
     reset,

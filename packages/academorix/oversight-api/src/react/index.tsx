@@ -45,3 +45,4 @@ export {
 } from "./requests";
 export { useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
+export { useFirstRun, useRemindWaitingAcademies } from "./setup";

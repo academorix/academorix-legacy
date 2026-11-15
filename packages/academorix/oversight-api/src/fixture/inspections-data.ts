@@ -324,9 +324,11 @@ const byWhen = (a: InspectionRecord, b: InspectionRecord) =>
 /** Every visit: the sample world's, then the ones planned in the demo, oldest first. */
 export function allInspections(state: {
   plannedInspections: readonly StoredInspection[];
+  /** On an authority's first day there is no visit yet but the ones planned since. */
+  shows?: { firstRun: boolean };
 }): InspectionRecord[] {
   return [
-    ...INSPECTION_SEEDS,
+    ...(state.shows?.firstRun ? [] : INSPECTION_SEEDS),
     ...state.plannedInspections.map((p) => ({ ...p, status: "planned" as const })),
   ].sort(byWhen);
 }

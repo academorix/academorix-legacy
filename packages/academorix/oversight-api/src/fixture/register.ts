@@ -13,6 +13,7 @@ import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { notFound } from "./reach";
 import type { FixtureRuntime, FixtureState } from "./runtime";
 import { hasNamedLead } from "./safeguarding";
+import { standardsResultsShown } from "./shows";
 import type { World, WorldAcademy } from "./world";
 
 /*
@@ -110,6 +111,10 @@ function appealOf(state: FixtureState, academy: AcademyKey) {
   return c.appeal!;
 }
 
+/** The day standards results join the register when the demo shows it before its first cycle. */
+const STANDARDS_RESULTS_FROM = "2027-06-30";
+const standardsShown = standardsResultsShown;
+
 function card(world: World, a: WorldAcademy, state: FixtureState): PublicRegisterCard {
   const seed = PUBLIC[a.key as keyof typeof PUBLIC];
   const last = seed.inspections[0];
@@ -131,7 +136,8 @@ function card(world: World, a: WorldAcademy, state: FixtureState): PublicRegiste
       pausedUntil: a.licence.status === "paused" ? a.licence.date : undefined,
       appealInProgress: appealOf(state, a.key) !== null,
     },
-    band: a.band,
+    // Decided here, by "the server": before the first cycle no band word leaves this function.
+    band: standardsShown(state) ? a.band : null,
     lastInspection: last ? { date: last[0], result: last[2] } : null,
     safeguardingLeadNamed: hasNamedLead(a.key),
     branches: a.branches.length,
@@ -145,15 +151,21 @@ function entry(world: World, a: WorldAcademy, state: FixtureState): PublicRegist
   const provisional = a.band === "provisional";
   return {
     ...card(world, a, state),
-    standards: {
-      band: a.band,
-      period: provisional ? undefined : { from: "2026-07-01", to: "2026-09-30" },
-      publishedOn: provisional ? undefined : "2026-10-01",
-      nextDue: "2027-01",
-      changed: seed.changed
-        ? { on: seed.changed.on, from: seed.changed.from, reason: { key: seed.changed.reasonKey } }
-        : undefined,
-    },
+    standards: !standardsShown(state)
+      ? null
+      : {
+          band: a.band,
+          period: provisional ? undefined : { from: "2026-07-01", to: "2026-09-30" },
+          publishedOn: provisional ? undefined : "2026-10-01",
+          nextDue: "2027-01",
+          changed: seed.changed
+            ? {
+                on: seed.changed.on,
+                from: seed.changed.from,
+                reason: { key: seed.changed.reasonKey },
+              }
+            : undefined,
+        },
     measure:
       a.licence.status === "paused" && a.licence.date
         ? {
@@ -190,7 +202,7 @@ function entry(world: World, a: WorldAcademy, state: FixtureState): PublicRegist
       return { sport, from, to };
     }),
     website: `https://${slugOf(a)}.example`,
-    badge: a.band === "meets" || a.band === "improving",
+    badge: standardsShown(state) && (a.band === "meets" || a.band === "improving"),
     updatedAt: world.workedOutAt,
   };
 }
@@ -267,6 +279,9 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
           },
           emergencyNumbers: profile.emergencyNumbers,
           contact: { ...world.def.contact, replyWithinWorkingDays: 2 },
+          standardsResults: standardsShown(rt.state)
+            ? ({ shown: true } as const)
+            : ({ shown: false, from: STANDARDS_RESULTS_FROM } as const),
           academies: figuresOf(LEAVES).academies,
           sports: (Object.keys(BY_SPORT) as SportKey[]).filter((s) => s !== "other"),
           updatedAt: world.workedOutAt,

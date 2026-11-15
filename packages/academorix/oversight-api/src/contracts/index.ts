@@ -14,4 +14,5 @@ export * from "./reports";
 export * from "./requests";
 export * from "./safeguarding";
 export * from "./session";
+export * from "./setup";
 export * from "./text-keys";

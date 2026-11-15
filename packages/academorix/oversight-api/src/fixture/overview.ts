@@ -20,6 +20,7 @@ import {
 import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
 import { privacyFor } from "./privacy";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { triageTimesShared } from "./shows";
 import type { World } from "./world";
 
 /*
@@ -39,6 +40,8 @@ interface AlertSeed {
   pinned?: boolean;
   /** Only the safeguarding role learns which academy. */
   safeguarding?: boolean;
+  /** Raised from a triage time: it exists only where triage times are shared. */
+  triageTime?: boolean;
 }
 
 /** The alerts the wall and the feeds lead with (the alerts domain holds all 23). */
@@ -52,6 +55,7 @@ export const TOP_ALERTS: readonly AlertSeed[] = [
     since: "2026-11-14T16:12:00",
     pinned: true,
     safeguarding: true,
+    triageTime: true,
   },
   {
     id: "alr_appeal_due",
@@ -94,23 +98,31 @@ const EMERGENCIES: readonly { id: string; academy: AcademyKey; branch: number }[
   { id: "emg_2", academy: "karate", branch: 0 },
 ];
 
-function alertsFor({ world, official }: Caller, leaves: readonly LeafSlot[]): AlertSummary[] {
-  return TOP_ALERTS.filter((a) =>
-    leaves.includes(a.academy ? world.academy(a.academy).leaf : a.leaf!),
-  ).map((a) => {
-    const restricted = Boolean(a.safeguarding) && !official.can.viewSafeguardingByAcademy;
-    return {
-      id: a.id,
-      level: a.level,
-      signal: a.signal,
-      academy: a.academy && !restricted ? world.academyRef(a.academy) : null,
-      params: a.params(world),
-      since: world.at(a.since),
-      restricted,
-      canOpen: !restricted && official.can.sections.includes("alerts"),
-      pinned: Boolean(a.pinned),
-    };
-  });
+/** The alerts the authority's links can raise: none about a triage time where it is not shared. */
+export const alertSeeds = (state: FixtureState) =>
+  triageTimesShared(state) ? TOP_ALERTS : TOP_ALERTS.filter((a) => !a.triageTime);
+
+function alertsFor(
+  { world, official }: Caller,
+  leaves: readonly LeafSlot[],
+  state: FixtureState,
+): AlertSummary[] {
+  return alertSeeds(state)
+    .filter((a) => leaves.includes(a.academy ? world.academy(a.academy).leaf : a.leaf!))
+    .map((a) => {
+      const restricted = Boolean(a.safeguarding) && !official.can.viewSafeguardingByAcademy;
+      return {
+        id: a.id,
+        level: a.level,
+        signal: a.signal,
+        academy: a.academy && !restricted ? world.academyRef(a.academy) : null,
+        params: a.params(world),
+        since: world.at(a.since),
+        restricted,
+        canOpen: !restricted && official.can.sections.includes("alerts"),
+        pinned: Boolean(a.pinned),
+      };
+    });
 }
 
 /** Academies in view whose report did not arrive last night, and the one the feed may name. */
@@ -203,7 +215,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState):
       serious: f.alerts.serious,
       warning: f.alerts.warning,
       info: f.alerts.info,
-      top: alertsFor(caller, leaves),
+      top: alertsFor(caller, leaves, state),
     },
     // Today's visits, and any planned in the demo for today.
     inspectionsToday: allInspections(state)
@@ -235,7 +247,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState):
     cases: { open: cases.open, appeals: cases.appeals },
     safeguarding: {
       concernsRaised30Days: safety(f.concerns30Days),
-      triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
+      triagedOnTime: triageTimesShared(state) ? p.rate(f.triage.onTime, f.triage.of) : null,
     },
     late,
   };
@@ -421,8 +433,11 @@ function overview(
       sessionsWithinRatio: p.rate(f.ratio.within, f.ratio.sessions, 1),
       reportingAcademies: f.live.reportingAcademies,
       concernsRaised30Days: safety(f.concerns30Days),
-      triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
-      referrals: { made: safety(f.referrals), allWithinTime: true },
+      triagedOnTime: triageTimesShared(state) ? p.rate(f.triage.onTime, f.triage.of) : null,
+      referrals: {
+        made: safety(f.referrals),
+        allWithinTime: triageTimesShared(state) ? true : null,
+      },
       emergencyAlertsToday: safety(f.emergencyAlertsToday),
       academiesWithLead: { withLead: f.withLead, of: f.academies },
     },

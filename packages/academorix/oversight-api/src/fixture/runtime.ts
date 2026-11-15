@@ -1,7 +1,7 @@
 import type { OversightCalls } from "../contracts/api";
 import { ApiError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
-import type { OversightSection } from "../contracts/session";
+import type { DemoShows, OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredCaseStep } from "./cases-data";
 import type { StoredInspection } from "./inspections-data";
@@ -61,6 +61,10 @@ export interface FixtureState {
   requestOpenings: Record<string, StoredOpening[]>;
   /** The quarterly report the portal's sample academy sent, or `null`. */
   portalReport: StoredPortalReport | null;
+  /** States the demo menu switched on (the first run and the others of canvas version 11). */
+  shows: DemoShows;
+  /** First run: the reminder sent to the academies that have not accepted, or `null`. */
+  setupReminder: { by: string; on: string } | null;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -78,6 +82,13 @@ const freshState = (authorityId?: string): FixtureState => ({
   requestDecisions: {},
   requestOpenings: {},
   portalReport: null,
+  shows: {
+    firstRun: false,
+    safeguardingWithoutTriage: false,
+    registerBeforeFirstCycle: false,
+    brandNotPublished: false,
+  },
+  setupReminder: null,
 });
 
 /** The signed-in official and the world as their authority sees it. */
@@ -93,6 +104,7 @@ export interface Caller {
 export class FixtureRuntime {
   state: FixtureState;
   private readonly replays = new Map<string, unknown>();
+  private readonly drafts = new Map<string, World>();
   private readonly storage: StorageLike | null;
   private readonly key: string;
 
@@ -113,10 +125,13 @@ export class FixtureRuntime {
         // given to a sport now, so it is left behind.
         const { licencePlan: _legacy, ...stored } = parsed;
         const plans = stored.licencePlans;
+        const fresh = freshState(this.options.authorityId);
         return {
-          ...freshState(this.options.authorityId),
+          ...fresh,
           ...stored,
           licencePlans: plans && typeof plans === "object" && !Array.isArray(plans) ? plans : {},
+          // A demo stored before a state existed shows it switched off.
+          shows: { ...fresh.shows, ...stored.shows },
         };
       }
     } catch {
@@ -145,7 +160,18 @@ export class FixtureRuntime {
 
   /** The host's authority (in production the host name decides it; here the demo menu does). */
   world(): World {
-    return worldOf(this.state.authorityId);
+    const world = worldOf(this.state.authorityId);
+    if (!this.state.shows.brandNotPublished) return world;
+    // The demo shows the authority before it published its brand: the same world, the brand a draft.
+    let draft = this.drafts.get(world.authority.id);
+    if (!draft) {
+      draft = {
+        ...world,
+        authority: { ...world.authority, brand: { ...world.authority.brand, published: false } },
+      };
+      this.drafts.set(world.authority.id, draft);
+    }
+    return draft;
   }
 
   /**

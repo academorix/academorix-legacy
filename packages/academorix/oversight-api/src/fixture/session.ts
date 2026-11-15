@@ -5,6 +5,7 @@ import { figuresOf } from "./figures";
 import { inReach } from "./reach";
 import { openRequests } from "./requests";
 import type { FixtureRuntime } from "./runtime";
+import { setupOf } from "./setup";
 import { WORLDS } from "./world";
 
 export function sessionFixture(rt: FixtureRuntime): SessionApi {
@@ -43,24 +44,33 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
           },
           can: official.can,
           environment: "beta",
+          setup: rt.state.shows.firstRun ? setupOf(world) : null,
           now: world.now,
-          counts: {
-            alerts: has("alerts")
-              ? {
-                  open: f.alerts.serious + f.alerts.warning + f.alerts.info,
-                  serious: f.alerts.serious,
-                }
-              : null,
-            evidence: has("evidence") ? f.evidenceWaiting : null,
-            // Follows the steps issued in the demo: a closed case leaves the badge.
-            cases: has("cases") ? caseFigures(rt.state, official.leaves).open : null,
-            // Requests waiting for an approver or for the academy, inside reach.
-            requests: has("requests")
-              ? openRequests(rt.state).waiting.filter((r) =>
-                  inReach({ world, official }, world.academy(r.academy)),
-                ).length
-              : null,
-          },
+          // On the first day nothing has arrived yet: every queue is empty.
+          counts: rt.state.shows.firstRun
+            ? {
+                alerts: has("alerts") ? { open: 0, serious: 0 } : null,
+                evidence: has("evidence") ? 0 : null,
+                cases: has("cases") ? 0 : null,
+                requests: has("requests") ? 0 : null,
+              }
+            : {
+                alerts: has("alerts")
+                  ? {
+                      open: f.alerts.serious + f.alerts.warning + f.alerts.info,
+                      serious: f.alerts.serious,
+                    }
+                  : null,
+                evidence: has("evidence") ? f.evidenceWaiting : null,
+                // Follows the steps issued in the demo: a closed case leaves the badge.
+                cases: has("cases") ? caseFigures(rt.state, official.leaves).open : null,
+                // Requests waiting for an approver or for the academy, inside reach.
+                requests: has("requests")
+                  ? openRequests(rt.state).waiting.filter((r) =>
+                      inReach({ world, official }, world.academy(r.academy)),
+                    ).length
+                  : null,
+              },
         };
       }),
 
@@ -106,6 +116,14 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         if (!WORLDS.some((w) => w.authority.id === authorityId))
           throw new ApiError("not_found", "Not found.");
         rt.state.authorityId = authorityId;
+      }),
+    getDemoShows: async () => ({ ...rt.state.shows }),
+    setDemoShow: ({ show, on, idempotencyKey }) =>
+      rt.write("demo.setDemoShow", idempotencyKey, () => {
+        if (!(show in rt.state.shows)) throw new ApiError("not_found", "Not found.");
+        rt.state.shows = { ...rt.state.shows, [show]: on === true };
+        // Leaving the first run forgets what was done in it.
+        if (show === "firstRun" && !on) rt.state.setupReminder = null;
       }),
     resetDemoData: ({ idempotencyKey }) =>
       rt.write("demo.resetDemoData", idempotencyKey, () => rt.reset()),

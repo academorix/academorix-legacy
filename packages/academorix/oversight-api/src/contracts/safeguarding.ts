@@ -21,6 +21,9 @@ import type { SafetyCount } from "./overview";
  * Figures by academy are for the role with `can.viewSafeguardingByAcademy` only. Everyone else
  * with the section receives the totals and the offices, `byAcademy: null` and `restrictedTo`
  * (who to ask). Below the level of an office every count is banded and every rate is `tooFew`.
+ *
+ * An authority's links carry triage times only once its privacy assessment covers them
+ * (`triageTimes`). Until then the page is counts only: concerns, referrals, named leads, training.
  */
 
 /** How urgent the academy's lead judged a concern at triage. It sets the time allowed. */
@@ -35,9 +38,10 @@ export type SafetyRate = Rate;
 
 export interface SafeguardingFigures {
   concernsRaised30Days: SafetyCount;
-  /** Concerns triaged within the required time, over 12 months. */
-  triage: { rate: SafetyRate; onTime: SafetyCount; of: SafetyCount };
-  triageOverdueNow: SafetyCount;
+  /** Concerns triaged within the required time, over 12 months. `null` where not shared. */
+  triage: { rate: SafetyRate; onTime: SafetyCount; of: SafetyCount } | null;
+  /** `null` where triage times are not shared. */
+  triageOverdueNow: SafetyCount | null;
   referrals30Days: SafetyCount;
   /** Academies that name a safeguarding lead (a public fact of each academy). */
   namedLead: { withLead: number; of: number };
@@ -72,9 +76,10 @@ export interface SafeguardingAcademyRow {
   /** `null` for an applicant with no athletes yet. */
   athletes: Count | null;
   concerns30Days: number;
-  /** Small bases are sent as counts, never as a rate. */
-  triage12Months: { onTime: number; of: number };
-  overdueNow: number;
+  /** Small bases are sent as counts, never as a rate. `null` where triage times are not shared. */
+  triage12Months: { onTime: number; of: number } | null;
+  /** `null` where triage times are not shared. */
+  overdueNow: number | null;
   overdue?: { dueAt: IsoDateTime; hoursOver: number };
   referrals30Days: number;
   lead: SafeguardingLeadState;
@@ -102,7 +107,15 @@ export interface SafeguardingView {
   /** The office or area the figures are for, or `null` for everything in reach. */
   scope: string | null;
   asOf: AsOf;
-  kpis: SafeguardingFigures & { referralsAllWithinTime: boolean };
+  /**
+   * Whether how fast each academy triages a concern is part of the authority's links (its signed
+   * privacy assessment covers it). Where it is `not_shared` the server sends no triage time at
+   * all: every triage field is `null`, `overdue` and `bySeverity` are empty, and whether a
+   * referral was made in time is not said.
+   */
+  triageTimes: "shared" | "not_shared";
+  /** `referralsAllWithinTime` is `null` where triage times are not shared. */
+  kpis: SafeguardingFigures & { referralsAllWithinTime: boolean | null };
   overdue: readonly TriageOverdue[];
   /** One row per office wholly in view. */
   byOffice: readonly SafeguardingOfficeRow[];

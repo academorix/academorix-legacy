@@ -142,7 +142,8 @@ export interface WallView {
   /** Counts and times only. Never a case, a category or a name. */
   safeguarding: {
     concernsRaised30Days: SafetyCount;
-    triagedOnTime: Rate;
+    /** `null` where triage times are not part of the authority's links. */
+    triagedOnTime: Rate | null;
   };
   /** Academies that did not report last night, for the "late" strip. Names for the first only. */
   late: { count: number; first: AcademyRef | null };
@@ -224,8 +225,10 @@ export interface OverviewView {
     sessionsWithinRatio: Rate;
     reportingAcademies: number;
     concernsRaised30Days: SafetyCount;
-    triagedOnTime: Rate;
-    referrals: { made: SafetyCount; allWithinTime: boolean };
+    /** `null` where triage times are not part of the authority's links. */
+    triagedOnTime: Rate | null;
+    /** `allWithinTime` is `null` where triage times are not part of the authority's links. */
+    referrals: { made: SafetyCount; allWithinTime: boolean | null };
     emergencyAlertsToday: SafetyCount;
     academiesWithLead: { withLead: number; of: number };
   };

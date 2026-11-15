@@ -11,6 +11,7 @@ import type { ReportsApi } from "./reports";
 import type { RequestsApi } from "./requests";
 import type { SafeguardingApi } from "./safeguarding";
 import type { OversightDemoApi, SessionApi } from "./session";
+import type { SetupApi } from "./setup";
 
 /** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
 export const OVERSIGHT_DOMAINS = [
@@ -27,6 +28,7 @@ export const OVERSIGHT_DOMAINS = [
   "register",
   "portal",
   "assistant",
+  "setup",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -46,7 +48,8 @@ export interface OversightCalls
     RequestsApi,
     RegisterApi,
     PortalApi,
-    AssistantApi {}
+    AssistantApi,
+    SetupApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -102,6 +105,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   submitPortalReport: "portal",
   getAssistant: "assistant",
   askAssistant: "assistant",
+  getFirstRun: "setup",
+  remindWaitingAcademies: "setup",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */
@@ -119,4 +124,5 @@ export const OVERSIGHT_WRITES = [
   "declineRequest",
   "submitPortalReport",
   "askAssistant",
+  "remindWaitingAcademies",
 ] as const satisfies readonly (keyof OversightCalls)[];

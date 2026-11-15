@@ -23,6 +23,7 @@ import { wholeOffices } from "./overview";
 import { privacyFor, type Privacy } from "./privacy";
 import { academyInReach, addDays } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import { triageTimesShared } from "./shows";
 
 /*
  * SAFEGUARDING domain on sample data: counts and times only. The fixture holds no case, no
@@ -169,16 +170,23 @@ const safetyRate = (part: number, base: number, whole: boolean): SafetyRate =>
     ? { kind: "value", pct: Math.round((part / base) * 100), base }
     : { kind: "tooFew" };
 
-function figures(f: OfficeFigures, p: Privacy, whole: boolean): SafeguardingFigures {
+function figures(
+  f: OfficeFigures,
+  p: Privacy,
+  whole: boolean,
+  shared: boolean,
+): SafeguardingFigures {
   const safety = (n: number) => p.banded(n, whole);
   return {
     concernsRaised30Days: safety(f.concerns30Days),
-    triage: {
-      rate: safetyRate(f.triage.onTime, f.triage.of, whole),
-      onTime: safety(f.triage.onTime),
-      of: safety(f.triage.of),
-    },
-    triageOverdueNow: safety(f.triageOverdueNow),
+    triage: shared
+      ? {
+          rate: safetyRate(f.triage.onTime, f.triage.of, whole),
+          onTime: safety(f.triage.onTime),
+          of: safety(f.triage.of),
+        }
+      : null,
+    triageOverdueNow: shared ? safety(f.triageOverdueNow) : null,
     referrals30Days: safety(f.referrals),
     namedLead: { withLead: f.withLead, of: f.academies },
     training: {
@@ -225,6 +233,8 @@ function view(
   const whole = wholeOffices(leaves);
   const all = leaves.length === LEAVES.length;
   const lead = official.can.viewSafeguardingByAcademy;
+  // Decided here, by "the server": where triage times are not shared, none leaves this function.
+  const shared = triageTimesShared(state);
   const offices = OFFICES.filter((o) =>
     LEAVES.filter((l) => LEAF_OFFICE[l] === o).every((l) => leaves.includes(l)),
   );
@@ -232,7 +242,9 @@ function view(
   const named = world.academies.filter((a) => leaves.includes(a.leaf));
   const order = (a: AcademyKey) => {
     const s = ACADEMY_SAFEGUARDING[a];
-    return [s.overdue ? 0 : 1, -s.concerns30Days, -s.triage[1]] as const;
+    return shared
+      ? ([s.overdue ? 0 : 1, -s.concerns30Days, -s.triage[1]] as const)
+      : ([1, -s.concerns30Days, 0] as const);
   };
   const rows: SafeguardingAcademyRow[] = named
     .map((a) => {
@@ -243,11 +255,12 @@ function view(
         officeId: a.officeId,
         athletes: a.athletes === null ? null : p.count(a.athletes),
         concerns30Days: s.concerns30Days,
-        triage12Months: { onTime: s.triage[0], of: s.triage[1] },
-        overdueNow: s.overdue ? 1 : 0,
-        overdue: s.overdue
-          ? { dueAt: world.at(s.overdue.dueAt), hoursOver: s.overdue.hoursOver }
-          : undefined,
+        triage12Months: shared ? { onTime: s.triage[0], of: s.triage[1] } : null,
+        overdueNow: shared ? (s.overdue ? 1 : 0) : null,
+        overdue:
+          shared && s.overdue
+            ? { dueAt: world.at(s.overdue.dueAt), hoursOver: s.overdue.hoursOver }
+            : undefined,
         referrals30Days: s.referrals30Days,
         lead: s.lead,
         trainingPct: s.trainingPct,
@@ -271,9 +284,10 @@ function view(
     period: PERIOD,
     scope,
     asOf: { at: world.workedOutAt, lateAcademies: 0 },
-    kpis: { ...figures(f, p, whole), referralsAllWithinTime: true },
+    triageTimes: shared ? "shared" : "not_shared",
+    kpis: { ...figures(f, p, whole, shared), referralsAllWithinTime: shared ? true : null },
     overdue: named
-      .filter((a) => ACADEMY_SAFEGUARDING[a.key].overdue)
+      .filter((a) => shared && ACADEMY_SAFEGUARDING[a.key].overdue)
       .map((a) => {
         const o = ACADEMY_SAFEGUARDING[a.key].overdue!;
         return {
@@ -289,17 +303,18 @@ function view(
     byOffice: offices.map((o) => ({
       officeId: world.officeOf[o].id,
       academies: officeFigures(o).academies,
-      ...figures(officeFigures(o), p, true),
+      ...figures(officeFigures(o), p, true, shared),
     })),
     // The split by severity is the jurisdiction's; a narrower view is not given one.
-    bySeverity: all
-      ? BY_SEVERITY.map((s) => ({
-          severity: s.severity,
-          targetHours: s.targetHours,
-          rate: safetyRate(s.onTime, s.of, true),
-          of: p.banded(s.of, true),
-        }))
-      : [],
+    bySeverity:
+      all && shared
+        ? BY_SEVERITY.map((s) => ({
+            severity: s.severity,
+            targetHours: s.targetHours,
+            rate: safetyRate(s.onTime, s.of, true),
+            of: p.banded(s.of, true),
+          }))
+        : [],
     byAcademy: lead ? { items: rows, total: f.academies } : null,
     restrictedTo: lead ? null : world.officialRef("safeguarding"),
     withoutLead: {

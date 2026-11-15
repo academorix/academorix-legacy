@@ -177,8 +177,10 @@ export interface MinisterReport {
     sessionsWithinRatio: Rate;
     reportingAcademies: number;
     concernsRaised30Days: SafetyCount;
-    triagedOnTime: Rate;
-    referrals: { made: SafetyCount; allWithinTime: boolean };
+    /** `null` where triage times are not part of the authority's links. */
+    triagedOnTime: Rate | null;
+    /** `allWithinTime` is `null` where triage times are not part of the authority's links. */
+    referrals: { made: SafetyCount; allWithinTime: boolean | null };
     academiesWithLead: { withLead: number; of: number };
     trainingCoveragePct: number;
     emergencyAlerts: { count: SafetyCount; on: IsoDate; officeId: string | null };

@@ -49,8 +49,11 @@ export interface PublicRegisterCard {
   sports: readonly SportKey[];
   ages: { from: number; to: number };
   licence: PublicLicence;
-  /** The word only. The score is never public. */
-  band: Band;
+  /**
+   * The word only. The score is never public. `null` while the authority does not publish
+   * standards results yet (`RegisterContext.standardsResults`).
+   */
+  band: Band | null;
   lastInspection: { date: IsoDate; result: PublicInspectionResult } | null;
   /** Whether a safeguarding lead is named. Never who. */
   safeguardingLeadNamed: boolean;
@@ -71,6 +74,7 @@ export interface RegisterSearchPage extends Page<PublicRegisterCard> {
 }
 
 export interface PublicRegisterEntry extends PublicRegisterCard {
+  /** `null` while the authority does not publish standards results yet. */
   standards: {
     band: Band;
     /** The quarter the result is for, and when it was published. Absent while provisional. */
@@ -80,7 +84,7 @@ export interface PublicRegisterEntry extends PublicRegisterCard {
     nextDue: string;
     /** A band that changed at the last result. */
     changed?: { on: IsoDate; from: Band; reason: TextRef };
-  };
+  } | null;
   /** A measure in force, in public words: what, until when, why, and the appeal. */
   measure?: {
     kind: "pause_new_members";
@@ -143,6 +147,12 @@ export interface RegisterContext {
     hours: { fromWeekday: number; toWeekday: number; from: string; to: string };
     replyWithinWorkingDays: number;
   };
+  /**
+   * Whether the register shows how each academy meets its standards. An authority publishes
+   * them after its first full cycle of reviews and appeals: until `from`, the register shows
+   * licences and inspections only, and no band reaches the public.
+   */
+  standardsResults: { shown: true } | { shown: false; from: IsoDate };
   /** Academies on the register, and the sports and areas a search can be cut to. */
   academies: number;
   sports: readonly SportKey[];

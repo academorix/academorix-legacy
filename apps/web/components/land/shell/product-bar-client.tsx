@@ -12,7 +12,9 @@ import { barOf } from "@/lib/marketing/product-bar";
 
 import { Status } from "../kit/base";
 import { Cta } from "../kit/cta";
+import { FamilyLockup } from "../kit/family";
 import { OversightPictogram } from "../kit/oversight";
+import { useSiteCopy } from "../util/site-copy";
 import { useOtherVolt } from "./volt";
 
 /** What the bar needs of the site copy (three languages). */
@@ -25,6 +27,18 @@ const PHONE = "(max-width: 767px)";
 /** The useLayoutEffect of the browser, a no-op on the server (no warning). */
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/**
+ * On a page under `/resources/` (an index, an article, the changelog) the Resources bar's topics
+ * are the hub's anchors: the topic that holds the page is lit. Key: the first path segment after
+ * `/resources/`; value: the topic's anchor id.
+ */
+const RESOURCE_HUB_TOPIC: Readonly<Record<string, string>> = {
+  blog: "articles",
+  guides: "playbooks",
+  templates: "templates",
+  changelog: "whats-new",
+};
+
 /** One topic: an anchor on this page, or another page (with the outward arrow). */
 function TopicLink({
   topic,
@@ -32,12 +46,15 @@ function TopicLink({
   coming,
   onPick,
   menu,
+  base,
 }: {
   topic: NavBarTopic;
   current: boolean;
   coming: string;
   onPick?: () => void;
   menu?: boolean;
+  /** The bar's own page, when the visitor is on a page under it: anchors then lead there. */
+  base?: string;
 }) {
   const cls = cn(menu ? "lk-pbar-mi" : "lk-pbar-t", topic.coming && "is-coming");
   const inside = (
@@ -53,6 +70,19 @@ function TopicLink({
         {inside}
         {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
         <ArrowUpRight aria-hidden="true" className="lk-pbar-out rtl:-scale-x-100" />
+      </Link>
+    );
+  }
+  if (base) {
+    return (
+      // states: styled by `.lk-pbar-t` / `.lk-pbar-mi` in land.css
+      <Link
+        aria-current={current ? "page" : undefined}
+        className={cls}
+        href={`${base}#${topic.id}`}
+        onClick={onPick}
+      >
+        {inside}
       </Link>
     );
   }
@@ -103,6 +133,7 @@ function Bar({
   pathname: string;
 }) {
   const { pbar } = copy;
+  const { locale } = useSiteCopy();
   const id = useId();
   const sentinel = useRef<HTMLSpanElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -116,7 +147,16 @@ function Bar({
   const [folded, setFolded] = useState<string[]>([]);
   const others = useOtherVolt(pathname, 56);
 
-  const anchors = bar.topics.filter((t) => t.id && !t.href).map((t) => t.id!);
+  // A page under the bar's own (a resource article): topics lead to the bar's page, and the topic
+  // that holds this page is lit.
+  const clean = pathname.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1") ?? pathname;
+  const under = clean !== bar.href;
+  const base = under ? bar.href : undefined;
+  const hubTopic = under
+    ? RESOURCE_HUB_TOPIC[clean.slice(bar.href.length + 1).split("/")[0] ?? ""]
+    : undefined;
+
+  const anchors = under ? [] : bar.topics.filter((t) => t.id && !t.href).map((t) => t.id!);
   const anchorKey = anchors.join(" ");
 
   // Stuck: the line where the bar rests has scrolled above the top of the window.
@@ -286,10 +326,28 @@ function Bar({
             >
               {bar.lockup === "oversight" ? (
                 <OversightPictogram size={24} />
-              ) : (
+              ) : bar.lockup ? null : (
                 <span aria-hidden="true" className="lk-pbar-slash" />
               )}
-              <span className="lk-pbar-label">{bar.name}</span>
+              {bar.lockup && bar.lockup !== "oversight" ? (
+                // The page's name is the product's lockup (glyph, word, by Academorix); the name
+                // is the button's accessible name.
+                <FamilyLockup
+                  className="lk-pbar-lockup"
+                  form="horizontal"
+                  locale={locale}
+                  product={bar.lockup}
+                  size={16}
+                />
+              ) : null}
+              <span
+                className={cn(
+                  "lk-pbar-label",
+                  bar.lockup && bar.lockup !== "oversight" && "sr-only",
+                )}
+              >
+                {bar.name}
+              </span>
               <ChevronDown aria-hidden="true" className="lk-pbar-chev" />
             </button>
             {bar.status ? (
@@ -309,17 +367,28 @@ function Bar({
           <ul ref={listRef} className="lk-pbar-topics">
             <li>
               {/* states: styled by `.lk-pbar-t` in land.css (hover, pressed, focus, current) */}
-              <a
-                aria-current={current === null ? "location" : undefined}
-                className="lk-pbar-t"
-                href="#main"
-              >
-                {pbar.overview}
-              </a>
+              {under ? (
+                <Link className="lk-pbar-t" href={bar.href}>
+                  {pbar.overview}
+                </Link>
+              ) : (
+                <a
+                  aria-current={current === null ? "location" : undefined}
+                  className="lk-pbar-t"
+                  href="#main"
+                >
+                  {pbar.overview}
+                </a>
+              )}
             </li>
             {bar.topics.map((t) => (
               <li key={t.id ?? t.href ?? t.label} data-topic={t.id ?? t.href ?? t.label}>
-                <TopicLink coming={copy.coming} current={current === t.id} topic={t} />
+                <TopicLink
+                  base={base}
+                  coming={copy.coming}
+                  current={under ? hubTopic === t.id : current === t.id}
+                  topic={t}
+                />
               </li>
             ))}
             {help ? (
@@ -361,9 +430,10 @@ function Bar({
                 {foldedTopics.map((t) => (
                   <li key={t.id ?? t.href ?? t.label}>
                     <TopicLink
+                      base={base}
                       menu
                       coming={copy.coming}
-                      current={current === t.id}
+                      current={under ? hubTopic === t.id : current === t.id}
                       topic={t}
                       onPick={() => close()}
                     />

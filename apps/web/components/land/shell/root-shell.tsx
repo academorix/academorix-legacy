@@ -2,7 +2,7 @@ import { VisualEditing } from "next-sanity/visual-editing";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
-import { HelpChat } from "@/components/marketing/help-chat";
+import { HelpChat } from "@/components/land/help-chat";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/content";
@@ -13,6 +13,7 @@ import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
+import { AnnouncementBar } from "./announcement-bar";
 import { LandFooter } from "./footer";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
@@ -64,6 +65,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
               className="row"
               clipLength={settings.land.menu.clipLength}
               feature={m.feature}
+              items={(m.groups ?? []).flatMap((g) => g.items)}
               locale={locale}
             />
           ) : null}
@@ -106,6 +108,8 @@ export async function RootShell({ locale, children }: { locale: Locale; children
               >
                 {settings.chrome.skipToContent}
               </a>
+              {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
+              <AnnouncementBar locale={locale} />
               <LandHeader
                 locale={locale}
                 nav={headerNav}
@@ -123,7 +127,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 nav={headerNav}
                 settings={settings}
               />
-              <HelpChat locale={locale} />
+              <HelpChat />
               <JsonLd data={organizationLd(settings, areaServed)} />
               <JsonLd
                 data={websiteLd({

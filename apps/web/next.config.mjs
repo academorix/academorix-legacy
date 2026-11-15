@@ -60,6 +60,12 @@ const nextConfig = {
           permanent: true,
         })),
       ),
+      // 2026-11-15 (PAGE-TYPES section 12): "Any other sport" is a section of /sports, not a page.
+      ...["", "/ar", "/ru"].map((l) => ({
+        source: `${l}/sports/other`,
+        destination: `${l}/sports#your-sport`,
+        permanent: true,
+      })),
       // The two family-communication articles lost "parent" from their slugs the same day.
       ...[
         [

@@ -20,6 +20,8 @@
  * (`lib/marketing/content/{ar,ru}/land/shell.ts`).
  */
 
+import { stripLocale } from "../i18n/locale";
+
 import type { NavProductBar } from "./content/schema";
 
 export type ProductBarType =
@@ -73,15 +75,15 @@ export interface ProductBarPage {
   status?: string;
   /** The whole page is not on sale yet (Shop): its name carries the Coming chip. */
   coming?: boolean;
-  /** A page on night (Enterprise, Data residency, Oversight). */
+  /** A page on night (Enterprise, Oversight). */
   dark?: boolean;
   topicsProposed?: boolean;
   /** Replaces the header's "Book a demo" on this page (one lime action per view). */
   headerCta?: ProductBarAction;
   /** Replaces "Book a demo" in the stuck bar. */
   pbarCta?: ProductBarAction;
-  /** The name is drawn with a product lockup (Oversight's pictogram). */
-  lockup?: "oversight";
+  /** The name is drawn with a product lockup: Oversight's pictogram, or a family product's lockup. */
+  lockup?: "oversight" | "pay" | "studio" | "sites" | "shop";
 }
 
 export interface ProductBarGroup {
@@ -95,6 +97,57 @@ export const PRODUCT_BAR_DEFAULTS = {
   help: "Help",
   cta: { label: "Book a demo", href: "/demo" },
 } as const;
+
+/**
+ * The one-line job of the pages that have no product-bar entry of their own, and of every role,
+ * organisation and sport (PAGE-TYPES section 12: the table of excerpts, word for word). The menus
+ * print them under each item and the previous / next cards under each sibling. The founding line
+ * carries tokens the server fills from the price book (`{plan}` `{price}` `{months}` `{places}`).
+ */
+export const BRIEFS: Readonly<Record<string, string>> = {
+  "/solutions/academy-owners":
+    "The whole academy on one screen: who is in, who has paid, what needs you.",
+  "/solutions/coaches":
+    "The register, the session plan and player cards, on the phone at the touchline.",
+  "/solutions/front-desk": "Check-in, payments and safe pickup at the busiest hour.",
+  "/solutions/medical-staff": "Medical cards, clearances and return to play, private by design.",
+  "/solutions/families": "The timetable, fees, pickup codes and progress in one app.",
+  "/solutions/athletes": "Your card, your next session, your progress.",
+  "/solutions/sports-academies": "One sport or many, one timetable, one family account.",
+  "/solutions/clubs": "Teams, memberships and registers in one place.",
+  "/solutions/schools": "After-school sport with registers, consent and safe pickup.",
+  "/solutions/swim-schools": "Levels, lanes and best times, with check-in at the poolside.",
+  "/solutions/multi-sport-centres": "Every hall, court and pool on one timetable.",
+  "/solutions/gyms-and-activity-centres": "Classes, memberships and check-in at the door.",
+  "/enterprise": "Every branch side by side, with one roll-up.",
+  "/sports/football": "Ratings by age group and drills on a pitch board.",
+  "/sports/swimming": "Best times, levels and sets built lane by lane.",
+  "/sports/tennis": "Ratings and drills on a court board.",
+  "/sports/basketball": "Ratings by age group and plays on a full or half court.",
+  "/sports/karate": "Belts, gradings and technique sequences.",
+  "/sports/volleyball": "Ratings and drills on a court board.",
+  "/sports/handball": "Ratings by age group and plays on a court board.",
+  "/sports/padel": "Ratings and drills on a padel court board.",
+  "/sports/athletics": "Best times and distances, event by event.",
+  "/sports/gymnastics": "Levels and skills signed off, apparatus by apparatus.",
+  "/sports#your-sport": "A universal card and board for the sport you teach.",
+  "/pricing": "Every plan, with its limits and what it includes.",
+  "/pricing/add-ons": "Everything extra, priced once and the same everywhere.",
+  "/founding": "{plan} at {price} a month for {months} months, for the first {places} academies.",
+  "/resources": "Everything we publish, in one place.",
+  "/resources?type=articles": "Notes from academies and our team",
+  "/resources?type=playbooks": "How to run a term, step by step",
+  "/resources?type=templates": "Forms, letters and timetables",
+  "/resources/changelog": "The changelog, every release",
+  "https://help.academorix.com": "Answers for staff and families",
+  "/status": "Is it down or is it me",
+};
+
+/** How the previous / next heading names a sibling group ("Keep exploring roles"). */
+export const EXPLORE_LABELS: Readonly<Record<string, string>> = {
+  roles: "roles",
+  organisations: "organisations",
+};
 
 export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
   "run-the-day": {
@@ -134,7 +187,7 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
     },
     items: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -146,7 +199,7 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -176,7 +229,7 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
         address: "/product/coaching",
       },
       {
-        name: "Coach Studio",
+        name: "Studio",
         address: "/product/coach-studio",
       },
       {
@@ -271,7 +324,7 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
   },
@@ -729,13 +782,14 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
   {
     board: "LandModulePayments",
     address: "/product/payments",
-    name: "Academorix Pay",
+    name: "Pay",
+    lockup: "pay",
     type: "capability",
     group: "money-and-growth",
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -747,7 +801,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -799,7 +853,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -811,7 +865,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -862,7 +916,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -874,7 +928,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -923,13 +977,14 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
   {
     board: "LandModuleWebsites",
     address: "/product/websites",
-    name: "Academy websites",
+    name: "Sites",
+    lockup: "sites",
     type: "capability",
     group: "money-and-growth",
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -941,7 +996,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -996,7 +1051,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -1008,7 +1063,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -1064,7 +1119,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -1076,7 +1131,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -1127,7 +1182,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/coaching",
       },
       {
-        name: "Coach Studio",
+        name: "Studio",
         address: "/product/coach-studio",
       },
       {
@@ -1171,7 +1226,8 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
   {
     board: "LandCoachStudioLayers",
     address: "/product/coach-studio",
-    name: "Coach Studio",
+    name: "Studio",
+    lockup: "studio",
     type: "bespoke",
     group: "coaching-and-the-app",
     groupLabel: "Coaching and the app",
@@ -1181,7 +1237,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/coaching",
       },
       {
-        name: "Coach Studio",
+        name: "Studio",
         address: "/product/coach-studio",
       },
       {
@@ -1235,7 +1291,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/coaching",
       },
       {
-        name: "Coach Studio",
+        name: "Studio",
         address: "/product/coach-studio",
       },
       {
@@ -1290,7 +1346,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/coaching",
       },
       {
-        name: "Coach Studio",
+        name: "Studio",
         address: "/product/coach-studio",
       },
       {
@@ -1698,7 +1754,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     ],
     active: "Product",
     brief: "Your data kept in the UAE",
-    dark: true,
     topicsProposed: true,
   },
   {
@@ -1816,7 +1871,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -1902,7 +1957,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -1988,7 +2043,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -2074,7 +2129,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -2160,7 +2215,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -2246,7 +2301,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -2687,6 +2742,316 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     topicsProposed: true,
   },
   {
+    board: "LandOrgSchools",
+    address: "/solutions/sports-academies",
+    name: "Sports academies",
+    type: "organisation",
+    group: "organisations",
+    groupLabel: "By organisation",
+    siblings: [
+      {
+        name: "Sports academies",
+        address: "/solutions/sports-academies",
+      },
+      {
+        name: "Clubs",
+        address: "/solutions/clubs",
+      },
+      {
+        name: "Schools",
+        address: "/solutions/schools",
+      },
+      {
+        name: "Swim schools",
+        address: "/solutions/swim-schools",
+      },
+      {
+        name: "Multi-sport centres",
+        address: "/solutions/multi-sport-centres",
+      },
+      {
+        name: "Gyms and activity centres",
+        address: "/solutions/gyms-and-activity-centres",
+      },
+      {
+        name: "Academy groups and federations",
+        address: "/enterprise",
+      },
+    ],
+    seeAll: {
+      name: "All solutions",
+      address: "/solutions",
+    },
+    topics: [
+      {
+        label: "Why it fits",
+        id: "why-it-fits",
+      },
+      {
+        label: "What you use",
+        id: "what-you-use",
+      },
+      {
+        label: "Getting started",
+        id: "getting-started",
+      },
+      {
+        label: "Questions",
+        id: "questions",
+      },
+    ],
+    active: "Solutions",
+    topicsProposed: true,
+  },
+  {
+    board: "LandOrgSchools",
+    address: "/solutions/clubs",
+    name: "Clubs",
+    type: "organisation",
+    group: "organisations",
+    groupLabel: "By organisation",
+    siblings: [
+      {
+        name: "Sports academies",
+        address: "/solutions/sports-academies",
+      },
+      {
+        name: "Clubs",
+        address: "/solutions/clubs",
+      },
+      {
+        name: "Schools",
+        address: "/solutions/schools",
+      },
+      {
+        name: "Swim schools",
+        address: "/solutions/swim-schools",
+      },
+      {
+        name: "Multi-sport centres",
+        address: "/solutions/multi-sport-centres",
+      },
+      {
+        name: "Gyms and activity centres",
+        address: "/solutions/gyms-and-activity-centres",
+      },
+      {
+        name: "Academy groups and federations",
+        address: "/enterprise",
+      },
+    ],
+    seeAll: {
+      name: "All solutions",
+      address: "/solutions",
+    },
+    topics: [
+      {
+        label: "Why it fits",
+        id: "why-it-fits",
+      },
+      {
+        label: "What you use",
+        id: "what-you-use",
+      },
+      {
+        label: "Getting started",
+        id: "getting-started",
+      },
+      {
+        label: "Questions",
+        id: "questions",
+      },
+    ],
+    active: "Solutions",
+    topicsProposed: true,
+  },
+  {
+    board: "LandOrgSchools",
+    address: "/solutions/swim-schools",
+    name: "Swim schools",
+    type: "organisation",
+    group: "organisations",
+    groupLabel: "By organisation",
+    siblings: [
+      {
+        name: "Sports academies",
+        address: "/solutions/sports-academies",
+      },
+      {
+        name: "Clubs",
+        address: "/solutions/clubs",
+      },
+      {
+        name: "Schools",
+        address: "/solutions/schools",
+      },
+      {
+        name: "Swim schools",
+        address: "/solutions/swim-schools",
+      },
+      {
+        name: "Multi-sport centres",
+        address: "/solutions/multi-sport-centres",
+      },
+      {
+        name: "Gyms and activity centres",
+        address: "/solutions/gyms-and-activity-centres",
+      },
+      {
+        name: "Academy groups and federations",
+        address: "/enterprise",
+      },
+    ],
+    seeAll: {
+      name: "All solutions",
+      address: "/solutions",
+    },
+    topics: [
+      {
+        label: "Why it fits",
+        id: "why-it-fits",
+      },
+      {
+        label: "What you use",
+        id: "what-you-use",
+      },
+      {
+        label: "Getting started",
+        id: "getting-started",
+      },
+      {
+        label: "Questions",
+        id: "questions",
+      },
+    ],
+    active: "Solutions",
+    topicsProposed: true,
+  },
+  {
+    board: "LandOrgSchools",
+    address: "/solutions/multi-sport-centres",
+    name: "Multi-sport centres",
+    type: "organisation",
+    group: "organisations",
+    groupLabel: "By organisation",
+    siblings: [
+      {
+        name: "Sports academies",
+        address: "/solutions/sports-academies",
+      },
+      {
+        name: "Clubs",
+        address: "/solutions/clubs",
+      },
+      {
+        name: "Schools",
+        address: "/solutions/schools",
+      },
+      {
+        name: "Swim schools",
+        address: "/solutions/swim-schools",
+      },
+      {
+        name: "Multi-sport centres",
+        address: "/solutions/multi-sport-centres",
+      },
+      {
+        name: "Gyms and activity centres",
+        address: "/solutions/gyms-and-activity-centres",
+      },
+      {
+        name: "Academy groups and federations",
+        address: "/enterprise",
+      },
+    ],
+    seeAll: {
+      name: "All solutions",
+      address: "/solutions",
+    },
+    topics: [
+      {
+        label: "Why it fits",
+        id: "why-it-fits",
+      },
+      {
+        label: "What you use",
+        id: "what-you-use",
+      },
+      {
+        label: "Getting started",
+        id: "getting-started",
+      },
+      {
+        label: "Questions",
+        id: "questions",
+      },
+    ],
+    active: "Solutions",
+    topicsProposed: true,
+  },
+  {
+    board: "LandOrgSchools",
+    address: "/solutions/gyms-and-activity-centres",
+    name: "Gyms and activity centres",
+    type: "organisation",
+    group: "organisations",
+    groupLabel: "By organisation",
+    siblings: [
+      {
+        name: "Sports academies",
+        address: "/solutions/sports-academies",
+      },
+      {
+        name: "Clubs",
+        address: "/solutions/clubs",
+      },
+      {
+        name: "Schools",
+        address: "/solutions/schools",
+      },
+      {
+        name: "Swim schools",
+        address: "/solutions/swim-schools",
+      },
+      {
+        name: "Multi-sport centres",
+        address: "/solutions/multi-sport-centres",
+      },
+      {
+        name: "Gyms and activity centres",
+        address: "/solutions/gyms-and-activity-centres",
+      },
+      {
+        name: "Academy groups and federations",
+        address: "/enterprise",
+      },
+    ],
+    seeAll: {
+      name: "All solutions",
+      address: "/solutions",
+    },
+    topics: [
+      {
+        label: "Why it fits",
+        id: "why-it-fits",
+      },
+      {
+        label: "What you use",
+        id: "what-you-use",
+      },
+      {
+        label: "Getting started",
+        id: "getting-started",
+      },
+      {
+        label: "Questions",
+        id: "questions",
+      },
+    ],
+    active: "Solutions",
+    topicsProposed: true,
+  },
+  {
     board: "LandPricing",
     address: "/pricing",
     name: "Pricing",
@@ -2848,7 +3213,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -2934,7 +3299,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -3020,7 +3385,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -3106,7 +3471,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
       {
         name: "Any other sport",
-        address: "/sports/other",
+        address: "/sports#your-sport",
       },
     ],
     seeAll: {
@@ -3146,12 +3511,13 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     board: "LandModuleShop",
     address: "/product/shop",
     name: "Shop",
+    lockup: "shop",
     type: "capability",
     group: "money-and-growth",
     groupLabel: "Money and growth",
     siblings: [
       {
-        name: "Academorix Pay",
+        name: "Pay",
         address: "/product/payments",
       },
       {
@@ -3163,7 +3529,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         address: "/product/messaging",
       },
       {
-        name: "Academy websites",
+        name: "Sites",
         address: "/product/websites",
       },
       {
@@ -3251,11 +3617,28 @@ export function siblingsAround(path: string):
  * with locale-prefixed `href`s, as the shell and the pages read it through `getNavigation(locale)`.
  * ---------------------------------------------------------------------------------------------- */
 
+/**
+ * The entry of the page at `pathname` (with its locale prefix, as `usePathname()` gives it) in a
+ * list of `{ href }` entries. Every page under `/resources/` (an index, an article, the changelog)
+ * takes the Resources entry, so it keeps its bar and its lit menu.
+ */
+export function pageAt<T extends { href: string }>(
+  list: readonly T[] | undefined,
+  pathname: string,
+): T | undefined {
+  if (!list?.length) return undefined;
+  const clean = pathname.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1") || "/";
+  const own = list.find((b) => b.href === clean);
+  if (own) return own;
+  if (stripLocale(clean).startsWith("/resources/")) {
+    return list.find((b) => stripLocale(b.href) === "/resources");
+  }
+  return undefined;
+}
+
 /** The bar of the page at `pathname` (with its locale prefix, as `usePathname()` gives it). */
 export function barOf(bars: readonly NavProductBar[] | undefined, pathname: string) {
-  if (!bars?.length) return undefined;
-  const clean = pathname.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1") || "/";
-  return bars.find((b) => b.href === clean);
+  return pageAt(bars, pathname);
 }
 
 /** Previous and next sibling (wrapping round) and the group's See all, for the end-of-page cards. */
@@ -3267,7 +3650,12 @@ export function prevNextOf(bars: readonly NavProductBar[] | undefined, pathname:
   if (i < 0 || list.length < 2) return undefined;
   const at = (n: number) => {
     const s = list[(n + list.length) % list.length]!;
-    return { name: s.name, href: s.href, brief: barOf(bars, s.href)?.brief };
+    return { name: s.name, href: s.href, brief: s.brief ?? barOf(bars, s.href)?.brief };
   };
-  return { group: page.groupLabel, prev: at(i - 1), next: at(i + 1), all: page.seeAll };
+  return {
+    group: page.exploreLabel ?? page.groupLabel,
+    prev: at(i - 1),
+    next: at(i + 1),
+    all: page.seeAll,
+  };
 }

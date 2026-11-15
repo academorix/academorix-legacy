@@ -19,7 +19,13 @@ import {
   START_TRIAL_HREF,
   STATUS_URL,
 } from "../site";
-import { PRODUCT_BAR_DEFAULTS, PRODUCT_BAR_PAGES, type ProductBarPage } from "../product-bar";
+import {
+  BRIEFS,
+  EXPLORE_LABELS,
+  PRODUCT_BAR_DEFAULTS,
+  PRODUCT_BAR_PAGES,
+  type ProductBarPage,
+} from "../product-bar";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections";
 import { LOCAL_LIBRARY } from "./library";
 import type { LibraryDoc, NavItem, NavProductBar, NavigationDoc } from "./schema";
@@ -61,10 +67,11 @@ const RUN_THE_DAY: NavItem[] = [
 
 const MONEY_AND_GROWTH: NavItem[] = [
   {
-    title: "Academorix Pay",
+    title: "Pay",
     description: "Memberships and invoices",
     href: "/product/payments",
     glyph: "card",
+    product: "pay",
   },
   {
     title: "Finance",
@@ -79,10 +86,11 @@ const MONEY_AND_GROWTH: NavItem[] = [
     glyph: "comments",
   },
   {
-    title: "Academy websites",
+    title: "Sites",
     description: "A free site for your academy",
     href: "/product/websites",
     glyph: "globe",
+    product: "sites",
   },
   {
     title: "Marketing",
@@ -101,6 +109,7 @@ const MONEY_AND_GROWTH: NavItem[] = [
     description: "Kit and equipment, one stock",
     href: "/product/shop",
     glyph: "receipt",
+    product: "shop",
     badge: "Coming",
   },
 ];
@@ -113,19 +122,26 @@ const COACHING_AND_THE_APP: NavItem[] = [
     glyph: "medal",
   },
   {
-    title: "Coach Studio",
+    title: "Studio",
     description: "Drills and session plans",
     href: "/product/coach-studio",
     glyph: "target",
+    product: "studio",
   },
   {
     title: "The Academorix app",
     description: "Families, coaches, staff",
     href: "/product/app",
     glyph: "phone",
+    product: "app",
   },
   // The AI item is drawn with the Academorix AI mark (the menu link of `/ai`).
-  { title: "Academorix AI", description: "Answers with their sources", href: "/ai" },
+  {
+    title: "Academorix AI",
+    description: "Answers with their sources",
+    href: "/ai",
+    product: "ai",
+  },
 ];
 
 const PLATFORM_AND_SCALE: NavItem[] = [
@@ -169,39 +185,52 @@ const PLATFORM_AND_SCALE: NavItem[] = [
 
 /* ----------------------------------------------------------------------- Solutions menu */
 
-const ROLES: NavItem[] = [
-  { title: "Academy owners", href: "/solutions/academy-owners" },
-  { title: "Coaches", href: "/solutions/coaches" },
-  { title: "Front desk", href: "/solutions/front-desk" },
-  { title: "Medical staff", href: "/solutions/medical-staff" },
-  { title: "Families", href: "/solutions/families" },
-  { title: "Athletes", href: "/solutions/athletes" },
-];
+/** The excerpt under a role, organisation or sport (PAGE-TYPES section 12, word for word). */
+const withBriefs = (items: NavItem[]): NavItem[] =>
+  items.map((i) => ({ ...i, description: BRIEFS[i.href] }));
 
-const ORGANISATIONS: NavItem[] = [
-  { title: "Sports academies", href: "/solutions/sports-academies" },
-  { title: "Clubs", href: "/solutions/clubs" },
-  { title: "Schools", href: "/solutions/schools" },
-  { title: "Swim schools", href: "/solutions/swim-schools" },
-  { title: "Multi-sport centres", href: "/solutions/multi-sport-centres" },
-  { title: "Gyms and activity centres", href: "/solutions/gyms-and-activity-centres" },
-  { title: "Academy groups and federations", href: "/enterprise" },
-];
+const ROLES = withBriefs([
+  { title: "Academy owners", href: "/solutions/academy-owners", avatar: "owner" },
+  { title: "Coaches", href: "/solutions/coaches", avatar: "coach" },
+  { title: "Front desk", href: "/solutions/front-desk", avatar: "admin" },
+  { title: "Medical staff", href: "/solutions/medical-staff", avatar: "medical" },
+  { title: "Families", href: "/solutions/families", avatar: "guardian" },
+  { title: "Athletes", href: "/solutions/athletes", avatar: "athlete" },
+]);
+
+const ORGANISATIONS = withBriefs([
+  { title: "Sports academies", href: "/solutions/sports-academies", icon: "programme-elite" },
+  { title: "Clubs", href: "/solutions/clubs", icon: "programme-team" },
+  { title: "Schools", href: "/solutions/schools", icon: "programme-academic" },
+  { title: "Swim schools", href: "/solutions/swim-schools", icon: "programme-aquatic" },
+  { title: "Multi-sport centres", href: "/solutions/multi-sport-centres", icon: "venue" },
+  {
+    title: "Gyms and activity centres",
+    href: "/solutions/gyms-and-activity-centres",
+    icon: "programme-individual",
+  },
+  {
+    title: "Academy groups and federations",
+    href: "/enterprise",
+    icon: "programme-community",
+  },
+]);
 
 /** The ten sports built in (CONTENT-MAP section d), then any other sport. */
-const SPORTS: NavItem[] = [
-  { title: "Football", href: "/sports/football" },
-  { title: "Swimming", href: "/sports/swimming" },
-  { title: "Tennis", href: "/sports/tennis" },
-  { title: "Basketball", href: "/sports/basketball" },
-  { title: "Karate and martial arts", href: "/sports/karate" },
-  { title: "Volleyball", href: "/sports/volleyball" },
-  { title: "Handball", href: "/sports/handball" },
-  { title: "Padel", href: "/sports/padel" },
-  { title: "Athletics", href: "/sports/athletics" },
-  { title: "Gymnastics", href: "/sports/gymnastics" },
-  { title: "Any other sport", href: "/sports#any-sport" },
-];
+const SPORTS = withBriefs([
+  { title: "Football", href: "/sports/football", icon: "sport-football" },
+  { title: "Swimming", href: "/sports/swimming", icon: "sport-swimming" },
+  { title: "Tennis", href: "/sports/tennis", icon: "sport-tennis" },
+  { title: "Basketball", href: "/sports/basketball", icon: "sport-basketball" },
+  { title: "Karate and martial arts", href: "/sports/karate", icon: "sport-martial-arts" },
+  { title: "Volleyball", href: "/sports/volleyball", icon: "sport-volleyball" },
+  { title: "Handball", href: "/sports/handball", icon: "sport-handball" },
+  { title: "Padel", href: "/sports/padel", icon: "sport-padel" },
+  { title: "Athletics", href: "/sports/athletics", icon: "sport-athletics" },
+  { title: "Gymnastics", href: "/sports/gymnastics", icon: "sport-gymnastics" },
+  // `/sports/other` redirects here (next.config.mjs).
+  { title: "Any other sport", href: "/sports#your-sport", icon: "sport-other" },
+]);
 
 /** Academorix Oversight: drawn with its own lockup and the "Beta · by invitation" chip. */
 const OVERSIGHT_ITEM: NavItem = {
@@ -299,6 +328,21 @@ const BAR_MENU: Record<string, string> = {
   Resources: "resources",
 };
 
+/** Groups whose siblings read their one-line job from the excerpt table (PAGE-TYPES section 12). */
+const BRIEF_GROUPS: ReadonlySet<string> = new Set([
+  "roles",
+  "organisations",
+  "sports",
+  "pricing",
+  "resources",
+]);
+
+/** A sibling's one-line job: the excerpt table for these groups, else its own page's brief. */
+function siblingBrief(group: string, address: string): string | undefined {
+  const own = PRODUCT_BAR_PAGES.find((p) => p.address === address)?.brief;
+  return BRIEF_GROUPS.has(group) ? (BRIEFS[address] ?? own) : (own ?? BRIEFS[address]);
+}
+
 /** A product-bar entry in the navigation document's shape (`href` keys, so they are localised). */
 function bar(p: ProductBarPage): NavProductBar {
   return {
@@ -306,7 +350,12 @@ function bar(p: ProductBarPage): NavProductBar {
     name: p.name,
     group: p.group,
     groupLabel: p.groupLabel,
-    siblings: p.siblings.map((s) => ({ name: s.name, href: s.address, coming: s.coming })),
+    siblings: p.siblings.map((s) => ({
+      name: s.name,
+      href: s.address,
+      coming: s.coming,
+      brief: siblingBrief(p.group, s.address),
+    })),
     seeAll: { name: p.seeAll.name, href: p.seeAll.address },
     topics: p.topics.map((t) => ({ ...t })),
     menu: BAR_MENU[p.active] ?? "product",
@@ -322,6 +371,7 @@ function bar(p: ProductBarPage): NavProductBar {
     headerCta: p.headerCta,
     barCta: p.pbarCta ?? { label: PRODUCT_BAR_DEFAULTS.cta.label, href: DEMO_HREF },
     lockup: p.lockup,
+    exploreLabel: EXPLORE_LABELS[p.group],
   };
 }
 
@@ -368,10 +418,10 @@ export const NAVIGATION: NavigationDoc = {
         },
       ],
       feature: {
-        title: "Coach Studio",
+        title: "Studio",
         badge: "Module",
         body: "Draw drills on your sport's own surface, plan the session and share it to the touchline.",
-        link: { label: "Explore Coach Studio", href: "/product/coach-studio" },
+        link: { label: "Explore Studio", href: "/product/coach-studio" },
         photo: "img-004",
         seconds: 12,
       },
@@ -396,7 +446,6 @@ export const NAVIGATION: NavigationDoc = {
     {
       key: "solutions",
       title: "Solutions",
-      plain: true,
       groups: [
         { key: "roles", title: "By role", layout: "list", items: ROLES },
         { key: "organisations", title: "By organisation", layout: "list", items: ORGANISATIONS },
@@ -409,11 +458,17 @@ export const NAVIGATION: NavigationDoc = {
           below: true,
         },
       ],
+      // One featured panel on the right, with a photo (PAGE-TYPES section 12).
+      feature: {
+        title: "One platform, every role",
+        body: "Each person gets their own screens and sees only what their role allows.",
+        link: { label: "All solutions", href: "/solutions" },
+        photo: "img-024",
+      },
     },
     {
       key: "sports",
       title: "Sports",
-      plain: true,
       groups: [
         {
           key: "sports",
@@ -421,15 +476,28 @@ export const NAVIGATION: NavigationDoc = {
           layout: "list",
           columns: 2,
           items: SPORTS,
-          link: { label: "All sports", href: "/sports" },
         },
       ],
+      // The fanned sport cards (PAGE-TYPES section 12).
+      feature: {
+        title: "Every sport keeps its own score",
+        body: "A sport we have not built a card for runs on the universal profile.",
+        link: { label: "All sports", href: "/sports" },
+        visual: "fan",
+        fan: ["/sports/football", "/sports/swimming", "/sports/tennis"],
+      },
     },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",
       title: "Resources",
-      groups: [{ key: "resources", layout: "list", items: RESOURCES }],
+      groups: [{ key: "resources", layout: "list", columns: 2, items: RESOURCES }],
+      feature: {
+        title: "Everything we publish",
+        body: "Guides, templates and every release, in plain words.",
+        link: { label: "All resources", href: "/resources" },
+        photo: "img-016",
+      },
     },
   ],
   footer: [

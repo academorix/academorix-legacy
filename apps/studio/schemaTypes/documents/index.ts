@@ -110,16 +110,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
     name: "safety",
     title: "Safety & trust",
     of: [
-      "safetyTracker",
-      "safePickup",
-      "accessLog",
-      "photoConsent",
-      "verifiedCoaches",
       "ratioGuard",
-      "medicalCard",
-      "concernButton",
-      "messagingRules",
-      "emergencyBroadcast",
       "autonomyLadder",
       "dataProtection",
       "safetyHighlight",
@@ -134,7 +125,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
   {
     name: "ai",
     title: "AI",
-    of: ["aiEngine", "aiTeaser"],
+    of: ["aiTeaser"],
   },
   { name: "library", title: "Resource library", of: ["libraryList"] },
   {
@@ -483,6 +474,14 @@ export const navMenu = defineType({
         typed("link", "linkRef", { required: true }),
         str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
         num("seconds", { integer: true, min: 1, description: "Length of the clip, in seconds." }),
+        str("visual", {
+          list: ["photo", "fan"],
+          description:
+            "photo: the library photo (default) · fan: the sport cards of `fan`, fanned out (the Sports menu).",
+        }),
+        strList("fan", {
+          description: "Menu item addresses whose pictograms the fanned cards carry.",
+        }),
       ],
       {
         title: "Feature card",
@@ -553,7 +552,14 @@ export const navigation = defineType({
         objList(
           "siblings",
           "navBarLink",
-          [str("name", { required: true }), str("href", { required: true }), bool("coming")],
+          [
+            str("name", { required: true }),
+            str("href", { required: true }),
+            bool("coming"),
+            str("brief", {
+              description: "One line for the previous / next cards (may carry founding tokens).",
+            }),
+          ],
           { required: true, preview: { select: { title: "name", subtitle: "href" } } },
         ),
         obj("seeAll", [str("name", { required: true }), str("href", { required: true })], {
@@ -588,7 +594,13 @@ export const navigation = defineType({
         bool("topicsProposed", { description: "The topics' words are proposals." }),
         typed("headerCta", "linkRef", { description: 'Replaces "Book a demo" in the header.' }),
         typed("barCta", "linkRef", { description: "The lime action of the stuck bar." }),
-        str("lockup", { list: ["oversight"], description: "Draw the name with a product lockup." }),
+        str("lockup", {
+          list: ["oversight", "pay", "studio", "sites", "shop"],
+          description: "Draw the name with a product lockup.",
+        }),
+        str("exploreLabel", {
+          description: 'The sibling group in the previous / next heading ("Keep exploring roles").',
+        }),
       ],
       {
         description: "The product bar of every page that has one (PAGE-TYPES section 3).",

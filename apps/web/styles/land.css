@@ -72,6 +72,8 @@
 @layer components {
   /* ── 1 · page and containers ────────────────────────────────────────────────────────────────────── */
   .ld-page {
+    /* the product bar's height, for a hero's top padding: 0 without a bar */
+    --lk-pbar-h: 0px;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -312,6 +314,22 @@
     background: color-mix(in oklch, var(--background) 88%, transparent);
     backdrop-filter: blur(16px) saturate(1.2);
     -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out;
+  }
+  /* Header and hero are one surface (PAGE-TYPES section 11): at the top of the page the header has
+     the hero's ground (a hero on another ground sets --ld-ground), no line and no blur; the box
+     is the same, so nothing shifts when the page scrolls and it takes its hairline and blur. */
+  .ld-header.ld-header-flush {
+    background: var(--ld-ground, var(--background));
+    border-block-end-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  /* a page with a product bar keeps the hairline between the two bars */
+  .ld-page:has([data-pbar]) > .ld-header.ld-header-flush {
+    border-block-end-color: var(--separator);
   }
   .ld-header-in {
     display: flex;
@@ -968,6 +986,15 @@
       0 -1px 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
       1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
       -1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
+      0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
+  }
+  /* a frame with both a tray and a bottom cut keeps its tray ring: the ring and its hairline stay
+     on every side, the bottom edge is cut straight with no drop shadow under it */
+  .ld-browser.fr-tray.lk-flush-b {
+    box-shadow:
+      var(--fr-ring),
+      0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+      0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
   }
   .ld-browser.lk-flush-r {
@@ -1790,6 +1817,112 @@
      lk-next the previous / next cards. Tokens only; logical properties; light and dark from the
      theme (a night page or band takes .dark). */
 
+  /* ld-annc: the announcement bar (PAGE-TYPES section 11). The first thing on a page, above the
+     header: ink ground on every page, a lime tag, one sentence, one link and a close button. It
+     is not sticky (it scrolls away with the page) and lies under the header and its menus. A
+     visitor who closed it never sees it again: the shell's inline script marks <html> before the
+     first paint, so the bar is hidden then and nothing shifts. */
+  .ld-annc {
+    position: relative;
+    z-index: 1;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  html[data-annc-off] .ld-annc {
+    display: none;
+  }
+  /* The founding bar the home hero used to draw under the header is the announcement bar now (the
+     shell mounts it above the header); until the hero stops drawing its own, it stays out of sight. */
+  #main .fd-bar {
+    display: none;
+  }
+  .ld-annc-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 64px;
+    font: 500 14px/1.4 var(--font-sans);
+  }
+  [lang="ar"] .ld-annc-in {
+    font-family: var(--font-arabic);
+  }
+  .ld-annc-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font: 700 12px/1 var(--font-sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  [lang="ar"] .ld-annc-tag {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .ld-annc-more {
+    min-height: 28px;
+    font-size: 14px;
+    color: inherit;
+  }
+  .ld-annc-more:active {
+    opacity: 0.8;
+  }
+  .ld-annc-x {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+    border-radius: var(--radius);
+    color: var(--foreground);
+    transition: background-color 140ms ease-out;
+  }
+  .ld-annc-x svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* on a phone the sentence drops (screen readers still read it) and the link carries the message */
+  @media (max-width: 767px) {
+    .ld-annc-in {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      padding-block: 10px;
+      padding-inline: 16px 56px;
+      font-size: 13px;
+    }
+    .ld-annc-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .ld-annc-more {
+      min-height: 24px;
+      font-size: 14px;
+    }
+    .ld-annc-x {
+      inset-inline-end: 4px;
+      width: 44px;
+      height: 44px;
+      margin-top: -22px;
+    }
+  }
+
   /* lk-head: the site header. No translate or transition on .ld-header (a page hides it). */
   .lk-head {
     color: var(--foreground);
@@ -1822,7 +1955,7 @@
   /* the mega menu (LandNavMega B): four groups, the feature card, the footer row, the band */
   .lk-mgrid {
     display: grid;
-    gap: 4px 12px;
+    gap: 4px 24px;
     align-items: start;
   }
   .ld-mega .ld-mcol {
@@ -1852,36 +1985,70 @@
   .lk-mlist.c3 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 12px;
+    gap: 4px 24px;
   }
   .lk-mlist.c3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .ld-mega .ld-mlink {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 10px;
-    padding: 7px 8px;
-    min-height: 48px;
+  /* One anatomy for every menu row (PAGE-TYPES section 12): a 36px tile with an 18px icon, a
+     14px / 600 title, a 13px excerpt, at least 52px tall. A named product is one step larger. */
+  .ld-mlink {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    min-height: 52px;
   }
-  .ld-mega .ld-mlink.plain {
+  .ld-mlink.plain {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ld-mega .ld-mlink .ld-picto {
-    width: 28px;
-    height: 28px;
+  .ld-mlink .ld-picto,
+  .ld-mlink .lk-avt {
+    width: 36px;
+    height: 36px;
     border-radius: var(--radius);
   }
-  .ld-mega .ld-mlink .ld-picto svg {
-    width: 17px;
-    height: 17px;
+  .ld-mlink .ld-picto svg {
+    width: 18px;
+    height: 18px;
   }
-  .ld-mega .ld-mlink b {
+  .ld-mlink b {
     font-size: 14px;
     line-height: 1.3;
   }
-  .ld-mega .ld-mlink small {
-    font-size: 12.5px;
+  .ld-mlink small {
+    font-size: 13px;
     line-height: 1.35;
+  }
+  .ld-mlink.lk-named {
+    grid-template-columns: 44px minmax(0, 1fr);
+    min-height: 60px;
+  }
+  .ld-mlink.lk-named .ld-picto {
+    width: 44px;
+    height: 44px;
+  }
+  .ld-mlink.lk-named .ld-picto svg {
+    width: 22px;
+    height: 22px;
+  }
+  .ld-mlink.lk-named b {
+    font-size: 16px;
+  }
+  /* a drawn role avatar (the brand package's character), never a photograph */
+  .lk-avt {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    background: var(--surface-secondary);
+  }
+  .lk-avt img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ld-mlink[aria-current="page"] .lk-avt {
+    box-shadow: 0 0 0 2px var(--accent);
   }
   /* the current page: its tile turns lime (the hovered one only lightens) */
   .ld-mlink:is(.on, [aria-current="page"]) .ld-picto {
@@ -1889,10 +2056,10 @@
     color: var(--accent-foreground);
   }
   .lk-ai-tile svg {
-    width: 17px;
-    height: 17px;
+    width: 20px;
+    height: 20px;
   }
-  /* a plain link behind the small slanted bar (Solutions, Sports) */
+  /* a plain link behind the small slanted bar (a link with no tile) */
   .ld-mlink.lk-slash {
     display: flex;
     align-items: center;
@@ -1922,10 +2089,12 @@
   .ld-mlink.lk-ovs-row small {
     color: var(--muted);
   }
-  /* the feature card (Coach Studio): picture with its length, words, one link */
+  /* the featured panel (PAGE-TYPES section 12): one on the right, filling the row's height; a
+     photo (with a play mark and its length when it stands for a clip) or the fanned sport cards */
   .lk-mfeat {
     position: relative;
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 10px;
     padding: 16px 12px 14px;
@@ -1934,7 +2103,7 @@
     color: var(--foreground);
     text-decoration: none;
     overflow: hidden;
-    align-self: start;
+    align-self: stretch;
   }
   .lk-mfeat::before {
     content: "";
@@ -1947,28 +2116,29 @@
   .lk-mfeat-pic {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 9;
+    flex: 1 1 auto;
+    min-height: 150px;
     border-radius: var(--radius);
     background: var(--surface-tertiary);
     overflow: hidden;
   }
-  /* the play mark: a round button with a triangle, drawn from tokens */
-  .lk-mfeat-pic::before,
-  .lk-mfeat-pic::after {
+  /* the play mark: a round button with a triangle, drawn from tokens (clips only) */
+  .lk-mfeat-pic.is-clip::before,
+  .lk-mfeat-pic.is-clip::after {
     content: "";
     position: absolute;
     z-index: 1;
     inset: 0;
     margin: auto;
   }
-  .lk-mfeat-pic::before {
+  .lk-mfeat-pic.is-clip::before {
     width: 40px;
     height: 40px;
     border-radius: 9999px;
     background: color-mix(in oklch, var(--ink) 72%, transparent);
     box-shadow: 0 0 0 2px color-mix(in oklch, var(--white) 70%, transparent);
   }
-  .lk-mfeat-pic::after {
+  .lk-mfeat-pic.is-clip::after {
     width: 14px;
     height: 16px;
     translate: 2px 0;
@@ -1987,7 +2157,62 @@
     border-radius: var(--radius-sm);
     background: color-mix(in oklch, var(--ink) 72%, transparent);
     color: var(--white);
-    font: 600 11px/1 var(--font-sans);
+    font: 600 12px/1 var(--font-sans);
+  }
+  /* the fanned sport cards: pictogram and name on a card, three fanned from one corner */
+  .lk-mfeat-pic.is-fan {
+    background: var(--accent-soft);
+  }
+  .lk-fan {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .lk-fan-c {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 92px;
+    aspect-ratio: 3 / 4;
+    padding: 8px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    text-align: center;
+    box-shadow:
+      0 1px 2px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 10px 24px -8px color-mix(in oklch, var(--ink) 22%, transparent);
+  }
+  .lk-fan-c svg {
+    color: var(--mark);
+  }
+  .lk-fan-c i {
+    font: 600 12px/1.2 var(--font-sans);
+    font-style: normal;
+  }
+  [lang="ar"] .lk-fan-c i {
+    font-family: var(--font-arabic);
+  }
+  .lk-fan-c[data-n="0"] {
+    transform: translateX(-82px) rotate(-9deg);
+  }
+  .lk-fan-c[data-n="1"] {
+    transform: translateY(-6px);
+    z-index: 1;
+  }
+  .lk-fan-c[data-n="2"] {
+    transform: translateX(82px) rotate(9deg);
+  }
+  [dir="rtl"] .lk-fan-c[data-n="0"] {
+    transform: translateX(82px) rotate(9deg);
+  }
+  [dir="rtl"] .lk-fan-c[data-n="2"] {
+    transform: translateX(-82px) rotate(-9deg);
   }
   .lk-mfeat.row {
     display: grid;
@@ -1999,6 +2224,32 @@
   .lk-mfeat.row > .lk-mfeat-pic {
     grid-row: span 3;
     align-self: start;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .lk-mfeat.row .lk-fan-c {
+    width: 44px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .lk-mfeat.row .lk-fan-c i {
+    display: none;
+  }
+  .lk-mfeat.row .lk-fan-c svg {
+    width: 20px;
+    height: 20px;
+  }
+  .lk-mfeat.row .lk-fan-c[data-n="0"] {
+    transform: translateX(-28px) rotate(-10deg);
+  }
+  .lk-mfeat.row .lk-fan-c[data-n="2"] {
+    transform: translateX(28px) rotate(10deg);
+  }
+  [dir="rtl"] .lk-mfeat.row .lk-fan-c[data-n="0"] {
+    transform: translateX(28px) rotate(10deg);
+  }
+  [dir="rtl"] .lk-mfeat.row .lk-fan-c[data-n="2"] {
+    transform: translateX(-28px) rotate(-10deg);
   }
   .lk-mfeat:focus-visible {
     outline: 2px solid var(--focus);
@@ -2298,6 +2549,14 @@
      lies over the hero's top padding (out of flow, so nothing shifts) and scrolls with the page;
      .is-stuck pins it to the top once the header has gone and shows the page's lime action (its
      place is kept while hidden). 56px on desktop, 48px on a phone. */
+  .ld-page:has([data-pbar]) {
+    --lk-pbar-h: 56px;
+  }
+  @media (max-width: 767px) {
+    .ld-page:has([data-pbar]) {
+      --lk-pbar-h: 48px;
+    }
+  }
   #main {
     position: relative;
   }
@@ -2309,8 +2568,9 @@
     height: 1px;
     pointer-events: none;
   }
+  /* --lk-pbar-h is set on the page wrapper (.ld-page, below) so a hero can add the bar's height to
+     its top padding: 56px, 48px on a phone, 0 without a bar. */
   .lk-pbar {
-    --lk-pbar-h: 56px;
     position: absolute;
     z-index: 30;
     top: 0;
@@ -2364,6 +2624,10 @@
     color: var(--foreground);
     font: 600 16px/1 var(--font-sans);
     white-space: nowrap;
+  }
+  /* the page's name drawn as the product's lockup (glyph, word, by Academorix) */
+  .lk-pbar-lockup {
+    flex: none;
   }
   .lk-pbar-slash {
     width: 6px;
@@ -2656,9 +2920,6 @@
   }
   /* phone: one row; the name is a picker, the topics scroll sideways under a fade; no lime */
   @media (max-width: 767px) {
-    .lk-pbar {
-      --lk-pbar-h: 48px;
-    }
     .lk-pbar-in {
       gap: 0;
       padding-inline: 0;

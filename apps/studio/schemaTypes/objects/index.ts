@@ -280,6 +280,15 @@ export const navItem = defineType({
       description: "A UI icon instead of a pictogram, when the pictogram set has no drawing.",
     }),
     str("badge"),
+    str("product", {
+      list: ["pay", "studio", "sites", "shop", "app", "ai"],
+      description:
+        "A named product: its menu row is one step larger than a capability's (the family's glyph, the app's icon or the AI mark).",
+    }),
+    str("avatar", {
+      list: ["owner", "coach", "admin", "medical", "guardian", "athlete"],
+      description: "A drawn role avatar at 36 px (the Solutions menu's By role rows).",
+    }),
     str("motif", { list: PATTERNS, description: "Surface motif for sport tiles." }),
     defineField({ name: "preview", type: "navPreview" }),
     defineField({

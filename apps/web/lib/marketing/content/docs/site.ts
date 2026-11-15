@@ -171,7 +171,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       successTitle: "Thanks, {name}",
       successBody:
         "We'll email {email} to find a time that suits {academy}. Bring your questions — and your trickiest timetable.",
-      successLink: { label: "Explore features", href: "/features" },
+      successLink: { label: "Explore features", href: "/product" },
       errors: {
         phone: "Enter a phone number with digits only, or leave it empty.",
         academy: "Enter your academy's name.",
@@ -538,6 +538,37 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       short: "The operating system for sports academies.",
     },
     opens: "opens {host}",
+  },
+  // The site assistant (board LandHelpChat).
+  helpChat: {
+    open: "Ask Academorix AI",
+    opening: "Opening Ask Academorix AI",
+    title: "Questions about Academorix",
+    close: "Close the help chat",
+    intro:
+      "Ask about the product, pricing, AI or safety. Answers come from our public pages only, never from any academy's records.",
+    try: "Try",
+    suggestions: [
+      "Which plans include AI?",
+      "Where is our data stored?",
+      "Does it work in Arabic?",
+    ],
+    label: "Your question",
+    placeholder: "For example: which plans include AI?",
+    followUp: "Ask another question",
+    send: "Ask",
+    youAsked: "You asked",
+    thinking: "Academorix AI is answering",
+    aiLabel: "Written by Academorix AI from our public pages",
+    localLabel: "Answered here, without AI",
+    englishSource: "Answer drawn from our English pages",
+    error: "Something went wrong. Please try again in a moment.",
+    limited: "You've asked a lot of questions. Please try again in an hour, or contact us.",
+    limitedPlaceholder: "Try again in an hour",
+    off: "Ask Academorix AI is switched off for now. Our team will answer you instead.",
+    offPlaceholder: "Switched off for now",
+    contact: { label: "Contact us", href: "/contact" },
+    note: "Don't share personal details. For anything about a child, contact the academy.",
   },
   // Careers is hidden until there are roles to list (owner decision, 2026-09-29).
   careersVisible: false,

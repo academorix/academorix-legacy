@@ -57,16 +57,11 @@ function MenuSection({
         {menu.groups?.map((group) => (
           <div key={group.key} className="flex flex-col gap-1">
             {group.title ? <p className="ld-label lk-mlabel px-1.5 pb-1">{group.title}</p> : null}
-            <ul
-              className={cn(
-                "flex flex-col gap-1",
-                menu.plain && "grid grid-cols-2 gap-x-2",
-                group.columns === 2 && !menu.plain && "grid grid-cols-2 gap-x-2",
-              )}
-            >
+            {/* The phone menu has the desktop anatomy, one column (PAGE-TYPES section 12). */}
+            <ul className="lk-mlist">
               {group.items.map((item) => (
                 <li key={item.href + item.title}>
-                  <MenuLink item={item} plain={menu.plain} status={land.status} />
+                  <MenuLink item={item} status={land.status} />
                 </li>
               ))}
             </ul>

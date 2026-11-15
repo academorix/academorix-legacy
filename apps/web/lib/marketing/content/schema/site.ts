@@ -635,6 +635,59 @@ export interface LandCopy {
   opens: string;
 }
 
+/**
+ * The site assistant "Ask Academorix AI" (board LandHelpChat; components/land/help-chat): the
+ * launcher at the bottom end corner of every page and its panel. Answers come from
+ * `/api/help` (backend flag `ai.publicHelp`); the words around them live here.
+ */
+export interface HelpChatCopy {
+  /** The launcher's words. */
+  open: string;
+  /** Accessible name of the launcher while the panel's code loads. */
+  opening: string;
+  /** The panel's heading. */
+  title: string;
+  /** Accessible name of the close button. */
+  close: string;
+  /** Under the heading before the first question. */
+  intro: string;
+  /** The label over the suggested questions. */
+  try: string;
+  /** Questions to start with; a press asks it. */
+  suggestions: string[];
+  /** The field's label. */
+  label: string;
+  placeholder: string;
+  /** Placeholder once a question has been answered. */
+  followUp: string;
+  /** The send button. */
+  send: string;
+  /** Screen-reader prefix of the visitor's own question in the conversation. */
+  youAsked: string;
+  /** While the answer is written. */
+  thinking: string;
+  /** Who wrote an answer: the model, from the public pages (the answer's source line). */
+  aiLabel: string;
+  /** Who wrote an answer: the site itself, no AI (health, injuries, safeguarding). */
+  localLabel: string;
+  /** Under a model's answer on an Arabic or Russian page: the source pages are English. */
+  englishSource: string;
+  /** The request failed (network, or the backend unavailable). */
+  error: string;
+  /** Over the per-visitor hourly limit. */
+  limited: string;
+  /** The field's placeholder while over the limit. */
+  limitedPlaceholder: string;
+  /** The assistant was switched off while the panel was open. */
+  off: string;
+  /** The field's placeholder while switched off. */
+  offPlaceholder: string;
+  /** The way to a person, beside the limit and switched-off notices. */
+  contact: LinkRef;
+  /** Small print under the field. */
+  note: string;
+}
+
 export interface SiteSettingsDoc {
   _type: "siteSettings";
   _id: string;
@@ -656,6 +709,11 @@ export interface SiteSettingsDoc {
   labels: UiLabels;
   /** Copy of the 2026-11 redesign's shell and kit. */
   land: LandCopy;
+  /**
+   * The site assistant's words (board LandHelpChat). Optional while the dataset has not been
+   * re-seeded: without it the assistant does not show.
+   */
+  helpChat?: HelpChatCopy;
   /**
    * Show the Careers page. While false (the default), Careers is left out of the menus, the
    * footer and the sitemap, and `/careers` redirects (307) to `/about`.

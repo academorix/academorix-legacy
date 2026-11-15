@@ -16,6 +16,7 @@ import {
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavMenu, NavigationDoc } from "@/lib/marketing/content";
+import { pageAt } from "@/lib/marketing/product-bar";
 import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 
 import { AiMark } from "../brand/ai-mark";
@@ -42,6 +43,32 @@ function menuActive(pathname: string, menu: NavMenu) {
  */
 function useHeaderVolt(pathname: string) {
   return !useOtherVolt(pathname);
+}
+
+/**
+ * False while the page is at its top (header and hero are one surface: the header has the hero's
+ * ground, no line and no blur); true once it has scrolled (PAGE-TYPES section 11). Only colours
+ * change, so nothing shifts. The server renders the top state.
+ */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 2);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+  return scrolled;
 }
 
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
@@ -92,7 +119,8 @@ export function LandHeader({
   const { chrome, land } = useSiteCopy().settings;
   const volt = useHeaderVolt(pathname);
   const href = (path: string) => localePath(path, locale);
-  const page = pages.find((p) => p.href === pathname.replace(/(.)\/+$/, "$1"));
+  const page = pageAt(pages, pathname);
+  const scrolled = useScrolled();
   const demo = page?.cta ?? nav.ctas.demo;
 
   const clear = () => {
@@ -183,7 +211,9 @@ export function LandHeader({
 
   return (
     // No translate or transition on .ld-header: a page hides the header through this class.
-    <header className={cn("ld-header lk-head", page?.dark && "dark")}>
+    <header
+      className={cn("ld-header lk-head", !scrolled && "ld-header-flush", page?.dark && "dark")}
+    >
       {openMenu ? <div aria-hidden="true" className="ld-mega-dim max-[1099px]:hidden" /> : null}
       <div className="ld-header-in">
         <Link

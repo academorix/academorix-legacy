@@ -140,6 +140,17 @@ export interface NavItem {
   /** A UI icon instead of a pictogram, for things the pictogram set has no drawing of. */
   glyph?: IconKey;
   badge?: string;
+  /**
+   * A named product (Pay, Studio, Sites, Shop, the app, Academorix AI): its row is one step larger
+   * than a capability's. The four of the family carry their glyph (`kit/family.tsx`); the app its
+   * icon; Academorix AI its mark.
+   */
+  product?: "pay" | "studio" | "sites" | "shop" | "app" | "ai";
+  /**
+   * A drawn role avatar (the brand package's `assets/avatars`) at 36 px: the Solutions menu's
+   * "By role" rows. Never a photograph.
+   */
+  avatar?: "owner" | "coach" | "admin" | "medical" | "guardian" | "athlete";
   /** Surface motif for sport tiles. */
   motif?: PatternKey;
   preview?: NavPreview;
@@ -161,6 +172,13 @@ export interface NavModule {
   photo?: string;
   /** Length of the clip the card stands for, in seconds (shown as "12 s"). */
   seconds?: number;
+  /**
+   * What the card draws in place of a photo: `fan` shows the sport cards of `fan` (hrefs of the
+   * menu's own items) fanned out, with the card's words under them.
+   */
+  visual?: "photo" | "fan";
+  /** The menu items (by `href`) whose pictograms the fanned cards carry (`visual: "fan"`). */
+  fan?: string[];
 }
 
 /**
@@ -269,6 +287,11 @@ export interface NavBarLink {
   name: string;
   href: string;
   coming?: boolean;
+  /**
+   * One line for the previous / next cards. May carry the founding offer's `{plan}` `{price}`
+   * `{months}` `{places}` tokens (filled on the server from the price book).
+   */
+  brief?: string;
 }
 
 /** One topic of a product bar: an anchor on the same page (`id`) or another page (`href`). */
@@ -312,8 +335,10 @@ export interface NavProductBar {
   headerCta?: LinkRef;
   /** Replaces "Book a demo" in the stuck bar. */
   barCta?: LinkRef;
-  /** The name is drawn with a product lockup. */
-  lockup?: "oversight";
+  /** The name is drawn with a product lockup (Oversight: its glyph; the others: glyph · word · by Academorix). */
+  lockup?: "oversight" | "pay" | "studio" | "sites" | "shop";
+  /** The sibling group as the previous / next heading names it ("Keep exploring roles"). */
+  exploreLabel?: string;
 }
 
 /** Singleton `siteSettings.navigation`: header menus, the menus' footer bar, footer columns, CTAs. */

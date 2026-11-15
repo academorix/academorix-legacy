@@ -19,7 +19,10 @@ handlers are where they were.
 components/land/
   kit/         base.tsx (Section, Head, Title, Eyebrow, Bars, Slab, Rule, Checks, Picto, Status, More,
                MoreLabel, Cap) · cta.tsx (Cta, Actions) · shot.tsx (Shot) · photo.tsx (Photo) · faq.tsx
-  shell/       root-shell, header (menus), mega-panel, mobile-menu, footer, theme-switch, language-menu
+               · family.tsx (FamilyLockup, FamilyGlyph, Signature) · provider.tsx + provider-marks.ts
+               · frames.tsx · prev-next.tsx · oversight.tsx · live-shot.tsx
+  shell/       root-shell, announcement-bar (+ -client, -keys), header (menus), mega-panel,
+               mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu
   sections/    core.tsx + land-core.tsx (generic sections) · <area>/index.tsx (one folder per area)
                registry.tsx maps a section `_type` to its component
   brand/ util/ small shared parts (wordmark, pictogram, icon, AI mark, links, site copy)
@@ -49,7 +52,7 @@ produced by string dictionaries (`translate.ts`: English text → translation, e
    `apps/studio/schemaTypes/sections/land/<area>.ts` (same fields, built with `../../helpers`; push
    it into `SECTIONS`). Prefer the generic types before inventing one: `hero` (now with `shot`,
    `photo`, `note`), `featureRow`, `featureGrid`, `linkGrid`, `facts`, `faq`, `cta`, `prose`,
-   `table`, `comparison`, `anchorNav`, `moduleGrid`, `moduleTour`, `productBand`.
+   `table`, `comparison`, `anchorNav`, `moduleGrid`, `productBand`.
 3. **Component.** `components/land/sections/<area>/…tsx`, registered in that folder's `index.tsx`
    `SECTIONS` map (`_type` → component). Server components by default; a client island only for
    real interaction. A type registered there replaces the earlier component in
@@ -146,9 +149,70 @@ rules above:
   dots only.
 - AI leads (it shows a summary or a prepared draft, not "ask me anything"), and its visuals are
   the brand AI mark; in navigation AI is a branded item with its mark.
-- The header is fixed by the standard: Product · AI · Solutions (by role, organisation, sport) ·
-  Pricing · Resources · Company; right side language · Sign in · Book a demo. Do not add a trial
-  button to the header; the help chat is the floating launcher at the bottom end corner.
+- The header is fixed by the standard: **Product · Solutions · Sports · Pricing · Resources**; on the
+  right **the language word · Sign in · one lime action** (Book a demo, or the page's own). AI sits
+  inside Product and Company in the footer. Do not add a trial button to the header ("Start free
+  trial" is never lime, anywhere); the help chat is the floating launcher at the bottom end corner.
+
+## The shell, 15 Nov evening (PAGE-TYPES sections 11 and 12; mandatory)
+
+**The top of a page.** The order is announcement bar, header, hero; never a bar between the header
+and the hero.
+
+- The announcement bar (`shell/announcement-bar.tsx`, `.ld-annc`) is the founding offer while it is
+  open (words: `foundingHero.bar` of the founding document; facts: the offer and the price book).
+  It sits above the header on an ink ground on every page: a lime tag, one sentence, one link and a
+  close button. It is not sticky (it scrolls away) and never overlaps a menu (the header and its
+  panels are above it). Closing is remembered in this browser (`localStorage`, key
+  `ax.founding.bar`, the offer's key); an inline script sets `data-annc-off` on `<html>` before
+  the first paint and the stylesheet hides the bar, so nothing shifts. On a phone the sentence is
+  dropped (screen readers still read it) and the link carries the message. A page does not draw
+  its own announcement.
+- Header and hero are one surface: at the top of the page the header has the hero's ground (a hero
+  on another ground sets `--ld-ground` on the page wrapper), no line and no blur
+  (`.ld-header-flush`); once the page scrolls the header sticks with its hairline and blur. A page
+  with a product bar keeps the hairline between the two bars. The header's action stays outline
+  while the page's lime action is on screen and turns lime when it scrolls out.
+- `--lk-pbar-h` (56px, 48px on a phone, 0 without a bar) is set on `.ld-page`: a hero adds it to
+  its top padding instead of measuring the bar.
+
+**Menus.** One anatomy for every menu (`shell/mega-panel.tsx`, the phone menu uses the same row):
+
+- a row is a tile (36px, 18px icon) or a drawn role avatar, the title (14px / 600), a one-line
+  excerpt (13px), at least 52px tall; 24px between columns; one featured panel on the right that
+  fills the row. No bare text lists.
+- Named products (Pay, Studio, Sites, Shop, the app, Academorix AI) are one step larger (44px tile,
+  16px title, `NavItem.product`) with their lockup glyph (`kit/family.tsx` `FamilyGlyph`); in our
+  own menus the word stands alone: Pay, Studio, Sites, Shop.
+- Solutions: By role shows the six drawn avatars (`NavItem.avatar`, files in
+  `public/brand/avatars/`, copied from the brand package); By organisation shows brand pictograms;
+  Oversight keeps its dark band. Sports shows the sport pictograms. The excerpts are the table of
+  PAGE-TYPES section 12, word for word, kept in `BRIEFS` of `lib/marketing/product-bar.ts` (the
+  menus and the previous / next cards read the same lines).
+- Photos only in the featured panel (`NavMenu.feature`); the Sports panel fans the sport cards
+  (`NavModule.visual = "fan"`).
+
+**Product bar and previous / next.** A page's name is its product lockup for Pay, Studio, Sites and
+Shop (`NavProductBar.lockup`), the pictogram for Oversight. Every page under `/resources/` takes the
+Resources bar with the topic that holds it lit (`pageAt` in `lib/marketing/product-bar.ts`). The
+cards carry one line per sibling (`NavBarLink.brief`; the founding line is filled from the price
+book on the server). Headings read "Keep exploring roles" / "Keep exploring organisations"
+(`NavProductBar.exploreLabel`).
+
+## Kit additions of the last round
+
+- `kit/family.tsx`: `FamilyLockup`, `FamilyGlyph`, `Signature` for Pay, Studio, Sites, Oversight,
+  Shop and Showcase (the brand family's own files; never retyped).
+- `kit/provider.tsx` + `kit/provider-marks.ts`: a provider's one-colour mark or official file in its
+  neutral tile ("Works with", never a partnership).
+- `Faq` `openFirst`: the first question starts open.
+- `Status` kind `bad`: a failed state, always an icon and a word.
+- `ProductShot` frame options: `tray` (the pale ring), `flush` (an edge the section cuts is straight;
+  a frame with both tray and a bottom cut keeps its tray ring), `crop` (the zoomed phone) and `bar`
+  (a browser bar only where the address matters).
+- The closing band's tertiary link, beside the primary and secondary actions.
+- `NavGroup.below`: a group drawn under the columns, across the panel (Solutions: For authorities).
+
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
@@ -264,3 +328,62 @@ the Help Centre is the separate docs app at help.academorix.com). The canvas is 
 `/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project` (the shot tool's
 default). Boards for many pages are still being drawn: build a page's visuals only from a board
 that exists; never invent a hero, a product bar or a page from the documents alone.
+
+
+## Motion (PAGE-TYPES 8, 13 and 14)
+
+Ported from the Landing Motion Lab with its timings and curves (`--motion-*`, `--ease-burst / drive /
+sweep / press`, the 12 degree lean, mirrored in right to left). Files: `kit/motion.tsx` (server
+primitives), `kit/motion-client.tsx` (the one script), `kit/rail.tsx` + `kit/rail-client.tsx`,
+`styles/land/motion.css` (imported in `styles/globals.css`, outside any `@layer`). Demo: `/live-lab/motion`
+(scratch, deleted before release).
+
+How it works
+- Mount `<MotionRuntime />` once per page (it belongs in `shell/root-shell.tsx`; until the shell mounts it, a page that uses a primitive mounts it itself, as the demo does; a second mount is harmless). It is the ONLY script: one
+  IntersectionObserver, one `visibilitychange` listener, one MutationObserver for client navigation,
+  no library, no scroll handler. It never runs under `prefers-reduced-motion`.
+- It sets `data-motion-ready` on `<html>`. Hidden start states exist only under that attribute, so
+  with no JavaScript, before it runs, or with reduced motion every primitive shows its settled end
+  state and everything is in the HTML.
+- Only `transform`, `translate / scale / rotate`, `opacity` and `clip-path` move (exceptions: an SVG
+  line's dash offset, the rail's registered mask properties, the picture rail's blur).
+- Primitives work as plain attributes on any element, from a server component:
+  `<h2 data-motion="mark">` or `<div {...motion("stagger")}>`.
+
+Attributes
+- `data-motion="wipe land mark roll rise runner stagger fan live"`: the primitives on an element
+  (space separated). Entrances play once; `live` loops.
+- `data-in`: set once by the script when the element is 35% in view (or 45% of the window), or already
+  scrolled past. Never removed.
+- `data-live`: set on the ONE `live` element most in view while the tab is visible; removed when it
+  leaves or the tab hides. Loops run only under it (4 to 6 s via `--live-dur`).
+- `data-live-fx="arrive pop tick press fill draw flip pulse"` on a part inside a live moment, with
+  `--at` (when in the loop). `flip` holds `data-face="a"` and `data-face="b"`; `fill` takes
+  `--v0` and `--v1`. For a generated product screen write `[data-live] .axl .<board-class> { ... }`
+  in your own CSS, never on the `.axl` root.
+- `data-t` on `.ld-hl`: the word, filled by the script for the marker sweep.
+- `data-rise` (`""`, `"chase"`, `"row"`) and `--i` on a bar: grows from the baseline, 40 ms apart.
+- CSS variables: `--mo-delay` (ms start delay), `--ld` (line delay), `--md` (marker delay, default
+  280 ms), `--mo-i` (index in a column or row), `--wipe-bg` (colour behind a wipe), `--n`, `--fan-gap`.
+
+Primitives
+- `<Wipe bg delay>` speed-bar wipe: three leaning bars, 60 ms apart (`--motion-sweep`, `--ease-sweep`).
+- `<Land delay>` a headline line rising along the slant; `<Mark>` or `data-motion="mark"` on any
+  ancestor of `.ld-hl` (the existing title mark from `kit/base` needs no edit): the slab sweeps from
+  the start edge, 280 ms after the line.
+- `<Roll value from>` scoreboard roll: digits on their own columns, tabular, 60 ms apart, 1 px
+  overshoot; the HTML holds the final text. Format money with the price book first.
+- `<Rise>` + `<RiseBar value i chase row>` bars from the baseline with a slanted cap.
+- `<Runner values lo hi label>` a lime dot draws the line and pulses once.
+- `<LiveMoment duration label>` a wrapper for a loop that plays only in view with the tab visible.
+- `<Stagger>` card rows rise 60 ms apart; `<Fan>` cards fan out from a stack (`gap` = row gap).
+- `PRESS` (`ld-press`): buttons and cards sink 2% in 140 ms, back in 200 ms; CSS only.
+- `<Rail labels kind head motion autoplay gap>` a row that scrolls sideways: scroll-snap, a 64 px
+  (32 px on phones) fade mask on each side that has more, previous / next arrows that dim and disable
+  at the ends, one nudge on arrival, never auto-advancing for cards with sentences. `kind="picture"`
+  adds the edge blur and a 4 s autoplay that stops on hover, focus, touch and reduced motion. The row
+  is focusable and scrolls with the arrow keys. One card per child; labels come from the content
+  document (`region`, `previous`, `next`).
+
+Rules: one moving thing per viewport; no generic fade-up; text a visitor must read never depends on
+motion; loops are paused off screen and in a hidden tab.

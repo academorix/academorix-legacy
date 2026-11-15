@@ -186,6 +186,26 @@ test("every phrase the code's word types declare is in the catalogue, and nothin
   }
 });
 
+test("the dev stand-in serves the whole seed in every language, so no page reads a phrase it lacks", async () => {
+  // A stand-in that kept an older catalogue made `fill(undefined)` answer HTTP 500 on every page of
+  // the priced-trial academy (the sticky bar's price phrase): it must serve every phrase the seed
+  // has, for a free trial and for any other.
+  const { wordsFor: standIn } = await import("./dev-api.mjs");
+  for (const free of [false, true]) {
+    const served = standIn({ free }).words;
+    const want = payload({ free }).words;
+    for (const l of WORD_LOCALES) {
+      assert.deepEqual(Object.keys(served[l]).sort(), Object.keys(want[l]).sort());
+      assert.deepEqual(served[l], want[l]);
+    }
+    for (const l of WORD_LOCALES) {
+      const w = wordsFor({ version: "t", words: served }, l);
+      assert.equal(typeof w.frame.stickyPrice, "string");
+      assert.match(fill(w.frame.stickyPrice, { price: "AED 50" }), /50/);
+    }
+  }
+});
+
 test("the words of a site: grouped as the components read them, English where a language lacks one", () => {
   const w = W.en;
   assert.equal(w.labels.skip, "Skip to content");

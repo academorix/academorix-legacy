@@ -17,11 +17,11 @@
 //
 //   node apps/sites/scripts/dev-api.mjs [port]   (default 3161)
 //   ACADEMORIX_API_URL=http://127.0.0.1:3161 next dev --port 3160
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);
 
@@ -31,27 +31,40 @@ const t = (en, ar, ru) => ({ en, ...(ar ? { ar } : {}), ...(ru ? { ru } : {}) })
 // every phrase of the seed file (services/comms/marketing/seed/site-words.json, the backend's own
 // first content) per language, the neutral form of a claim-bearing phrase unless the academy's trial
 // is free (`resolveWordsFor` in @academorix/domain does the same; the `.free` keys are never sent).
-const SEED = JSON.parse(
-  readFileSync(
-    join(
-      dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "..",
-      "..",
-      "services",
-      "comms",
-      "marketing",
-      "seed",
-      "site-words.json",
-    ),
-    "utf8",
-  ),
+const SEED_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+  "services",
+  "comms",
+  "marketing",
+  "seed",
+  "site-words.json",
 );
-const SEED_WORDS = Array.isArray(SEED) ? SEED : SEED.words;
-function wordsFor({ free }) {
-  const by = new Map(SEED_WORDS.map((e) => [e.key, e]));
+// Read again whenever the file changes: the seed grows with the frame's code, and a stand-in that
+// kept the catalogue it started with answered a page with a phrase the code reads but the stand-in
+// lacked (`fill(undefined)`, HTTP 500 on every page of a priced-trial academy).
+let seedAt = 0;
+let seedWords = [];
+const wordsCache = new Map();
+function seedEntries() {
+  const at = statSync(SEED_FILE).mtimeMs;
+  if (at !== seedAt) {
+    const seed = JSON.parse(readFileSync(SEED_FILE, "utf8"));
+    seedWords = Array.isArray(seed) ? seed : seed.words;
+    seedAt = at;
+    wordsCache.clear();
+  }
+  return seedWords;
+}
+export function wordsFor({ free }) {
+  const entries = seedEntries();
+  const hit = wordsCache.get(!!free);
+  if (hit) return hit;
+  const by = new Map(entries.map((e) => [e.key, e]));
   const words = { en: {}, ar: {}, ru: {} };
-  for (const e of SEED_WORDS) {
+  for (const e of entries) {
     if (e.key.endsWith(".free")) continue;
     const f = free ? by.get(`${e.key}.free`) : undefined;
     for (const l of ["en", "ar", "ru"]) {
@@ -59,7 +72,9 @@ function wordsFor({ free }) {
       if (typeof v === "string" && v !== "") words[l][e.key] = v;
     }
   }
-  return { version: `sample.${free ? "free" : "plain"}`, words };
+  const out = { version: `sample.${free ? "free" : "plain"}.${seedAt}`, words };
+  wordsCache.set(!!free, out);
+  return out;
 }
 /** What each sample academy tells visitors about money (from its records: here, made up). */
 const TERMS = {
@@ -2601,4 +2616,6 @@ const server = createServer(async (req, res) => {
   });
   res.end(JSON.stringify(body ?? { code: "not_found" }));
 });
-server.listen(PORT, "127.0.0.1", () => console.log(`sites dev API on http://127.0.0.1:${PORT}`));
+// Only when run as the stand-in (a test imports `wordsFor` without opening a port).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  server.listen(PORT, "127.0.0.1", () => console.log(`sites dev API on http://127.0.0.1:${PORT}`));

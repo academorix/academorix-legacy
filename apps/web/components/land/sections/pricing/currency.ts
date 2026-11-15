@@ -117,6 +117,19 @@ export function setCurrency(currency: PricingCurrency) {
   for (const fn of listeners) fn();
 }
 
+/** Why the display currency is what it is: the visitor chose it, their country, or the locale. */
+export type CurrencyOrigin = "chosen" | "geo" | "default";
+
+function originSnapshot(): CurrencyOrigin {
+  if (stored === undefined) stored = readStored();
+  return stored ? "chosen" : geo ? "geo" : "default";
+}
+
+/** The origin of the display currency (server render: "default"). */
+export function useCurrencyOrigin(): CurrencyOrigin {
+  return useSyncExternalStore(subscribe, originSnapshot, () => "default" as const);
+}
+
 /** The display currency for `locale`: the stored choice, else the geo currency, else the locale's default. */
 export function useCurrency(locale: Locale): PricingCurrency {
   const choice = useSyncExternalStore(subscribe, snapshot, serverSnapshot);

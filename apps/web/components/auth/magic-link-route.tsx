@@ -11,8 +11,8 @@
  */
 import type { Metadata } from "next";
 
-import { Display, Eyebrow } from "@/components/marketing/display";
-import { SpeedBar } from "@/components/marketing/speed-bar";
+import { FlowHero } from "@/components/land/sections/flows/flow-hero";
+import { OpenInApp } from "@/components/land/sections/flows/store-badges";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
 
 interface MagicLabels {
@@ -69,32 +69,19 @@ export function magicLinkRoute() {
       const raw = (await searchParams).token;
       const token = typeof raw === "string" && /^[\w-]{8,256}$/.test(raw) ? raw : null;
       return (
-        <section
-          aria-labelledby="magic-title"
-          className="px-4 pt-10 pb-16 sm:px-6 md:pt-16 md:pb-24 lg:px-10"
+        <FlowHero
+          eyebrow={labels.eyebrow}
+          illustration="security"
+          lede={token ? labels.body : labels.missing}
+          title={labels.title}
+          titleId="magic-title"
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-6">
-            <p className="flex items-center gap-3">
-              <SpeedBar className="h-6 w-3" />
-              <Eyebrow>{labels.eyebrow}</Eyebrow>
-            </p>
-            <Display as="h1" id="magic-title" size="md">
-              {labels.title}
-            </Display>
-            <p className="text-lg text-muted">{token ? labels.body : labels.missing}</p>
-            {token ? (
-              <p>
-                <a
-                  href={`academorix://magic-link?token=${encodeURIComponent(token)}`}
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-(--radius) bg-volt px-5 font-semibold text-ink"
-                >
-                  {labels.open}
-                </a>
-              </p>
-            ) : null}
-          </div>
-        </section>
+          {token ? (
+            <OpenInApp href={`academorix://magic-link?token=${encodeURIComponent(token)}`}>
+              {labels.open}
+            </OpenInApp>
+          ) : null}
+        </FlowHero>
       );
     },
   };

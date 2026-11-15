@@ -5,12 +5,17 @@
  * period. Prices come from the pricing document (the price book, integer minor units) and are
  * formatted with the shared money formatter; allowances come from `@academorix/domain`.
  */
-import { AI_TOKEN_CREDITS_PER_MONTH, formatMoney, isAcademyPlanId } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  AI_TOKEN_CREDITS_PER_MONTH,
+  formatMoney,
+  isAcademyPlanId,
+} from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import type { PricingPlan, PricingPlansSection, PricingRegion } from "@/lib/marketing/content";
-import type { PlanRowKey, PricingPlansLand } from "@/lib/marketing/content";
+import type { PlanRowKey, PricingCurrencyWords, PricingPlansLand } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
 import { Checks, Status } from "../../kit/base";
@@ -18,18 +23,24 @@ import { Cta } from "../../kit/cta";
 import { CurrencyPicker } from "../../util/preferences";
 import { useSiteCopy } from "../../util/site-copy";
 import { BillingSwitch } from "./controls";
+import { PricingCurrencyPicker } from "./currency-picker";
 import { billed, formatFee, priceIn, type Billing } from "./pricing-math";
 import { usePricing } from "./state";
 
-/** The billing switch, the currency picker and the note under them, beside the page head. */
+/**
+ * The billing switch, the currency picker and the note under them, beside the page head. With the
+ * document's picker words it is this page's grouped picker; without, the site-wide one.
+ */
 export function PlanSwitches({
   regions,
   annualMonthsCharged,
   note,
+  currency,
 }: {
   regions: readonly PricingRegion[];
   annualMonthsCharged: number;
   note?: string;
+  currency?: PricingCurrencyWords;
 }) {
   const s = usePricing(regions);
   return (
@@ -39,7 +50,7 @@ export function PlanSwitches({
         billing={s.billing}
         onChange={s.setBilling}
       />
-      <CurrencyPicker />
+      {currency ? <PricingCurrencyPicker regions={regions} words={currency} /> : <CurrencyPicker />}
       {note ? <p className="ld-fine max-w-[34ch] min-[900px]:text-end">{note}</p> : null}
     </div>
   );
@@ -56,6 +67,11 @@ function rowValue(
       return num(plan.includedAthletes);
     case "branches":
       return num(plan.maxBranches);
+    case "academies":
+      // Academies one subscription includes (`ACADEMY_PLANS[…].organization`).
+      return isAcademyPlanId(plan.id)
+        ? num(ACADEMY_PLANS[plan.id].organization.academies)
+        : t.custom;
     case "staff":
       return num(plan.staffLogins);
     case "aiCredits":

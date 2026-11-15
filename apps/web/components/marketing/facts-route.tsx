@@ -7,6 +7,7 @@
  * written for this page are the headings in `FACTS_LABELS`. A locale listed in
  * `FACTS_DRAFT_LOCALES` (none today) stays `noindex` until its headings have a native read.
  */
+import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -21,7 +22,7 @@ import { renderOgCard, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/marketing/og";
 import { defineShareMeta } from "@/lib/marketing/share-meta";
 import { INDEXABLE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
 
-import { More, Slab, Title } from "@/components/land/kit/base";
+import { Bars, Eyebrow, More, Slab, Title } from "@/components/land/kit/base";
 
 import { JsonLd } from "./json-ld";
 
@@ -93,9 +94,10 @@ export function factsRoute() {
       const { locale } = await params;
       if (!isLocale(locale)) notFound();
       const labels = FACTS_LABELS[locale];
-      const [facts, about] = await Promise.all([
+      const [facts, about, settings] = await Promise.all([
         getSiteFacts(locale),
         getPage("page", "about", locale),
+        getSiteSettings(locale),
       ]);
       const crumb = (name: string, path: string) => ({
         name,
@@ -103,10 +105,12 @@ export function factsRoute() {
       });
       return (
         <>
-          <section className="ld-hero">
+          <section aria-labelledby="facts-title" className="ld-hero">
             <Slab tone="soft" />
             <div className="ld-wrap">
+              <Bars className="abs end-(--ld-gutter) top-(--ld-sec) max-[899px]:hidden" size="lg" />
               <div className="flex max-w-3xl flex-col items-start gap-6">
+                {about ? <Eyebrow>{about.title}</Eyebrow> : null}
                 <Title as="h1" id="facts-title" size="display">
                   {labels.title}
                 </Title>
@@ -194,8 +198,13 @@ export function factsRoute() {
               </Block>
 
               <Block id="contact" title={labels.contact}>
-                <a className="ld-more" dir="ltr" href={`mailto:${facts.contactEmail}`}>
-                  {facts.contactEmail}
+                <a className="ld-more" href={`mailto:${facts.contactEmail}`}>
+                  <span dir="ltr">{facts.contactEmail}</span>
+                  <ArrowUpRightFromSquare
+                    aria-hidden="true"
+                    className="size-3 flex-none opacity-70 rtl:-scale-x-100"
+                  />
+                  <span className="sr-only"> {settings.labels.library.opensInNewTab}</span>
                 </a>
               </Block>
 

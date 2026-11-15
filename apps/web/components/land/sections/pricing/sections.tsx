@@ -9,6 +9,7 @@ import { cn } from "@heroui/styles";
 import type {
   PricingAddOnsSection,
   PricingBandSection,
+  PricingCurrenciesSection,
   PricingComparisonSection,
   PricingEnterpriseSection,
   PricingEstimatorSection,
@@ -23,6 +24,7 @@ import { FOUNDING_PLAN, FoundingPricingCallout } from "../founding/pricing-callo
 import { ShipChip } from "../land-core";
 import type { SectionProps } from "../types";
 import { PricingComparison } from "./comparison";
+import { PricingCurrencies } from "./currencies";
 import { PricingEstimator } from "./estimator";
 import { PlanCards, PlanSwitches } from "./plan-cards";
 import { FromPrice } from "./price";
@@ -51,6 +53,7 @@ function Plans({ section, site }: SectionProps<PricingPlansSection>) {
           </div>
           <PlanSwitches
             annualMonthsCharged={section.annualMonthsCharged}
+            currency={land?.currency}
             note={land?.headNote}
             regions={section.regions}
           />
@@ -308,6 +311,22 @@ function Comparison({ section, doc }: SectionProps<PricingComparisonSection>) {
   );
 }
 
+/** `pricingCurrencies` — every plan in every currency, the visitor's marked (a client island). */
+function Currencies({ section, doc }: SectionProps<PricingCurrenciesSection>) {
+  const plans = plansSectionOf(doc);
+  if (!plans) return null;
+  return (
+    <Section section={section} tight tone={section.tone ?? "muted"}>
+      <PricingCurrencies
+        plans={plans.plans}
+        regions={plans.regions}
+        section={section}
+        words={plans.land?.currency}
+      />
+    </Section>
+  );
+}
+
 export const PRICING_SECTIONS = {
   pricingPlans: Plans,
   pricingIncluded: Included,
@@ -316,4 +335,5 @@ export const PRICING_SECTIONS = {
   pricingAddOns: AddOns,
   pricingEstimator: Estimator,
   pricingComparison: Comparison,
+  pricingCurrencies: Currencies,
 };

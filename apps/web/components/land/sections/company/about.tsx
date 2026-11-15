@@ -21,7 +21,7 @@ import type {
 import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { Details, Flag } from "./parts";
+import { Details, Flag, MailLink } from "./parts";
 
 /** The four jobs drawn on the story's tile: the squad, the schedule, safety, payments. */
 const STORY_ICONS: readonly IconKey[] = ["persons", "calendar", "shield", "card"];
@@ -103,7 +103,7 @@ export function AboutTeam({ section }: SectionProps<AboutTeamSection>) {
   );
 }
 
-export function AboutCompany({ section }: SectionProps<AboutCompanySection>) {
+export function AboutCompany({ section, site }: SectionProps<AboutCompanySection>) {
   const { company, regions, contact } = section;
   return (
     <Section section={section} tight tone={section.tone ?? "muted"}>
@@ -151,13 +151,11 @@ export function AboutCompany({ section }: SectionProps<AboutCompanySection>) {
             rows={contact.items.map((c) => ({
               label: c.label,
               value: (
-                <a
-                  className="rounded-(--radius) text-link underline underline-offset-3 transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  dir="ltr"
-                  href={`mailto:${c.email}`}
-                >
-                  {c.email}
-                </a>
+                <MailLink
+                  className="min-h-0 text-[15px]"
+                  email={c.email}
+                  newTabLabel={site.settings.labels.library.opensInNewTab}
+                />
               ),
             }))}
           />

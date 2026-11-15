@@ -3,70 +3,125 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * - `/solutions` (page "solutions"): the index, replacing `SOLUTIONS_INDEX` in `docs/pages.ts`.
- * - `/solutions/academy-owners`, `/coaches`, `/families`: the earlier documents of
+ * - `/solutions/academy-owners`, `/coaches`, `/families`, `/athletes`: the earlier documents of
  *   `docs/solutions.ts`, every earlier section kept and restructured as the boards draw them.
  * - `/solutions/front-desk`, `/solutions/medical-staff`: new role pages.
- * - `/solutions/athletes` keeps its earlier document (no board); the area's components draw it.
  *
- * Shots are captured from the boards (`scripts/land-shot.mjs`) into `public/shots/roles/`. Every
- * child's name and every medical line is hidden in them. Numbers in words come from code through
- * `{tokens}` (`{trialDays}`), filled by the components.
+ * Shots are captured from the canvas v18 boards (`scripts/land-shot.mjs`) into
+ * `public/shots/roles/`; on the medical pages every medical line is hidden in them. Numbers in words
+ * come from code through `{tokens}` (`{trialDays}`), filled by the components.
  */
 import type { AnyDoc, PageDoc, ProductShot, SolutionDoc } from "../../schema";
 
-const HOST = "elitesports.academorix.com";
+/** Frame, size, theme and address of each captured shot, as the capture tool printed them. */
+const SHOTS = {
+  "owners-overview": {
+    frame: "browser",
+    width: 1600,
+    height: 981,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "owners-finance": {
+    frame: "browser",
+    width: 1600,
+    height: 817,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "owners-waitlist": {
+    frame: "browser",
+    width: 1600,
+    height: 752,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "owners-roles": {
+    frame: "browser",
+    width: 1600,
+    height: 1281,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "coach-home": {
+    frame: "browser",
+    width: 1600,
+    height: 1000,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "coach-register-offline": { frame: "phone", width: 843, height: 1818, theme: "dark" },
+  "coach-assess": { frame: "stage", width: 1600, height: 862 },
+  "coach-session-plan": { frame: "stage", width: 1600, height: 1540 },
+  "coach-board": { frame: "stage", width: 1503, height: 1503 },
+  "coach-thread": { frame: "phone", width: 840, height: 1821, theme: "dark" },
+  "coach-medical-locked": { frame: "phone", width: 606, height: 1305, theme: "dark" },
+  "family-team": { frame: "phone", width: 840, height: 1821, theme: "dark" },
+  "family-week": { frame: "phone", width: 843, height: 1818, theme: "dark" },
+  "family-pickup": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "family-payments": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "family-card": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "who-viewed": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "family-consent": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "family-arabic": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "desk-home": {
+    frame: "browser",
+    width: 1600,
+    height: 981,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "desk-checkin": {
+    frame: "browser",
+    width: 1600,
+    height: 1035,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "desk-walk-in": { frame: "stage", width: 1600, height: 1590 },
+  "desk-visitors": {
+    frame: "browser",
+    width: 1600,
+    height: 775,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "desk-reception": {
+    frame: "window",
+    width: 1600,
+    height: 997,
+    url: "Reception screen · Elite Sports Academy",
+  },
+  "desk-station": {
+    frame: "window",
+    width: 1563,
+    height: 1083,
+    url: "Check-in station · Elite Sports Academy",
+  },
+  "desk-pickup": { frame: "stage", width: 1467, height: 2124, theme: "dark" },
+  "medical-list": {
+    frame: "browser",
+    width: 1600,
+    height: 1003,
+    theme: "dark",
+    url: "app.academorix.com",
+  },
+  "medical-profile": { frame: "stage", width: 1600, height: 1569 },
+  "medical-injuries": { frame: "stage", width: 1600, height: 1969 },
+  "medical-return": { frame: "stage", width: 1600, height: 1740 },
+  "medical-views": { frame: "stage", width: 1600, height: 1023 },
+  "athlete-card": { frame: "detail", width: 606, height: 660 },
+} satisfies Record<string, Pick<ProductShot, "frame" | "width" | "height" | "theme" | "url">>;
 
-/** A console page from a board, in the browser frame. */
-const browser = (
-  name: string,
-  width: number,
-  height: number,
+/** A captured shot of this area: its frame and size from `SHOTS`, the words from the document. */
+const shot = (
+  name: keyof typeof SHOTS,
   alt: string,
   caption: string,
   status?: ProductShot["status"],
 ): ProductShot => ({
-  frame: "browser",
-  theme: "dark",
+  ...SHOTS[name],
   src: `/shots/roles/${name}.webp`,
-  width,
-  height,
-  alt,
-  caption,
-  url: HOST,
-  ...(status ? { status } : {}),
-});
-
-/** An app screen from a board, in the phone frame. */
-const phone = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption: string,
-): ProductShot => ({
-  frame: "phone",
-  theme: "dark",
-  src: `/shots/roles/${name}.webp`,
-  width,
-  height,
-  alt,
-  caption,
-});
-
-/** A part of a console screen from a board, on the stage. */
-const detail = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption: string,
-  status?: ProductShot["status"],
-): ProductShot => ({
-  frame: "detail",
-  theme: "dark",
-  src: `/shots/roles/${name}.webp`,
-  width,
-  height,
   alt,
   caption,
   ...(status ? { status } : {}),
@@ -179,10 +234,8 @@ const ACADEMY_OWNERS: SolutionDoc = {
         { icon: "branches", text: "Capacity and waiting lists for every branch and team" },
         { icon: "personsLock", text: "Staff access scoped to their branch and teams" },
       ],
-      shot: browser(
+      shot: shot(
         "owners-overview",
-        1200,
-        736,
         "The owner's overview in the console: athletes, attendance, money collected and overdue, staff cover gaps and safety counts for the term",
         "Money, attendance and safety for the whole academy, on one page.",
       ),
@@ -235,10 +288,8 @@ const ACADEMY_OWNERS: SolutionDoc = {
             "Card, Apple Pay and Google Pay, paid to your academy's own account",
             "Reminders capped so no family is nagged daily",
           ],
-          shot: browser(
+          shot: shot(
             "owners-finance",
-            1242,
-            634,
             "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month. Overdue by age is coming",
             "Billed, collected and overdue for every branch, from one ledger.",
             "coming",
@@ -252,10 +303,8 @@ const ACADEMY_OWNERS: SolutionDoc = {
             "Waiting lists that turn into offers when a place opens",
             "Siblings and returning athletes first in the queue",
           ],
-          shot: browser(
+          shot: shot(
             "owners-waitlist",
-            1242,
-            584,
             "The waitlist in the console: 11 children waiting across 4 teams, 3 open offers, one free place on U12 Girls, and three teams that are full",
             "Full teams, free places and who is next in line, for every branch.",
           ),
@@ -268,10 +317,8 @@ const ACADEMY_OWNERS: SolutionDoc = {
             "Medical cards only for medical staff and the coach on duty",
             "An audit trail of who changed what",
           ],
-          shot: browser(
+          shot: shot(
             "owners-roles",
-            1242,
-            994,
             "Roles and permissions in the console: what owners, admins, coaches, front desk, finance and medical staff can do; coaches see their own teams; the medical card only on duty; safeguarding cases for the leads on the rota",
             "Each role sees its own branch and teams. Health and safeguarding stay restricted.",
           ),
@@ -417,11 +464,9 @@ const COACHES: SolutionDoc = {
         { icon: "comments", text: "A guardian copied on every message to a child" },
       ],
       note: "The coach app on iPhone and Android, and the same account in the console on a laptop.",
-      shot: browser(
+      shot: shot(
         "coach-home",
-        1200,
-        750,
-        "The coach's Home in the console: today's three sessions with the register to open, what needs the coach, the two teams they coach and the Assistant. Children's names are hidden here.",
+        "The coach's Home in the console: today's three sessions with the register to open, what needs the coach, the two teams they coach and the Assistant.",
         "Omar's day: sessions, replies, registers and plans, for his teams only.",
       ),
     },
@@ -477,10 +522,8 @@ const COACHES: SolutionDoc = {
             "QR passes and NFC wristbands for quick check-in at the gate",
             "Closed registers keep their history when the schedule changes",
           ],
-          shot: phone(
+          shot: shot(
             "coach-register-offline",
-            602,
-            1338,
             "A coach's register with no connection: two marks saved on the phone, waiting to send, and the register submits once the phone is online",
             "No signal at the pool: marks wait on the phone and send later.",
           ),
@@ -493,11 +536,9 @@ const COACHES: SolutionDoc = {
             "A short note for the family, if you want one",
             "Earlier terms stay as they were",
           ],
-          shot: detail(
+          shot: shot(
             "coach-assess",
-            1362,
-            734,
-            "Assessing a group: a keyboard grid of ratings for each athlete with the change since last term, drafts until the coach approves and shares. Children's names are hidden here.",
+            "Assessing a group: a keyboard grid of ratings for each athlete with the change since last term, drafts until the coach approves and shares.",
             "Families keep last term's card until the coach approves.",
             "coming",
           ),
@@ -510,10 +551,8 @@ const COACHES: SolutionDoc = {
             "The objective of the session in one line",
             "Shared with the assistant coaches on the session",
           ],
-          shot: detail(
+          shot: shot(
             "coach-session-plan",
-            1326,
-            1276,
             "A session plan in Coach Studio for U12 Girls: the objective, a 75-minute timeline of warm-up, drill, game and cool-down that fits the session, and each block with its drill and timing",
             "Start from your drills, set the timings, share it with the coaches on the session.",
           ),
@@ -526,10 +565,8 @@ const COACHES: SolutionDoc = {
             "Two coaches can work on one board at once",
             "Attach the board to a block of the session plan",
           ],
-          shot: detail(
+          shot: shot(
             "coach-board",
-            1002,
-            1002,
             "A Coach Studio board on a 9-a-side pitch: a 4 v 4 pressing drill in a 30 by 30 metre zone, with passes, runs and a dribble drawn as arrows",
             "Draw a drill once, play it step by step, share it with the team.",
           ),
@@ -548,10 +585,8 @@ const COACHES: SolutionDoc = {
         {
           title: "A guardian on every thread",
           body: "When a coach writes to an athlete under 18, a guardian is copied, and the thread says so. Coaches can't open a one-to-one chat with a child, and staff can't delete messages.",
-          shot: phone(
+          shot: shot(
             "coach-thread",
-            600,
-            1338,
             "A staff thread with an athlete under 18: the guardian is copied and a notice says so",
             "A guardian is copied on every staff thread with a child.",
           ),
@@ -559,10 +594,8 @@ const COACHES: SolutionDoc = {
         {
           title: "The medical card, only on duty",
           body: "A coach sees the medical card and emergency plan of athletes in their session from 30 minutes before to 30 minutes after. Every open is logged, and the family can see who opened it.",
-          shot: phone(
+          shot: shot(
             "coach-medical-locked",
-            600,
-            898,
             "A coach's phone outside the session window: the medical card is locked and opens 30 minutes before the session",
             "Locked until 30 minutes before the coach's session.",
           ),
@@ -676,11 +709,9 @@ const FAMILIES: SolutionDoc = {
         { icon: "eye", text: "A log of every staff member who opened your child's data" },
       ],
       note: "Free for families. Your academy sends the invite.",
-      shot: phone(
+      shot: shot(
         "family-team",
-        600,
-        1338,
-        "The family app: the U12 Boys team space with Saturday's friendly, Going and Can't make it buttons, 12 going so far, and the coach's post about last week's win. The child's name is hidden here.",
+        "The family app: the U10 Boys team space with Saturday's friendly, Going and Can't make it buttons, 12 going so far, and the coach's post about last week's win.",
         "Reply for each child in one tap. The coach sees it on the register.",
       ),
     },
@@ -734,11 +765,9 @@ const FAMILIES: SolutionDoc = {
             "Pinned announcements stay at the top",
             "One account across academies",
           ],
-          shot: phone(
+          shot: shot(
             "family-week",
-            602,
-            1338,
-            "The family app's week for two children: football and karate sessions from Monday to Sunday, each with the child, the place and the reply, and one still waiting for an answer. Children's names are hidden here.",
+            "The family app's week for two children: football and karate sessions from Monday to Sunday, each with the child, the place and the reply, and one still waiting for an answer.",
             "Every child's week in one list, whatever they play.",
           ),
         },
@@ -750,11 +779,9 @@ const FAMILIES: SolutionDoc = {
             "Each code works once and expires the same day",
             "Coaches see who is approved, nothing else",
           ],
-          shot: phone(
+          shot: shot(
             "family-pickup",
-            602,
-            1058,
-            "The family app shows a one-time pickup code for the person collecting, with the time it expires. The child's name is hidden here.",
+            "The family app shows a one-time pickup code for the person collecting, with the time it expires.",
             "Families send a one-time code to whoever collects. It works once.",
           ),
         },
@@ -766,10 +793,8 @@ const FAMILIES: SolutionDoc = {
             "One paying guardian per membership; the other sees everything read-only",
             "Pause or cancel a membership in the app, if your academy allows it",
           ],
-          shot: phone(
+          shot: shot(
             "family-payments",
-            602,
-            1338,
             "The family app's payments: one invoice due with Apple Pay, wallet credit used first, and paid invoices with their receipts. Prices include VAT.",
             "Pay by card, Apple Pay or Google Pay, and keep every receipt.",
           ),
@@ -782,11 +807,9 @@ const FAMILIES: SolutionDoc = {
             "Earlier cards are kept, so you can see the progress",
             "Only you and your child's coaches see it",
           ],
-          shot: phone(
+          shot: shot(
             "family-card",
-            602,
-            1356,
-            "The family app opens a child's new player card from their coach, with the week, payments and family in the tab bar. The child's name is hidden here.",
+            "The family app opens a child's new player card from their coach, with the week, payments and family in the tab bar.",
             "A new card from the coach, with the reasons it changed.",
           ),
         },
@@ -805,13 +828,7 @@ const FAMILIES: SolutionDoc = {
         "Safeguarding reads stay with the safeguarding lead, as the law asks",
         "Ask the academy about any line from the same screen",
       ],
-      shot: phone(
-        "who-viewed",
-        602,
-        1458,
-        WHO_VIEWED_ALT,
-        "Families read the same log the academy keeps.",
-      ),
+      shot: shot("who-viewed", WHO_VIEWED_ALT, "Families read the same log the academy keeps."),
     },
     {
       _type: "featureRow",
@@ -826,11 +843,9 @@ const FAMILIES: SolutionDoc = {
         "No marketing to children, ever; offers go only to adults who said yes",
         "Each guardian's answer is kept, and one guardian's no is enough for photos",
       ],
-      shot: phone(
+      shot: shot(
         "family-consent",
-        602,
-        1338,
-        "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when. The child's name is hidden here.",
+        "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when.",
         "Every yes and no in one place, with who answered and when.",
       ),
     },
@@ -877,11 +892,9 @@ const FAMILIES: SolutionDoc = {
         "Dates and prices in Western digits, as families expect",
         "Messages from the academy arrive in the language it wrote them in",
       ],
-      shot: phone(
+      shot: shot(
         "family-arabic",
-        602,
-        1338,
-        "The family app in Arabic, right to left: the wallet with plan sessions left this cycle, credits by expiry date and a booked skills clinic. The child's name is hidden here.",
+        "The family app in Arabic, right to left: the wallet with plan sessions left this cycle, credits by expiry date and a booked skills clinic.",
         "The same app in Arabic, right to left, numbers included.",
       ),
     },
@@ -993,10 +1006,8 @@ const FRONT_DESK: SolutionDoc = {
         { icon: "key", text: "Pickup checked against the family's list" },
       ],
       note: "Front desk staff see what the desk needs: arrivals, balances to collect and the pickup list. Medical and safeguarding detail stays with the people allowed to see it.",
-      shot: browser(
+      shot: shot(
         "desk-home",
-        1200,
-        736,
         "The front desk home for Noor at Downtown Sports Park: live figures, the Assistant, check-in by name, phone or pass, three things that need the desk and who is arriving now",
         "Noor's desk at 16:18: who is arriving, what needs her, and check-in by name, phone or pass.",
       ),
@@ -1052,10 +1063,8 @@ const FRONT_DESK: SolutionDoc = {
             "A lost wristband is replaced without losing history",
             "An unpaid balance shows at check-in, so the desk can collect it",
           ],
-          shot: browser(
+          shot: shot(
             "desk-checkin",
-            1326,
-            858,
             "Check-in and reception for one branch: expected, on site and picked up today, arrivals for the session about to start and athletes in session with their pickup",
             "Arrivals for the next session and who is still in training, with pickup checked at the gate.",
           ),
@@ -1068,11 +1077,9 @@ const FRONT_DESK: SolutionDoc = {
             "A receipt by email for every payment",
             "The till is counted and closed at the end of the day",
           ],
-          shot: detail(
+          shot: shot(
             "desk-walk-in",
-            1326,
-            1222,
-            "Booking a walk-in guest at the desk, step 4 of 4: the guardian, the visitor terms she agreed to, Saturday's tennis session with 2 places left, the price with VAT, and cash taken at the desk with the change to give. The child's name is hidden here.",
+            "Booking a walk-in guest at the desk, step 4 of 4: the guardian, the visitor terms she agreed to, Saturday's tennis session with 2 places left, the price with VAT, and cash taken at the desk with the change to give.",
             "A walk-in books one session, agrees the visitor terms and pays at the desk.",
           ),
         },
@@ -1084,10 +1091,8 @@ const FRONT_DESK: SolutionDoc = {
             "Names are redacted 30 days after sign-out",
             "Day passes sold at the desk, with places left for each",
           ],
-          shot: detail(
+          shot: shot(
             "desk-visitors",
-            1326,
-            642,
             "The visitor log: one contractor near minors without an escort, a guided tour with an escort, a spectator and a contractor on site for over 8 hours",
             "Visitors near children always have an escort, or the desk hears about it.",
           ),
@@ -1101,10 +1106,8 @@ const FRONT_DESK: SolutionDoc = {
             "Changes between today, this week and notices",
           ],
           status: "coming",
-          shot: detail(
+          shot: shot(
             "desk-reception",
-            1326,
-            826,
             "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed. Coming",
             "Sessions, attendance and notices for families waiting in reception.",
             "coming",
@@ -1119,10 +1122,8 @@ const FRONT_DESK: SolutionDoc = {
             "Five wrong PINs lock that person out of the station",
           ],
           status: "coming",
-          shot: detail(
+          shot: shot(
             "desk-station",
-            1042,
-            722,
             "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey. Coming",
             "Staff unlock the station with their own PIN or a passkey.",
             "coming",
@@ -1143,11 +1144,9 @@ const FRONT_DESK: SolutionDoc = {
         "The station locks after a few minutes without use",
         "Pickup and check-in are on every plan, never metered",
       ],
-      shot: detail(
+      shot: shot(
         "desk-pickup",
-        962,
-        1438,
-        "The pickup check at the desk: a six-digit one-time code, the named collector on the family's list, and a button to release the child. The child's name is hidden here.",
+        "The pickup check at the desk: a six-digit one-time code, the named collector on the family's list, and a button to release the child.",
         "A code works once, for one named person, until a set time.",
       ),
     },
@@ -1260,11 +1259,9 @@ const MEDICAL_STAFF: SolutionDoc = {
         { icon: "eye", text: "Every open logged, and shown to the family" },
       ],
       note: "Medical staff is a restricted role. Owners and admins don't get it by default, and can't read clinical notes.",
-      shot: browser(
+      shot: shot(
         "medical-list",
-        1200,
-        752,
-        "Medical and clearances in the console for medical staff: 3 injured, 2 cleared to return, 4 clearances expired and 9 with none on file, and a list of athletes with their status and the note coaches see. Names are hidden here.",
+        "Medical and clearances in the console for medical staff: 3 injured, 2 cleared to return, 4 clearances expired and 9 with none on file, and a list of athletes with their status and the note coaches see.",
         "Dr Leila Farouk's list: status, clearance and the note coaches see.",
       ),
     },
@@ -1321,11 +1318,9 @@ const MEDICAL_STAFF: SolutionDoc = {
             "The emergency plan is read first",
             "Not kept on a device after it is closed",
           ],
-          shot: detail(
+          shot: shot(
             "medical-profile",
-            1326,
-            1204,
-            "A medical profile open for medical staff: a notice that the open is logged with the reason the guardians will see, then the emergency plan, medical card, contacts, immunisations, clinical notes for medical staff only, and the clearance. The child's name and every medical line are hidden here.",
+            "A medical profile open for medical staff: a notice that the open is logged with the reason the guardians will see, then the emergency plan, medical card, contacts, immunisations, clinical notes for medical staff only, and the clearance. The medical lines are hidden here.",
             "Medical staff see the whole profile, and every open is logged with a reason.",
           ),
         },
@@ -1337,11 +1332,9 @@ const MEDICAL_STAFF: SolutionDoc = {
             "Reminders to medical staff at 30, 14, 7 and 0 days",
             "Linked to the incident report the family signed",
           ],
-          shot: detail(
+          shot: shot(
             "medical-injuries",
-            1326,
-            1536,
-            "An athlete's clearances and injuries: an open injury from 6 Nov whose diagnosis, treatment and letter are for medical staff only, a restriction coaches see, the pre-participation clearance and a return to play not yet recorded. The child's name and medical lines are hidden here.",
+            "An athlete's clearances and injuries: an open injury from 6 Nov whose diagnosis, treatment and letter are for medical staff only, a restriction coaches see, the pre-participation clearance and a return to play not yet recorded. The medical lines are hidden here.",
             "Each entry says who sees it. Coaches get the restriction, never the diagnosis.",
           ),
         },
@@ -1353,11 +1346,9 @@ const MEDICAL_STAFF: SolutionDoc = {
             "The guardian signs off in the family app",
             "Coaches see the current stage, not the medical detail",
           ],
-          shot: detail(
+          shot: shot(
             "medical-return",
-            1326,
-            1346,
-            "A return-to-play plan after a suspected concussion at stage 5 of 7, non-contact training, with four stages completed, a medical clearance needed before full contact and the guardian's sign-off in the family app. The child's name is hidden here.",
+            "A return-to-play plan at stage 5 of 7, non-contact training, with four stages completed, a medical clearance needed before full contact and the guardian's sign-off in the family app. What started it is hidden here.",
             "Seven stages, a clearance before contact, and the family signs off.",
           ),
         },
@@ -1369,11 +1360,9 @@ const MEDICAL_STAFF: SolutionDoc = {
             "The medical card opens for the on-duty coach, 30 minutes either side of the session",
             "Selection warns when a clearance has lapsed",
           ],
-          shot: detail(
+          shot: shot(
             "medical-views",
-            1326,
-            752,
-            "Two other people's views: a coach's selection list with status words and a coach-safe restriction, and an owner who sees the status and the clearance with a notice that the full profile is for medical staff, guardians and the on-duty coach. Names are hidden here.",
+            "Two other people's views: a coach's selection list with status words and a coach-safe restriction, and an owner who sees the status and the clearance with a notice that the full profile is for medical staff, guardians and the on-duty coach.",
             "Coaches see status words. Owners and admins see status and clearances, never clinical notes.",
           ),
         },
@@ -1392,10 +1381,8 @@ const MEDICAL_STAFF: SolutionDoc = {
         "The reason is asked for before a profile opens",
         "Audit reveals of health data need their own permission and are logged too",
       ],
-      shot: phone(
+      shot: shot(
         "who-viewed",
-        602,
-        1458,
         WHO_VIEWED_ALT,
         "The family sees each open: who, when and the reason given.",
       ),
@@ -1481,6 +1468,154 @@ const MEDICAL_STAFF: SolutionDoc = {
   ],
 };
 
+/* ─── Athletes ───────────────────────────────────────────────────────────────────────────── */
+
+const ATHLETES: SolutionDoc = {
+  _type: "solution",
+  _id: "solution.athletes",
+  slug: "athletes",
+  kind: "role",
+  title: "Athletes",
+  pictogram: "athlete",
+  summary: "Your progress card, your goals and your streak, in your own app.",
+  seo: {
+    title: "Academorix for athletes",
+    description:
+      "Athletes follow their own progress card, set goals with their coach and keep a training streak, with age-appropriate accounts their academy turns on.",
+  },
+  sections: [
+    {
+      _type: "solutionHero",
+      _key: "hero",
+      tone: "night",
+      eyebrow: "For athletes",
+      title: "Watch yourself get better",
+      titleMark: "better",
+      body: "Your own card, rated from real assessments. Goals you set with your coach. A streak for every session you turn up to. Your academy turns athlete accounts on.",
+      ctas: [
+        { label: "See the sport cards", href: "/sports", variant: "secondary" },
+        { label: "What athletes do in the app", href: "#jobs", variant: "tertiary" },
+      ],
+      pictogram: "athlete",
+      cardLabel: "For athletes",
+      highlights: [
+        { icon: "medal", text: "A progress card shaped by your sport" },
+        { icon: "target", text: "Goals you can track week by week" },
+        { icon: "bolt", text: "Streaks and badges for turning up" },
+      ],
+      note: "Accounts for under-13s are managed by a guardian.",
+      shot: shot(
+        "athlete-card",
+        "A football player card: Gold tier, overall 76 against the U10 age group, six ratings",
+        "Every athlete gets a card, rated against their age group.",
+      ),
+    },
+    {
+      _type: "painOutcome",
+      _key: "pain",
+      eyebrow: "What changes",
+      title: "Feedback you can actually see",
+      titleMark: "see",
+      beforeLabel: "Today",
+      afterLabel: "With Academorix",
+      pairs: [
+        {
+          pain: "You get a 'well done' after the session and forget what it was for.",
+          outcome:
+            "Your coach's scores and notes live on your card, so you know what to work on next.",
+        },
+        {
+          pain: "Goals are something the coach says once at the start of term.",
+          outcome: "Goals you can see, with progress from your attendance and assessments.",
+        },
+        {
+          pain: "Nobody notices you've come to every session for a month.",
+          outcome: "Your streak and badges show it, and your coach sees it too.",
+        },
+      ],
+    },
+    {
+      _type: "jobs",
+      _key: "jobs",
+      anchor: "jobs",
+      tone: "muted",
+      eyebrow: "Your top three jobs",
+      title: "What athletes do in the app",
+      items: [
+        {
+          title: "Check your card",
+          body: "Your overall rating and each attribute, with what changed since the last assessment and a note from your coach.",
+          bullets: [
+            "Attributes from your own sport",
+            "Rated by your coach, never by other players",
+            "Last term's card stays as it was",
+          ],
+          mockup: "progressCard",
+          mockupLabel:
+            "Athlete app progress card with an overall rating, four attributes with changes and a coach's note",
+        },
+        {
+          title: "Set goals and hit them",
+          body: "Add your own goals or agree them with your coach. Attendance and assessment goals fill in by themselves.",
+          bullets: [
+            "Personal goals and coach goals side by side",
+            "Progress bars that move as you train",
+            "Guardians can see goals for younger athletes",
+          ],
+          mockup: "goals",
+          mockupLabel: "Athlete app goals screen with three goals and progress bars",
+        },
+        {
+          title: "Keep your streak",
+          body: "Every session you attend adds to your streak. Badges mark the milestones, like your first five sessions or a full month.",
+          bullets: [
+            "Streaks count sessions attended, not app opens",
+            "Missed a session for illness? Your coach can excuse it",
+            "No public leaderboards for children",
+          ],
+          mockup: "streaks",
+          mockupLabel:
+            "Athlete app streak screen: nine sessions in a row, five weeks of attendance and three badges",
+        },
+      ],
+    },
+    {
+      _type: "faq",
+      _key: "faq",
+      anchor: "faq",
+      eyebrow: "Athlete questions",
+      title: "Asked in the changing room",
+      structuredData: true,
+      items: [
+        {
+          q: "How do I get an account?",
+          a: "Your academy turns on athlete accounts. Under-13s are added by a guardian, who can see everything the athlete sees.",
+        },
+        {
+          q: "Can other players see my rating?",
+          a: "No. Your card is visible to you, your guardians and your coaches. There are no public rankings of children.",
+        },
+        {
+          q: "Can I reply to sessions myself?",
+          a: "Yes, if your guardian allows it. Your coach sees your reply straight away.",
+        },
+        {
+          q: "What if I disagree with a score?",
+          a: "Talk to your coach. Scores are their judgement from the session, and they can add a note explaining it.",
+        },
+      ],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Want a card of your own?",
+      body: "Ask your academy to turn on athlete accounts, or send them this page.",
+      primary: { label: "Book a demo", href: "/demo" },
+      secondary: { label: "See the sports", href: "/sports" },
+    },
+  ],
+};
+
 export const DOCS: AnyDoc[] = [
   SOLUTIONS_INDEX,
   ACADEMY_OWNERS,
@@ -1488,4 +1623,5 @@ export const DOCS: AnyDoc[] = [
   FAMILIES,
   FRONT_DESK,
   MEDICAL_STAFF,
+  ATHLETES,
 ];

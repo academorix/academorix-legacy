@@ -1,8 +1,20 @@
 /**
- * New section types of the "company" area (`/about`, `/contact`, `/careers`) — mirrors
+ * New section types of the "company" area (`/about`, `/contact`, `/careers`, `/press`) — mirrors
  * `apps/web/lib/marketing/content/schema/land/company.ts` field for field.
  */
-import { defineSection, iconField, objList, str, strList, text, typed } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  iconField,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+  typedList,
+} from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
 const FLAGS = ["AE", "SA"];
@@ -117,10 +129,164 @@ export const helpChatBand = defineSection(
   { requireTitle: true },
 );
 
+const linkRef = (name: string, description?: string, required = false) =>
+  typed(name, "linkRef", { description, required });
+
+export const careersRoles = defineSection("careersRoles", "Careers: open roles", [
+  str("allTeams", { required: true, description: 'The filter\'s first option ("All teams").' }),
+  str("filterLabel", {
+    required: true,
+    description: 'Accessible name of the team filter ("Show roles for").',
+  }),
+  str("salaryPattern", {
+    required: true,
+    description: 'How a salary range reads, with {min} and {max} ("{min} to {max} a month").',
+  }),
+  objList(
+    "roles",
+    "careersRole",
+    [
+      str("title", { required: true }),
+      str("team", { required: true, description: "The team as the filter names it." }),
+      text("body", { required: true, rows: 2 }),
+      str("location", { required: true }),
+      str("hours", { required: true, description: '"Full time".' }),
+      obj("salary", [
+        str("currency", { required: true, description: "ISO code, e.g. AED." }),
+        num("min", { required: true, integer: true, min: 0, description: "Minor units a month." }),
+        num("max", { required: true, integer: true, min: 0, description: "Minor units a month." }),
+      ]),
+      str("href", { required: true, description: "The role's page." }),
+    ],
+    { preview: { select: { title: "title", subtitle: "team" } } },
+  ),
+  text("note", { rows: 2, description: "One quiet line under the roles." }),
+  obj(
+    "empty",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 3 }),
+      iconField(),
+      linkRef("primary", "The card's button.", true),
+      linkRef("secondary", "A quiet link beside the button."),
+      str("note"),
+    ],
+    { required: true, description: "Shown while no role is open." },
+  ),
+]);
+
+export const careersHiring = defineSection("careersHiring", "Careers: how we hire", [
+  objList("items", "careersHiringStep", [str("title", { required: true }), text("body")], {
+    required: true,
+    max: 6,
+    preview: { select: { title: "title", subtitle: "body" } },
+  }),
+]);
+
+export const pressDownloads = defineSection("pressDownloads", "Press kit: downloads", [
+  objList(
+    "items",
+    "pressDownload",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      iconField(),
+      str("format", { required: true, description: '"ZIP", "PDF", "Page".' }),
+      str("href", { description: "The file or page. Leave empty while it is Coming." }),
+      str("linkLabel", { description: '"Download", "Open the page".' }),
+      bool("download", { description: "On for a file to save (adds the new-tab mark)." }),
+      str("status", { list: SHIP_STATUSES, description: "Coming: no link, a Coming chip." }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "title", subtitle: "format" } } },
+  ),
+]);
+
+const logoFile = objList(
+  "files",
+  "pressLogoFile",
+  [
+    str("label", { required: true, description: '"English, SVG".' }),
+    str("href", { required: true, description: "A file under /press/logos." }),
+  ],
+  { preview: { select: { title: "label", subtitle: "href" } } },
+);
+
+export const pressLogos = defineSection("pressLogos", "Press kit: the logo", [
+  objList(
+    "grounds",
+    "pressLogoGround",
+    [
+      str("ground", {
+        required: true,
+        list: ["light", "dark"],
+        radio: true,
+        description: "The grounds LOGO.md allows: paper and night.",
+      }),
+      str("caption", { required: true }),
+      logoFile,
+    ],
+    { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
+  ),
+  obj("dos", [str("title", { required: true }), strList("items", { required: true })], {
+    required: true,
+  }),
+  obj("donts", [str("title", { required: true }), strList("items", { required: true })], {
+    required: true,
+  }),
+]);
+
+export const pressPictures = defineSection("pressPictures", "Press kit: product pictures", [
+  typedList("items", "productShot", { required: true, max: 9 }),
+]);
+
+export const pressFacts = defineSection("pressFacts", "Press kit: facts and boilerplate", [
+  objList(
+    "facts",
+    "pressFact",
+    [
+      str("label", { required: true }),
+      str("value", { required: true }),
+      str("flag", { list: FLAGS, description: "A flag before the value (a country)." }),
+    ],
+    { required: true, max: 10, preview: { select: { title: "label", subtitle: "value" } } },
+  ),
+  obj(
+    "boilerplate",
+    [
+      str("heading", {
+        required: true,
+        description: "{count} is the paragraph's word count, counted on the page.",
+      }),
+      text("text", { required: true, rows: 5 }),
+      str("copy", { required: true, description: 'The button ("Copy text").' }),
+      str("copied", { required: true, description: 'After copying ("Copied").' }),
+    ],
+    { required: true },
+  ),
+  obj(
+    "contact",
+    [
+      str("heading", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("email", {
+        required: true,
+        regex: { pattern: /^[^@\s]+@[^@\s]+\.[a-z]+$/, name: "an email address" },
+      }),
+    ],
+    { required: true },
+  ),
+]);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   companyFacts,
   aboutTeam,
   careersBand,
   contactRoutes,
   helpChatBand,
+  careersRoles,
+  careersHiring,
+  pressDownloads,
+  pressLogos,
+  pressPictures,
+  pressFacts,
 ];

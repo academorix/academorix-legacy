@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { Xmark } from "@gravity-ui/icons";
 import { useSyncExternalStore } from "react";
 
-import { SmartLink } from "../../util/smart-link";
+import { More } from "../../kit/base";
 
 /** Where a visitor's "dismissed" is kept (this browser only). Holds the offer key it was for. */
 const STORAGE_KEY = "ax.founding.bar";
@@ -81,13 +81,17 @@ export function FoundingBarView({
           {text}
           {places ? <b> {places}</b> : null}
         </span>
-        <SmartLink className="fd-bar-link" href={link.href} icon={false}>
+        <More className="fd-bar-more" href={link.href} track="founding.bar">
           {link.label}
-          {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-          <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-        </SmartLink>
+        </More>
       </p>
-      <button aria-label={dismiss} className="fd-x" type="button" onClick={close}>
+      <button
+        aria-label={dismiss}
+        className="fd-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
+        title={dismiss}
+        type="button"
+        onClick={close}
+      >
         <Xmark aria-hidden="true" />
       </button>
     </div>

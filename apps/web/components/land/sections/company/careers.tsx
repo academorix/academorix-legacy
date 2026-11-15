@@ -1,16 +1,27 @@
 /**
+ * The careers parts (About's #careers card and the /careers page, boards LandCareers and
+ * LandCareersEmpty).
+ *
  * `careersBand` — the careers card (About's #careers and the /careers page): an icon on its
  * tile, the eyebrow with whether roles are open, the title, one sentence, and the way to
  * introduce yourself. The link to the open roles shows only while careers are visible
  * (`siteSettings.careersVisible`; the /careers route redirects to /about otherwise).
  */
+import { formatMoney, money } from "@academorix/domain";
 import { Clock } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
 
-import type { CareersBandSection } from "@/lib/marketing/content";
+import type {
+  CareersBandSection,
+  CareersHiringSection,
+  CareersRolesSection,
+  SalaryRange,
+} from "@/lib/marketing/content";
 
-import { Eyebrow, More, Picto, Title } from "../../kit/base";
-import { Cta } from "../../kit/cta";
+import { Eyebrow, Head, More, Picto, Section, Title } from "../../kit/base";
+import { Actions, Cta } from "../../kit/cta";
 import type { SectionProps } from "../types";
+import { RolesList } from "./roles-list";
 
 export function CareersBand({ section, site }: SectionProps<CareersBandSection>) {
   const id = section.anchor ?? section._key;
@@ -50,6 +61,106 @@ export function CareersBand({ section, site }: SectionProps<CareersBandSection>)
             {section.note ? <p className="ld-fine">{section.note}</p> : null}
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * `careersRoles` — the open roles (board LandCareers) or, with none open, the empty card (board
+ * LandCareersEmpty): a briefcase on its tile, "No roles open right now", one sentence, and the
+ * two ways on (contact us, about us). Salaries are formatted from minor units.
+ */
+export function CareersRoles({ section, site }: SectionProps<CareersRolesSection>) {
+  const id = section.anchor ?? section._key;
+  const roles = section.roles ?? [];
+  if (!roles.length) {
+    const e = section.empty;
+    return (
+      <section aria-labelledby={`${id}-heading`} className="ld-sec tight flush-top" id={id}>
+        <div className="ld-wrap">
+          <div className="ld-form items-center! gap-4! py-12! text-center md:px-16!">
+            <Picto icon={e.icon} />
+            <Title id={`${id}-heading`}>{e.title}</Title>
+            <p className="ld-body max-w-[560px] text-muted">{e.body}</p>
+            <Actions className="justify-center">
+              <Cta href={e.primary.href} variant="secondary">
+                {e.primary.label}
+              </Cta>
+              {e.secondary ? (
+                <Cta href={e.secondary.href} variant="ghost">
+                  {e.secondary.label}
+                </Cta>
+              ) : null}
+            </Actions>
+            {e.note ? <p className="ld-fine">{e.note}</p> : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  const salary = (s: SalaryRange) =>
+    section.salaryPattern
+      .replace("{min}", formatMoney(money(s.min, s.currency), site.locale))
+      .replace("{max}", formatMoney(money(s.max, s.currency), site.locale));
+  const title = section.title?.replace("{count}", String(roles.length));
+  return (
+    <Section section={{ ...section, title }} tight flushTop>
+      <RolesList
+        allTeams={section.allTeams}
+        filterLabel={section.filterLabel}
+        roles={roles.map((r) => ({
+          title: r.title,
+          team: r.team,
+          body: r.body,
+          location: r.location,
+          hours: r.hours,
+          salary: r.salary ? salary(r.salary) : undefined,
+          href: r.href,
+        }))}
+      />
+      {section.note ? <p className="ld-fine mt-4">{section.note}</p> : null}
+    </Section>
+  );
+}
+
+/** `careersHiring` — "How we hire": the head on one side, the numbered steps on the other. */
+export function CareersHiring({ section }: SectionProps<CareersHiringSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section
+      aria-labelledby={section.title ? `${id}-heading` : undefined}
+      className={cn(
+        "ld-sec",
+        section.tone === "night" ? "dark ld-band" : section.tone === "default" ? "" : "alt",
+      )}
+      id={id}
+    >
+      <div className="ld-wrap grid items-center gap-10 min-[900px]:grid-cols-2 min-[900px]:gap-(--ld-col-gap)">
+        <Head
+          className="mb-0!"
+          eyebrow={section.eyebrow}
+          id={`${id}-heading`}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+        <ol className="m-0 flex list-none flex-col gap-4 p-0">
+          {section.items.map((s, i) => (
+            <li key={s.title} className="flex items-start gap-4">
+              <span
+                aria-hidden="true"
+                className="grid size-7 flex-none place-items-center rounded-[4px] bg-accent-soft text-sm font-bold text-accent-soft-foreground tabular-nums"
+              >
+                {i + 1}
+              </span>
+              <p className="ld-small m-0 pt-0.5">
+                <strong className="font-semibold text-foreground">{s.title}</strong>
+                {s.body ? <span className="text-muted"> {s.body}</span> : null}
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

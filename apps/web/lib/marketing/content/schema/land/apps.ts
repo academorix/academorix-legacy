@@ -1,15 +1,161 @@
 /**
- * New section types of the "apps" area of the 2026-11 redesign (`/download`, board LandAppSection).
- * Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/studio/schemaTypes/sections/land/apps.ts` and drawn by
+ * New section types of the "apps" area of the 2026-11 redesign: the page `/download` (boards
+ * LandDownload, LandDownloadStates and LandAppSection). Each is `{ _type, _key, ...fields }`
+ * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/apps.ts` and drawn by
  * `apps/web/components/land/sections/apps/`.
  *
- * The page's existing types keep theirs (`appDownloads`, `appBeta`, `desktopDownloads` in
- * `../core.ts`). Download and store links never live in content: they come from the site config
- * (`APP_LINKS`, `getDownloadLinks`). Add-on terms are written from the price book.
+ * Download and store links never live in content: they come from the site config (`APP_LINKS`,
+ * `STORE_URLS`, `getDownloadLinks`) and the newest desktop release on our download host
+ * (`lib/marketing/desktop-release.ts`). Words with `{tokens}` are filled by the site; a translation
+ * keeps the tokens. The beta sign-up keeps the existing `appBeta` type (`../core.ts`), its form
+ * words in `siteSettings.forms.beta`.
  */
 import type { LinkRef, SectionBase } from "../core";
 import type { ProductShot, ShipStatus } from "../land";
+
+/** The places Academorix installs. Linux shows only once a release carries a Linux file. */
+export type DownloadPlatformId = "mac" | "windows" | "linux" | "ios" | "android";
+
+/** One platform as `/download` names it. */
+export interface DownloadPlatform {
+  _key?: string;
+  platform: DownloadPlatformId;
+  /** "Mac", "iPhone and iPad". */
+  name: string;
+  /** Who it is for, one line. */
+  audience: string;
+  /** System requirements, one line (after the "Requires" label). */
+  requirements: string;
+}
+
+/** One way to install the console from a browser: a bold lead and the steps. */
+export interface DownloadWebStep {
+  _key?: string;
+  lead: string;
+  text: string;
+}
+
+/**
+ * `downloadHub` — the top of `/download`: the hero with a panel for the visitor's own device
+ * (known only in the browser), then "Choose your device": a card per desktop platform, the phone
+ * apps with the store buttons and a QR code to `/app`, and the console in a browser.
+ */
+export interface DownloadHubSection extends SectionBase {
+  _type: "downloadHub";
+  title: string;
+  body: string;
+  lead: {
+    /** `{platform}`. */
+    title: string;
+    /** While the device is unknown (or has no app, e.g. ChromeOS). */
+    fallbackTitle: string;
+    fallbackBody: string;
+    /** `{version}`, `{date}`: under a desktop platform's title once a release exists. */
+    release: string;
+    /** After the release line on a Mac. */
+    macNote: string;
+    /** The chip on a Mac: the app is signed and notarised. */
+    macSigned: string;
+    /** `{version}` in the label: the release notes. */
+    whatsNew: LinkRef;
+    /** The quiet link to the cards below. */
+    others: string;
+  };
+  devices: {
+    anchor: string;
+    eyebrow?: string;
+    title: string;
+    titleMark?: string;
+    lede?: string;
+  };
+  platforms: DownloadPlatform[];
+  /** Desktop button: `{platform}`. */
+  download: string;
+  comingSoon: string;
+  /** A desktop app with no installer yet: opens the beta form on the page. */
+  notify: string;
+  requirementsLabel: string;
+  /** Labels of the two Linux files. */
+  appImage: string;
+  deb: string;
+  phone: {
+    title: string;
+    audience: string;
+    requirements: string;
+    /** Under the store buttons. */
+    free: string;
+    /** Under the QR code. */
+    qrCaption: string;
+    qrAlt: string;
+  };
+  web: {
+    title: string;
+    audience: string;
+    body: string;
+    steps: DownloadWebStep[];
+    /** A line under the steps (Firefox). */
+    note?: string;
+    /** Opens the console (`console:/`). */
+    cta: LinkRef;
+  };
+}
+
+/**
+ * `downloadFiles` — every desktop installer of the newest release with its SHA-256 and a copy
+ * button; while no release exists, the `unavailable` line instead.
+ */
+export interface DownloadFilesSection extends SectionBase {
+  _type: "downloadFiles";
+  title: string;
+  body: string;
+  /** `{version}`: the chip beside the head. */
+  version: string;
+  /** `{date}`. */
+  released: string;
+  releaseNotes: LinkRef;
+  columns: { file: string; for: string; checksum: string; download: string };
+  /** What each kind of file is for. */
+  kinds: {
+    dmg: string;
+    windowsX64: string;
+    windowsArm: string;
+    appImage: string;
+    deb: string;
+    mac: string;
+    windows: string;
+    linux: string;
+  };
+  /** The row button. */
+  downloadLabel: string;
+  /** `{file}`: the row button's full name. */
+  downloadName: string;
+  /** `{file}`: the copy button's name. */
+  copyName: string;
+  /** Said and shown after a copy. */
+  copied: string;
+  /** Under the table. */
+  fine: string;
+  /** Instead of the table while no production release exists. */
+  unavailable: string;
+}
+
+/** `downloadStart` — what the desktop app adds, beside the first launch, step by step. */
+export interface DownloadStartSection extends SectionBase {
+  _type: "downloadStart";
+  benefitsEyebrow?: string;
+  benefitsTitle: string;
+  benefits: string[];
+  stepsEyebrow?: string;
+  stepsTitle: string;
+  steps: DownloadWebStep[];
+}
+
+/** `downloadTour` — install and first launch: the desktop app's screens, two by two, captioned. */
+export interface DownloadTourSection extends SectionBase {
+  _type: "downloadTour";
+  title: string;
+  shots: ProductShot[];
+}
 
 /** One way to get the app: the shared Academorix app, or the academy's own app in the stores. */
 export interface AppOption {
@@ -44,27 +190,6 @@ export interface AppOptionsSection extends SectionBase {
   options: AppOption[];
 }
 
-/**
- * `appGet` — the store row: the App Store and Google Play buttons (links from the site config) and,
- * on a computer, a QR code to `/app`. While neither store is linked it offers the beta instead.
- */
-export interface AppGetSection extends SectionBase {
-  _type: "appGet";
-  title: string;
-  body: string;
-  /** Beside the QR code. */
-  qrTitle: string;
-  qrBody: string;
-  /** The short address the QR code opens, as printed ("academorix.com/app"). */
-  qrUrl: string;
-  /** Alt text of the QR code. */
-  qrAlt: string;
-  /** Shown while neither store is linked yet. */
-  betaBody: string;
-  /** The action while neither store is linked: the beta form on the page (`#beta`). */
-  beta: LinkRef;
-}
-
 /** One step from download to the academy, with the phone screen it shows. */
 export interface AppFindStep {
   _key?: string;
@@ -86,4 +211,10 @@ export interface AppFindSection extends SectionBase {
   playLabel: string;
 }
 
-export type LandAppsSection = AppOptionsSection | AppGetSection | AppFindSection;
+export type LandAppsSection =
+  | DownloadHubSection
+  | DownloadFilesSection
+  | DownloadStartSection
+  | DownloadTourSection
+  | AppOptionsSection
+  | AppFindSection;

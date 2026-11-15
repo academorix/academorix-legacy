@@ -18,12 +18,12 @@
  * A family's referral link (`/join/<academy>?ref=<code>`, row 15.25) says a friend invited them
  * and shows the code to type in the app; the app button carries it too.
  */
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { normalizeReferralCode } from "@academorix/domain";
 import type { Metadata } from "next";
 
-import { Display, Eyebrow } from "@/components/marketing/display";
-import { SpeedBar } from "@/components/marketing/speed-bar";
-import { StoreBadges } from "@/components/marketing/store-badges";
+import { FlowHero, FlowLabel } from "@/components/land/sections/flows/flow-hero";
+import { FlowStoreBadges, OpenInApp } from "@/components/land/sections/flows/store-badges";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 
@@ -41,6 +41,13 @@ const APP_PATH: Record<OpenInAppKind, string> = {
   join: "join",
   pay: "pay",
   sign: "documents/sign",
+};
+
+/** The brand drawing beside each kind's words. */
+const ART: Record<OpenInAppKind, BrandIllustrationName> = {
+  join: "welcome-family",
+  pay: "payment",
+  sign: "signed-document",
 };
 
 const LABELS: Record<OpenInAppKind, Record<Locale, JoinLabels>> = {
@@ -158,41 +165,33 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       const labels = ref ? { ...byLocale[locale], ...REFERRAL[locale] } : byLocale[locale];
       const settings = await getSiteSettings(locale);
       return (
-        <section
-          aria-labelledby="join-title"
-          className="px-4 pt-10 pb-16 sm:px-6 md:pt-16 md:pb-24 lg:px-10"
+        <FlowHero
+          eyebrow={labels.eyebrow}
+          illustration={ART[kind]}
+          lede={labels.body}
+          title={labels.title}
+          titleId="join-title"
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-6">
-            <p className="flex items-center gap-3">
-              <SpeedBar className="h-6 w-3" />
-              <Eyebrow>{labels.eyebrow}</Eyebrow>
-            </p>
-            <Display as="h1" id="join-title" size="md">
-              {labels.title}
-            </Display>
-            <p className="text-lg text-muted">{labels.body}</p>
-            {ref ? (
-              <p className="flex flex-col gap-1">
-                <span className="text-sm text-muted">{REFERRAL[locale].code}</span>
-                <span dir="ltr" className="font-mono text-2xl font-semibold tracking-widest">
-                  {ref}
-                </span>
-              </p>
-            ) : null}
-            <StoreBadges labels={settings.labels.store} locale={locale} />
-            {token ? (
-              <p>
-                <a
-                  href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}${ref ? `?ref=${ref}` : ""}`}
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-(--radius) bg-volt px-5 font-semibold text-ink"
-                >
-                  {labels.open}
-                </a>
-              </p>
-            ) : null}
-          </div>
-        </section>
+          {ref ? (
+            <div className="flex flex-col gap-1.5">
+              <FlowLabel>{REFERRAL[locale].code}</FlowLabel>
+              <span
+                className="w-fit rounded-(--radius) bg-surface-secondary px-3 py-1.5 font-mono text-2xl font-semibold tracking-widest tabular-nums"
+                dir="ltr"
+              >
+                {ref}
+              </span>
+            </div>
+          ) : null}
+          <FlowStoreBadges labels={settings.labels.store} locale={locale} />
+          {token ? (
+            <OpenInApp
+              href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}${ref ? `?ref=${ref}` : ""}`}
+            >
+              {labels.open}
+            </OpenInApp>
+          ) : null}
+        </FlowHero>
       );
     },
   };

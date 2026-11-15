@@ -11,11 +11,49 @@
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ShipStatus } from "../land";
+import type { PricingCurrency } from "../pricing";
 
 /* ---------------------------------------------------------- fields on the existing sections */
 
 /** A row of a plan card; its value comes from the plan and the price list. */
-export type PlanRowKey = "athletes" | "branches" | "staff" | "aiCredits" | "storage" | "cardFee";
+export type PlanRowKey =
+  | "athletes"
+  | "branches"
+  | "academies"
+  | "staff"
+  | "aiCredits"
+  | "storage"
+  | "cardFee";
+
+/**
+ * The words of the display-currency picker beside the page head (LandPricingCurrencies board): a
+ * picker without search (seven options), grouped, with the reason the currency was chosen.
+ */
+export interface PricingCurrencyWords {
+  /** The picker's accessible name and the phone sheet's heading ("Currency"). */
+  label: string;
+  /** The trigger's text: "{code}, {name}". */
+  trigger: string;
+  /** Groups of the list, in order ("Gulf": the six Gulf currencies; "Elsewhere": USD). */
+  groups: { label: string; currencies: PricingCurrency[] }[];
+  /**
+   * Each currency's name ("UAE dirham", on the trigger), its longer name in the list and the table
+   * when it needs one ("US dollar, everywhere else"), its plural ("UAE dirhams") and its country.
+   */
+  names: {
+    currency: PricingCurrency;
+    name: string;
+    long?: string;
+    plural: string;
+    country?: string;
+  }[];
+  /** When the currency comes from the visitor's country: "Shown in {currency} because you are visiting from {country}." */
+  geoNote: string;
+  /** Always under the list: "You are billed in the currency of the country your academy signs up in." */
+  billedNote: string;
+  /** The phone sheet's close button ("Close"). */
+  close: string;
+}
 
 /** `pricingPlans.land` — the words of the 2026-11 plan cards (the founding callout is the founding area's). */
 export interface PricingPlansLand {
@@ -39,6 +77,8 @@ export interface PricingPlansLand {
   contractLine: string;
   /** Under the billing and currency switches. */
   headNote?: string;
+  /** The display-currency picker's words; without it the site-wide picker is shown. */
+  currency?: PricingCurrencyWords;
 }
 
 /** `pricingEstimator.land` — staff logins, the result's words and the trial link. */
@@ -138,4 +178,29 @@ export interface PricingBandSection extends SectionBase {
   status?: ShipStatus;
 }
 
-export type LandPricingSection = PricingIncludedSection | PricingBandSection;
+/**
+ * `pricingCurrencies` — every plan in every currency the price book carries (LandPricingCurrencies
+ * board): a table on wide screens, one card per currency on phones, the visitor's currency marked.
+ * Plans and prices come from the page's `pricingPlans` (the price book); names from its
+ * `land.currency`.
+ */
+export interface PricingCurrenciesSection extends SectionBase {
+  _type: "pricingCurrencies";
+  /** Heading of the first column ("Currency"). */
+  columnLabel: string;
+  /** Under a monthly price: "{price} yearly" (the per-month price on yearly billing). */
+  yearlyLine: string;
+  /** An agreed price: "from {price}". */
+  fromLine: string;
+  /** Under an agreed price: "yearly price agreed". */
+  agreed: string;
+  /** Beside the visitor's own currency ("Shown above"). */
+  current: string;
+  /** Short lines under the table. */
+  points?: string[];
+}
+
+export type LandPricingSection =
+  | PricingIncludedSection
+  | PricingBandSection
+  | PricingCurrenciesSection;

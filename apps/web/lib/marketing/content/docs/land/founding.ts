@@ -47,7 +47,7 @@ const FOUNDING: PageDoc = {
       body: "Run your academy on Academorix from the start, on the {plan} plan at a founding price that stays the same for {months} months.",
       placesChip: "{places} places",
       points: [
-        "{plan} for {price} a month instead of {list}, before VAT",
+        "{plan} for {price} a month instead of {list}, no VAT charged",
         "Price locked for {months} months, then list price with 30 days' notice",
         "At most {places} academies, invited until {date}",
       ],
@@ -57,7 +57,7 @@ const FOUNDING: PageDoc = {
       ],
       card: {
         badge: "Founding price",
-        perMonth: "a month, before VAT",
+        perMonth: "a month, no VAT charged",
         listPrice: "List price {list}",
         terms: [
           {
@@ -125,7 +125,7 @@ const FOUNDING: PageDoc = {
         {
           icon: "tag",
           title: "{plan} at {price} a month",
-          body: "{saving} a month less than the list price of {list}, before VAT, for {months} months.",
+          body: "{saving} a month less than the list price of {list}, for {months} months. No VAT charged.",
         },
         {
           icon: "layers",
@@ -157,9 +157,10 @@ const FOUNDING: PageDoc = {
       shot: {
         frame: "browser",
         src: "/shots/founding/plan-step.webp",
-        width: 1120,
-        height: 760,
-        url: "elitesports.academorix.com",
+        width: 1600,
+        height: 891,
+        theme: "dark",
+        url: "app.academorix.com",
         alt: `The plan step in set-up: Pro with your founding offer and its monthly price, locked for ${OFFER.lockMonths} months`,
         caption:
           "Your invitation carries the offer, so the plan step shows your founding price before you pay anything.",
@@ -177,7 +178,7 @@ const FOUNDING: PageDoc = {
           icon: "tag",
           label: "Price",
           value: "{price} a month",
-          body: "for the {plan} plan, before VAT. The list price is {list}.",
+          body: "for the {plan} plan, with no VAT charged. The list price is {list}.",
         },
         {
           icon: "lock",
@@ -273,9 +274,11 @@ const FOUNDING: PageDoc = {
         privacyNote:
           "Your application reaches our team as a request in our own system, stored in the UAE. We use it only to reply about the founding offer. Read the {link}.",
         privacy: { label: "privacy notice", href: "/legal/privacy" },
+        close: "Close",
       },
       success: {
         chip: "Application received",
+        reference: "Reference {ref}",
         title: "Thanks, we have your application",
         titleMark: "application",
         body: "We sent a copy to {email}. If there is a place, your invitation comes from the same address.",

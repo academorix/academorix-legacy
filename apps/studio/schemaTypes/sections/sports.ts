@@ -3,6 +3,7 @@ import {
   ctaList,
   defineSection,
   iconField,
+  obj,
   objList,
   pictogramField,
   str,
@@ -77,6 +78,14 @@ export const sportTerminology = defineSection("sportTerminology", "Sport termino
     description: 'The line under the example, e.g. "How a match reminder reads for football".',
   }),
   str("columnLabel", { description: 'The heading of the sport\'s column, e.g. "In football".' }),
+  str("generalLabel", { description: 'The heading of the general column, e.g. "In general".' }),
+  obj(
+    "terms",
+    ["event", "events", "training", "venue", "score", "mvp", "squad", "position"].map((k) =>
+      str(k, { required: true }),
+    ),
+    { description: "The general word for each term, in the order of the table." },
+  ),
 ]);
 
 export const sportAttributes = defineSection("sportAttributes", "Sport attributes", [

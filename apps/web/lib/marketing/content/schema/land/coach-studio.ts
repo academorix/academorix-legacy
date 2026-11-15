@@ -1,6 +1,6 @@
 /**
  * New section types of the "coach-studio" area of the 2026-11 redesign (the Coach Studio page,
- * `/product/coach-studio`, boards LandCoachStudioP1–P4). Each is `{ _type, _key, ...fields }`
+ * `/product/coach-studio`, boards LandCoachStudioShowcase and LandCoachStudioP1–P4). Each is `{ _type, _key, ...fields }`
  * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/coach-studio.ts` and
  * drawn by `apps/web/components/land/sections/coach-studio/`.
  *
@@ -231,7 +231,87 @@ export interface StudioSeasonSection extends SectionBase {
   phaseNote?: string;
 }
 
+/** What a showcase tile shows (it picks the tile's drawing). */
+export type StudioTileKind =
+  | "formations"
+  | "layers"
+  | "setPieces"
+  | "plan"
+  | "surfaces"
+  | "comments"
+  | "export"
+  | "shared"
+  | "live";
+
+/** The formations tile: shape chips that move the players on the pitch, and the shape cards. */
+export interface StudioFormations {
+  /** Accessible name of the chip group ("Formation on the board"). */
+  label: string;
+  /** The shapes, in order; the first is chosen. `key` is the drawing's id: `332`, `323`, `2321`. */
+  options: { key: string; label: string }[];
+  /** Accessible name of the pitch: `{shape}` is the chosen shape ("The team in a {shape}"). */
+  boardLabel: string;
+  /** Heading of the cards beside the pitch ("9 v 9 shapes"). */
+  listLabel: string;
+  cards: { title: string; source: string; use: string }[];
+}
+
+/** One tile of the showcase grid. */
+export interface StudioShowcaseTile {
+  _key: string;
+  kind: StudioTileKind;
+  /** The small label over the title ("Formations"). */
+  kicker: string;
+  title: string;
+  body: string;
+  /** Takes two columns of three on a wide screen. */
+  wide?: boolean;
+  status?: ShipStatus;
+  /** Small tags under the words ("Corner", "Free kick" …). */
+  tags?: string[];
+  /** The tile's picture (a fragment captured from the board; `phone` for the player's app). */
+  shot?: ProductShot;
+  /** The same picture in the dark theme, for a picture drawn in the page's own (light) theme. */
+  shotDark?: ProductShot;
+  formations?: StudioFormations;
+}
+
+/** The hero playback's words: three steps over twelve seconds. */
+export interface StudioPlayback extends StudioLoopWords {
+  /** Accessible name of the playback controls ("Playback of the drill"). */
+  label: string;
+  /** The step chips, in order ("1 · 0 s", "2 · 4 s", "3 · 8 s"). */
+  steps: string[];
+  /** Accessible name of the scrubber ("Position in the drill"). */
+  scrubLabel: string;
+  /** The length beside the scrubber ("12 s"). */
+  length: string;
+  /** The label beside the selected player on the board ("Maya H. · No. 4"). */
+  pill: string;
+}
+
+/**
+ * `studioShowcase` — Coach Studio at a glance (board LandCoachStudioShowcase): the head, the editor
+ * in a browser frame playing a drill's three steps, then a grid of tiles, one per part of the
+ * editor. On the Coach Studio page it is the hero (`hero`: the title is the page's h1).
+ */
+export interface StudioShowcaseSection extends SectionBase {
+  _type: "studioShowcase";
+  title: string;
+  /** The page's top: the title is the h1. */
+  hero?: boolean;
+  /** Quiet links beside the head ("Try the board", "See it by sport"). */
+  links?: { label: string; href: string }[];
+  /** The editor around the board (the board itself is drawn on top and plays). Its alt describes the playback. */
+  editor: ProductShot;
+  /** The line under the editor. */
+  caption?: string;
+  playback: StudioPlayback;
+  tiles: StudioShowcaseTile[];
+}
+
 export type LandCoachStudioSection =
+  | StudioShowcaseSection
   | StudioHeroSection
   | StudioSurfacesSection
   | StudioWeekSection

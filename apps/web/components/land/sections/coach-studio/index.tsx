@@ -11,10 +11,12 @@ import { StudioLine } from "./line";
 import { StudioLive } from "./live";
 import { StudioSandbox } from "./sandbox";
 import { StudioSeason } from "./season";
+import { StudioShowcase } from "./showcase";
 import { StudioSurfaces } from "./surfaces";
 import { StudioWeek } from "./week";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  studioShowcase: StudioShowcase,
   studioHero: StudioHero,
   studioSurfaces: StudioSurfaces,
   studioWeek: StudioWeek,

@@ -5,5 +5,37 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { SportHero, SportsHero } from "./hero";
+import {
+  CardGallery,
+  PlayerCardBlock,
+  SportAttributes,
+  SportCompetition,
+  SportDirectory,
+  SportFeatures,
+  SportGroups,
+  SportLinks,
+  SportRegistry,
+  SportRoles,
+  SportStudio,
+  SportStudioModes,
+  SportTerminology,
+} from "./sections";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {};
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  sportsHero: SportsHero,
+  sportDirectory: SportDirectory,
+  cardGallery: CardGallery,
+  sportStudioModes: SportStudioModes,
+  sportRegistry: SportRegistry,
+  sportHero: SportHero,
+  sportRoles: SportRoles,
+  sportGroups: SportGroups,
+  sportCompetition: SportCompetition,
+  playerCard: PlayerCardBlock,
+  sportStudio: SportStudio,
+  sportTerminology: SportTerminology,
+  sportAttributes: SportAttributes,
+  sportFeatures: SportFeatures,
+  sportLinks: SportLinks,
+} as Record<string, ComponentType<SectionProps<never>>>;

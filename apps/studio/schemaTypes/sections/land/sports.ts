@@ -169,6 +169,7 @@ export const sportCompetition = defineSection(
       [str("title", { required: true }), text("body", { required: true, rows: 2 })],
       { preview: { select: { title: "title" } } },
     ),
+    points(),
     typedList("shots", "productShot", { max: 2 }),
     obj("aside", [str("title", { required: true }), text("body", { required: true, rows: 2 })], {
       description: "Words under the last shot (formats, tie-breaks).",

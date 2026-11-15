@@ -9,12 +9,11 @@
  * document's `foundingHero.callout`; facts: the offer and the price book (`./offer.ts`). The card
  * under it may square its top corners (`rounded-t-none`) so the two read as one.
  */
-import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
 import type { Locale } from "@/lib/i18n/locale";
 
-import { SmartLink } from "../../util/smart-link";
+import { More } from "../../kit/base";
 import { OfferGate } from "./gate";
 import { foundingNow } from "./load";
 import { CLOSES_AT, OFFER, offerText } from "./offer";
@@ -47,11 +46,13 @@ export async function FoundingPricingCallout({
               <b> {offerText(callout.placesLeft, now.values, now.left)}</b>
             ) : null}
           </p>
-          <SmartLink className="fd-bar-link" href={callout.link.href} icon={false}>
+          <More
+            className="fd-bar-more self-start"
+            href={callout.link.href}
+            track="founding.pricing"
+          >
             {callout.link.label}
-            {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-            <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-          </SmartLink>
+          </More>
         </aside>
       }
     />

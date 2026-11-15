@@ -3,7 +3,8 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * The Coach Studio page, `/product/coach-studio` (`page` document `product-coach-studio`, served by
- * `/product/[slug]`). Boards: LandCoachStudioP1–P4. The shots are the boards' own drawings, captured
+ * `/product/[slug]`). Boards: LandCoachStudioShowcase (the top: the editor and the tiles) and
+ * LandCoachStudioP1–P4 (the sections after it). The shots are the boards' own drawings, captured
  * into `public/shots/coach-studio/`; where a board plays a loop, its frames are captured at the loop's
  * steps and cross-fade in turn on the page.
  *
@@ -20,7 +21,7 @@ import type { AnyDoc, Cta, PageDoc, ProductShot, StudioMatch, StudioPlan } from 
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
-const HOST = "elitesports.academorix.com";
+const HOST = "app.academorix.com";
 
 /** Sports with their own board (the universal profile not counted). */
 const SPORT_COUNT = REGISTRY_SPORTS.length;
@@ -49,9 +50,19 @@ function shot(
   };
 }
 
-const HERO_ALT =
-  "Coach Studio on an iPad: the board for Thursday's session, Press in pairs, 4 v 4, playing its three steps. Shirt numbers only, no names.";
-const HERO_STEP_ALT = "The same board at a later step of the drill.";
+/**
+ * A tile picture drawn in the page's own theme: the light capture and its dark twin (same size and
+ * words), so the tile follows the page's theme.
+ */
+function pair(name: string, width: number, height: number, alt: string) {
+  return {
+    shot: shot(name, "stage", width, height, alt, { theme: "light" }),
+    shotDark: shot(`${name}-dark`, "stage", width, height, alt, { theme: "dark" }),
+  };
+}
+
+const EDITOR_ALT =
+  "Coach Studio in the console: the drill Press in pairs playing its three steps on a 9-a-side pitch, with the session strip, timeline and inspector";
 
 const LIVE_ALT =
   "Two coaches on the same board: Sara Nasser's cursor makes the zone smaller while Omar Haddad's cursor moves a player, then Sara asks in a comment whether the zone can be 25 metres for U12s";
@@ -90,26 +101,176 @@ const COACH_STUDIO: PageDoc = {
   },
   sections: [
     {
-      _type: "studioHero",
+      _type: "studioShowcase",
       _key: "hero",
-      tone: "night",
+      hero: true,
       eyebrow: "Coach Studio · on every plan",
       title: "Draw it once. Play it to the team",
       titleMark: "team",
-      body: "Tactics boards on your sport's own surface, session plans with the minutes worked out, and one link that puts the board in every player's app. Built into Academorix, so it already knows your squads.",
-      ctas: [{ label: "Try the board", href: "#try", variant: "secondary" }],
-      link: { label: "See it by sport", href: "#surfaces" },
-      loop: {
-        frames: [
-          shot("hero-step-1", "detail", 1530, 1068, HERO_ALT),
-          shot("hero-step-2", "detail", 1530, 1068, HERO_STEP_ALT),
-          shot("hero-step-3", "detail", 1530, 1068, HERO_STEP_ALT),
-        ],
-        seconds: 4,
-        note: "The board plays its three steps, then starts again.",
+      lede: "A tactics board on your sport's own surface that plays in steps, a session plan that counts the minutes and the kit, and one share that puts the board in every player's app.",
+      links: [
+        { label: "Try the board", href: "#try" },
+        { label: "See it by sport", href: "#surfaces" },
+      ],
+      editor: shot("editor", "browser", 1600, 1001, EDITOR_ALT, { theme: "dark" }),
+      caption:
+        "Draw the drill in steps, then play it: the back pass, the press in pairs, win it and play forward.",
+      playback: {
+        label: "Playback of the drill",
+        steps: ["1 · 0 s", "2 · 4 s", "3 · 8 s"],
+        scrubLabel: "Position in the drill",
+        length: "12 s",
+        pill: "Maya H. · No. 4",
+        pauseLabel: "Pause",
+        playLabel: "Play",
       },
-      pauseLabel: "Pause",
-      playLabel: "Play",
+      tiles: [
+        {
+          _key: "formations",
+          kind: "formations",
+          wide: true,
+          kicker: "Formations",
+          title: "Drop a shape, watch the team move into it",
+          body: "Shapes come with the sport, from 7 v 7 to 11 v 11, and your academy saves its own. Pick one and the players on the board take their places; save the board as a new version without breaking the lineups that use the old one.",
+          formations: {
+            label: "Formation on the board",
+            options: [
+              { key: "332", label: "3-3-2" },
+              { key: "323", label: "3-2-3" },
+              { key: "2321", label: "2-3-2-1" },
+            ],
+            boardLabel: "Nine players on a 9-a-side pitch in a {shape}",
+            listLabel: "9 v 9 shapes",
+            cards: [
+              { title: "3-3-2", source: "Academorix · any phase", use: "Used in 1 lineup" },
+              {
+                title: "Diamond 3-1-3-1",
+                source: "Your academy · in possession · version 1",
+                use: "Used in 4 lineups",
+              },
+              { title: "3-2-3", source: "Academorix · any phase", use: "Used in 3 lineups" },
+            ],
+          },
+        },
+        {
+          _key: "layers",
+          kind: "layers",
+          kicker: "Layers",
+          title: "Lock the pitch, hide the notes",
+          body: "Cones and lines on a locked layer, the drill on its own, coach notes hidden from players, and anything the Assistant drafts kept apart until you keep it.",
+          ...pair(
+            "tile-layers",
+            1152,
+            1497,
+            "A board pulled apart into its layers: pitch and cones locked, the drill, and an Assistant draft on top, with the layers list",
+          ),
+        },
+        {
+          _key: "set-pieces",
+          kind: "setPieces",
+          kicker: "Set pieces",
+          title: "Corners and restarts, run by number",
+          body: "Draw the routine once, number the runs and step through it with the team. Other sports get their own: an inbound play, a serve receive.",
+          tags: ["Corner", "Free kick", "Throw-in", "Kick-off"],
+          shot: shot(
+            "tile-set-pieces",
+            "stage",
+            1152,
+            1047,
+            "A corner routine on a half pitch: the ball curls to the near post, three numbered runs attack two zones",
+            { theme: "dark" },
+          ),
+        },
+        {
+          _key: "plan",
+          kind: "plan",
+          wide: true,
+          kicker: "Session plan",
+          title: "The session, in minutes, with the kit counted",
+          body: "Drag drills into the plan and the minutes add up against the session in the schedule. Cones, goals, balls and bibs are counted from each block's board, and the groups come from the players who said they are coming.",
+          ...pair(
+            "tile-plan",
+            1600,
+            800,
+            "Thursday's session plan, 75 of 75 minutes: four timed blocks, each with its board, then 18 cones, 6 mini goals, 10 balls and 14 bibs to set up, and two bib groups of the players who are coming",
+          ),
+        },
+        {
+          _key: "surfaces",
+          kind: "surfaces",
+          kicker: "Zones and surfaces",
+          title: "To scale, on your sport's own surface",
+          body: "Thirds, channels and a press zone in real metres, with a live readout as you drag. Pick the sport and the board becomes its court, pool, mat or track.",
+          shot: shot(
+            "tile-surfaces",
+            "stage",
+            1152,
+            1131,
+            "A pitch in thirds with a 25 by 25 metre press zone measured on it, and the court, pool, mat and track below",
+            { theme: "dark" },
+          ),
+        },
+        {
+          _key: "comments",
+          kind: "comments",
+          kicker: "Comments",
+          title: "Pinned to the thing you mean",
+          body: "Comment on a zone, a player or a cone, mention a colleague, resolve it when it's done. Only staff see comments; players never do.",
+          shot: shot(
+            "tile-comments",
+            "stage",
+            1152,
+            1293,
+            "Comments pinned to a zone, a player and a mini goal on the board, with Sara Nasser and Omar Haddad agreeing a smaller zone",
+            { theme: "dark" },
+          ),
+        },
+        {
+          _key: "export",
+          kind: "export",
+          kicker: "Export",
+          title: "A PDF for the clipboard, a video for the team",
+          body: "Every step as a page or the drill as a short video. Players show as shirt numbers, so names never go into a file.",
+          ...pair(
+            "tile-export",
+            1152,
+            1293,
+            "The export menu with video chosen, and the finished video file with three frames of the drill",
+          ),
+        },
+        {
+          _key: "shared",
+          kind: "shared",
+          kicker: "Shared to the team",
+          title: "Every player knows their job",
+          body: "Share the board and each player sees it in the app under My role, with their own instruction. Session plans and comments stay with the coaches.",
+          shot: shot(
+            "tile-role",
+            "phone",
+            756,
+            1638,
+            "Maya's app on an iPhone, My role: the shared board at step 2 with her as number 4, told to cover the inside pass",
+            { theme: "light" },
+          ),
+        },
+        {
+          _key: "live",
+          kind: "live",
+          wide: true,
+          status: "beta",
+          kicker: "Live, with the Assistant",
+          title: "Plan together, and let the Assistant draft the next block",
+          body: "Coaches edit the same board at once and see each other's cursor. Ask the Assistant for a drill and it draws a draft on the board for you to keep, change or discard; Undo takes it back.",
+          shot: shot(
+            "tile-live",
+            "stage",
+            1600,
+            1093,
+            "Omar and Sara on the same board, Sara's cursor on the zone, and the Assistant drafting the next block with dashed lime rings, with Keep, Preview and Discard",
+            { theme: "dark" },
+          ),
+        },
+      ],
     },
     {
       _type: "facts",
@@ -249,8 +410,8 @@ const COACH_STUDIO: PageDoc = {
           shot: shot(
             "week-role",
             "phone",
-            786,
-            1570,
+            963,
+            2079,
             "The athlete's app on an iPhone: My role, with the shared board and number 4's instruction to cover the inside pass",
             { theme: "light" },
           ),
@@ -301,8 +462,8 @@ const COACH_STUDIO: PageDoc = {
       ],
       loop: {
         frames: [
-          shot("live-1", "browser", 1446, 942, LIVE_ALT),
-          shot("live-2", "browser", 1446, 942, LIVE_ALT),
+          shot("live-1", "browser", 1600, 1042, LIVE_ALT, { theme: "dark" }),
+          shot("live-2", "browser", 1600, 1042, LIVE_ALT, { theme: "dark" }),
         ],
         seconds: 5,
         note: "Two coaches working on one board, on a 10-second loop.",

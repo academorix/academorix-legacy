@@ -90,6 +90,7 @@ export async function FoundingApply({ section, site, doc }: SectionProps<Foundin
               plan={OFFER.plan}
               sports={sports}
               success={success}
+              uaeFlag={site.settings.land.uaeFlag}
             />
           </div>
         </section>

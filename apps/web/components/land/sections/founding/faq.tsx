@@ -33,7 +33,7 @@ export function FoundingFaq({ section, site }: SectionProps<FoundingFaqSection>)
             <p className="ld-body text-muted">
               {section.help ? `${section.help} ` : null}
               <SmartLink
-                className="rounded-(--radius) font-semibold text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="rounded-[2px] font-semibold text-link underline underline-offset-3 hover:decoration-2 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 href={section.helpLink.href}
               >
                 {section.helpLink.label}

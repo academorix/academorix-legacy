@@ -106,6 +106,8 @@ export interface SportCompetitionSection extends SectionBase {
   belts?: { stripes: string; top: string };
   /** Numbered steps; `title` is the bold lead-in. */
   steps?: { title: string; body: string }[];
+  /** Short points beside a single shot (the words and the shot side by side, no cards). */
+  points?: SportPoint[];
   shots?: ProductShot[];
   /** Words under the last shot, e.g. the formats and tie-breaks. */
   aside?: { title: string; body: string };

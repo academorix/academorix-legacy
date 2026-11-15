@@ -62,7 +62,12 @@ export function ContactRoutes({ section, site }: SectionProps<ContactRoutesSecti
                       {l.label}
                     </More>
                   ))}
-                  {r.email ? <MailLink email={r.email} /> : null}
+                  {r.email ? (
+                    <MailLink
+                      email={r.email}
+                      newTabLabel={site.settings.labels.library.opensInNewTab}
+                    />
+                  ) : null}
                   {coming.map((l) => (
                     <span key={l.label} className="flex min-h-8 items-center gap-2">
                       <span className="text-[15px] font-semibold text-muted">{l.label}</span>

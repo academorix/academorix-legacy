@@ -94,7 +94,7 @@ const TRUST: PageDoc = {
     {
       _type: "dataResidency",
       _key: "residency",
-      anchor: "residency",
+      anchor: "data-residency",
       tone: "night",
       eyebrow: "Data residency",
       title: "Your data is stored in the UAE",
@@ -262,7 +262,7 @@ const TRUST: PageDoc = {
           {
             icon: "clock",
             lead: "Location to be confirmed:",
-            text: "Stripe, Expo, Footbar, Unifonic, Better Stack, Sanity, Google Analytics 4",
+            text: "Expo, Footbar, Unifonic, Better Stack, Sanity, Google Analytics 4",
           },
           {
             icon: "eyeOff",
@@ -293,8 +293,8 @@ const TRUST: PageDoc = {
           shot: {
             frame: "detail",
             src: "/shots/trust/step-up-confirm.webp",
-            width: 1122,
-            height: 1122,
+            width: 1563,
+            height: 1416,
             alt: "Confirm it's you before a sensitive action: exporting November pay with full bank details asks for a passkey or an authenticator code, and is recorded in the audit log.",
             caption: "Before an export with bank details, staff confirm it's them.",
             status: "coming",
@@ -312,8 +312,8 @@ const TRUST: PageDoc = {
           shot: {
             frame: "detail",
             src: "/shots/trust/audit-masked.webp",
-            width: 1322,
-            height: 500,
+            width: 1600,
+            height: 468,
             alt: "An audit log entry for a safeguarding case update: status, assigned to and readers are hidden as special category, with a Reveal values button.",
             caption: "Special-category values stay hidden until someone gives a reason.",
             status: "coming",
@@ -362,7 +362,7 @@ const TRUST: PageDoc = {
         {
           purpose: "Card payments",
           data: "Payer billing details, academy payout details",
-          region: TBC,
+          region: "Global",
           vendor: "Stripe",
         },
         {

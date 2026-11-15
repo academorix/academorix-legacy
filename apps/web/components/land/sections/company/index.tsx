@@ -1,15 +1,17 @@
 /**
- * Section components of the "company" area (`/about`, `/contact`, `/careers`): section `_type` →
- * component. The registry (`../registry.tsx`) spreads this map; a type listed here replaces the
- * earlier component (`aboutStory`, `aboutBeliefs`, `aboutCompany` from components/marketing/about).
+ * Section components of the "company" area (`/about`, `/contact`, `/careers`, `/press`): section
+ * `_type` → component. The registry (`../registry.tsx`) spreads this map; a type listed here
+ * replaces the earlier component (`aboutStory`, `aboutBeliefs`, `aboutCompany` from
+ * components/marketing/about).
  */
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
 import { AboutBeliefs, AboutCompany, AboutStory, AboutTeam } from "./about";
-import { CareersBand } from "./careers";
+import { CareersBand, CareersHiring, CareersRoles } from "./careers";
 import { ContactRoutes, HelpChatBand } from "./contact";
 import { CompanyFacts } from "./facts";
+import { PressDownloads, PressFacts, PressLogos, PressPictures } from "./press";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   aboutStory: AboutStory as ComponentType<SectionProps<never>>,
@@ -18,6 +20,12 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   aboutTeam: AboutTeam as ComponentType<SectionProps<never>>,
   companyFacts: CompanyFacts as ComponentType<SectionProps<never>>,
   careersBand: CareersBand as ComponentType<SectionProps<never>>,
+  careersRoles: CareersRoles as ComponentType<SectionProps<never>>,
+  careersHiring: CareersHiring as ComponentType<SectionProps<never>>,
   contactRoutes: ContactRoutes as ComponentType<SectionProps<never>>,
   helpChatBand: HelpChatBand as ComponentType<SectionProps<never>>,
+  pressDownloads: PressDownloads as ComponentType<SectionProps<never>>,
+  pressLogos: PressLogos as ComponentType<SectionProps<never>>,
+  pressPictures: PressPictures as ComponentType<SectionProps<never>>,
+  pressFacts: PressFacts as ComponentType<SectionProps<never>>,
 };

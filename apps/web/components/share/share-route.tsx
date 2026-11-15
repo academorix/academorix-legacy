@@ -14,12 +14,10 @@
  * associated domains and its `autoVerify` intent filter (apps/mobile app.json).
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { Display, Eyebrow } from "@/components/marketing/display";
-import { CtaLink } from "@/components/marketing/cta-link";
-import { SpeedBar } from "@/components/marketing/speed-bar";
-import { StoreBadges } from "@/components/marketing/store-badges";
+import { Bars, Eyebrow, More, Title } from "@/components/land/kit/base";
+import { Actions, Cta } from "@/components/land/kit/cta";
+import { FlowStoreBadges } from "@/components/land/sections/flows/store-badges";
 import { DEFAULT_LOCALE, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
 import { getSiteSettings } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
@@ -62,54 +60,46 @@ export function shareRoute(locale: Locale = DEFAULT_LOCALE) {
         ? [labels.kind[snap.kind], snap.sportName].filter(Boolean).join(" · ")
         : labels.unavailableEyebrow;
       return (
-        <section
-          aria-labelledby="share-title"
-          className="px-4 pt-10 pb-16 sm:px-6 md:pt-16 md:pb-24 lg:px-10"
-        >
-          <div className="mx-auto flex max-w-3xl flex-col gap-8">
-            <article className="dark relative isolate flex flex-col gap-5 overflow-hidden rounded-(--radius) bg-night p-6 text-chalk shadow-[0_0_0_1px_oklch(0.34_0.006_125)] sm:p-10">
-              <span
-                aria-hidden
-                className="brand-pattern-slash-field absolute inset-0 -z-10 opacity-60"
-              />
-              <p className="flex items-center gap-3">
-                <SpeedBar className="h-6 w-3" />
-                <Eyebrow className="text-volt">{eyebrow}</Eyebrow>
-              </p>
-              <Display as="h1" id="share-title" size="xl">
+        <section aria-labelledby="share-title" className="ld-hero ld-flow">
+          <div className="ld-narrow flex flex-col gap-10">
+            <article className="ld-share-card dark">
+              <span aria-hidden className="brand-pattern-slash-field ld-share-field" />
+              <Bars className="absolute end-6 top-8 max-sm:hidden" size="sm" />
+              <Eyebrow>{eyebrow}</Eyebrow>
+              <Title as="h1" className="ld-flow-t" id="share-title" size="display">
                 {snap ? snap.headline : labels.unavailableTitle}
-              </Display>
+              </Title>
               {snap ? (
-                <div className="flex flex-col gap-2 text-lg">
-                  {snap.displayName ? <p className="font-semibold">{snap.displayName}</p> : null}
-                  {snap.detail ? <p className="text-chalk/80">{snap.detail}</p> : null}
-                  {snap.academyName ? <p className="text-chalk/80">{snap.academyName}</p> : null}
-                  <p className="text-sm text-chalk/60">
+                <div className="flex flex-col gap-2">
+                  {snap.displayName ? <p className="ld-h3">{snap.displayName}</p> : null}
+                  {snap.detail ? <p className="ld-lead text-muted">{snap.detail}</p> : null}
+                  {snap.academyName ? (
+                    <p className="ld-lead text-muted">{snap.academyName}</p>
+                  ) : null}
+                  <p className="ld-fine">
                     <time dateTime={snap.achievedOn}>
                       {fill(labels.achievedOn, { date: formatDay(snap.achievedOn, locale) })}
                     </time>
                   </p>
                 </div>
               ) : (
-                <p className="type-body-lg text-chalk/80">{labels.unavailableBody}</p>
+                <p className="ld-lead text-muted">{labels.unavailableBody}</p>
               )}
             </article>
 
-            {snap ? <p className="text-sm text-muted">{labels.privacyNote}</p> : null}
+            {snap ? <p className="ld-fine -mt-6">{labels.privacyNote}</p> : null}
 
-            <div className="flex flex-col gap-4">
-              <h2 className="type-title">{labels.getTheApp}</h2>
-              <StoreBadges labels={settings.labels.store} locale={locale} />
-              <p>
-                <CtaLink href={home} variant="secondary" track="share-learn-more">
+            <div className="flex flex-col items-start gap-4">
+              <h2 className="ld-h3">{labels.getTheApp}</h2>
+              <FlowStoreBadges labels={settings.labels.store} locale={locale} />
+              <Actions>
+                <Cta href={home} size="lg" track="share-learn-more" variant="outline">
                   {labels.learnMore}
-                </CtaLink>
-              </p>
-              <p className="text-sm text-muted">
-                <Link className="underline-offset-4 hover:underline" href={home}>
-                  {labels.sharedWith}
-                </Link>
-              </p>
+                </Cta>
+              </Actions>
+              <More href={home} track="share-shared-with">
+                {labels.sharedWith}
+              </More>
             </div>
           </div>
         </section>

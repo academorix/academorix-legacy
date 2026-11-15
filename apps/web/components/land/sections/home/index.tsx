@@ -14,7 +14,9 @@ import {
   SafetyHighlight,
   TrustLogos,
 } from "./bands";
+import { PersonaCards } from "./persona-cards";
 import { PersonaHero } from "./persona-hero";
+import { PlayerCardHolo } from "./player-card-holo";
 import { HomePricing, PricingTeaser } from "./pricing";
 import { SolutionIndex } from "./solution-index";
 import { SportGrid } from "./sport-grid";
@@ -35,4 +37,6 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homeApps: HomeApps,
   pricingTeaser: PricingTeaser,
   homePricing: HomePricing,
+  playerCardHolo: PlayerCardHolo,
+  personaCards: PersonaCards,
 } as Record<string, ComponentType<SectionProps<never>>>;

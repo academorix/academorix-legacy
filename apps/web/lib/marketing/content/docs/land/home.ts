@@ -20,7 +20,8 @@ import type {
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts";
 
-const URL = "elitesports.academorix.com";
+/** The console's host, as the v18 boards draw it. */
+const URL = "app.academorix.com";
 const TRIAL_PLAN_NAME = ACADEMY_PLANS[TRIAL_PLAN].name;
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
@@ -41,6 +42,38 @@ const browser = (
   alt,
   ...(caption ? { caption } : {}),
   ...(status ? { status } : {}),
+});
+
+/** A fragment captured with its own stage panel (canvas v18). */
+const stage = (
+  name: string,
+  width: number,
+  height: number,
+  alt: string,
+  caption?: string,
+): ProductShot => ({
+  frame: "stage",
+  src: `/shots/home/${name}.webp`,
+  width,
+  height,
+  alt,
+  ...(caption ? { caption } : {}),
+});
+
+/** The front-desk station on a tablet. */
+const tablet = (
+  name: string,
+  width: number,
+  height: number,
+  alt: string,
+  caption?: string,
+): ProductShot => ({
+  frame: "tablet",
+  src: `/shots/home/${name}.webp`,
+  width,
+  height,
+  alt,
+  ...(caption ? { caption } : {}),
 });
 
 /** One part of a screen, cropped. */

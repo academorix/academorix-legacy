@@ -13,6 +13,7 @@ import {
   typed,
 } from "../helpers";
 import { CURRENCIES, PERSONA_CONSOLES, PERSONA_PHONES, PERSONAS } from "../lists";
+import { holoCardFields, holoLabelFields } from "./land/home";
 
 export const personaHero = defineSection(
   "personaHero",
@@ -49,8 +50,36 @@ export const personaHero = defineSection(
         typed("shot", "productShot", {
           description: "The screen this persona sees, beside the tabs (the 2026-11 design).",
         }),
+        str("photo", { description: "The scene's cast photo behind the screens (library id)." }),
+        typed("overlay", "productShot", {
+          description: "A second, smaller screen beside the main one in the scene.",
+        }),
+        typed("phoneShot", "productShot", {
+          description: "The screen in the phone's own hero; empty: the scene's main screen.",
+        }),
+        obj("card", holoCardFields(), {
+          description: "The athlete's scene: a real player card instead of a screen.",
+        }),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "headline" } } },
+    ),
+    text("bodyShort", {
+      rows: 2,
+      description: "The phone's one short sentence under the headline (body on wider screens).",
+    }),
+    obj("cardLabels", holoLabelFields(), {
+      description: "The words of the athlete's card in its scene (as the player card section).",
+    }),
+    obj(
+      "carousel",
+      [
+        str("label", { required: true }),
+        str("previous", { required: true }),
+        str("next", { required: true }),
+        str("pause", { required: true }),
+        str("play", { required: true }),
+      ],
+      { description: "Accessible names of the scene carousel and its controls." },
     ),
   ],
   { requireTitle: true },

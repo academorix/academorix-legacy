@@ -179,30 +179,17 @@
     font-size: 14px;
     line-height: 1.4;
   }
-  .fd-bar-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border-radius: var(--radius);
+  /* the bar's and the callout's link: the kit's action link (.ld-more: hover, pressed, focus) at
+     the bar's size */
+  .fd-bar-more {
+    min-height: 28px;
+    font-size: 14px;
     color: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 4px;
   }
-  .fd-bar-link:hover {
-    text-decoration-color: currentColor;
+  .fd-bar-more:active {
+    opacity: 0.8;
   }
-  .fd-bar-link:focus-visible,
-  .fd-x:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .fd-bar-link svg {
-    width: 14px;
-    height: 14px;
-    color: var(--mark);
-  }
+  /* the close button: hover, pressed and focus are its utilities; colour moves in 140 ms */
   .fd-x {
     position: absolute;
     top: 50%;
@@ -214,9 +201,7 @@
     margin-top: -18px;
     border-radius: var(--radius);
     color: var(--foreground);
-  }
-  .fd-x:hover {
-    background: var(--default);
+    transition: background-color 140ms ease-out;
   }
   .fd-x svg {
     width: 16px;
@@ -259,6 +244,10 @@
     .fd-row {
       grid-template-columns: minmax(0, 1fr);
       padding: 14px 0;
+    }
+    .fd-bar-more {
+      min-height: 24px;
+      font-size: 13px;
     }
     .fd-bar-in {
       justify-content: flex-start;

@@ -17,7 +17,7 @@ import {
   text,
   typed,
 } from "../../helpers";
-import { SHIP_STATUSES } from "../../lists";
+import { CURRENCIES, SHIP_STATUSES } from "../../lists";
 
 const status = () =>
   str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped part." });
@@ -25,6 +25,7 @@ const status = () =>
 const PLAN_ROW_KEYS = [
   { title: "Athletes", value: "athletes" },
   { title: "Branches", value: "branches" },
+  { title: "Academies", value: "academies" },
   { title: "Staff logins", value: "staff" },
   { title: "AI credits a month", value: "aiCredits" },
   { title: "Storage", value: "storage" },
@@ -64,6 +65,48 @@ export const plansLand = obj(
     str("monthlyLine", { required: true, description: '"{price} a month if billed monthly".' }),
     str("contractLine", { required: true }),
     str("headNote"),
+    obj(
+      "currency",
+      [
+        str("label", { required: true, description: 'The picker\'s name, e.g. "Currency".' }),
+        str("trigger", { required: true, description: '"{code}, {name}".' }),
+        objList(
+          "groups",
+          "pricingCurrencyGroup",
+          [
+            str("label", { required: true, description: 'E.g. "Gulf".' }),
+            strList("currencies", { required: true, list: CURRENCIES }),
+          ],
+          { required: true, preview: { select: { title: "label" } } },
+        ),
+        objList(
+          "names",
+          "pricingCurrencyName",
+          [
+            str("currency", { required: true, list: CURRENCIES }),
+            str("name", { required: true, description: 'E.g. "UAE dirham".' }),
+            str("long", {
+              description:
+                'The name in the list and the table when longer, e.g. "US dollar, everywhere else".',
+            }),
+            str("plural", { required: true, description: 'E.g. "UAE dirhams".' }),
+            str("country", { description: "The country it is shown for (empty for USD)." }),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "currency" } } },
+        ),
+        str("geoNote", {
+          required: true,
+          description: '"Shown in {currency} because you are visiting from {country}."',
+        }),
+        str("billedNote", { required: true }),
+        str("close", { required: true, description: "The phone sheet's close button." }),
+      ],
+      {
+        title: "Currency picker",
+        description: "Words of the display-currency picker beside the page head.",
+        collapsed: true,
+      },
+    ),
   ],
   { title: "2026-11 design", collapsed: true },
 );
@@ -205,4 +248,28 @@ export const pricingBand = defineSection(
   },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [pricingIncluded, pricingBand];
+export const pricingCurrencies = defineSection(
+  "pricingCurrencies",
+  "Pricing: every currency",
+  [
+    str("columnLabel", { required: true, description: 'First column, e.g. "Currency".' }),
+    str("yearlyLine", { required: true, description: '"{price} yearly".' }),
+    str("fromLine", { required: true, description: '"from {price}".' }),
+    str("agreed", { required: true, description: 'Under an agreed price: "yearly price agreed".' }),
+    str("current", {
+      required: true,
+      description: 'Beside the visitor\'s currency: "Shown above".',
+    }),
+    strList("points"),
+  ],
+  {
+    description:
+      "Every plan in every currency of the price book. Prices come from the page's plans section; names from its currency picker.",
+  },
+);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  pricingIncluded,
+  pricingBand,
+  pricingCurrencies,
+];

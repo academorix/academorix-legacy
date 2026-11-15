@@ -7,7 +7,8 @@
  */
 import type { ProductShot, SolutionMockupKey } from "@/lib/marketing/content";
 
-const PHONE = [480, 1114] as const;
+/** The phone captures carry an empty band at the top (68 px) where the frame draws its status line. */
+const PHONE = [480, 1182] as const;
 
 /** Pixel size of each captured mockup; a phone size means the phone frame. */
 const SIZE: Record<SolutionMockupKey, readonly [number, number]> = {

@@ -67,8 +67,28 @@ export interface DemoFailureCopy {
   fine: string;
 }
 
+/**
+ * The small words of the form's pickers (docs/standards/ui.md, "Choosing a value"): the country
+ * is a picker without search, the sports a picker in multiple mode with chips. On a phone both
+ * open as a bottom sheet.
+ */
+export interface DemoPickerCopy {
+  /** Closes the sheet in multiple mode: "Done". */
+  done: string;
+  /** Empties a multiple choice: "Clear". */
+  clear: string;
+  /** The count in multiple mode: "{count} selected". */
+  selected: string;
+  /** Accessible name of a chip's remove button: "Remove {label}". */
+  remove: string;
+  /** Accessible name of the sheet's close button: "Close". */
+  close: string;
+}
+
 /** The words of `demoBooking` in the 2026-11 design, beside the form copy of `siteSettings.forms`. */
 export interface DemoBookingCopy {
+  /** The pickers' small words (country, sports). */
+  picker: DemoPickerCopy;
   /** "What happens next" and its three steps (the same steps as the acknowledgement email). */
   nextTitle: string;
   next: string[];

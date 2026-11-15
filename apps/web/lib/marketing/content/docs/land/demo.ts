@@ -48,6 +48,13 @@ const DEMO: PageDoc = {
         "A price sized to your academy",
       ],
       booking: {
+        picker: {
+          done: "Done",
+          clear: "Clear",
+          selected: "{count} selected",
+          remove: "Remove {label}",
+          close: "Close",
+        },
         nextTitle: "What happens next",
         next: NEXT,
         trialPrompt: "Rather try it yourself first?",

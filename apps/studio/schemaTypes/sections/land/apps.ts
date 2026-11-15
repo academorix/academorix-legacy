@@ -2,13 +2,191 @@
  * New section types of the "apps" area (`/download`) — mirrors
  * `apps/web/lib/marketing/content/schema/land/apps.ts` field for field.
  *
- * Store and download links are never content: they come from the site config. The add-on terms on
- * the "own app" card are written from the price book when the seed is built.
+ * Store and download links are never content: they come from the site config and the newest
+ * desktop release on the download host. Words with `{tokens}` are filled by the site; keep the
+ * tokens in every language. The add-on terms on the "own app" card are written from the price
+ * book when the seed is built.
  */
-import { defineSection, objList, str, strList, text, typed } from "../../helpers";
+import { defineSection, obj, objList, str, strList, text, typed, typedList } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
 const req = { required: true };
+
+const PLATFORMS = [
+  { title: "Mac", value: "mac" },
+  { title: "Windows", value: "windows" },
+  { title: "Linux (shown once a release has a Linux file)", value: "linux" },
+  { title: "iPhone and iPad", value: "ios" },
+  { title: "Android", value: "android" },
+];
+
+const leadSteps = (name: string, member: string, title: string) =>
+  objList(
+    name,
+    member,
+    [
+      str("lead", { required: true, description: "Bold start, e.g. Chrome or Edge:" }),
+      text("text", { required: true, rows: 2 }),
+    ],
+    { required: true, title, preview: { select: { title: "lead", subtitle: "text" } } },
+  );
+
+const downloadHub = defineSection(
+  "downloadHub",
+  "Download: hero and devices",
+  [
+    text("body", { required: true, rows: 3 }),
+    obj(
+      "lead",
+      [
+        str("title", {
+          required: true,
+          description: "{platform}, e.g. Get Academorix for {platform}.",
+        }),
+        str("fallbackTitle", { required: true, description: "While the device is unknown." }),
+        text("fallbackBody", { required: true, rows: 2 }),
+        str("release", { required: true, description: "{version}, {date}." }),
+        str("macNote", { required: true, description: "After the release line on a Mac." }),
+        str("macSigned", { required: true, description: "The chip on a Mac." }),
+        typed("whatsNew", "linkRef", {
+          required: true,
+          description: "{version} in the label; the release notes.",
+        }),
+        str("others", { required: true, description: "The quiet link to the cards below." }),
+      ],
+      { required: true, title: "The panel for the visitor's device" },
+    ),
+    obj(
+      "devices",
+      [
+        str("anchor", {
+          required: true,
+          regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
+        }),
+        str("eyebrow"),
+        str("title", req),
+        str("titleMark"),
+        text("lede", { rows: 2 }),
+      ],
+      { required: true, title: "Choose your device (heading)" },
+    ),
+    objList(
+      "platforms",
+      "downloadPlatform",
+      [
+        str("platform", { required: true, list: PLATFORMS }),
+        str("name", req),
+        str("audience", req),
+        str("requirements", req),
+      ],
+      {
+        required: true,
+        min: 4,
+        max: 5,
+        preview: { select: { title: "name", subtitle: "audience" } },
+      },
+    ),
+    str("download", { required: true, description: "{platform}." }),
+    str("comingSoon", req),
+    str("notify", { required: true, description: "A desktop app with no installer yet." }),
+    str("requirementsLabel", req),
+    str("appImage", req),
+    str("deb", req),
+    obj(
+      "phone",
+      [
+        str("title", req),
+        str("audience", req),
+        str("requirements", req),
+        str("free", req),
+        str("qrCaption", req),
+        str("qrAlt", req),
+      ],
+      { required: true, title: "Phone apps card" },
+    ),
+    obj(
+      "web",
+      [
+        str("title", req),
+        str("audience", req),
+        text("body", { required: true, rows: 2 }),
+        leadSteps("steps", "downloadWebStep", "Steps"),
+        text("note", { rows: 2 }),
+        typed("cta", "linkRef", { required: true, description: "Opens the console (console:/)." }),
+      ],
+      { required: true, title: "Browser card" },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The page's hero with a panel for the visitor's own device, then a card per platform. Links come from the site config.",
+  },
+);
+
+const downloadFiles = defineSection(
+  "downloadFiles",
+  "Download: desktop files",
+  [
+    text("body", { required: true, rows: 2 }),
+    str("version", { required: true, description: "{version}." }),
+    str("released", { required: true, description: "{date}." }),
+    typed("releaseNotes", "linkRef", req),
+    obj(
+      "columns",
+      [str("file", req), str("for", req), str("checksum", req), str("download", req)],
+      { required: true },
+    ),
+    obj(
+      "kinds",
+      [
+        str("dmg", req),
+        str("windowsX64", req),
+        str("windowsArm", req),
+        str("appImage", req),
+        str("deb", req),
+        str("mac", req),
+        str("windows", req),
+        str("linux", req),
+      ],
+      { required: true, title: "What each file is for" },
+    ),
+    str("downloadLabel", req),
+    str("downloadName", { required: true, description: "{file}." }),
+    str("copyName", { required: true, description: "{file}." }),
+    str("copied", req),
+    text("fine", { required: true, rows: 2 }),
+    text("unavailable", { required: true, rows: 2, description: "While no release exists." }),
+  ],
+  {
+    requireTitle: true,
+    description: "Every installer of the newest desktop release with its SHA-256 checksum.",
+  },
+);
+
+const downloadStart = defineSection(
+  "downloadStart",
+  "Download: what you get and the first launch",
+  [
+    str("benefitsEyebrow"),
+    str("benefitsTitle", req),
+    strList("benefits", req),
+    str("stepsEyebrow"),
+    str("stepsTitle", req),
+    leadSteps("steps", "downloadLaunchStep", "First launch steps"),
+  ],
+  { description: "Two columns: what the desktop app adds, and the first launch step by step." },
+);
+
+const downloadTour = defineSection(
+  "downloadTour",
+  "Download: install and first launch shots",
+  [typedList("shots", "productShot", { required: true, min: 2, max: 8 })],
+  {
+    requireTitle: true,
+    description: "The desktop app's screens, two by two, each with a caption.",
+  },
+);
 
 const appOptions = defineSection(
   "appOptions",
@@ -78,35 +256,6 @@ const appOptions = defineSection(
   },
 );
 
-const appGet = defineSection(
-  "appGet",
-  "App: store row",
-  [
-    text("body", { required: true, rows: 2 }),
-    str("qrTitle", req),
-    text("qrBody", { required: true, rows: 2 }),
-    str("qrUrl", {
-      required: true,
-      description: 'Printed under the QR code, e.g. "academorix.com/app".',
-    }),
-    str("qrAlt", { required: true, description: "Alt text of the QR code." }),
-    text("betaBody", {
-      required: true,
-      rows: 2,
-      description: "Shown while neither store listing is linked.",
-    }),
-    typed("beta", "linkRef", {
-      required: true,
-      description: "The action while neither store is linked (the beta form on the page, #beta).",
-    }),
-  ],
-  {
-    requireTitle: true,
-    description:
-      "App Store and Google Play buttons (links from the site config) and a QR code to /app; the beta while neither store is linked.",
-  },
-);
-
 const appFind = defineSection(
   "appFind",
   "App: from download to your academy",
@@ -134,4 +283,11 @@ const appFind = defineSection(
   },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [appOptions, appGet, appFind];
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  downloadHub,
+  downloadFiles,
+  downloadStart,
+  downloadTour,
+  appOptions,
+  appFind,
+];

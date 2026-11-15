@@ -45,6 +45,7 @@
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",
+  "apps/web/components/land/sections/coach-studio/pitch.tsx": "Coach Studio showcase pitch: a diagram of the mechanism (the board playing a drill in steps, a shape moving the players), ground from the sport registry's pitch geometry",
   "apps/web/components/land/sections/trust/map-drawing.tsx": "the residency map: a diagram of where academy data is stored and processed (dotted land, arcs from data), allowed by the standard",
   "apps/web/components/marketing/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/web/components/marketing/ai/engine-illustration.tsx": "a diagram of a mechanism (the Engine), allowed by the standard",

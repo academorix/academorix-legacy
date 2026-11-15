@@ -15,8 +15,7 @@ import { Alert, Card } from "@heroui/react";
 import type { Metadata } from "next";
 
 import { joinRoute } from "@/components/join/join-route";
-import { Display, Eyebrow } from "@/components/marketing/display";
-import { SpeedBar } from "@/components/marketing/speed-bar";
+import { FlowHero } from "@/components/land/sections/flows/flow-hero";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locale";
 import { resolvePayLink } from "@/lib/pay/api";
 
@@ -123,7 +122,7 @@ function Notice({
   body: string;
 }) {
   return (
-    <Alert status={status}>
+    <Alert className="w-full max-w-[560px]" status={status}>
       <Alert.Indicator />
       <Alert.Content>
         <Alert.Title>{title}</Alert.Title>
@@ -156,67 +155,62 @@ export function payRoute() {
       const view = returned ? null : await resolvePayLink(token);
       const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
       return (
-        <section
-          aria-labelledby="pay-title"
-          className="px-4 pt-10 pb-16 sm:px-6 md:pt-16 md:pb-24 lg:px-10"
+        <FlowHero
+          eyebrow={labels.eyebrow}
+          illustration="payment"
+          title={labels.title}
+          titleId="pay-title"
         >
-          <div className="mx-auto flex max-w-xl flex-col gap-6">
-            <p className="flex items-center gap-3">
-              <SpeedBar className="h-6 w-3" />
-              <Eyebrow>{labels.eyebrow}</Eyebrow>
-            </p>
-            <Display as="h1" id="pay-title" size="md">
-              {labels.title}
-            </Display>
-            {returned === "succeeded" ? (
-              <Notice status="success" title={labels.paidTitle} body={labels.paidBody} />
-            ) : returned === "processing" ? (
-              <Notice status="accent" title={labels.processingTitle} body={labels.processingBody} />
-            ) : !view ? (
-              <Notice status="warning" title={labels.goneTitle} body={labels.goneBody} />
-            ) : (
-              <Card>
-                <Card.Header className="flex-row items-center gap-3">
-                  {view.academy.logoUrl ? (
-                    <img
-                      alt=""
-                      className="size-12 shrink-0 rounded-(--radius) object-contain"
-                      height={48}
-                      src={view.academy.logoUrl}
-                      width={48}
-                    />
-                  ) : null}
-                  <div className="flex flex-col gap-1">
-                    {view.academy.name ? <Card.Title>{view.academy.name}</Card.Title> : null}
-                    <Card.Description>
-                      {labels.invoice} {view.invoiceNumber}
-                    </Card.Description>
-                  </div>
-                </Card.Header>
-                <Card.Content className="flex flex-col gap-6">
-                  <dl className="grid grid-cols-2 gap-4">
-                    <div>
-                      <dt className="text-sm text-muted">{labels.amountDue}</dt>
-                      <dd className="type-title tabular-nums">
-                        {formatMoney(view.amountDue, locale)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-muted">{labels.dueOn}</dt>
-                      <dd className="text-lg">{dateFmt.format(new Date(view.dueOn))}</dd>
-                    </div>
-                  </dl>
-                  <PayForm
-                    amountLabel={formatMoney(view.amountDue, locale)}
-                    labels={labels.form}
-                    locale={locale}
-                    token={token}
+          {returned === "succeeded" ? (
+            <Notice status="success" title={labels.paidTitle} body={labels.paidBody} />
+          ) : returned === "processing" ? (
+            <Notice status="accent" title={labels.processingTitle} body={labels.processingBody} />
+          ) : !view ? (
+            <Notice status="warning" title={labels.goneTitle} body={labels.goneBody} />
+          ) : (
+            <Card className="w-full max-w-[560px] rounded-(--radius-lg) p-5 sm:p-6">
+              <Card.Header className="flex-row items-center gap-3">
+                {view.academy.logoUrl ? (
+                  <img
+                    alt=""
+                    className="size-12 shrink-0 rounded-(--radius) bg-surface-secondary object-contain"
+                    height={48}
+                    src={view.academy.logoUrl}
+                    width={48}
                   />
-                </Card.Content>
-              </Card>
-            )}
-          </div>
-        </section>
+                ) : null}
+                <div className="flex min-w-0 flex-col gap-1">
+                  {view.academy.name ? (
+                    <Card.Title className="ld-h4">{view.academy.name}</Card.Title>
+                  ) : null}
+                  <Card.Description className="tabular-nums">
+                    {labels.invoice} {view.invoiceNumber}
+                  </Card.Description>
+                </div>
+              </Card.Header>
+              <Card.Content className="flex flex-col gap-6">
+                <dl className="grid grid-cols-2 gap-4 rounded-(--radius) bg-surface-secondary p-4">
+                  <div className="flex flex-col gap-1">
+                    <dt className="ld-label">{labels.amountDue}</dt>
+                    <dd className="text-2xl font-semibold tabular-nums">
+                      {formatMoney(view.amountDue, locale)}
+                    </dd>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <dt className="ld-label">{labels.dueOn}</dt>
+                    <dd className="text-lg tabular-nums">{dateFmt.format(new Date(view.dueOn))}</dd>
+                  </div>
+                </dl>
+                <PayForm
+                  amountLabel={formatMoney(view.amountDue, locale)}
+                  labels={labels.form}
+                  locale={locale}
+                  token={token}
+                />
+              </Card.Content>
+            </Card>
+          )}
+        </FlowHero>
       );
     },
   };

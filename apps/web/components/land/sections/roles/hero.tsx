@@ -63,6 +63,9 @@ export async function SolutionHero({ section, doc, site }: SectionProps<Solution
   const buttons = section.ctas.filter((c) => c.variant !== "tertiary");
   const links = section.ctas.filter((c) => c.variant === "tertiary");
   const phone = section.shot?.frame === "phone" || section.shot?.frame === "android";
+  /** A fragment (a card, a panel) is drawn at about its own size, not stretched to a screen's width. */
+  const fragment = section.shot?.frame === "detail";
+  const narrow = phone || fragment;
   return (
     <section
       aria-labelledby={`${id}-heading`}
@@ -75,8 +78,8 @@ export async function SolutionHero({ section, doc, site }: SectionProps<Solution
         <div
           className={cn(
             "grid items-center gap-(--ld-col-gap)",
-            phone
-              ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+            narrow
+              ? "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
               : "min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,37.5rem)]",
           )}
         >
@@ -118,11 +121,17 @@ export async function SolutionHero({ section, doc, site }: SectionProps<Solution
             {section.note ? <p className="ld-small text-muted">{withFacts(section.note)}</p> : null}
           </div>
           {section.shot ? (
-            <div className={cn("min-w-0", phone && "mx-auto w-full max-w-[20rem]")}>
+            <div
+              className={cn(
+                "min-w-0",
+                phone && "mx-auto w-full max-w-[20rem]",
+                fragment && "mx-auto w-full max-w-[24rem]",
+              )}
+            >
               <Shot
                 priority
                 shot={section.shot}
-                sizes={phone ? "320px" : "(max-width: 899px) 92vw, 600px"}
+                sizes={narrow ? "384px" : "(max-width: 899px) 92vw, 600px"}
                 words={site.settings.land.status}
               />
             </div>

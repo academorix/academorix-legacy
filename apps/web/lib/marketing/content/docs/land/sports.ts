@@ -68,19 +68,24 @@ const SPORTS_LINK = { label: "Sports", href: "/sports" };
 const CLUBS = { label: "Academorix for clubs", href: "/solutions/clubs" };
 const ALL_SPORTS = { label: "All sports", href: "/sports" };
 
-/** A sample card captured from the template board (light card, name hidden). */
-const card = (slug: string, alt: string): ProductShot => ({
+/** Pixel height of each sample card captured from LandSportTemplateP1 / P2 (768 wide, cropped to the card's content). */
+const CARD_HEIGHT = {
+  tennis: 659,
+  basketball: 887,
+  karate: 506,
+  volleyball: 657,
+  handball: 657,
+  padel: 657,
+  athletics: 803,
+  gymnastics: 803,
+} as const satisfies Partial<Record<SportKey, number>>;
+
+/** A sample card captured from the template board (the light card as staff see it). */
+const card = (slug: keyof typeof CARD_HEIGHT, alt: string): ProductShot => ({
   frame: "detail",
   src: `/shots/sports/card-${slug}.webp`,
-  width: 512,
-  height:
-    slug === "football" ||
-    slug === "swimming" ||
-    slug === "tennis" ||
-    slug === "basketball" ||
-    slug === "karate"
-      ? 590
-      : 512,
+  width: 768,
+  height: CARD_HEIGHT[slug],
   alt,
 });
 
@@ -124,6 +129,17 @@ function wordsSection(
     example: o.example,
     exampleCaption: o.caption,
     columnLabel: o.column,
+    generalLabel: "In general",
+    terms: {
+      event: "Event",
+      events: "Events",
+      training: "Training session",
+      venue: "Venue",
+      score: "Score",
+      mvp: "Best player award",
+      squad: "Group",
+      position: "Position",
+    },
   };
 }
 
@@ -203,11 +219,11 @@ const FOOTBALL: SportMeta = {
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
       links: [{ label: "See the rating card", href: "#card" }, CLUBS],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/football-live-match.webp",
-        width: 960,
-        height: 1046,
-        alt: "A coach's live match panel for football: the score 2 to 1 in the second half, buttons for goals, shots, substitutions and cards, and the match log. Children's names are hidden here.",
+        width: 1464,
+        height: 1593,
+        alt: "A coach's live match panel for football: the score 2 to 1 in the second half, buttons for goals, shots, substitutions and cards, and the match log.",
         caption: "Goals, cards and substitutions logged from the touchline, even with no signal.",
       },
     },
@@ -282,11 +298,11 @@ const FOOTBALL: SportMeta = {
         { text: "Owners see capacity and the waiting list for each age group" },
       ],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/football-roster.webp",
-        width: 1362,
-        height: 1174,
-        alt: "A squad's roster in the console, grouped by position: shirt numbers, positions, attendance over 30 days and status words such as Active and Injured. Children's names are hidden here.",
+        width: 1600,
+        height: 1516,
+        alt: "A squad's roster in the console, grouped by position: shirt numbers, positions, attendance over 30 days and status words such as Active and Injured.",
         caption: "Every squad's roster grouped by position, with attendance at a glance.",
       },
     },
@@ -300,19 +316,19 @@ const FOOTBALL: SportMeta = {
       lede: "Invite the squad, see who is going, remind only the families who have not answered, then record the result. The table and the season's numbers follow on their own.",
       shots: [
         {
-          frame: "detail",
+          frame: "stage",
           src: "/shots/sports/football-call-up.webp",
-          width: 1280,
-          height: 1330,
-          alt: "A match in the console: U12 Girls away to Palm Coast Youth, Saturday 14 November at 10:00, meet at 09:15. Call-up of 14: 9 going, 3 awaiting, 2 not going, with a button to remind the 3 families. Children's names are hidden here.",
+          width: 1600,
+          height: 1756,
+          alt: "A match in the console: U12 Girls away to Palm Coast Youth, Saturday 14 November at 10:00, meet at 09:15. Call-up of 14: 9 going, 3 awaiting, 2 not going, with a button to remind the 3 families.",
           caption:
             "The call-up: who is going, and a reminder only for families who have not answered.",
         },
         {
-          frame: "detail",
+          frame: "stage",
           src: "/shots/sports/football-standings.webp",
-          width: 880,
-          height: 704,
+          width: 1344,
+          height: 1077,
           alt: "Standings for the Gulf Youth League U12: Desert Hawks first on 13 points, our U12 Girls second on 12, Palm Coast Youth third, Creekside Juniors fourth.",
           caption: "The table updates when the result is saved.",
         },
@@ -330,12 +346,12 @@ const FOOTBALL: SportMeta = {
         {
           title: "Logged from the touchline",
           body: "Goals, shots, substitutions, cards and periods on a phone, kept offline until full time. An injury flag reaches the child's guardians and medical staff only.",
-          icon: "whistle",
+          icon: "flag",
         },
         {
           title: "Pick the squad from the call-up",
           body: "Choose who plays from the replies, and the others hear they are not in it this time.",
-          icon: "users",
+          icon: "persons",
           status: "coming",
         },
       ],
@@ -358,10 +374,11 @@ const FOOTBALL: SportMeta = {
         "Below the age the academy sets, everyone sees the tier and badges without numbers. Families see only their own child's card.",
       shot: {
         frame: "phone",
+        theme: "dark",
         src: "/shots/sports/football-family-card.webp",
-        width: 602,
-        height: 1356,
-        alt: "The family app opens a child's new player card from their coach: Gold, overall 77 against the U12 age group, with the reasons it changed one tap away. The child's name is hidden here.",
+        width: 843,
+        height: 1818,
+        alt: "The family app opens a child's new player card from their coach: Gold, overall 77 against the U10 age group, with the reasons it changed one tap away.",
         caption: "Families see their own child's card, and why it changed.",
       },
     },
@@ -384,10 +401,10 @@ const FOOTBALL: SportMeta = {
         { text: "Season plan by week and phase", status: "coming" },
       ],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/football-studio-board.webp",
-        width: 1002,
-        height: 1002,
+        width: 1600,
+        height: 1600,
         alt: "A Coach Studio board on a 9-a-side pitch: a 4 v 4 pressing drill in a 30 by 30 metre zone, with passes, runs and a dribble drawn as arrows",
         caption: "Drills drawn on a 9-a-side pitch, played back step by step.",
       },
@@ -411,7 +428,7 @@ const FOOTBALL: SportMeta = {
         {
           title: `${ratings("football")} ratings`,
           body: `Pace, shooting, passing, dribbling, defending and physical, each rated from ${scale("football")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Position and foot",
@@ -421,7 +438,7 @@ const FOOTBALL: SportMeta = {
         {
           title: "Fitness tests by age",
           body: "20 m sprint, 5-0-5 agility and vertical jump from age 5; the Yo-Yo test joins from age 12. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -452,7 +469,7 @@ const FOOTBALL: SportMeta = {
         {
           title: "Apps, priced once",
           body: "Wearables and video are apps in the Apps catalogue, switched on only for the sports they support.",
-          icon: "grid",
+          icon: "layers",
         },
       ],
     },
@@ -529,10 +546,10 @@ const SWIMMING: SportMeta = {
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
       links: [{ label: "Academorix for swim schools", href: "/solutions/swim-schools" }],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/swimming-set-builder.webp",
-        width: 1040,
-        height: 1338,
+        width: 1600,
+        height: 2020,
         alt: "Coach Studio's set builder for swimming: Tuesday aerobic set for Swim Level 2 in a 25 m pool, with warm-up, cool-down, an AI draft main set of 8×100 free on 1:45, totals by zone and lanes",
         caption:
           "Sets written the way coaches say them, with totals per zone and time in the water.",
@@ -608,11 +625,12 @@ const SWIMMING: SportMeta = {
       ],
       ageRule: "Below the age the academy sets, families see best-time badges without times.",
       shot: {
-        frame: "detail",
+        frame: "stage",
+        theme: "dark",
         src: "/shots/sports/swimming-lane-card.webp",
-        width: 1322,
-        height: 576,
-        alt: "A swimmer's lane card with four 50m best times, the name hidden, beside a coach's draft changing the main stroke from freestyle to IM, waiting for approval",
+        width: 1600,
+        height: 811,
+        alt: "A swimmer's lane card with four 50m best times, beside a coach's draft changing the main stroke from freestyle to IM, waiting for approval",
         caption: "The approved card, and a coach's draft waiting beside it.",
       },
     },
@@ -639,7 +657,7 @@ const SWIMMING: SportMeta = {
         {
           title: "Levels as classes",
           body: "Run Level 1, Level 2 and Level 3 as classes with their own roster, sessions, register and fees, and move a swimmer up from the next session.",
-          icon: "users",
+          icon: "persons",
         },
         {
           title: "Time trials and meets",
@@ -718,7 +736,7 @@ const TENNIS: SportMeta = {
       links: [{ label: "See the ladder card", href: "#card" }, CLUBS],
       shot: card(
         "tennis",
-        "The tennis ladder card: Silver tier, overall 71, right-handed, against the U14 age group, 3rd of 12 on the ladder, with serve, forehand, backhand, volley and movement ratings. The name is hidden.",
+        "The tennis ladder card: Silver tier, overall 71, right-handed, against the U14 age group, 3rd of 12 on the ladder, with serve, forehand, backhand, volley and movement ratings.",
       ),
     },
     {
@@ -811,7 +829,7 @@ const TENNIS: SportMeta = {
         "Below the age the academy sets, players see the tier and badges without numbers. Families see only their own child's card.",
       shot: card(
         "tennis",
-        "The tennis ladder card: Silver tier, overall 71, right-handed, against the U14 age group, 3rd of 12 on the ladder, with serve, forehand, backhand, volley and movement ratings. The name is hidden.",
+        "The tennis ladder card: Silver tier, overall 71, right-handed, against the U14 age group, 3rd of 12 on the ladder, with serve, forehand, backhand, volley and movement ratings.",
       ),
     },
     wordsSection("tennis", {
@@ -832,7 +850,7 @@ const TENNIS: SportMeta = {
         {
           title: "Four strokes",
           body: `Serve, forehand, backhand and volley, each rated from ${scale("tennis")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Movement and hand",
@@ -842,7 +860,7 @@ const TENNIS: SportMeta = {
         {
           title: "Fitness tests by age",
           body: "A 20 m sprint and the spider drill from age 5; serve speed joins from age 12. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -920,7 +938,7 @@ const BASKETBALL: SportMeta = {
       links: [{ label: "See the stat line card", href: "#card" }, CLUBS],
       shot: card(
         "basketball",
-        "The basketball card: Silver tier, overall 70, point guard, against the U14 age group over 9 games, with five skill ratings and a stat line of 11.4 points, 3.2 rebounds, 4.1 assists and 46% from the field. The name is hidden.",
+        "The basketball card: Silver tier, overall 70, point guard, against the U14 age group over 9 games, with five skill ratings and a stat line of 11.4 points, 3.2 rebounds, 4.1 assists and 46% from the field.",
       ),
     },
     {
@@ -998,7 +1016,7 @@ const BASKETBALL: SportMeta = {
         "Below the age the academy sets, players see the tier and badges without numbers. Families see only their own child's card.",
       shot: card(
         "basketball",
-        "The basketball card: Silver tier, overall 70, point guard, against the U14 age group over 9 games, with five skill ratings and a stat line of 11.4 points, 3.2 rebounds, 4.1 assists and 46% from the field. The name is hidden.",
+        "The basketball card: Silver tier, overall 70, point guard, against the U14 age group over 9 games, with five skill ratings and a stat line of 11.4 points, 3.2 rebounds, 4.1 assists and 46% from the field.",
       ),
     },
     wordsSection("basketball", {
@@ -1019,7 +1037,7 @@ const BASKETBALL: SportMeta = {
         {
           title: `${ratings("basketball")} skills`,
           body: `Shooting, handling, passing, defence and rebounding, each rated from ${scale("basketball")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Stat lines",
@@ -1029,7 +1047,7 @@ const BASKETBALL: SportMeta = {
         {
           title: "Fitness tests",
           body: "A 20 m sprint, lane agility and vertical jump, at every age. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -1112,7 +1130,7 @@ const KARATE: SportMeta = {
       ],
       shot: card(
         "karate",
-        "The karate belt card: Silver tier, orange belt, 2 of 3 stripes, kihon 72, kata 75, kumite switched off. The name is hidden.",
+        "The karate belt card: Silver tier, orange belt, 2 of 3 stripes, kihon 72, kata 75, kumite switched off.",
       ),
     },
     {
@@ -1198,11 +1216,11 @@ const KARATE: SportMeta = {
       ],
       shots: [
         {
-          frame: "detail",
+          frame: "stage",
           src: "/shots/sports/karate-grading-result.webp",
-          width: 882,
-          height: 302,
-          alt: "A grading result in the console: Gradings, 12 December, a student moved from orange to green, Passed. A pass moves the card to the next belt with no stripes; not yet, or absent, leaves the card as it is. The child's name is hidden here.",
+          width: 1347,
+          height: 477,
+          alt: "A grading result in the console: Gradings, 12 December, a student moved from orange to green, Passed. A pass moves the card to the next belt with no stripes; not yet, or absent, leaves the card as it is.",
           caption: "A grading result, kept with its date.",
         },
       ],
@@ -1222,10 +1240,10 @@ const KARATE: SportMeta = {
         { text: "A belt range for each class", status: "coming" },
       ],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/karate-classes.webp",
-        width: 1282,
-        height: 942,
+        width: 1600,
+        height: 1171,
         status: "coming",
         alt: "Setting up karate in the console: classes by age group, by grade, or by age and grade. Karate Juniors, U8 to U12, white to orange belt, Monday and Wednesday at 16:30, 18 students; Karate Seniors, U13 to U18, green to black, Tuesday and Thursday at 17:30, 11 students.",
         caption: "Classes by age, with a belt range for each.",
@@ -1249,11 +1267,12 @@ const KARATE: SportMeta = {
       ageRule:
         "Switch kumite off for students who do not spar yet. Below the age the academy sets, the belt stays and the numbers go.",
       shot: {
-        frame: "detail",
+        frame: "stage",
+        theme: "dark",
         src: "/shots/sports/karate-belt-card.webp",
-        width: 882,
-        height: 644,
-        alt: "The belt card as staff see it: Silver tier, orange belt, 2 of 3 stripes, kihon 72, kata 75, kumite off. Below it, what a family sees by age: a 12-year-old sees the belt and ratings, a 7-year-old sees the belt with no ratings. Names hidden.",
+        width: 1323,
+        height: 1002,
+        alt: "The belt card as staff see it: Silver tier, orange belt, 2 of 3 stripes, kihon 72, kata 75, kumite off. Below it, what a family sees by age: a 12-year-old sees the belt and ratings, a 7-year-old sees the belt with no ratings.",
         caption: "The academy chooses the age from which numbers show.",
       },
     },
@@ -1271,10 +1290,10 @@ const KARATE: SportMeta = {
         { text: "The next step of a kata drafted by the assistant", status: "beta" },
       ],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/karate-sequence.webp",
-        width: 922,
-        height: 1046,
+        width: 1407,
+        height: 1581,
         status: "beta",
         alt: "Coach Studio's sequence editor for karate: Heian Shodan, first half, for Karate juniors from orange belt. Steps: down block in front stance, left; lunge punch, right; down block, right; and a rising block drafted by the assistant, waiting to be kept or discarded. Shared with athletes.",
         caption: "A kata written as steps, shared with the class.",
@@ -1291,17 +1310,17 @@ const KARATE: SportMeta = {
         {
           title: "Tournaments and cups",
           body: "Enter students for kumite or kata events. A level bout keeps its result as the judges gave it: won by decision.",
-          icon: "trophy",
+          icon: "medal",
         },
         {
           title: "Brackets and pools",
           body: `Brackets for the knockout rounds. Pools score ${sport("karate").competition.points.win} for a win and ${sport("karate").competition.points.draw ?? 0} for a draw, then wins and score difference.`,
-          icon: "bracket",
+          icon: "branches",
         },
         {
           title: "Live bout scoring",
           body: "Yuko, waza-ari and ippon on the instructor's phone, with the judges' decision entered when a bout ends level.",
-          icon: "whistle",
+          icon: "flag",
           status: "coming",
         },
       ],
@@ -1330,12 +1349,12 @@ const KARATE: SportMeta = {
         {
           title: `${ratings("karate")} techniques`,
           body: `Kihon for basics, kata for forms and kumite for sparring, each rated from ${scale("karate")} against the student's age group.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Fitness tests",
           body: "Sit and reach, vertical jump and a 20 m sprint show fitness over time. They never move the belt.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -1408,7 +1427,7 @@ const VOLLEYBALL: SportMeta = {
       links: [{ label: "See the rating card", href: "#card" }, CLUBS],
       shot: card(
         "volleyball",
-        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings. The name is hidden.",
+        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings.",
       ),
     },
     {
@@ -1487,6 +1506,30 @@ const VOLLEYBALL: SportMeta = {
       photo: { photo: "img-032" },
     },
     {
+      _type: "sportCompetition",
+      _key: "matches",
+      anchor: "matches",
+      sport: "volleyball",
+      eyebrow: "Matches and tables",
+      title: "Matches decided in sets",
+      lede: `A match is won in sets. A win earns ${sport("volleyball").competition.points.win} points and a loss none; there are no draws. League tables rank by points, then wins, then the ratio of sets won to sets lost.`,
+      points: [
+        { text: "Leagues, cups and tournaments across the academy" },
+        { text: "Results entered once, on the phone, at the court side" },
+        { text: "Families see the score the moment the coach saves it" },
+      ],
+      shots: [
+        {
+          frame: "stage",
+          src: "/shots/sports/volleyball-league.webp",
+          width: 1600,
+          height: 601,
+          alt: "A volleyball league table for U12 Girls after six matches: played, won, lost, sets won, sets lost and points for four squads, ours first on 15 points.",
+          caption: "U12 Girls league, after six matches. SW and SL are sets won and lost.",
+        },
+      ],
+    },
+    {
       _type: "playerCard",
       _key: "card",
       anchor: "card",
@@ -1504,7 +1547,7 @@ const VOLLEYBALL: SportMeta = {
         "Below the age the academy sets, everyone sees the tier and badges without numbers. Families see only their own child's card.",
       shot: card(
         "volleyball",
-        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings. The name is hidden.",
+        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings.",
       ),
     },
     wordsSection("volleyball", {
@@ -1525,7 +1568,7 @@ const VOLLEYBALL: SportMeta = {
         {
           title: `${ratings("volleyball")} ratings`,
           body: `Serve, reception, setting, attack, block and defence, each rated from ${scale("volleyball")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Position",
@@ -1535,7 +1578,7 @@ const VOLLEYBALL: SportMeta = {
         {
           title: "Fitness tests",
           body: "A 20 m sprint, 5-0-5 agility and vertical jump, at every age. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -1613,7 +1656,7 @@ const HANDBALL: SportMeta = {
       links: [{ label: "See the rating card", href: "#card" }, CLUBS],
       shot: card(
         "handball",
-        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings. The name is hidden.",
+        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings.",
       ),
     },
     {
@@ -1677,6 +1720,31 @@ const HANDBALL: SportMeta = {
       },
     }),
     {
+      _type: "sportCompetition",
+      _key: "matches",
+      anchor: "matches",
+      sport: "handball",
+      tone: "muted",
+      eyebrow: "Matches and tables",
+      title: "Goals, draws and 7-metre throws",
+      lede: `A win earns ${sport("handball").competition.points.win} points and a draw ${sport("handball").competition.points.draw ?? 0}. League tables rank by points, then head-to-head, goal difference and goals scored. A cup match level at the end is settled by ${sport("handball").competition.knockoutDecider ?? "7-metre throws"}.`,
+      points: [
+        { text: "Leagues, cups and tournaments across the academy" },
+        { text: "Results entered once, on the phone, at the court side" },
+        { text: "Families see the score the moment the coach saves it" },
+      ],
+      shots: [
+        {
+          frame: "stage",
+          src: "/shots/sports/handball-league.webp",
+          width: 1600,
+          height: 603,
+          alt: "A handball league table for U12 Boys after six matches: played, won, drawn, lost, goals for, goals against and points for four squads, ours first on 10 points.",
+          caption: "U12 Boys league, after six matches. GF and GA are goals for and against.",
+        },
+      ],
+    },
+    {
       _type: "playerCard",
       _key: "card",
       anchor: "card",
@@ -1694,7 +1762,7 @@ const HANDBALL: SportMeta = {
         "Below the age the academy sets, everyone sees the tier and badges without numbers. Families see only their own child's card.",
       shot: card(
         "handball",
-        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings. The name is hidden.",
+        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings.",
       ),
     },
     {
@@ -1731,7 +1799,7 @@ const HANDBALL: SportMeta = {
         {
           title: `${ratings("handball")} ratings`,
           body: `Throwing, passing, ball handling, defending and speed, each rated from ${scale("handball")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Position and hand",
@@ -1741,7 +1809,7 @@ const HANDBALL: SportMeta = {
         {
           title: "Fitness tests by age",
           body: "20 m sprint, 5-0-5 agility and vertical jump from age 5; the Yo-Yo test joins from age 12. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -1824,7 +1892,7 @@ const PADEL: SportMeta = {
       links: [{ label: "See the ladder card", href: "#card" }, CLUBS],
       shot: card(
         "padel",
-        "The padel ladder card: Silver tier, overall 69, right side, against the U16 age group, 2nd of 10 on the ladder, with serve, volley, bandeja, wall play and movement ratings. The name is hidden.",
+        "The padel ladder card: Silver tier, overall 69, right side, against the U16 age group, 2nd of 10 on the ladder, with serve, volley, bandeja, wall play and movement ratings.",
       ),
     },
     {
@@ -1894,22 +1962,22 @@ const PADEL: SportMeta = {
         {
           title: "A ladder for each group",
           body: "Anyone may challenge a player a few places above. A challenger who wins takes the place; the academy sets how far a challenge reaches and how long players have to play.",
-          icon: "ladder",
+          icon: "chartLine",
         },
         {
           title: "Tournaments and cups",
           body: "Brackets for the knockout rounds, with every result kept as sets and games.",
-          icon: "bracket",
+          icon: "branches",
         },
         {
           title: "Leagues",
           body: `${sport("padel").competition.points.win} point for a win. Ties go to wins, then head-to-head, then the ratio of sets and of games.`,
-          icon: "trophy",
+          icon: "medal",
         },
         {
           title: "Live scoring",
           body: "Points, games and sets on the coach's phone, pair against pair, with each player's side as their position.",
-          icon: "whistle",
+          icon: "flag",
           status: "coming",
         },
       ],
@@ -1931,11 +1999,12 @@ const PADEL: SportMeta = {
       ageRule:
         "Below the age the academy sets, players see the tier and badges, with no numbers and no ladder place. Families see only their own child's card.",
       shot: {
-        frame: "detail",
+        frame: "stage",
+        theme: "dark",
         src: "/shots/sports/padel-ladder-card.webp",
-        width: 882,
-        height: 790,
-        alt: "The padel ladder card as staff see it: Silver tier, overall 69, right side, serve 66, volley 72, bandeja 68, wall play 70, movement 71, ladder 2nd of 10. Below it, what a family sees by age: a 15-year-old sees ratings and the ladder place, an 8-year-old sees the tier only. Names hidden.",
+        width: 1323,
+        height: 1188,
+        alt: "The padel ladder card as staff see it: Silver tier, overall 69, right side, serve 66, volley 72, bandeja 68, wall play 70, movement 71, ladder 2nd of 10. Below it, what a family sees by age: a 15-year-old sees ratings and the ladder place, an 8-year-old sees the tier only.",
         caption: "The academy chooses the age from which numbers show.",
       },
     },
@@ -1953,10 +2022,10 @@ const PADEL: SportMeta = {
         { text: "A first draft of a drill from the assistant", status: "beta" },
       ],
       shot: {
-        frame: "detail",
+        frame: "stage",
         src: "/shots/sports/padel-court-board.webp",
-        width: 1122,
-        height: 972,
+        width: 1600,
+        height: 1375,
         status: "beta",
         alt: "Coach Studio's field board on a padel court, 20 by 10 metres, for a junior padel group: player 1 serves from the right side across to two target cones, player 2 waits at the net, two opponents receive. The assistant's draft adds a return off the back glass, dashed, waiting to be kept or discarded.",
         caption: "The serve drawn on padel's own court, glass included.",
@@ -1981,7 +2050,7 @@ const PADEL: SportMeta = {
         {
           title: "Four strokes",
           body: `Serve, volley, bandeja and wall play, each rated from ${scale("padel")} by the player's coach.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Movement and side",
@@ -1991,7 +2060,7 @@ const PADEL: SportMeta = {
         {
           title: "Fitness tests",
           body: "A 20 m sprint and the spider drill, at every age. A new best can suggest a card change.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -2073,7 +2142,7 @@ const ATHLETICS: SportMeta = {
       links: [{ label: "See the best-marks card", href: "#card" }, CLUBS],
       shot: card(
         "athletics",
-        "The athletics best-marks card for a sprinter: 100m in 13.42 s, 200m in 28.10 s, no 400m time yet, and a long jump of 4.12 m. The name is hidden.",
+        "The athletics best-marks card for a sprinter: 100m in 13.42 s, 200m in 28.10 s, no 400m time yet, and a long jump of 4.12 m.",
       ),
     },
     {
@@ -2166,7 +2235,7 @@ const ATHLETICS: SportMeta = {
         "Below the age the academy sets, families see best-mark badges without numbers. Families see only their own child's card.",
       shot: card(
         "athletics",
-        "The athletics best-marks card for a sprinter: 100m in 13.42 s, 200m in 28.10 s, no 400m time yet, and a long jump of 4.12 m. The name is hidden.",
+        "The athletics best-marks card for a sprinter: 100m in 13.42 s, 200m in 28.10 s, no 400m time yet, and a long jump of 4.12 m.",
       ),
     },
     wordsSection("athletics", {
@@ -2197,7 +2266,7 @@ const ATHLETICS: SportMeta = {
         {
           title: "Fitness tests",
           body: "A 20 m sprint, vertical jump and 5-0-5 agility, at every age. They show fitness over time.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -2275,7 +2344,7 @@ const GYMNASTICS: SportMeta = {
       links: [{ label: "See the level card", href: "#card" }, CLUBS],
       shot: card(
         "gymnastics",
-        "The gymnastics level card: level 4, artistic, with skills passed towards level 5: floor 6 of 8, vault 4 of 6, bars 3 of 7, beam 5 of 8. The name is hidden.",
+        "The gymnastics level card: level 4, artistic, with skills passed towards level 5: floor 6 of 8, vault 4 of 6, bars 3 of 7, beam 5 of 8.",
       ),
     },
     {
@@ -2365,7 +2434,7 @@ const GYMNASTICS: SportMeta = {
         "The level moves only when the coach records it. Families see only their own child's card.",
       shot: card(
         "gymnastics",
-        "The gymnastics level card: level 4, artistic, with skills passed towards level 5: floor 6 of 8, vault 4 of 6, bars 3 of 7, beam 5 of 8. The name is hidden.",
+        "The gymnastics level card: level 4, artistic, with skills passed towards level 5: floor 6 of 8, vault 4 of 6, bars 3 of 7, beam 5 of 8.",
       ),
     },
     wordsSection("gymnastics", {
@@ -2386,7 +2455,7 @@ const GYMNASTICS: SportMeta = {
         {
           title: "Level",
           body: `Level 1 to ${maxOf("gymnastics", "level")}, moved by the coach when the gymnast is ready.`,
-          icon: "star",
+          icon: "medal",
         },
         {
           title: "Skills per apparatus",
@@ -2396,7 +2465,7 @@ const GYMNASTICS: SportMeta = {
         {
           title: "Fitness tests",
           body: "Sit and reach and vertical jump, at every age. They show fitness over time.",
-          icon: "clipboard",
+          icon: "checklist",
         },
       ],
       howAssessed: [
@@ -2502,10 +2571,12 @@ const SPORTS_INDEX: PageDoc = {
       body: `${SPORT_COUNT} sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.`,
       link: { label: "Your sport isn't listed?", href: "#any-sport" },
       shot: {
-        frame: "detail",
+        frame: "browser",
+        theme: "dark",
+        url: "app.academorix.com",
         src: "/shots/sports/index-sports-you-run.webp",
-        width: 2400,
-        height: 730,
+        width: 1600,
+        height: 487,
         alt: "Sports and words in the console: the academy runs football, swimming and karate, with seven more sports ready to switch on, each with its own words",
         caption:
           "Switch on the sports you run. Each comes with its own words, which you can rename.",
@@ -2550,12 +2621,14 @@ const SPORTS_INDEX: PageDoc = {
       lede: `Football gets ${ratings("football")} ratings, swimming the best time in each stroke, tennis a ladder place, karate a belt and its stripes. The brand stays; the sport changes what is measured.`,
       sports: [...REGISTRY_SPORTS],
       shot: {
-        frame: "detail",
+        frame: "browser",
+        theme: "dark",
+        url: "app.academorix.com",
         src: "/shots/sports/index-four-cards.webp",
-        width: 2400,
-        height: 610,
-        alt: "Four approved player cards: football with six ratings and a Gold tier, swimming with four best times, tennis with five ratings and a ladder place, karate with an orange belt and two of three stripes. Names hidden",
-        caption: "Children's names are hidden here. Families see only their own child's card.",
+        width: 1600,
+        height: 407,
+        alt: "Four approved player cards: football with six ratings and a Gold tier, swimming with four best times, tennis with five ratings and a ladder place, karate with an orange belt and two of three stripes",
+        caption: "Families see only their own child's card.",
       },
       points: [
         {
@@ -2571,7 +2644,7 @@ const SPORTS_INDEX: PageDoc = {
           body: "Measured times and wearable data arrive as suggestions. A card changes only when the athlete's coach approves it.",
         },
       ],
-      cardAlt: "The {sport} card, with the name hidden",
+      cardAlt: "The {sport} card as staff see it",
     },
     {
       _type: "sportStudioModes",

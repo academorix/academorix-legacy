@@ -72,6 +72,19 @@ export interface SportTerminologySection extends SectionBase {
   exampleCaption?: string;
   /** The heading of the sport's column, e.g. "In football". */
   columnLabel?: string;
+  /** The heading of the general column, e.g. "In general". */
+  generalLabel?: string;
+  /** The general word for each term (`event` → "Event", `mvp` → "Best player award"). */
+  terms?: {
+    event: string;
+    events: string;
+    training: string;
+    venue: string;
+    score: string;
+    mvp: string;
+    squad: string;
+    position: string;
+  };
 }
 
 export interface SportAttributesSection extends SectionBase {

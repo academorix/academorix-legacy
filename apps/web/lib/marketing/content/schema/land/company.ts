@@ -1,6 +1,6 @@
 /**
  * New section types of the "company" area of the 2026-11 redesign (`/about`, `/contact`,
- * `/careers`). Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
+ * `/careers`, `/press`). Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
  * `apps/studio/schemaTypes/sections/land/company.ts` and drawn by
  * `apps/web/components/land/sections/company/`.
  *
@@ -115,9 +115,131 @@ export interface HelpChatBandSection extends SectionBase {
   shot?: ProductShot;
 }
 
+/** A salary range in integer minor units of one currency (formatted with the shared formatter). */
+export interface SalaryRange {
+  /** ISO 4217 code, e.g. `AED`. */
+  currency: string;
+  /** Minor units (fils), per month. */
+  min: number;
+  max: number;
+}
+
+/**
+ * `careersRoles` — the open roles on /careers (boards LandCareers, LandCareersEmpty). With roles:
+ * the head (its title may say `{count}`), a team filter and one link card per role. Without any:
+ * the `empty` card ("No roles open right now") and its two ways on.
+ */
+export interface CareersRolesSection extends SectionBase {
+  _type: "careersRoles";
+  /** The filter's first option ("All teams"). */
+  allTeams: string;
+  /** Accessible name of the team filter ("Show roles for"). */
+  filterLabel: string;
+  /** How a salary range reads: `{min}` and `{max}` ("{min} to {max} a month"). */
+  salaryPattern: string;
+  roles?: {
+    title: string;
+    /** The team as the filter names it ("Engineering"). */
+    team: string;
+    body: string;
+    location: string;
+    /** "Full time". */
+    hours: string;
+    salary?: SalaryRange;
+    /** The role's page (its description and how to apply). */
+    href: string;
+  }[];
+  /** One quiet line under the roles (when salaries were checked, what they include). */
+  note?: string;
+  empty: {
+    title: string;
+    body: string;
+    icon?: IconKey;
+    primary: LinkRef;
+    secondary?: LinkRef;
+    note?: string;
+  };
+}
+
+/** `careersHiring` — "How we hire": the head beside the numbered steps every role follows. */
+export interface CareersHiringSection extends SectionBase {
+  _type: "careersHiring";
+  items: { title: string; body: string }[];
+}
+
+/** One download on the press kit. */
+export interface PressDownload {
+  title: string;
+  body: string;
+  icon?: IconKey;
+  /** The file's kind as people know it ("ZIP", "PDF", "Page"). */
+  format: string;
+  /** The file (a download) or a page; unset while `status` is `coming`. */
+  href?: string;
+  /** The link's words ("Download", "Open the page"). */
+  linkLabel?: string;
+  /** True when `href` is a file to save (it gets the download attribute and the new-tab mark). */
+  download?: boolean;
+  status?: ShipStatus;
+}
+
+/** `pressDownloads` — the press kit's files: logo pack, product pictures, brand guide, fact sheet. */
+export interface PressDownloadsSection extends SectionBase {
+  _type: "pressDownloads";
+  items: PressDownload[];
+}
+
+/** One brand file to download under a logo ground. */
+export interface PressLogoFile {
+  /** "English, SVG". */
+  label: string;
+  /** A file shipped with the site, copied from the brand package (`/press/logos/…`). */
+  href: string;
+}
+
+/**
+ * `pressLogos` — the wordmark on the grounds the brand allows (LOGO.md: paper and night), the
+ * files for each, and what to do and not do with them.
+ */
+export interface PressLogosSection extends SectionBase {
+  _type: "pressLogos";
+  grounds: { ground: "light" | "dark"; caption: string; files: PressLogoFile[] }[];
+  dos: { title: string; items: string[] };
+  donts: { title: string; items: string[] };
+}
+
+/** `pressPictures` — product pictures for articles, each in its frame with its caption. */
+export interface PressPicturesSection extends SectionBase {
+  _type: "pressPictures";
+  items: ProductShot[];
+}
+
+/**
+ * `pressFacts` — the company in short (label/value facts), the paragraph about us with a copy
+ * button and its word count (counted, never typed), and the press contact.
+ */
+export interface PressFactsSection extends SectionBase {
+  _type: "pressFacts";
+  facts: { label: string; value: string; flag?: CompanyFlag }[];
+  boilerplate: {
+    /** `{count}` is the paragraph's word count ("About Academorix, {count} words"). */
+    heading: string;
+    text: string;
+    copy: string;
+    copied: string;
+  };
+  contact: { heading: string; body: string; email: string };
+}
+
 export type LandCompanySection =
   | CompanyFactsSection
   | AboutTeamSection
   | CareersBandSection
   | ContactRoutesSection
-  | HelpChatBandSection;
+  | HelpChatBandSection
+  | CareersRolesSection
+  | CareersHiringSection
+  | PressDownloadsSection
+  | PressLogosSection
+  | PressPicturesSection
+  | PressFactsSection;

@@ -2,7 +2,7 @@
  * Small parts of the company pages: a country flag (always beside the country's name, so it is
  * decorative), an address drawn as a mail link, and a fact's label/value list.
  */
-import { Envelope } from "@gravity-ui/icons";
+import { ArrowUpRightFromSquare, Envelope } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { AE, SA } from "country-flag-icons/react/3x2";
 import type { ReactNode } from "react";
@@ -46,19 +46,46 @@ export function Flags({
   );
 }
 
-/** An address as a mail link: the envelope, then the address. */
-export function MailLink({ email, className }: { email: string; className?: string }) {
+/**
+ * An address as a mail link: the envelope, the address, and the new-tab mark (it opens the mail
+ * app; docs/standards/ui.md "Action links and the new-tab mark"), with `newTabLabel` read out.
+ */
+export function MailLink({
+  email,
+  newTabLabel,
+  className,
+}: {
+  email: string;
+  newTabLabel?: string;
+  className?: string;
+}) {
   return (
     <a
       className={cn(
-        "inline-flex min-h-8 items-center gap-2 rounded-(--radius) text-[15px] font-semibold text-foreground underline-offset-3 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "inline-flex min-h-8 items-center gap-2 rounded-(--radius) text-[15px] font-semibold text-foreground underline-offset-3 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:opacity-80",
         className,
       )}
       href={`mailto:${email}`}
     >
       <Envelope aria-hidden="true" className="size-4 flex-none text-muted" />
-      <span dir="ltr">{email}</span>
+      <span className="min-w-0 break-all" dir="ltr">
+        {email}
+      </span>
+      <NewTabMark label={newTabLabel} />
     </a>
+  );
+}
+
+/** The new-tab mark after a link that leaves the page (a mail app, a download). */
+export function NewTabMark({ label }: { label?: string }) {
+  return (
+    <>
+      <ArrowUpRightFromSquare
+        aria-hidden="true"
+        className="size-3 flex-none opacity-70 rtl:-scale-x-100"
+      />
+      {label ? <span className="sr-only"> {label}</span> : null}
+    </>
   );
 }
 

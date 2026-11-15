@@ -210,6 +210,11 @@ export const foundingApply = defineSection(
           description: "{link} is replaced by the privacy link.",
         }),
         typed("privacy", "linkRef", { required: true }),
+        str("close", {
+          required: true,
+          description:
+            "Accessible name of the close button of a list opened as a sheet on a phone.",
+        }),
       ],
       {
         required: true,
@@ -222,6 +227,10 @@ export const foundingApply = defineSection(
       "success",
       [
         str("chip", { required: true }),
+        str("reference", {
+          description:
+            '"Reference {ref}" beside the chip; shown only when the server returns the reference.',
+        }),
         str("title", { required: true }),
         str("titleMark"),
         text("body", { required: true, rows: 2, description: "{email} is filled in." }),

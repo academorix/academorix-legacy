@@ -10,8 +10,12 @@
  * Only what an academy can get today is offered (pricing review 2026-11-14): an add-on or limit that
  * is not on sale reads "Coming soon" and carries no price; extra athletes are not billed yet.
  *
- * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices show, the page says VAT is
- * not currently charged (`VAT_NOTE`).
+ * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices show, the page says no VAT
+ * is charged (`VAT_NOTE`; owner, 15 Nov 2026: "No VAT charged", never "before VAT").
+ *
+ * The display currency (LandPricingCurrencies board): a picker without search beside the page head
+ * (`pricingPlans.land.currency`) and a section with every plan in every currency of the price book
+ * (`pricingCurrencies`).
  */
 import {
   ACADEMY_PLANS,
@@ -124,7 +128,10 @@ const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
 
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE =
-  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
+  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT.";
+
+/** Academies one subscription includes, by plan (`ACADEMY_PLANS[…].organization`). */
+const ACADEMIES = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].organization.academies;
 
 /** A cell for an add-on or limit that isn't on sale yet. */
 const SOON = "Coming soon";
@@ -345,6 +352,7 @@ export const PRICING_PAGES: PageDoc[] = [
           rows: [
             { key: "athletes", label: "Athletes" },
             { key: "branches", label: "Branches" },
+            { key: "academies", label: "Academies" },
             { key: "staff", label: "Staff logins" },
             { key: "aiCredits", label: "AI credits a month" },
             { key: "storage", label: "Storage" },
@@ -359,8 +367,67 @@ export const PRICING_PAGES: PageDoc[] = [
           monthlyLine: "{price} a month if billed monthly",
           contractLine: `${ENTERPRISE_TERM} months minimum, yearly price agreed`,
           headNote:
-            "VAT is not currently charged. Saudi riyal prices use the same digits as UAE dirhams.",
+            "No VAT charged. Each currency has its own prices, set in advance and never converted on the day.",
+          currency: {
+            label: "Currency",
+            trigger: "{code}, {name}",
+            groups: [
+              { label: "Gulf", currencies: ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] },
+              { label: "Elsewhere", currencies: ["USD"] },
+            ],
+            names: [
+              { currency: "AED", name: "UAE dirham", plural: "UAE dirhams", country: "the UAE" },
+              {
+                currency: "SAR",
+                name: "Saudi riyal",
+                plural: "Saudi riyals",
+                country: "Saudi Arabia",
+              },
+              { currency: "QAR", name: "Qatari riyal", plural: "Qatari riyals", country: "Qatar" },
+              {
+                currency: "KWD",
+                name: "Kuwaiti dinar",
+                plural: "Kuwaiti dinars",
+                country: "Kuwait",
+              },
+              {
+                currency: "BHD",
+                name: "Bahraini dinar",
+                plural: "Bahraini dinars",
+                country: "Bahrain",
+              },
+              { currency: "OMR", name: "Omani rial", plural: "Omani rials", country: "Oman" },
+              {
+                currency: "USD",
+                name: "US dollar",
+                long: "US dollar, everywhere else",
+                plural: "US dollars",
+              },
+            ],
+            geoNote: "Shown in {currency} because you are visiting from {country}.",
+            billedNote: "You are billed in the currency of the country your academy signs up in.",
+            close: "Close",
+          },
         },
+      },
+      {
+        _type: "pricingCurrencies",
+        _key: "currencies",
+        anchor: "currencies",
+        tone: "muted",
+        eyebrow: "Your currency",
+        title: "Every plan in every Gulf currency",
+        lede: "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency. Everywhere else pays in US dollars.",
+        columnLabel: "Currency",
+        yearlyLine: "{price} a month billed yearly",
+        fromLine: "from {price}",
+        agreed: "yearly price agreed",
+        current: "Shown above",
+        points: [
+          `Prices a month; yearly billing charges ${ANNUAL_MONTHS_CHARGED} months for 12`,
+          "No VAT charged on any Academorix price",
+          "Each currency has its own prices, never converted on the day",
+        ],
       },
       {
         _type: "pricingIncluded",
@@ -431,8 +498,8 @@ export const PRICING_PAGES: PageDoc[] = [
         shot: {
           frame: "detail",
           src: "/shots/pricing/billing-usage.webp",
-          width: 1322,
-          height: 706,
+          width: 1578,
+          height: 843,
           alt: "Billing and usage in the console: this month's athletes, AI credits, storage, video, SMS and WhatsApp against the plan's allowances, with alerts at 80% and 100%.",
           caption: "Every meter, its forecast and its price above the allowance, in one table.",
           status: "coming",
@@ -462,9 +529,9 @@ export const PRICING_PAGES: PageDoc[] = [
         anchor: "enterprise",
         eyebrow: "Enterprise",
         title: "Running schools, federations or several brands?",
-        body: `${NAME("enterprise")} starts at ${n(ENTERPRISE.limits.athletes ?? 0)} athletes with unlimited branches and staff logins, a named manager and terms agreed with you.`,
+        body: `${NAME("enterprise")} starts at ${n(ENTERPRISE.limits.athletes ?? 0)} athletes and ${n(ACADEMIES("enterprise") ?? 0)} academies under one organization, with a named manager and terms agreed with you.`,
         points: [
-          "Unlimited branches and staff logins",
+          `${n(ACADEMIES("enterprise") ?? 0)} academies and unlimited branches and staff logins, more by contract`,
           "A named manager and a 4-hour response",
           "Guided onboarding with your data imported and staff trained",
           `A card fee of ${fee(ENTERPRISE.payFeeBps)} on family payments`,
@@ -478,7 +545,7 @@ export const PRICING_PAGES: PageDoc[] = [
           id: "enterprise",
           from: "from",
           perMonth: "a month",
-          note: "VAT is not currently charged. The yearly price is agreed with you.",
+          note: "No VAT charged. The yearly price is agreed with you.",
           link: { label: "Compare every plan", href: "#compare" },
         },
       },
@@ -711,7 +778,7 @@ export const PRICING_PAGES: PageDoc[] = [
         lede: "Set your athletes, branches and staff logins. We pick the lowest-cost plan that fits.",
         athletes: { label: "Athletes", min: 5, max: 2000, step: 5, initial: 180 },
         branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 2 },
-        note: "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.",
+        note: "Estimate only, before the online payment fee and card processing fees. No VAT charged. Your quote is confirmed on the demo call.",
         overLimit: {
           title: "You're Enterprise-sized",
           body: `More than ${LARGEST.branches} branches or about ${n(LARGEST.athletes ?? 0)} athletes is an ${NAME("enterprise")} plan. We price it with you, based on your branches, programmes and rollout.`,
@@ -765,6 +832,10 @@ export const PRICING_PAGES: PageDoc[] = [
               perPlan("Branches", (p) => {
                 const b = ACADEMY_PLANS[p].limits.branches;
                 return b === null ? "Unlimited" : n(b);
+              }),
+              perPlan("Academies", (p) => {
+                const a = ACADEMIES(p);
+                return a === null ? "Unlimited" : n(a);
               }),
               perPlan("Staff logins", (p) => {
                 const s = ACADEMY_PLANS[p].limits.staffLogins;
@@ -847,7 +918,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Is VAT included?",
-            a: VAT_NOTE,
+            a: `${VAT_NOTE} What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.`,
           },
           {
             q: "Do families pay to use the app?",

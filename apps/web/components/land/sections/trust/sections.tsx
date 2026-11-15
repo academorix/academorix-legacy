@@ -294,7 +294,7 @@ export function TrustAccess({ section, site }: SectionProps<TrustAccessSection>)
                 <Shot
                   className={cn(
                     "w-full",
-                    r.shot.width === r.shot.height ? "max-w-[560px]" : "max-w-[660px]",
+                    r.shot.height / r.shot.width > 0.75 ? "max-w-[560px]" : "max-w-[660px]",
                   )}
                   shot={r.shot}
                   sizes="(max-width: 899px) 92vw, 660px"

@@ -216,6 +216,40 @@ coach 038 / 040, medical 042, front desk 048, marketing 050, finance 052); famil
 show a drawn avatar from the brand package (`@academorix/brand/avatars`), never a photo of a child
 inside a product screen. Names are the fictional cast's (first name only for a child).
 
-Three parts are being redesigned on the canvas and must not be polished now (build them simply, or
-leave the current version): the player card (an interactive holo card is coming), the Coach Studio
-showcase (rich feature illustrations are coming) and the persona cards (photo + mini product shot).
+Three parts were redesigned on canvas v18 and are built from their new boards by one area each:
+the interactive holo player card and the rich persona cards (home area; boards LandPlayerCardHolo,
+LandPersonasRich) and the Coach Studio showcase (coach-studio area; board
+LandCoachStudioShowcase). Other areas use those section types and do not build their own.
+## Owner decisions of 15 Nov that change what pages say (mandatory)
+
+1. No headline figures at launch: no counts of academies or athletes, no percentages or hours
+   saved, no counters. Product facts that come from code (number of sports, languages, roles) stay.
+2. No customer logo strip at launch (the trustLogos section stays in the document, empty and hidden).
+3. No VAT is charged on any Academorix price, plans and add-ons included: write "No VAT charged",
+   never "before VAT". Family invoices follow each academy's own VAT status.
+4. Own domain is a priced add-on (AED 29 a month) on every plan; no plan includes it. Prices are
+   still read from the price book: if the code says otherwise, show what the code gives and report
+   it under openDecisions (the price book is changed by its own owners, not typed over here).
+5. Never claim "zero retention" for the AI provider; say "not used to train models".
+6. The Showcase add-on shows "price shown at checkout" until it is priced.
+7. Wearables (Footbar) is built: no "Coming" chip on it.
+8. Arabic copy is written and kept in the dictionaries as before; whether it goes live waits for
+   the owner's native Arabic reader (not something a page agent decides).
+
+## Owner instruction, 15 Nov: everything on the canvas ships on day 1, exactly as drawn
+
+- Every board of canvas v18 that belongs to your area is built now, the deferred-item boards
+  included. Nothing is left "for after launch" by an agent's own choice, and nothing you build is
+  hidden behind a switch. What truly cannot be built inside this app (it needs a backend that does
+  not exist, or it lives on another host) is reported under notBuilt with exactly what it needs.
+- Follow the boards 100%: section order, words, pictures, components, states. Do not redesign,
+  simplify or "improve". Where a board and docs/standards/ui.md disagree, the standard wins and you
+  report it.
+- Status chips say what the board says. Do not add a "Coming" chip the board does not have and do
+  not remove one it has.
+- No layout shift, anywhere: every image, shot, frame, carousel, tab panel and late-loading part has
+  its space reserved (width / height or a fixed aspect ratio); nothing is rendered on the server
+  and then removed or resized on the client (decide on the server, or keep the box and swap its
+  inside); fonts never change a box's size after first paint. Measure it: your pages must show a
+  cumulative layout shift of 0 in a Playwright run at 1440 and 390 (PerformanceObserver
+  "layout-shift", ignoring entries with hadRecentInput).

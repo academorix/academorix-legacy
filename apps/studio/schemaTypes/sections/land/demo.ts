@@ -29,6 +29,24 @@ const failure = (name: string, title: string, aside: boolean) =>
 export const demoBookingCopy = obj(
   "booking",
   [
+    obj(
+      "picker",
+      [
+        str("done", { required: true, description: '"Done": closes the phone sheet.' }),
+        str("clear", { required: true, description: '"Clear": empties the sports.' }),
+        str("selected", { required: true, description: '"{count} selected".' }),
+        str("remove", {
+          required: true,
+          description: '"Remove {label}": a chip\'s remove button.',
+        }),
+        str("close", { required: true, description: '"Close": the sheet\'s close button.' }),
+      ],
+      {
+        required: true,
+        title: "Pickers",
+        description: "The small words of the country and sports pickers.",
+      },
+    ),
     str("nextTitle", { required: true, title: "What happens next (heading)" }),
     strList("next", {
       required: true,

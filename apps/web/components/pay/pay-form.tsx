@@ -1,10 +1,11 @@
 "use client";
 
+import { Lock } from "@gravity-ui/icons";
 import { Button, Skeleton } from "@heroui/react";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
-import { FormAlert } from "@/components/marketing/honeypot";
+import { FormAlert } from "@/components/land/util/honeypot";
 import type { Locale } from "@/lib/i18n/locale";
 
 /**
@@ -151,7 +152,8 @@ export function PayForm({
       <div ref={mountRef} />
       <FormAlert message={error} />
       <Button
-        className="w-full rounded-(--radius)"
+        className="h-12 w-full rounded-(--radius) text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+        data-volt=""
         isDisabled={!ready}
         isPending={pending}
         size="lg"
@@ -159,7 +161,10 @@ export function PayForm({
       >
         {labels.pay.replace("{amount}", amountLabel)}
       </Button>
-      <p className="text-sm text-muted">{labels.secure}</p>
+      <p className="ld-fine flex items-start gap-1.5">
+        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        <span>{labels.secure}</span>
+      </p>
     </div>
   );
 }

@@ -282,7 +282,98 @@ export const studioSeason = defineSection(
   { requireTitle: true, description: "The term by week and phase." },
 );
 
+const TILE_KINDS = [
+  "formations",
+  "layers",
+  "setPieces",
+  "plan",
+  "surfaces",
+  "comments",
+  "export",
+  "shared",
+  "live",
+];
+
+export const studioShowcase = defineSection(
+  "studioShowcase",
+  "Coach Studio showcase (editor and tiles)",
+  [
+    bool("hero", { description: "The page's top: the title is the page's main heading." }),
+    objList(
+      "links",
+      "studioShowcaseLink",
+      [str("label", { required: true }), str("href", { required: true })],
+      { preview: { select: { title: "label", subtitle: "href" } } },
+    ),
+    typed("editor", "productShot", {
+      required: true,
+      description:
+        "The editor around the board (the board is drawn on top and plays). Its alt text describes the playback.",
+    }),
+    str("caption", { description: "The line under the editor." }),
+    obj(
+      "playback",
+      [
+        str("label", { required: true, description: "Accessible name of the controls." }),
+        strList("steps", { required: true, description: 'The step chips ("1 · 0 s" …).' }),
+        str("scrubLabel", { required: true, description: "Accessible name of the scrubber." }),
+        str("length", { required: true, description: 'The length beside the scrubber ("12 s").' }),
+        str("pill", { required: true, description: "The label beside the selected player." }),
+        ...loopWords(),
+      ],
+      { required: true },
+    ),
+    objList(
+      "tiles",
+      "studioShowcaseTile",
+      [
+        str("kind", { required: true, list: TILE_KINDS, description: "Picks the tile's drawing." }),
+        str("kicker", { required: true }),
+        str("title", { required: true }),
+        text("body", { required: true }),
+        bool("wide", { description: "Two columns of three on a wide screen." }),
+        str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped part." }),
+        strList("tags"),
+        typed("shot", "productShot"),
+        typed("shotDark", "productShot", {
+          description: "The same picture in the dark theme (for a picture in the light theme).",
+        }),
+        obj("formations", [
+          str("label", { required: true }),
+          objList(
+            "options",
+            "studioShape",
+            [
+              str("key", { required: true, description: "The drawing's id: 332, 323 or 2321." }),
+              str("label", { required: true }),
+            ],
+            { required: true, preview: { select: { title: "label", subtitle: "key" } } },
+          ),
+          str("boardLabel", { required: true, description: "{shape} is the chosen shape." }),
+          str("listLabel", { required: true }),
+          objList(
+            "cards",
+            "studioShapeCard",
+            [
+              str("title", { required: true }),
+              str("source", { required: true }),
+              str("use", { required: true }),
+            ],
+            { preview: { select: { title: "title", subtitle: "source" } } },
+          ),
+        ]),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "kicker" } } },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description: "Coach Studio at a glance: the editor playing a drill, then one tile per part.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  studioShowcase,
   studioHero,
   studioSurfaces,
   studioWeek,

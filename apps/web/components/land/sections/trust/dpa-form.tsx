@@ -16,8 +16,10 @@ import {
   Label,
   ListBox,
   Select,
+  Spinner,
   TextField,
 } from "@heroui/react";
+import { cn } from "@heroui/styles";
 import { useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
@@ -270,13 +272,19 @@ export function DpaForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* loading: the spinner takes the label's place and the button keeps its size */}
         <Button
-          className="h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
           data-volt=""
           isPending={pending}
           type="submit"
         >
-          {dpa.submit}
+          <span className={cn(pending && "invisible")}>{dpa.submit}</span>
+          {pending ? (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <Spinner color="current" size="sm" />
+            </span>
+          ) : null}
         </Button>
         {note ? <span className="ld-small text-muted">{note}</span> : null}
       </div>

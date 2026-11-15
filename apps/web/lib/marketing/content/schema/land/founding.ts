@@ -169,9 +169,13 @@ export interface FoundingApplySection extends SectionBase {
     /** The privacy line under the form; `{link}` is replaced by `privacy`. */
     privacyNote: string;
     privacy: LinkRef;
+    /** Accessible name of the close button of a list opened as a sheet at phone width. */
+    close: string;
   };
   success: {
     chip: string;
+    /** "Reference {ref}" beside the chip, shown only when the server returns the request's reference. */
+    reference?: string;
     title: string;
     titleMark?: string;
     /** `{email}` is filled in. */

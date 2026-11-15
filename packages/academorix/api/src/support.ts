@@ -605,6 +605,8 @@ export const OPERATOR_CAPABILITIES = [
   "platform_config",
   // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
   "billing",
+  // The public website's controlled content: promotions, status chips, providers, price catalogue.
+  "website",
 ] as const;
 export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
 

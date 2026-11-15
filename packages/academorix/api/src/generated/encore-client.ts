@@ -76,6 +76,7 @@ export default class Client {
     public readonly verification: verification.ServiceClient
     public readonly wallet: wallet.ServiceClient
     public readonly webhooks: webhooks.ServiceClient
+    public readonly website: website.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -134,6 +135,7 @@ export default class Client {
         this.verification = new verification.ServiceClient(base)
         this.wallet = new wallet.ServiceClient(base)
         this.webhooks = new webhooks.ServiceClient(base)
+        this.website = new website.ServiceClient(base)
     }
 
     /**
@@ -45811,6 +45813,1428 @@ export namespace webhooks {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/webhooks/endpoints/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as WebhookEndpointWire
+        }
+    }
+}
+
+/**
+ * website — the public marketing site's controlled content, edited from Ops: promotions (announcement
+ * bars, callouts, banners), status chips, providers and the versioned price catalogue. Global tables
+ * (Academorix's own site, no tenant). Operator endpoints need the roster capability `website`; the
+ * public endpoints (`/website/public/...`) have no sign-in, no personal data, are cacheable and rate
+ * limited. It mounts neither `readOnlyGuard` nor `impersonationGuard`: it holds no academy data.
+ * `humanOnly`: an academy API key can never call it.
+ */
+export namespace website {
+    /**
+     * How an add-on stands on one plan: `kind` is included, price, contract or not_sold.
+     */
+    export interface AddOnOnPlanWire {
+        kind: string
+        amount?: AmountsWire | null
+        setup?: AmountsWire | null
+        includedUnits?: number | null
+        quantity?: number | null
+        perUnit?: AmountsWire | null
+    }
+
+    export interface AddOnWire {
+        id: string
+        name: string
+        kind: string
+        billing: string
+        minimumPlan: string | null
+        /**
+         * live = on sale now; soon / after_launch = not on sale yet; unlisted = never shown.
+         */
+        launchState: string
+
+        perPlan: { [key: string]: AddOnOnPlanWire }
+    }
+
+    export interface AmountWire {
+        amountMinor: number
+        formatted: {
+            en: string
+            ar: string
+            ru: string
+        }
+    }
+
+    export interface AmountsWire {
+        AED?: AmountWire
+        SAR?: AmountWire
+        USD?: AmountWire
+    }
+
+    export interface CatalogueOverview {
+        /**
+         * The one flag: OFF = billing, Stripe and the public catalogue read the code price book.
+         */
+        flagOn: boolean
+
+        /**
+         * What is read right now (by the public endpoint, the promotions' placeholders and, once rewired, billing).
+         */
+        inForce: {
+            source: "code" | "record"
+            version: number
+            effectiveAt: string | null
+        }
+
+        /**
+         * The version the code price book is (its Stripe lookup keys carry it).
+         */
+        codeVersion: number
+
+        /**
+         * False until an operator imports version 1 from the code book.
+         */
+        imported: boolean
+
+        /**
+         * The current record version (the one that would be read with the flag on), or null.
+         */
+        currentVersion: number | null
+
+        versions: VersionWire[]
+        /**
+         * Prices change at 00:00 on the 1st of a month in this zone.
+         */
+        timeZone: string
+
+        minNoticeDays: number
+        /**
+         * The earliest date the editor may offer (a 1st of a month, 30 days or more away).
+         */
+        earliestEffectiveAt: string
+
+        /**
+         * What current subscribers keep when a version takes effect.
+         */
+        subscribersKeep: string[]
+
+        canEdit: boolean
+    }
+
+    export interface ChangeWire {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+    }
+
+    export type ChipStatus = "live" | "beta_invite" | "coming"
+
+    export interface Copy {
+        en?: CopyLocale
+        ar?: CopyLocale
+        ru?: CopyLocale
+    }
+
+    export interface CopyLocale {
+        tag?: string
+        text?: string
+        linkLabel?: string
+        dismissLabel?: string
+        ariaLabel?: string
+    }
+
+    export interface DiffResult {
+        version: number
+        against: {
+            version: number
+            source: "record" | "code"
+        }
+        changes: KeyChange[]
+    }
+
+    export interface FoundingOfferWire {
+        key: string
+        plan: string
+        /**
+         * The founding monthly price per currency (the Gulf book).
+         */
+        monthly: AmountsWire | null
+
+        /**
+         * The plan's list monthly price, for "instead of".
+         */
+        list: AmountsWire | null
+
+        lockMonths: number
+        maxGrants: number
+        grantableUntil: string
+        /**
+         * Places left: only a number the founding count returns; null when unknown or closed (show none).
+         */
+        placesLeft: number | null
+    }
+
+    export interface KeyChange {
+        key: string
+        before: any
+        after: any
+    }
+
+    export type Locale = "en" | "ar" | "ru"
+
+    export interface LocaleText {
+        en?: string
+        ar?: string
+        ru?: string
+    }
+
+    export interface PackWire {
+        id: string
+        meter: string
+        units: number
+        billing: string
+        prices: AmountsWire | null
+    }
+
+    export interface PlaceholderPreview {
+        offerKey: string
+        locale: string
+        currency: string
+        /**
+         * What `{price}` etc. resolve to right now, from the catalogue in force and the founding count. A placeholder with no value is absent: the sentence holding it is dropped on the site.
+         */
+        values: { [key: string]: string }
+
+        /**
+         * The founding places left (null = unknown or none: `{placesLeft}` is left out).
+         */
+        placesLeft: number | null
+
+        /**
+         * Where the numbers come from: the code price book or an approved version.
+         */
+        source: string
+
+        version: number
+    }
+
+    export interface PlanWire {
+        id: string
+        /**
+         * Enterprise's price is "from".
+         */
+        priceFrom: boolean
+
+        monthly: AmountsWire | null
+        /**
+         * What a yearly period is charged (`annualMonthsCharged` months for twelve, per-month price rounded down to a whole unit).
+         */
+        yearly: AmountsWire | null
+
+        annualMonthsCharged: number
+        capacity: {
+            athletes: number
+            athleteTolerancePct: number
+            academies: number
+            /**
+             * null = unlimited.
+             */
+            branches: number | null
+
+            staffLogins: number | null
+        }
+        athleteOverage: AmountsWire | null
+        allowances: { [key: string]: number }
+        includedAddOns: string[]
+        payFeeBps: number
+        support: {
+            level: string
+            hoursEst: number
+            words: string
+        }
+        minimumTermMonths: number
+    }
+
+    export type ProductStatus = "live" | "coming"
+
+    export interface PromotionUpdateResult {
+        promotion: PromotionWire
+        /**
+         * True when the one asked for was live or approved: a new draft revision was created (or reused).
+         */
+        newRevision: boolean
+    }
+
+    export interface PromotionWire {
+        id: string
+        key: string
+        revision: number
+        revisionOf: string | null
+        name: string
+        kind: string
+        copy: Copy
+        linkHref: string
+        targets: Targets
+        startsAt: string | null
+        endsAt: string | null
+        priority: number
+        liveSource: string
+        offerKey: string
+        /**
+         * The stored state.
+         */
+        state: string
+
+        /**
+         * What it is doing now: scheduled, live or ended are derived from the clock.
+         */
+        shownState: ShownState
+
+        missingLocales: string[]
+        rejectionReason: string | null
+        supersededAt: string | null
+        createdBy: string | null
+        createdAt: string
+        updatedAt: string
+        submittedBy: string | null
+        submittedAt: string | null
+        approvedBy: string | null
+        approvedAt: string | null
+        pausedAt: string | null
+        endedAt: string | null
+        endedBy: string | null
+        /**
+         * Announcement bars only: whether this one wins where bars overlap, and which ones it overlaps.
+         */
+        clash: {
+            winning: boolean
+            clashesWith: string[]
+        } | null
+
+        /**
+         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
+         */
+        canApprove: boolean
+    }
+
+    export interface ProviderWire {
+        key: string
+        name: string
+        group: string
+        /**
+         * The product's own status. Locked: from the code.
+         */
+        productStatus: ProductStatus
+
+        /**
+         * Where the status comes from: "integrations:<id>" (the domain catalogue) or "declared in code".
+         */
+        statusSource: string
+
+        /**
+         * The owner's rule (2026-11-15) for this provider, where one was given.
+         */
+        ownerRule: ProductStatus | "never_shown" | null
+
+        /**
+         * True where the code's status differs from the owner's rule (the code wins; Ops shows the gap).
+         */
+        disagreesWithOwner: boolean
+
+        showOnSite: boolean
+        wording: LocaleText
+        /**
+         * The effective flag: locked to the code's answer where `subprocessorLock` is set.
+         */
+        subprocessor: boolean
+
+        /**
+         * `never` (owner rule) or `from_code` (a managed account the code proves): not editable. Null = the operator decides.
+         */
+        subprocessorLock: "never" | "from_code" | null
+
+        /**
+         * What proves a locked value.
+         */
+        subprocessorEvidence: string | null
+
+        processingLocation: string | null
+        purpose: LocaleText
+        changedBy: string | null
+        changedAt: string | null
+    }
+
+    export interface PublicCatalogue {
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+
+        version: number
+        /**
+         * The day the owner decided this version (the code book's date, or the day a record version was approved).
+         */
+        decidedOn: string | null
+
+        /**
+         * "code" = the price book in code; "record" = an approved version.
+         */
+        source: string
+
+        effectiveAt: string | null
+        currencies: string[]
+        locales: string[]
+        plans: PlanWire[]
+        addOns: AddOnWire[]
+        packs: PackWire[]
+        usage: UsageWire[]
+        trial: {
+            days: number
+            plan: string
+            cardNeeded: boolean
+            messagesHeld: boolean
+            /**
+             * The trial's athlete cap; null = no cap.
+             */
+            athletesHardStop: number | null
+
+            allowances: { [key: string]: number }
+        }
+        foundingOffers: FoundingOfferWire[]
+    }
+
+    export interface PublicPromotion {
+        key: string
+        kind: string
+        priority: number
+        /**
+         * The locale the words are in (English where the asked one has none).
+         */
+        locale: Locale
+
+        tag: string
+        text: string
+        linkLabel: string
+        href: string
+        dismissLabel: string
+        ariaLabel: string
+        endsAt: string | null
+        /**
+         * Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one.
+         */
+        dismissKey: string
+    }
+
+    export interface PublicPromotions {
+        path: string
+        locale: Locale
+        generatedAt: string
+        promotions: PublicPromotion[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublicProvider {
+        key: string
+        name: string
+        /**
+         * Display wording per locale (the name where an operator wrote none).
+         */
+        wording: {
+            en: string
+            ar: string
+            ru: string
+        }
+
+        /**
+         * The product's own status (locked; from the integrations catalogue or the code).
+         */
+        status: "live" | "coming"
+
+        subprocessor: boolean
+        processingLocation: string | null
+        purpose: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+    }
+
+    export interface PublicProviderGroup {
+        group: string
+        providers: PublicProvider[]
+    }
+
+    export interface PublicProviders {
+        groups: PublicProviderGroup[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublicStatus {
+        key: string
+        kind: string
+        status: string
+        note: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+    }
+
+    export interface PublicStatuses {
+        statuses: PublicStatus[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublishCheck {
+        key: "complete" | "governance" | "charged" | "stripe" | "effective_date" | "second_operator"
+        label: string
+        ok: boolean
+        /**
+         * Not yet decidable (no effective date chosen, not yet submitted): shown as waiting, blocks publish.
+         */
+        pending: boolean
+
+        problems: string[]
+    }
+
+    export type ShownState = StoredState | "scheduled" | "live"
+
+    export interface StatusWire {
+        key: string
+        label: string
+        kind: string
+        status: ChipStatus
+        notes: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+        /**
+         * "coming" when the product code says it is not built: the chip cannot be set higher.
+         */
+        codeCeiling: "coming" | null
+
+        changedBy: string | null
+        changedAt: string
+        reason: string | null
+    }
+
+    export type StoredState = "draft" | "submitted" | "approved" | "rejected" | "paused" | "ended"
+
+    export interface StripeDryRun {
+        dryRun: true
+        version: number
+        comparedWith: number | null
+        /**
+         * "record" (a stored version), "code" (the price book in code) or null (nothing to compare with).
+         */
+        comparedWithSource: "record" | "code" | null
+
+        total: number
+        /**
+         * Objects whose product / currency / interval / amount match the previous version: reuse its price.
+         */
+        unchanged: number
+
+        /**
+         * New or changed amounts: a new Stripe price would be created under this version's lookup key.
+         */
+        create: number
+
+        meters: number
+        items: {
+            lookupKey: string
+            object: string
+            currency: string | null
+            interval: string | null
+            unitAmountMinor: number | null
+            action: "create" | "reuse"
+            previousAmountMinor: number | null
+        }[]
+    }
+
+    export interface Targets {
+        mode: "all" | "groups" | "paths"
+        groups: string[]
+        paths: string[]
+        excludePaths: string[]
+    }
+
+    export interface UsageWire {
+        key: string
+        unit: string
+        per: number
+        allowance: string | null
+        overage: AmountsWire | null
+    }
+
+    export interface VersionChecks {
+        version: number
+        /**
+         * The six publish checks, in the order the board shows them.
+         */
+        checks: PublishCheck[]
+
+        /**
+         * All six pass: the version can be scheduled (a date still has to be chosen if it has none).
+         */
+        canPublish: boolean
+
+        /**
+         * The date the checks were judged on: the one asked for, else the version's own.
+         */
+        effectiveAt: string | null
+
+        subscribersKeep: string[]
+    }
+
+    export interface VersionDetail {
+        version: VersionWire
+        content: any
+        /**
+         * Blocking problems right now (empty = it could be submitted).
+         */
+        problems: string[]
+    }
+
+    export interface VersionUpdateResult {
+        version: VersionWire
+        /**
+         * Changed keys against what the draft held before this edit.
+         */
+        changedKeys: string[]
+
+        /**
+         * Blocking problems of the draft now (an edit never fails on them; submit does).
+         */
+        problems: string[]
+    }
+
+    export interface VersionWire {
+        version: number
+        /**
+         * The stored state.
+         */
+        state: string
+
+        /**
+         * What it is doing now: scheduled, current and superseded are derived from the clock.
+         */
+        shownState: string
+
+        basedOn: number | null
+        note: string | null
+        effectiveAt: string | null
+        rejectionReason: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        submittedBy: string | null
+        submittedAt: string | null
+        approvedBy: string | null
+        approvedAt: string | null
+        scheduledBy: string | null
+        scheduledAt: string | null
+        /**
+         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
+         */
+        canApprove: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.approveWebsiteCatalogueVersion = this.approveWebsiteCatalogueVersion.bind(this)
+            this.approveWebsitePromotion = this.approveWebsitePromotion.bind(this)
+            this.cancelWebsiteCatalogueSchedule = this.cancelWebsiteCatalogueSchedule.bind(this)
+            this.createWebsiteCatalogueVersion = this.createWebsiteCatalogueVersion.bind(this)
+            this.createWebsitePromotion = this.createWebsitePromotion.bind(this)
+            this.endWebsitePromotion = this.endWebsitePromotion.bind(this)
+            this.importWebsiteCatalogue = this.importWebsiteCatalogue.bind(this)
+            this.pauseWebsitePromotion = this.pauseWebsitePromotion.bind(this)
+            this.publicWebsiteCatalogue = this.publicWebsiteCatalogue.bind(this)
+            this.publicWebsitePromotions = this.publicWebsitePromotions.bind(this)
+            this.publicWebsiteProviders = this.publicWebsiteProviders.bind(this)
+            this.publicWebsiteStatuses = this.publicWebsiteStatuses.bind(this)
+            this.rejectWebsiteCatalogueVersion = this.rejectWebsiteCatalogueVersion.bind(this)
+            this.rejectWebsitePromotion = this.rejectWebsitePromotion.bind(this)
+            this.resumeWebsitePromotion = this.resumeWebsitePromotion.bind(this)
+            this.scheduleWebsiteCatalogueVersion = this.scheduleWebsiteCatalogueVersion.bind(this)
+            this.setWebsiteProvider = this.setWebsiteProvider.bind(this)
+            this.setWebsiteStatus = this.setWebsiteStatus.bind(this)
+            this.submitWebsiteCatalogueVersion = this.submitWebsiteCatalogueVersion.bind(this)
+            this.submitWebsitePromotion = this.submitWebsitePromotion.bind(this)
+            this.updateWebsiteCatalogueVersion = this.updateWebsiteCatalogueVersion.bind(this)
+            this.updateWebsitePromotion = this.updateWebsitePromotion.bind(this)
+            this.websiteCatalogue = this.websiteCatalogue.bind(this)
+            this.websiteCatalogueChecks = this.websiteCatalogueChecks.bind(this)
+            this.websiteCatalogueDiff = this.websiteCatalogueDiff.bind(this)
+            this.websiteCatalogueHistory = this.websiteCatalogueHistory.bind(this)
+            this.websiteCatalogueStripeDryRun = this.websiteCatalogueStripeDryRun.bind(this)
+            this.websiteCatalogueValidate = this.websiteCatalogueValidate.bind(this)
+            this.websiteCatalogueVersion = this.websiteCatalogueVersion.bind(this)
+            this.websitePlaceholders = this.websitePlaceholders.bind(this)
+            this.websitePromotion = this.websitePromotion.bind(this)
+            this.websitePromotionHistory = this.websitePromotionHistory.bind(this)
+            this.websitePromotions = this.websitePromotions.bind(this)
+            this.websiteProviderHistory = this.websiteProviderHistory.bind(this)
+            this.websiteProviders = this.websiteProviders.bind(this)
+            this.websiteStatusHistory = this.websiteStatusHistory.bind(this)
+            this.websiteStatuses = this.websiteStatuses.bind(this)
+        }
+
+        public async approveWebsiteCatalogueVersion(version: number, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async approveWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async cancelWebsiteCatalogueSchedule(version: number, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        /**
+         * A new draft from the current version (or from `basedOn`). One open draft at a time.
+         */
+        public async createWebsiteCatalogueVersion(params: {
+    idempotencyKey: string
+    basedOn?: number
+    note?: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                basedOn: params.basedOn,
+                note:    params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async createWebsitePromotion(params: {
+    idempotencyKey: string
+    name?: string
+    kind?: string
+    copy?: Copy
+    linkHref?: string
+    targets?: Targets
+    startsAt?: string | null
+    endsAt?: string | null
+    priority?: number
+    liveSource?: string
+    offerKey?: string
+    key: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                copy:       params.copy,
+                endsAt:     params.endsAt,
+                key:        params.key,
+                kind:       params.kind,
+                linkHref:   params.linkHref,
+                liveSource: params.liveSource,
+                name:       params.name,
+                offerKey:   params.offerKey,
+                priority:   params.priority,
+                startsAt:   params.startsAt,
+                targets:    params.targets,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async endWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/end`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        /**
+         * Version 1 from the code price book (`pricing-catalogue.ts`), as a draft. Explicit; once.
+         */
+        public async importWebsiteCatalogue(params: {
+    idempotencyKey: string
+    note?: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note: params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/import`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async pauseWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async publicWebsiteCatalogue(): Promise<PublicCatalogue> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/catalogue`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as PublicCatalogue
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        public async publicWebsitePromotions(params: {
+    /**
+     * The page path, e.g. /pricing (a leading /en /ar /ru, a query and a hash are ignored).
+     */
+    path: string
+
+    locale?: string
+    /**
+     * AED (default), SAR or USD: the currency {price} is written in.
+     */
+    currency?: string
+}): Promise<PublicPromotions> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                currency: params.currency,
+                locale:   params.locale,
+                path:     params.path,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/promotions`, undefined, {query})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as PublicPromotions
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        public async publicWebsiteProviders(): Promise<PublicProviders> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/providers`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as PublicProviders
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        public async publicWebsiteStatuses(): Promise<PublicStatuses> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/status`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as PublicStatuses
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        public async rejectWebsiteCatalogueVersion(version: number, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async rejectWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async resumeWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/resume`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async scheduleWebsiteCatalogueVersion(version: number, params: {
+    idempotencyKey: string
+    effectiveAt: string
+    reason: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                effectiveAt: params.effectiveAt,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/schedule`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async setWebsiteProvider(key: string, params: {
+    showOnSite?: boolean
+    wording?: LocaleText
+    subprocessor?: boolean
+    processingLocation?: string | null
+    purpose?: LocaleText
+    idempotencyKey: string
+    reason: string
+}): Promise<ProviderWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                processingLocation: params.processingLocation,
+                purpose:            params.purpose,
+                reason:             params.reason,
+                showOnSite:         params.showOnSite,
+                subprocessor:       params.subprocessor,
+                wording:            params.wording,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/providers/${encodeURIComponent(key)}`, JSON.stringify(body), {headers})
+            return await resp.json() as ProviderWire
+        }
+
+        public async setWebsiteStatus(params: {
+    idempotencyKey: string
+    key: string
+    status: string
+    notes?: {
+        en?: string
+        ar?: string
+        ru?: string
+    }
+    reason: string
+}): Promise<StatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:    params.key,
+                notes:  params.notes,
+                reason: params.reason,
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/status`, JSON.stringify(body), {headers})
+            return await resp.json() as StatusWire
+        }
+
+        public async submitWebsiteCatalogueVersion(version: number, params: {
+    idempotencyKey: string
+}): Promise<VersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/submit`, undefined, {headers})
+            return await resp.json() as VersionWire
+        }
+
+        public async submitWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+}): Promise<PromotionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/submit`, undefined, {headers})
+            return await resp.json() as PromotionWire
+        }
+
+        public async updateWebsiteCatalogueVersion(version: number, params: {
+    idempotencyKey: string
+    note?: string | null
+    /**
+     * Replace the whole catalogue (the shape of the public catalogue's source: plans, addOns, packs, meters, trial, foundingOffers).
+     */
+    content?: any
+
+    /**
+     * Change existing values by dotted key, e.g. `{ "addOns.ads_connector.perPlan.pro.amount.AED": 9900 }`.
+     */
+    set?: { [key: string]: any }
+}): Promise<VersionUpdateResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content: params.content,
+                note:    params.note,
+                set:     params.set,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/catalogue/versions/${encodeURIComponent(version)}`, JSON.stringify(body), {headers})
+            return await resp.json() as VersionUpdateResult
+        }
+
+        public async updateWebsitePromotion(id: string, params: {
+    idempotencyKey: string
+    name?: string
+    kind?: string
+    copy?: Copy
+    linkHref?: string
+    targets?: Targets
+    startsAt?: string | null
+    endsAt?: string | null
+    priority?: number
+    liveSource?: string
+    offerKey?: string
+}): Promise<PromotionUpdateResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                copy:       params.copy,
+                endsAt:     params.endsAt,
+                kind:       params.kind,
+                linkHref:   params.linkHref,
+                liveSource: params.liveSource,
+                name:       params.name,
+                offerKey:   params.offerKey,
+                priority:   params.priority,
+                startsAt:   params.startsAt,
+                targets:    params.targets,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/promotions/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as PromotionUpdateResult
+        }
+
+        public async websiteCatalogue(): Promise<CatalogueOverview> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue`)
+            return await resp.json() as CatalogueOverview
+        }
+
+        /**
+         * The six publish checks. Send `effectiveAt` to judge a date before choosing it.
+         */
+        public async websiteCatalogueChecks(version: number, params: {
+    effectiveAt?: string
+}): Promise<VersionChecks> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                effectiveAt: params.effectiveAt,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/checks`, undefined, {query})
+            return await resp.json() as VersionChecks
+        }
+
+        public async websiteCatalogueDiff(version: number, params: {
+    against?: number
+}): Promise<DiffResult> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                against: params.against === undefined ? undefined : String(params.against),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/diff`, undefined, {query})
+            return await resp.json() as DiffResult
+        }
+
+        public async websiteCatalogueHistory(params: {
+    version?: number
+}): Promise<{
+    changes: ChangeWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                version: params.version === undefined ? undefined : String(params.version),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/history`, undefined, {query})
+            return await resp.json() as {
+    changes: ChangeWire[]
+}
+        }
+
+        /**
+         * What the Stripe catalogue sync WOULD do for this version: a report only. Nothing calls Stripe.
+         * The real sync would run `stripeCatalogueObjects(book, version)` for the approved book and create
+         * what this lists as `create` through the billing provider (`services/platform/tenancy/billing-provider.ts`,
+         * the price-by-lookup-key creation next to `priceLookupKey`); `reuse` keeps the previous price.
+         */
+        public async websiteCatalogueStripeDryRun(version: number): Promise<StripeDryRun> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/stripe-dry-run`)
+            return await resp.json() as StripeDryRun
+        }
+
+        public async websiteCatalogueValidate(version: number): Promise<{
+    version: number
+    ok: boolean
+    problems: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/validate`)
+            return await resp.json() as {
+    version: number
+    ok: boolean
+    problems: string[]
+}
+        }
+
+        public async websiteCatalogueVersion(version: number): Promise<VersionDetail> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}`)
+            return await resp.json() as VersionDetail
+        }
+
+        public async websitePlaceholders(params: {
+    offerKey?: string
+    locale?: string
+    currency?: string
+}): Promise<PlaceholderPreview> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                currency: params.currency,
+                locale:   params.locale,
+                offerKey: params.offerKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/placeholders`, undefined, {query})
+            return await resp.json() as PlaceholderPreview
+        }
+
+        public async websitePromotion(id: string): Promise<PromotionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/promotions/${encodeURIComponent(id)}`)
+            return await resp.json() as PromotionWire
+        }
+
+        public async websitePromotionHistory(id: string): Promise<{
+    key: string
+    changes: ChangeWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/promotions/${encodeURIComponent(id)}/history`)
+            return await resp.json() as {
+    key: string
+    changes: ChangeWire[]
+}
+        }
+
+        public async websitePromotions(params: {
+    /**
+     * draft | submitted | approved | rejected | paused | ended | scheduled | live
+     */
+    state?: string
+
+    kind?: string
+    /**
+     * Only promotions that target this page path.
+     */
+    path?: string
+
+    q?: string
+}): Promise<{
+    promotions: PromotionWire[]
+    clashes: {
+        winnerId: string
+        loserIds: string[]
+    }[]
+    canEdit: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind:  params.kind,
+                path:  params.path,
+                q:     params.q,
+                state: params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/promotions`, undefined, {query})
+            return await resp.json() as {
+    promotions: PromotionWire[]
+    clashes: {
+        winnerId: string
+        loserIds: string[]
+    }[]
+    canEdit: boolean
+}
+        }
+
+        public async websiteProviderHistory(params: {
+    key?: string
+}): Promise<{
+    changes: {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+        key: string
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                key: params.key,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/providers-history`, undefined, {query})
+            return await resp.json() as {
+    changes: {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+        key: string
+    }[]
+}
+        }
+
+        public async websiteProviders(): Promise<{
+    groups: string[]
+    providers: ProviderWire[]
+    disagreements: {
+        key: string
+        code: ProductStatus
+        owner: string
+    }[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/providers`)
+            return await resp.json() as {
+    groups: string[]
+    providers: ProviderWire[]
+    disagreements: {
+        key: string
+        code: ProductStatus
+        owner: string
+    }[]
+    canEdit: boolean
+}
+        }
+
+        public async websiteStatusHistory(params: {
+    key?: string
+}): Promise<{
+    changes: {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+        key: string
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                key: params.key,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/status/history`, undefined, {query})
+            return await resp.json() as {
+    changes: {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+        key: string
+    }[]
+}
+        }
+
+        public async websiteStatuses(): Promise<{
+    statuses: StatusWire[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/status`)
+            return await resp.json() as {
+    statuses: StatusWire[]
+    canEdit: boolean
+}
         }
     }
 }

@@ -1,0 +1,280 @@
+import { withGlobal } from "@academorix/db";
+import { CATALOGUE_CURRENCIES, type CatalogueCurrency } from "@academorix/domain";
+import { api, type Header, type Query } from "encore.dev/api";
+
+import { coded, guard } from "../../lib/errors";
+import { clientIp, hit, skipIp } from "../../lib/rate-limit";
+import { publicLimits } from "./cache";
+import { catalogueWire, type CatalogueWire } from "./catalogue-wire";
+import { catalogueInForce } from "./catalogue-resolver";
+import { ProviderRow, PromotionRow, StatusChipRow } from "./entities";
+import { getOrm } from "./orm";
+import { PROVIDERS, PROVIDER_GROUPS, productStatus, subprocessorOf } from "./provider-catalogue";
+import { placeholderValues } from "./placeholders";
+import { placesLeftOf } from "./public-values";
+import {
+  asLocale,
+  normalizePath,
+  pickForPath,
+  resolveText,
+  type Locale,
+  type RankedPromotion,
+} from "./promotion-rule";
+
+/*
+ * The public endpoints the marketing site reads. No sign-in, no personal data, no operator id in
+ * any answer, cacheable for 60 s (`Cache-Control: public, max-age=60`), and limited per visitor
+ * (a salted hash of the address, `lib/rate-limit.ts`; the Worker's forwarded address counts only
+ * with our edge proof, like every public endpoint). The answer for a page is the same for everyone.
+ */
+
+const CACHE = "public, max-age=60";
+/** Per visitor per minute. The edge caches these, so a real visitor stays far under it. */
+const PUBLIC_RULE = { bucket: "website-public", max: 120, windowMs: 60_000 };
+
+async function limited(): Promise<void> {
+  const ip = (() => {
+    try {
+      return clientIp();
+    } catch {
+      return "unknown";
+    }
+  })();
+  if (skipIp(ip)) return;
+  await hit(publicLimits, PUBLIC_RULE, ip);
+}
+
+// --- promotions ----------------------------------------------------------------------------------
+
+export interface PublicPromotion {
+  key: string;
+  kind: string;
+  priority: number;
+  /** The locale the words are in (English where the asked one has none). */
+  locale: Locale;
+  tag: string;
+  text: string;
+  linkLabel: string;
+  href: string;
+  dismissLabel: string;
+  ariaLabel: string;
+  endsAt: string | null;
+  /** Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one. */
+  dismissKey: string;
+}
+
+export interface PublicPromotions {
+  path: string;
+  locale: Locale;
+  generatedAt: string;
+  promotions: PublicPromotion[];
+  /** `public, max-age=60`. */
+  cacheControl: Header<"Cache-Control">;
+}
+
+const currencyOf = (v: string | undefined): CatalogueCurrency => {
+  const c = (v ?? "AED").toUpperCase();
+  return (CATALOGUE_CURRENCIES as readonly string[]).includes(c) ? (c as CatalogueCurrency) : "AED";
+};
+
+/** Pure-ish builder, exported for the tests: what shows on `path` at `now`. */
+export async function promotionsFor(
+  path: string,
+  locale: Locale,
+  currency: CatalogueCurrency,
+  now: Date,
+): Promise<PublicPromotion[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.find(PromotionRow, { state: "approved" }),
+  );
+  const byId = new Map(rows.map((r) => [r.id as string, r]));
+  const shown = pickForPath(
+    rows.map((r): RankedPromotion => ({
+      id: r.id as string,
+      key: r.key,
+      kind: r.kind,
+      state: r.state,
+      priority: r.priority,
+      startsAt: r.startsAt ?? null,
+      endsAt: r.endsAt ?? null,
+      supersededAt: r.supersededAt ?? null,
+      targets: r.targets,
+    })),
+    path,
+    now,
+  );
+  if (shown.length === 0) return [];
+  const { book } = await catalogueInForce(now);
+  const lefts = new Map<string, number | null>();
+  const out: PublicPromotion[] = [];
+  for (const s of shown) {
+    const r = byId.get(s.id)!;
+    const useLocale: Locale = r.copy[locale]?.text ? locale : "en";
+    const c = r.copy[useLocale];
+    if (!c?.text) continue;
+    let left: number | null = null;
+    if (r.liveSource === "founding_places_left") {
+      if (!lefts.has(r.offerKey)) lefts.set(r.offerKey, await placesLeftOf(r.offerKey));
+      left = lefts.get(r.offerKey) ?? null;
+    }
+    const text = resolveText(
+      c.text,
+      placeholderValues(book, r.offerKey, useLocale, currency, left),
+    );
+    if (!text) continue;
+    const end =
+      s.endsAt && (!s.supersededAt || s.endsAt < s.supersededAt)
+        ? s.endsAt
+        : (s.supersededAt ?? s.endsAt);
+    out.push({
+      key: r.key,
+      kind: r.kind,
+      priority: r.priority,
+      locale: useLocale,
+      tag: c.tag ?? "",
+      text,
+      linkLabel: c.linkLabel ?? "",
+      href: r.linkHref,
+      dismissLabel: c.dismissLabel ?? "",
+      ariaLabel: c.ariaLabel ?? "",
+      endsAt: end ? end.toISOString() : null,
+      dismissKey: `${r.key}:${r.revision}`,
+    });
+  }
+  return out;
+}
+
+export const publicWebsitePromotions = api(
+  { expose: true, auth: false, method: "GET", path: "/website/public/promotions" },
+  async (req: {
+    /** The page path, e.g. /pricing (a leading /en /ar /ru, a query and a hash are ignored). */
+    path: Query<string>;
+    locale?: Query<string>;
+    /** AED (default), SAR or USD: the currency {price} is written in. */
+    currency?: Query<string>;
+  }): Promise<PublicPromotions> =>
+    guard(async () => {
+      await limited();
+      const path = normalizePath(req.path ?? "");
+      if (!path)
+        throw coded.invalidArgument(
+          "website_path_invalid",
+          "path must be a page path such as /pricing",
+        );
+      const locale = asLocale(req.locale);
+      const now = new Date();
+      return {
+        path,
+        locale,
+        generatedAt: now.toISOString(),
+        promotions: await promotionsFor(path, locale, currencyOf(req.currency), now),
+        cacheControl: CACHE,
+      };
+    }),
+);
+
+// --- catalogue -----------------------------------------------------------------------------------
+
+export interface PublicCatalogue extends CatalogueWire {
+  /** `public, max-age=60`. */
+  cacheControl: Header<"Cache-Control">;
+}
+
+export const publicWebsiteCatalogue = api(
+  { expose: true, auth: false, method: "GET", path: "/website/public/catalogue" },
+  async (): Promise<PublicCatalogue> =>
+    guard(async () => {
+      await limited();
+      const now = new Date();
+      const { book, meta } = await catalogueInForce(now);
+      // Places left: only a number the founding count returns (tenancy), never a guess.
+      const left: Record<string, number | null> = {};
+      for (const key of Object.keys(book.foundingOffers)) left[key] = await placesLeftOf(key);
+      return { ...catalogueWire(book, meta, left, now), cacheControl: CACHE };
+    }),
+);
+
+// --- status chips --------------------------------------------------------------------------------
+
+export interface PublicStatus {
+  key: string;
+  kind: string;
+  status: string;
+  note: Partial<Record<Locale, string>>;
+}
+
+export interface PublicStatuses {
+  statuses: PublicStatus[];
+  /** `public, max-age=60`. */
+  cacheControl: Header<"Cache-Control">;
+}
+
+export const publicWebsiteStatuses = api(
+  { expose: true, auth: false, method: "GET", path: "/website/public/status" },
+  async (): Promise<PublicStatuses> =>
+    guard(async () => {
+      await limited();
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.find(StatusChipRow, {}, { orderBy: { key: "asc" } }),
+      );
+      return {
+        statuses: rows.map((r) => ({ key: r.key, kind: r.kind, status: r.status, note: r.notes })),
+        cacheControl: CACHE,
+      };
+    }),
+);
+
+// --- providers -----------------------------------------------------------------------------------
+
+export interface PublicProvider {
+  key: string;
+  name: string;
+  /** Display wording per locale (the name where an operator wrote none). */
+  wording: Record<Locale, string>;
+  /** The product's own status (locked; from the integrations catalogue or the code). */
+  status: "live" | "coming";
+  subprocessor: boolean;
+  processingLocation: string | null;
+  purpose: Partial<Record<Locale, string>>;
+}
+
+export interface PublicProviderGroup {
+  group: string;
+  providers: PublicProvider[];
+}
+
+export interface PublicProviders {
+  groups: PublicProviderGroup[];
+  /** `public, max-age=60`. */
+  cacheControl: Header<"Cache-Control">;
+}
+
+export const publicWebsiteProviders = api(
+  { expose: true, auth: false, method: "GET", path: "/website/public/providers" },
+  async (): Promise<PublicProviders> =>
+    guard(async () => {
+      await limited();
+      const rows = await withGlobal(await getOrm(), (em) => em.find(ProviderRow, {}));
+      const site = new Map(rows.map((r) => [r.key, r]));
+      const groups = PROVIDER_GROUPS.map((group) => ({
+        group,
+        providers: PROVIDERS.filter((d) => d.group === group)
+          .map((d) => ({ d, r: site.get(d.key) }))
+          .filter(({ r }) => r?.showOnSite)
+          .map(({ d, r }) => ({
+            key: d.key,
+            name: d.name,
+            wording: {
+              en: r!.wording.en || d.name,
+              ar: r!.wording.ar || r!.wording.en || d.name,
+              ru: r!.wording.ru || r!.wording.en || d.name,
+            },
+            status: productStatus(d),
+            subprocessor: subprocessorOf(d.key, r!.subprocessor),
+            processingLocation: r!.processingLocation ?? null,
+            purpose: r!.purpose,
+          })),
+      })).filter((g) => g.providers.length > 0);
+      return { groups, cacheControl: CACHE };
+    }),
+);

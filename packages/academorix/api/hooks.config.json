@@ -660,6 +660,229 @@
         }
       }
     },
+    "website": {
+      "resources": [
+        "websitePromotions",
+        "websiteStatus",
+        "websiteProviders",
+        "websiteCatalogue",
+        "websitePublic"
+      ],
+      "endpoints": {
+        "website.websitePromotions": {
+          "hooks": [
+            {
+              "key": ["websitePromotions", "websitePromotions"]
+            }
+          ]
+        },
+        "website.websitePromotion": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websitePromotions", "websitePromotion"]
+            }
+          ]
+        },
+        "website.websitePromotionHistory": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websitePromotions", "websitePromotionHistory"]
+            }
+          ]
+        },
+        "website.websitePlaceholders": {
+          "hooks": [
+            {
+              "key": ["websitePromotions", "websitePlaceholders"]
+            }
+          ]
+        },
+        "website.createWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.updateWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.submitWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.approveWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.rejectWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.pauseWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.resumeWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.endWebsitePromotion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteStatuses": {
+          "hooks": [
+            {
+              "key": ["websiteStatus", "websiteStatuses"]
+            }
+          ]
+        },
+        "website.websiteStatusHistory": {
+          "hooks": [
+            {
+              "key": ["websiteStatus", "websiteStatusHistory"]
+            }
+          ]
+        },
+        "website.setWebsiteStatus": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteProviders": {
+          "hooks": [
+            {
+              "key": ["websiteProviders", "websiteProviders"]
+            }
+          ]
+        },
+        "website.websiteProviderHistory": {
+          "hooks": [
+            {
+              "key": ["websiteProviders", "websiteProviderHistory"]
+            }
+          ]
+        },
+        "website.setWebsiteProvider": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteCatalogue": {
+          "hooks": [
+            {
+              "key": ["websiteCatalogue", "websiteCatalogue"]
+            }
+          ]
+        },
+        "website.websiteCatalogueVersion": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websiteCatalogue", "websiteCatalogueVersion"]
+            }
+          ]
+        },
+        "website.websiteCatalogueDiff": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websiteCatalogue", "websiteCatalogueDiff"]
+            }
+          ]
+        },
+        "website.websiteCatalogueChecks": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websiteCatalogue", "websiteCatalogueChecks"]
+            }
+          ]
+        },
+        "website.websiteCatalogueValidate": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websiteCatalogue", "websiteCatalogueValidate"]
+            }
+          ]
+        },
+        "website.websiteCatalogueStripeDryRun": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websiteCatalogue", "websiteCatalogueStripeDryRun"]
+            }
+          ]
+        },
+        "website.websiteCatalogueHistory": {
+          "hooks": [
+            {
+              "key": ["websiteCatalogue", "websiteCatalogueHistory"]
+            }
+          ]
+        },
+        "website.importWebsiteCatalogue": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.createWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.updateWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.submitWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.approveWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.rejectWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.scheduleWebsiteCatalogueVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.cancelWebsiteCatalogueSchedule": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.publicWebsitePromotions": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsitePromotions"]
+            }
+          ]
+        },
+        "website.publicWebsiteCatalogue": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsiteCatalogue"]
+            }
+          ]
+        },
+        "website.publicWebsiteStatuses": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsiteStatuses"]
+            }
+          ]
+        },
+        "website.publicWebsiteProviders": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsiteProviders"]
+            }
+          ]
+        }
+      }
+    },
     "ops-console": {
       "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs"],
       "endpoints": {

@@ -969,6 +969,14 @@ export const CAPABILITY_FLAGS = {
   "ai.operator.assist": offEverywhere("Academorix AI: operator assist", false),
   /** The public website's help chat over public docs only. Global. */
   "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
+  /**
+   * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
+   * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
+   * current approved catalogue version. Global; one flag so a site price and a charged price can
+   * never differ. Billing's own readers are not rewired yet: do not turn it on in production
+   * (see services/platform/website/README.md, "Before the flag").
+   */
+  "billing.catalogue.fromRecord": offEverywhere("Billing: price catalogue from the record", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
   "ai.uiTools": offEverywhere("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */

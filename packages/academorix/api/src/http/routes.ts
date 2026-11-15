@@ -35,6 +35,7 @@ import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
+import { WEBSITE_ROUTES } from "./routes-website";
 import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
@@ -1715,6 +1716,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
   ...SUPPORT_ROUTES,
+  ...WEBSITE_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,

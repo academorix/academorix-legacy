@@ -1856,6 +1856,348 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  website: {
+    /** `POST /website/operator/catalogue/versions/:version/approve` (website.approveWebsiteCatalogueVersion) */
+    approveWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["version", "reason"],
+      invalidates: ["websiteCatalogue", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/approve` (website.approveWebsitePromotion) */
+    approveWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/catalogue/versions/:version/cancel` (website.cancelWebsiteCatalogueSchedule) */
+    cancelWebsiteCatalogueSchedule: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["version", "reason"],
+      invalidates: ["websiteCatalogue", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/catalogue/versions` (website.createWebsiteCatalogueVersion) */
+    createWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["basedOn", "note"],
+      invalidates: ["websiteCatalogue", "opsTrail"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions` (website.createWebsitePromotion) */
+    createWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: [
+        "copy",
+        "endsAt",
+        "key",
+        "kind",
+        "linkHref",
+        "liveSource",
+        "name",
+        "offerKey",
+        "priority",
+        "startsAt",
+        "targets",
+      ],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/end` (website.endWebsitePromotion) */
+    endWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/catalogue/import` (website.importWebsiteCatalogue) */
+    importWebsiteCatalogue: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["note"],
+      invalidates: ["websiteCatalogue", "opsTrail"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/pause` (website.pauseWebsitePromotion) */
+    pauseWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `GET /website/public/catalogue` (website.publicWebsiteCatalogue) */
+    publicWebsiteCatalogue: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsiteCatalogue"],
+    },
+    /** `GET /website/public/promotions` (website.publicWebsitePromotions) */
+    publicWebsitePromotions: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      params: ["currency", "locale", "path"],
+      key: ["websitePublic", "publicWebsitePromotions"],
+    },
+    /** `GET /website/public/providers` (website.publicWebsiteProviders) */
+    publicWebsiteProviders: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsiteProviders"],
+    },
+    /** `GET /website/public/status` (website.publicWebsiteStatuses) */
+    publicWebsiteStatuses: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsiteStatuses"],
+    },
+    /** `POST /website/operator/catalogue/versions/:version/reject` (website.rejectWebsiteCatalogueVersion) */
+    rejectWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["version", "reason"],
+      invalidates: ["websiteCatalogue", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/reject` (website.rejectWebsitePromotion) */
+    rejectWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/resume` (website.resumeWebsitePromotion) */
+    resumeWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/catalogue/versions/:version/schedule` (website.scheduleWebsiteCatalogueVersion) */
+    scheduleWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["version", "effectiveAt", "reason"],
+      invalidates: ["websiteCatalogue", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/providers/:key` (website.setWebsiteProvider) */
+    setWebsiteProvider: {
+      resource: "websiteProviders",
+      op: "action",
+      method: "PUT",
+      params: [
+        "key",
+        "processingLocation",
+        "purpose",
+        "reason",
+        "showOnSite",
+        "subprocessor",
+        "wording",
+      ],
+      invalidates: ["websiteProviders", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/status` (website.setWebsiteStatus) */
+    setWebsiteStatus: {
+      resource: "websiteStatus",
+      op: "action",
+      method: "PUT",
+      params: ["key", "notes", "reason", "status"],
+      invalidates: ["websiteStatus", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/catalogue/versions/:version/submit` (website.submitWebsiteCatalogueVersion) */
+    submitWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["websiteCatalogue", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/promotions/:id/submit` (website.submitWebsitePromotion) */
+    submitWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/catalogue/versions/:version` (website.updateWebsiteCatalogueVersion) */
+    updateWebsiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "action",
+      method: "PUT",
+      params: ["version", "content", "note", "set"],
+      invalidates: ["websiteCatalogue", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/promotions/:id` (website.updateWebsitePromotion) */
+    updateWebsitePromotion: {
+      resource: "websitePromotions",
+      op: "action",
+      method: "PUT",
+      params: [
+        "id",
+        "copy",
+        "endsAt",
+        "kind",
+        "linkHref",
+        "liveSource",
+        "name",
+        "offerKey",
+        "priority",
+        "startsAt",
+        "targets",
+      ],
+      invalidates: ["websitePromotions", "opsTrail", "websitePublic"],
+      idempotent: true,
+    },
+    /** `GET /website/operator/catalogue` (website.websiteCatalogue) */
+    websiteCatalogue: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      key: ["websiteCatalogue", "websiteCatalogue"],
+    },
+    /** `GET /website/operator/catalogue/versions/:version/checks` (website.websiteCatalogueChecks) */
+    websiteCatalogueChecks: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      params: ["version", "effectiveAt"],
+      key: ["websiteCatalogue", "websiteCatalogueChecks"],
+    },
+    /** `GET /website/operator/catalogue/versions/:version/diff` (website.websiteCatalogueDiff) */
+    websiteCatalogueDiff: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      params: ["version", "against"],
+      key: ["websiteCatalogue", "websiteCatalogueDiff"],
+    },
+    /** `GET /website/operator/catalogue/history` (website.websiteCatalogueHistory) */
+    websiteCatalogueHistory: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      params: ["version"],
+      key: ["websiteCatalogue", "websiteCatalogueHistory"],
+    },
+    /** `GET /website/operator/catalogue/versions/:version/stripe-dry-run` (website.websiteCatalogueStripeDryRun) */
+    websiteCatalogueStripeDryRun: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      params: ["version"],
+      key: ["websiteCatalogue", "websiteCatalogueStripeDryRun"],
+    },
+    /** `GET /website/operator/catalogue/versions/:version/validate` (website.websiteCatalogueValidate) */
+    websiteCatalogueValidate: {
+      resource: "websiteCatalogue",
+      op: "list",
+      method: "GET",
+      params: ["version"],
+      key: ["websiteCatalogue", "websiteCatalogueValidate"],
+    },
+    /** `GET /website/operator/catalogue/versions/:version` (website.websiteCatalogueVersion) */
+    websiteCatalogueVersion: {
+      resource: "websiteCatalogue",
+      op: "get",
+      method: "GET",
+      params: ["version"],
+      key: ["websiteCatalogue", "websiteCatalogueVersion"],
+    },
+    /** `GET /website/operator/placeholders` (website.websitePlaceholders) */
+    websitePlaceholders: {
+      resource: "websitePromotions",
+      op: "list",
+      method: "GET",
+      params: ["currency", "locale", "offerKey"],
+      key: ["websitePromotions", "websitePlaceholders"],
+    },
+    /** `GET /website/operator/promotions/:id` (website.websitePromotion) */
+    websitePromotion: {
+      resource: "websitePromotions",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["websitePromotions", "websitePromotion"],
+    },
+    /** `GET /website/operator/promotions/:id/history` (website.websitePromotionHistory) */
+    websitePromotionHistory: {
+      resource: "websitePromotions",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["websitePromotions", "websitePromotionHistory"],
+    },
+    /** `GET /website/operator/promotions` (website.websitePromotions) */
+    websitePromotions: {
+      resource: "websitePromotions",
+      op: "list",
+      method: "GET",
+      params: ["kind", "path", "q", "state"],
+      key: ["websitePromotions", "websitePromotions"],
+    },
+    /** `GET /website/operator/providers-history` (website.websiteProviderHistory) */
+    websiteProviderHistory: {
+      resource: "websiteProviders",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["websiteProviders", "websiteProviderHistory"],
+    },
+    /** `GET /website/operator/providers` (website.websiteProviders) */
+    websiteProviders: {
+      resource: "websiteProviders",
+      op: "list",
+      method: "GET",
+      key: ["websiteProviders", "websiteProviders"],
+    },
+    /** `GET /website/operator/status/history` (website.websiteStatusHistory) */
+    websiteStatusHistory: {
+      resource: "websiteStatus",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["websiteStatus", "websiteStatusHistory"],
+    },
+    /** `GET /website/operator/status` (website.websiteStatuses) */
+    websiteStatuses: {
+      resource: "websiteStatus",
+      op: "list",
+      method: "GET",
+      key: ["websiteStatus", "websiteStatuses"],
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -1992,6 +2334,27 @@ export const endpointKeys = {
     infiniteWebhookDeliveries: (params: object = {}) => infiniteKey(endpointSpecs.webhooks.webhookDeliveries, params),
     webhookEndpoints: () => endpointKey(endpointSpecs.webhooks.webhookEndpoints),
   },
+  website: {
+    publicWebsiteCatalogue: () => endpointKey(endpointSpecs.website.publicWebsiteCatalogue),
+    publicWebsitePromotions: (params: object = {}) => endpointKey(endpointSpecs.website.publicWebsitePromotions, params),
+    publicWebsiteProviders: () => endpointKey(endpointSpecs.website.publicWebsiteProviders),
+    publicWebsiteStatuses: () => endpointKey(endpointSpecs.website.publicWebsiteStatuses),
+    websiteCatalogue: () => endpointKey(endpointSpecs.website.websiteCatalogue),
+    websiteCatalogueChecks: (params: object = {}) => endpointKey(endpointSpecs.website.websiteCatalogueChecks, params),
+    websiteCatalogueDiff: (params: object = {}) => endpointKey(endpointSpecs.website.websiteCatalogueDiff, params),
+    websiteCatalogueHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteCatalogueHistory, params),
+    websiteCatalogueStripeDryRun: (version: unknown) => endpointKey(endpointSpecs.website.websiteCatalogueStripeDryRun, { version }),
+    websiteCatalogueValidate: (version: unknown) => endpointKey(endpointSpecs.website.websiteCatalogueValidate, { version }),
+    websiteCatalogueVersion: (version: unknown) => endpointKey(endpointSpecs.website.websiteCatalogueVersion, { version }),
+    websitePlaceholders: (params: object = {}) => endpointKey(endpointSpecs.website.websitePlaceholders, params),
+    websitePromotion: (id: unknown) => endpointKey(endpointSpecs.website.websitePromotion, { id }),
+    websitePromotionHistory: (id: unknown) => endpointKey(endpointSpecs.website.websitePromotionHistory, { id }),
+    websitePromotions: (params: object = {}) => endpointKey(endpointSpecs.website.websitePromotions, params),
+    websiteProviderHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteProviderHistory, params),
+    websiteProviders: () => endpointKey(endpointSpecs.website.websiteProviders),
+    websiteStatusHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteStatusHistory, params),
+    websiteStatuses: () => endpointKey(endpointSpecs.website.websiteStatuses),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
@@ -2031,4 +2394,9 @@ export const resourceRoots = {
   verification: ["verification"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],
+  websiteCatalogue: ["websiteCatalogue"],
+  websitePromotions: ["websitePromotions"],
+  websiteProviders: ["websiteProviders"],
+  websitePublic: ["websitePublic"],
+  websiteStatus: ["websiteStatus"],
 } as const;

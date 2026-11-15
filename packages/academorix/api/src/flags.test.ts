@@ -284,6 +284,7 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.workflows.termReports": "tenant",
     "ai.operator.assist": "global",
     "ai.publicHelp": "global",
+    "billing.catalogue.fromRecord": "global",
     "ai.uiTools": "tenant",
     "ai.guides": "tenant",
     "studio.layout.v2": "tenant",

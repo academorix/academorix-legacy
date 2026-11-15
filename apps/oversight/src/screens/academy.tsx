@@ -59,8 +59,13 @@ const ScorecardTab = lazy(async () => ({
   default: (await import("./academy-scorecard")).ScorecardTab,
 }));
 const PeopleTab = lazy(async () => ({ default: (await import("./academy-people")).PeopleTab }));
+const LicenceTab = lazy(async () => ({ default: (await import("./academy-licence")).LicenceTab }));
+const FacilitiesTab = lazy(async () => ({
+  default: (await import("./academy-licence")).FacilitiesTab,
+}));
+const SharedTab = lazy(async () => ({ default: (await import("./academy-shared")).SharedTab }));
 
-const TABS = ["overview", "scorecard", "people"] as const;
+const TABS = ["overview", "scorecard", "licence", "people", "facilities", "shared"] as const;
 type Tab = (typeof TABS)[number];
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -562,6 +567,12 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
               <Overview page={data} onTab={go} />
             ) : tab === "scorecard" ? (
               <ScorecardTab academyId={academyId} />
+            ) : tab === "licence" ? (
+              <LicenceTab page={data} />
+            ) : tab === "facilities" ? (
+              <FacilitiesTab page={data} />
+            ) : tab === "shared" ? (
+              <SharedTab page={data} />
             ) : (
               <PeopleTab page={data} />
             )}

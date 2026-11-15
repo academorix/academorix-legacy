@@ -13,6 +13,7 @@ import {
   overridablePhrase,
   policyNeedsReview,
   policyProblems,
+  policyRichProblems,
   policyReview,
   resolveWordsFor,
   trialTermsProblem,
@@ -250,5 +251,46 @@ describe("policies", () => {
     // The template and the academy made the same change: no decision left.
     const same = policyReview(base, latest, latest);
     expect(same.find((r) => r.id === "cancel")!.state).toBe("same");
+  });
+});
+
+describe("the safe rich subset of a policy", () => {
+  it("accepts headings, lists, bold and links to https, mailto, tel and a page of the site", () => {
+    for (const ok of [
+      "### Refunds",
+      "- first\n- second",
+      "We **never** share it.",
+      "Write to [us](mailto:hello@academy.example) or call [the desk](tel:+971 4 555 0100).",
+      "See [the refund policy](/refunds) and [the guide](https://academy.example/guide).",
+    ])
+      expect(policyRichProblems(ok), ok).toEqual([]);
+  });
+
+  it("refuses an unsafe link, a broken link, an unclosed bold and a heading the site does not draw", () => {
+    expect(policyRichProblems("[x](javascript:alert(1))")).toContain("link_unsafe");
+    expect(policyRichProblems("[x](http://academy.example)")).toContain("link_unsafe");
+    expect(policyRichProblems("[x](//evil.example)")).toContain("link_unsafe");
+    expect(policyRichProblems("[x]()")).toContain("link_malformed");
+    expect(policyRichProblems("[](/refunds)")).toContain("link_malformed");
+    expect(policyRichProblems("[x](https://academy.example")).toContain("link_malformed");
+    expect(policyRichProblems("a **b")).toContain("bold_unclosed");
+    for (const h of ["# One", "## Two", "#### Four", "###Tight"])
+      expect(policyRichProblems(h), h).toContain("heading_unsupported");
+  });
+
+  it("is part of a policy's own problems, per language and section", () => {
+    const content: SitePolicyContent = {
+      title: { en: "Privacy" },
+      sections: [
+        {
+          id: "collect",
+          heading: { en: "What we collect" },
+          paragraphs: { en: ["See [this](javascript:x) and **bold"] },
+        },
+      ],
+    };
+    const kinds = policyProblems(content, ["en"]).map((p) => p.problem);
+    expect(kinds).toContain("link_unsafe");
+    expect(kinds).toContain("bold_unclosed");
   });
 });

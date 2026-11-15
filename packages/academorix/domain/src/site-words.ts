@@ -592,9 +592,61 @@ export type SitePolicyProblem =
   | "paragraph_long"
   | "paragraphs_many"
   | "text_missing"
-  | "has_markup";
+  | "has_markup"
+  /** A link whose address is not https, mailto, tel or a page of the site ("[x](javascript:…)"). */
+  | "link_unsafe"
+  /** A link written wrong ("[words]" with no address, "[words](" never closed). */
+  | "link_malformed"
+  /** `**` opened and never closed. */
+  | "bold_unclosed"
+  /** A line starting with # that is not the one heading the site draws (`### Heading`). */
+  | "heading_unsupported";
 
 const SECTION_ID = /^[a-z][a-z0-9_-]{1,39}$/;
+
+// --- the safe rich subset (board SitePolicies "Writing a policy") --------------------------------
+//
+// A policy paragraph is plain text with four marks, drawn by the site as elements and never as HTML:
+//   `### Heading`      a smaller heading inside a section (one line)
+//   `- item`           a list (consecutive lines, or a paragraph that is all items)
+//   `**bold**`         bold
+//   `[words](address)` a link: https, mailto, tel, or a page of the site (`/refunds`)
+// `<` and `>` are refused (`has_markup`). The checks are the server's (a draft with an unsafe link
+// is never stored, a policy with any problem is never published); the site draws whatever passes
+// with the same rules (apps/sites/lib/policy-text.ts), and a link that does not pass is text there.
+
+/** A link address a policy may carry, with whether it leaves the site (pure). */
+export function policySafeHref(raw: string): { href: string; external: boolean } | null {
+  const href = raw.trim();
+  if (/^https:\/\/[^\s<>"']+$/i.test(href)) return { href, external: true };
+  if (/^mailto:[^\s<>"']+$/i.test(href) || /^tel:[+\d][\d\s().-]*$/i.test(href))
+    return { href, external: false };
+  if (/^\/(?!\/)[^\s<>"']*$/.test(href)) return { href, external: false };
+  return null;
+}
+
+/** What is wrong with one paragraph's marks (pure; empty = fine). */
+export function policyRichProblems(
+  paragraph: string,
+): ("link_unsafe" | "link_malformed" | "bold_unclosed" | "heading_unsupported")[] {
+  const out = new Set<"link_unsafe" | "link_malformed" | "bold_unclosed" | "heading_unsupported">();
+  for (const raw of paragraph.split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("#") && !/^### \S/.test(line)) out.add("heading_unsupported");
+    // Whole links first, then what is left of the brackets.
+    let rest = line;
+    for (const m of line.matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)) {
+      if (!m[1]?.trim() || !m[2]?.trim()) out.add("link_malformed");
+      else if (!policySafeHref(m[2])) out.add("link_unsafe");
+      rest = rest.replace(m[0], "");
+    }
+    // "[words](" never closed, or "](" left over: a link that was meant and is not one.
+    if (/\]\s*\(/.test(rest)) out.add("link_malformed");
+    const stars = (line.match(/\*\*/g) ?? []).length;
+    if (stars % 2 === 1) out.add("bold_unclosed");
+  }
+  return [...out];
+}
 
 /** What is wrong with a policy for the languages it is written in (pure). */
 export function policyProblems(
@@ -628,6 +680,8 @@ export function policyProblems(
         out.push({ problem: "paragraph_long", locale: l, section: s.id });
       if (MARKUP.test(h) || ps.some((p) => MARKUP.test(p)))
         out.push({ problem: "has_markup", locale: l, section: s.id });
+      for (const problem of new Set(ps.flatMap((p) => policyRichProblems(p))))
+        out.push({ problem, locale: l, section: s.id });
     }
   }
   return out;

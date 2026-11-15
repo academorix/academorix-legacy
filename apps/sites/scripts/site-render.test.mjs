@@ -93,12 +93,13 @@ test("an unknown path on a known site gets a translated not-found page that is s
   const page = read("app", "[locale]", "[[...path]]", "page.tsx");
   // The page still answers through notFound() (a real 404), and its metadata is noindex. A revamped
   // site first offers its generated pages (sites revamp: trial, register, branch, programme), with
-  // the address's query for their filters.
+  // the address's query for their filters. A page the site still explains (a programme taken off
+  // the website) is noted for the boundary first, and still answers through notFound().
   assert.match(
     page,
-    /if \(!r\) \{\s+const g = await generated\(params(?:, searchParams)?\);\s+const body = g \? await generatedPage\(g\) : null;\s+if \(body\) return body;\s+notFound\(\);/,
+    /if \(!r\) \{\s+const g = await generated\(params(?:, searchParams)?\);\s+const body = g \? await generatedPage\(g\) : null;\s+if \(body\) return body;[\s\S]{0,400}?if \(gone\) requestState\(\)\.gone = gone\.body;\s+notFound\(\);/,
   );
-  assert.match(page, /return meta \?\? notFoundMetadata\(params\);/);
+  assert.match(page, /return meta \?\? gone\?\.metadata \?\? notFoundMetadata\(params\);/);
   assert.match(page, /if \(!found\?\.v2\) return null;/);
   assert.match(page, /const robots = \{ index: false, follow: false \};/);
   // One view, used by Next's boundary and by the page the Worker asks for.

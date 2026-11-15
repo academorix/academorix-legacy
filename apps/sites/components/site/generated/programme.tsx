@@ -67,7 +67,7 @@ import type { GeneratedInput, GeneratedPage } from "./types";
  *
  * Each band only when it has something to say; the bands alternate their ground. A key the live
  * data no longer holds keeps its address and says the group is not on the website any more, with
- * the way to every programme (never indexed); an unknown language, a page switched off or no live
+ * the way to every programme, answered as a 404 (`gone`; never indexed); an unknown language, a page switched off or no live
  * data is a 404. JSON-LD (a Course) only when the group has a name and the academy's line.
  */
 
@@ -513,7 +513,7 @@ export const programmePage: GeneratedPage = {
   needsLive: true,
   render: (input) => {
     const hit = resolveLive(input, "programme");
-    if (!hit) return takenOff(input) ? <TakenOffPage input={input} /> : null;
+    if (!hit) return null;
     const it = hit.item;
     return (
       <LivePage
@@ -532,20 +532,25 @@ export const programmePage: GeneratedPage = {
   },
   metadata: (input): Metadata | null => {
     const hit = resolveLive(input, "programme");
-    if (!hit) {
-      if (!takenOff(input)) return null;
-      // Kept at its address, never indexed.
-      const c = CONTENT[input.locale];
-      return {
-        title: `${c.removedTitle} · ${input.found.academy.name}`,
-        robots: { index: false, follow: false },
-      };
-    }
+    if (!hit) return null;
     return liveMetadata(
       input,
       hit,
       "programme",
       tx(hit.item.description, input.locale, input.fallback),
     );
+  },
+  // A group the live data no longer holds: the same body at its address, answered as a 404 and
+  // never indexed, so search engines drop it while a visitor still reads what happened.
+  gone: (input) => {
+    if (resolveLive(input, "programme") || !takenOff(input)) return null;
+    const c = CONTENT[input.locale];
+    return {
+      body: <TakenOffPage input={input} />,
+      metadata: {
+        title: `${c.removedTitle} · ${input.found.academy.name}`,
+        robots: { index: false, follow: false },
+      },
+    };
   },
 };

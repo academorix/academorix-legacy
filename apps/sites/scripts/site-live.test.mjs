@@ -193,13 +193,21 @@ test("generated branch and programme pages: live data, 404 for an unknown key or
     /if \(!hit\) return null;/,
   );
   // A programme the live data no longer holds keeps its address and says so (canvas SiteGenStates
-  // "A group taken off the website"), never indexed; an unknown language, programme pages
-  // switched off or no live data stay a 404.
+  // "A group taken off the website") with a 404 status, never indexed; an unknown language,
+  // programme pages switched off or no live data stay the plain 404.
   const prog = code(read("components", "site", "generated", "programme.tsx"));
+  assert.match(prog, /if \(!hit\) return null;/);
   assert.match(
     prog,
-    /if \(!hit\) return takenOff\(input\) \? <TakenOffPage input=\{input\} \/> : null;/,
+    /gone: \(input\) => \{\s+if \(resolveLive\(input, "programme"\) \|\| !takenOff\(input\)\) return null;/,
   );
+  assert.match(prog, /body: <TakenOffPage input=\{input\} \/>/);
+  // The route answers it as a 404 with that body: in the not-found boundary and in the Worker's
+  // fill (the not-found view draws it again for `?from=<path>`).
+  const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
+  assert.match(route, /if \(gone\) requestState\(\)\.gone = gone\.body;\s+notFound\(\);/);
+  assert.match(route, /if \(view\?\.gone\) return view\.gone\.body;/);
+  assert.match(code(read("app", "[locale]", "not-found.tsx")), /if \(gone\) return gone;/);
   assert.match(
     prog,
     /doc\.locales\.includes\(input\.locale\) &&\s+generatedOn\(doc, "programme"\) &&\s+input\.live !== null/,

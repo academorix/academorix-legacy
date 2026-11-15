@@ -83,3 +83,19 @@ export async function generatedMetadata(o: {
   const hit = await inputFor(o);
   return hit ? hit.page.metadata(hit.input) : null;
 }
+
+/**
+ * The body and metadata of a page the site no longer has but still explains (a programme taken
+ * off the website), or null. The route answers it with a 404.
+ */
+export async function generatedGone(o: {
+  found: PublicSite;
+  path: string;
+  locale: SiteLocale;
+  host: string | null;
+  now: Date;
+  query?: SiteQuery;
+}): Promise<{ body: ReactNode; metadata: Metadata } | null> {
+  const hit = await inputFor(o);
+  return hit?.page.gone?.(hit.input) ?? null;
+}

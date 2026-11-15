@@ -56,7 +56,9 @@ export const isNotFoundViewPath = (pathname: string): boolean =>
 /**
  * The request for the server-rendered not-found view that fills a 404 page answer, or null when
  * the 404 is not a page a person asked for (an asset, an API route, a non-GET, the view itself).
- * Same host and language prefix as the visit; nothing else of the visit is carried over.
+ * Same host and language prefix as the visit, plus the visited path without its language as
+ * `?from=` (so a page the site still explains, such as a programme taken off the website, keeps
+ * its own body under the 404). Nothing else of the visit is carried over: no query, no header.
  */
 export function notFoundViewRequest(req: Request): Request | null {
   if (req.method !== "GET" && req.method !== "HEAD") return null;
@@ -66,7 +68,10 @@ export function notFoundViewRequest(req: Request): Request | null {
     return null;
   if (isNotFoundViewPath(path)) return null;
   const prefix = LOCALE_PREFIX.exec(path)?.[0] ?? "";
-  return new Request(`${url.origin}${prefix}${NOT_FOUND_VIEW}`, {
+  const from = path.slice(prefix.length).replace(/\/+$/, "");
+  const query =
+    from && from.length <= 200 ? `?${new URLSearchParams({ from: from }).toString()}` : "";
+  return new Request(`${url.origin}${prefix}${NOT_FOUND_VIEW}${query}`, {
     method: "GET",
     headers: { host: url.host, accept: "text/html" },
   });

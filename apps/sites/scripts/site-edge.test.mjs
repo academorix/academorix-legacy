@@ -207,7 +207,7 @@ test("the Worker sets the headers on every answer; noindex outside production (r
   assert.equal(prod.headers.get("strict-transport-security"), "max-age=31536000");
   assert.match(
     code(read("custom-worker.mjs")),
-    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\)/,
+    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\)/,
   );
 });
 
@@ -292,15 +292,22 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
 test("a 404 page is filled with the server-rendered not-found view, in the visited language", async () => {
   const host = "https://falcons.sites.academorix.com";
   const view = (path, init) => edge.notFoundViewRequest(new Request(`${host}${path}`, init));
-  assert.equal(view("/nope").url, `${host}/~not-found`);
-  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found`);
+  // The visited path (without its language) rides along as `from`, so a page the site still
+  // explains (a programme taken off the website) keeps its body under the 404.
+  assert.equal(view("/nope").url, `${host}/~not-found?from=%2Fnope`);
+  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found?from=%2Fnope%2Fdeeper`);
   assert.equal(view("/ru").url, `${host}/ru/~not-found`);
-  assert.equal(view("/arena").url, `${host}/~not-found`, "a path that only starts like a language");
-  // The view request carries nothing of the visit: no cookie, no authorization, no query.
+  assert.equal(
+    view("/arena").url,
+    `${host}/~not-found?from=%2Farena`,
+    "a path that only starts like a language",
+  );
+  // Nothing else of the visit: no cookie, no authorization, none of its query.
   const withCreds = view("/nope?x=1", { headers: { cookie: SESSION, authorization: "Bearer t" } });
   assert.equal(withCreds.headers.get("cookie"), null);
   assert.equal(withCreds.headers.get("authorization"), null);
-  assert.equal(new URL(withCreds.url).search, "");
+  assert.equal(new URL(withCreds.url).search, "?from=%2Fnope");
+  assert.equal(new URL(view(`/${"x".repeat(240)}`).url).search, "", "a long path is left out");
   // Not a page a person asked for: no view.
   for (const [path, init] of [
     ["/favicon.ico"],

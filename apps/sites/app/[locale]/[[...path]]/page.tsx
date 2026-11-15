@@ -7,13 +7,14 @@ import {
   type SitePage,
 } from "@academorix/domain";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
 import { siteQuery } from "@/components/site/ctx";
 import { AcademyNotFound } from "@/components/site/not-found";
-import { generatedMetadata, generatedPage } from "@/components/site/generated";
+import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
 import { AcademyPage } from "@/components/site/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
@@ -27,6 +28,7 @@ import {
   siteOrigin,
 } from "@/lib/seo";
 import { getLiveData } from "@/lib/live";
+import { requestState } from "@/lib/request-state";
 import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
 import {
   DEFAULT_SEGMENT,
@@ -88,15 +90,36 @@ async function generated(params: Props["params"], searchParams?: PageProps["sear
   return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date(), query };
 }
 
-/** The site and language when the visited path is the not-found view, else null. */
+/**
+ * The site and language when the visited path is the not-found view, else null; with the body of
+ * the page the site still explains at `?from=` (the Worker's 404 fill names the visited path).
+ */
 async function notFoundView(
   params: Props["params"],
-): Promise<{ found: PublicSite; locale: SiteLocale } | null> {
+  searchParams?: PageProps["searchParams"],
+): Promise<{
+  found: PublicSite;
+  locale: SiteLocale;
+  gone: { body: ReactNode; metadata: Metadata } | null;
+} | null> {
   const { locale: segment, path } = await params;
   if (pathFrom(path) !== NOT_FOUND_VIEW_PATH) return null;
   const found = await currentSite();
   const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
-  return found && locale ? { found, locale } : null;
+  if (!found || !locale) return null;
+  const raw = (await searchParams)?.from;
+  const from = typeof raw === "string" ? raw : null;
+  const gone =
+    found.v2 && from && /^\/[^/]/.test(from) && from.length <= 200
+      ? await generatedGone({
+          found,
+          locale,
+          path: from,
+          host: await requestHost(),
+          now: new Date(),
+        })
+      : null;
+  return { found, locale, gone };
 }
 
 /** A miss: never indexed; on a known site the tab still says where the visitor is. */
@@ -109,12 +132,15 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  const view = await notFoundView(params, searchParams);
+  if (view?.gone) return view.gone.metadata;
   const r = await resolve(params);
   if (!r) {
     const g = await generated(params);
     const meta = g ? await generatedMetadata(g) : null;
-    return meta ?? notFoundMetadata(params);
+    const gone = !meta && g ? await generatedGone(g) : null;
+    return meta ?? gone?.metadata ?? notFoundMetadata(params);
   }
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
@@ -206,7 +232,9 @@ function ldNodes(r: Resolved, now: Date): object[] {
 
 export default async function SitePageRoute({ params, searchParams }: PageProps) {
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
-  const view = await notFoundView(params);
+  const view = await notFoundView(params, searchParams);
+  // A page the site still explains, drawn into the Worker's 404 answer.
+  if (view?.gone) return view.gone.body;
   // A redesigned academy's not-found view keeps its own frame (approved 2026-11-12).
   if (view?.found.v2)
     return <AcademyNotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
@@ -216,6 +244,10 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
     const g = await generated(params, searchParams);
     const body = g ? await generatedPage(g) : null;
     if (body) return body;
+    // A page the site still explains (a programme taken off the website) answers 404 with its
+    // own body: the not-found boundary draws what is noted here.
+    const gone = g ? await generatedGone(g) : null;
+    if (gone) requestState().gone = gone.body;
     notFound();
   }
   const { found, page, locale, fallback } = r;

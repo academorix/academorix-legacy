@@ -6,9 +6,30 @@ import { useEffect, useRef } from "react";
  * The gallery's lightbox works without script: each picture is a `:target` overlay (the address's
  * fragment opens it, Close and the scrim link back to the picture's tile). With script it behaves
  * as the Overlays rule asks: focus moves into the open picture, Tab stays inside it, Escape closes
- * it, focus returns to the tile it was opened from, and the page behind does not scroll. Nothing is
- * stored, sent or measured.
+ * it, focus returns to the tile it was opened from, and the page behind neither scrolls nor takes
+ * focus or clicks (every element outside the open picture's branch is `inert` until it closes).
+ * Nothing is stored, sent or measured.
  */
+
+/** Marks everything outside `box` inert (siblings of each ancestor up to body); returns the undo. */
+export function inertOutside(box: HTMLElement): () => void {
+  const marked: HTMLElement[] = [];
+  let node: HTMLElement | null = box;
+  while (node && node !== document.body) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sib of parent.children) {
+      if (sib === node || !(sib instanceof HTMLElement) || sib.inert) continue;
+      sib.inert = true;
+      marked.push(sib);
+    }
+    node = parent;
+  }
+  return () => {
+    for (const el of marked) el.inert = false;
+  };
+}
+
 export function LightboxEnhance() {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -19,9 +40,12 @@ export function LightboxEnhance() {
       const el = id ? document.getElementById(id) : null;
       return el && el.classList.contains("w9-lbw") && root.contains(el) ? el : null;
     };
+    let release: (() => void) | null = null;
     const onHash = () => {
       const box = open();
       document.documentElement.style.overflow = box ? "hidden" : "";
+      release?.();
+      release = box ? inertOutside(box) : null;
       if (box) box.querySelector<HTMLElement>("[data-st-lb-close]")?.focus();
       else {
         // Closed: back to the tile it was opened from (the close link's fragment).
@@ -61,6 +85,7 @@ export function LightboxEnhance() {
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("keydown", onKey);
       document.documentElement.style.overflow = "";
+      release?.();
     };
   }, []);
   return <span hidden ref={ref} />;

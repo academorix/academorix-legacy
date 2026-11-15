@@ -40,4 +40,11 @@ export interface GeneratedPage {
   render(input: GeneratedInput): ReactNode | null;
   /** Title, description, robots and canonical for the page, or null when it does not exist. */
   metadata(input: GeneratedInput): Metadata | null;
+  /**
+   * A page the site no longer has but still explains (canvas SiteGenStates "A group taken off the
+   * website"): its body and metadata, or null. The route answers 404 with this body, so search
+   * engines drop the address while a visitor still reads what happened (the Worker fills the 404
+   * from the not-found view, which draws the same body again for `?from=<path>`).
+   */
+  gone?(input: GeneratedInput): { body: ReactNode; metadata: Metadata } | null;
 }

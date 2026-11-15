@@ -2,7 +2,6 @@ import type { SiteDownloadView } from "@academorix/api";
 import { useFileUpload, useRegisterSiteDownload, useSiteDownloads } from "@academorix/api/react";
 import {
   SITE_BLOCK_LIMITS,
-  SITE_LIMITS,
   isSiteDownloadName,
   type SiteDownloadSection,
 } from "@academorix/domain";
@@ -12,10 +11,11 @@ import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { StatusChip, notify } from "@/components/platform";
+import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { LangText, type LangProps } from "./fields";
+import { FieldProblem, SavedLine } from "./panel-bits";
 
 /*
  * Download (canvas EditorEmbedBlocks: "A PDF from your files, like a camp timetable"): the
@@ -87,23 +87,34 @@ export function DownloadFields({
   const register = useRegisterSiteDownload();
   const { upload } = useFileUpload({ purpose: "site_download" });
   const [progress, setProgress] = useState<number | null>(null);
+  // What was wrong with the last file chosen (board "If something is wrong": name, type and size
+  // with the sentence that says why and what to do).
+  const [refused, setRefused] = useState<{ name: string; detail: string; why: string } | null>(
+    null,
+  );
   const files = list.data?.downloads ?? [];
   const chosen = s.file ? files.find((f) => f.key === s.file!.key) : undefined;
+  const max = size(SITE_BLOCK_LIMITS.downloadBytes);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
-    if (file.type && file.type !== "application/pdf") {
-      notify.danger(t("console.website.blocks.download.onlyPdf"));
+    if ((file.type && file.type !== "application/pdf") || !/\.pdf$/i.test(file.name)) {
+      setRefused({
+        name: file.name,
+        detail: `${(file.name.split(".").pop() ?? "").toUpperCase()} · ${size(file.size)}`,
+        why: t("console.website.blocks.download.notPdf"),
+      });
       return;
     }
     if (file.size > SITE_BLOCK_LIMITS.downloadBytes) {
-      notify.danger(
-        t("console.website.blocks.download.tooBig", {
-          max: size(SITE_BLOCK_LIMITS.downloadBytes),
-        }),
-      );
+      setRefused({
+        name: file.name,
+        detail: `PDF · ${size(file.size)}`,
+        why: t("console.website.blocks.download.tooBigWhy", { size: size(file.size), max }),
+      });
       return;
     }
+    setRefused(null);
     setProgress(0);
     try {
       const ref = await upload(file, { onProgress: setProgress });
@@ -118,6 +129,7 @@ export function DownloadFields({
 
   return (
     <div className="grid gap-5">
+      {!s.file ? <Notice kind="info">{t("console.website.blocks.download.noFile")}</Notice> : null}
       <LangText
         {...lp}
         isRequired
@@ -126,14 +138,6 @@ export function DownloadFields({
         maxLength={SITE_BLOCK_LIMITS.blockTitle}
         value={s.title}
         onChange={(title) => onChange({ ...s, title })}
-      />
-      <LangText
-        {...lp}
-        multiline
-        label={t("console.website.blocks.line")}
-        maxLength={SITE_LIMITS.title * 2}
-        value={s.body}
-        onChange={(body) => onChange({ ...s, body })}
       />
       <div className="grid gap-2">
         <span className="type-small font-medium">{t("console.website.blocks.download.file")}</span>
@@ -145,15 +149,14 @@ export function DownloadFields({
                 {s.file.name}
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                {chosen?.bytes ? (
-                  <span className="type-caption text-muted tabular-nums">{size(chosen.bytes)}</span>
-                ) : null}
+                <span className="type-caption text-muted tabular-nums">
+                  {chosen?.bytes
+                    ? t("console.website.blocks.download.pdfSize", { size: size(chosen.bytes) })
+                    : "PDF"}
+                </span>
                 <FileState file={chosen} />
               </span>
             </span>
-            <Button size="sm" variant="ghost" onPress={() => onChange({ ...s, file: null })}>
-              {t("console.website.blocks.download.remove")}
-            </Button>
           </div>
         ) : null}
         {progress !== null ? (
@@ -167,25 +170,50 @@ export function DownloadFields({
             </ProgressBar.Track>
           </ProgressBar>
         ) : (
-          <DropZone>
-            <DropZone.Trigger>
-              {s.file
-                ? t("console.website.blocks.download.change")
-                : t("console.website.blocks.download.choose")}
-            </DropZone.Trigger>
-            <DropZone.Input
-              accept="application/pdf"
-              aria-label={t("console.website.blocks.download.choose")}
-              onSelect={(picked) => void pick(picked[0])}
-            />
-          </DropZone>
+          <div className="flex flex-wrap items-center gap-2">
+            <DropZone>
+              <DropZone.Trigger>
+                {s.file
+                  ? t("console.website.blocks.download.replace")
+                  : t("console.website.blocks.download.choose")}
+              </DropZone.Trigger>
+              <DropZone.Input
+                accept="application/pdf"
+                aria-label={
+                  s.file
+                    ? t("console.website.blocks.download.replace")
+                    : t("console.website.blocks.download.choose")
+                }
+                onSelect={(picked) => void pick(picked[0])}
+              />
+            </DropZone>
+            {s.file ? (
+              <Button size="sm" variant="tertiary" onPress={() => onChange({ ...s, file: null })}>
+                {t("console.website.blocks.download.removeFile")}
+              </Button>
+            ) : null}
+          </div>
         )}
         <p className="type-caption text-muted">
-          {t("console.website.blocks.download.help", {
-            max: size(SITE_BLOCK_LIMITS.downloadBytes),
-          })}
+          {s.file
+            ? t("console.website.blocks.download.helpReplace", { max })
+            : t("console.website.blocks.download.help", { max })}
         </p>
-        {files.filter((f) => !f.removed).length > 0 ? (
+        {refused ? (
+          <div className="grid gap-1 rounded-surface border border-danger/40 bg-danger-soft/30 p-3">
+            <span className="type-small break-all font-medium" dir="ltr">
+              {refused.name}
+            </span>
+            <span className="type-caption text-muted" dir="ltr">
+              {refused.detail}
+            </span>
+            <FieldProblem>{refused.why}</FieldProblem>
+          </div>
+        ) : null}
+        {chosen?.state === "failed" ? (
+          <FieldProblem>{t("console.website.blocks.download.virus")}</FieldProblem>
+        ) : null}
+        {files.filter((f) => !f.removed).length > 0 && !s.file ? (
           <EnumCombobox
             label={t("console.website.blocks.download.earlier")}
             options={files
@@ -195,7 +223,7 @@ export function DownloadFields({
                 label: f.name,
                 description: f.bytes ? size(f.bytes) : undefined,
               }))}
-            value={s.file?.key ?? null}
+            value={null}
             onChange={(key) => {
               const f = files.find((x) => x.key === key);
               if (f) onChange({ ...s, file: { key: f.key, name: f.name } });
@@ -203,6 +231,12 @@ export function DownloadFields({
           />
         ) : null}
       </div>
+      <SavedLine state={s.file ? "saved" : "nothing"} />
+      {s.file ? (
+        <p className="type-caption text-muted">
+          {t("console.website.blocks.download.copiedAtPublish")}
+        </p>
+      ) : null}
     </div>
   );
 }

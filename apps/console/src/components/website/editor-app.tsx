@@ -356,6 +356,22 @@ export function AppSettings({
                   {onChip(siteAppOn(doc, "page"))}
                 </li>
               </ul>
+              {!appSection ? (
+                <>
+                  <p className="type-caption flex items-center gap-1.5 text-muted" role="status">
+                    <Clock aria-hidden className="size-3.5 shrink-0" />
+                    <b className="font-semibold text-foreground">
+                      {t("console.website.app.notOnHome")}
+                    </b>
+                    {siteAppOn(doc, "done") && siteAppOn(doc, "page")
+                      ? t("console.website.app.otherTwoOn")
+                      : t("console.website.app.otherPlacesOff")}
+                  </p>
+                  <p className="type-caption text-muted">
+                    {t("console.website.app.sectionLikeAny")}
+                  </p>
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>

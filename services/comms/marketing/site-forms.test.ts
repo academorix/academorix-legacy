@@ -1,6 +1,7 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   SITE_FORM_DEFAULTS,
+  resolveWordsFor,
   type SiteDocumentV2,
   type SiteFormStepResult,
 } from "@academorix/domain";
@@ -26,6 +27,7 @@ import {
   workerAuthorised,
 } from "./site-forms";
 import { publicKey } from "./site-v2";
+import { catalogueSeed } from "./site-words-store";
 
 /*
  * Website forms (plan sites-builder Stage 4 §9): the Worker-only bearer, the signed stamp, the
@@ -173,6 +175,12 @@ afterAll(() => {
   setChallengeVerifierForTests(null);
 });
 
+/** The platform's email words per language, the way an academy is served them (no overrides). */
+const wordsOf = (trialFree: boolean) => {
+  const catalogue = Object.fromEntries(catalogueSeed().map((e) => [e.key, e.text]));
+  return resolveWordsFor(catalogue, {}, trialFree);
+};
+
 describe("site forms: pure rules", () => {
   it("the Worker's bearer: required once the token is set, constant-time", () => {
     expect(workerAuthorised(undefined, undefined, true)).toBe(true);
@@ -205,20 +213,34 @@ describe("site forms: pure rules", () => {
   });
 
   it("the family's copy: in their language, session words and the reference, never a name", () => {
-    const booked = familyCopy("en", {
-      kind: "trial",
-      outcome: "booked",
+    const base = {
+      kind: "trial" as const,
+      outcome: "booked" as const,
       academy: "Elite Sports Academy",
       group: "Boys football, U10",
       place: "Downtown Sports Park",
       startsAt: "2026-11-23T16:30",
       reference: "TR-4822",
-    });
-    expect(booked.title).toBe("Your free trial is booked");
+    };
+    const neutral = wordsOf(false);
+    const booked = familyCopy("en", neutral.en, base);
+    // No claim without the academy's own setting: the neutral title, no price row.
+    expect(booked.title).toBe("Your trial is booked");
     expect(booked.lines[0]).toContain("Boys football, U10");
     expect(booked.lines[0]).toContain("Monday");
     expect(booked.lines[1]).toBe("Reference TR-4822");
-    const ar = familyCopy("ar", {
+    expect(booked.lines).toHaveLength(3);
+    // The academy says the trial is free: the free form of the title and a "free" price row.
+    const free = familyCopy("en", wordsOf(true).en, { ...base, trial: { kind: "free" } });
+    expect(free.title).toBe("Your free trial is booked");
+    expect(free.lines).toContain("Price: free");
+    // The academy's price is its own record, written with the currency code in every language.
+    const priced = familyCopy("ru", neutral.ru, {
+      ...base,
+      trial: { kind: "priced", priceMinor: 5000, currency: "AED" },
+    });
+    expect(priced.lines.some((l) => /AED\s50\.00/.test(l))).toBe(true);
+    const ar = familyCopy("ar", neutral.ar, {
       kind: "trial",
       outcome: "requested",
       academy: "مدرسة الكثبان للسباحة",
@@ -229,9 +251,10 @@ describe("site forms: pure rules", () => {
     });
     expect(ar.title).toBe("وصلنا طلب الحصة التجريبية");
     expect(ar.lines[0]).toContain("مدرسة الكثبان للسباحة");
+    expect(ar.lines).toHaveLength(3);
     expect(
-      familyCopy("ru", {
-        ...booked,
+      familyCopy("ru", neutral.ru, {
+        ...base,
         kind: "enquiry",
         outcome: "requested",
         academy: "A",
@@ -241,6 +264,14 @@ describe("site forms: pure rules", () => {
         reference: "EQ-0001",
       }).title,
     ).toBe("Мы получили ваш вопрос");
+    // An academy's own words (applied before this) are used as given; a phrase the catalogue lacks
+    // leaves its line out instead of breaking the email.
+    const own = familyCopy(
+      "en",
+      { ...neutral.en, "email.closing": "" },
+      { ...base, outcome: "requested" },
+    );
+    expect(own.lines).toHaveLength(2);
   });
 
   it("the handle is derived per academy and key, 32 url-safe characters", () => {

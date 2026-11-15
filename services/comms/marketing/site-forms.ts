@@ -18,6 +18,7 @@ import {
   SITE_FORM_RESEND_SECONDS,
   SITE_FORM_TRIES,
   SITE_LIVE_KINDS,
+  formatMoney,
   validateFormDetails,
   type SiteChoice,
   type SiteDocument,
@@ -35,6 +36,7 @@ import {
   type SiteFormStepResult,
   type SiteFormView,
   type SiteLiveItem,
+  type SiteTrialTerms,
   type SiteSectionV2,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
@@ -65,6 +67,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
+import { publishedAtOf, siteExtrasFor } from "./site-words";
 import { countWidgetEvent } from "./site-widget-keys";
 import { tid } from "./tenant-sql";
 
@@ -765,60 +768,6 @@ export const startSiteForm = api(
 
 type CopyLocale = "en" | "ar" | "ru";
 
-const COPY: Record<
-  CopyLocale,
-  {
-    booked: string;
-    trial: string;
-    register: string;
-    enquiry: string;
-    bookedLine: string;
-    bookedLineNoPlace: string;
-    cantCome: string;
-    requestLine: string;
-    answerLine: string;
-    reference: string;
-  }
-> = {
-  en: {
-    booked: "Your free trial is booked",
-    trial: "We have your trial request",
-    register: "We have your registration",
-    enquiry: "We have your question",
-    bookedLine: "Your place in {group} is booked: {when} at {place}.",
-    bookedLineNoPlace: "Your place in {group} is booked: {when}.",
-    cantCome: "Can't come? Reply to this email and we free the place for another family.",
-    requestLine:
-      "This is a request, not a booking yet. {academy} confirms it within one working day.",
-    answerLine: "{academy} answers within one working day.",
-    reference: "Reference {ref}",
-  },
-  ar: {
-    booked: "تم حجز حصتك التجريبية المجانية",
-    trial: "وصلنا طلب الحصة التجريبية",
-    register: "وصلنا طلب التسجيل",
-    enquiry: "وصلنا سؤالك",
-    bookedLine: "تم حجز مكانك في {group}: {when} في {place}.",
-    bookedLineNoPlace: "تم حجز مكانك في {group}: {when}.",
-    cantCome: "لا تستطيع الحضور؟ رد على هذه الرسالة لنتيح المكان لعائلة أخرى.",
-    requestLine: "هذا طلب وليس حجزًا بعد. تؤكده {academy} خلال يوم عمل واحد.",
-    answerLine: "ترد {academy} خلال يوم عمل واحد.",
-    reference: "الرقم المرجعي {ref}",
-  },
-  ru: {
-    booked: "Ваше бесплатное пробное занятие забронировано",
-    trial: "Мы получили вашу заявку на пробное занятие",
-    register: "Мы получили вашу заявку на регистрацию",
-    enquiry: "Мы получили ваш вопрос",
-    bookedLine: "Ваше место в группе {group} забронировано: {when}, {place}.",
-    bookedLineNoPlace: "Ваше место в группе {group} забронировано: {when}.",
-    cantCome: "Не сможете прийти? Ответьте на это письмо, и мы освободим место для другой семьи.",
-    requestLine: "Это заявка, а не бронь. {academy} подтвердит её в течение одного рабочего дня.",
-    answerLine: "{academy} ответит в течение одного рабочего дня.",
-    reference: "Номер заявки {ref}",
-  },
-};
-
 const fillIn = (t: string, v: Record<string, string>) =>
   t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 
@@ -834,10 +783,14 @@ function textIn(
 
 /**
  * The family's copy in their language (pure; exported for tests): the title and the lines of the
- * email, the first line also the text message. Session words only, never a name.
+ * email, the first line also the text message. The words are the platform catalogue's for this
+ * academy, its own over the fixed-list ones already applied (`words`: the language's map from
+ * `siteExtrasFor`); the trial's price row comes from the academy's own trial setting. Session
+ * words only, never a name. A phrase the catalogue does not have leaves its line out.
  */
 export function familyCopy(
   locale: CopyLocale,
+  words: Readonly<Record<string, string>>,
   o: {
     kind: SiteFormKind;
     outcome: SiteFormOutcome;
@@ -847,10 +800,16 @@ export function familyCopy(
     /** The session's wall time as the site shows it ("2026-11-23T16:30"). */
     startsAt: string | null;
     reference: string;
+    /** The academy's own trial setting (null = not chosen: no price row). */
+    trial?: SiteTrialTerms | null;
   },
 ): { title: string; lines: string[] } {
-  const c = COPY[locale] ?? COPY.en;
-  const ref = fillIn(c.reference, { ref: o.reference });
+  const w = (key: string, vars: Record<string, string> = {}): string | null => {
+    const t = words[`email.${key}`];
+    return t ? fillIn(t, vars) : null;
+  };
+  const keep = (...xs: (string | null)[]): string[] => xs.filter((x): x is string => !!x);
+  const ref = w("reference", { ref: o.reference });
   if (o.outcome === "booked" && o.startsAt) {
     const when = new Intl.DateTimeFormat(locale, {
       weekday: "long",
@@ -860,16 +819,27 @@ export function familyCopy(
       minute: "2-digit",
       timeZone: "UTC",
     }).format(new Date(`${o.startsAt.slice(0, 16)}:00Z`));
-    const line = fillIn(o.place ? c.bookedLine : c.bookedLineNoPlace, {
+    const line = w(o.place ? "bookedLine" : "bookedLineNoPlace", {
       group: o.group ?? "",
       when,
       place: o.place ?? "",
     });
-    return { title: c.booked, lines: [line, ref, c.cantCome] };
+    const price =
+      o.trial?.kind === "priced"
+        ? w("priceRow", {
+            price: formatMoney(
+              { amountMinor: o.trial.priceMinor, currency: o.trial.currency },
+              "en",
+            ),
+          })
+        : o.trial?.kind === "free"
+          ? w("priceFree")
+          : null;
+    return { title: w("booked") ?? "", lines: keep(line, ref, price, w("cantCome")) };
   }
-  const title = o.kind === "trial" ? c.trial : o.kind === "register" ? c.register : c.enquiry;
-  const line = fillIn(o.kind === "enquiry" ? c.answerLine : c.requestLine, { academy: o.academy });
-  return { title, lines: [line, ref] };
+  const title = w(o.kind === "trial" ? "trial" : o.kind === "register" ? "register" : "enquiry");
+  const line = w(o.kind === "enquiry" ? "answerLine" : "requestLine", { academy: o.academy });
+  return { title: title ?? "", lines: keep(line, ref, o.kind === "enquiry" ? null : w("closing")) };
 }
 
 // --- confirm -----------------------------------------------------------------------------------------
@@ -1041,7 +1011,12 @@ export const confirmSiteForm = api(
       );
       // The family's copy: best effort, never fails the request.
       const item = facts && facts !== "gone" ? facts.item : null;
-      const copy = familyCopy(r.locale, {
+      const served = await siteExtrasFor(
+        site.tenantId,
+        (await publishedAtOf(site.tenantId)) ?? new Date(),
+      ).catch(() => null);
+      const copy = familyCopy(r.locale, served?.words.words[r.locale] ?? {}, {
+        trial: served?.terms.trial ?? null,
         kind: r.kind,
         outcome: lead.outcome,
         academy: site.name,

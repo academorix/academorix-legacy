@@ -7,11 +7,13 @@ import {
   errorCodeOf,
   missingLocales,
   wordPlaceholders,
+  type SiteWordText,
 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, marketing, support } from "~encore/clients";
 
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { asOperator } from "../../platform/settings/test-fixtures";
 import { dropWordsExtras } from "./site-words-cache";
@@ -131,7 +133,7 @@ describe("effective words (pure)", () => {
     expect(servedTerms(stored(null), reg).vat).toBeNull();
   });
   it("replays published versions in order up to one", () => {
-    const vs = [
+    const vs: { version: number; changes: Record<string, SiteWordText> }[] = [
       { version: 1, changes: { a: { en: "1", ar: "١" } } },
       { version: 3, changes: { a: { en: "3" } } },
       { version: 2, changes: { b: { en: "2" } } },
@@ -142,9 +144,9 @@ describe("effective words (pure)", () => {
 });
 
 describe("Ops: the two-operator flow", () => {
-  let lina: ReturnType<typeof asOperator>;
-  let omar: ReturnType<typeof asOperator>;
-  let outsider: ReturnType<typeof asOperator>;
+  let lina: AuthData;
+  let omar: AuthData;
+  let outsider: AuthData;
   const KEY = "content.bookTrial";
 
   beforeAll(async () => {
@@ -158,9 +160,9 @@ describe("Ops: the two-operator flow", () => {
   });
   afterEach(() => resetCatalogueMemory());
 
-  const edit = (a: typeof lina, text: Record<string, string>, key = KEY) =>
+  const edit = (a: AuthData, text: Record<string, string>, key = KEY) =>
     marketing.opsEditSiteWord({ idempotencyKey: idem(), key, text }, { authData: a });
-  const submit = (a: typeof lina) =>
+  const submit = (a: AuthData) =>
     marketing.opsSubmitSiteWords({ idempotencyKey: idem() }, { authData: a });
 
   it("without the website capability the routes do not exist", async () => {

@@ -27,6 +27,7 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu } from "@/components/export-menu";
 import { CountedText } from "@/components/fields";
 import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
 import { InspectionsTabs } from "@/components/inspections-tabs";
@@ -513,7 +514,9 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
 
 export function CorrectiveScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
-  const { n } = useFmt();
+  const { n, day } = useFmt();
+  const fieldWords = useFieldWords();
+  const names = useNames();
   const navigate = useNavigate();
   const { actionId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -552,6 +555,37 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
   });
   const s = actions.data?.summary;
   const inspectors = actions.data?.inspectors ?? [];
+  const rowsOnScreen = actions.data?.items;
+  const exportCorrective = rowsOnScreen
+    ? () => ({
+        head: [
+          t("oversight.export.col.number"),
+          t("oversight.corrective.col.finding"),
+          t("oversight.drawer.academy.label"),
+          t("oversight.export.col.office"),
+          t("oversight.corrective.col.severity"),
+          t("oversight.corrective.col.raised"),
+          t("oversight.corrective.col.replyBy"),
+          t("oversight.corrective.col.status"),
+          t("oversight.drawer.inspection.inspector"),
+        ],
+        rows: rowsOnScreen.map((row) => [
+          row.number,
+          fieldWords.title(row.title),
+          text(row.academy.name),
+          names.office(row.officeId),
+          t(`oversight.finding.severity.${row.severity}`),
+          day(row.raisedOn),
+          day(row.replyBy),
+          row.status === "overdue"
+            ? row.overdueDays !== undefined
+              ? t("oversight.corrective.status.overdue", { days: row.overdueDays })
+              : t("oversight.corrective.status.overduePlain")
+            : t(`oversight.corrective.status.${row.status}`),
+          text(row.inspector.name),
+        ]),
+      })
+    : null;
 
   const filters: ResourceFilter[] = [
     ...(offices.length > 1
@@ -610,6 +644,14 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
   return (
     <PageShell variant="list">
       <PageHeader
+        actions={
+          <ExportMenu
+            build={exportCorrective}
+            fileName="corrective-actions"
+            session={session}
+            surface="corrective"
+          />
+        }
         description={t("oversight.corrective.subtitle")}
         title={t("oversight.corrective.title")}
       />

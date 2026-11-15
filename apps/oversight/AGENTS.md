@@ -89,6 +89,8 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## Known gaps of the beta
 
+- Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare, corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file.
+
 - Russian is not offered (English and Arabic only). An authority's own local language beyond
   those two is not offered either. The second sample authority is English only.
 - Map tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's
@@ -113,12 +115,12 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   invented address, and the call centre has no telephony: its open call is always open. A committee
   member opens an appeal without the cases section; no inbox leads them there yet.
 - Sign-in has no digit code: the only code field is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what an SSO or sign-in code will use.
-- Not built: opening a case, scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), the national view's Export, and Alert rules.
+- Not built: opening a case, scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), and Alert rules.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),
   no storage on the device (the offline switch in the app's Account tab is kept by the fixture)
-  and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone is not built.
+  and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place checked like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane.
 - The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up (`/pilot/setup/:step`),
   the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`, sample
   pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import

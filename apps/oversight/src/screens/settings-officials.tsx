@@ -30,6 +30,7 @@ import {
 import { useState } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
+import { ExportMenu } from "@/components/export-menu";
 import { PersonAvatar, QueryState } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
@@ -436,21 +437,56 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
           })),
         ];
         const attention = view.attention;
+        const exportRoles = () => ({
+          head: [
+            t("oversight.access.col.official"),
+            t("oversight.access.col.roles"),
+            t("oversight.access.col.reach"),
+            t("oversight.access.col.signIn"),
+            t("oversight.access.col.lastActive"),
+          ],
+          rows: view.officials.map((o) => [
+            text(o.official.name),
+            [o.role, ...o.extraRoles].map(roleName).join("; "),
+            reachText(o.reach, authority),
+            o.status === "waiting_approval"
+              ? t("oversight.access.status.waiting_approval")
+              : o.blocked
+                ? t("oversight.access.signIn.none")
+                : [
+                    ...o.signIn.methods.map(methodName),
+                    ...(o.signIn.passkey ? [t("oversight.access.signIn.passkey")] : []),
+                  ].join("; "),
+            o.status === "removal_waiting"
+              ? t("oversight.access.status.removal_waiting")
+              : o.lastActiveAt === null
+                ? t("oversight.access.active.never")
+                : `${day(o.lastActiveAt)} ${time(o.lastActiveAt)}`,
+          ]),
+        });
 
         return (
           <SettingsPage
             wide
             actions={
-              view.can.invite ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onPress={() => stack.show(<InviteSheet session={session} view={view} />)}
-                >
-                  <PersonPlus aria-hidden className="size-4" />
-                  {t("oversight.access.invite.title")}
-                </Button>
-              ) : null
+              <div className="flex flex-wrap items-center gap-3">
+                <ExportMenu
+                  build={exportRoles}
+                  fileName="officials-and-roles"
+                  session={session}
+                  surface="roles"
+                />
+                {view.can.invite ? (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onPress={() => stack.show(<InviteSheet session={session} view={view} />)}
+                  >
+                    <PersonPlus aria-hidden className="size-4" />
+                    {t("oversight.access.invite.title")}
+                  </Button>
+                ) : null}
+              </div>
             }
             description={t("oversight.access.description", {
               authority: text(session.authority.name),

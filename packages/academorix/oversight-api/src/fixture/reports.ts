@@ -9,6 +9,7 @@ import type {
   ScheduledReport,
 } from "../contracts/reports";
 import { ApiError } from "../core/errors";
+import { adminOf, recordAudit } from "./admin-state";
 import { LEAVES, LOCAL_NOW, LOCAL_TODAY, OFFICES, type OfficialKey } from "./base";
 import { caseFigures } from "./cases-data";
 import { figuresOf, MORE_SPORTS, officeFigures, TOP_SPORTS } from "./figures";
@@ -17,6 +18,7 @@ import { privacyFor } from "./privacy";
 import { notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import { triageTimesShared } from "./shows";
+import { surfaceExportOf } from "./surface-exports";
 
 /*
  * REPORTS domain on sample data. Every figure is the same suppressed figure the screens show;
@@ -220,8 +222,16 @@ function scheduled({ world }: Caller): ScheduledReport[] {
   ];
 }
 
+/** A catalogue report, or the export of a screen (./surface-exports.ts, no card of its own). */
+function exportSeedOf(reportId: string): ReportSeed | undefined {
+  const surface = surfaceExportOf(reportId);
+  return (
+    REPORTS.find((r) => r.id === reportId) ?? (surface ? { ...surface, group: null } : undefined)
+  );
+}
+
 function exportLine({ world }: Caller, e: StoredReportExport, id: string): ReportExport {
-  const seed = REPORTS.find((r) => r.id === e.reportId)!;
+  const seed = exportSeedOf(e.reportId)!;
   return {
     id,
     at: world.at(e.at),
@@ -553,7 +563,8 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
         const caller = rt.caller("reports");
         if (!caller.official.can.exportReports)
           throw new ApiError("permission_denied", "Your role cannot export reports.");
-        const seed = seedOf(caller, reportId);
+        const seed = exportSeedOf(reportId);
+        if (!seed) throw notFound();
         if (seed.safeguardingOnly && !caller.official.can.viewSafeguardingByAcademy)
           throw new ApiError("permission_denied", "This report is for the safeguarding lead.");
         if (!seed.formats.includes(format))
@@ -567,6 +578,25 @@ export function reportsFixture(rt: FixtureRuntime): ReportsApi {
           at: LOCAL_NOW,
         };
         rt.state.reportExports = [...rt.state.reportExports, stored];
+        // An export is also a line of the audit log: who, what, when and what it holds.
+        const exportLines = adminOf(rt).auditLog.filter((l) => l.kind === "export").length;
+        const surface = surfaceExportOf(reportId);
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "export",
+          what: {
+            key: "exported_report",
+            params: { report: reportId, format: format.toUpperCase() },
+          },
+          detail: {
+            key: surface?.countsAndTimesOnly
+              ? "export_counts_and_times"
+              : seed.childrenFigures
+                ? "export_small_cells_cut"
+                : "export_no_children",
+          },
+          academy: "all",
+          reference: `EXP-2026-${String(221 + exportLines).padStart(4, "0")}`,
+        });
         return exportLine(caller, stored, `exp_demo_${rt.state.reportExports.length}`);
       }),
 

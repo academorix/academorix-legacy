@@ -167,7 +167,10 @@ export const createConnectorGrant = api(
         );
       const c = client(req.clientId, req.clientName);
       const scopes = [...new Set(req.scopes as AiConnectorScope[])];
-      return idempotent(
+      // The token is a credential and only its hash is kept: it is never stored in the idempotency
+      // body. The call that ran answers with it (shown once); a replay cannot, and says so.
+      let minted: string | undefined;
+      const stored = await idempotent(
         idempotencyStore,
         {
           tenant: a.tenantID,
@@ -221,9 +224,16 @@ export const createConnectorGrant = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return { grant: wire(row), token };
+          minted = token;
+          return { grant: wire(row) };
         },
       );
+      if (minted === undefined)
+        throw coded.alreadyExists(
+          "assistant_connector_token_already_shown",
+          "This connection was already created and its token is shown only once. Remove it under Connected assistants and connect again.",
+        );
+      return { grant: stored.grant, token: minted };
     }),
 );
 

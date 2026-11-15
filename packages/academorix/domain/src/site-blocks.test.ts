@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { emptySite } from "./site";
 import {
   ACADEMORIX_APP,
+  SITE_BLOCK_LIMITS,
   isSiteDay,
   isSiteDownloadName,
   mapService,
@@ -12,6 +13,7 @@ import {
   socialService,
   type PublicDownloadSection,
   type PublicMapSection,
+  type PublicOpenDaySection,
   type PublicPartnersSection,
   type PublicSocialSection,
   type PublicVideoSection,
@@ -22,6 +24,7 @@ import {
   SITE_V2_LIMITS,
   publicSiteView,
   safePublicSiteView,
+  openDayState,
   siteChanges,
   siteDownloadsOf,
   siteImagesOf,
@@ -361,6 +364,148 @@ describe("new kinds: the public view", () => {
     const r = safePublicSiteView(d, ALL_IMAGES)!;
     expect(r.dropped).toEqual(["section 0.1"]);
     expect(r.view.pages[0]!.sections.some((s) => s.id === "film")).toBe(false);
+  });
+});
+
+describe("the open day, the form and the offers note as their boards draw them", () => {
+  const branch = {
+    ref: "scp_abcdef12",
+    label: { en: "Downtown Sports Park" },
+    address: { en: "North gate" },
+  };
+  const open = (
+    over: Partial<Extract<SiteSectionV2, { kind: "openday" }>> = {},
+  ): SiteSectionV2 => ({
+    id: "open",
+    kind: "openday",
+    date: "2026-12-05",
+    title: { en: "Come and try a session" },
+    ...over,
+  });
+
+  it("an open day takes times, a place that is a branch, a button and a show window", () => {
+    const d = doc([
+      open({
+        startTime: "10:00",
+        endTime: "13:00",
+        branch,
+        cta: { label: { en: "Book a place" }, href: "/trial" },
+        showFrom: "2026-11-20T06:00:00.000Z",
+        showUntil: "2026-12-05T09:00:00.000Z",
+      }),
+    ]);
+    expect(siteSafetyProblems(d)).toEqual([]);
+    const bad = doc([
+      open({
+        startTime: "25:00",
+        endTime: "09:00",
+        branch: { ref: "nope", label: {} },
+        showFrom: "tomorrow",
+      }),
+      open({ id: "open2", startTime: "12:00", endTime: "11:00" }),
+      open({
+        id: "open3",
+        showFrom: "2026-12-05T09:00:00.000Z",
+        showUntil: "2026-12-05T08:00:00.000Z",
+      }),
+      open({ id: "open4", title: { en: "x".repeat(SITE_BLOCK_LIMITS.openDayTitle + 1) } }),
+    ]);
+    const problems = siteSafetyProblems(bad);
+    expect(problems.join("\n")).toMatch(/startTime: a time like 10:00/);
+    expect(problems.join("\n")).toMatch(/branch: not a record/);
+    expect(problems.join("\n")).toMatch(/showFrom: not a date and time/);
+    expect(problems.join("\n")).toMatch(
+      /open2|sections\[2\]\.endTime: the end must be after the start/,
+    );
+    expect(problems.join("\n")).toMatch(/showUntil: the end must be after the start/);
+    expect(problems.join("\n")).toMatch(/longer than 80 characters/);
+  });
+
+  it("the public open day says the place's words, never the branch record, and only inside its window", () => {
+    const d = doc([
+      open({ branch, showFrom: "2026-11-20T06:00:00.000Z", showUntil: "2026-12-05T09:00:00.000Z" }),
+    ]);
+    const at = (iso: string) =>
+      publicSiteView(d, undefined, { now: iso }).pages[0]!.sections.find((s) => s.id === "open");
+    expect(at("2026-11-19T00:00:00.000Z")).toBeUndefined(); // scheduled
+    const live = at("2026-12-01T00:00:00.000Z") as unknown as PublicOpenDaySection;
+    expect(live.place).toEqual({
+      label: { en: "Downtown Sports Park" },
+      address: { en: "North gate" },
+    });
+    expect(JSON.stringify(live)).not.toMatch(/scp_|branch/);
+    expect(at("2026-12-05T09:00:00.000Z")).toBeUndefined(); // ended
+    // The editor's preview shows it whatever the dates say.
+    expect(
+      publicSiteView(d, undefined, {
+        now: "2026-11-19T00:00:00.000Z",
+        announcementAlways: true,
+      }).pages[0]!.sections.find((s) => s.id === "open"),
+    ).toBeDefined();
+  });
+
+  it("openDayState: scheduled, live, ended (Dubai day when no end)", () => {
+    const s = { date: "2026-12-05", showFrom: null, showUntil: null };
+    expect(openDayState(s, "2026-12-04T19:59:00.000Z")).toBe("live"); // with no show window it is live until its day is over
+    expect(openDayState(s, "2026-12-05T19:59:00.000Z")).toBe("live"); // Dec 5 23:59 Dubai
+    expect(openDayState(s, "2026-12-05T20:00:00.000Z")).toBe("ended"); // Dec 6 00:00 Dubai
+    expect(
+      openDayState({ ...s, showFrom: "2026-12-01T00:00:00.000Z" }, "2026-11-30T00:00:00.000Z"),
+    ).toBe("scheduled");
+  });
+
+  it("a form section names its branch and programmes, and an empty programme list is refused", () => {
+    const form = (over: object = {}): SiteSectionV2 =>
+      ({
+        id: "trial",
+        kind: "form",
+        variant: "trial",
+        intro: { en: "Tell us about your child." },
+        doneText: { en: "We will be in touch." },
+        ...over,
+      }) as SiteSectionV2;
+    expect(
+      siteSafetyProblems(
+        doc([form({ branch, programmes: [{ ref: "tea_abcdef12", label: { en: "Under 10" } }] })]),
+      ),
+    ).toEqual([]);
+    expect(siteSafetyProblems(doc([form({ programmes: [] })])).join("\n")).toMatch(
+      /tick at least one programme/,
+    );
+    expect(
+      siteSafetyProblems(doc([form({ programmes: [{ ref: "scp_abcdef12", label: {} }] })])).join(
+        "\n",
+      ),
+    ).toMatch(/programmes/);
+    expect(
+      siteSafetyProblems(
+        doc([form({ intro: { en: "x".repeat(SITE_BLOCK_LIMITS.formWords + 1) } })]),
+      ).join("\n"),
+    ).toMatch(/longer than 300/);
+    // The public form carries its words and kind, never the branch or the programmes.
+    const pub = publicSiteView(
+      doc([form({ branch, programmes: [{ ref: "tea_abcdef12", label: { en: "Under 10" } }] })]),
+    ).pages[0]!.sections.find((x) => x.id === "trial");
+    expect(pub).toMatchObject({
+      kind: "form",
+      variant: "trial",
+      doneText: { en: "We will be in touch." },
+    });
+    expect(JSON.stringify(pub)).not.toMatch(/tea_|scp_|programmes|branch/);
+  });
+
+  it("a fees section's offers note is the academy's text, limited and public", () => {
+    const fees = (note: string): SiteSectionV2 => ({
+      id: "fees",
+      kind: "fees",
+      title: { en: "Fees" },
+      items: [],
+      offersNote: { en: note },
+    });
+    expect(siteSafetyProblems(doc([fees("Offers do not combine.")]))).toEqual([]);
+    expect(
+      siteSafetyProblems(doc([fees("x".repeat(SITE_V2_LIMITS.offersNote + 1))])).join("\n"),
+    ).toMatch(/offersNote/);
   });
 });
 

@@ -39,6 +39,8 @@ describe("marketing migrations", () => {
       "site_template_uses",
       "site_policy_versions",
       "site_trial_terms",
+      "site_team_switches",
+      "site_team_staged",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

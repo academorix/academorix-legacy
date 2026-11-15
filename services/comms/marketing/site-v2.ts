@@ -41,6 +41,7 @@ import { brandedAppOf } from "./site-app";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
+import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
 import { requirePrivacyPolicy } from "./site-policies";
 import { siteExtrasFor } from "./site-words";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
@@ -910,6 +911,17 @@ export async function liveData(
     }
     return out;
   })().catch(() => new Map<string, SiteLiveCoach>());
+  // The Teams page's switches (site-teams.ts): a team switched off is not listed, its timetable and
+  // its coach show only while their switches are on (the coach also needs their own yes).
+  const switches = await liveTeamSwitches(tenantId).catch(() => new Map());
+  const teamCoach = await teamCoachesLive(
+    tenantId,
+    teamRefs.filter((r) => {
+      const w = storedSwitches(switches, r);
+      return w.onSite && w.showCoach;
+    }),
+    salt,
+  ).catch(() => new Map<string, SiteLiveCoach>());
   const [plans, places, coaches] = await Promise.all([
     planRefs.length
       ? commerce.sitePlans({ tenantId, refs: planRefs }).then((r) => r.plans)
@@ -965,6 +977,8 @@ export async function liveData(
         case "programmes": {
           const t = team.get(c.ref);
           if (!t) return [];
+          const sw = storedSwitches(switches, c.ref);
+          if (!sw.onSite) return [];
           const p = t.fee ? plan.get(t.fee.planRef) : undefined;
           return [
             {
@@ -972,7 +986,8 @@ export async function liveData(
               ...words(c),
               minAge: t.minAge,
               maxAge: t.maxAge,
-              slots: week.get(c.ref) ?? [],
+              slots: sw.showTimetable ? (week.get(c.ref) ?? []) : [],
+              coach: teamCoach.get(c.ref) ?? null,
               fee:
                 // The plan's price today (commerce), not the team's snapshot of it: a repriced
                 // plan shows its new price here as in a fees section. The snapshot is not shown
@@ -987,6 +1002,9 @@ export async function liveData(
         }
         case "schedule": {
           if (!team.has(c.ref)) return [];
+          const sw = storedSwitches(switches, c.ref);
+          // A team off the site, or with its timetable switched off, is not in the timetable.
+          if (!sw.onSite || !sw.showTimetable) return [];
           return [{ key: key(c.ref), ...words(c), slots: week.get(c.ref) ?? [], ...where(c.ref) }];
         }
         case "trials": {
@@ -1049,6 +1067,41 @@ export async function liveData(
 }
 
 /**
+ * The coach shown on each team's card (board TeamWebsiteSwitches "What the public page shows"):
+ * the team's head coach, else its first coach with an account, and only under the coaches rule
+ * (`coachesLive`: their own yes, still staff, an approved official photo). A team whose coach has
+ * not said yes has none. Keys are per-site, as for a coaches section.
+ */
+async function teamCoachesLive(
+  tenantId: string,
+  teamRefs: readonly string[],
+  salt: string,
+): Promise<Map<string, SiteLiveCoach>> {
+  const out = new Map<string, SiteLiveCoach>();
+  if (!teamRefs.length) return out;
+  const { coaches } = await tenancy.teamCoaches({ tenantId, teamRefs: [...teamRefs] });
+  const uniq = [...new Set(coaches.map((c) => c.staffId))];
+  const live = await coachesLive(
+    tenantId,
+    uniq.map((ref) => ({ ref, label: {} })),
+    salt,
+  );
+  // A shown coach's key is the HMAC of their staff ref under this salt (site-coaches.ts).
+  const byKey = new Map(live.map((c) => [c.key, c]));
+  for (const c of coaches) {
+    const l = byKey.get(publicKey(salt, c.staffId));
+    if (l)
+      out.set(c.teamRef, {
+        key: l.key,
+        label: l.label,
+        description: l.description,
+        photo: photoOf(l.photo),
+      });
+  }
+  return out;
+}
+
+/**
  * What the visible form sections name (board EditorSectionForm): the branch the form is for and the
  * programmes a family can pick, as per-site keys, read from their owners (a record no longer
  * active is left out). A form that names neither carries nothing (all branches, every programme the
@@ -1076,6 +1129,8 @@ async function formsLive(
   const branch = new Map(branches.branches.map((b) => [b.ref, b]));
   const team = new Map(teams.teams.map((t) => [t.ref, t]));
   const place = new Map(places.teams.map((p) => [p.ref, p]));
+  // A team the Teams page switched off is not offered in a form either.
+  const switches = await liveTeamSwitches(tenantId).catch(() => new Map());
   return shown.map((s): SiteLiveForm => {
     const b = s.branch ? branch.get(s.branch.ref) : undefined;
     return {
@@ -1092,7 +1147,7 @@ async function formsLive(
       programmes: s.programmes
         ? s.programmes.flatMap((c): SiteLiveItem[] => {
             const t = team.get(c.ref);
-            if (!t) return [];
+            if (!t || !storedSwitches(switches, c.ref).onSite) return [];
             const p = place.get(c.ref);
             return [
               {
@@ -1193,7 +1248,7 @@ export async function dropSiteData(tenantId: string): Promise<void> {
 }
 
 /** The academy's published v2 document, or null (site-sources.ts). */
-async function publishedDocument(tenantId: string): Promise<SiteDocumentV2 | null> {
+export async function publishedDocument(tenantId: string): Promise<SiteDocumentV2 | null> {
   const doc = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const [row] = await em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
       `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,

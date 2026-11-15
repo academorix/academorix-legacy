@@ -11,6 +11,7 @@ import { iam, scheduling, settings, tenancy } from "~encore/clients";
 
 import { holdsStaffRole } from "../../lib/staff-role";
 import { authAs } from "../../lib/synthetic-auth";
+import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
 
 /*
  * Coaches on an academy website (sites revamp, content contract §4): the live items of a
@@ -203,6 +204,38 @@ export async function trialCoachChoices(
   return out;
 }
 
+/**
+ * The coach of a team shown on its card whose photo key this is (board TeamWebsiteSwitches): the
+ * team is chosen in a Programmes section a visitor can see, is on the site, and its coach switch is
+ * on. `coachesLive` still decides the rest (their own yes, an approved photo).
+ */
+async function teamCoachChoice(
+  tenantId: string,
+  doc: SiteDocumentV2,
+  salt: string,
+  key: string,
+): Promise<CoachChoice | undefined> {
+  const shown = new Set(
+    publicSiteView(doc).pages.flatMap((p) =>
+      p.sections.filter((s) => s.kind === "programmes").map((s) => s.id),
+    ),
+  );
+  const refs = doc.pages
+    .flatMap((p) => p.sections)
+    .filter((s) => s.kind === "programmes" && shown.has(s.id))
+    .flatMap((s) => ((s as { items?: { ref: string }[] }).items ?? []).map((c) => c.ref));
+  if (!refs.length) return undefined;
+  const switches = await liveTeamSwitches(tenantId);
+  const on = [...new Set(refs)].filter((r) => {
+    const w = storedSwitches(switches, r);
+    return w.onSite && w.showCoach;
+  });
+  if (!on.length) return undefined;
+  const { coaches } = await tenancy.teamCoaches({ tenantId, teamRefs: on.slice(0, 50) });
+  const hit = coaches.find((c) => isStaffRef(c.staffId) && coachPhotoKey(salt, c.staffId) === key);
+  return hit ? { ref: hit.staffId, label: {} } : undefined;
+}
+
 /** The trial coach whose photo key this is, among the trials a visitor can see, or undefined. */
 async function trialCoachChoice(
   tenantId: string,
@@ -251,7 +284,8 @@ export async function coachPhotoUrl(o: {
     .flatMap((s) => (Array.isArray(s.items) ? s.items : []));
   const choice =
     choices.find((c) => coachPhotoKey(o.salt, c.ref) === o.key) ??
-    (await trialCoachChoice(o.tenantId, o.doc, o.salt, o.key));
+    (await trialCoachChoice(o.tenantId, o.doc, o.salt, o.key)) ??
+    (await teamCoachChoice(o.tenantId, o.doc, o.salt, o.key));
   if (!choice) return null;
   const [coach] = await coachesLive(o.tenantId, [choice], o.salt);
   if (!coach?.photo || coach.photo.key !== o.key) return null;

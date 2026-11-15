@@ -28,6 +28,11 @@ export interface SiteTeamPlace {
   sports: string[];
   /** The nearest branch above the team (`scp_…`, not archived), or null. */
   branchRef: string | null;
+  /**
+   * That branch's name as staff keep it: for the Teams page of the Website editor only (internal
+   * staff view). The public live data names a branch by the words the academy typed, never this.
+   */
+  branchName: string | null;
   minAge: number | null;
   maxAge: number | null;
 }
@@ -58,6 +63,7 @@ export const siteTeamPlaces = api(
             min_age: unknown;
             max_age: unknown;
             branch_id: string | null;
+            branch_name: string | null;
           }[]
         >(
           // A team IS a `team` scope node (the same uuid): its branch is the nearest live
@@ -68,7 +74,12 @@ export const siteTeamPlaces = api(
                       ON b.tenant_id = s.tenant_id AND b.type = 'branch'
                      AND b.status <> 'archived' AND b.path @> s.path AND b.id <> s.id
                     WHERE s.tenant_id = t.tenant_id AND s.id = t.team_id
-                    ORDER BY nlevel(b.path) DESC LIMIT 1) AS branch_id
+                    ORDER BY nlevel(b.path) DESC LIMIT 1) AS branch_id,
+                  (SELECT b.name FROM scopes s JOIN scopes b
+                      ON b.tenant_id = s.tenant_id AND b.type = 'branch'
+                     AND b.status <> 'archived' AND b.path @> s.path AND b.id <> s.id
+                    WHERE s.tenant_id = t.tenant_id AND s.id = t.team_id
+                    ORDER BY nlevel(b.path) DESC LIMIT 1) AS branch_name
              FROM structure_teams t
             WHERE t.tenant_id = ?::uuid AND t.team_id = ANY(?::uuid[])`,
           [fromPublicId("tenant", req.tenantId), pgArray(refs.map((r) => r.id))],
@@ -84,6 +95,7 @@ export const siteTeamPlaces = api(
               ref,
               sports: r.sport && SPORT_KEY.test(r.sport) ? [r.sport] : [],
               branchRef: r.branch_id ? toPublicId("scope", r.branch_id) : null,
+              branchName: r.branch_name ?? null,
               minAge: age(r.min_age),
               maxAge: age(r.max_age),
             },

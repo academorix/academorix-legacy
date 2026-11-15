@@ -9,8 +9,10 @@ import {
   CircleDollar,
   Envelope,
   Flag,
+  Font,
   House,
   Key,
+  LayoutHeaderCells,
   LayoutSideContentLeft,
   ListCheck,
   Lock,
@@ -63,6 +65,8 @@ const ICONS: Record<NavIcon, Icon> = {
   verification: ShieldCheck,
   operators: ShieldKeyhole,
   history: Clock,
+  words: Font,
+  templates: LayoutHeaderCells,
   ai: AiMark,
 };
 

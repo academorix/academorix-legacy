@@ -25,6 +25,8 @@ export type NavIcon =
   | "verification"
   | "operators"
   | "history"
+  | "words"
+  | "templates"
   | "ai";
 
 export interface NavItem {
@@ -34,6 +36,8 @@ export interface NavItem {
   icon: NavIcon;
   /** The roster capability this item needs; absent = every operator. */
   cap?: string;
+  /** The page's name in the breadcrumb and the tab, when it is longer than the rail's label. */
+  crumbKey?: AcademorixMessageKey;
 }
 
 export interface NavSection {
@@ -75,6 +79,30 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
+    ],
+  },
+  {
+    // The platform's website words and starter templates (boards OpsWordCatalogue,
+    // OpsStarterTemplates): for operators with the website capability; publishing needs a second one.
+    id: "website",
+    labelKey: "ops.section.website",
+    items: [
+      {
+        id: "words",
+        to: "/website/words",
+        labelKey: "ops.nav.words",
+        crumbKey: "ops.words.title",
+        icon: "words",
+        cap: "website_content",
+      },
+      {
+        id: "templates",
+        to: "/website/templates",
+        labelKey: "ops.nav.templates",
+        crumbKey: "ops.templates.title",
+        icon: "templates",
+        cap: "website_content",
+      },
     ],
   },
   {
@@ -187,12 +215,14 @@ export function crumbs(pathname: string): Crumb[] {
   if (!at) return [];
   if (at.item.id === "dashboard") return [{ labelKey: at.item.labelKey }];
   const out: Crumb[] = [{ labelKey: at.section.labelKey }];
-  if (at.detail)
-    out.push({ labelKey: at.item.labelKey, to: at.item.to }, { labelKey: "ops.nav.detail" });
-  else out.push({ labelKey: at.item.labelKey });
+  const name = at.item.crumbKey ?? at.item.labelKey;
+  if (at.detail) out.push({ labelKey: name, to: at.item.to }, { labelKey: "ops.nav.detail" });
+  else out.push({ labelKey: name });
   return out;
 }
 
 /** The label for the browser tab and the phone top bar. */
-export const titleKey = (pathname: string): AcademorixMessageKey | null =>
-  locate(pathname)?.item.labelKey ?? null;
+export const titleKey = (pathname: string): AcademorixMessageKey | null => {
+  const item = locate(pathname)?.item;
+  return item ? (item.crumbKey ?? item.labelKey) : null;
+};

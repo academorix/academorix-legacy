@@ -29,7 +29,15 @@ test("each capability shows exactly its items", () => {
   assert.ok(!config.includes("operators") && !config.includes("tickets"));
   // `billing` gates actions on an academy's page, not a navigation item.
   assert.deepEqual(ids(["billing"]), ids([]));
-  assert.equal(ids(["support", "roster", "platform_config"]).length, NAV_ITEMS.length);
+  // The website content capability shows Words and Templates, and nothing else.
+  const website = ids(["website_content"]);
+  assert.ok(website.includes("words") && website.includes("templates"));
+  assert.ok(!website.includes("operators") && !website.includes("invites"));
+  assert.ok(!ids(["support", "roster", "platform_config"]).includes("words"));
+  assert.equal(
+    ids(["support", "roster", "platform_config", "website_content"]).length,
+    NAV_ITEMS.length,
+  );
 });
 
 test("a section left with no item is dropped", () => {
@@ -58,6 +66,8 @@ test("every shipped route is in the model, once", () => {
     "/verification",
     "/operators",
     "/history",
+    "/website/words",
+    "/website/templates",
     "/ai/spend",
     "/ai/feedback",
   ])
@@ -78,6 +88,15 @@ test("a path finds its item; detail pages sit below their list", () => {
 test("the dashboard is never matched by another path", () => {
   assert.notEqual(locate("/tenantsx")?.item.id, "tenants");
   assert.equal(locate("/health")?.item.id, "health");
+});
+
+test("the website pages are named in full in the breadcrumb and the tab", () => {
+  assert.deepEqual(crumbs("/website/words"), [
+    { labelKey: "ops.section.website" },
+    { labelKey: "ops.words.title" },
+  ]);
+  assert.equal(titleKey("/website/templates"), "ops.templates.title");
+  assert.equal(locate("/website/words")?.section.id, "website");
 });
 
 test("breadcrumbs run section, list, detail", () => {

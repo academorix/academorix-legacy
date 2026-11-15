@@ -40,6 +40,8 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
+import { TemplatesScreen } from "./screens/website-templates";
+import { WordsScreen } from "./screens/website-words";
 import { LoadError } from "./ui";
 
 /*
@@ -72,6 +74,8 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  words: <WordsScreen />,
+  templates: <TemplatesScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
 };

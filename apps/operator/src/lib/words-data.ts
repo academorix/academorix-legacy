@@ -1,0 +1,234 @@
+import type { OpsWordRowView, OpsWordsDraftView, OpsWordVersionView } from "@academorix/api";
+import { isApiError } from "@academorix/api";
+import {
+  useApi,
+  useOpsApproveSiteWords,
+  useOpsEditSiteWord,
+  useOpsRejectSiteWords,
+  useOpsRestoreSiteWords,
+  useOpsRevertSiteWord,
+  useOpsSiteWords,
+  useOpsSiteWordsDraft,
+  useOpsSiteWordVersions,
+  useOpsSubmitSiteWords,
+  useOpsWithdrawSiteWords,
+  useSupportSession,
+} from "@academorix/api/react";
+import { useMemo } from "react";
+
+import { WORD_LOCALES, type WordLocale } from "./words-text";
+import {
+  PAGE_SIZE,
+  rangeOf,
+  type WordChange,
+  type WordFilter,
+  type WordGroup,
+  type WordRow,
+  type WordsActions,
+  type WordsDraft,
+  type WordsPage,
+  type WordsVersion,
+} from "./words-view";
+
+/*
+ * The Website words screen's data (Ops → Website → Words): the server's answers over the hooks of
+ * `@academorix/api/react`, mapped into the shapes of `words-view.ts`. The server pages, searches
+ * and filters the phrases; it names who sent a draft and whether the caller may approve it; this
+ * file decides nothing about permission.
+ */
+
+const CHIPS: readonly WordGroup[] = ["button", "eyebrow", "sticky", "form", "email"];
+export const groupOf = (kind: string): WordGroup =>
+  (CHIPS as readonly string[]).includes(kind) ? (kind as WordGroup) : "other";
+
+const each = <T>(f: (l: WordLocale) => T) =>
+  Object.fromEntries(WORD_LOCALES.map((l) => [l, f(l)])) as Record<WordLocale, T>;
+
+export function rowOf(r: OpsWordRowView): WordRow {
+  const text = r.draft ?? r.live;
+  return {
+    key: r.key,
+    kind: r.kind,
+    group: groupOf(r.kind),
+    text: each((l) => text[l] ?? ""),
+    live: each((l) => r.live[l] ?? ""),
+    limits: r.max,
+    missing: r.missing,
+    usedIn: r.usedIn,
+    overrides: r.overrides,
+    edited: r.draft !== null,
+  };
+}
+
+export function draftOf(d: OpsWordsDraftView): WordsDraft {
+  return {
+    version: d.version,
+    status: d.status === "draft" ? "open" : d.status,
+    changes: d.changes,
+    sentBy: d.submittedName,
+    sentAt: d.submittedAt,
+    note: d.note,
+    decidedBy: d.decidedName,
+    decidedAt: d.decidedAt,
+    reason: d.rejectReason,
+    sentByYou: d.sentByYou,
+    canApprove: d.canApprove,
+  };
+}
+
+export function versionOf(v: OpsWordVersionView): WordsVersion {
+  return {
+    version: v.version,
+    author: v.authorName,
+    at: v.at,
+    state: v.status !== "published" ? "draft" : v.live ? "live" : "older",
+  };
+}
+
+export type WordsQuery = { search: string; filter: WordFilter; page: number };
+
+export type WordsLoad =
+  | { status: "loading" }
+  | { status: "error"; error: unknown; retry: () => void }
+  | { status: "forbidden" }
+  | {
+      status: "ready";
+      page: WordsPage;
+      range: ReturnType<typeof rangeOf>;
+      versions: readonly WordsVersion[];
+      /** Every language of every phrase the draft changes, for the approval. */
+      changes: readonly WordChange[];
+      /** Phrases the draft has no words in some language for. */
+      draftMissing: number;
+      noteMax: number;
+      /** A page is loading in place of the last one. */
+      isFetching: boolean;
+      actions: WordsActions;
+    };
+
+/** A CSV cell: quoted, quotes doubled (the words hold commas and quotes). */
+const cell = (s: string) => `"${s.replaceAll('"', '""')}"`;
+
+export function useWordsLoad(q: WordsQuery): WordsLoad {
+  const api = useApi();
+  const session = useSupportSession();
+  const allowed = session.data?.capabilities?.includes("website_content") ?? false;
+  const page = Math.max(1, q.page);
+  const kind = q.filter === "all" || q.filter === "missing" ? undefined : q.filter;
+  const words = useOpsSiteWords(
+    {
+      ...(q.search.trim() ? { q: q.search.trim() } : {}),
+      ...(kind ? { kind } : {}),
+      ...(q.filter === "missing" ? { missing: true } : {}),
+      offset: (page - 1) * PAGE_SIZE,
+      limit: PAGE_SIZE,
+    },
+    allowed,
+  );
+  const hasDraft = words.data?.draft != null;
+  const diff = useOpsSiteWordsDraft(allowed && hasDraft);
+  const versions = useOpsSiteWordVersions(allowed);
+
+  const edit = useOpsEditSiteWord();
+  const revert = useOpsRevertSiteWord();
+  const submit = useOpsSubmitSiteWords();
+  const withdraw = useOpsWithdrawSiteWords();
+  const approve = useOpsApproveSiteWords();
+  const reject = useOpsRejectSiteWords();
+  const restore = useOpsRestoreSiteWords();
+
+  const actions: WordsActions = useMemo(
+    () => ({
+      saveText: async (key, text) => void (await edit.mutateAsync({ key, text })),
+      backToLive: async (key) => void (await revert.mutateAsync({ key })),
+      send: async (note) => void (await submit.mutateAsync(note ? { note } : {})),
+      withdraw: async () => void (await withdraw.mutateAsync()),
+      approve: async () => void (await approve.mutateAsync()),
+      reject: async (reason) => void (await reject.mutateAsync({ reason })),
+      restore: async (version) => void (await restore.mutateAsync({ version })),
+      exportWords: async () => {
+        const rows: OpsWordRowView[] = [];
+        for (let offset = 0; ; offset += 300) {
+          const part = await api.opsSiteWords({ offset, limit: 300 });
+          rows.push(...part.rows);
+          if (rows.length >= part.total || part.rows.length === 0) break;
+        }
+        const head = [
+          "key",
+          "kind",
+          ...WORD_LOCALES.map((l) => `live_${l}`),
+          ...WORD_LOCALES.map((l) => `draft_${l}`),
+        ];
+        const lines = [head.join(",")].concat(
+          rows.map((r) =>
+            [
+              r.key,
+              r.kind,
+              ...WORD_LOCALES.map((l) => r.live[l] ?? ""),
+              ...WORD_LOCALES.map((l) => (r.draft ?? {})[l] ?? ""),
+            ]
+              .map(cell)
+              .join(","),
+          ),
+        );
+        const url = URL.createObjectURL(new Blob([`﻿${lines.join("\n")}`], { type: "text/csv" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "website-words.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+    }),
+    // The mutation objects are stable enough: `mutateAsync` identities do not change per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api],
+  );
+
+  if (session.isPending) return { status: "loading" };
+  if (!allowed || (words.isError && isApiError(words.error, "not_found")))
+    return { status: "forbidden" };
+  if (words.isPending || versions.isPending) return { status: "loading" };
+  if (words.isError)
+    return { status: "error", error: words.error, retry: () => void words.refetch() };
+  if (versions.isError)
+    return { status: "error", error: versions.error, retry: () => void versions.refetch() };
+
+  const d = words.data;
+  const counts = {
+    all: d.counts.all,
+    missing: d.counts.missing,
+    byGroup: {
+      button: d.counts.button,
+      eyebrow: d.counts.eyebrow,
+      sticky: d.counts.sticky,
+      form: d.counts.form,
+      email: d.counts.email,
+      other: d.counts.other,
+    },
+  };
+  return {
+    status: "ready",
+    page: {
+      rows: d.rows.map(rowOf),
+      total: d.total,
+      counts,
+      draft: d.draft ? draftOf(d.draft) : null,
+      liveVersion: d.liveVersion,
+    },
+    range: rangeOf(d.total, page),
+    versions: versions.data.versions.map(versionOf),
+    changes:
+      diff.data?.changes.flatMap((c) =>
+        c.locales.map((l) => ({
+          key: c.key,
+          locale: l.locale,
+          live: l.live ?? "",
+          draft: l.draft,
+        })),
+      ) ?? [],
+    draftMissing: diff.data?.missing ?? 0,
+    noteMax: 500,
+    isFetching: words.isFetching,
+    actions,
+  };
+}

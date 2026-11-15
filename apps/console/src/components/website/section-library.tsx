@@ -28,6 +28,9 @@ export const KIND_PICTOGRAM: Record<SiteSectionKindV2, PictogramName> = {
   trials: "athlete",
   fees: "payment",
   branches: "venue",
+  gallery: "report",
+  quotes: "guardian",
+  coaches: "coach",
 };
 
 export function SectionLibrary({

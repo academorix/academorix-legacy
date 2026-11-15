@@ -2022,6 +2022,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.published": a("Website published", "settings", "site", "transition"),
   "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
   "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
+  "site_image.registered": a("Website picture added", "settings", "site", "create"),
+  "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
+  "site_image.updated": a("Website picture details changed", "settings", "site", "update"),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",

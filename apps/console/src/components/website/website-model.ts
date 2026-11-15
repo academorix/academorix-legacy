@@ -151,6 +151,11 @@ export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
     case "trials":
     case "fees":
     case "branches":
+    case "coaches":
+      return { id, kind, items: [] };
+    case "gallery":
+      return { id, kind, items: [] };
+    case "quotes":
       return { id, kind, items: [] };
   }
 }

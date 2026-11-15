@@ -173,34 +173,31 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
         ))}
       </ul>
       {actions.length ? (
-        <>
-          <PromptSuggestion
-            aria-label={t("oversight.assistant.suggestions")}
-            className="mt-4"
-            role="group"
-          >
-            <PromptSuggestion.Items className="lg:grid-cols-3!">
-              {actions.map((s) => (
-                <PromptSuggestion.Item
-                  key={s.id}
-                  isDisabled={assistant.isAsking}
-                  onPress={() => void assistant.askSuggestion(s.id)}
-                >
-                  <span className="min-w-0">
-                    {assistant.words(s)}
-                    {s.kind === "draft" ? (
-                      <span className="text-xs text-muted">
-                        {" "}
-                        · {t("oversight.assistant.draftTag")}
-                      </span>
-                    ) : null}
-                  </span>
-                </PromptSuggestion.Item>
-              ))}
-            </PromptSuggestion.Items>
-          </PromptSuggestion>
-          <p className="mt-3 text-xs text-muted">{t("oversight.brief.note")}</p>
-        </>
+        <PromptSuggestion
+          aria-label={t("oversight.assistant.suggestions")}
+          className="mt-4"
+          role="group"
+        >
+          <PromptSuggestion.Items className="lg:grid-cols-3!">
+            {actions.map((s) => (
+              <PromptSuggestion.Item
+                key={s.id}
+                isDisabled={assistant.isAsking}
+                onPress={() => void assistant.askSuggestion(s.id)}
+              >
+                <span className="min-w-0">
+                  {assistant.words(s)}
+                  {s.kind === "draft" ? (
+                    <span className="text-xs text-muted">
+                      {" "}
+                      · {t("oversight.assistant.draftTag")}
+                    </span>
+                  ) : null}
+                </span>
+              </PromptSuggestion.Item>
+            ))}
+          </PromptSuggestion.Items>
+        </PromptSuggestion>
       ) : null}
     </section>
   );

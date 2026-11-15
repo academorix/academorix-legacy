@@ -131,7 +131,6 @@ export function LegendBody({
           </LegendLine>
         ) : null}
       </ul>
-      <p className="text-muted">{t("oversight.map.legend.opens")}</p>
     </div>
   );
 }

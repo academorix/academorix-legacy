@@ -345,39 +345,32 @@ function AlertBody({ e }: { e: AlertEntity }) {
   const words = useAlertText();
   const { detail } = words({ ...e, canOpen: true, pinned: false });
   return (
-    <>
-      <Section title={t("oversight.drawer.alert.what")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <LevelChip level={e.level} />
-          <span className="text-sm">{detail}</span>
-        </div>
-        <Facts>
-          {e.academy ? (
-            <Fact label={t("oversight.drawer.academy.label")}>
-              <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
-                {text(e.academy.name)}
-              </EntityLink>
-            </Fact>
-          ) : null}
-          {e.areaId ? (
-            <Fact label={t("oversight.drawer.where")}>
-              <EntityLink entity={{ kind: "area", id: e.areaId }}>
-                {names.area(e.areaId)}
-              </EntityLink>
-            </Fact>
-          ) : null}
-          <Fact label={t("oversight.drawer.alert.since")}>
-            {date(e.since)} · <span dir="ltr">{time(e.since)}</span>
+    <Section title={t("oversight.drawer.alert.what")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <LevelChip level={e.level} />
+        <span className="text-sm">{detail}</span>
+      </div>
+      <Facts>
+        {e.academy ? (
+          <Fact label={t("oversight.drawer.academy.label")}>
+            <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
+              {text(e.academy.name)}
+            </EntityLink>
           </Fact>
-          <Fact label={t("oversight.drawer.alert.assigned")}>
-            {e.assignedTo ? text(e.assignedTo.name) : t("oversight.drawer.alert.unassigned")}
+        ) : null}
+        {e.areaId ? (
+          <Fact label={t("oversight.drawer.where")}>
+            <EntityLink entity={{ kind: "area", id: e.areaId }}>{names.area(e.areaId)}</EntityLink>
           </Fact>
-        </Facts>
-      </Section>
-      <Section title={t("oversight.drawer.alert.next")}>
-        <p className="text-sm text-muted">{t("oversight.drawer.alert.nextNote")}</p>
-      </Section>
-    </>
+        ) : null}
+        <Fact label={t("oversight.drawer.alert.since")}>
+          {date(e.since)} · <span dir="ltr">{time(e.since)}</span>
+        </Fact>
+        <Fact label={t("oversight.drawer.alert.assigned")}>
+          {e.assignedTo ? text(e.assignedTo.name) : t("oversight.drawer.alert.unassigned")}
+        </Fact>
+      </Facts>
+    </Section>
   );
 }
 

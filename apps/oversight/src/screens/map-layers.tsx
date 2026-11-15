@@ -183,10 +183,6 @@ export function LayersBody({
         })
       }
     >
-      <p className="rounded-md bg-surface-secondary px-2.5 py-2 text-xs text-muted">
-        {t("oversight.map.layers.rule")}
-      </p>
-
       <Group title={t("oversight.map.group.places")}>
         <SwitchRow
           id="academies"

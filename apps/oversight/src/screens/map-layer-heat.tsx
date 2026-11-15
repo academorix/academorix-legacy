@@ -262,7 +262,6 @@ function CellsPanel({
   }
   return (
     <Block title={t("oversight.heat.cells.title")}>
-      <p className="mb-3 text-xs text-muted">{t("oversight.heat.cells.note")}</p>
       <div className="space-y-2">
         {groups.map((group) => (
           <Disclosure

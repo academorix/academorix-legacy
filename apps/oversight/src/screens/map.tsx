@@ -466,7 +466,6 @@ export function MapScreen({ session }: { session: OversightSession }) {
   );
   const counts = data ? (
     <p className="text-xs text-muted">
-      {t("oversight.map.sameFilters")} ·{" "}
       {t("oversight.map.inView.counts", { matching: n(data.matching), total: n(data.total) })}
     </p>
   ) : null;

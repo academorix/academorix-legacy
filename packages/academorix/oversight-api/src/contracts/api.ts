@@ -162,6 +162,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   searchRegister: "register",
   getRegisterEntry: "register",
   getRegisterContext: "register",
+  getPortalApiGuide: "portal",
   getPortalHome: "portal",
   getPortalReportForm: "portal",
   submitPortalReport: "portal",

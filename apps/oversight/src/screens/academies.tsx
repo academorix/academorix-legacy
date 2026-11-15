@@ -11,6 +11,7 @@ import type {
 } from "@academorix/oversight-api";
 import { useAcademies, useRegisterSummary } from "@academorix/oversight-api/react";
 import { CircleInfo, Clock } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -394,6 +395,12 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
       onAction: (row) => routeSheet.open("plan-inspection", row.academy.id),
     },
     {
+      id: "compare",
+      label: t("oversight.compare.rowAction"),
+      onAction: (row) =>
+        void navigate(`/academies/compare?ids=${encodeURIComponent(row.academy.id)}`),
+    },
+    {
       id: "request",
       label: t("oversight.academy.requestRecords"),
       isAvailable: () => session.can.requestRecords,
@@ -405,7 +412,18 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   return (
     <PageShell variant="list">
       <PageHeader
-        actions={<AcademiesSwitch current="register" session={session} />}
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => void navigate("/academies/compare")}
+            >
+              {t("oversight.compare.action")}
+            </Button>
+            <AcademiesSwitch current="register" session={session} />
+          </>
+        }
         count={summary.data ? n(summary.data.total) : undefined}
         description={
           summary.data ? (

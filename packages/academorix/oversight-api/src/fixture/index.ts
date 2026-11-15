@@ -8,6 +8,7 @@ import { assistantFixture } from "./assistant";
 import { appealsFixture } from "./appeals";
 import { auditFixture } from "./audit";
 import { casesFixture } from "./cases";
+import { compareFixture } from "./compare";
 import { entitiesFixture } from "./entities";
 import { evidenceFixture } from "./evidence";
 import { fieldFixture } from "./field";
@@ -62,6 +63,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...evidenceFixture(rt),
     ...alertsFixture(rt),
     ...academyRecordFixture(rt),
+    ...compareFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
     demo: demoFixture(rt),

@@ -40,3 +40,12 @@ export const useAcademyStaff = (academyId: string | null) =>
       enabled: academyId !== null,
     },
   );
+
+/** Up to four academies side by side. Off while fewer than one is chosen. */
+export const useCompare = (academyIds: readonly string[]) =>
+  useOversightRead(
+    "academies",
+    "getCompare",
+    { academyIds },
+    { enabled: academyIds.length > 0, keepPrevious: true },
+  );

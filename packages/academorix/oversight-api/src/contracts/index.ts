@@ -10,6 +10,7 @@ export * from "./assistant";
 export * from "./audit";
 export * from "./cases";
 export * from "./common";
+export * from "./compare";
 export * from "./entities";
 export * from "./evidence";
 export * from "./field";

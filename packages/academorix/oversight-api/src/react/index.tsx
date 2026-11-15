@@ -116,7 +116,12 @@ export {
 } from "./academy-side";
 export { useOverview, useWall } from "./overview";
 export { useParticipation, usePathway } from "./participation";
-export { usePortalHome, usePortalReportForm, useSubmitPortalReport } from "./portal";
+export {
+  usePortalApiGuide,
+  usePortalHome,
+  usePortalReportForm,
+  useSubmitPortalReport,
+} from "./portal";
 export { useRegisterContext, useRegisterEntry, useRegisterSearch } from "./register";
 export {
   useMinisterReport,

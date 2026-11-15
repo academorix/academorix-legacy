@@ -12,7 +12,7 @@ import type {
  * Website widgets in the console (study 03-embed-widgets §12; canvas EmbedSetup, EmbedSnippet,
  * EmbedKeys, EmbedUsage, EmbedForms, EmbedMap): what can be put on an academy's own site, the six
  * set-up steps, the code to paste, and the preview frame's address. Pure, with type imports only,
- * so `widgets-model.test.mjs` runs it straight under Node.
+ * so `scripts/website-widgets-model.test.mjs` runs it straight under Node.
  *
  * The code is built from what the sites Worker serves (apps/sites `lib/embed.ts` and
  * `public/embed/v1/loader.js`): the loader on the academy's own site address with the publishable

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /*
  * Website widgets in the console (study 03-embed-widgets §12): the pure model behind the set-up
- * drawer. Run with the console's runner:
- *   node scripts/run-node-tests.mjs src/components/website/widgets/widgets-model.test.mjs
+ * drawer (`src/components/website/widgets/widgets-model.ts`). Part of `pnpm test`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -27,7 +26,7 @@ import {
   STEPS,
   testPageUrl,
   WIDGET_IDS,
-} from "./widgets-model.ts";
+} from "../src/components/website/widgets/widgets-model.ts";
 
 const ORIGIN = "https://elitesports.sites.academorix.com";
 

@@ -215,18 +215,28 @@ export function UsageTab({ query }: { query: Query }) {
                 {
                   id: "then",
                   header: w("console.website.widgets.usage.col.then"),
+                  // What visitors did next (board EmbedUsage): a form's steps, the branch filter,
+                  // "pressed Book a place"; each only when it happened.
                   cell: (r) => (
                     <span className="type-small text-muted">
-                      {r.started !== 0 || r.sent !== 0
-                        ? w("console.website.widgets.usage.startedSent", {
-                            started: count(r.started),
-                            sent: count(r.sent),
-                          })
-                        : r.filtered !== 0
+                      {[
+                        r.started !== 0 || r.sent !== 0
+                          ? w("console.website.widgets.usage.startedSent", {
+                              started: count(r.started),
+                              sent: count(r.sent),
+                            })
+                          : null,
+                        r.filtered !== 0
                           ? w("console.website.widgets.usage.filtered", {
                               count: count(r.filtered),
                             })
-                          : ""}
+                          : null,
+                        r.booked !== 0
+                          ? w("console.website.widgets.usage.booked", { count: count(r.booked) })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   ),
                 },

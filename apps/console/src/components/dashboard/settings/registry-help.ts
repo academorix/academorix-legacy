@@ -26,6 +26,7 @@ const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
     "languages",
     "appearance",
     "website",
+    "website-widgets",
     "policies",
     "integrations",
   ],

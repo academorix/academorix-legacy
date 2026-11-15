@@ -30,6 +30,7 @@ import {
 } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { useDrawerWidth } from "./drawer-width";
 import { ScheduleActivity } from "./editor-extras-schedule";
 import { NATIVE_LANGUAGE } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
@@ -138,6 +139,7 @@ export function WebsiteHistory({
     }
   };
 
+  const width = useDrawerWidth("history", "wide", "standard");
   const onRestorePress = () => {
     if (draftChanges > 0) setAsking(true);
     else void doRestore().catch(() => undefined);
@@ -147,11 +149,12 @@ export function WebsiteHistory({
     <OverlaySheet
       ariaLabel={t("console.website.history.title")}
       isOpen={open}
-      size="xl"
+      size={width.size}
       onOpenChange={(o) => !o && onClose()}
     >
       <ResourceDrawer
         cancelLabel={t("console.website.history.close")}
+        headerActions={width.button}
         footerStart={
           <span className="type-caption text-muted">{t("console.website.publish.audited")}</span>
         }

@@ -32,6 +32,7 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 import { StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { useDrawerWidth } from "./drawer-width";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
 import { PublishConfirm, type PublishConfirmSpec } from "./publish-confirm";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
@@ -91,15 +92,17 @@ export function SettingsDrawer({
       `settings:seo:${id}`,
     );
 
+  const width = useDrawerWidth("settings", "standard", "wide");
   return (
     <OverlaySheet
       ariaLabel={t("console.website.settings.title")}
       isOpen={isOpen}
-      size="lg"
+      size={width.size}
       onOpenChange={onOpenChange}
     >
       <ResourceDrawer
         hideCancel
+        headerActions={width.button}
         title={t("console.website.settings.title")}
         toolbar={
           <div className="flex flex-wrap items-center gap-3 px-1">

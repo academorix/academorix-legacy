@@ -23,7 +23,15 @@ import {
 import { DropZone } from "@heroui-pro/react/drop-zone";
 import { Button, Checkbox, Label, Link, Radio, RadioGroup } from "@heroui/react";
 import { clsx } from "clsx";
-import { createContext, useContext, useEffect, useId, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
@@ -31,6 +39,7 @@ import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { Notice, notify, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { useDrawerWidth } from "./drawer-width";
 import { LangText, ListHead, type LangProps } from "./fields";
 import { SortableRows } from "./panel-sortable";
 import { arrayMove } from "./website-model";
@@ -515,11 +524,13 @@ function PictureDrawer({
   crumb: string;
   locales: readonly SiteLocale[];
 }) {
+  const width = useDrawerWidth("picture", "narrow", "standard");
   return (
-    <OverlaySheet isOpen={isOpen} size="md" onOpenChange={(o) => !o && onClose()}>
+    <OverlaySheet isOpen={isOpen} size={width.size} onOpenChange={(o) => !o && onClose()}>
       {isOpen ? (
         <DrawerBody
           key={image?.key ?? "new"}
+          widthButton={width.button}
           crumb={crumb}
           image={image}
           locales={locales}
@@ -536,12 +547,15 @@ function DrawerBody({
   onUse,
   crumb,
   locales: _locales,
+  widthButton,
   ...lp
 }: LangProps & {
   image: SiteImage | null;
   onUse: (image: SiteImage) => void;
   crumb: string;
   locales: readonly SiteLocale[];
+  /** The board's "Width: narrow. Change width" button. */
+  widthButton: ReactNode;
 }) {
   const t = useT();
   const service = useSitePictures();
@@ -613,6 +627,7 @@ function DrawerBody({
 
   return (
     <ResourceDrawer
+      headerActions={widthButton}
       footerStart={
         busy ? (
           <span className="type-caption text-muted" role="status">

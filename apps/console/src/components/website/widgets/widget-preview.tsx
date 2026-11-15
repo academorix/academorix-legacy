@@ -318,6 +318,7 @@ function SamplePage({
 }) {
   const { output } = useTheme();
   const words = useWordsIn(lang);
+  const phone = FORM_WIDGETS.has(draft.widget) ? contactPhone(view) : null;
   return (
     <Frame mode={theme} output={output}>
       <div
@@ -347,12 +348,31 @@ function SamplePage({
             />
           )}
         </div>
+        {phone ? (
+          // The host page's own line under the form (canvas EmbedSetup), with the site's number.
+          <p className="type-small text-muted">
+            {words("console.website.widgets.sample.preferToTalk", {
+              phone: "\u2068" + phone + "\u2069",
+            })}
+          </p>
+        ) : null}
       </div>
     </Frame>
   );
 }
 
+/** The phone number of the published site's contact details, for the sample page's last line. */
+function contactPhone(view: SiteEditorV2View): string | null {
+  for (const page of view.published?.pages ?? [])
+    for (const s of page.sections)
+      if (s.kind === "contact" && !s.hidden && s.phone?.trim()) return s.phone.trim();
+  return null;
+}
+
 type Words = ReturnType<typeof useWordsIn>;
+
+/** The widgets a family fills in: the host page offers a call as well. */
+const FORM_WIDGETS: ReadonlySet<string> = new Set(["trial", "register", "enquiry"]);
 
 /** The widget drawn from the published website's own choices (what the frame would show). */
 function DrawnWidget({

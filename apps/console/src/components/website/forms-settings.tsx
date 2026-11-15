@@ -22,6 +22,7 @@ import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { useDrawerWidth } from "./drawer-width";
 import { Toggle } from "./fields";
 
 /*
@@ -51,6 +52,7 @@ export function FormsSettingsDrawer({
   academyName: string;
 }) {
   const t = useT();
+  const width = useDrawerWidth("forms", "narrow", "standard");
   const q = useSiteFormSettings();
   const save = useSaveSiteFormSettings();
   // The saved settings until the first change; then the edit (dropped on close or save).
@@ -84,11 +86,12 @@ export function FormsSettingsDrawer({
     <OverlaySheet
       ariaLabel={t("console.website.forms.title")}
       isOpen={isOpen}
-      size="md"
+      size={width.size}
       onOpenChange={openChange}
     >
       <ResourceDrawer
         cancelLabel={t("console.website.forms.cancel")}
+        headerActions={width.button}
         footerStart={
           <span className="type-caption text-muted">{t("console.website.forms.savedAsYouGo")}</span>
         }

@@ -39,6 +39,7 @@ import { Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
+import { useDrawerWidth } from "./drawer-width";
 import { AllLangText, LangText, ListHead, NATIVE_LANGUAGE } from "./fields";
 import {
   addChoice,
@@ -260,6 +261,7 @@ function ChoiceEditor({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const width = useDrawerWidth("live-items", "narrow", "standard");
   const items = section.items;
   const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   const listLoaded = !query.isPending && !query.isError;
@@ -356,9 +358,10 @@ function ChoiceEditor({
         <Plus aria-hidden />
         {t.dynamic(`console.website.live.choose.${k}`, k)}
       </Button>
-      <OverlaySheet isOpen={open} size="md" onOpenChange={setOpen}>
+      <OverlaySheet isOpen={open} size={width.size} onOpenChange={setOpen}>
         {open ? (
           <ChooseDrawer
+            widthButton={width.button}
             defaultLocale={defaultLocale}
             fields={CHOICE_FIELDS[section.kind]}
             items={items}
@@ -400,7 +403,10 @@ function ChooseDrawer({
   defaultLocale,
   locales,
   onUse,
+  widthButton,
 }: {
+  /** The board's "Width: narrow. Change width" button. */
+  widthButton: ReactNode;
   items: readonly SiteChoice[];
   options: readonly ListedOption[];
   query: ListQuery;
@@ -436,6 +442,7 @@ function ChooseDrawer({
 
   return (
     <ResourceDrawer
+      headerActions={widthButton}
       footerStart={
         <span className="type-caption text-muted">
           {t.dynamic(`console.website.live.onlyYours.${kind}`, kind)}

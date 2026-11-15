@@ -85,7 +85,13 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   in" exists; a passkey, an expired invitation, a locked account and a second factor need a
   backend.
 - The wall is drawn for 1920 × 1080. Under 1280 px wide it becomes a page that scrolls.
-- Not built: appeals as their own flow, the search box of the rail, the academy page's Inspections and Cases tabs (the lists are the pages of those sections), the national view's Export, and Alert rules.
+- Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`), Participation with its
+  pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call
+  centre's desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands
+  in for it), a passkey is a recorded choice, the federation's registration system is a link to an
+  invented address, and the call centre has no telephony: its open call is always open. A committee
+  member opens an appeal without the cases section; no inbox leads them there yet.
+- Not built: opening a case, scheduling a report, the search box of the rail, the academy page's Inspections and Cases tabs (the lists are the pages of those sections), the national view's Export, and Alert rules.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),

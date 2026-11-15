@@ -24,19 +24,11 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import {
-  Button,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  Skeleton,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Input, Label, Radio, RadioGroup, Skeleton, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import type { SitePreviewState } from "@academorix/api/react";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
@@ -44,6 +36,10 @@ import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";
+import { PolicyTextField } from "./policy-text-field";
+import { PolicyBlocks } from "./policy-blocks";
+import { PreviewFrame } from "./preview-frame";
+import type { Device } from "./website-model";
 import {
   useDiscardSitePolicyDraft,
   usePublishSitePolicy,
@@ -76,13 +72,20 @@ export function PoliciesDrawer({
   lang,
   defaultLocale,
   siteHost,
+  preview,
+  origin = null,
 }: LangProps & {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   siteHost: string | null;
+  /** The editor's preview token and the site's origin: with both, the previews are drawn. */
+  preview?: SitePreviewState;
+  origin?: string | null;
 }) {
   const t = useT();
   const q = useSitePolicies(isOpen);
+  // A terms save reloads the two previews (they show the site's own pages with the new words).
+  const [saves, setSaves] = useState(0);
   const width = useDrawerWidth("policies", "narrow", "standard");
   const [view, setView] = useState<View>(null);
   const close = (open: boolean) => {
@@ -133,7 +136,17 @@ export function PoliciesDrawer({
                 onOpen={(mode) => setView({ kind: p.kind, mode })}
               />
             ))}
-            <TrialAndPrices terms={q.data.terms} />
+            <TrialAndPrices terms={q.data.terms} onSaved={() => setSaves((n) => n + 1)} />
+            {preview && origin ? (
+              <TrialPreviews
+                defaultLocale={defaultLocale}
+                lang={lang}
+                origin={origin}
+                preview={preview}
+                saves={saves}
+                siteHost={siteHost}
+              />
+            ) : null}
           </div>
         )}
       </ResourceDrawer>
@@ -481,7 +494,8 @@ function Editor({
                 <TrashBin aria-hidden className="size-4" />
               </Button>
             </div>
-            <TextField
+            <PolicyTextField
+              lang={lang}
               value={(s.paragraphs[lang] ?? []).join("\n\n")}
               onChange={(v) =>
                 setSection(s.id, {
@@ -494,12 +508,7 @@ function Editor({
                   },
                 })
               }
-            >
-              <Label className="type-caption text-muted">
-                {t("console.website.policies.paragraphs")}
-              </Label>
-              <TextArea dir={dirOf(lang)} lang={lang} rows={5} />
-            </TextField>
+            />
           </div>
         ))}
         <Button
@@ -609,9 +618,7 @@ function PolicyPreview({ content, lang }: { content: SitePolicyContent; lang: Si
         <section key={s.id} className="grid gap-1">
           <h4 className="type-small font-semibold">{s.heading[lang] ?? ""}</h4>
           {(s.paragraphs[lang] ?? []).map((p, i) => (
-            <p key={i} className="type-small text-muted">
-              {p}
-            </p>
+            <PolicyBlocks key={i} text={p} />
           ))}
         </section>
       ))}
@@ -815,7 +822,7 @@ function Versions({
 
 type Terms = NonNullable<ReturnType<typeof useSitePolicies>["data"]>["terms"];
 
-function TrialAndPrices({ terms }: { terms: Terms }) {
+function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void }) {
   const t = useT();
   const save = useSaveSiteTerms();
   const currency = terms.finance?.currency ?? "AED";
@@ -824,7 +831,7 @@ function TrialAndPrices({ terms }: { terms: Terms }) {
   );
   const trial = terms.trial?.kind ?? "";
   const write = (next: { trial: Terms["trial"]; vatNote: Terms["vatNote"] }) =>
-    save.mutate({ ...next }, { onError: (e) => notify.apiError(e) });
+    save.mutate({ ...next }, { onSuccess: onSaved, onError: (e) => notify.apiError(e) });
   const minor = Math.round(Number(price) * 100);
   const priceOk = Number.isFinite(minor) && minor > 0 && minor <= SITE_TRIAL_PRICE_MAX_MINOR;
   const rate = terms.finance?.rateBps ?? null;
@@ -951,6 +958,69 @@ function TrialAndPrices({ terms }: { terms: Terms }) {
         <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         {t("console.website.policies.trial.financeNote")}
       </p>
+    </section>
+  );
+}
+
+/**
+ * "Book a trial, as families read it" and "Sticky bar on phones" (board SitePolicies): the site's
+ * own pages in a frame, so the words, the price and the VAT note are exactly what visitors read
+ * (the platform's words and this academy's records, never text written here). They reload after
+ * each save of the trial or VAT words.
+ */
+function TrialPreviews({
+  origin,
+  preview,
+  lang,
+  defaultLocale,
+  siteHost,
+  saves,
+}: LangProps & {
+  origin: string;
+  preview: SitePreviewState;
+  siteHost: string | null;
+  saves: number;
+}) {
+  const t = useT();
+  const frames = [
+    {
+      id: "trial",
+      path: "/trial",
+      device: "desktop" as Device,
+      label: t("console.website.policies.trial.previewTrial"),
+    },
+    {
+      id: "sticky",
+      path: "/",
+      device: "phone" as Device,
+      label: t("console.website.policies.trial.previewSticky"),
+    },
+  ];
+  return (
+    <section aria-labelledby="trial-previews" className="grid gap-3">
+      <h3 className="type-h4" id="trial-previews">
+        {t("console.website.policies.trial.previewTitle")}
+      </h3>
+      {frames.map((f) => (
+        <figure key={f.id} className="grid gap-1.5">
+          <figcaption className="type-small font-medium">{f.label}</figcaption>
+          <PreviewFrame
+            compact
+            address={siteHost ? `${siteHost}${f.path}` : null}
+            defaultLocale={defaultLocale}
+            device={f.device}
+            lang={lang}
+            origin={origin}
+            pageName={f.label}
+            path={f.path}
+            preview={preview}
+            savedVersion={saves}
+            selectedSectionId={null}
+            onSelect={() => undefined}
+          />
+        </figure>
+      ))}
+      <p className="type-caption text-muted">{t("console.website.policies.trial.previewNote")}</p>
     </section>
   );
 }

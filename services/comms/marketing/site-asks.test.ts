@@ -15,6 +15,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { attributionOf, dropWithdrawnQuotes, withoutRevokedQuotes } from "./site-asks";
+import { ERASED_QUOTE, onAccountErasedSiteAsks } from "./site-asks-erasure";
 import { SHOW_ME_KEY } from "./site-coaches";
 
 /*
@@ -332,6 +333,58 @@ describe("Ask a guardian", () => {
       em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM site_quote_asks`),
     );
     expect(rows[0]!.n).toBe(0);
+  });
+});
+
+describe("account erased", () => {
+  it("forgets a staff member's profile and a guardian's words; the quote stays off the site", async () => {
+    vi.spyOn(notifications, "emitIntents").mockResolvedValue({ delivered: 0, duplicates: 0 });
+    const sami = await staffMember(A, "Sami Rahal", "Tennis coach");
+    await marketing.saveMyWebsiteProfile(
+      { idempotencyKey: idem(), shows: true, showSurname: true, bio: "Loves a long rally." },
+      as(sami.auth),
+    );
+    // The other guardian's ask from above stands at yes: its quote is on the live document.
+    const mine = (await marketing.myQuoteAsks(as(A.otherGuardian))).asks.find(
+      (x) => x.status === "yes",
+    )!;
+    expect(mine.since).not.toBeNull();
+    const permission = { recordedBy: A.otherGuardian.userID, recordedAt: mine.since };
+    const doc = {
+      pages: [{ sections: [{ kind: "quotes", items: [{ quote: { en: "…" }, permission }] }] }],
+    };
+    const orm = await getOrm();
+    const read = () =>
+      withTenant(orm, { tenantID: A.tenantId }, (em) => dropWithdrawnQuotes(em, doc));
+    expect(await read()).toBe(doc);
+
+    const first = await onAccountErasedSiteAsks({ version: 1, userId: A.otherGuardian.userID });
+    expect(first.quotes).toBeGreaterThan(0);
+    await onAccountErasedSiteAsks({ version: 1, userId: sami.userId });
+    // Again (at-least-once delivery): nothing left to change.
+    expect(await onAccountErasedSiteAsks({ version: 1, userId: A.otherGuardian.userID })).toEqual({
+      profiles: 0,
+      asks: 0,
+      quotes: 0,
+    });
+
+    const after = (await marketing.myQuoteAsks(as(A.otherGuardian))).asks.find(
+      (x) => x.id === mine.id,
+    )!;
+    expect(after).toMatchObject({ quote: ERASED_QUOTE, source: null, status: "withdrawn" });
+    expect(JSON.stringify(after)).not.toContain("Lina");
+    expect((await read()).pages[0]!.sections).toEqual([]);
+    const profile = await marketing.myWebsiteProfile(as(sami.auth));
+    expect(profile).toMatchObject({ showSurname: false, bio: "" });
+    // Another academy's rows are untouched by A's member (none of theirs were changed).
+    expect(
+      await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM site_quote_asks WHERE quote = ?`,
+          [ERASED_QUOTE],
+        ),
+      ),
+    ).toEqual([{ n: 0 }]);
   });
 });
 

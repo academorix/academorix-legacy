@@ -1,30 +1,23 @@
 /*
- * Academorix widgets loader, version 1 (study 03-embed-widgets §4 to §6, canvas EmbedMap).
- * Plain script, no dependencies. One per page, whatever the number of widgets:
- *
- *   <script async src="https://<academy site>/embed/v1/loader.js"></script>
- *   <academorix-timetable look="card" theme="auto" lang="auto">
- *     <a href="https://<academy site>/timetable">Training times at the academy</a>
- *   </academorix-timetable>
- *
- * Elements: academorix-timetable, -programmes, -open-day, -trial, -branches. Attributes, all
- * optional: look (card | plain | compact), theme (auto | light | dark), lang (auto | en | ar | ru),
- * mode (inline | button). The child link is the fallback: it stays until the frame says it is
- * ready, and it is what a visitor gets when scripts are blocked, the frame is refused or the academy
- * is offline (after 4 s a short panel says so above it).
- *
- * The frame is a sandboxed, titled iframe in the element's shadow root, from the origin this
- * script was loaded from. Messages are accepted only from that frame's window and that origin, and
- * only `ready` and `resize` (a number); the loader posts only `theme` back, to that origin. It never
- * reads or writes cookies or storage, never reads the page outside its own elements and makes no
- * request of its own. Host pages may set `--academorix-accent` / `--academorix-accent-text` on the
- * element to colour the pop-up button.
+ * Academorix widgets loader v1 (study 03-embed-widgets §4 to §6, canvas EmbedMap). One per page:
+ *   <script async src="https://<academy site>/embed/v1/loader.js" data-key="pk_live_…"></script>
+ *   <academorix-timetable theme="auto" lang="auto"><a href="…">Training times</a></academorix-timetable>
+ * Elements: academorix-timetable, -programmes, -open-day, -trial, -branches; attributes look,
+ * theme, lang, mode. The child link is the fallback until the frame is ready (and after 4 s a panel
+ * says why). data-key is the publishable key: the frame opens only on its allowed sites. The frame
+ * is a sandboxed, titled iframe in a closed shadow root; messages only from that frame and origin
+ * (ready, resize); only theme is posted back. No cookies, storage or requests of its own.
  */
 (function () {
   "use strict";
   const me = document.currentScript;
   if (!me || !me.src || !window.customElements || !window.URL) return;
   const ORIGIN = new URL(me.src).origin;
+  const KEY = /^pk_(live|test)_[a-z]{2}\d_[A-Za-z0-9_-]{32}$/.test(
+    me.getAttribute("data-key") || "",
+  )
+    ? me.getAttribute("data-key")
+    : "";
   const SOURCE = "academorix-embed";
   const WAIT = 4000;
   const WIDGETS = ["timetable", "programmes", "open-day", "trial", "branches"];
@@ -49,6 +42,12 @@
       close: "Close",
       down: "This can't be shown here right now.",
       still: "You can still see it on the academy's own website.",
+      fail: {
+        wrong: "This widget isn't set up for this site.",
+        wrongTrial: "This booking form isn't set up for this site.",
+        downTrial: "Online booking isn't available here right now.",
+        stillTrial: "You can still book on the academy's own website.",
+      },
     },
     ar: {
       open: {
@@ -68,6 +67,12 @@
       close: "إغلاق",
       down: "لا يمكن عرض هذا هنا الآن.",
       still: "يمكنكم الاطلاع عليه في موقع الأكاديمية نفسها.",
+      fail: {
+        wrong: "هذه الأداة غير مُعدّة لهذا الموقع.",
+        wrongTrial: "نموذج الحجز هذا غير مُعدّ لهذا الموقع.",
+        downTrial: "الحجز عبر الإنترنت غير متاح هنا الآن.",
+        stillTrial: "ما زال بإمكانكم الحجز في موقع الأكاديمية نفسها.",
+      },
     },
     ru: {
       open: {
@@ -87,6 +92,12 @@
       close: "Закрыть",
       down: "Сейчас это нельзя показать здесь.",
       still: "Посмотреть можно на сайте академии.",
+      fail: {
+        wrong: "Этот виджет не настроен для этого сайта.",
+        wrongTrial: "Эта форма записи не настроена для этого сайта.",
+        downTrial: "Онлайн-запись здесь сейчас недоступна.",
+        stillTrial: "Записаться можно на сайте самой академии.",
+      },
     },
   };
   const CSS =
@@ -98,6 +109,8 @@
     ".panel{display:none;flex-direction:column;gap:6px;margin-block-end:8px;padding:14px 16px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;font:400 15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}" +
     ".box[data-state=down] .panel{display:flex}.panel b{display:flex;gap:8px;align-items:flex-start;font-weight:600}" +
     ".panel svg{flex:none;width:18px;height:18px;margin-block-start:2px}" +
+    ".addr{display:none;margin-block-start:6px;font:400 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.7}" +
+    ".box[data-state=down] .addr{display:block}" +
     "button{font:600 16px/1 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color 140ms ease,filter 140ms ease,transform 140ms ease}" +
     ".open{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--academorix-accent,#16181d);color:var(--academorix-accent-text,#fff);white-space:nowrap}" +
     "button:focus-visible{outline:2px solid var(--academorix-accent,#16181d);outline-offset:2px}" +
@@ -120,6 +133,7 @@
   /* Per element, out of the page's reach (no property is added to the host's elements). */
   const states = new WeakMap();
   let seq = 0;
+  let warned = false;
 
   function pick(value, allowed, dflt) {
     const v = String(value || "")
@@ -146,6 +160,7 @@
       pick(el.getAttribute("theme"), ["auto", "light", "dark"], "auto") +
       "&id=" +
       id +
+      (KEY ? "&key=" + KEY : "") +
       (inDialog ? "&in=dialog" : "");
     return ORIGIN + (lang ? "/" + lang : "") + "/~embed/" + widget + "?" + q;
   }
@@ -175,12 +190,27 @@
     const panel = make("div", { class: "panel", role: "status" });
     const head = make("b");
     head.innerHTML = ICON_INFO;
-    head.appendChild(document.createTextNode(words.down));
+    /* No key: never opens here. With one, a site off its list and an outage look the same. */
+    const trial = widget === "trial";
+    head.appendChild(
+      document.createTextNode(
+        !KEY
+          ? trial
+            ? words.fail.wrongTrial
+            : words.fail.wrong
+          : trial
+            ? words.fail.downTrial
+            : words.down,
+      ),
+    );
     panel.appendChild(head);
-    panel.appendChild(make("span", {}, words.still));
+    panel.appendChild(make("span", {}, trial ? words.fail.stillTrial : words.still));
     const fb = make("div", { class: "fb" });
     fb.appendChild(panel);
     fb.appendChild(document.createElement("slot"));
+    fb.appendChild(
+      make("span", { class: "addr", dir: "ltr", translate: "no" }, new URL(ORIGIN).host),
+    );
     b.appendChild(fb);
     state.box = b;
     return b;
@@ -205,16 +235,16 @@
     state.timer = setTimeout(function () {
       if (state.box.getAttribute("data-state") !== "loading") return;
       state.box.setAttribute("data-state", "down");
-      if (window.console && console.warn)
+      if (window.console && console.warn && !warned) {
+        warned = true;
         console.warn(
-          "Academorix widget <academorix-" +
-            state.widget +
-            ">: no answer from " +
+          "Academorix widgets: no answer from " +
             ORIGIN +
-            " after 4 s. The academy may be offline, or this site (" +
-            location.origin +
-            ") is not allowed to show it.",
+            (KEY
+              ? ". " + location.origin + " may not be allowed for key " + KEY.slice(0, 16) + "…"
+              : ": no data-key, so they can't open on " + location.origin),
         );
+      }
     }, WAIT);
   }
 

@@ -5,12 +5,16 @@
 // OpenNext's bare worker, or whose edge helpers no longer strip, would hand that cookie to app
 // code. `build:cf` runs this first, so such a deploy fails before anything is uploaded.
 //
-// Two checks:
+// Three checks:
 //   wiring     wrangler.jsonc names the wrapper as `main` everywhere and the wrapper calls the
-//              edge helpers around OpenNext
+//              edge helpers around OpenNext (and, for widget frames, the embed exception with the
+//              publishable key's rules)
 //   behaviour  the edge helpers themselves, run on a real Request / Response: Cookie and
 //              Authorization are gone, Set-Cookie is removed, and only an exact
 //              `POST /api/revalidate` keeps Authorization (never Cookie)
+//   framing    the embed exception (lib/embed.ts) on real responses: a widget frame opens to the
+//              embedding page's one origin only when the key's allowed sites cover it, never to a
+//              wildcard, and stays `frame-ancestors 'none'` on every miss
 //
 //   node --experimental-transform-types scripts/check-worker-entry.mjs   check this app
 //   import { workerEntryProblems, edgeBehaviourProblems } from …         for the tests
@@ -40,6 +44,64 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
     out.push(`${ENTRY} does not pass requests through withoutCredentials`);
   if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
   if (!/withResponseHeaders\(/.test(entry)) out.push(`${ENTRY} does not set the response headers`);
+  if (/isEmbedPath\(/.test(entry)) {
+    if (!/embedKeyOf\(/.test(entry)) out.push(`${ENTRY} does not read the widget frame's key`);
+    if (!/withEmbedHeaders\([\s\S]*?access:/.test(entry))
+      out.push(`${ENTRY} does not pass the key's allowed sites to the embed exception`);
+    if (/frame-ancestors \*|frame-ancestors https?:\/\/\*/.test(entry))
+      out.push(`${ENTRY} writes a wildcard frame-ancestors`);
+  }
+  return out;
+}
+
+/**
+ * What the embed exception really does (empty = fine). `embed` is lib/embed.ts, `headers` is
+ * security-headers.mjs. Each case is a widget frame rendered for a parent origin, with the key's
+ * allowed sites as the API would answer them.
+ */
+export async function embedFramingProblems(embed, headers) {
+  const out = [];
+  const frame = (origin) =>
+    headers.withResponseHeaders(
+      new Response(
+        `<!DOCTYPE html><html data-embed="" data-parent-origin="${origin}"><body></body></html>`,
+        {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        },
+      ),
+      "production",
+    );
+  const ancestors = async (origin, rules) => {
+    const res = await embed.withEmbedHeaders(frame(origin), undefined, rules);
+    return /frame-ancestors ([^;]*)/.exec(res.headers.get("content-security-policy") ?? "")?.[1];
+  };
+  try {
+    const access = {
+      sites: ["https://www.elitesports.example", "https://*.elitesports.example"],
+      test: false,
+    };
+    const cases = [
+      ["https://www.elitesports.example", { access }, "https://www.elitesports.example"],
+      ["https://blog.elitesports.example", { access }, "https://blog.elitesports.example"],
+      ["https://elitesports.example", { access }, "'none'"],
+      ["https://a.b.elitesports.example", { access }, "'none'"],
+      ["http://www.elitesports.example", { access }, "'none'"],
+      ["https://stranger.example", { access }, "'none'"],
+      ["https://www.elitesports.example", { access: null }, "'none'"],
+      ["https://www.elitesports.example", {}, "'none'"],
+    ];
+    for (const [origin, rules, want] of cases) {
+      const got = await ancestors(origin, rules);
+      if (got !== want) out.push(`a frame for ${origin} gets frame-ancestors ${got}, not ${want}`);
+      if (got && got.includes("*"))
+        out.push(`a frame for ${origin} gets a wildcard frame-ancestors`);
+    }
+    if (embed.accessFrom({ sites: ["*"], test: false }) !== null)
+      out.push("an answer listing * is accepted as allowed sites");
+  } catch (e) {
+    out.push(`the embed exception threw: ${e instanceof Error ? e.message : e}`);
+  }
   return out;
 }
 
@@ -110,16 +172,21 @@ export function edgeBehaviourProblems(edge) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const edge = await import(pathToFileURL(join(root, "lib", "edge-request.ts")).href);
+  const embed = await import(pathToFileURL(join(root, "lib", "embed.ts")).href);
+  const headers = await import(pathToFileURL(join(root, "security-headers.mjs")).href);
   const problems = [
     ...workerEntryProblems(
       readFileSync(join(root, "wrangler.jsonc"), "utf8"),
       readFileSync(join(root, ENTRY), "utf8"),
     ),
     ...edgeBehaviourProblems(edge),
+    ...(await embedFramingProblems(embed, headers)),
   ];
   if (problems.length) {
     console.error(`sites Worker entry check failed:\n  ${problems.join("\n  ")}`);
     process.exit(1);
   }
-  console.log(`sites Worker entry: ${ENTRY} in every environment, credentials stripped`);
+  console.log(
+    `sites Worker entry: ${ENTRY} in every environment, credentials stripped, widget frames by key`,
+  );
 }

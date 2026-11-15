@@ -9,7 +9,11 @@
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
 //        (lib/preview.ts); a miss is a plain 404.
 //   embed  `/~embed/<widget>` (the embeddable widgets, study 03) takes its own branch the same way:
-//        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts).
+//        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts): framable
+//        by the embedding page's one origin when it is on the publishable key's allowed sites (as
+//        the API answers them, remembered a minute per host and key), the console's origin (the
+//        set-up preview) or the local test page; unframable on any miss. A render with a key is
+//        counted on the embedding site after the answer (nothing about the visitor).
 //        Every other path is answered as before.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
@@ -21,12 +25,28 @@ import {
   withoutCredentials,
   withoutSetCookie,
 } from "./lib/edge-request.ts";
-import { isEmbedPath, withEmbedHeaders } from "./lib/embed.ts";
-import { isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
+import {
+  accessCache,
+  apiAccess,
+  embedKeyOf,
+  embedWidgetOf,
+  isEmbedPath,
+  refererOrigin,
+  reportEmbedView,
+  withEmbedHeaders,
+} from "./lib/embed.ts";
+import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
 export * from "./.open-next/worker.js";
+
+/** Publishable keys' allowed sites, per site host and key, for a minute (per isolate). */
+let keyAccess = null;
+const accessFor = (env, host, key) => {
+  keyAccess ??= accessCache((h, k) => apiAccess(env.ACADEMORIX_API_URL)(h, k));
+  return keyAccess(host, key);
+};
 
 export default {
   async fetch(request, env, ctx) {
@@ -43,12 +63,28 @@ export default {
       );
     // A widget frame (lib/embed.ts): the same edge rules and headers, no not-found view (a widget
     // that is off or unknown is a plain 404), then the embed exception on a 200 only: framable by
-    // the one parent origin SITES_EMBED_FRAMING allows, else `frame-ancestors 'none'` as today.
-    if (isEmbedPath(path))
-      return withEmbedHeaders(
+    // the embedding page's one origin when the key's allowed sites, the console origin or
+    // SITES_EMBED_FRAMING allow it, else `frame-ancestors 'none'` as today. The key is read
+    // from the address only; nothing here logs it.
+    if (isEmbedPath(path)) {
+      const url = new URL(request.url);
+      const key = embedKeyOf(url.searchParams);
+      const out = await withEmbedHeaders(
         withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
         env.SITES_EMBED_FRAMING,
+        {
+          access: key && res.status === 200 ? await accessFor(env, url.hostname, key) : null,
+          console: (origin) => isConsoleOrigin(origin, env.ACADEMORIX_APP_ENV),
+        },
       );
+      const parent = refererOrigin(request.headers.get("referer"));
+      const widget = embedWidgetOf(path);
+      if (key && parent && widget && res.status === 200)
+        ctx.waitUntil(
+          reportEmbedView(env.ACADEMORIX_API_URL, { host: url.hostname, key, widget, parent }),
+        );
+      return out;
+    }
     if (res.status === 404) {
       const view = notFoundViewRequest(request);
       if (view) res = asNotFound(res, await openNext.fetch(view, env, ctx).catch(() => null));

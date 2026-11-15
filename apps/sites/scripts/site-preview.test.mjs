@@ -242,7 +242,11 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
 
 test("the Worker sends preview paths to their own branch and every other path as before", () => {
   const entry = code(read("custom-worker.mjs"));
-  assert.match(entry, /import \{ isPreviewPath, withPreviewHeaders \} from "\.\/lib\/preview\.ts"/);
+  // isConsoleOrigin too: the widget frames' set-up preview (lib/embed.ts mayFrame).
+  assert.match(
+    entry,
+    /import \{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \} from "\.\/lib\/preview\.ts"/,
+  );
   // One fetch for every path, always through the credential-stripping wrapper.
   assert.equal(
     entry.match(/openNext\.fetch\(withoutCredentials\(request\), env, ctx\)/g)?.length,

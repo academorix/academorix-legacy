@@ -1,8 +1,10 @@
 /**
  * The embeddable widgets on the sites Worker (study 03-embed-widgets, canvas EmbedMap): the path
- * rule, the off switch, the framing rule (unframable unless SITES_EMBED_FRAMING opens it to a local
- * test page), the header exception, the rewrites, the Worker wiring, the frame route, the loader's
- * and the frame script's message rules, the strings and the local host test page.
+ * rule, the off switch, the framing rule (unframable unless the publishable key's allowed sites,
+ * the console origin or SITES_EMBED_FRAMING open it to the embedding page's one origin), the
+ * header exception, the key's API read and its short memory, the rewrites, the Worker wiring, the
+ * frame route, the loader's and the frame script's message rules, the strings and the local host
+ * test page.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,19 +18,31 @@ import { gzipSync } from "node:zlib";
 import nextConfig from "../next.config.mjs";
 import {
   EMBED_FRAME_SCRIPT,
+  EMBED_KEY,
   EMBED_LOADER,
   EMBED_WIDGETS,
+  accessAllows,
+  accessCache,
+  accessFrom,
+  apiAccess,
   embedFramedPolicy,
+  embedKeyOf,
   embedOptions,
+  embedWidgetOf,
   framingMode,
   isAllowedParent,
   isEmbedPath,
   isEmbedWidget,
+  mayFrame,
   parentOriginFrom,
+  refererOrigin,
   renderedParentOrigin,
+  reportEmbedView,
+  siteMatches,
   widgetsOn,
   withEmbedHeaders,
 } from "../lib/embed.ts";
+import { isConsoleOrigin } from "../lib/preview.ts";
 import { WIDGETS } from "../lib/strings/widgets.ts";
 import { CONTENT_SECURITY_POLICY, withResponseHeaders } from "../security-headers.mjs";
 import { hostPage, hostServer } from "./embed-host.mjs";
@@ -173,6 +187,192 @@ test("the exception: a 200 is framable by the rendered parent only when allowed;
   assert.equal(renderedParentOrigin("<html lang=en>"), null);
 });
 
+const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";
+const SITE = "https://www.elitesports.example";
+const ACCESS = { sites: [SITE, "https://*.elitesports.example"], test: false };
+
+test("the publishable key: read from the frame's address only when well-formed", () => {
+  assert.equal(embedKeyOf(`v=1&key=${KEY}`), KEY);
+  assert.equal(
+    embedKeyOf(new URLSearchParams({ key: KEY.replace("live", "test") })),
+    KEY.replace("live", "test"),
+  );
+  for (const q of [
+    "",
+    "key=",
+    "key=pk_live_short",
+    `key=${KEY}x`,
+    `key=sk_live_ae1_${"a".repeat(32)}`,
+    null,
+  ])
+    assert.equal(embedKeyOf(q), null, String(q));
+  assert.equal(EMBED_KEY.test(KEY), true);
+  assert.equal(embedWidgetOf("/~embed/trial"), "trial");
+  assert.equal(embedWidgetOf("/ar/~embed/open-day"), "open-day");
+  assert.equal(embedWidgetOf("/~embed/trial/x"), null);
+  assert.equal(refererOrigin("https://www.elitesports.example/free-trial?x=1"), SITE);
+  assert.equal(refererOrigin("http://localhost:3000/"), "http://localhost:3000");
+  for (const r of ["", null, "not a url", "file:///etc/passwd", "javascript:alert(1)"])
+    assert.equal(refererOrigin(r), null, String(r));
+});
+
+test("allowed sites: the same origin, or one label under a wildcard; never a bare wildcard", () => {
+  assert.equal(siteMatches(SITE, SITE), true);
+  assert.equal(
+    siteMatches("https://*.elitesports.example", "https://blog.elitesports.example"),
+    true,
+  );
+  for (const o of [
+    "https://elitesports.example",
+    "https://a.b.elitesports.example",
+    "http://blog.elitesports.example",
+    "https://blog.elitesports.example:8443",
+    "https://blog.elitesports.example.evil",
+  ])
+    assert.equal(siteMatches("https://*.elitesports.example", o), false, o);
+  assert.equal(accessAllows(ACCESS, "https://shop.elitesports.example"), true);
+  assert.equal(accessAllows(ACCESS, "https://stranger.example"), false);
+  assert.equal(accessAllows(null, SITE), false);
+  // The API's answer, checked: a bare wildcard, a path or a wrong shape is a miss.
+  assert.deepEqual(accessFrom({ sites: [SITE, "http://localhost:3000"], test: true }), {
+    sites: [SITE, "http://localhost:3000"],
+    test: true,
+  });
+  for (const body of [
+    null,
+    "x",
+    { sites: ["*"], test: false },
+    { sites: ["https://*"], test: false },
+    { sites: [`${SITE}/path`], test: false },
+    { sites: [SITE] },
+    { sites: Array(11).fill(SITE), test: false },
+  ])
+    assert.equal(accessFrom(body), null, JSON.stringify(body));
+});
+
+test("framing by key: the embedding page's one origin when listed, 'none' on every miss", async () => {
+  const frame = (origin) => answer(frameHtml(origin));
+  const fa = async (res) =>
+    /frame-ancestors ([^;]*)/.exec((await res).headers.get("Content-Security-Policy"))[1];
+  assert.equal(await fa(withEmbedHeaders(frame(SITE), undefined, { access: ACCESS })), SITE);
+  // A wildcard site opens to the page's exact origin, never to the wildcard.
+  assert.equal(
+    await fa(
+      withEmbedHeaders(frame("https://blog.elitesports.example"), undefined, { access: ACCESS }),
+    ),
+    "https://blog.elitesports.example",
+  );
+  const ok = await withEmbedHeaders(frame(SITE), undefined, { access: ACCESS });
+  assert.equal(ok.headers.has("X-Frame-Options"), false);
+  assert.equal(ok.headers.get("Cache-Control"), "no-store");
+  for (const [origin, rules] of [
+    ["https://stranger.example", { access: ACCESS }],
+    [SITE, { access: null }],
+    [SITE, {}],
+    [null, { access: ACCESS }],
+    ["https://elitesports.example", { access: ACCESS }],
+  ]) {
+    const res = await withEmbedHeaders(frame(origin), "on", rules);
+    assert.match(
+      res.headers.get("Content-Security-Policy"),
+      /frame-ancestors 'none'/,
+      String(origin),
+    );
+    assert.equal(res.headers.get("X-Frame-Options"), "DENY");
+  }
+  // The console of this environment (the set-up preview) frames without a key.
+  const consoleOk = (o) => isConsoleOrigin(o, "production");
+  assert.equal(mayFrame("https://app.academorix.com", undefined, { console: consoleOk }), true);
+  assert.equal(
+    mayFrame("https://elite.sites.academorix.com", undefined, { console: consoleOk }),
+    false,
+  );
+  assert.equal(mayFrame(LOCAL, "dev"), true);
+  assert.equal(mayFrame(LOCAL, undefined), false);
+});
+
+test("the key's API read: one GET, a checked answer, a miss on anything else", async () => {
+  const calls = [];
+  const fake = (status, body) => async (url, init) => {
+    calls.push({ url, init });
+    if (status === "throw") throw new Error("down");
+    return new Response(JSON.stringify(body), { status });
+  };
+  const fetchAccess = apiAccess("https://api.example/", fake(200, ACCESS));
+  assert.deepEqual(await fetchAccess("elite.sites.academorix.com", KEY), ACCESS);
+  assert.equal(
+    calls[0].url,
+    `https://api.example/sites/widget-access?host=elite.sites.academorix.com&key=${KEY}`,
+  );
+  assert.equal(calls[0].init.headers.cookie, undefined);
+  assert.equal(await apiAccess("https://api.example", fake(404, {}))("h.example", KEY), null);
+  assert.equal(
+    await apiAccess("https://api.example", fake(200, { sites: ["*"], test: false }))("h", KEY),
+    null,
+  );
+  assert.equal(await apiAccess("https://api.example", fake("throw"))("h", KEY), null);
+  assert.equal(await apiAccess("", fake(200, ACCESS))("h", KEY), null);
+  assert.equal(await apiAccess("https://api.example", fake(200, ACCESS))("h", "pk_bad"), null);
+  // Counting: a POST with the host, key, widget and parent origin only.
+  const posts = [];
+  await reportEmbedView(
+    "https://api.example",
+    { host: "elite.sites.academorix.com", key: KEY, widget: "trial", parent: SITE },
+    async (url, init) => {
+      posts.push({ url, body: JSON.parse(init.body), method: init.method });
+      return new Response("{}");
+    },
+  );
+  assert.deepEqual(posts, [
+    {
+      url: "https://api.example/sites/widget-seen",
+      method: "POST",
+      body: {
+        host: "elite.sites.academorix.com",
+        key: KEY,
+        widget: "trial",
+        parent: SITE,
+        event: "view",
+      },
+    },
+  ]);
+  await reportEmbedView("https://api.example", posts[0].body, async () => {
+    throw new Error("down");
+  });
+});
+
+test("the key's short memory: a minute per host and key, a miss for 15 s, bounded", async () => {
+  let t = 0;
+  let asked = 0;
+  let answer_ = ACCESS;
+  const cached = accessCache(
+    async () => {
+      asked++;
+      return answer_;
+    },
+    { now: () => t, max: 2 },
+  );
+  assert.deepEqual(await cached("a", KEY), ACCESS);
+  t = 59_000;
+  await cached("a", KEY);
+  assert.equal(asked, 1);
+  t = 60_000;
+  answer_ = null;
+  assert.equal(await cached("a", KEY), null);
+  assert.equal(asked, 2);
+  t = 74_000;
+  await cached("a", KEY);
+  assert.equal(asked, 2);
+  t = 75_000;
+  await cached("a", KEY);
+  assert.equal(asked, 3);
+  // Another host is its own entry; the oldest goes when full.
+  await cached("b", KEY);
+  await cached("c", KEY);
+  await cached("a", KEY);
+  assert.equal(asked, 6);
+});
+
 /** = rewritten() in site-preview.test.mjs: every matching beforeFiles rule in turn. */
 async function rewritten(path) {
   const { pathToRegexp, match, compile } = require("next/dist/compiled/path-to-regexp");
@@ -210,7 +410,10 @@ test("the rewrites send a widget address to the embed route and every other one 
 
 test("the Worker sends embed paths to their own branch, before any not-found view", () => {
   const entry = code(read("custom-worker.mjs"));
-  assert.match(entry, /import \{ isEmbedPath, withEmbedHeaders \} from "\.\/lib\/embed\.ts"/);
+  assert.match(
+    entry,
+    /import \{[^}]*\bisEmbedPath\b[^}]*\bwithEmbedHeaders\b[^}]*\} from "\.\/lib\/embed\.ts"/,
+  );
   const main = entry.slice(entry.indexOf("export default"));
   const first = main.indexOf("openNext.fetch(withoutCredentials(request)");
   const branchAt = main.indexOf("if (isEmbedPath(path))");
@@ -219,10 +422,20 @@ test("the Worker sends embed paths to their own branch, before any not-found vie
     first > 0 && branchAt > first && notFoundAt > branchAt,
     "order: fetch, embed, not-found",
   );
+  const branch = main.slice(branchAt, notFoundAt);
   assert.match(
-    main.slice(branchAt, notFoundAt),
-    /return withEmbedHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.SITES_EMBED_FRAMING,?\s*\)/,
+    branch,
+    /withEmbedHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.SITES_EMBED_FRAMING,\s*\{/,
   );
+  // The key from the address, its allowed sites (only for a 200), the console origin; counted after.
+  assert.match(branch, /const key = embedKeyOf\(url\.searchParams\);/);
+  assert.match(
+    branch,
+    /access: key && res\.status === 200 \? await accessFor\(env, url\.hostname, key\) : null/,
+  );
+  assert.match(branch, /console: \(origin\) => isConsoleOrigin\(origin, env\.ACADEMORIX_APP_ENV\)/);
+  assert.match(branch, /ctx\.waitUntil\(\s*reportEmbedView\(/);
+  assert.match(branch, /return out;/);
   // Every other path keeps its headers: the exception is applied nowhere else.
   assert.equal(entry.match(/withEmbedHeaders\(/g)?.length, 1);
   // The shared headers still refuse framing for every path (next dev and static assets too).
@@ -238,7 +451,8 @@ test("the frame route: its own root layout, the published stylesheet, the frame 
   // Not the classic stylesheet: it paints the page and declares a colour scheme.
   assert.equal(/styles\/site\.css|styles\/fonts\.css/.test(layout), false);
   assert.match(layout, /data-parent-origin=\{parent \?\? undefined\}/);
-  assert.match(layout, /framingMode\(process\.env\.SITES_EMBED_FRAMING\)/);
+  // The parent named on <html> is the Referer's origin; the Worker decides whether it may frame.
+  assert.match(layout, /const parent = refererOrigin\(\(await headers\(\)\)\.get\("referer"\)\);/);
   assert.match(layout, /<script defer src=\{EMBED_FRAME_SCRIPT\} \/>/);
   assert.match(layout, /robots: \{ index: false, follow: false \}/);
   assert.equal(EMBED_FRAME_SCRIPT, "/embed/v1/frame.js");
@@ -292,6 +506,11 @@ test("the loader: plain script, small, no cookies, storage or requests of its ow
   // The fallback: the child link (a slot) until ready; a panel after 4 s without an answer.
   assert.match(c, /createElement\("slot"\)/);
   assert.match(c, /const WAIT = 4000;/);
+  // The publishable key: read from its own script tag, checked, and sent in the frame's address.
+  assert.match(c, /me\.getAttribute\("data-key"\)/);
+  assert.match(c, /\(KEY \? "&key=" \+ KEY : ""\)/);
+  // Without a key the fallback says the widget isn't set up for this site (canvas EmbedFallback).
+  assert.match(c, /!KEY\s*\?\s*trial\s*\?\s*words\.fail\.wrongTrial/);
   // Button mode: a native modal dialog, a 44 px close, focus back to the button on close.
   assert.match(c, /dialog\.showModal\(\)/);
   assert.match(c, /width:44px;height:44px/);

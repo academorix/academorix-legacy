@@ -3,13 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import {
-  EMBED_FRAME_SCRIPT,
-  framingMode,
-  isEmbedWidget,
-  parentOriginFrom,
-  widgetsOn,
-} from "@/lib/embed";
+import { EMBED_FRAME_SCRIPT, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
 import { currentSite } from "@/lib/site";
 import { dirFor, localeFor } from "@/lib/site-url";
 
@@ -18,9 +12,10 @@ import { dirFor, localeFor } from "@/lib/site-url";
  * of `/~embed/<widget>` (next.config.mjs); a direct visit to this folder's own address is an
  * ordinary site path. Off (a 404) unless `SITES_WIDGETS=on`, so production does not change.
  *
- * `<html>` carries the parent origin the frame may talk to (frame.js posts only there) and the
- * Worker opens `frame-ancestors` to it alone (lib/embed.ts): the embedding page's origin from the
- * `Referer`, kept only when the framing mode allows it. Only the revamped stylesheet is linked (not
+ * `<html>` carries the parent origin the frame may talk to (frame.js posts only there): the
+ * embedding page's origin from the `Referer`. The Worker opens `frame-ancestors` to it alone, and
+ * only when the publishable key's allowed sites, the console origin or the local framing mode
+ * allow it (lib/embed.ts `mayFrame`); anywhere else the frame is refused by the browser. Only the revamped stylesheet is linked (not
  * the classic one, which paints the page and declares a colour scheme): the frame stays
  * see-through on the host page, as a frame whose scheme differs from its parent's is painted opaque.
  */
@@ -44,10 +39,7 @@ export default async function EmbedLayout({ children, params }: Props) {
   const asked = localeFor(segment, found.v2.defaultLocale);
   if (!asked) notFound();
   const locale = found.v2.locales.includes(asked) ? asked : found.v2.defaultLocale;
-  const parent = parentOriginFrom(
-    (await headers()).get("referer"),
-    framingMode(process.env.SITES_EMBED_FRAMING),
-  );
+  const parent = refererOrigin((await headers()).get("referer"));
   return (
     <html data-embed="" data-parent-origin={parent ?? undefined} dir={dirFor(locale)} lang={locale}>
       <body className="st-embed" dir={dirFor(locale)} lang={locale}>

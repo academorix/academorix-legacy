@@ -170,12 +170,17 @@ const OVERDUE_INSPECTIONS: Record<LeafSlot, number> = {
 };
 
 /** Whether a sample academy has a branch on the map (an applicant has no location yet). */
-const onMap = (a: WorldAcademy) => a.licence.status !== "applicant";
+export const onMap = (a: WorldAcademy) => a.licence.status !== "applicant";
 
 export const BAND_ORDER: readonly Band[] = ["below", "improving", "provisional", "none", "meets"];
 
-export function academyRow({ world, official }: Caller, a: WorldAcademy): MapAcademyRow {
+export function academyRow(
+  { world, official }: Caller,
+  a: WorldAcademy,
+  state?: FixtureState,
+): MapAcademyRow {
   const p = privacyFor(world.profile);
+  const ask = state?.locationAsks[a.key];
   return {
     academy: { id: a.id, name: a.name },
     areaId: a.areaId,
@@ -184,6 +189,8 @@ export function academyRow({ world, official }: Caller, a: WorldAcademy): MapAca
     athletes: a.athletes === null ? null : p.count(a.athletes),
     branches: a.branches.length,
     onMap: onMap(a),
+    locationAsk: ask ? { on: ask.on, by: world.officialRef(ask.by) } : undefined,
+    canAskForLocation: !onMap(a) && !ask && official.can.planLicences,
     band: a.band,
     score: a.score,
     licence: a.licence,
@@ -941,7 +948,7 @@ export function mapFixture(rt: FixtureRuntime): MapApi {
           throw new ApiError("invalid_argument", "Unknown cursor.");
         const part = filtered(query);
         return {
-          items: named.slice(start, start + limit).map((a) => academyRow(caller, a)),
+          items: named.slice(start, start + limit).map((a) => academyRow(caller, a, rt.state)),
           nextCursor: start + limit < named.length ? String(start + limit) : undefined,
           // Every academy of the area counts; the sample world can name only some of them.
           total: Math.max(

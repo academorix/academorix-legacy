@@ -70,6 +70,8 @@ export interface FixtureState {
   safeguardingLeadAsks: Record<string, { by: string; on: string }>;
   /** Overdue triages whose academy's lead the safeguarding lead contacted, by triage id. */
   leadContacts: Record<string, { by: OfficialKey; at: string }>;
+  /** Academies with no branch location asked to add one, by academy key: who asked and on which day. */
+  locationAsks: Record<string, { by: OfficialKey; on: string }>;
   /** Each official's own stars on reports, by official id then report id. */
   reportStars: Record<string, Record<string, boolean>>;
   /** Exports recorded in the demo, oldest first. */
@@ -152,6 +154,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   calls: freshCallsState(),
   safeguardingLeadAsks: {},
   leadContacts: {},
+  locationAsks: {},
   reportStars: {},
   reportExports: [],
   reportSchedules: [],

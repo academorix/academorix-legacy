@@ -147,6 +147,10 @@ export interface MapAcademyRow {
   branches: number;
   /** False when the academy has no branch location yet. */
   onMap: boolean;
+  /** An official asked the academy to add a branch location: when, and who. */
+  locationAsk?: { on: IsoDate; by: OfficialRef };
+  /** The caller may ask it for one: it is not on the map, nobody asked yet, and their role plans licences. */
+  canAskForLocation: boolean;
   band: Band;
   score: number | null;
   licence: {

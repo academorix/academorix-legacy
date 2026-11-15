@@ -160,6 +160,7 @@ export {
   useRequestView,
 } from "./requests";
 export { useContactSafeguardingLead } from "./lead-contact";
+export { useAskForLocation } from "./location-ask";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";

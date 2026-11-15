@@ -19,6 +19,7 @@ export * from "./field";
 export * from "./gis-rules";
 export * from "./inspections";
 export * from "./lead-contact";
+export * from "./location-ask";
 export * from "./map";
 export * from "./national";
 export * from "./onboarding";

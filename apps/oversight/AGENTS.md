@@ -130,6 +130,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   `src/lib/map-config.ts`.
 - "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only) opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name. In the demo nothing is sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at …" until Reset demo data.
 - "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only) opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name. In the demo nothing is sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at …" until Reset demo data.
+- "Ask for a location" (an academy with no branch location, in an area's drawer) is recorded by the fixture (who and when) and the academy's row says so until Reset demo data; the academy's portal does not list the ask.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),

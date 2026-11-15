@@ -18,6 +18,7 @@ import type { GisRulesApi } from "./gis-rules";
 import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
 import type { LeadContactApi } from "./lead-contact";
+import type { LocationAskApi } from "./location-ask";
 import type { MapApi } from "./map";
 import type { NationalApi } from "./national";
 import type { OnboardingApi } from "./onboarding";
@@ -74,6 +75,7 @@ export interface OversightCalls
     SessionApi,
     OverviewApi,
     MapApi,
+    LocationAskApi,
     EntitiesApi,
     AcademiesApi,
     InspectionsApi,
@@ -130,6 +132,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getCoverage: "map",
   getCoverageArea: "map",
   saveLicencePlan: "map",
+  askForLocation: "map",
   getEntity: "entities",
   remindRequirement: "entities",
   searchAcademies: "academies",
@@ -329,6 +332,7 @@ export const OVERSIGHT_WRITES = [
   "startSignIn",
   "signOut",
   "saveLicencePlan",
+  "askForLocation",
   "planInspection",
   "addAcademy",
   "sendRouteToPhone",

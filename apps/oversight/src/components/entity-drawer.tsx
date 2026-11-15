@@ -30,6 +30,7 @@ import { OverlaySheet } from "@/components/overlay";
 import { PublicRegisterLink } from "@/components/public-register-link";
 import { RequirementDrawerBody, RequirementDrawerFooter } from "@/components/requirement-drawer";
 import { EntityLink } from "@/components/entity-link";
+import { NotOnMapNotice, NotOnMapRow } from "@/components/location-ask";
 import {
   BandChip,
   BandsBar,
@@ -102,6 +103,7 @@ function AcademyRows({ rows }: { rows: readonly MapAcademyRow[] }) {
               </span>
             </span>
           </EntityLink>
+          {row.onMap ? null : <NotOnMapRow row={row} />}
         </li>
       ))}
     </ul>
@@ -324,6 +326,7 @@ function PlaceBody({ e }: { e: PlaceEntity }) {
       <Section title={t("oversight.drawer.place.academies", { total: n(e.academies.total) })}>
         {e.academies.items.length ? (
           <>
+            <NotOnMapNotice rows={e.academies.items} />
             <AcademyRows rows={e.academies.items} />
             <p className="text-xs text-muted">
               {t("oversight.drawer.place.academiesNote", {

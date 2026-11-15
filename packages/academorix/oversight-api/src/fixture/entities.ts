@@ -218,7 +218,10 @@ function place(
       concerns30Days: safety(f.concerns30Days),
     },
     participation: participationOf(world, leaves),
-    academies: { items: named.slice(0, 5).map((a) => academyRow(caller, a)), total: f.academies },
+    academies: {
+      items: named.slice(0, 5).map((a) => academyRow(caller, a, state)),
+      total: f.academies,
+    },
   };
 }
 

@@ -18,6 +18,7 @@ import { mapFixture } from "./map";
 import { onboardingFixture } from "./onboarding";
 import { nationalFixture } from "./national";
 import { overviewFixture } from "./overview";
+import { quickNoteFixture } from "./quicknote";
 import { participationFixture } from "./participation";
 import { portalFixture } from "./portal";
 import { registerFixture } from "./register";
@@ -49,6 +50,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academiesFixture(rt),
     ...inspectionsFixture(rt),
     ...fieldFixture(rt),
+    ...quickNoteFixture(rt),
     ...casesFixture(rt),
     ...callsFixture(rt),
     ...appealsFixture(rt),

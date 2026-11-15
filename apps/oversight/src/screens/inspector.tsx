@@ -4,7 +4,11 @@ import type {
   OversightSession,
   RouteStop,
 } from "@academorix/oversight-api";
-import { useInspectorHome, useSetInspectorDeviceOffline } from "@academorix/oversight-api/react";
+import {
+  useInspectorHome,
+  useQuickNotes,
+  useSetInspectorDeviceOffline,
+} from "@academorix/oversight-api/react";
 import {
   ArrowRightFromSquare,
   ArrowUpFromLine,
@@ -13,6 +17,7 @@ import {
   CloudSlash,
   ListCheck,
   Lock,
+  Pencil,
   Person,
   Tray,
   TriangleExclamation,
@@ -21,7 +26,7 @@ import { Button, Label, Switch } from "@heroui/react";
 import { Suspense, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
-import { SeverityChip, useFieldWords } from "@/components/field-kit";
+import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
 import { BetaChip } from "@/components/beta-strip";
 import { Loading, PersonAvatar, QueryState, ToneChip, VisitChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -60,7 +65,7 @@ const TABS = [
 ] as const;
 
 /** A page inside the app that has its own bar and no tab bar (a form, a photo). */
-const BARE = /\/(finding|photo|signoff)$/;
+const BARE = /\/(finding|photo|signoff|note)$/;
 
 function activeTab(pathname: string) {
   if (pathname.startsWith("/inspector/findings")) return "findings";
@@ -193,6 +198,7 @@ function VisitRow({ stop }: { stop: RouteStop }) {
 function Visits({ home }: { home: InspectorHome }) {
   const { t, text } = useI18n();
   const { longDate, n, day } = useFmt();
+  const navigate = useNavigate();
   const names = useNames();
   const words = useFieldWords();
   const d = home.device;
@@ -210,6 +216,11 @@ function Visits({ home }: { home: InspectorHome }) {
       >
         {t("oversight.inspector.visits.title")}
       </PageTitle>
+
+      <Button fullWidth variant="secondary" onPress={() => void navigate("/inspector/note")}>
+        <Pencil aria-hidden className="size-4" />
+        {t("oversight.inspector.note.open")}
+      </Button>
 
       <section className="space-y-1 rounded-surface bg-surface p-3.5 text-sm shadow-surface">
         <p className="flex items-center gap-1.5 font-semibold">
@@ -298,12 +309,77 @@ export function InspectorVisitsScreen() {
   return <QueryState query={home}>{(data) => <Visits home={data} />}</QueryState>;
 }
 
+/** The notes the inspector left on the record of their visits (the quick note). */
+function Notes() {
+  const { t, text } = useI18n();
+  const navigate = useNavigate();
+  const notes = useQuickNotes();
+  return (
+    <section aria-labelledby="inspector-notes" className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="type-section-title" id="inspector-notes">
+          {t("oversight.inspector.notes.title")}
+        </h2>
+        <Button size="sm" variant="secondary" onPress={() => void navigate("/inspector/note")}>
+          <Pencil aria-hidden className="size-4" />
+          {t("oversight.inspector.note.open")}
+        </Button>
+      </div>
+      <QueryState query={notes} rows={2}>
+        {(data) =>
+          data.notes.length ? (
+            <ul className="space-y-2">
+              {data.notes.map((note) => (
+                <li
+                  key={note.id}
+                  className="space-y-1.5 rounded-surface bg-surface p-3.5 text-sm shadow-surface"
+                >
+                  <p className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">{text(note.academy.name)}</span>
+                    <ToneChip
+                      icon={note.pending ? CloudSlash : CircleCheck}
+                      label={
+                        note.pending
+                          ? t("oversight.inspector.findings.waiting")
+                          : t("oversight.inspector.findings.sent")
+                      }
+                      tone={note.pending ? "warning" : "success"}
+                    />
+                  </p>
+                  <p className="whitespace-pre-wrap">{note.text}</p>
+                  {note.photo ? (
+                    <PhotoList
+                      label={t("oversight.inspector.notes.photo", {
+                        academy: text(note.academy.name),
+                      })}
+                      photos={[note.photo]}
+                    />
+                  ) : null}
+                  <p className="text-xs text-muted">
+                    {t("oversight.inspector.notes.saved", { time: note.savedAt })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              className="py-6"
+              title={t("oversight.inspector.notes.empty.title")}
+              why={t("oversight.inspector.notes.empty.body")}
+            />
+          )
+        }
+      </QueryState>
+    </section>
+  );
+}
+
 function Findings({ home }: { home: InspectorHome }) {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const words = useFieldWords();
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageTitle sub={t("oversight.inspector.findings.sub")}>
         {t("oversight.inspector.findings.title")}
       </PageTitle>
@@ -344,6 +420,7 @@ function Findings({ home }: { home: InspectorHome }) {
           why={t("oversight.inspector.findings.empty.body")}
         />
       )}
+      <Notes />
     </div>
   );
 }
@@ -361,6 +438,7 @@ function useOutboxLine() {
       return t("oversight.inspector.outbox.kind.answers", { count: entry.count });
     if (entry.kind === "photo")
       return t("oversight.inspector.outbox.kind.photo", { count: entry.count });
+    if (entry.kind === "note") return t("oversight.inspector.outbox.kind.note");
     if (entry.kind === "finding")
       return t("oversight.inspector.outbox.kind.finding", {
         item: entry.textKey ? words.item(entry.textKey) : "",

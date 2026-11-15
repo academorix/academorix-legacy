@@ -22,6 +22,7 @@ export * from "./onboarding";
 export * from "./overview";
 export * from "./participation";
 export * from "./portal";
+export * from "./quicknote";
 export * from "./register";
 export * from "./reports";
 export * from "./requests";

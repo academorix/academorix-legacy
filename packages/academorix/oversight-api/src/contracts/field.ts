@@ -255,7 +255,7 @@ export interface OutboxEntry {
   id: string;
   inspectionId: string;
   academy: AcademyRef;
-  kind: "answers" | "photo" | "finding" | "report";
+  kind: "answers" | "photo" | "finding" | "report" | "note";
   /** Answers or photos in the entry. */
   count: number;
   severity?: FindingSeverity;

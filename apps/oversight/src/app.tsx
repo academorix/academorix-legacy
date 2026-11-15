@@ -75,6 +75,9 @@ const InspectorPhotoScreen = lazy(async () => ({
 const InspectorSignOffScreen = lazy(async () => ({
   default: (await import("./screens/inspector-visit")).InspectorSignOffScreen,
 }));
+const InspectorNoteScreen = lazy(async () => ({
+  default: (await import("./screens/inspector-note")).InspectorNoteScreen,
+}));
 const CasesScreen = lazy(async () => ({
   default: (await import("./screens/cases")).CasesScreen,
 }));
@@ -424,6 +427,7 @@ const router = createBrowserRouter([
               { index: true, element: <InspectorVisitsScreen /> },
               { path: "findings", element: <InspectorFindingsScreen /> },
               { path: "outbox", element: <InspectorOutboxScreen /> },
+              { path: "note", element: <InspectorNoteScreen /> },
               { path: "account", element: <InspectorAccountScreen /> },
               { path: "visits/:inspectionId", element: <InspectorVisitScreen /> },
               { path: "visits/:inspectionId/finding", element: <InspectorFindingScreen /> },

@@ -53,6 +53,7 @@ export {
   usePlanInspection,
   useRiskList,
 } from "./inspections";
+export { useQuickNotes, useSaveQuickNote } from "./quicknote";
 export {
   useAddCorrectiveActionToCase,
   useAnswerChecklistItem,

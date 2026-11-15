@@ -30,7 +30,15 @@ import { notify } from "@/lib/notify";
  */
 
 /** The bar of a page that pushes onto the tabs: back, and the page's title. */
-function PhoneBar({ title, back, kicker }: { title: string; back: string; kicker?: string }) {
+export function PhoneBar({
+  title,
+  back,
+  kicker,
+}: {
+  title: string;
+  back: string;
+  kicker?: string;
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (

@@ -56,6 +56,7 @@ import {
   type InspectionRecord,
 } from "./inspections-data";
 import { privacyFor } from "./privacy";
+import { notesOf, pendingNotes, sendNotes } from "./quicknote-data";
 import { addDays, notFound } from "./reach";
 import type { Caller, FixtureRuntime } from "./runtime";
 
@@ -191,18 +192,19 @@ function pendingOf(v: StoredFieldVisit | undefined) {
   };
 }
 
-function device(caller: Caller, rt: FixtureRuntime, of?: InspectionRecord): FieldDevice {
+export function device(caller: Caller, rt: FixtureRuntime, of?: InspectionRecord): FieldDevice {
   const { official } = caller;
   const mine = allInspections(rt.state).filter((i) => i.inspector === official.key);
   const today = mine.filter((i) => i.date === (of?.date ?? LOCAL_TODAY));
   const pending = mine
     .map((i) => pendingOf(rt.state.fieldVisits[i.id]))
     .reduce((n, p) => n + p.answers + p.findings + p.report, 0);
+  const waiting = pending + pendingNotes(rt.state, official.key);
   const subject = of ?? today.find((i) => i.status === "on_site") ?? today[0];
   const items = subject ? visitItems(subject) : [];
   return {
     offline: Boolean(rt.state.fieldOffline[official.id]),
-    pending,
+    pending: waiting,
     downloadedAt: DEVICE_DOWNLOADED_AT,
     visits: today.length,
     items: items.length,
@@ -770,6 +772,18 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
                 : Object.values(i.findings ?? {}).reduce((a, b) => a + b, 0),
             });
         }
+        // Quick notes kept on the device wait with the rest, on today's visits or the next ones.
+        for (const n of notesOf(rt.state, official.key).filter((x) => x.pending)) {
+          const visit = all.find((x) => x.id === n.inspectionId);
+          if (visit)
+            outbox.push({
+              id: `${visit.id}:note:${n.id}`,
+              inspectionId: visit.id,
+              academy: world.academyRef(visit.academy),
+              kind: "note",
+              count: 1,
+            });
+        }
         return {
           inspector: world.officialRef(official.key),
           officeIds: official.officeIds,
@@ -906,6 +920,7 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
             for (const f of v.findings) delete f.pending;
             if (v.closed) delete v.closed.pending;
           }
+          sent += sendNotes(rt.state, official.key);
         }
         return { offline: input.offline, sent };
       }),

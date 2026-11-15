@@ -16,6 +16,7 @@ import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
 import type { NationalApi } from "./national";
 import type { OnboardingApi } from "./onboarding";
+import type { QuickNoteApi } from "./quicknote";
 import type { OverviewApi } from "./overview";
 import type { ParticipationApi } from "./participation";
 import type { PortalApi } from "./portal";
@@ -70,6 +71,7 @@ export interface OversightCalls
     AcademiesApi,
     InspectionsApi,
     FieldApi,
+    QuickNoteApi,
     CasesApi,
     AppealsApi,
     SafeguardingApi,
@@ -134,6 +136,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   recordFinding: "inspections",
   closeVisit: "inspections",
   setInspectorDeviceOffline: "inspections",
+  getQuickNotes: "inspections",
+  saveQuickNote: "inspections",
   listCorrectiveActions: "inspections",
   getCorrectiveAction: "inspections",
   decideCorrectiveAction: "inspections",
@@ -301,6 +305,7 @@ export const OVERSIGHT_WRITES = [
   "recordFinding",
   "closeVisit",
   "setInspectorDeviceOffline",
+  "saveQuickNote",
   "decideCorrectiveAction",
   "addCorrectiveActionToCase",
   "issueCaseStep",

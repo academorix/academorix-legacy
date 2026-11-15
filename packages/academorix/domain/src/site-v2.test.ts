@@ -343,15 +343,28 @@ describe("publicSiteView", () => {
 
   it("carries a chosen type pairing and refuses one that isn't offered", () => {
     const d = v2();
-    expect(publicSiteView(d).design).toEqual({ preset: "bold", mode: "system" });
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
     d.design.type = "modern";
     expect(siteSafetyProblems(d)).toEqual([]);
-    expect(publicSiteView(d).design).toEqual({ preset: "bold", mode: "system", type: "modern" });
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      type: "modern",
+      visitorThemeSwitch: true,
+    });
     (d.design as { type?: unknown }).type = "comic";
     expect(siteSafetyProblems(d)).toContain(
       "design.type: choose one of sport, clean, plain, modern",
     );
-    expect(publicSiteView(d).design).toEqual({ preset: "bold", mode: "system" });
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
   });
 });
 

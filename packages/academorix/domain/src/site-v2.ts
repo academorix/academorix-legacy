@@ -106,12 +106,75 @@ export interface SiteDesign {
    * own (`defaultTypePairing`: Bold → sport, Clean and Night → clean).
    */
   type?: SiteTypePairing;
+  /**
+   * Whether a visitor may switch the site between light and dark (canvas SiteThemeSwitch: the
+   * System / Light / Dark control in the footer and the phone menu). Absent = on. It only shows
+   * while `mode` is `system`; a fixed mode never has the control.
+   */
+  visitorThemeSwitch?: boolean;
 }
+
+/** Whether the visitor's light / dark control is on for a design (absent = on; pure). */
+export const visitorThemeSwitchOn = (d: Pick<SiteDesign, "visitorThemeSwitch">): boolean =>
+  d.visitorThemeSwitch !== false;
 
 export interface SiteAnnouncement {
   text: SiteText;
   link: SiteLink | null;
   hidden?: boolean;
+  /**
+   * When the bar starts and stops showing: ISO instants in UTC (`2026-11-16T05:00:00.000Z` is
+   * Mon 16 Nov, 09:00 Dubai time). The editor shows and takes them in Dubai time (UTC+4, no
+   * summer time). Empty = no start (shows now) / no end (until taken off).
+   */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /**
+   * An offer of the fees section the link points at (`sibling` or `dsc_…`, one of that section's
+   * `offers`). The link opens Fees and offers at that offer; once the offer ends it opens the
+   * section alone. Internal: the public sees `PublicSiteAnnouncement.offer`, a per-site key.
+   */
+  offerRef?: string | null;
+}
+
+/** Where an announcement bar stands against a clock (canvas EditorAnnouncementBar). */
+export type SiteAnnouncementState = "scheduled" | "live" | "ended";
+
+/** Dubai's offset from UTC (no summer time); the editor's dates are shown in it. */
+export const SITE_DUBAI_OFFSET_HOURS = 4;
+
+/**
+ * Scheduled (starts later), live, or ended (its end has passed). An unreadable date counts as not
+ * set. `now` is an instant (ms, ISO string or Date). Pure.
+ */
+export function announcementState(
+  a: Pick<SiteAnnouncement, "startsAt" | "endsAt">,
+  now: number | string | Date = Date.now(),
+): SiteAnnouncementState {
+  const t = now instanceof Date ? now.getTime() : typeof now === "string" ? Date.parse(now) : now;
+  const at = (v: string | null | undefined) => {
+    if (typeof v !== "string") return null;
+    const n = Date.parse(v);
+    return Number.isNaN(n) ? null : n;
+  };
+  const start = at(a.startsAt);
+  const end = at(a.endsAt);
+  if (start !== null && t < start) return "scheduled";
+  if (end !== null && t >= end) return "ended";
+  return "live";
+}
+
+/** The announcement as a visitor gets it: dates for the page to re-check, a live offer's key. */
+export interface PublicSiteAnnouncement {
+  text: SiteText;
+  link: SiteLink | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  /**
+   * The key (`SiteLiveItem.key`) of the offer in this site's fees section the link points at,
+   * only while that offer is on the site now; absent otherwise (the link then opens the section).
+   */
+  offer?: string;
 }
 
 /**
@@ -123,7 +186,8 @@ export interface SiteAnnouncement {
 export interface SiteChoice {
   /**
    * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches),
-   * `stf_…` (coaches: the staff member).
+   * `stf_…` (coaches: the staff member). A fees section's `offers`: `sibling` or `dsc_…`; its
+   * `camps`: `prd_…`.
    */
   ref: string;
   /** The public name, per language (coaches: the name the public sees, by default a first name). */
@@ -317,6 +381,17 @@ export interface PublicFeesSection extends SectionBase {
 
 export interface SiteFeesSection extends PublicFeesSection {
   items: SiteChoice[];
+  /**
+   * The offers shown under the plans (canvas EditorSectionFees): the academy's sibling rule
+   * (`sibling`) and discounts of its Finance records (`dsc_…`), each with the words the academy
+   * typed. Only staff who may change fees choose them. Never a code, never a family's price.
+   */
+  offers?: SiteChoice[];
+  /**
+   * Camps whose price an offer can name ("AED 540 instead of AED 600"): products of kind camp
+   * (`prd_…`), with the camp's public name. Chosen with the offers, by the same staff.
+   */
+  camps?: SiteChoice[];
 }
 
 export interface PublicBranchesSection extends SectionBase {
@@ -504,7 +579,12 @@ export const SITE_V2_LIMITS = {
   faqItems: 20,
   eyebrow: 80,
   announcement: 120,
+  /** The announcement link's words (canvas EditorAnnouncementBar: "13 / 30"). */
+  announcementLink: 30,
   choices: 24,
+  /** Offers and camps chosen in one fees section (canvas EditorSectionFees "up to 6"). */
+  offers: 6,
+  camps: 6,
   /** The whole document as JSON, in bytes (UTF-8). */
   documentBytes: 256 * 1024,
   id: 24,
@@ -569,8 +649,10 @@ export interface SiteLiveItem {
   maxAge?: number | null;
   /** Programmes, schedule. */
   slots?: SiteWeeklySlot[];
-  /** Programmes (when shown), fees. */
+  /** Programmes (when shown), fees (plans, camps). */
   fee?: SiteLiveFee | null;
+  /** Fees' offers: the terms (an item of `SiteLiveSection.offers`). */
+  offer?: SiteLiveOffer | null;
   /** Programmes: only for groups of at least `SITE_GROUP_FLOOR`. */
   availability?: SiteAvailability | null;
   /** Trials: venue wall-clock times `YYYY-MM-DDTHH:mm` in `timeZone`. */
@@ -619,11 +701,62 @@ export interface SiteLivePhoto {
   height: number;
 }
 
+/** The three kinds of offer a fees section shows (canvas SiteOffers). */
+export type SiteOfferType = "sibling" | "promotion" | "early_bird";
+export type SiteOfferState = "live" | "upcoming";
+/** What an offer applies to: every group, named programmes, camps, or other purchases. */
+export type SiteOfferScope = "all" | "programmes" | "camps" | "other";
+
+/** What an offer takes off: a share (basis points: 1000 = 10 %) or a fixed amount. */
+export interface SiteOfferDiscount {
+  kind: "percent" | "fixed";
+  /** `percent`: basis points (0 to 10000). `fixed`: integer minor units. */
+  value: number;
+  /** `fixed`: ISO 4217, uppercase; null for a share. */
+  currency: string | null;
+}
+
+/** A camp an offer names: its list price and the price with this offer alone (never a family's). */
+export interface SiteOfferCamp {
+  /** `SiteLiveItem.key` of the camp in this fees section's `camps`. */
+  key: string;
+  listMinor: number;
+  afterMinor: number;
+  currency: string;
+}
+
+/**
+ * An offer as a public term (never a code, a redemption count or a family's price). The site
+ * shows these numbers; it never works a discount out. Days are `YYYY-MM-DD` in the academy's zone
+ * (`SiteLiveData.timeZone`); `endsOn` is the last day the offer is on.
+ */
+export interface SiteLiveOffer {
+  type: SiteOfferType;
+  state: SiteOfferState;
+  /** `sibling`: the share off the second child and off each child after, in basis points. */
+  siblings?: { secondChildBps: number; thirdPlusBps: number };
+  /** `promotion` and `early_bird`. */
+  discount?: SiteOfferDiscount;
+  startsOn: string | null;
+  endsOn: string | null;
+  appliesTo: {
+    scope: SiteOfferScope;
+    /** `programmes`: the keys of the programmes shown on this site that the offer covers. */
+    programmes: string[];
+    /** `camps`: the camps of this section the offer covers, with their prices. */
+    camps: SiteOfferCamp[];
+  };
+}
+
 export interface SiteLiveSection {
   /** The section's id in the published document. */
   sectionId: string;
   kind: SiteLiveKind;
   items: SiteLiveItem[];
+  /** Fees: the offers chosen and on the site today, in the academy's order; absent = none. */
+  offers?: SiteLiveItem[];
+  /** Fees: the chosen camps with their price, for the offers that name one; absent = none. */
+  camps?: SiteLiveItem[];
 }
 
 export interface SiteLiveData {
@@ -692,6 +825,12 @@ const REF: Record<SiteLiveKind, RegExp> = {
   branches: /^scp_[A-Za-z0-9]{6,40}$/,
   coaches: /^stf_[A-Za-z0-9]{6,40}$/,
 };
+/** What a fees section's offers and camps choose: the sibling rule, a discount, a camp product. */
+const OFFER_REF = /^(?:sibling|dsc_[A-Za-z0-9]{6,40})$/;
+const CAMP_REF = /^prd_[A-Za-z0-9]{6,40}$/;
+export const isSiteOfferRef = (v: unknown): v is string =>
+  typeof v === "string" && OFFER_REF.test(v);
+export const isSiteCampRef = (v: unknown): v is string => typeof v === "string" && CAMP_REF.test(v);
 /** An athlete tagged in a picture, and the member who recorded a review's permission. */
 const ATHLETE = /^ath_[A-Za-z0-9]{6,40}$/;
 const USER = /^usr_[A-Za-z0-9]{6,40}$/;
@@ -807,15 +946,23 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       out.push(`${where}: choose one of ${allowed.join(", ")}`);
   };
 
-  const choices = (where: string, kind: SiteLiveKind, items: SiteChoice[] | undefined) => {
+  const choices = (
+    where: string,
+    kind: SiteLiveKind,
+    items: SiteChoice[] | undefined,
+    own?: { field: string; pattern: RegExp; max: number },
+  ) => {
     const refs = new Set<string>();
-    for (const [k, c] of list(`${where}.items`, items, SITE_V2_LIMITS.choices, true).entries()) {
-      const at = `${where}.items[${k}]`;
+    const field = own?.field ?? "items";
+    const pattern = own?.pattern ?? REF[kind];
+    const max = own?.max ?? SITE_V2_LIMITS.choices;
+    for (const [k, c] of list(`${where}.${field}`, items, max, own ? false : true).entries()) {
+      const at = `${where}.${field}[${k}]`;
       if (!c || typeof c !== "object") {
         out.push(`${at}: not a choice`);
         continue;
       }
-      if (typeof c.ref !== "string" || !REF[kind].test(c.ref)) out.push(`${at}: not a record`);
+      if (typeof c.ref !== "string" || !pattern.test(c.ref)) out.push(`${at}: not a record`);
       else if (refs.has(c.ref)) out.push(`${at}: chosen twice`);
       else refs.add(c.ref);
       text(`${at}.label`, c.label, SITE_LIMITS.title, true);
@@ -925,10 +1072,51 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     oneOf("design.preset", doc.design.preset, ["bold", "clean", "night"]);
     oneOf("design.mode", doc.design.mode, ["system", "light", "dark"]);
     oneOf("design.type", doc.design.type, SITE_TYPE_PAIRINGS);
+    if (
+      doc.design.visitorThemeSwitch !== undefined &&
+      typeof doc.design.visitorThemeSwitch !== "boolean"
+    )
+      out.push("design.visitorThemeSwitch: must be yes or no");
   }
   if (doc.announcement) {
-    text("announcement.text", doc.announcement.text, SITE_V2_LIMITS.announcement, true);
-    link("announcement.link", doc.announcement.link, false);
+    const an = doc.announcement;
+    text("announcement.text", an.text, SITE_V2_LIMITS.announcement, true);
+    link("announcement.link", an.link, false);
+    if (an.link && typeof an.link === "object" && an.link.label)
+      for (const l of SITE_LOCALES) {
+        const w = (an.link.label as Record<string, unknown>)[l];
+        if (typeof w === "string" && w.length > SITE_V2_LIMITS.announcementLink)
+          out.push(
+            `announcement.link.label.${l}: at most ${SITE_V2_LIMITS.announcementLink} characters`,
+          );
+      }
+    for (const k of ["startsAt", "endsAt"] as const) {
+      const v = an[k];
+      if (v !== undefined && v !== null && (typeof v !== "string" || !INSTANT.test(v)))
+        out.push(`announcement.${k}: not a date and time`);
+    }
+    if (
+      typeof an.startsAt === "string" &&
+      typeof an.endsAt === "string" &&
+      INSTANT.test(an.startsAt) &&
+      INSTANT.test(an.endsAt) &&
+      Date.parse(an.endsAt) <= Date.parse(an.startsAt)
+    )
+      out.push("announcement.endsAt: the end must be after the start");
+    if (an.offerRef !== undefined && an.offerRef !== null) {
+      if (!isSiteOfferRef(an.offerRef)) out.push("announcement.offerRef: not an offer");
+      else if (
+        !(doc.pages ?? []).some((p) =>
+          (p?.sections ?? []).some(
+            (s) =>
+              s?.kind === "fees" &&
+              Array.isArray((s as SiteFeesSection).offers) &&
+              ((s as SiteFeesSection).offers ?? []).some((c) => c?.ref === an.offerRef),
+          ),
+        )
+      )
+        out.push("announcement.offerRef: choose an offer shown in Fees and offers");
+    }
   }
   for (const [i, l] of list(
     "header.links",
@@ -1182,6 +1370,16 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
         text(`${where}.note`, s.note, SITE_LIMITS.title * 2, false);
         choices(where, "fees", s.items);
+        choices(where, "fees", s.offers, {
+          field: "offers",
+          pattern: OFFER_REF,
+          max: SITE_V2_LIMITS.offers,
+        });
+        choices(where, "fees", s.camps, {
+          field: "camps",
+          pattern: CAMP_REF,
+          max: SITE_V2_LIMITS.camps,
+        });
         return;
       case "branches":
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
@@ -1410,7 +1608,7 @@ export interface PublicSiteDocument {
   defaultLocale: SiteLocale;
   locales: SiteLocale[];
   design: SiteDesign;
-  announcement: SiteAnnouncement | null;
+  announcement: PublicSiteAnnouncement | null;
   header: { links: SiteLink[]; button: SiteLink | null };
   footer: { links: SiteLink[]; tagline?: SiteText };
   pages: PublicSitePage[];
@@ -1429,6 +1627,14 @@ export interface SitePublicExtras {
   /** No lookup, no file: a download section then shows without its file (fail closed). */
   downloads?: SiteDownloadLookup;
   app?: PublicSiteApp | null;
+  /** The instant the view is made for (default: now). A scheduled or ended bar is left out. */
+  now?: number | string | Date;
+  /**
+   * The offers on the site now, by internal ref to the public key their live item carries
+   * (marketing's `liveOfferKeys`). The announcement's `offer` is set only for one of these;
+   * without it no announcement carries an `offer`.
+   */
+  offers?: ReadonlyMap<string, string>;
 }
 
 const COMMON = ["id", "kind", "spacing", "anchor"] as const;
@@ -1686,6 +1892,9 @@ function only<T extends object>(o: T, keys: readonly string[]): T {
   return out as T;
 }
 
+const validInstant = (v: unknown): string | null =>
+  typeof v === "string" && INSTANT.test(v) ? v : null;
+
 /**
  * The document as it may leave the API: hidden pages and sections dropped, a hidden announcement
  * dropped, and only whitelisted keys kept, so every choice of an internal record (`items` of the
@@ -1708,8 +1917,20 @@ export function publicSiteView(
       preset: doc.design.preset,
       mode: doc.design.mode,
       ...(isSiteTypePairing(doc.design.type) ? { type: doc.design.type } : {}),
+      visitorThemeSwitch: visitorThemeSwitchOn(doc.design),
     },
-    announcement: a && !a.hidden ? { text: a.text, link: cleanLink(a.link) } : null,
+    announcement:
+      a && !a.hidden && announcementState(a, extras.now) === "live"
+        ? {
+            text: a.text,
+            link: cleanLink(a.link),
+            startsAt: validInstant(a.startsAt),
+            endsAt: validInstant(a.endsAt),
+            ...(a.offerRef && extras.offers?.has(a.offerRef)
+              ? { offer: extras.offers.get(a.offerRef)! }
+              : {}),
+          }
+        : null,
     header: {
       links: doc.header.links.map((l) => cleanLink(l)!),
       button: cleanLink(doc.header.button),

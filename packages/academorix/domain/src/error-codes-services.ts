@@ -567,14 +567,6 @@ export const SERVICE_ERROR_CODES = [
   "marketing_site_schema_unsupported",
   "marketing_no_classic_website_to_go_back_to",
   "marketing_website_is_edited_in_website_editor",
-  // the website asks (sites revamp: Ask more staff, Ask a guardian)
-  "marketing_site_ask_invalid",
-  "marketing_website_profile_not_found",
-  "marketing_guardian_not_found",
-  "marketing_guardian_asked_today",
-  "marketing_quote_ask_not_found",
-  "marketing_quote_ask_already_answered",
-  "marketing_quote_ask_not_shown",
   // messaging
   "messaging_api_invalid_input",
   "messaging_api_not_allowed_now",

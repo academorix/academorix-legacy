@@ -9,15 +9,18 @@ import {
   siteSafetyProblems,
   upgradeSite,
   withoutUnapprovedAiDrafts,
+  type SiteBrandedApp,
   type SiteChoice,
   type SiteDocument,
   type SiteDocumentV2,
+  type SiteLiveCoach,
   type SiteLiveData,
   type SiteLiveItem,
   type SiteLiveKind,
   type SiteLivePhoto,
   type SiteLiveSection,
   type SiteSectionV2,
+  type SiteText,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -33,7 +36,8 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
-import { coachesLive } from "./site-coaches";
+import { brandedAppOf } from "./site-app";
+import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
@@ -90,6 +94,20 @@ interface Row {
   draft_editors: string[] | null;
 }
 
+/**
+ * A branch on the live site with the key its live items carry (`publicKey` under the published
+ * version's salt): the widget set-up's step 3 narrows a widget to one branch with it
+ * (`data-branch`), and the widget frame filters by it.
+ */
+export interface SiteBranchKeyWire {
+  /** `scp_…`, for the editor to match its own records. */
+  ref: string;
+  /** The opaque public key (the same as the branch's item in `/sites/data`). */
+  key: string;
+  /** The branch's public name, as the site's branches section shows it. */
+  label: SiteText;
+}
+
 const COLUMNS = `draft, published, version, updated_at, published_at, published_renderer,
   classic_published, classic_draft, data_salt, draft_template, draft_editors`;
 
@@ -141,6 +159,32 @@ export interface SiteEditorV2Wire {
    * can, or when unknown.
    */
   brandPublishers: string[];
+  /**
+   * The branches of the LIVE site and their public keys, once per branch, in the site's order
+   * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+   * key when they go live.
+   */
+  branchKeys: SiteBranchKeyWire[];
+  /** The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken. */
+  brandedApp: SiteBrandedApp;
+}
+
+/** The live site's branches and their public keys (pure; exported for tests). */
+export function branchKeysOf(
+  published: SiteDocument | SiteDocumentV2 | null,
+  salt: string | null,
+): SiteBranchKeyWire[] {
+  if (!published || !salt || !isSiteV2(published)) return [];
+  const out = new Map<string, SiteBranchKeyWire>();
+  for (const p of published.pages) {
+    if (p.hidden) continue;
+    for (const s of p.sections)
+      if (s.kind === "branches" && !s.hidden && Array.isArray(s.items))
+        for (const c of s.items)
+          if (!out.has(c.ref))
+            out.set(c.ref, { ref: c.ref, key: publicKey(salt, c.ref), label: c.label });
+  }
+  return [...out.values()];
 }
 
 /** Up to three members who can publish the brand, by name (best effort; empty on any doubt). */
@@ -176,7 +220,11 @@ async function view(
   const editors = unpublishedChanges
     ? (r?.draft_editors ?? []).map((u) => toPublicId("user", u))
     : [];
-  const [names, publishers] = await Promise.all([namesOf(editors), brandPublishers(a)]);
+  const [names, publishers, brandedApp] = await Promise.all([
+    namesOf(editors),
+    brandPublishers(a),
+    brandedAppOf(a.tenantID),
+  ]);
   return {
     draft,
     published,
@@ -191,6 +239,8 @@ async function view(
     template: r?.draft_template ?? null,
     editedBy: editors.map((u) => ({ name: names.get(u) ?? null, you: u === a.userID })),
     brandPublishers: publishers,
+    branchKeys: branchKeysOf(r?.published ?? null, r?.data_salt ?? null),
+    brandedApp,
   };
 }
 
@@ -734,6 +784,28 @@ export async function liveData(
     ]),
   ];
   const coachSections = sections.filter((s) => s.kind === "coaches");
+  // The lead coach of each trial shown (canvas SiteTrialInstant "Your coach"), under the coaches
+  // rule: their own yes, an approved photo. A failed read leaves the coach out, never the trial.
+  const trialCoachesP = (async (): Promise<Map<string, SiteLiveCoach>> => {
+    if (!trialRefs.length) return new Map();
+    const choices = await trialCoachChoices(tenantId, doc, trialRefs);
+    const uniq = [...new Map([...choices.values()].map((c) => [c.ref, c])).values()];
+    const live = await coachesLive(tenantId, uniq, salt);
+    // A shown coach's key is the HMAC of their ref under this salt (site-coaches.ts).
+    const byKey = new Map(live.map((c) => [c.key, c]));
+    const out = new Map<string, SiteLiveCoach>();
+    for (const [trial, c] of choices) {
+      const l = byKey.get(publicKey(salt, c.ref));
+      if (l)
+        out.set(trial, {
+          key: l.key,
+          label: l.label,
+          description: l.description,
+          photo: photoOf(l.photo),
+        });
+    }
+    return out;
+  })().catch(() => new Map<string, SiteLiveCoach>());
   const [plans, places, coaches] = await Promise.all([
     planRefs.length
       ? commerce.sitePlans({ tenantId, refs: planRefs }).then((r) => r.plans)
@@ -750,6 +822,7 @@ export async function liveData(
   const plan = new Map(plans.map((p) => [p.ref, p]));
   const place = new Map(places.map((p) => [p.ref, p]));
   const coachesOf = new Map(coachSections.map((s, i) => [s.id, coaches[i] ?? []]));
+  const trialCoach = await trialCoachesP;
   const key = (ref: string) => publicKey(salt, ref);
   /** Only a branch on the site's own branches list gets a key; any other is null. */
   const branchKey = (ref: string | null | undefined) => (ref && branch.has(ref) ? key(ref) : null);
@@ -816,6 +889,7 @@ export async function liveData(
               startsAt: wallTime(t.startsAt, timeZone),
               endsAt: wallTime(t.endsAt, timeZone),
               bookable: t.bookable,
+              coach: trialCoach.get(c.ref) ?? null,
               ...where(teamRef),
               // Only when the trial's programme has them.
               ...(p?.minAge != null ? { minAge: p.minAge } : {}),

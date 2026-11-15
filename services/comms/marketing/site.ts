@@ -1,14 +1,16 @@
 import {
   emptySite,
   isSiteV2,
-  safePublicSiteView,
+  sitePromotedApp,
   upgradeSite,
   validateSite,
   type OrgHubDocument,
   type PublicSiteDocument,
   type SiteDocument,
   type SiteDocumentV2,
+  type SiteImageLookup,
   type SiteLocale,
+  type SitePublicExtras,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -27,8 +29,11 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
-import { dropWithdrawnQuotes } from "./site-asks";
+import { brandedAppOf } from "./site-app";
+import { siteDownloadLookup } from "./site-downloads";
 import { publicHub } from "./site-hub";
+import { liveDocument, type LiveRow } from "./site-live-document";
+import { siteImageLookup } from "./site-images";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -334,36 +339,29 @@ export async function publicFavicon(
   return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
 }
 
-interface LiveRow {
-  published: SiteDocument | SiteDocumentV2 | null;
-  published_at: Date | string | null;
-  published_renderer: string | null;
-  classic_published: SiteDocument | null;
-}
+export { liveDocument, type LiveRow } from "./site-live-document";
 
 /**
- * Which document a caller gets (pure; exported for tests). A caller that can't render v2 (an
- * older or rolled-back Worker: no `accept=v2`) is served the classic copy: the v1 published
- * document, or the last classic one kept when the academy moved to v2, else nothing. A caller
- * that can gets the v2 public view when the live copy is v2 or was published for the v2 renderer
- * — re-checked under today's safety rules, failing parts dropped (F4).
+ * What the v2 public view may carry of the live document now (sites revamp): its pictures that
+ * pass the photo rule (site-images.ts), its downloads that are clean PDFs (site-downloads.ts) and
+ * the app the site promotes (site-app.ts). Only read when the caller gets the v2 view; any failure
+ * leaves the part out (each lookup fails closed on its own).
  */
-export function liveDocument(
+async function publicLookups(
+  tenantId: string,
+  slug: string,
   r: LiveRow,
   acceptV2: boolean,
-):
-  | { site: SiteDocument; v2: false }
-  | { site: PublicSiteDocument; v2: true; dropped: string[] }
-  | null {
+): Promise<{ images?: SiteImageLookup; extras?: SitePublicExtras }> {
   const p = r.published;
-  if (!p) return null;
-  const v2 = isSiteV2(p) || r.published_renderer === "v2";
-  if (!v2 || !acceptV2) {
-    const classic = isSiteV2(p) ? r.classic_published : p;
-    return classic ? { site: classic, v2: false } : null;
-  }
-  const safe = safePublicSiteView(upgradeSite(p));
-  return safe ? { site: safe.view, v2: true, dropped: safe.dropped } : null;
+  if (!p || !acceptV2 || !(isSiteV2(p) || r.published_renderer === "v2")) return {};
+  const doc = upgradeSite(p);
+  const [images, downloads, addOn] = await Promise.all([
+    siteImageLookup(tenantId, doc),
+    siteDownloadLookup(tenantId, doc),
+    brandedAppOf(tenantId),
+  ]);
+  return { images, extras: { downloads, app: sitePromotedApp(addOn, doc, slug) } };
 }
 
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
@@ -376,12 +374,11 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
          FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     );
-    // A guardian who took their yes back: their quote is gone from what visitors get (site-asks.ts).
-    return r
-      ? { ...r, published: r.published && (await dropWithdrawnQuotes(em, r.published)) }
-      : null;
+    return r ?? null;
   });
-  const chosen = live ? liveDocument(live, acceptV2) : null;
+  const chosen = live
+    ? liveDocument(live, acceptV2, await publicLookups(academy.id, academy.slug, live, acceptV2))
+    : null;
   if (!live || !chosen) return null;
   if (chosen.v2 && chosen.dropped.length)
     log.warn("sites: parts of a published site failed the safety check and were dropped", {

@@ -40,7 +40,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
-import { liveDocument } from "./site";
+import { liveDocument } from "./site-live-document";
 import { coachesLive } from "./site-coaches";
 import { siteImageLookup } from "./site-images";
 import { isoOf, livePosts, NEWS_COLUMNS, type NewsRow } from "./site-news-pictures";

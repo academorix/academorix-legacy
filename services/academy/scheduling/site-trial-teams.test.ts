@@ -53,8 +53,8 @@ describe("scheduling siteTrialTeams", () => {
     const { trials } = await scheduling.siteTrialTeams({ tenantId: A.tenantId, refs: [u12, u10] });
     expect(trials.sort((a, b) => a.ref.localeCompare(b.ref))).toEqual(
       [
-        { ref: u10, teamRef: A.u10.id },
-        { ref: u12, teamRef: A.u12.id },
+        { ref: u10, teamRef: A.u10.id, coachRef: A.staff.head },
+        { ref: u12, teamRef: A.u12.id, coachRef: A.staff.u12 },
       ].sort((a, b) => a.ref.localeCompare(b.ref)),
     );
     expect(JSON.stringify(trials)).not.toMatch(/Sara|Villa/);

@@ -6,9 +6,11 @@ import { getOrm } from "./orm";
 
 /*
  * The programme (team) each trial session runs for, so an academy website can give a trial its
- * programme's sport, branch and ages (sites revamp, content contract §1). Refs only: never a
- * title, venue, note, coach or anyone booked. Marketing asks tenancy for the team's facts and
- * never sends the team ref to the public.
+ * programme's sport, branch and ages (sites revamp, content contract §1), and the session's lead
+ * coach, so the booked page can say "Your coach: Omar" (canvas SiteTrialInstant). Refs only: never
+ * a title, venue, note or anyone booked. Marketing asks tenancy for the team's facts, shows a coach
+ * only with their own "show me on the website" yes (site-coaches.ts) and never sends a ref to the
+ * public.
  *
  *   siteTrialTeams   internal, no caller: marketing passes the tenant it resolved from the website
  *                    host (never client input) and the trial refs the published site names.
@@ -22,7 +24,11 @@ export interface SiteTrialTeam {
   ref: string;
   /** `tea_…` */
   teamRef: string;
+  /** The session's lead coach (`stf_…`, the first of its coaches), or null when it has none. */
+  coachRef: string | null;
 }
+
+const STAFF_REF = /^stf_[A-Za-z0-9]{6,40}$/;
 
 /** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
 const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
@@ -37,8 +43,8 @@ export const siteTrialTeams = api(
         .flatMap((r) => tryFromPublicId("event", r) ?? []);
       if (!ids.length) return { trials: [] };
       const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        em.execute<{ id: string; team_id: string }[]>(
-          `SELECT id::text AS id, team_id::text AS team_id FROM events
+        em.execute<{ id: string; team_id: string; coach: string | null }[]>(
+          `SELECT id::text AS id, team_id::text AS team_id, coach_staff_ids[1] AS coach FROM events
             WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[]) AND kind = 'trial'`,
           [fromPublicId("tenant", req.tenantId), pgArray(ids)],
         ),
@@ -47,6 +53,7 @@ export const siteTrialTeams = api(
         trials: rows.map((r) => ({
           ref: toPublicId("event", r.id),
           teamRef: toPublicId("team", r.team_id),
+          coachRef: r.coach && STAFF_REF.test(r.coach) ? r.coach : null,
         })),
       };
     }),

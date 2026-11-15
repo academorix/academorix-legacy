@@ -21,13 +21,7 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
-import {
-  hubAccountByHost,
-  liveHubHost,
-  parseSiteHost,
-  primarySiteHost,
-  siteHostsDetail,
-} from "./site-host";
+import { parseSiteHost, primarySiteHost, siteHostsDetail } from "./site-host";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";
@@ -66,7 +60,7 @@ interface HubRow {
 }
 
 /** The caller's membership of an organisation, or `not_found` (no existence leak). */
-export async function membership(
+async function membership(
   a: AuthData,
   accountId: string,
 ): Promise<{ org: { id: string; name: string }; me: AccountMember }> {
@@ -89,7 +83,7 @@ export async function membership(
 }
 
 /** The organisation's active academies, by name. */
-export async function academiesOf(accountId: string): Promise<{ id: string; name: string }[]> {
+async function academiesOf(accountId: string): Promise<{ id: string; name: string }[]> {
   return withGlobal(await getOrm(), async (em) =>
     (
       await em.find(
@@ -365,18 +359,14 @@ export const orgHubForHost = api(
     guard(async () => {
       const { apex, formerApexes } = envConfig().sites;
       const parsed = parseSiteHost(String(req.host ?? ""), apex, formerApexes);
-      if (!parsed) return { hub: null };
-      // A slug host names the hub by address; an own domain by its verified hub row.
-      const account = "slug" in parsed ? null : await hubAccountByHost(parsed.hostname);
-      if (!("slug" in parsed) && !account) return { hub: null };
+      if (!parsed || !("slug" in parsed)) return { hub: null };
       const orm = await getOrm();
       const row = await withGlobal(orm, async (em) => {
         await em.execute(`SELECT set_config('app.hub_lookup', 'on', true)`);
         const [r] = await em.execute<{ account_id: string; slug: string; academy_ids: string[] }[]>(
           `SELECT account_id::text AS account_id, slug, academy_ids::text[] AS academy_ids
-             FROM org_site_hubs WHERE ${account ? "account_id = ?::uuid" : "slug = ?"} AND enabled
-             LIMIT 1`,
-          [account ?? ("slug" in parsed ? parsed.slug : "")],
+             FROM org_site_hubs WHERE slug = ? AND enabled LIMIT 1`,
+          [parsed.slug],
         );
         return r ?? null;
       });
@@ -393,8 +383,7 @@ export const orgHubForHost = api(
           accountId,
           name: org.name,
           slug: row.slug,
-          // Its live own domain is the canonical address once it serves; else `<slug>.<apex>`.
-          host: (await liveHubHost(row.account_id)) ?? hubHost(row.slug) ?? String(req.host),
+          host: hubHost(row.slug) ?? String(req.host),
           academyIds,
         },
       };

@@ -1,8 +1,13 @@
 import { createHmac } from "node:crypto";
 
-import { publicSiteView, type SiteCoachesSection, type SiteDocumentV2 } from "@academorix/domain";
+import {
+  publicSiteView,
+  type SiteCoachesSection,
+  type SiteDocumentV2,
+  type SiteTrialsSection,
+} from "@academorix/domain";
 import { warn } from "encore.dev/log";
-import { iam, settings, tenancy } from "~encore/clients";
+import { iam, scheduling, settings, tenancy } from "~encore/clients";
 
 import { holdsStaffRole } from "../../lib/staff-role";
 import { authAs } from "../../lib/synthetic-auth";
@@ -166,6 +171,60 @@ export async function coachesLive(
 }
 
 /**
+ * The lead coaches of the trial sessions a visitor can see (the trials sections of the public
+ * view), as choices: the coaches section's words for them when one chose them, else none (their
+ * first name then). The booked page's "Your coach" (canvas SiteTrialInstant) shows them, under the
+ * same rule as a coaches section: their own yes and an approved photo (`coachesLive`).
+ */
+export async function trialCoachChoices(
+  tenantId: string,
+  doc: SiteDocumentV2,
+  trialRefs: readonly string[],
+): Promise<Map<string, CoachChoice>> {
+  const out = new Map<string, CoachChoice>();
+  if (!trialRefs.length) return out;
+  const { trials } = await scheduling.siteTrialTeams({ tenantId, refs: [...trialRefs] });
+  const words = new Map(
+    doc.pages
+      .flatMap((p) => p.sections)
+      .filter((s): s is SiteCoachesSection => s.kind === "coaches" && Array.isArray(s.items))
+      .flatMap((s) => s.items)
+      .map((c) => [c.ref, c] as const),
+  );
+  for (const t of trials) {
+    if (!t.coachRef || !isStaffRef(t.coachRef)) continue;
+    const w = words.get(t.coachRef);
+    out.set(t.ref, {
+      ref: t.coachRef,
+      label: w?.label ?? {},
+      ...(w?.description ? { description: w.description } : {}),
+    });
+  }
+  return out;
+}
+
+/** The trial coach whose photo key this is, among the trials a visitor can see, or undefined. */
+async function trialCoachChoice(
+  tenantId: string,
+  doc: SiteDocumentV2,
+  salt: string,
+  key: string,
+): Promise<CoachChoice | undefined> {
+  const shown = new Set(
+    publicSiteView(doc).pages.flatMap((p) =>
+      p.sections.filter((s) => s.kind === "trials").map((s) => s.id),
+    ),
+  );
+  const refs = doc.pages
+    .flatMap((p) => p.sections)
+    .filter((s): s is SiteTrialsSection => s.kind === "trials" && shown.has(s.id))
+    .flatMap((s) => (Array.isArray(s.items) ? s.items.map((c) => c.ref) : []));
+  if (!refs.length) return undefined;
+  const coaches = await trialCoachChoices(tenantId, doc, [...new Set(refs)].slice(0, 50));
+  return [...coaches.values()].find((c) => coachPhotoKey(salt, c.ref) === key);
+}
+
+/**
  * The signed link behind a coach photo key (`GET /sites/image`, marketing site-images.ts), or
  * null. Re-decided on every request from the live published document: the key must be the photo
  * key of a coach chosen in a coaches section a visitor can see (`publicSiteView` keeps it), that
@@ -190,7 +249,9 @@ export async function coachPhotoUrl(o: {
     .flatMap((p) => p.sections)
     .filter((s): s is SiteCoachesSection => s.kind === "coaches" && shown.has(s.id))
     .flatMap((s) => (Array.isArray(s.items) ? s.items : []));
-  const choice = choices.find((c) => coachPhotoKey(o.salt, c.ref) === o.key);
+  const choice =
+    choices.find((c) => coachPhotoKey(o.salt, c.ref) === o.key) ??
+    (await trialCoachChoice(o.tenantId, o.doc, o.salt, o.key));
   if (!choice) return null;
   const [coach] = await coachesLive(o.tenantId, [choice], o.salt);
   if (!coach?.photo || coach.photo.key !== o.key) return null;

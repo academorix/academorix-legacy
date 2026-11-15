@@ -40,7 +40,7 @@ import { idempotencyStore, sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
-import { liveDocument } from "./site";
+import { liveDocument } from "./site-live-document";
 import { coachPhotoUrl } from "./site-coaches";
 import { liveNewsImages, newsImageDeclarations } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
@@ -425,7 +425,7 @@ async function requireBuilder(): Promise<void> {
 }
 
 /** Refuses a declaration that is malformed or tags someone outside the academy's roster. */
-async function checkDeclaration(
+export async function checkDeclaration(
   tenantId: string,
   d: { people: unknown; athletes?: unknown },
 ): Promise<SiteImageDeclaration> {
@@ -570,6 +570,88 @@ export const updateSiteImage = api(
       );
     }),
 );
+
+/**
+ * A picture marketing copied itself (a video's or post's picture, site-links.ts): the stored
+ * `site_image` file (already owned by the site) gets its row under the editor's declaration, with
+ * the link it came from so the same link reuses it. An earlier copy of the same link that is still
+ * there is returned instead (its declaration updated to this one, audited like a PATCH).
+ */
+export async function registerCopiedImage(
+  a: Caller,
+  o: {
+    fileId: string | null;
+    source: string;
+    declaration: SiteImageDeclaration;
+    idempotencyKey: string;
+  },
+): Promise<SiteImageWire> {
+  const d = o.declaration;
+  const row = await inTenant(a, async (em) => {
+    const [prev] = await em.execute<ImageRow[]>(
+      `SELECT ${COLUMNS} FROM site_images
+        WHERE tenant_id = ?::uuid AND source = ? AND purged_at IS NULL
+        ORDER BY created_at DESC LIMIT 1`,
+      [tid(em), o.source],
+    );
+    if (prev) {
+      const [r] = await em.execute<ImageRow[]>(
+        `UPDATE site_images SET people = ?, athletes = ?::text[], updated_by = ?::uuid,
+           updated_at = now()
+         WHERE tenant_id = ?::uuid AND key = ? RETURNING ${COLUMNS}`,
+        [d.people, pgArray(d.athletes), fromPublicId("user", a.userID), tid(em), prev.key],
+      );
+      return { row: r!, created: false };
+    }
+    if (!o.fileId) return null;
+    const [r] = await em.execute<ImageRow[]>(
+      `INSERT INTO site_images (tenant_id, key, file_id, people, athletes, created_by, created_at, source)
+       VALUES (?::uuid, ?, ?, ?, ?::text[], ?::uuid, now(), ?)
+       RETURNING ${COLUMNS}`,
+      [
+        tid(em),
+        newKey(),
+        o.fileId,
+        d.people,
+        pgArray(d.athletes),
+        fromPublicId("user", a.userID),
+        o.source,
+      ],
+    );
+    return { row: r!, created: true };
+  });
+  if (!row)
+    throw coded.failedPrecondition(
+      "marketing_site_not_allowed_now",
+      "We couldn't copy the picture from that link",
+    );
+  await recordAudit(a, a.tenantID, {
+    action: row.created ? "site_image.registered" : "site_image.updated",
+    scopePath: rootOf(a),
+    target: { type: "site", id: row.row.key, label: "Website picture" },
+    changes: [
+      { field: "people", after: d.people, class: "public" },
+      { field: "athletesTagged", after: d.athletes.length, class: "internal" },
+      { field: "copiedFromLink", after: true, class: "public" },
+    ],
+    idempotencyKey: o.idempotencyKey,
+  });
+  if (!row.created) await purgeSiteCache(a.tenantID);
+  const state = await settleSizes(a.tenantID, [row.row]);
+  return wire(row.row, state.get(row.row.key), await consentOf(a.tenantID, [row.row]));
+}
+
+/** An earlier copy of this link that is still on the site, or null (no fetch needed then). */
+export async function copiedImageOf(a: Caller, source: string): Promise<string | null> {
+  const [r] = await inTenant(a, (em) =>
+    em.execute<{ key: string }[]>(
+      `SELECT key FROM site_images WHERE tenant_id = ?::uuid AND source = ? AND purged_at IS NULL
+        ORDER BY created_at DESC LIMIT 1`,
+      [tid(em), source],
+    ),
+  );
+  return r?.key ?? null;
+}
 
 /** The site's pictures, newest first (removed ones too, so the editor can say why). */
 export const listSiteImages = api(

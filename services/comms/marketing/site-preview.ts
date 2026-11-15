@@ -4,6 +4,7 @@ import {
   SITE_LIVE_KINDS,
   isSiteV2,
   safePublicSiteView,
+  sitePromotedApp,
   siteSafetyProblems,
   upgradeSite,
   type PublicSiteDocument,
@@ -31,6 +32,7 @@ import { sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
+import { brandedAppOf } from "./site-app";
 import { liveData } from "./site-v2";
 import { tid } from "./tenant-sql";
 
@@ -591,7 +593,10 @@ export const sitePreview = api(
       if (!row || (!view.document && !row.draft)) throw notFound();
 
       const draft = upgradeSite(view.document ?? row.draft!);
-      const safe = safePublicSiteView(draft);
+      // The app the draft would promote (canvas EditorApp's live preview). Pictures and files stay
+      // out: their public paths serve only what is live.
+      const app = sitePromotedApp(await brandedAppOf(g.tenant), draft, academy.slug);
+      const safe = safePublicSiteView(draft, undefined, { app });
       if (!safe) throw notFound();
       const chosen = await choosableDraft(draft, as);
       const [{ academy: profile }, { primary }] = await Promise.all([

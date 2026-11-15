@@ -28,6 +28,7 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
@@ -113,6 +114,10 @@ const PURPOSES = [
   // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
   // derived widths (480 / 960 / 1600) for `GET /sites/image`, after its own consent check.
   SITE_IMAGE_PURPOSE,
+  // marketing (sites revamp wave 3f): a PDF on the academy's public website (a download
+  // section). PDF only; marketing attaches it to the site and signs it for
+  // `GET /sites/download/:key` only while a visitor can see the section.
+  SITE_DOWNLOAD_PURPOSE,
 ] as const;
 
 /**
@@ -370,6 +375,9 @@ export const requestUpload = api(
           "files_invalid_argument",
           "A website picture must be a JPEG, PNG or WebP image",
         );
+      // A website download is a PDF (canvas EditorEmbedBlocks).
+      if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
+        throw coded.invalidArgument("files_invalid_argument", "A website download must be a PDF");
       // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
       // same scan queue as every upload and is not attachable or downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
@@ -693,6 +701,7 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
   SITE_IMAGE_PURPOSE,
+  SITE_DOWNLOAD_PURPOSE,
 ]);
 
 /**
@@ -938,6 +947,10 @@ const GENERATED: Record<string, readonly string[]> = {
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
   link_preview: ["image/jpeg", "image/png", "image/webp"],
+  // Sites revamp wave 3f: the picture of a video or social post on an academy's website, copied
+  // by marketing under the SSRF guard (never hotlinked). Owned by the site (`site`) like an
+  // uploaded website picture; only its EXIF-free derived widths are ever signed.
+  [SITE_IMAGE_PURPOSE]: ["image/jpeg", "image/png", "image/webp"],
   // Brand import (safety finding #26): the website's logo, downloaded by tenancy under its SSRF
   // guard. Stored UNATTACHED (ownerId null) for its uploader, exactly like a member's upload:
   // the theme save attaches it, and only then does it go public. Never SVG.

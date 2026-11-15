@@ -132,7 +132,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   person per match. Drafts are purged after 90 days (cron `assistant-story-draft-retention`).
 - Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
   `assistant_threads`, `assistant_messages`, `assistant_workflow_optins`,
-  `assistant_workflow_runs`, `match_report_drafts`, `assistant_story_drafts` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
+  `assistant_workflow_runs`, `match_report_drafts` (approved reports kept 7 years from approval when they concern an under-18, else 2: `retain_until`), `assistant_story_drafts` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
   only).
 
 ```bash

@@ -1,10 +1,14 @@
-import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
+import { AI_NOTICE_VERSION, recordRetainUntil } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, competition, config, safety } from "~encore/clients";
 
 import { draftFor, world, type World } from "../../academy/competition/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { MatchReportRow } from "./entities";
+import { reportRetainUntil } from "./match-report-retention";
+import { getOrm } from "./orm";
 
 /*
  * Match Day M2 (plan ai-full-scope §16): half-time talk points and per-role match reports. The test
@@ -287,21 +291,49 @@ describe("tenant isolation (another academy, same flags)", () => {
 });
 
 describe("retention", () => {
-  it("drafts go 90 days after they were made; an approved report a year after approval", async () => {
-    const day = 86_400_000;
-    const at = (days: number) => new Date(Date.now() + days * day).toISOString();
-    const staff = async () =>
-      (await assistant.matchReports({ fixtureId }, { authData: w.coach })).reports;
+  const day = 86_400_000;
+  const at = (days: number) => new Date(Date.now() + days * day).toISOString();
+  const staff = async () =>
+    (await assistant.matchReports({ fixtureId }, { authData: w.coach })).reports;
+  const rowsOf = async () =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(MatchReportRow, { fixtureId: fixtureId as never }),
+    );
+
+  it("drafts go 90 days after they were made; an approved report with an under-18 squad is kept 7 years from approval", async () => {
     const before = await staff();
     expect(before.some((x) => x.status === "draft")).toBe(true);
     expect(before.some((x) => x.status === "approved")).toBe(true);
+    // Fixed at approval: the squad is under 18, so 7 years.
+    const approved = (await rowsOf()).filter((r) => r.status === "approved");
+    expect(approved.length).toBeGreaterThan(0);
+    for (const r of approved) {
+      const want = new Date(r.approvedAt!);
+      want.setUTCFullYear(want.getUTCFullYear() + 7);
+      expect(r.retainUntil?.toISOString()).toBe(want.toISOString());
+    }
     await assistant.purgeOldMatchReports({ at: at(89) });
     expect(await staff()).toHaveLength(before.length);
     await assistant.purgeOldMatchReports({ at: at(91) });
     const left = await staff();
     expect(left.length).toBeGreaterThan(0);
     expect(left.every((x) => x.status === "approved")).toBe(true);
+    // Day 366 and 6 years 364 days: still kept.
     await assistant.purgeOldMatchReports({ at: at(366) });
+    expect(await staff()).toHaveLength(left.length);
+    await assistant.purgeOldMatchReports({ at: at(6 * 365 + 364) });
+    expect(await staff()).toHaveLength(left.length);
+    // After 7 years (plus the leap days and the day the test spent): gone.
+    await assistant.purgeOldMatchReports({ at: at(7 * 365 + 3) });
     expect(await staff()).toEqual([]);
+  });
+
+  it("an adult-only report is kept 2 years; the period is the messages rule", async () => {
+    const approvedAt = new Date("2026-03-01T10:00:00.000Z");
+    expect(reportRetainUntil(approvedAt, false).toISOString()).toBe("2028-03-01T10:00:00.000Z");
+    expect(reportRetainUntil(approvedAt, true).toISOString()).toBe("2033-03-01T10:00:00.000Z");
+    expect(reportRetainUntil(approvedAt, true).toISOString()).toBe(
+      recordRetainUntil(approvedAt.toISOString(), true),
+    );
   });
 });

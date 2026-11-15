@@ -1,6 +1,8 @@
 import { toPublicId, withTenant } from "@academorix/db";
+import { recordRetainUntil } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
+import { people } from "~encore/clients";
 
 import { MatchReportRow } from "./entities";
 import { getOrm } from "./orm";
@@ -11,16 +13,44 @@ import { getOrm } from "./orm";
  *
  *   draft / discarded   deleted 90 days after it was made (like its `ai_drafts` copy), approved
  *                       or not — a coach approves within days of the match
- *   approved            the report families read: deleted 365 days after it was approved (one
- *                       season, then gone; DRAFT period, owner to confirm in the DPIA addendum)
+ *   approved            the report families read: kept like messages (owner decision 2026-11-15),
+ *                       7 years from its approval when it concerns an under-18, 2 years otherwise.
+ *                       The period is fixed when the report is approved (`retain_until`, set by
+ *                       `decide` in match-reports.ts from `recordRetainUntil`); deleted once it passes
  *
  * The academy's erasure removes every row sooner; a member's erasure removes the drafts they made
  * (member-erasure.ts). Daily, every academy that has assistant data (`known_tenants`).
  */
 
 export const MATCH_REPORT_DRAFT_DAYS = 90;
-export const MATCH_REPORT_APPROVED_DAYS = 365;
 const DAY = 86_400_000;
+
+/**
+ * Whether an approved report concerns an under-18, decided on the server from people (the same
+ * under-18 rule as the assistant's `isMinorAthlete`): a guardian or athlete report is about its
+ * subject child; a coach or owner report is team-wide, so any under-18 in the squad counts. An
+ * unknown date of birth counts as under 18 (the longer period). Runs as the caller.
+ */
+export async function reportConcernsMinor(
+  role: string,
+  subjectAthleteId: string | null,
+  squad: readonly string[],
+): Promise<boolean> {
+  const ids =
+    role === "guardian" || role === "athlete"
+      ? subjectAthleteId
+        ? [subjectAthleteId]
+        : []
+      : [...squad];
+  // A subject-less family report cannot happen (a table check); fail closed to the longer period.
+  if ((role === "guardian" || role === "athlete") && !ids.length) return true;
+  if (!ids.length) return false;
+  return (await people.anyAthleteUnder18({ athleteIds: ids })).anyUnder18;
+}
+
+/** The date an approved report is deleted: 7 years after approval when it concerns an under-18, else 2. */
+export const reportRetainUntil = (approvedAt: Date, concernsMinor: boolean): Date =>
+  new Date(recordRetainUntil(approvedAt.toISOString(), concernsMinor));
 
 /** Internal: delete expired match reports in every tenant (`at` moves "now", for the test). */
 export const purgeOldMatchReports = api(
@@ -28,7 +58,6 @@ export const purgeOldMatchReports = api(
   async (req: { at?: string }): Promise<{ tenants: number; reports: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
     const draftCutoff = new Date(now.getTime() - MATCH_REPORT_DRAFT_DAYS * DAY);
-    const approvedCutoff = new Date(now.getTime() - MATCH_REPORT_APPROVED_DAYS * DAY);
     const orm = await getOrm();
     const rows = await orm.em
       .fork()
@@ -45,7 +74,7 @@ export const purgeOldMatchReports = api(
           });
           const approved = await em.nativeDelete(MatchReportRow, {
             status: "approved",
-            approvedAt: { $lt: approvedCutoff },
+            retainUntil: { $lte: now },
           });
           return drafts + approved;
         });

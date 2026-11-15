@@ -7,7 +7,17 @@
  * `{credits.trial}`, `{video.starter}` … `{video.enterprise}`).
  */
 import { SHIP_STATUSES } from "../../lists";
-import { ctaList, defineSection, obj, objList, str, strList, text, typed } from "../../helpers";
+import {
+  ctaList,
+  defineSection,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+} from "../../helpers";
 
 const TOKENS =
   "Numbers are tokens the site fills from the price book: {credits.starter}, {credits.pro}, {credits.business}, {credits.enterprise}, {credits.trial}, {video.starter} … {video.enterprise}.";
@@ -63,6 +73,10 @@ export const aiJourneyHero = defineSection(
         }),
         str("focus", {
           description: 'Crop, e.g. "16% 32%": people on the far side, clear of the dissolve.',
+        }),
+        obj("subject", [num("x"), num("y"), num("w"), num("h")], {
+          description:
+            "Where the athlete stands in the photo (0 to 1): the AI tracking frame locks onto it.",
         }),
         str("moment", {
           required: true,

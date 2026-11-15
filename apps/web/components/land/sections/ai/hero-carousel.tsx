@@ -17,7 +17,7 @@ import { Button, Tab, TabList, TabPanel, Tabs, type Key } from "react-aria-compo
 
 import { AiMark } from "../../brand/ai-mark";
 import { useAutoplay } from "./autoplay";
-import { HeroField } from "./hero-field";
+import { HeroField, type SubjectBox } from "./hero-field";
 
 export interface HeroSlide {
   key: string;
@@ -26,6 +26,8 @@ export interface HeroSlide {
   src: string;
   alt: string;
   focus: string;
+  /** Where the athlete stands in the photo: the tracking frame locks onto it. */
+  subject?: SubjectBox;
   moment: string;
   aiTitle: string;
   aiBody: string;
@@ -101,7 +103,7 @@ export function HeroCarousel({
               </div>
             ) : null,
           )}
-          <HeroField focus={crop(slide.focus)} index={index} />
+          <HeroField focus={crop(slide.focus)} index={index} subject={slide.subject} />
         </div>
         <div className="ld-wrap aj-hero-in">
           <div className="aj-hero-text">

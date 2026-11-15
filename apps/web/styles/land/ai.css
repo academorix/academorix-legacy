@@ -13,7 +13,8 @@
     position: relative;
     display: grid;
     align-items: center;
-    min-height: min(86svh, 820px);
+    /* The whole first screen under the header, at any size. */
+    min-height: calc(100svh - var(--ld-header-h));
     padding-block: clamp(40px, 6vw, 88px);
     overflow: clip;
     background: var(--background);
@@ -22,7 +23,8 @@
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    width: 66%;
+    /* From just inside the text column to the edge: wider screens get more photo, never less. */
+    width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
   }
   /* The photo fades out on its reading-start side, where the bars take over. */
   .aj-hero-photo {
@@ -165,7 +167,7 @@
     inset-block: 0;
     inset-inline-end: 0;
     z-index: 2;
-    width: 66%;
+    width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
     pointer-events: none;
   }
   /* The AI card on the photo: what Academorix AI prepared for this sport. */
@@ -1428,8 +1430,252 @@
     }
   }
 
+  /* ── the scroll journey: a pinned stage the page's scroll moves through ───────────────────── */
+  .sj-section {
+    position: relative;
+    background: var(--background);
+    /* The band is always dark: its words take the dark theme's colours too. */
+    color: var(--foreground);
+  }
+  /* Cinema: while the journey holds the screen, the site header steps away (it comes back as soon
+     as the journey lets go). Scoped to pages that have the journey. */
+  :root:has(.sj) .ld-header {
+    transition: translate var(--motion-sweep, 420ms) var(--ease-burst);
+  }
+  :root[data-aj-cinema] .ld-header {
+    translate: 0 -100%;
+  }
+  .sj {
+    --sj-pin-h: 100svh;
+    position: relative;
+    /* The pinned screen plus the scroll the story takes. */
+    height: calc(var(--sj-pin-h) + var(--sj-w) * var(--sj-unit));
+  }
+  .sj-anchor {
+    position: absolute;
+    top: calc(var(--at) * var(--sj-unit));
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    scroll-margin-top: 0;
+  }
+  .sj-pin {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: minmax(0, clamp(340px, 24vw, 460px)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: clamp(32px, 4vw, 96px);
+    /* Wider than the page's text column: the stage is the point, so it takes the screen. */
+    max-width: min(100%, 2000px);
+    height: var(--sj-pin-h);
+    margin-inline: auto;
+    padding: clamp(16px, 3svh, 32px) var(--ld-gutter) clamp(12px, 2svh, 20px);
+    overflow: hidden;
+  }
+  /* The words: every block shares one cell; the one being shown fades in. */
+  .sj-words {
+    display: grid;
+    align-self: center;
+    grid-row: 1;
+  }
+  .sj-chapter {
+    display: contents;
+  }
+  .sj-block {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: center;
+    opacity: 0;
+    translate: 0 14px;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-sweep, 420ms) var(--ease-burst),
+      translate var(--motion-sweep, 420ms) var(--ease-burst);
+  }
+  .sj-block[data-on] {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  .sj-lede {
+    color: var(--muted);
+    font-size: var(--ld-lead-size);
+    line-height: 1.5;
+  }
+  .sj-chapter-title {
+    font-size: clamp(34px, 3.6vw, 56px);
+  }
+  .sj-body {
+    font-size: var(--ld-body-size);
+    line-height: 1.6;
+  }
+  .sj-step .aj-specs-list {
+    margin-top: 2px;
+  }
+  /* The stage: as large as the screen allows. */
+  .sj-stage-wrap {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    justify-self: center;
+    width: min(100%, calc(var(--sj-pin-h) - 96px), 1120px);
+  }
+  .sj-stage {
+    width: 100%;
+  }
+  /* The AI scan: one sweep across the picture each time it changes. */
+  .sj-scan {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 2px;
+    background: var(--ai-ink);
+    box-shadow: 0 0 18px 2px color-mix(in oklab, var(--ai-ink) 45%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: sj-scan 900ms var(--ease-burst) 1 both;
+  }
+  @keyframes sj-scan {
+    0% {
+      translate: 0;
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.9;
+    }
+    100% {
+      translate: calc(var(--aj-dir, 1) * 100cqw);
+      opacity: 0;
+    }
+  }
+  /* The rail: the chapters, with how far the scroll is through each. */
+  .sj-rail {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--separator);
+  }
+  .sj-rail ol {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sj-rail-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: var(--cursor-interactive, pointer);
+    outline: none;
+    transition:
+      color var(--motion-quick, 140ms) var(--ease-enter),
+      background-color var(--motion-quick, 140ms) var(--ease-enter);
+  }
+  @media (hover: hover) {
+    .sj-rail-link[data-hovered] {
+      background: var(--surface-secondary);
+      color: var(--foreground);
+    }
+  }
+  .sj-rail-link[data-pressed] {
+    background: var(--default);
+    transform: scale(var(--press-scale, 0.97));
+  }
+  .sj-rail-link[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .sj-rail-link[data-current] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .sj-rail-n {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--mark);
+  }
+  .sj-rail-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sj-rail-bar {
+    grid-column: 1 / -1;
+    display: block;
+    height: 3px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--muted) 22%, transparent);
+    overflow: hidden;
+  }
+  .sj-rail-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--mark);
+    transform-origin: left center;
+    /* How far the page's scroll is through this chapter (0 to 1). */
+    transform: scaleX(clamp(0, (var(--sj-p, 0) - var(--from)) / (var(--to) - var(--from)), 1));
+  }
+  [dir="rtl"] .sj-rail-bar > i {
+    transform-origin: right center;
+  }
+
   /* ── phones and tablets ────────────────────────────────────────────────────────────────────── */
   @media (max-width: 1099px) {
+    .sj-pin {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      row-gap: 12px;
+      padding-top: 12px;
+    }
+    .sj-stage-wrap {
+      grid-row: 1;
+      grid-column: 1;
+      width: min(100%, 44svh);
+    }
+    .sj-words {
+      grid-row: 2;
+      align-self: start;
+      overflow: hidden;
+    }
+    .sj-block {
+      align-self: start;
+      gap: 8px;
+    }
+    .sj-chapter-title {
+      font-size: clamp(26px, 7vw, 36px);
+    }
+    .sj-lede,
+    .sj-body {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .sj-step .aj-specs-h,
+    .sj-step .aj-specs-list {
+      display: none;
+    }
+    .sj-rail {
+      grid-row: 3;
+      padding-top: 8px;
+    }
+    .sj-rail ol {
+      gap: 4px;
+    }
+    .sj-rail-link {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 4px;
+      min-height: 32px;
+    }
+    .sj-rail-name {
+      display: none;
+    }
+
     .aj-player-body {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1489,6 +1735,8 @@
     .aj-stage[data-scene="vision-detect"] .aj-frame[data-shown] {
       transition: none;
     }
+    .sj-block,
+    .sj-rail-link,
     .aj-sport,
     .aj-case,
     .aj-play,
@@ -1496,6 +1744,10 @@
     .aj-hero-photo {
       transition: none;
     }
+    .sj-scan {
+      display: none;
+    }
+    .sj-rail-link[data-pressed],
     .aj-sport[data-pressed],
     .aj-case[data-pressed],
     .aj-play[data-pressed] {

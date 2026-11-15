@@ -261,3 +261,24 @@ progress bar. What changed:
 - **Interaction states** follow the 14 Nov rule: tabs, steps and Pause are React Aria components with
   hover (pointer only), pressed (0.97), focus ring, selected (tint and mark, never like hover);
   140 ms colour and background transitions only.
+
+## 6. Second revision: one full-screen scroll (15 Nov)
+
+The owner preferred a scrolling experience to the cases player and asked for it full screen and
+cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
+
+- **One pinned, full-height stage** driven by the page's scroll. The bars sit between two pictures
+  (`Field.scrub(from, to, t)`), so scrolling back plays it backwards. Each keyframe holds for half
+  its scroll and moves to the next in the other half, with a sweep from the reading-start side.
+- **The story's keyframes:** data swarming in (the section's words) → per chapter, the brand
+  illustration (chapter words) → each step's picture (step words) → in the vision chapter the match
+  frame forms out of the bars before the photo and its tracking boxes appear.
+- **Cinema:** the band is dark in both themes; the site header steps away while the journey holds
+  the screen (`html[data-aj-cinema]`, styled only on pages that have the journey) and comes back when
+  it lets go; the stage grows with the screen (up to 1120 px); a lime glow under the brightest bars
+  where the canvas supports filters; an AI scan sweeps the picture on each change.
+- **Words and addresses:** every block (section, 6 chapters, 23 steps) is in the page in order
+  (h2 → h3 → h4), only the current one visible; chapter anchors sit where each chapter starts in the
+  scroll (`/ai#vision`), older anchors still land; a rail of six chapter links shows scroll progress.
+- **Reduced motion:** pictures change at once at each step, no streams, no fades, no scan.
+- The cases player (`case-player.tsx`, `stage.tsx`) is removed; the hero carousel stays.

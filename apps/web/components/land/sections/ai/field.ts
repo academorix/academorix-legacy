@@ -3,7 +3,9 @@
  * canvas. The bars are the data: each step of the journey gives every bar a place (a
  * "formation", `./formations.ts`) and the Field moves them there.
  *
- * - Framework-free: the stage (`./stage.tsx`) owns one Field and calls `show(scene)`.
+ * - Framework-free: the scroll journey (`./scroll-journey.tsx`) owns one Field and calls
+ *   `scrub(from, to, t)` as the page scrolls (the bars sit between two formations, so scrolling back
+ *   plays everything backwards); `show(f)` moves them on a timer instead.
  * - Colours are the illustration tokens of `@academorix/brand/illustrations.css`, read from the
  *   stage element, so the picture follows the theme (lime on near-black in dark, ink and dark limes
  *   on the pale-lime panel in light) and never takes an academy's colour.
@@ -53,6 +55,8 @@ export interface Formation {
 export interface Palette {
   tones: [string, string, string, string];
   grid: string;
+  /** The Academorix AI ink (`--ai-ink`): the scan and the tracking frame. */
+  ai: string;
 }
 
 interface Bar {
@@ -97,6 +101,11 @@ export class Field {
   private clock = 0;
   private lastFrame = 0;
   private grid: HTMLCanvasElement | null = null;
+  /** Scroll mode: the two formations the bars sit between, and where between them (0–1). */
+  private scrubbing: { from: Target[]; to: Target[]; t: number } | null = null;
+  /** A soft lime glow under the brightest bars (dark theme, where the canvas supports filters). */
+  private glow = false;
+  private readonly canGlow: boolean;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -106,6 +115,9 @@ export class Field {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) throw new Error("canvas 2d unavailable");
     this.ctx = ctx;
+    ctx.filter = "blur(2px)";
+    this.canGlow = ctx.filter === "blur(2px)";
+    ctx.filter = "none";
     this.palette = opts.palette;
     this.still = opts.still;
     const rand = mulberry(opts.seed ?? 7);
@@ -145,6 +157,26 @@ export class Field {
     this.draw(performance.now());
   }
 
+  setGlow(glow: boolean) {
+    this.glow = glow && this.canGlow;
+    this.draw(performance.now());
+  }
+
+  /**
+   * Scroll mode: hold every bar between its place in `from` and in `to`, `t` of the way (0–1).
+   * Each bar moves a little ahead or behind by where it sits, so the change sweeps across the
+   * stage from the reading-start side; streams keep flowing while the page rests.
+   */
+  scrub(from: Formation, to: Formation, t: number) {
+    this.scrubbing = { from: from.bars, to: to.bars, t: Math.min(1, Math.max(0, t)) };
+    const live = (f: Formation) => f.bars.some((b) => b.flow && b.a > 0);
+    this.flowing = (t < 1 && live(from)) || (t > 0 && live(to));
+    this.moving = false;
+    if (this.raf || !this.visible) return;
+    if (this.still || !this.flowing || this.frozen) this.draw(performance.now());
+    else this.kick();
+  }
+
   setStill(still: boolean) {
     this.still = still;
     if (still) this.settle();
@@ -165,6 +197,7 @@ export class Field {
 
   /** Move every bar to its place in `f` (the first `count` targets; extra bars fade out). */
   show(f: Formation) {
+    this.scrubbing = null;
     const now = performance.now();
     const current = this.snapshot(now);
     const n = this.bars.length;
@@ -230,7 +263,58 @@ export class Field {
 
   /** Where every bar is drawn at `now`. */
   private snapshot(now: number) {
+    const s = this.scrubbing;
+    if (s) return this.bars.map((_, i) => this.between(i, s.from[i], s.to[i], s.t));
     return this.bars.map((b) => this.place(b, now));
+  }
+
+  /** Scroll mode: a bar `t` of the way from its place in one formation to its place in the next. */
+  private between(i: number, from: Target | undefined, to: Target | undefined, t: number) {
+    const A = from ? this.at(from) : null;
+    const B = to ? this.at(to) : null;
+    const a = A ?? (B ? { ...B, a: 0 } : { x: 0.5, y: 0.5, w: 0, a: 0, t: 3 as Tone });
+    const z = B ?? { ...a, a: 0 };
+    // A wave from the reading-start side, plus a little noise, inside the middle of the move.
+    const lead = ((a.x + z.x) / 2) * 0.32 + (((i * 37) % 97) / 97) * 0.08;
+    const k0 = Math.min(1, Math.max(0, (t - lead) / 0.6));
+    const k = k0 * k0 * (3 - 2 * k0);
+    return {
+      x: a.x + (z.x - a.x) * k,
+      y: a.y + (z.y - a.y) * k,
+      w: a.w + (z.w - a.w) * k,
+      a: a.a + (z.a - a.a) * k,
+      t: (k < 0.5 ? a.t : z.t) as Tone,
+    };
+  }
+
+  /** Where a bar sits in one formation now, streams included. */
+  private at(to: Target) {
+    let x = to.x;
+    let y = to.y;
+    let a = to.a;
+    const f = to.flow;
+    if (f && !this.still) {
+      if (f.vx) {
+        const x0 = f.x0 ?? 0;
+        const x1 = f.x1 ?? 1;
+        const span = x1 - x0;
+        const p = ((((to.x - x0) / span + this.clock * (f.vx / span)) % 1) + 1) % 1;
+        x = x0 + p * span;
+        a = to.a * smooth(0, 0.08, p) * (1 - smooth(0.9, 1, p));
+        if (f.path) y = f.path(x);
+      }
+      if (f.vy) {
+        const y0 = f.y0 ?? 0;
+        const y1 = f.y1 ?? 1;
+        const span = y1 - y0;
+        const p = ((((to.y - y0) / span + this.clock * (f.vy / span)) % 1) + 1) % 1;
+        y = y0 + p * span;
+        a = to.a * smooth(0, 0.1, p) * (1 - smooth(0.88, 1, p));
+      }
+    } else if (f?.path) {
+      y = f.path(x);
+    }
+    return { x, y, w: to.w, a, t: to.t };
   }
 
   private place(b: Bar, now: number) {
@@ -282,6 +366,29 @@ export class Field {
     const h = Math.max(2, size * 0.0062);
     const skew = (h / 2) * LEAN;
     const placed = this.snapshot(now);
+    const path = (p: { x: number; y: number; w: number }) => {
+      const w = p.w * size;
+      const cx = p.x * size;
+      const cy = p.y * size;
+      ctx.beginPath();
+      ctx.moveTo(cx - w / 2 + skew, cy - h / 2);
+      ctx.lineTo(cx + w / 2 + skew, cy - h / 2);
+      ctx.lineTo(cx + w / 2 - skew, cy + h / 2);
+      ctx.lineTo(cx - w / 2 - skew, cy + h / 2);
+      ctx.closePath();
+    };
+    // The glow: the brightest bars once more, blurred, underneath.
+    if (this.glow) {
+      ctx.filter = `blur(${Math.max(3, size * 0.008)}px)`;
+      ctx.fillStyle = this.palette.tones[0];
+      for (const p of placed) {
+        if (p.t !== 0 || p.a < 0.3) continue;
+        ctx.globalAlpha = Math.min(1, p.a) * 0.55;
+        path(p);
+        ctx.fill();
+      }
+      ctx.filter = "none";
+    }
     for (let tone = 3; tone >= 0; tone--) {
       ctx.fillStyle = this.palette.tones[tone]!;
       for (const p of placed) {
@@ -379,6 +486,8 @@ export function readPalette(el: HTMLElement): Palette {
   ];
   probe.style.color = "var(--illustration-backdrop)";
   const grid = getComputedStyle(probe).color;
+  probe.style.color = "var(--ai-ink)";
+  const ai = getComputedStyle(probe).color;
   el.removeChild(probe);
-  return { tones, grid };
+  return { tones, grid, ai };
 }

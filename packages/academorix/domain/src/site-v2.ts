@@ -34,6 +34,7 @@ import {
   type PublicSiteImage,
   type SiteImage,
 } from "./site-image";
+import { SITE_NEWS_SHOW, type SiteNewsSection } from "./site-news";
 
 // --- types ----------------------------------------------------------------------------------
 
@@ -303,7 +304,8 @@ export type SiteSectionV2 =
   | SiteTrialsSection
   | SiteFeesSection
   | SiteBranchesSection
-  | SiteCoachesSection;
+  | SiteCoachesSection
+  | SiteNewsSection;
 
 export type SiteSectionKindV2 = SiteSectionV2["kind"];
 export const SITE_V2_SECTION_KINDS = [
@@ -323,6 +325,7 @@ export const SITE_V2_SECTION_KINDS = [
   "fees",
   "branches",
   "coaches",
+  "news",
 ] as const satisfies readonly SiteSectionKindV2[];
 
 /** The sections whose content is read from the academy's records at render time. */
@@ -1053,6 +1056,11 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
         choices(where, "coaches", s.items);
         return;
+      case "news":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        oneOf(`${where}.show`, s.show, SITE_NEWS_SHOW);
+        return;
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
     }
@@ -1142,7 +1150,8 @@ export type PublicSiteSection =
   | PublicTrialsSection
   | PublicFeesSection
   | PublicBranchesSection
-  | PublicCoachesSection;
+  | PublicCoachesSection
+  | SiteNewsSection;
 
 export interface PublicSitePage {
   id: string;
@@ -1186,6 +1195,7 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   gallery: [...COMMON, "title", "intro", "items"],
   quotes: [...COMMON, "title", "items"],
   coaches: [...COMMON, "title", "intro"],
+  news: [...COMMON, "title", "intro", "show"],
   features: [...COMMON, "title", "intro", "items", "tone"],
   numbers: [...COMMON, "items"],
   faq: [...COMMON, "title", "items"],

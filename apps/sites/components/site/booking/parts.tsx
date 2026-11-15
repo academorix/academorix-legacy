@@ -305,7 +305,9 @@ export function Ways({ ctx, s, ways }: { ctx: SiteCtx; s: BookingStrings; ways: 
           <li>
             <Ic name="mail" size={16} />
             <a className="st-link" href={`mailto:${ways.email}`}>
-              <span className="st-ltr">{ways.email}</span>
+              <span className="st-ltr" lang="en">
+                {ways.email}
+              </span>
             </a>
           </li>
         ) : null}

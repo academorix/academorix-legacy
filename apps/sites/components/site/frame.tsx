@@ -1,12 +1,15 @@
 import type { SiteLocale } from "@academorix/domain";
+import type { ReactNode } from "react";
 
 import { LANGUAGE_NAMES } from "@/lib/labels";
 import { localizeHref } from "@/lib/site-url";
 import { fill } from "@/lib/strings/frame";
+import { timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
-import { Btn, hrefIn, SiteLink } from "./kit";
+import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
+import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
 
@@ -21,7 +24,18 @@ const isCurrent = (ctx: SiteCtx, href: string) =>
   !ctx.missing && !href.includes("#") && href.split("?")[0] === ctx.page.path;
 
 /** The language link written in itself, to the same page in that language. */
-function LangLink({ ctx, to, className }: { ctx: SiteCtx; to: SiteLocale; className?: string }) {
+function LangLink({
+  ctx,
+  to,
+  className,
+  children,
+}: {
+  ctx: SiteCtx;
+  to: SiteLocale;
+  className?: string;
+  /** A mark before the name (the phone menu's check on the visited language). */
+  children?: ReactNode;
+}) {
   return (
     <a
       aria-current={to === ctx.locale ? "true" : undefined}
@@ -30,6 +44,7 @@ function LangLink({ ctx, to, className }: { ctx: SiteCtx; to: SiteLocale; classN
       hrefLang={to}
       lang={to}
     >
+      {children}
       {LANGUAGE_NAMES[to]}
     </a>
   );
@@ -100,15 +115,18 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
 }
 
 /**
- * The phone menu: a full-screen panel (ui.md: on a phone the site's header becomes a full-screen
- * menu). A <details>, so it opens without script; `MenuEnhance` adds Escape, the close button and
- * focus return. Pages, then languages, then the one button; groups are lists whose items keep a
- * 4 px gap and 6 px padding (stacked items never touch); the current page carries its tint.
+ * The phone menu (canvas SiteMenuPhone): a full-screen panel (ui.md: on a phone the site's header
+ * becomes a full-screen menu). A <details>, so it opens without script; `MenuEnhance` adds Escape,
+ * the close button and focus return. The pages as rows with the reading-way chevron (stacked items
+ * never touch: the list keeps a 4 px gap and 6 px padding), the current page with its tint and the
+ * start-edge mark; the languages side by side, the visited one with its check; then the one button.
+ * The group headings stay for screen readers only (the board draws none).
  */
 function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
   const { doc } = ctx;
   const links = doc.header.links.filter((l) => t(ctx, l.label));
   if (!links.length && ctx.languages.length < 2 && !doc.header.button) return null;
+  const chevron = <Ic className="st-menu-end" name="chevronEnd" size={18} />;
   return (
     <details className="st-menuwrap" data-st-menu="">
       <summary className="st-menubtn">
@@ -118,28 +136,40 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
       <div className="st-menu-panel" role="dialog" aria-label={ctx.v2.menu}>
         <div className="st-menu-top">
           <Logo ctx={ctx} />
-          <button className="st-menubtn" data-st-menu-close="" type="button">
+          <button
+            aria-label={ctx.frame.closeMenu}
+            className="st-menubtn"
+            data-st-menu-close=""
+            type="button"
+          >
             <Ic name="close" />
-            {ctx.frame.closeMenu}
+            {ctx.frame.close}
           </button>
         </div>
         <nav aria-label={ctx.labels.headerNav} className="st-menu">
           {links.length ? (
             <>
-              <h2 className="st-menu-h">{ctx.frame.pages}</h2>
+              <h2 className="sr">{ctx.frame.pages}</h2>
               <ul className="st-menu-l">
                 <li>
                   <a
                     aria-current={isCurrent(ctx, "/") ? "page" : undefined}
                     href={hrefIn(ctx, "/")}
                   >
-                    <Ic name="home" />
                     {ctx.labels.home}
+                    {chevron}
                   </a>
                 </li>
                 {links.map((l, i) => (
                   <li key={i}>
-                    <SiteLink ctx={ctx} current={isCurrent(ctx, l.href)} link={l} />
+                    <SiteLink ctx={ctx} current={isCurrent(ctx, l.href)} link={l}>
+                      {isOutbound(hrefIn(ctx, l.href)) ? undefined : (
+                        <>
+                          {t(ctx, l.label)}
+                          {chevron}
+                        </>
+                      )}
+                    </SiteLink>
                   </li>
                 ))}
               </ul>
@@ -147,14 +177,16 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
           ) : null}
           {ctx.languages.length > 1 ? (
             <>
-              <h2 className="st-menu-h">{ctx.frame.language}</h2>
-              <ul className="st-menu-l">
+              <h2 className="sr" id="st-menu-lang">
+                {ctx.frame.language}
+              </h2>
+              <div aria-labelledby="st-menu-lang" className="st-menu-langs" role="group">
                 {ctx.languages.map((l) => (
-                  <li key={l}>
-                    <LangLink ctx={ctx} to={l} />
-                  </li>
+                  <LangLink ctx={ctx} key={l} to={l}>
+                    {l === ctx.locale ? <Ic name="check" size={16} /> : null}
+                  </LangLink>
                 ))}
-              </ul>
+              </div>
             </>
           ) : null}
         </nav>
@@ -169,7 +201,65 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
+/** "Sat 21 Nov" and the start time of the next trial that can still be booked, if any. */
+function nextTrial(ctx: SiteCtx): { date: string; time: string; at: string } | null {
+  const live = ctx.live;
+  if (!live) return null;
+  const now = wallNow(ctx.now, live.timeZone);
+  const items = live.sections.filter((x) => x.kind === "trials").flatMap((x) => x.items);
+  const next = upcomingTrials(
+    items.filter((i) => i.bookable),
+    now.wall,
+  )[0];
+  if (!next?.startsAt) return null;
+  const date = new Intl.DateTimeFormat(ctx.locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${next.startsAt.slice(0, 10)}T12:00:00Z`));
+  return { date, time: timeText(next.startsAt.slice(11, 16), ctx.locale), at: next.startsAt };
+}
+
+/**
+ * The bar that stays at the foot of a phone screen (canvas SiteHomePhone, SiteHomePhoneAr,
+ * st-stickybar): the header's one button, kept in reach. Only when the header has a button, never
+ * on the page that button opens or on the not-found view; phones only (CSS). When the button leads
+ * to the trial booking, the first line and the next trial date that can be booked go beside it.
+ */
+function StickyBar({ ctx }: { ctx: SiteCtx }) {
+  const button = ctx.doc.header.button;
+  if (!button || !t(ctx, button.label) || ctx.missing) return null;
+  if (isCurrent(ctx, button.href)) return null;
+  const trial = /(^|\/)trials?(\b|\/|$)|#[^#]*trial/.test(button.href);
+  const next = trial ? nextTrial(ctx) : null;
+  return (
+    <div className="st-stickybar" data-st-sticky="">
+      {trial ? (
+        <span className="st-sticky-w">
+          <b className="st-h4">{ctx.frame.stickyTitle}</b>
+          {next ? (
+            <time className="st-meta" dateTime={next.at}>
+              {fill(ctx.frame.stickyNext, { date: next.date, time: next.time })}
+            </time>
+          ) : null}
+        </span>
+      ) : null}
+      <Btn block={!trial} ctx={ctx} link={button} />
+    </div>
+  );
+}
+
 export function SiteFooter({ ctx }: { ctx: SiteCtx }) {
+  return (
+    <>
+      <Footer ctx={ctx} />
+      <StickyBar ctx={ctx} />
+    </>
+  );
+}
+
+function Footer({ ctx }: { ctx: SiteCtx }) {
   const { doc } = ctx;
   const tagline = t(ctx, doc.footer.tagline);
   const links = doc.footer.links.filter((l) => t(ctx, l.label));

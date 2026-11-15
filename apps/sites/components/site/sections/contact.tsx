@@ -52,7 +52,7 @@ export function ContactSection({
   if (email)
     cards.push(
       <Card icon="mail" key="email" title={words.email}>
-        <a className="st-link st-break" href={`mailto:${email}`}>
+        <a className="st-link st-break" dir="ltr" href={`mailto:${email}`} lang="en">
           {email}
         </a>
       </Card>,

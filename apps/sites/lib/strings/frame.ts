@@ -8,6 +8,8 @@ import type { SiteLocale } from "@academorix/domain";
  */
 export interface FrameStrings {
   homeOf: string;
+  /** The phone menu's close button (its accessible name is `closeMenu`). */
+  close: string;
   closeMenu: string;
   explore: string;
   getInTouch: string;
@@ -18,11 +20,16 @@ export interface FrameStrings {
   /** The phone menu's group headings. */
   pages: string;
   language: string;
+  /** The phone's sticky booking bar (canvas SiteHomePhone): the first line, then the next date. */
+  stickyTitle: string;
+  /** "Next: {date}, {time}" */
+  stickyNext: string;
 }
 
 export const FRAME: Record<SiteLocale, FrameStrings> = {
   en: {
     homeOf: "{name}, home",
+    close: "Close",
     closeMenu: "Close menu",
     explore: "Explore",
     getInTouch: "Get in touch",
@@ -31,9 +38,12 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "Powered by",
     pages: "Pages",
     language: "Language",
+    stickyTitle: "First session free",
+    stickyNext: "Next: {date}, {time}",
   },
   ar: {
     homeOf: "{name}، الصفحة الرئيسية",
+    close: "إغلاق",
     closeMenu: "إغلاق القائمة",
     explore: "تصفّح",
     getInTouch: "تواصل معنا",
@@ -42,9 +52,12 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "بدعم من",
     pages: "الصفحات",
     language: "اللغة",
+    stickyTitle: "الحصة الأولى مجانية",
+    stickyNext: "التالية: {date} {time}",
   },
   ru: {
     homeOf: "{name}, главная",
+    close: "Закрыть",
     closeMenu: "Закрыть меню",
     explore: "Разделы",
     getInTouch: "Связаться",
@@ -53,6 +66,8 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "Работает на",
     pages: "Страницы",
     language: "Язык",
+    stickyTitle: "Первое занятие бесплатно",
+    stickyNext: "Ближайшее: {date}, {time}",
   },
 };
 

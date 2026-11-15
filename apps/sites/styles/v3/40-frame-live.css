@@ -17,6 +17,7 @@
   display: none;
 }
 .ax .st-menuwrap > summary {
+  /* states: the summary is the Menu button, st-menubtn (45-states.css) */
   list-style: none;
 }
 .ax .st-menuwrap > summary::-webkit-details-marker {

@@ -293,7 +293,8 @@ function SportTiles({
             {c.chooseSport}
           </h2>
         </div>
-        <div className={`st-grid ${cols}`}>
+        {/* A grid on a desktop; on a phone a row that scrolls sideways (canvas SiteHomePhone). */}
+        <div className={`st-grid ${cols} st-sports`}>
           {tiles.map((x) => {
             const kind = sportKind(x.k);
             return (

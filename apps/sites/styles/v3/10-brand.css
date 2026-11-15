@@ -301,11 +301,6 @@
   font: italic 900 56px/0.9 var(--font-display);
   text-transform: uppercase;
 }
-.ax .display-xl {
-  font: italic 900 96px/0.85 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-}
 .ax .title {
   font: italic 800 28px/1 var(--font-display);
   text-transform: uppercase;
@@ -457,51 +452,17 @@
   background: var(--background);
   color: var(--foreground);
 }
-/* on a glowing stage the slash field shows only where the light falls */
-.ax .pat.lit {
-  fill: oklch(0.145 0.006 125 / 0.45);
-  -webkit-mask-image: radial-gradient(110% 65% at 100% 0%, #000 0%, #000 25%, transparent 70%);
-  mask-image: radial-gradient(110% 65% at 100% 0%, #000 0%, #000 25%, transparent 70%);
-}
-/* glass: three floating places only (sticky bar, bulk bar, the backdrop behind search and dialogs) */
-.ax .glass {
-  background: color-mix(in oklch, var(--overlay) 72%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-}
-.ax .scrim.glass {
-  background: color-mix(in oklch, var(--background) 55%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
 .ax .sheet {
   background: var(--surface);
   color: var(--foreground);
   border-radius: var(--radius-lg);
   box-shadow: var(--surface-shadow);
 }
-.ax .sheet-2 {
-  background: var(--surface-secondary);
-  color: var(--foreground);
-  border-radius: var(--radius-lg);
-}
-.ax .inverted {
-  background: var(--surface);
-  color: var(--foreground);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--overlay-shadow);
-}
 .ax .rule {
   height: 1px;
   background: var(--separator);
   border: 0;
   margin: 0;
-  flex: none;
-}
-.ax .vrule {
-  width: 1px;
-  align-self: stretch;
-  background: var(--separator);
   flex: none;
 }
 .ax .card-h {
@@ -515,105 +476,9 @@
 .ax .card-b {
   padding: 16px;
 }
-
-/* ── controls ─────────────────────────────────────────────────────── */
-.ax .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius);
-  font: 600 15px/1 var(--font-sans);
-  background: var(--accent);
-  color: var(--accent-foreground);
-  border: 0;
-  white-space: nowrap;
-  text-decoration: none;
-  flex: none;
-}
-.ax .btn-key {
-  box-shadow: 0 0 0 1.5px var(--keyline);
-}
-.ax .btn-soft {
-  background: var(--accent-soft);
-  color: var(--accent-soft-foreground);
-}
-.ax .btn-secondary {
-  background: var(--default);
-  color: var(--default-foreground);
-}
-.ax .btn-ghost {
-  background: transparent;
-  color: var(--foreground);
-  box-shadow: 0 0 0 1px var(--field-border);
-}
-.ax .btn-quiet {
-  background: transparent;
-  color: var(--foreground);
-}
-.ax .btn-danger {
-  background: var(--danger);
-  color: var(--danger-foreground);
-}
-.ax .btn-danger-ghost {
-  background: transparent;
-  color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
-}
-.ax .btn-sm {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 14px;
-  gap: 6px;
-}
-.ax .btn-lg {
-  height: 48px;
-  padding: 0 20px;
-  font-size: 16px;
-}
-.ax .btn-block {
-  width: 100%;
-}
-.ax .btn-icon {
-  width: 40px;
-  padding: 0;
-}
-.ax .btn-icon.btn-sm {
-  width: 32px;
-}
-.ax .btn .ic {
-  width: 18px;
-  height: 18px;
-}
-.ax .btn-sm .ic {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.25;
-}
 .ax .btn[disabled],
 .ax .is-off {
   opacity: 0.45;
-}
-.ax .iconbtn {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--foreground);
-  border: 0;
-  position: relative;
-  flex: none;
-}
-.ax .iconbtn.on {
-  background: var(--default);
-}
-.ax .iconbtn.s {
-  width: 28px;
-  height: 28px;
 }
 .ax .field {
   display: grid;
@@ -761,71 +626,6 @@
 .ax .switch.on::after {
   background: var(--accent-foreground);
 }
-.ax .seg {
-  display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--radius);
-  background: var(--field-background);
-  box-shadow: inset 0 0 0 1px var(--field-border);
-  flex: none;
-}
-.ax .seg > * {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 3px;
-  font: 500 13px/1 var(--font-sans);
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  white-space: nowrap;
-}
-.ax .seg > .on {
-  background: var(--default);
-  color: var(--default-foreground);
-  font-weight: 600;
-}
-.ax .tabs {
-  display: flex;
-  gap: 20px;
-  border-bottom: 1px solid var(--border);
-  flex: none;
-}
-.ax .tabs > * {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  font: 500 14px/1 var(--font-sans);
-  color: var(--muted);
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin-bottom: -1px;
-  border-bottom: 3px solid transparent;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.ax .tabs > .on {
-  color: var(--foreground);
-  font-weight: 600;
-  border-bottom-color: var(--mark);
-}
-.ax .kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: var(--surface-tertiary);
-  color: var(--muted);
-  font: 500 11px/1 var(--font-endorse);
-  flex: none;
-}
 .ax .count {
   display: inline-grid;
   place-items: center;
@@ -839,23 +639,9 @@
   font-variant-numeric: tabular-nums;
   flex: none;
 }
-.ax .count.hot {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
 .ax .count.warn {
   background: var(--warning);
   color: var(--ink);
-}
-.ax .pip {
-  position: absolute;
-  top: 5px;
-  inset-inline-end: 5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--background);
 }
 .ax .info {
   display: inline-grid;
@@ -876,54 +662,6 @@
 }
 .ax .info.on {
   border-color: var(--mark);
-  color: var(--mark);
-}
-
-/* action link: a standalone link is icon + label + arrow, never underlined text. Underlines are for links inside a sentence only. */
-.ax a.alink,
-.ax .alink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  margin-inline: -8px 0;
-  border-radius: var(--radius);
-  font: 600 13.5px/1 var(--font-sans);
-  color: var(--foreground);
-  text-decoration: none;
-  background: transparent;
-  border: 0;
-  white-space: nowrap;
-}
-.ax .alink .ic {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.6;
-  color: var(--mark);
-}
-.ax .alink.hov {
-  background: var(--default);
-}
-.ax a.acard,
-.ax .acard {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface-secondary);
-  color: var(--foreground);
-  text-decoration: none;
-  font: 600 13.5px/1.3 var(--font-sans);
-  min-width: 0;
-}
-.ax .acard small {
-  display: block;
-  font: 400 12px/1.3 var(--font-sans);
-  color: var(--muted);
-}
-.ax .acard > .ic:first-child {
   color: var(--mark);
 }
 
@@ -1110,55 +848,6 @@
   border-style: dashed;
   color: var(--muted);
 }
-
-/* ── avatars: always a character, never initials ──────────────────── */
-.ax .av {
-  width: 32px;
-  height: 32px;
-  flex: none;
-}
-.ax .av.s20 {
-  width: 20px;
-  height: 20px;
-}
-.ax .av.s24 {
-  width: 24px;
-  height: 24px;
-}
-.ax .av.s28 {
-  width: 28px;
-  height: 28px;
-}
-.ax .av.s40 {
-  width: 40px;
-  height: 40px;
-}
-.ax .av.s56 {
-  width: 56px;
-  height: 56px;
-}
-.ax .av.s72 {
-  width: 72px;
-  height: 72px;
-}
-.ax .av.s96 {
-  width: 96px;
-  height: 96px;
-}
-.ax .av.s128 {
-  width: 128px;
-  height: 128px;
-}
-.ax .avs {
-  display: inline-flex;
-}
-.ax .avs > * + * {
-  margin-inline-start: -8px;
-}
-.ax .avs .av {
-  box-shadow: 0 0 0 2px var(--surface);
-  border-radius: 27%;
-}
 .ax .who {
   display: flex;
   align-items: center;
@@ -1209,53 +898,6 @@
   flex-direction: column;
   overflow: hidden;
 }
-.ax .drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  inset-inline-end: 0;
-  width: 560px;
-  background: var(--overlay);
-  color: var(--foreground);
-  box-shadow: var(--overlay-shadow);
-  display: flex;
-  flex-direction: column;
-}
-.ax .drawer.sm {
-  width: 440px;
-}
-.ax .drawer.lg {
-  width: 760px;
-}
-.ax .drawer.xl {
-  width: 1040px;
-}
-.ax .ov-h {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--separator);
-  flex: none;
-}
-.ax .ov-b {
-  padding: 20px;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ax .ov-f {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--separator);
-  flex: none;
-}
 .ax .pop {
   position: absolute;
   background: var(--overlay);
@@ -1291,8 +933,10 @@
   stroke-width: 2.25;
   color: var(--muted);
 }
-.ax .menu-i:hover {
-  background: var(--surface-secondary);
+@media (hover: hover) {
+  .ax .menu-i:hover {
+    background: var(--surface-secondary);
+  }
 }
 .ax .menu-i.on,
 .ax .menu-i[aria-current],
@@ -1324,16 +968,6 @@
   padding: 5px 8px;
   border-radius: var(--radius);
   white-space: nowrap;
-}
-.ax .helpcard {
-  width: 360px;
-  overflow: hidden;
-}
-.ax .helpcard::before {
-  content: "";
-  display: block;
-  height: 4px;
-  background: var(--accent);
 }
 
 /* ── feedback ─────────────────────────────────────────────────────── */
@@ -1381,16 +1015,6 @@
 }
 .ax.dark .notice.new > .ic {
   color: var(--mark);
-}
-.ax .toast {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 14px;
-  border-radius: var(--radius-lg);
-  background: var(--overlay);
-  box-shadow: var(--overlay-shadow);
-  font-size: 13.5px;
 }
 .ax .skel {
   background: var(--surface-tertiary);

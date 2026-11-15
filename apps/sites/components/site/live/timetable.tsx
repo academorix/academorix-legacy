@@ -1,8 +1,10 @@
 import type { SiteLiveItem, SiteWeekStart } from "@academorix/domain";
 
+import { fill } from "@/lib/strings/frame";
 import { timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
+import { Ic } from "../icons";
 import { generatedHref, generatedIndex, words } from "./links";
 import { sportName } from "../kit";
 import { agesOf, branchName } from "./programme-card";
@@ -106,11 +108,20 @@ export function WeekGrid({
                     const cls = ["st-slot", sportClass(r.item.sports)].filter(Boolean).join(" ");
                     const body = (
                       <>
+                        {/* One line on a desktop ("16:00–17:00"); on a phone the day list's
+                            time column (canvas SiteTimetablePhone): the start, "to 17:00" under. */}
                         <span className="st-tnum">
-                          {timeText(r.start, ctx.locale)}–{timeText(r.end, ctx.locale)}
+                          {timeText(r.start, ctx.locale)}
+                          <span className="st-slot-de">–{timeText(r.end, ctx.locale)}</span>
+                          <small className="st-slot-ph">
+                            {fill(w.until, { time: timeText(r.end, ctx.locale) })}
+                          </small>
                         </span>
-                        <b>{label(r.item)}</b>
-                        {sub ? <span className="st-muted">{sub}</span> : null}
+                        <span className="st-slot-b">
+                          <b>{label(r.item)}</b>
+                          {sub ? <span className="st-muted">{sub}</span> : null}
+                        </span>
+                        {prog ? <Ic className="st-slot-go" name="chevronEnd" size={18} /> : null}
                       </>
                     );
                     return (

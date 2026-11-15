@@ -32,6 +32,8 @@ export interface LiveStrings {
   today: string;
   /** The phone's row of day links. */
   pickDay: string;
+  /** A group's end time on the phone's day list: "to {time}". */
+  until: string;
   /** A trial's booking button and its accessible name. */
   book: string;
   bookOf: string;
@@ -70,6 +72,7 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     sport: "Sport",
     allSports: "All sports",
     today: "today",
+    until: "to {time}",
     pickDay: "Pick a day",
     book: "Book",
     bookOf: "Book {name}, {date}",
@@ -100,6 +103,7 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     sport: "الرياضة",
     allSports: "كل الرياضات",
     today: "اليوم",
+    until: "حتى {time}",
     pickDay: "اختر يومًا",
     book: "احجز",
     bookOf: "احجز {name}، {date}",
@@ -130,6 +134,7 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     sport: "Вид спорта",
     allSports: "Все виды спорта",
     today: "сегодня",
+    until: "до {time}",
     pickDay: "Выберите день",
     book: "Записаться",
     bookOf: "Записаться: {name}, {date}",

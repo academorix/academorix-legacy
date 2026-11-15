@@ -79,8 +79,11 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   in" exists; a passkey, an expired invitation, a locked account and a second factor need a
   backend.
 - The wall is drawn for 1920 × 1080. Under 1280 px wide it becomes a page that scrolls.
-- Not built: Standards, Evidence, Alerts, Participation, Settings and access, the inspector's
-  tablet, appeals as their own flow, and the search box of the rail.
+- Not built: Alerts, Participation, appeals as their own flow, and the search box of the rail.
+- The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
+  there is no camera (a photo is the file name of a place, checked by the fixture for a person),
+  no storage on the device (the offline switch in the app's Account tab is kept by the fixture)
+  and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone is not built.
 - "Simulate a lost connection" is not in the demo menu: the demo adapter has no such switch.
 
 ## PII

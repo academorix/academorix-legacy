@@ -24,6 +24,7 @@
 .ax .st-wclose,
 .ax .st-logo,
 .ax .st-crumbs a,
+.ax .st-seg > button,
 .ax .menu-i {
   transition:
     background-color 140ms ease,

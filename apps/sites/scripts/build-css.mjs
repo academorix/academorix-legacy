@@ -152,7 +152,10 @@ const CODE = [
   join(root, "..", "..", "packages", "academorix", "brand", "pictograms.ts"),
 ];
 
-/** Every word in the site's code (a superset of the class names it can draw). */
+/**
+ * Every word in the site's code (a superset of the class names it can draw). Block comments are
+ * left out: a class only a comment names is not drawn by anything.
+ */
 export function codeWords(paths = CODE) {
   const words = new Set();
   const walk = (p) => {
@@ -165,18 +168,46 @@ export function codeWords(paths = CODE) {
     if (st.isDirectory()) {
       for (const f of readdirSync(p)) if (f !== "node_modules") walk(join(p, f));
     } else if (/\.(tsx?|m?js)$/.test(p))
-      for (const w of readFileSync(p, "utf8").match(/[A-Za-z0-9_-]+/g) ?? []) words.add(w);
+      for (const w of readFileSync(p, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .match(/[A-Za-z0-9_-]+/g) ?? [])
+        words.add(w);
   };
   for (const p of paths) walk(p);
   return words;
 }
+
+/**
+ * Brand-kit classes whose names are ordinary words the code uses for something else (`small` a
+ * prop, `grid` a variable, `num` a field): no page draws them as a class, so their rules never
+ * ship. A page that starts to draw one takes it off this list (the test in scripts/site-v2.test.mjs
+ * fails when a component writes one of them as a class).
+ */
+export const NOT_DRAWN = new Set([
+  "cap",
+  "clip",
+  "crest",
+  "display",
+  "empty",
+  "grid",
+  "nowrap",
+  "num",
+  "rule",
+  "scrim",
+  "sheet",
+  "small",
+  "sp",
+  "stripe",
+  "tick",
+  "who",
+]);
 
 /** Whether a selector only names classes the code can draw. */
 const drawable = (sel, words) =>
   (sel.replace(/\[[^\]]*\]/g, "").match(/\.-?[A-Za-z_][A-Za-z0-9_-]*/g) ?? []).every((c) => {
     const name = c.slice(1);
     // `.st-phone` marks a phone rule (copied into the phone query without it), never markup.
-    return name === "st-phone" || words.has(name) || DYNAMIC.test(name);
+    return name === "st-phone" || (words.has(name) && !NOT_DRAWN.has(name)) || DYNAMIC.test(name);
   });
 
 /** The rules of an at-rule's body, tight and without the selectors no page can draw. */

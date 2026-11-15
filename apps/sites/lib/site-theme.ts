@@ -1,4 +1,8 @@
-import { defaultTypePairing, type PublicSiteDocument } from "@academorix/domain";
+import {
+  defaultTypePairing,
+  visitorThemeSwitchOn,
+  type PublicSiteDocument,
+} from "@academorix/domain";
 import type { CSSProperties } from "react";
 
 import { brandColors, darkFill } from "./color";
@@ -64,3 +68,29 @@ export function siteTheme(o: {
   const body = ["st-site", "st-page", step ? `st-r-${step}` : null].filter(Boolean).join(" ");
   return { htmlClass: html.join(" "), bodyClass: body, style, brand };
 }
+
+/*
+ * The visitor's light / dark control (canvas SiteThemeSwitch). It shows only while the academy's
+ * mode follows the visitor (`system`) and the academy has not turned it off
+ * (`design.visitorThemeSwitch`, default on); a fixed Light or Dark mode, and the Night preset, which
+ * is always dark, have no control and ignore a stored choice. The choice lives in the visitor's own
+ * browser only (localStorage, never a cookie, nothing sent); a tiny script in the head applies it
+ * before the first paint so a page never flashes the other theme.
+ */
+export function themeSwitchOn(design: PublicSiteDocument["design"] | null): boolean {
+  if (!design) return false;
+  return (
+    (design.mode ?? "system") === "system" &&
+    design.preset !== "night" &&
+    visitorThemeSwitchOn(design)
+  );
+}
+
+/** The localStorage key of the visitor's choice (`light` or `dark`; absent = follow the device). */
+export const THEME_KEY = "st-theme";
+
+/**
+ * The script that applies the stored choice to <html> before paint. It acts only on a page that
+ * says its control is on (`data-theme-switch="on"`), so a fixed-mode site never reads it.
+ */
+export const THEME_SCRIPT = `(function(){try{var d=document.documentElement;if(d.getAttribute("data-theme-switch")!=="on")return;var v=localStorage.getItem("${THEME_KEY}");if(v==="light"||v==="dark"){d.classList.remove("st-auto","dark");if(v==="dark")d.classList.add("dark")}}catch(e){}})();`;

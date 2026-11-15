@@ -395,7 +395,7 @@ describe("Check my site", () => {
     ).toMatchObject({
       outcome: "found",
       url: "https://www.elitesports.example/free-trial",
-      version: "1.0.0",
+      version: "1.1.0",
       kind: "live",
       keyId: k.id,
     });
@@ -446,7 +446,7 @@ describe("Check my site", () => {
       inspectPage(`<p>/embed/v1/loader.js data-key="pk_live_ae1_${"a".repeat(32)}"</p>`),
     ).toEqual([]);
     expect(inspectPage(`<script src=/embed/v1/loader.js></script>`)).toEqual([
-      { version: "1.0.0", key: null },
+      { version: "1.1.0", key: null },
     ]);
     for (const ip of [
       "10.1.2.3",

@@ -24,7 +24,7 @@
 import type { SiteLink, SiteText } from "./site";
 import type { PublicSiteImage, SiteImage } from "./site-image";
 import type { SiteFormKind } from "./site-forms";
-import type { SiteSectionBase } from "./site-v2";
+import type { SiteChoice, SiteSectionBase } from "./site-v2";
 
 // --- video, social: a link with its copied picture ---------------------------------------------
 
@@ -103,22 +103,57 @@ export interface SiteMapSection extends SiteSectionBase {
 
 // --- open day, partners -----------------------------------------------------------------------
 
-/** Open day banner (canvas EditorLibrary, SiteEvents): the next open day with its buttons. */
+/**
+ * Open day banner (canvas EditorSectionOpenDay, SiteEvents): the next open day with its place and
+ * its buttons. The day, the times and the show window are Dubai wall-clock time (UTC+4, the
+ * editor says so); the site says the day, the hours and the place itself.
+ */
 export interface SiteOpenDaySection extends SiteSectionBase {
   kind: "openday";
   /** The day, `YYYY-MM-DD` in the academy's zone: the eyebrow says it; the day after, it is gone. */
   date: string;
-  /** "Try every sport in one morning" */
+  /** When it starts and ends that day, `HH:MM` (24 hours). Either may be left out; the end is after the start. */
+  startTime?: string | null;
+  endTime?: string | null;
+  /** "Come and try a session at our open day" (≤ `SITE_BLOCK_LIMITS.openDayTitle`). */
   title: SiteText;
-  /** "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups." */
+  /** Older sites: "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups." */
   body?: SiteText;
-  /** The main button ("Get directions", "Book a place"). */
+  /**
+   * The place: one of the academy's branches (`scp_…`), with the name and the address the academy
+   * typed for it (the editor's "Place" row). None: no place line.
+   */
+  branch?: SiteChoice | null;
+  /** The main button ("Book a free place"); its target is a page of the site or an address. */
   cta?: SiteLink | null;
   /** A second, quieter button ("See the plan for the day"). */
   secondary?: SiteLink | null;
+  /** The banner shows from this instant (ISO, UTC); none = now. Dubai time in the editor. */
+  showFrom?: string | null;
+  /** and until this instant; none = until the end of the day. */
+  showUntil?: string | null;
 }
 
-/** Which column a partner sits in on the page (SiteAbout: "Accredited by" and "Partners"). */
+/** An open day as the public sees it: the place's words, never the branch record. */
+export interface PublicOpenDaySection extends SiteSectionBase {
+  kind: "openday";
+  date: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  title: SiteText;
+  body?: SiteText;
+  place?: { label: SiteText; address?: SiteText } | null;
+  cta?: SiteLink | null;
+  secondary?: SiteLink | null;
+  showFrom?: string | null;
+  showUntil?: string | null;
+}
+
+/**
+ * Which column a partner sat in on the page. The EditorSectionPartners board has no such choice
+ * (one list of partners); stored documents may still carry it and the site shows it, but the
+ * editor no longer offers it and a new save does not need it.
+ */
 export type SitePartnerGroup = "accreditation" | "partner";
 export const SITE_PARTNER_GROUPS = [
   "accreditation",
@@ -136,7 +171,11 @@ export interface SitePartnerItem {
   group?: SitePartnerGroup;
 }
 
-/** Partners and accreditations (canvas SiteSectionsText, SiteAbout): at most 12. */
+/**
+ * Partners (canvas EditorSectionPartners, SiteSectionsText): at most 12, each with a name, a
+ * logo and an optional link, under an optional title. The board has no intro: `intro` is kept for
+ * documents saved before and still shows, but the editor does not write it.
+ */
 export interface SitePartnersSection extends SiteSectionBase {
   kind: "partners";
   title?: SiteText;
@@ -154,15 +193,39 @@ export interface PublicPartnerItem {
 // --- forms, app -------------------------------------------------------------------------------
 
 /**
- * A public form placed as a section (canvas EditorLibrary "Get in touch"): the free trial form
- * (requests land in Enrolment), the academy's registration form, or the enquiry form. The form
- * itself is the one the trial / register pages and the widgets use (site-forms.ts).
+ * A public form placed as a section (canvas EditorSectionForm "Get in touch"): the free trial
+ * form (requests land in Enrolment), the academy's registration form, or the enquiry form. The
+ * form itself is the one the trial / register pages and the widgets use (site-forms.ts); only
+ * the words above and after, the branch and the programmes are the section's own.
  */
 export interface SiteFormSection extends SiteSectionBase {
   kind: "form";
   variant: SiteFormKind;
   title?: SiteText;
+  /** "Words above the form" (≤ `SITE_BLOCK_LIMITS.formWords`). */
   intro?: SiteText;
+  /** "Words after sending": what families read once the request is in (≤ `SITE_BLOCK_LIMITS.formWords`). */
+  doneText?: SiteText;
+  /** The branch the form is for (`scp_…`); none = all branches. */
+  branch?: SiteChoice | null;
+  /**
+   * The programmes a family can pick (`tea_…`); none (absent or null) = every programme the site
+   * shows. An empty list is "none ticked" and refused ("Tick at least one programme").
+   */
+  programmes?: SiteChoice[] | null;
+}
+
+/**
+ * A form section as the public sees it: the words and the kind. The branch and the programmes the
+ * academy named leave through the live payload (`SiteLiveData.forms`) as per-site keys, never as
+ * records.
+ */
+export interface PublicFormSection extends SiteSectionBase {
+  kind: "form";
+  variant: SiteFormKind;
+  title?: SiteText;
+  intro?: SiteText;
+  doneText?: SiteText;
 }
 
 /** App download (canvas SiteGetApp): the store badges, and a QR code on computers. */
@@ -265,7 +328,15 @@ export const SITE_BLOCK_LIMITS = {
   blockTitle: 80,
   caption: 300,
   partnerItems: 12,
-  partnerName: 80,
+  /** A partner's name (canvas EditorSectionPartners: "14 / 60"), and the section's title. */
+  partnerName: 60,
+  partnerTitle: 60,
+  /** An open day's title (canvas EditorSectionOpenDay: "38 / 80"). */
+  openDayTitle: 80,
+  /** A form section's words above and after sending (canvas EditorSectionForm: "65 / 300"). */
+  formWords: 300,
+  /** Programmes a form section can name. */
+  formProgrammes: 24,
   /** A download's file name. */
   fileName: 120,
   /** A download's PDF, in bytes. */

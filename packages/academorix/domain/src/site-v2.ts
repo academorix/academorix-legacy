@@ -57,7 +57,9 @@ import {
   mapService,
   socialService,
   type PublicDownloadSection,
+  type PublicFormSection,
   type PublicMapSection,
+  type PublicOpenDaySection,
   type PublicPartnersSection,
   type PublicPartnerItem,
   type PublicSiteApp,
@@ -163,6 +165,48 @@ export function announcementState(
   if (start !== null && t < start) return "scheduled";
   if (end !== null && t >= end) return "ended";
   return "live";
+}
+
+/** Where an open day banner stands: it shows from `showFrom` and until `showUntil` or its day ends. */
+export type SiteOpenDayState = "scheduled" | "live" | "ended";
+
+const instantMs = (v: unknown): number | null => {
+  if (typeof v !== "string") return null;
+  const n = Date.parse(v);
+  return Number.isNaN(n) ? null : n;
+};
+
+/** The instant a Dubai calendar day `YYYY-MM-DD` plus `HH:MM` starts (ms), or null. */
+export function dubaiInstant(day: string, time = "00:00"): number | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  const t = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!d || !t) return null;
+  const ms = Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]));
+  return ms - SITE_DUBAI_OFFSET_HOURS * 3_600_000;
+}
+
+/**
+ * Scheduled (it shows from `showFrom`, which is later), live, or ended: past `showUntil`, or with
+ * none, once its day is over in Dubai time. Pure; an unreadable date counts as not set.
+ */
+export function openDayState(
+  s: Pick<SiteOpenDaySection, "date" | "showFrom" | "showUntil">,
+  now: number | string | Date = Date.now(),
+): SiteOpenDayState {
+  const t = now instanceof Date ? now.getTime() : typeof now === "string" ? Date.parse(now) : now;
+  const from = instantMs(s.showFrom);
+  const until = instantMs(s.showUntil);
+  const dayEnd = isSiteDay(s.date) ? dubaiInstant(s.date, "00:00") : null;
+  const end = until ?? (dayEnd === null ? null : dayEnd + 86_400_000);
+  if (from !== null && t < from) return "scheduled";
+  if (end !== null && t >= end) return "ended";
+  return "live";
+}
+
+/** The Dubai day (`YYYY-MM-DD`) an instant falls on (pure). */
+export function dubaiDay(now: number | string | Date = Date.now()): string {
+  const t = now instanceof Date ? now.getTime() : typeof now === "string" ? Date.parse(now) : now;
+  return new Date(t + SITE_DUBAI_OFFSET_HOURS * 3_600_000).toISOString().slice(0, 10);
 }
 
 /** The announcement as a visitor gets it: dates for the page to re-check, a live offer's key. */
@@ -378,6 +422,12 @@ export interface PublicFeesSection extends SectionBase {
   title?: SiteText;
   /** The academy's own note ("Prices exclude VAT"). */
   note?: SiteText;
+  /**
+   * The academy's own words about its offers (canvas SiteOffers: "Offers don't combine. We apply
+   * the best one to your invoice."), shown under the offers' title. A claim about the academy's
+   * business, so it is the academy's text and the site never writes one (≤ `SITE_V2_LIMITS.offersNote`).
+   */
+  offersNote?: SiteText;
 }
 
 export interface SiteFeesSection extends PublicFeesSection {
@@ -583,6 +633,8 @@ export const SITE_V2_LIMITS = {
   /** The announcement link's words (canvas EditorAnnouncementBar: "13 / 30"). */
   announcementLink: 30,
   choices: 24,
+  /** The academy's words about its offers (a fees section's `offersNote`). */
+  offersNote: 300,
   /** Offers and camps chosen in one fees section (canvas EditorSectionFees "up to 6"). */
   offers: 6,
   camps: 6,
@@ -763,10 +815,25 @@ export interface SiteLiveSection {
   camps?: SiteLiveItem[];
 }
 
+/**
+ * What a form section names, as per-site keys (canvas EditorSectionForm): the branch the form is
+ * for and the programmes a family can pick, as the same items the page's own live sections carry.
+ * Only what the academy chose and the site shows; absent branch = all branches, absent programmes
+ * = every programme the site shows.
+ */
+export interface SiteLiveForm {
+  /** The form section's id in the published document. */
+  sectionId: string;
+  branch?: SiteLiveItem | null;
+  programmes?: SiteLiveItem[] | null;
+}
+
 export interface SiteLiveData {
   /** IANA zone the times are in. */
   timeZone: string;
   sections: SiteLiveSection[];
+  /** Form sections that name a branch or programmes (site-blocks.ts `SiteFormSection`). */
+  forms?: SiteLiveForm[];
   /** Fixtures and results, one entry per `results` section a visitor can see (site-results.ts). */
   results?: SiteLiveResults[];
   /** The platform's words with this academy's own over the fixed-list ones (site-words.ts). */
@@ -846,6 +913,8 @@ const ATHLETE = /^ath_[A-Za-z0-9]{6,40}$/;
 const USER = /^usr_[A-Za-z0-9]{6,40}$/;
 /** An ISO instant as `Date#toISOString` writes it (milliseconds optional). */
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+/** A wall-clock time `HH:MM`, 24 hours. */
+const SITE_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** A picture the academy uploaded (`img_…`); `stf_…` keys are coaches' photos, never in a document. */
 const isDocumentImageKey = (k: unknown): k is string => isSiteImageKey(k) && k.startsWith("img_");
@@ -980,6 +1049,19 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       text(`${at}.place`, c.place, SITE_LIMITS.title, false);
       text(`${at}.address`, c.address, SITE_LIMITS.title * 2, false);
     }
+  };
+
+  /** One branch a section names (`scp_…`) with the words the academy typed for it, or none. */
+  const branchChoice = (where: string, field: string, c: SiteChoice | null | undefined) => {
+    if (c === undefined || c === null) return;
+    const at = `${where}.${field}`;
+    if (typeof c !== "object" || Array.isArray(c)) {
+      out.push(`${at}: not a choice`);
+      return;
+    }
+    if (typeof c.ref !== "string" || !REF.branches.test(c.ref)) out.push(`${at}: not a record`);
+    text(`${at}.label`, c.label, SITE_LIMITS.title, true);
+    text(`${at}.address`, c.address, SITE_LIMITS.title * 2, false);
   };
 
   /**
@@ -1379,6 +1461,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       case "fees":
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
         text(`${where}.note`, s.note, SITE_LIMITS.title * 2, false);
+        text(`${where}.offersNote`, s.offersNote, SITE_V2_LIMITS.offersNote, false);
         choices(where, "fees", s.items);
         choices(where, "fees", s.offers, {
           field: "offers",
@@ -1436,17 +1519,41 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
         download(`${where}.file`, s.file);
         return;
-      case "openday":
+      case "openday": {
         if (s.date === undefined || s.date === null || s.date === "") {
           if (full) out.push(`${where}.date: choose the day`);
         } else if (!isSiteDay(s.date)) out.push(`${where}.date: choose a real day`);
-        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.openDayTitle, true);
         text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        const time = (k: "startTime" | "endTime") => {
+          const v = s[k];
+          if (v === undefined || v === null || v === "") return null;
+          if (typeof v !== "string" || !SITE_TIME.test(v)) {
+            out.push(`${where}.${k}: a time like 10:00`);
+            return null;
+          }
+          return v;
+        };
+        const start = time("startTime");
+        const end = time("endTime");
+        if (start && end && end <= start)
+          out.push(`${where}.endTime: the end must be after the start`);
+        for (const k of ["showFrom", "showUntil"] as const) {
+          const v = s[k];
+          if (v !== undefined && v !== null && (typeof v !== "string" || !INSTANT.test(v)))
+            out.push(`${where}.${k}: not a date and time`);
+        }
+        const from = instantMs(s.showFrom);
+        const until = instantMs(s.showUntil);
+        if (from !== null && until !== null && until <= from)
+          out.push(`${where}.showUntil: the end must be after the start`);
+        branchChoice(where, "branch", s.branch);
         link(`${where}.cta`, s.cta, false);
         link(`${where}.secondary`, s.secondary, false);
         return;
+      }
       case "partners": {
-        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.partnerTitle, false);
         text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
         for (const [k, it] of list(
           `${where}.items`,
@@ -1478,13 +1585,26 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         }
         return;
       }
-      case "form":
+      case "form": {
         if (s.variant === undefined || s.variant === null)
           out.push(`${where}.variant: choose a form`);
         else oneOf(`${where}.variant`, s.variant, SITE_FORM_KINDS);
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
-        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        text(`${where}.intro`, s.intro, SITE_BLOCK_LIMITS.formWords, false);
+        text(`${where}.doneText`, s.doneText, SITE_BLOCK_LIMITS.formWords, false);
+        branchChoice(where, "branch", s.branch);
+        if (s.programmes !== undefined && s.programmes !== null) {
+          if (Array.isArray(s.programmes) && s.programmes.length === 0)
+            out.push(`${where}.programmes: tick at least one programme, or choose every programme`);
+          else
+            choices(where, "programmes", s.programmes, {
+              field: "programmes",
+              pattern: REF.programmes,
+              max: SITE_BLOCK_LIMITS.formProgrammes,
+            });
+        }
         return;
+      }
       case "app":
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
         text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
@@ -1599,9 +1719,9 @@ export type PublicSiteSection =
   | PublicDownloadSection
   | PublicMapSection
   | PublicSocialSection
-  | SiteOpenDaySection
+  | PublicOpenDaySection
   | PublicPartnersSection
-  | SiteFormSection
+  | PublicFormSection
   | SiteAppSection;
 
 export interface PublicSitePage {
@@ -1639,7 +1759,10 @@ export interface SitePublicExtras {
   app?: PublicSiteApp | null;
   /** The instant the view is made for (default: now). A scheduled or ended bar is left out. */
   now?: number | string | Date;
-  /** The editor's preview: the bar shows whatever its dates say (its state is the panel's to show). */
+  /**
+   * The editor's preview: the bar and the open day banner show whatever their dates say (their
+   * state is the panel's to show).
+   */
   announcementAlways?: boolean;
   /**
    * The offers on the site now, by internal ref to the public key their live item carries
@@ -1690,15 +1813,26 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   programmes: [...COMMON, "title", "intro", "showFee", "register"],
   schedule: [...COMMON, "title", "weekStart"],
   trials: [...COMMON, "title", "booking"],
-  fees: [...COMMON, "title", "note"],
+  fees: [...COMMON, "title", "note", "offersNote"],
   branches: [...COMMON, "title"],
   video: [...COMMON, "title", "url", "image"],
   social: [...COMMON, "title", "caption", "url", "image"],
   download: [...COMMON, "title", "body", "file"],
   map: [...COMMON, "title", "body", "place", "label", "url"],
-  openday: [...COMMON, "date", "title", "body", "cta", "secondary"],
+  openday: [
+    ...COMMON,
+    "date",
+    "startTime",
+    "endTime",
+    "title",
+    "body",
+    "cta",
+    "secondary",
+    "showFrom",
+    "showUntil",
+  ],
   partners: [...COMMON, "title", "intro", "items"],
-  form: [...COMMON, "variant", "title", "intro"],
+  form: [...COMMON, "variant", "title", "intro", "doneText"],
   app: [...COMMON, "title", "intro"],
 };
 
@@ -1830,7 +1964,17 @@ function cleanSection(
     out.service = service;
   }
   if (s.kind === "download") out.file = publicDownload(s.file, extras.downloads);
-  if (s.kind === "openday" && !isSiteDay(s.date)) return null;
+  if (s.kind === "openday") {
+    if (!isSiteDay(s.date)) return null;
+    // The banner shows only inside its window (the editor's preview shows it whatever it says).
+    if (!extras.announcementAlways && openDayState(s, extras.now) !== "live") return null;
+    const b = s.branch;
+    if (b && typeof b === "object" && b.label && typeof b.label === "object")
+      out.place = {
+        label: b.label,
+        ...(b.address && typeof b.address === "object" ? { address: b.address } : {}),
+      };
+  }
   if (s.kind === "form" && !(SITE_FORM_KINDS as readonly unknown[]).includes(s.variant))
     return null;
   if (s.kind === "partners")

@@ -193,14 +193,14 @@ describe("new kinds: save and publish checks", () => {
         items: [
           { name: { en: "Safe Hands UAE" }, logo: picture(3, { people: "staff" }) },
           { name: { en: "Marina Cup" }, href: "http://cup.example/" },
-          { name: { en: "x".repeat(81) }, group: "sponsor" as never },
+          { name: { en: "x".repeat(61) }, group: "sponsor" as never },
         ],
       },
     ]);
     expect(siteSafetyProblems(d)).toEqual([
       "pages[0].sections[1].items[0].logo.people: a logo must show no people",
       "pages[0].sections[1].items[1].href: must be an https:// address",
-      "pages[0].sections[1].items[2].name: longer than 80 characters",
+      "pages[0].sections[1].items[2].name: longer than 60 characters",
       "pages[0].sections[1].items[2].group: choose one of accreditation, partner",
     ]);
   });

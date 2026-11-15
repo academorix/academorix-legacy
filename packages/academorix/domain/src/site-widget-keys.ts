@@ -23,7 +23,7 @@ export const WIDGET_KEY_KEEP_DAYS = 90;
 /** The regional cell in a key (`ae1`): all academy data stays in the UAE. */
 export const WIDGET_KEY_REGION = "ae1";
 /** The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). */
-export const WIDGET_LOADER_VERSION = "1.0.0";
+export const WIDGET_LOADER_VERSION = "1.1.0";
 /** A name a person gives a key ("Main website"). */
 export const WIDGET_KEY_NAME_MAX = 60;
 
@@ -218,7 +218,7 @@ export interface WidgetCheckWire {
    * unreachable: the page could not be opened from our server.
    */
   outcome: "found" | "not_listed" | "not_found" | "unreachable";
-  /** The loader version on the page ("1.0.0", or the pinned one), when found. */
+  /** The loader version on the page ("1.1.0", or the pinned one), when found. */
   version: string | null;
   /** The kind of the academy's key on the page, when found. */
   kind: WidgetKeyKind | null;
@@ -241,6 +241,12 @@ export interface WidgetUsageWire {
   requests: WidgetUsageCount;
   requestsBefore: WidgetUsageCount;
   confirmed: WidgetUsageCount;
+  /** Timetable filters used in the period and in the one before (EmbedUsage "Branch filter used"). */
+  filtered: WidgetUsageCount;
+  filteredBefore: WidgetUsageCount;
+  /** "Pressed Book a place" in the period and in the one before (EmbedUsage second KPI row). */
+  booked: WidgetUsageCount;
+  bookedBefore: WidgetUsageCount;
   /** Sites where a widget opened in the period, and how many sites the working keys allow. */
   sitesShowing: number;
   sitesAllowed: number;

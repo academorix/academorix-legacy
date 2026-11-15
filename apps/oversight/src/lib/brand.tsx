@@ -55,6 +55,24 @@ const HEADING_STACK: Record<AuthorityBrand["headingFont"], string> = {
 /** The only tokens a brand may set (board CcBrandSystem, layer 3). */
 const BRAND_TOKENS = /^--(accent|academy-accent|link|mark|keyline)(-|$)/;
 
+/**
+ * A brand's draft painted on one element only (the brand editor's live preview): the same
+ * engine, contrast gate and "brand tokens only" rule as the page, in the mode the preview shows.
+ * Nothing outside the element changes.
+ */
+export function paintBrand(
+  element: HTMLElement,
+  brand: Pick<AuthorityBrand, "colour" | "headingFont">,
+  mode: Mode,
+): void {
+  const output = computeTheme({ ...EMPTY_TENANT_THEME, primary: brand.colour }, null, DEFS);
+  applyTheme(element, output, { mode, animate: false, reducedMotion: true });
+  for (const name of Array.from(element.style)) {
+    if (name.startsWith("--") && !BRAND_TOKENS.test(name)) element.style.removeProperty(name);
+  }
+  element.style.setProperty("--font-display", HEADING_STACK[brand.headingFont]);
+}
+
 interface BrandContextValue {
   mode: Mode;
   setMode: (mode: Mode) => void;

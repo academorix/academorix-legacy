@@ -4,6 +4,7 @@ import {
   useAdminPlans,
   useAdminStaff,
   useAdminStructure,
+  useAskSiteCoaches,
   useAdminTeams,
   useSiteReferences,
   useSiteCoachAnswers,
@@ -35,7 +36,7 @@ import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
-import { Notice, StatusChip } from "@/components/platform";
+import { StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
@@ -56,6 +57,7 @@ import {
 } from "./live-choices";
 import { SortableRows } from "./panel-sortable";
 import type { LiveItemsProps, LiveSection } from "./slot-types";
+import { PublishConfirm } from "./publish-confirm";
 import { arrayMove } from "./website-model";
 
 /*
@@ -200,9 +202,65 @@ function CoachChoices(props: PanelLiveItemsProps) {
   };
   return (
     <div className="grid gap-3">
-      <Notice kind="info">{t("console.website.coaches.explain")}</Notice>
+      <p className="type-caption text-muted">{t("console.website.coaches.explain")}</p>
       <ChoiceEditor {...props} options={options} query={q} reference={null} rowChip={chip} />
+      <AskMoreStaff />
     </div>
+  );
+}
+
+/**
+ * "Ask more staff" (canvas CoachConsent): staff who haven't answered get the question in their
+ * app ("Show your profile on the academy website?"); nobody else can say yes for them. Each
+ * person is asked at most once a day (the server decides who); it sends, so it asks first.
+ */
+function AskMoreStaff() {
+  const t = useT();
+  const ask = useAskSiteCoaches();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        className="justify-self-start"
+        size="sm"
+        variant="secondary"
+        onPress={() => setOpen(true)}
+      >
+        {t("console.website.coaches.askMore")}
+      </Button>
+      <PublishConfirm
+        isOpen={open}
+        spec={{
+          title: t("console.website.coaches.askTitle"),
+          body: t("console.website.coaches.askBody"),
+          cancelLabel: t("console.drawer.cancel"),
+          confirmLabel: t("console.website.coaches.askConfirm"),
+          tone: "accent",
+        }}
+        onConfirm={async () => {
+          try {
+            const r = await ask.mutateAsync({});
+            if (r.asked > 0)
+              notify.success(t("console.website.coaches.askedNow", { count: r.asked }), {
+                description:
+                  r.waiting > 0
+                    ? t("console.website.coaches.askedWaiting", { count: r.waiting })
+                    : undefined,
+              });
+            else
+              notify.info(
+                r.waiting > 0
+                  ? t("console.website.coaches.askedNoneWaiting", { count: r.waiting })
+                  : t("console.website.coaches.askedNone"),
+              );
+          } catch (e) {
+            notify.apiError(e);
+            throw e;
+          }
+        }}
+        onOpenChange={setOpen}
+      />
+    </>
   );
 }
 

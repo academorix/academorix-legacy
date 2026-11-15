@@ -458,14 +458,14 @@ export const ELITE_SITE: SeedSiteContent = {
           items: [
             {
               quote: {
-                en: "The coaches know every child by name. My son asks to go to training even on rainy days.",
-                ar: "يعرف المدربون كل طفل باسمه. ابني يطلب الذهاب إلى التدريب حتى في الأيام الممطرة.",
-                ru: "Тренеры знают каждого ребёнка по имени. Сын просится на тренировку даже в дождь.",
+                en: "My son talks about training all week. The coaches know every child by name, and he asks to go even on rainy days.",
+                ar: "ابني يتحدّث عن التدريب طوال الأسبوع. يعرف المدربون كل طفل باسمه، وهو يطلب الذهاب حتى في الأيام الممطرة.",
+                ru: "Сын целую неделю рассказывает о тренировках. Тренеры знают каждого ребёнка по имени, и он просится на занятия даже в дождь.",
               },
               role: {
-                en: "Parent of a U10 footballer",
-                ar: "وليّ أمر لاعب كرة قدم تحت 10 سنوات",
-                ru: "Родитель футболиста до 10 лет",
+                en: "Fatima, parent of an U10 player",
+                ar: "فاطمة، والدة لاعب في فئة تحت 10 سنوات",
+                ru: "Фатима, мама игрока до 10 лет",
               },
             },
             {

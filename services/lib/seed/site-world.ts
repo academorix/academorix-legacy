@@ -123,6 +123,47 @@ export interface SiteBranchSpec {
   region: "uae" | "ksa";
 }
 
+/**
+ * An offer the fees section shows (board EditorSectionFees). `sibling` is the academy's own rule in
+ * Settings (nothing to make); every other is a discount of Finance made by the step, so the site
+ * reads real records. Days are from today (Dubai): `endsInDays` is the last day it is on.
+ */
+export interface SiteOfferSpec {
+  key: string;
+  sibling?: boolean;
+  /** The staff name (never public; the site shows the label). */
+  name: string;
+  kind: "percent" | "fixed";
+  /** Percent: basis points. Fixed: integer minor units, in AED. */
+  value: number;
+  appliesTo: string[];
+  /** Limited to these groups (team keys of the spec); none = every group. */
+  teams?: string[];
+  startsInDays?: number | null;
+  endsInDays?: number | null;
+  label: SiteText;
+  description?: SiteText;
+}
+
+/** A camp an offer can name: a product of kind camp, with the public label. */
+export interface SiteCampSpec {
+  key: string;
+  name: string;
+  priceMinor: number;
+  label: SiteText;
+}
+
+/**
+ * The announcement bar tied to an offer (board EditorAnnouncementBar): "Early bird: winter camp
+ * AED 540.00 until 6 December." for a fixed discount on one camp. It starts `startedDaysAgo` days
+ * ago and ends with the offer.
+ */
+export interface SiteAnnouncementSpec {
+  offer: string;
+  camp: string;
+  startedDaysAgo: number;
+}
+
 /** Who is in a picture, as the editor declares it at upload. */
 export interface SitePictureSpec {
   asset: string;
@@ -163,6 +204,12 @@ export interface SiteAcademySpec {
    * it instead of the Academorix app. Demo ids only (no real listing). None: the Academorix app.
    */
   brandedApp?: { name: string; appStoreId: string; playPackage: string };
+  /** What the fees section's offers show, and the announcement bar that points at one. */
+  offers?: {
+    items: SiteOfferSpec[];
+    camps: SiteCampSpec[];
+    announcement?: SiteAnnouncementSpec;
+  };
 }
 
 const t = (en: string, ar: string, ru?: string): SiteText => ({ en, ar, ...(ru ? { ru } : {}) });
@@ -734,6 +781,51 @@ const ELITE: SiteAcademySpec = {
     name: "Elite Sports",
     appStoreId: "990000101",
     playPackage: "com.example.elitesports",
+  },
+  offers: {
+    items: [
+      {
+        key: "sibling",
+        sibling: true,
+        name: "Sibling offer",
+        kind: "percent",
+        value: 1000,
+        appliesTo: [],
+        label: t("Sibling offer", "عرض الأشقاء", "Скидка для братьев и сестёр"),
+      },
+      {
+        key: "term",
+        name: "Pay by term",
+        kind: "fixed",
+        value: 10_000,
+        appliesTo: ["membership"],
+        teams: ["learn-swim", "u10"],
+        label: t("Pay by term", "الدفع بالفصل", "Оплата за семестр"),
+      },
+      {
+        key: "earlybird",
+        name: "Early bird, winter camp",
+        kind: "fixed",
+        value: 6000,
+        appliesTo: ["camp"],
+        startsInDays: -3,
+        endsInDays: 21,
+        label: t(
+          "Early bird for the winter camp",
+          "الحجز المبكر لمعسكر الشتاء",
+          "Ранняя запись на зимний лагерь",
+        ),
+      },
+    ],
+    camps: [
+      {
+        key: "winter",
+        name: "Winter camp",
+        priceMinor: 60_000,
+        label: t("Winter camp", "معسكر الشتاء", "Зимний лагерь"),
+      },
+    ],
+    announcement: { offer: "earlybird", camp: "winter", startedDaysAgo: 1 },
   },
 };
 

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  type SiteAnnouncement,
   type SiteChoice,
   type SiteDocumentV2,
   type SiteImage,
@@ -211,6 +212,119 @@ export interface SiteIds {
   scopes: ReadonlyMap<string, string>;
   /** Seed PDF → registered download key (`dl_…`). */
   downloads: ReadonlyMap<string, string>;
+  /** Offer key → its ref (`sibling`, or the discount's `dsc_…`); absent = none made. */
+  offers?: ReadonlyMap<string, string>;
+  /** Camp key → its product ref (`prd_…`). */
+  camps?: ReadonlyMap<string, string>;
+}
+
+// --- offers and the announcement (board EditorSectionFees, EditorAnnouncementBar) --------------
+
+/** The offers a fees section shows, in the spec's order; one that was not made is left out. */
+export function offerChoices(spec: SiteAcademySpec, ids: SiteIds): SiteChoice[] {
+  return (spec.offers?.items ?? []).flatMap((o) => {
+    const ref = ids.offers?.get(o.key);
+    return ref
+      ? [{ ref, label: o.label, ...(o.description ? { description: o.description } : {}) }]
+      : [];
+  });
+}
+
+/** The camps a fees section names. */
+export function campChoices(spec: SiteAcademySpec, ids: SiteIds): SiteChoice[] {
+  return (spec.offers?.camps ?? []).flatMap((c) => {
+    const ref = ids.camps?.get(c.key);
+    return ref ? [{ ref, label: c.label }] : [];
+  });
+}
+
+const MONTHS = {
+  en: [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ],
+  ar: [
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+  ],
+  ru: [
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
+  ],
+} as const;
+
+/** Integer minor units as `540.00` (two digits, never a float). */
+export const plainMoney = (minor: number): string =>
+  `${Math.trunc(minor / 100)}.${String(minor % 100).padStart(2, "0")}`;
+
+/** The instant of a Dubai wall-clock time (`2026-11-30`, `23:59`), as ISO in UTC. */
+export const dubaiInstant = (date: string, time: string): string =>
+  new Date(`${date}T${time}:00+04:00`).toISOString();
+
+/**
+ * The announcement bar tied to an offer: "Early bird: winter camp AED 540.00 until 6 December."
+ * It started `startedDaysAgo` days ago (Dubai midnight) and ends with the offer, at 23:59. Null
+ * when the offer or camp was not made, or the offer is no fixed discount on a dated offer.
+ */
+export function announcementOf(
+  spec: SiteAcademySpec,
+  ids: SiteIds,
+  now: Date,
+): SiteAnnouncement | null {
+  const a = spec.offers?.announcement;
+  const offer = spec.offers?.items.find((o) => o.key === a?.offer);
+  const camp = spec.offers?.camps.find((c) => c.key === a?.camp);
+  const ref = a ? ids.offers?.get(a.offer) : undefined;
+  if (!a || !offer || !camp || !ref || offer.kind !== "fixed" || offer.endsInDays == null)
+    return null;
+  const ends = dubaiDate(now, offer.endsInDays);
+  const [, month, day] = ends.split("-").map(Number) as [number, number, number];
+  const price = plainMoney(camp.priceMinor - offer.value);
+  const on = (l: "en" | "ar" | "ru") => `${day} ${MONTHS[l][month - 1]}`;
+  return {
+    text: {
+      en: `Early bird: winter camp AED ${price} until ${on("en")}.`,
+      ar: `الحجز المبكر: معسكر الشتاء بسعر ${price} درهم حتى ${on("ar")}.`,
+      ru: `Ранняя запись: зимний лагерь ${price} AED до ${on("ru")}.`,
+    },
+    link: {
+      label: { en: "See the offer", ar: "اطّلع على العرض", ru: "Смотреть предложение" },
+      href: "/programmes#fees",
+    },
+    startsAt: dubaiInstant(dubaiDate(now, -a.startedDaysAgo), "00:00"),
+    endsAt: dubaiInstant(ends, "23:59"),
+    offerRef: ref,
+  };
 }
 
 /** Who is in a seed picture, with the academy's athlete ids (throws when it can't be shown). */
@@ -319,6 +433,12 @@ export function buildSiteDocument(spec: SiteAcademySpec, ids: SiteIds, now: Date
     for (const s of page.sections as unknown as Record<string, unknown>[]) {
       const kind = spec.choose[String(s.id)];
       if (kind) s.items = choicesOf(spec, ids, kind);
+      if (kind === "fees") {
+        const offers = offerChoices(spec, ids);
+        const camps = campChoices(spec, ids);
+        if (offers.length) s.offers = offers;
+        if (camps.length) s.camps = camps;
+      }
       if (s.kind === "quotes" && Array.isArray(s.items))
         s.items = s.items.map((q: Record<string, unknown>) => ({
           ...q,
@@ -335,6 +455,9 @@ export function buildSiteDocument(spec: SiteAcademySpec, ids: SiteIds, now: Date
       if (spec.choose[s.id] && Array.isArray(items) && items.length === 0) return false;
       return s.kind !== "download" || !!(s as { file?: unknown }).file;
     });
+  // The bar that points at an offer replaces the plain one while that offer runs.
+  const bar = announcementOf(spec, ids, now);
+  if (bar) doc.announcement = bar;
   return withBookingPages(doc, spec, ids);
 }
 

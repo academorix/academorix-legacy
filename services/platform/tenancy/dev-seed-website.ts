@@ -22,6 +22,7 @@ import { normaliseWidgetSite } from "@academorix/domain";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import type { SeedNewsPost } from "../../lib/seed/site-content-elite";
+import { seedOffers } from "./dev-seed-website-offers";
 import {
   DAY,
   buildSiteDocument,
@@ -164,6 +165,9 @@ class WebsiteRun {
   private readonly pictureKeys = new Map<string, string>();
   /** Seed PDF → registered download key. */
   private readonly downloadKeys = new Map<string, string>();
+  /** Offer key → ref (`sibling` or `dsc_…`) and camp key → `prd_…` (./dev-seed-website-offers.ts). */
+  private offerIds = new Map<string, string>();
+  private campIds = new Map<string, string>();
 
   constructor(
     private readonly spec: SiteAcademySpec,
@@ -232,6 +236,7 @@ class WebsiteRun {
     await this.block("spaces", () => this.resources());
     await this.block("timetable", () => this.timetable());
     await this.block("trials", () => this.trials());
+    await this.block("offers", () => this.offers());
     await this.block("photo consent", () => this.photoConsent());
     await this.block("pictures", () => this.pictures());
     await this.block("downloads", () => this.downloads());
@@ -365,6 +370,20 @@ class WebsiteRun {
       n++;
     }
     return n ? `${n} plans` : null;
+  }
+
+  /** The fees section's offers and camps: records of Finance, through commerce. */
+  private async offers(): Promise<string | null> {
+    const r = await seedOffers(this.spec, {
+      tenantId: this.input.tenantId,
+      seeder: this.seeder,
+      teamIds: this.teamIds,
+      key: (...p) => this.key(...p),
+      now: this.now,
+    });
+    this.offerIds = r.offers;
+    this.campIds = r.camps;
+    return r.note;
   }
 
   private async staffByUser(): Promise<Map<string, { id: string; hasApproved: boolean }>> {
@@ -1017,6 +1036,8 @@ class WebsiteRun {
       staff: this.staffIds,
       scopes: this.input.scopeIds,
       downloads: this.downloadKeys,
+      offers: this.offerIds,
+      camps: this.campIds,
     };
   }
 

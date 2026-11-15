@@ -355,12 +355,17 @@ const PLURAL_SUFFIX = /\.(zero|one|two|few|many|other)$/;
  * `live.groupsFew`) is needed only in a language whose plural rules can pick it; every other key
  * is needed everywhere.
  */
+const pluralForm = (key: string): string | undefined => {
+  const dotted = PLURAL_SUFFIX.exec(key)?.[1];
+  if (dotted) return dotted;
+  return /^live\.groups(Zero|One|Two|Few|Many|Other)$/.exec(key)?.[1]?.toLowerCase();
+};
+
+/** Whether `key` is one plural form of a phrase (its placeholders may differ by form: "two branches"). */
+export const isPluralWord = (key: string): boolean => pluralForm(key) !== undefined;
+
 export function wordNeeds(key: string, locale: SiteWordLocale): boolean {
-  let form: string | undefined = PLURAL_SUFFIX.exec(key)?.[1];
-  if (!form) {
-    const camel = /^live\.groups(Zero|One|Two|Few|Many|Other)$/.exec(key)?.[1];
-    form = camel?.toLowerCase();
-  }
+  const form = pluralForm(key);
   if (!form) return true;
   return new Intl.PluralRules(locale).resolvedOptions().pluralCategories.includes(form as never);
 }
@@ -450,7 +455,7 @@ export function checkPlatformWord(
     if (length > limit) out.push({ locale, problem: "too_long", limit, length });
     if (MARKUP.test(t)) out.push({ locale, problem: "has_markup" });
     if (/https?:\/\//i.test(t)) out.push({ locale, problem: "has_link" });
-    if (locale !== "en") {
+    if (locale !== "en" && !isPluralWord(key)) {
       const mine = wordPlaceholders(t);
       const missing = en.filter((n) => !mine.includes(n));
       const extra = mine.filter((n) => !en.includes(n));

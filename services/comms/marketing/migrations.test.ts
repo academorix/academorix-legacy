@@ -3,7 +3,18 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
-const GLOBAL = ["crm_leads", "known_tenants", "short_link_codes", "website_leads"];
+const GLOBAL = [
+  "crm_leads",
+  "known_tenants",
+  "short_link_codes",
+  "site_policy_templates",
+  "site_template_versions",
+  "site_templates",
+  "site_word_keys",
+  "site_word_versions",
+  "site_words",
+  "website_leads",
+];
 
 describe("marketing migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
@@ -24,6 +35,10 @@ describe("marketing migrations", () => {
       "site_live_documents",
       "referral_codes",
       "referrals",
+      "site_word_overrides",
+      "site_template_uses",
+      "site_policy_versions",
+      "site_trial_terms",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

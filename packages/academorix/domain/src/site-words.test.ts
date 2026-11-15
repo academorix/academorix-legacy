@@ -51,6 +51,20 @@ describe("plural forms", () => {
   });
 });
 
+describe("plural forms keep their own placeholders", () => {
+  it("a plural form is not held to English's placeholders", () => {
+    // English has no `two` form, so nothing is missing and nothing is compared.
+    expect(checkPlatformWord("org.branches.two", "label", { ar: "فرعان", ru: "x" })).toEqual([]);
+    expect(
+      checkPlatformWord("org.branches.few", "label", {
+        en: "{count} branches",
+        ar: "{count} فروع",
+        ru: "{count} филиала",
+      }),
+    ).toEqual([{ locale: "en", problem: "empty" }].slice(1));
+  });
+});
+
 describe("the fixed list of phrases an academy may reword", () => {
   it("has fourteen phrases in the editor's five groups, each key once", () => {
     expect(OVERRIDABLE_PHRASES).toHaveLength(14);

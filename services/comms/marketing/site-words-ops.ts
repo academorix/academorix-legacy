@@ -1,0 +1,765 @@
+import {
+  SITE_WORD_LOCALES,
+  blockingWordProblem,
+  checkPlatformWord,
+  isSiteWordKey,
+  missingLocales,
+  overridablePhrase,
+  type SiteWordCheck,
+  type SiteWordGroup,
+  type SiteWordKind,
+  type SiteWordLocale,
+  type SiteWordPlace,
+  type SiteWordText,
+} from "@academorix/domain";
+import { withGlobal } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, type Header, type Query } from "encore.dev/api";
+
+import { coded, guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { getOrm } from "./orm";
+import { trailWebsiteAction, websiteOperator, type WebsiteOperator } from "./site-ops-auth";
+import { ensureCatalogue, liveCatalogue, replayVersions, type WordMeta } from "./site-words-store";
+
+/*
+ * The word catalogue in Ops (sites revamp wave 3g; board OpsWordCatalogue). Operators with the
+ * `website_content` capability edit the words of the fixed list of phrases, never the list:
+ *
+ *   GET  /marketing/ops/site-words                   the phrases (search, chips, count of academies
+ *                                                    that reword each), the open draft
+ *   GET  /marketing/ops/site-words/draft             the draft against live: every changed phrase
+ *   GET  /marketing/ops/site-words/versions          the versions, newest first
+ *   PUT  /marketing/ops/site-words/draft             one phrase's words in the draft
+ *   POST /marketing/ops/site-words/draft/revert      one phrase back to live in the draft
+ *   POST /marketing/ops/site-words/draft/discard     drop the whole draft
+ *   POST /marketing/ops/site-words/draft/submit      send it for approval (limits, placeholders)
+ *   POST /marketing/ops/site-words/draft/withdraw    take it back from the approver
+ *   POST /marketing/ops/site-words/draft/approve     a DIFFERENT operator approves: the version is
+ *                                                    live for every academy at once (step-up)
+ *   POST /marketing/ops/site-words/draft/reject      a reason (10 to 500 characters); the draft opens again
+ *   POST /marketing/ops/site-words/versions/restore  an older version as the new draft
+ *
+ * One open draft exists at a time (a set of changed phrases). While it waits for approval it is
+ * locked. The author cannot approve their own change: the check is on who SENT it. Academies that
+ * reword a phrase keep their own words. Every step is in the operator trail (phrase counts and
+ * version numbers, never a text).
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+type Status = "draft" | "waiting" | "rejected" | "published";
+
+interface VersionRow {
+  version: string | number;
+  status: Status;
+  author_id: string | null;
+  author_name: string;
+  submitted_by: string | null;
+  submitted_name: string | null;
+  note: string | null;
+  changes: Record<string, SiteWordText>;
+  restored_from: string | number | null;
+  created_at: Date;
+  updated_at: Date;
+  submitted_at: Date | null;
+  decided_by: string | null;
+  decided_name: string | null;
+  decided_at: Date | null;
+  reject_reason: string | null;
+  published_at: Date | null;
+}
+
+const VERSION_COLUMNS = `version, status, author_id, author_name,
+  submitted_by, submitted_name, note, changes, restored_from, created_at,
+  updated_at, submitted_at, decided_by, decided_name, decided_at,
+  reject_reason, published_at`;
+
+const OPEN = `status IN ('draft','waiting','rejected')`;
+
+async function openDraft(em: EntityManager, lock = false): Promise<VersionRow | null> {
+  const [r] = await em.execute<VersionRow[]>(
+    `SELECT ${VERSION_COLUMNS} FROM site_word_versions WHERE ${OPEN} ${lock ? "FOR UPDATE" : ""}`,
+  );
+  return r ?? null;
+}
+
+const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+
+// --- views ----------------------------------------------------------------------------------------------------
+
+export interface OpsWordRow {
+  key: string;
+  kind: SiteWordKind;
+  area: string;
+  usedIn: string[];
+  /** The editor's group and places when academies may reword the phrase; else null / empty. */
+  group: SiteWordGroup | null;
+  places: SiteWordPlace[];
+  overridable: boolean;
+  max: Record<SiteWordLocale, number>;
+  live: SiteWordText;
+  /** The draft's words (live where the draft changes nothing); null when the draft does not touch it. */
+  draft: SiteWordText | null;
+  /** The languages that still lack their words, in the draft when it touches the phrase, else live. */
+  missing: SiteWordLocale[];
+  problems: SiteWordCheck[];
+  /** How many academies reword this phrase ("3 academies override this"). */
+  overrides: number;
+}
+
+export interface OpsDraftView {
+  version: number;
+  status: "draft" | "waiting" | "rejected";
+  authorName: string;
+  submittedName: string | null;
+  submittedAt: string | null;
+  decidedName: string | null;
+  decidedAt: string | null;
+  rejectReason: string | null;
+  note: string | null;
+  restoredFrom: number | null;
+  /** How many phrases the draft changes. */
+  changes: number;
+  /** The caller sent it, so cannot approve it. */
+  sentByYou: boolean;
+  /** Waiting, and the caller is not who sent it. */
+  canApprove: boolean;
+}
+
+export interface OpsWordCounts {
+  all: number;
+  button: number;
+  eyebrow: number;
+  sticky: number;
+  form: number;
+  email: number;
+  other: number;
+  missing: number;
+  changed: number;
+}
+
+export interface OpsWordsView {
+  rows: OpsWordRow[];
+  /** Phrases matching the filters (before the page). */
+  total: number;
+  counts: OpsWordCounts;
+  draft: OpsDraftView | null;
+  liveVersion: number;
+}
+
+const draftView = (v: VersionRow, me: WebsiteOperator): OpsDraftView => ({
+  version: Number(v.version),
+  status: v.status as "draft" | "waiting" | "rejected",
+  authorName: v.author_name,
+  submittedName: v.submitted_name,
+  submittedAt: iso(v.submitted_at),
+  decidedName: v.decided_name,
+  decidedAt: iso(v.decided_at),
+  rejectReason: v.reject_reason,
+  note: v.note,
+  restoredFrom: v.restored_from === null ? null : Number(v.restored_from),
+  changes: Object.keys(v.changes).length,
+  sentByYou: v.submitted_by === me.userId,
+  canApprove: v.status === "waiting" && v.submitted_by !== me.userId,
+});
+
+/** Academies that reword each phrase (the one cross-academy read: counts only). */
+async function overrideCounts(): Promise<Map<string, number>> {
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute(`SELECT set_config('app.bypass_rls', 'on', true)`);
+    const rows = await em.execute<{ key: string; n: number }[]>(
+      `SELECT key, count(DISTINCT tenant_id)::int AS n FROM site_word_overrides
+        WHERE text IS NOT NULL OR live_text IS NOT NULL GROUP BY key`,
+    );
+    return new Map(rows.map((r) => [r.key, r.n]));
+  });
+}
+
+/** A phrase's words with the draft's changes over them (pure). */
+export const withDraft = (live: SiteWordText, change: SiteWordText | undefined): SiteWordText => ({
+  ...live,
+  ...change,
+});
+
+function rowOf(
+  meta: WordMeta,
+  live: SiteWordText,
+  change: SiteWordText | undefined,
+  overrides: number,
+): OpsWordRow {
+  const fixed = overridablePhrase(meta.key);
+  const text = withDraft(live, change);
+  return {
+    key: meta.key,
+    kind: meta.kind,
+    area: meta.area,
+    usedIn: meta.usedIn,
+    group: fixed?.group ?? null,
+    places: fixed ? [...fixed.places] : [],
+    overridable: !!fixed,
+    max: meta.max,
+    live,
+    draft: change ? text : null,
+    missing: missingLocales(meta.key, text),
+    problems: change ? checkPlatformWord(meta.key, meta.kind, text, meta.max) : [],
+    overrides,
+  };
+}
+
+const KIND_CHIPS = ["button", "eyebrow", "sticky", "form", "email"] as const;
+
+export const opsSiteWords = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words" },
+  async (req: {
+    q?: Query<string>;
+    kind?: Query<string>;
+    missing?: Query<boolean>;
+    changed?: Query<boolean>;
+    offset?: Query<number>;
+    limit?: Query<number>;
+  }): Promise<OpsWordsView> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      const catalogue = await liveCatalogue();
+      const [draft, counts] = await Promise.all([
+        withGlobal(await getOrm(), (em) => openDraft(em)),
+        overrideCounts(),
+      ]);
+      const changes = draft?.changes ?? {};
+      const q = (req.q ?? "").trim().toLowerCase().slice(0, 100);
+      const all = [...catalogue.meta.values()]
+        .sort((a, b) => a.key.localeCompare(b.key))
+        .map((m) => rowOf(m, catalogue.words[m.key] ?? {}, changes[m.key], counts.get(m.key) ?? 0));
+      const chip = {
+        all: all.length,
+        button: 0,
+        eyebrow: 0,
+        sticky: 0,
+        form: 0,
+        email: 0,
+        other: 0,
+        missing: all.filter((r) => r.missing.length).length,
+        changed: all.filter((r) => r.draft).length,
+      };
+      for (const r of all)
+        if ((KIND_CHIPS as readonly string[]).includes(r.kind))
+          chip[r.kind as (typeof KIND_CHIPS)[number]] += 1;
+        else chip.other += 1;
+      const wantKind = req.kind ?? "";
+      const filtered = all.filter((r) => {
+        if (
+          wantKind === "other"
+            ? (KIND_CHIPS as readonly string[]).includes(r.kind)
+            : wantKind && r.kind !== wantKind
+        )
+          return false;
+        if (req.missing === true && !r.missing.length) return false;
+        if (req.changed === true && !r.draft) return false;
+        if (!q) return true;
+        const hay = `${r.key} ${SITE_WORD_LOCALES.map((l) => (r.draft ?? r.live)[l] ?? "").join(" ")}`;
+        return hay.toLowerCase().includes(q);
+      });
+      const offset = Math.max(0, Math.floor(Number(req.offset ?? 0)) || 0);
+      const limit = Math.min(300, Math.max(1, Math.floor(Number(req.limit ?? 100)) || 100));
+      return {
+        rows: filtered.slice(offset, offset + limit),
+        total: filtered.length,
+        counts: chip,
+        draft: draft ? draftView(draft, op) : null,
+        liveVersion: catalogue.version,
+      };
+    }),
+);
+
+export interface OpsDraftChange {
+  key: string;
+  kind: SiteWordKind;
+  /** The languages the draft changes, with live and draft side by side. */
+  locales: { locale: SiteWordLocale; live: string | null; draft: string }[];
+  problems: SiteWordCheck[];
+  overrides: number;
+}
+
+export interface OpsDraftDiff {
+  draft: OpsDraftView | null;
+  changes: OpsDraftChange[];
+  /** Phrases the draft lacks a language for (the warning, never a block). */
+  missing: number;
+  /** True when sending is blocked until a problem is fixed. */
+  blocked: boolean;
+}
+
+async function diffOf(op: WebsiteOperator): Promise<OpsDraftDiff> {
+  const catalogue = await liveCatalogue();
+  const draft = await withGlobal(await getOrm(), (em) => openDraft(em));
+  if (!draft) return { draft: null, changes: [], missing: 0, blocked: false };
+  const counts = await overrideCounts();
+  const changes: OpsDraftChange[] = [];
+  for (const [key, change] of Object.entries(draft.changes).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const meta = catalogue.meta.get(key);
+    if (!meta) continue;
+    const live = catalogue.words[key] ?? {};
+    changes.push({
+      key,
+      kind: meta.kind,
+      locales: SITE_WORD_LOCALES.flatMap((l) =>
+        change[l] === undefined ? [] : [{ locale: l, live: live[l] ?? null, draft: change[l]! }],
+      ),
+      problems: checkPlatformWord(key, meta.kind, withDraft(live, change), meta.max),
+      overrides: counts.get(key) ?? 0,
+    });
+  }
+  const problems = changes.flatMap((c) => c.problems);
+  return {
+    draft: draftView(draft, op),
+    changes,
+    missing: changes.filter((c) => c.problems.some((p) => p.problem === "empty")).length,
+    blocked: problems.some(blockingWordProblem),
+  };
+}
+
+export const opsSiteWordsDraft = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/draft" },
+  async (): Promise<OpsDraftDiff> => guard(async () => diffOf(await websiteOperator())),
+);
+
+export interface OpsWordVersionView {
+  version: number;
+  status: Status;
+  authorName: string;
+  submittedName: string | null;
+  decidedName: string | null;
+  at: string;
+  changes: number;
+  restoredFrom: number | null;
+  /** The newest published version. */
+  live: boolean;
+  rejectReason: string | null;
+}
+
+export const opsSiteWordVersions = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/versions" },
+  async (): Promise<{ versions: OpsWordVersionView[] }> =>
+    guard(async () => {
+      await websiteOperator();
+      await ensureCatalogue();
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<VersionRow[]>(
+          `SELECT ${VERSION_COLUMNS} FROM site_word_versions ORDER BY version DESC LIMIT 60`,
+        ),
+      );
+      const live = rows.find((r) => r.status === "published");
+      return {
+        versions: rows.map((r) => ({
+          version: Number(r.version),
+          status: r.status,
+          authorName: r.author_name,
+          submittedName: r.submitted_name,
+          decidedName: r.decided_name,
+          at: new Date(r.published_at ?? r.updated_at).toISOString(),
+          changes: Object.keys(r.changes).length,
+          restoredFrom: r.restored_from === null ? null : Number(r.restored_from),
+          live: live !== undefined && r.version === live.version,
+          rejectReason: r.reject_reason,
+        })),
+      };
+    }),
+);
+
+// --- the draft ----------------------------------------------------------------------------------------------------
+
+const TEXT_MAX = 3000;
+
+export interface EditWordRequest extends Idem {
+  key: string;
+  /** The languages to change; a language not named is left as it is in the draft. */
+  text: SiteWordText;
+}
+
+async function startDraft(
+  em: EntityManager,
+  op: WebsiteOperator,
+  changes: Record<string, SiteWordText>,
+  restoredFrom: number | null,
+): Promise<VersionRow> {
+  const [r] = await em.execute<VersionRow[]>(
+    `INSERT INTO site_word_versions (status, author_id, author_name, changes, restored_from, created_at, updated_at)
+     VALUES ('draft', ?, ?, ?::jsonb, ?, now(), now()) RETURNING ${VERSION_COLUMNS}`,
+    [op.userId, op.name, JSON.stringify(changes), restoredFrom],
+  );
+  return r!;
+}
+
+async function saveChanges(
+  em: EntityManager,
+  v: VersionRow,
+  changes: Record<string, SiteWordText>,
+): Promise<void> {
+  await em.execute(
+    `UPDATE site_word_versions SET changes = ?::jsonb, status = 'draft', reject_reason = NULL,
+            decided_by = NULL, decided_name = NULL, decided_at = NULL, updated_at = now()
+      WHERE version = ?`,
+    [JSON.stringify(changes), v.version],
+  );
+}
+
+const lockedError = () =>
+  coded.failedPrecondition(
+    "marketing_words_draft_locked",
+    "the draft is waiting for approval: withdraw it to keep editing",
+  );
+
+export const opsEditSiteWord = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/ops/site-words/draft" },
+  async (req: EditWordRequest): Promise<{ row: OpsWordRow; draft: OpsDraftView }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      if (!isSiteWordKey(req.key))
+        throw coded.notFound("marketing_words_phrase_not_found", "no such phrase");
+      const given = req.text ?? {};
+      for (const l of SITE_WORD_LOCALES) {
+        const v = given[l];
+        if (v !== undefined && (typeof v !== "string" || v.length > TEXT_MAX))
+          throw coded.invalidArgument("marketing_words_text_invalid", "these words are not text");
+      }
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsEditSiteWord", key: req.idempotencyKey },
+        async () => {
+          const catalogue = await liveCatalogue();
+          const meta = catalogue.meta.get(req.key);
+          if (!meta) throw coded.notFound("marketing_words_phrase_not_found", "no such phrase");
+          const live = catalogue.words[req.key] ?? {};
+          const out = await withGlobal(await getOrm(), async (em) => {
+            await em.execute(
+              `SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.draft'))`,
+            );
+            let v = await openDraft(em, true);
+            if (v?.status === "waiting") throw lockedError();
+            const changes = { ...v?.changes };
+            const mine: SiteWordText = { ...changes[req.key] };
+            for (const l of SITE_WORD_LOCALES) {
+              const t = given[l];
+              if (t === undefined) continue;
+              // The same as live is no change; "" stays so the draft shows the language as cleared.
+              if (t.trim() === (live[l] ?? "")) delete mine[l];
+              else mine[l] = t.trim();
+            }
+            if (Object.keys(mine).length) changes[req.key] = mine;
+            else delete changes[req.key];
+            if (!v) v = await startDraft(em, op, changes, null);
+            else await saveChanges(em, v, changes);
+            v = (await openDraft(em))!;
+            return v;
+          });
+          return {
+            row: rowOf(
+              meta,
+              live,
+              out.changes[req.key],
+              (await overrideCounts()).get(req.key) ?? 0,
+            ),
+            draft: draftView(out, op),
+          };
+        },
+      );
+    }),
+);
+
+export const opsRevertSiteWord = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/revert" },
+  async (req: Idem & { key: string }): Promise<{ draft: OpsDraftView | null }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsRevertSiteWord", key: req.idempotencyKey },
+        async () => {
+          const out = await withGlobal(await getOrm(), async (em) => {
+            const v = await openDraft(em, true);
+            if (!v) return null;
+            if (v.status === "waiting") throw lockedError();
+            const changes = { ...v.changes };
+            delete changes[req.key];
+            await saveChanges(em, v, changes);
+            return openDraft(em);
+          });
+          return { draft: out ? draftView(out, op) : null };
+        },
+      );
+    }),
+);
+
+export const opsDiscardSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/discard" },
+  async (req: Idem): Promise<{ discarded: boolean }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsDiscardSiteWords", key: req.idempotencyKey },
+        async () => {
+          const gone = await withGlobal(await getOrm(), async (em) => {
+            const v = await openDraft(em, true);
+            if (!v) return null;
+            if (v.status === "waiting") throw lockedError();
+            await em.execute(`DELETE FROM site_word_versions WHERE version = ?`, [v.version]);
+            return Number(v.version);
+          });
+          if (gone !== null)
+            await trailWebsiteAction(op, "site_words.discarded", `draft version ${gone} discarded`);
+          return { discarded: gone !== null };
+        },
+      );
+    }),
+);
+
+export const opsSubmitSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/submit" },
+  async (req: Idem & { note?: string }): Promise<{ draft: OpsDraftView }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      const note = (req.note ?? "").trim().slice(0, 500) || null;
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsSubmitSiteWords", key: req.idempotencyKey },
+        async () => {
+          const diff = await diffOf(op);
+          if (!diff.draft)
+            throw coded.failedPrecondition("marketing_words_no_draft", "there is no draft");
+          if (diff.draft.status === "waiting") throw lockedError();
+          if (!diff.changes.length)
+            throw coded.failedPrecondition(
+              "marketing_words_nothing_to_send",
+              "the draft changes nothing",
+            );
+          if (diff.blocked)
+            throw coded.failedPrecondition(
+              "marketing_words_problems",
+              "fix the phrases marked as problems before sending",
+            );
+          const out = await withGlobal(await getOrm(), async (em) => {
+            await em.execute(
+              `UPDATE site_word_versions
+                  SET status = 'waiting', submitted_by = ?, submitted_name = ?, submitted_at = now(),
+                      note = ?, reject_reason = NULL, decided_by = NULL, decided_name = NULL,
+                      decided_at = NULL, updated_at = now()
+                WHERE ${OPEN} AND version = ?`,
+              [op.userId, op.name, note, diff.draft!.version],
+            );
+            return (await openDraft(em))!;
+          });
+          await trailWebsiteAction(
+            op,
+            "site_words.submitted",
+            `draft version ${diff.draft.version} sent for approval: ${diff.changes.length} phrases`,
+          );
+          return { draft: draftView(out, op) };
+        },
+      );
+    }),
+);
+
+export const opsWithdrawSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/withdraw" },
+  async (req: Idem): Promise<{ draft: OpsDraftView }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsWithdrawSiteWords", key: req.idempotencyKey },
+        async () => {
+          const out = await withGlobal(await getOrm(), async (em) => {
+            const v = await openDraft(em, true);
+            if (!v || v.status !== "waiting")
+              throw coded.failedPrecondition("marketing_words_not_waiting", "nothing is waiting");
+            await em.execute(
+              `UPDATE site_word_versions SET status = 'draft', submitted_by = NULL, submitted_name = NULL,
+                      submitted_at = NULL, updated_at = now() WHERE version = ?`,
+              [v.version],
+            );
+            return (await openDraft(em))!;
+          });
+          await trailWebsiteAction(
+            op,
+            "site_words.withdrawn",
+            `draft version ${out.version} withdrawn`,
+          );
+          return { draft: draftView(out, op) };
+        },
+      );
+    }),
+);
+
+export const opsApproveSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/approve" },
+  async (req: Idem): Promise<{ version: number; phrases: number }> =>
+    guard(async () => {
+      const op = await websiteOperator({ stepUp: true });
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsApproveSiteWords", key: req.idempotencyKey },
+        async () => {
+          const catalogue = await liveCatalogue();
+          const result = await withGlobal(await getOrm(), async (em) => {
+            await em.execute(
+              `SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.draft'))`,
+            );
+            const v = await openDraft(em, true);
+            if (!v || v.status !== "waiting")
+              throw coded.failedPrecondition(
+                "marketing_words_not_waiting",
+                "nothing is waiting for approval",
+              );
+            if (v.submitted_by === op.userId)
+              throw coded.permissionDenied(
+                "marketing_words_own_change",
+                "you cannot approve your own change: ask another operator",
+              );
+            // The draft is checked again against the words now live: another version may have moved them.
+            for (const [key, change] of Object.entries(v.changes)) {
+              const meta = catalogue.meta.get(key);
+              if (!meta) continue;
+              const bad = checkPlatformWord(
+                key,
+                meta.kind,
+                withDraft(catalogue.words[key] ?? {}, change),
+                meta.max,
+              ).filter(blockingWordProblem);
+              if (bad.length)
+                throw coded.failedPrecondition(
+                  "marketing_words_problems",
+                  "a phrase no longer passes its checks: send the draft back",
+                );
+            }
+            for (const [key, change] of Object.entries(v.changes))
+              for (const l of SITE_WORD_LOCALES) {
+                const t = change[l];
+                if (t === undefined) continue;
+                if (t === "")
+                  await em.execute(`DELETE FROM site_words WHERE key = ? AND locale = ?`, [key, l]);
+                else
+                  await em.execute(
+                    `INSERT INTO site_words (key, locale, text, version) VALUES (?, ?, ?, ?)
+                     ON CONFLICT (key, locale) DO UPDATE SET text = EXCLUDED.text, version = EXCLUDED.version`,
+                    [key, l, t, v.version],
+                  );
+              }
+            await em.execute(
+              `UPDATE site_word_versions SET status = 'published', decided_by = ?, decided_name = ?,
+                      decided_at = now(), published_at = now(), updated_at = now() WHERE version = ?`,
+              [op.userId, op.name, v.version],
+            );
+            return { version: Number(v.version), phrases: Object.keys(v.changes).length };
+          });
+          await trailWebsiteAction(
+            op,
+            "site_words.approved",
+            `version ${result.version} approved and live: ${result.phrases} phrases`,
+          );
+          return result;
+        },
+      );
+    }),
+);
+
+export const opsRejectSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/reject" },
+  async (req: Idem & { reason: string }): Promise<{ draft: OpsDraftView }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      const reason = (req.reason ?? "").trim();
+      if (reason.length < 10 || reason.length > 500)
+        throw coded.invalidArgument(
+          "marketing_words_reason_required",
+          "say what to fix in 10 to 500 characters",
+        );
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsRejectSiteWords", key: req.idempotencyKey },
+        async () => {
+          const out = await withGlobal(await getOrm(), async (em) => {
+            const v = await openDraft(em, true);
+            if (!v || v.status !== "waiting")
+              throw coded.failedPrecondition("marketing_words_not_waiting", "nothing is waiting");
+            if (v.submitted_by === op.userId)
+              throw coded.permissionDenied(
+                "marketing_words_own_change",
+                "you cannot decide your own change: withdraw it instead",
+              );
+            await em.execute(
+              `UPDATE site_word_versions SET status = 'rejected', reject_reason = ?, decided_by = ?,
+                      decided_name = ?, decided_at = now(), updated_at = now() WHERE version = ?`,
+              [reason, op.userId, op.name, v.version],
+            );
+            return (await openDraft(em))!;
+          });
+          await trailWebsiteAction(
+            op,
+            "site_words.rejected",
+            `draft version ${out.version} rejected`,
+          );
+          return { draft: draftView(out, op) };
+        },
+      );
+    }),
+);
+
+export const opsRestoreSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/versions/restore" },
+  async (req: Idem & { version: number }): Promise<{ draft: OpsDraftView }> =>
+    guard(async () => {
+      const op = await websiteOperator();
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsRestoreSiteWords", key: req.idempotencyKey },
+        async () => {
+          const catalogue = await liveCatalogue();
+          const out = await withGlobal(await getOrm(), async (em) => {
+            await em.execute(
+              `SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.draft'))`,
+            );
+            const published = await em.execute<
+              { version: string | number; changes: Record<string, SiteWordText> }[]
+            >(`SELECT version, changes FROM site_word_versions WHERE status = 'published'`);
+            const target = Number(req.version);
+            if (!published.some((p) => Number(p.version) === target))
+              throw coded.notFound(
+                "marketing_words_version_not_found",
+                "no such published version",
+              );
+            const old = replayVersions(
+              published.map((p) => ({ version: Number(p.version), changes: p.changes })),
+              target,
+            );
+            const open = await openDraft(em, true);
+            if (open?.status === "waiting") throw lockedError();
+            if (open)
+              await em.execute(`DELETE FROM site_word_versions WHERE version = ?`, [open.version]);
+            // The draft changes every phrase whose live words differ from the old version's.
+            const changes: Record<string, SiteWordText> = {};
+            for (const [key, live] of Object.entries(catalogue.words)) {
+              const before = old[key];
+              if (!before) continue;
+              const diff: SiteWordText = {};
+              for (const l of SITE_WORD_LOCALES)
+                if (before[l] !== undefined && before[l] !== live[l]) diff[l] = before[l]!;
+              if (Object.keys(diff).length) changes[key] = diff;
+            }
+            await startDraft(em, op, changes, target);
+            return (await openDraft(em))!;
+          });
+          await trailWebsiteAction(
+            op,
+            "site_words.restored",
+            `version ${req.version} restored as draft version ${out.version}`,
+          );
+          return { draft: draftView(out, op) };
+        },
+      );
+    }),
+);

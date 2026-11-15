@@ -4,6 +4,17 @@
 // (Cloudflare for SaaS fallback origin). Slug hosts are on the interim apex under academorix.com
 // (`routes` below) until the separate sites domain is bought (row 3.14).
 // Runtime vars are public (ACADEMORIX_APP_ENV, ACADEMORIX_API_URL — read per request).
+// Day 1, everything on (owner, 15 Nov): every environment below sets
+//   SITES_WIDGETS "on"          the widget frames and loader (/~embed/…, /embed/v1/…); anything
+//                               else answers every embed path with a 404 (lib/embed.ts widgetsOn);
+//   SITES_EMBED_FRAMING "keys"  a frame opens to the embedding page's ONE origin only when the
+//                               publishable key's allowed sites, read from the API
+//                               (GET /sites/widget-access, a minute's memory per host and key), or
+//                               this environment's console origin allow it; every miss stays
+//                               `frame-ancestors 'none'`. Never "dev" here: that opens frames to
+//                               local test pages and is for `pnpm preview:cf` only.
+// To turn the widgets off on one Worker, set SITES_WIDGETS to "off" and deploy (README "Day 1,
+// everything on"); an academy's set-up screens follow the `sites.widgets` flag instead.
 // One Worker secret, set by the owner per Worker and never in this file: SITES_REVALIDATE_TOKEN,
 // the publish purge token (same value as the API's secret SitesRevalidateToken; see README.md).
 // Unset = /api/revalidate answers 503 and a publish shows within the 60 s cache window.
@@ -38,6 +49,8 @@
   "vars": {
     "ACADEMORIX_APP_ENV": "production",
     "ACADEMORIX_API_URL": "https://api.academorix.com",
+    "SITES_WIDGETS": "on",
+    "SITES_EMBED_FRAMING": "keys",
   },
   "observability": { "enabled": true },
   "env": {
@@ -54,6 +67,9 @@
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",
         "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+        // wrangler does not inherit vars: day 1, everything on (see the top of this file).
+        "SITES_WIDGETS": "on",
+        "SITES_EMBED_FRAMING": "keys",
       },
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
@@ -77,6 +93,9 @@
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",
         "ACADEMORIX_API_URL": "https://api.academorix.online",
+        // wrangler does not inherit vars: day 1, everything on (see the top of this file).
+        "SITES_WIDGETS": "on",
+        "SITES_EMBED_FRAMING": "keys",
       },
     },
   },

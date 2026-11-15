@@ -119,10 +119,33 @@ only: an Advanced certificate), then the deploy. Academies' own website domains 
 purge token in both places (without them a publish shows within 60 s). Later: buy the separate
 sites domain and move (ADR-0021 §4).
 
-## The redesigned site (v2, behind flags)
+## Day 1, everything on
 
-Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. Off for every academy in staging and
-production until an operator turns `sites.renderer` (or `sites.builder`) on for one.
+Owner, 15 Nov: everything is enabled on day 1, in development, staging and production.
+
+| Switch | Where | Default | Turns on |
+| --- | --- | --- | --- |
+| `sites.builder` | flag (`packages/academorix/api/src/flags.ts`) | on everywhere | the Website editor at `/website`, the v2 site document and its preview |
+| `sites.renderer` | flag | on everywhere | the redesigned site, recorded at each publish |
+| `sites.coedit` | flag | on everywhere | editing together (the shared live draft, `/website/sync`) |
+| `sites.widgets` | flag | on everywhere | the console's widget set-up at `/website/widgets` |
+| `SITES_WIDGETS` | `wrangler.jsonc` vars (production, staging, staging-aws) | `"on"` | the widget frames and loader on this Worker |
+| `SITES_EMBED_FRAMING` | `wrangler.jsonc` vars (production, staging, staging-aws) | `"keys"` | frames open only by publishable key (allowed sites read from the API) or the console origin |
+
+**Turning one off.**
+- A flag, for one academy: a Platform Operator with `platform_config` sets it off on the academy's
+  page in Ops (a tenant override, `config.setFlagOverride` with `layer: "tenant"`); for every
+  academy, on Ops → Flags (`layer: "global"`). A reason is required and config keeps the history.
+  No deploy. `sites.renderer` takes effect at the academy's next publish; the others on the next
+  read.
+- The widget frames on a Worker: set `SITES_WIDGETS` to `"off"` for that environment in
+  `wrangler.jsonc` and deploy through CI; every embed path then answers 404 and pasted widgets show
+  their fallback link. `SITES_EMBED_FRAMING` is never `"dev"` in a deployed environment.
+
+## The redesigned site (v2)
+
+Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academy from day 1
+(`sites.renderer` and `sites.builder`, above); an operator can turn it off for one.
 
 - **Which renderer.** `lib/site.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the
   classic document exactly as before unless the academy's live copy is v2; then `renderer: "v2"`
@@ -205,7 +228,8 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
 
 Study `03-embed-widgets`, boards `EmbedCatalogue`, `EmbedTrialHost`, `EmbedPopupHost`,
 `EmbedFallback`. An academy puts its own site's lists on another website with one script and one
-element per widget. **Off unless `SITES_WIDGETS=on`** (every embed path is a 404 otherwise).
+element per widget. **On in every deployed environment from day 1** (`SITES_WIDGETS=on` in
+`wrangler.jsonc`); any other value makes every embed path a 404.
 
 ```html
 <script async src="https://<slug>.sites.academorix.com/embed/v1/loader.js"></script>
@@ -227,10 +251,12 @@ element per widget. **Off unless `SITES_WIDGETS=on`** (every embed path is a 404
   from the API shows "too many requests" with the academy's phone; an outage the quiet line.
 - **Framing (`lib/embed.ts`).** The Worker sends embed paths down their own branch
   (`custom-worker.mjs`): a 200 is never cached or indexed and stays `frame-ancestors 'none'` unless
-  `SITES_EMBED_FRAMING=dev`, which opens it to exactly one `http://localhost:<port>` or
-  `http://127.0.0.1:<port>` parent: the page's `Referer` origin, written on `<html data-parent-origin>`
-  and checked again in the Worker. Any other value keeps `'none'` until publishable keys with their
-  allowed-origin lists exist in the API.
+  one rule opens it to the embedding page's ONE origin (the `Referer` origin, written on
+  `<html data-parent-origin>` and checked again in the Worker): the publishable key's allowed
+  sites as `GET /sites/widget-access` answers them, this environment's console origin (the set-up
+  preview), or, locally only, `SITES_EMBED_FRAMING=dev` (exactly one `http://localhost:<port>` or
+  `http://127.0.0.1:<port>` parent). Deployed Workers set `SITES_EMBED_FRAMING=keys`: no local
+  exception, keys and console only.
 - **Loader.** Finds the `academorix-*` elements, keeps the child link until the frame posts `ready`
   (after 4 s without it: a short panel above the link), builds a titled, sandboxed iframe
   (`referrerpolicy="strict-origin"`) in a closed shadow root and sets its height from `resize`

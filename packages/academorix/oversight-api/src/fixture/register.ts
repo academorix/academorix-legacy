@@ -303,3 +303,11 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
       }),
   };
 }
+
+/** The register's own pieces, for the call centre's desk, which reads the same public facts. */
+export {
+  card as registerCard,
+  entry as registerEntry,
+  listed as registeredAcademies,
+  slugOf as registerSlug,
+};

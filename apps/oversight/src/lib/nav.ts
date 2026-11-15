@@ -62,6 +62,8 @@ export const NAV: readonly NavGroup[] = [
     id: "main",
     labelKey: null,
     items: [
+      // The call centre's desk (board CcCallCentre): the official's own start page.
+      { section: "calls", to: "/calls", labelKey: "oversight.nav.calls", icon: "calls" },
       // The internal auditor's own start page (board CcAuditor): read only, every page logged.
       { section: "audit", to: "/audit", labelKey: "oversight.nav.audit", icon: "audit" },
       { section: "wall", to: "/", labelKey: "oversight.nav.wall", icon: "wall" },

@@ -6,6 +6,7 @@ import { freshAdminState, type AdminState } from "./admin-state";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
+import { freshCallsState, type CallsState } from "./calls-data";
 import type { StoredCaseStep } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
@@ -57,6 +58,8 @@ export interface FixtureState {
   caseSteps: Record<string, StoredCaseStep[]>;
   /** What was done about appeals in the demo, by the serial of the case (appeals domain). */
   appeals: StoredAppeals;
+  /** Complaints, unlicensed operators and safety calls the call centre logged (calls domain). */
+  calls: CallsState;
   /** Academies asked to name a safeguarding lead, by academy key: who asked and on which day. */
   safeguardingLeadAsks: Record<string, { by: string; on: string }>;
   /** Each official's own stars on reports, by official id then report id. */
@@ -128,6 +131,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   plannedInspections: [],
   caseSteps: {},
   appeals: {},
+  calls: freshCallsState(),
   safeguardingLeadAsks: {},
   reportStars: {},
   reportExports: [],

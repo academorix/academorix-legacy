@@ -1,6 +1,7 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
 import { dismissedInDemo } from "./alerts-data";
+import { callAlerts } from "./calls-data";
 import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
 import { academyViewers, signInAsAcademy } from "./academy-side";
@@ -61,9 +62,12 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
               }
             : {
                 alerts: has("alerts")
-                  ? (({ open, serious }) => ({ open, serious }))(
-                      openAlertCounts(f.alerts, dismissedInDemo(rt.state, official.leaves)),
-                    )
+                  ? (({ open, serious }) => ({
+                      // A safety call or an unlicensed operator logged in the demo is one more
+                      // serious alert.
+                      open: open + callAlerts(rt.state.calls),
+                      serious: serious + callAlerts(rt.state.calls),
+                    }))(openAlertCounts(f.alerts, dismissedInDemo(rt.state, official.leaves)))
                   : null,
                 // Follows the decisions made in the demo: a decided item leaves the badge.
                 evidence: has("evidence") ? evidenceWaiting(rt.state, official.leaves) : null,

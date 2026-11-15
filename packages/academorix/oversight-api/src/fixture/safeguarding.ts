@@ -18,6 +18,7 @@ import {
   type LeafSlot,
   type OfficialKey,
 } from "./base";
+import { safetyCallsIn, safetyCallsOf } from "./calls-data";
 import { figuresOf, officeFigures, type OfficeFigures } from "./figures";
 import { wholeOffices } from "./overview";
 import { privacyFor, type Privacy } from "./privacy";
@@ -229,7 +230,9 @@ function view(
 ): SafeguardingView {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
-  const f = figuresOf(leaves);
+  // Safety calls the call centre logged in the demo are concerns raised, in the academy's area.
+  const base = figuresOf(leaves);
+  const f = { ...base, concerns30Days: base.concerns30Days + safetyCallsIn(state.calls, leaves) };
   const whole = wholeOffices(leaves);
   const all = leaves.length === LEAVES.length;
   const lead = official.can.viewSafeguardingByAcademy;
@@ -254,7 +257,7 @@ function view(
         areaId: a.areaId,
         officeId: a.officeId,
         athletes: a.athletes === null ? null : p.count(a.athletes),
-        concerns30Days: s.concerns30Days,
+        concerns30Days: s.concerns30Days + safetyCallsOf(state.calls, a.key),
         triage12Months: shared ? { onTime: s.triage[0], of: s.triage[1] } : null,
         overdueNow: shared ? (s.overdue ? 1 : 0) : null,
         overdue:
@@ -303,7 +306,20 @@ function view(
     byOffice: offices.map((o) => ({
       officeId: world.officeOf[o].id,
       academies: officeFigures(o).academies,
-      ...figures(officeFigures(o), p, true, shared),
+      ...figures(
+        {
+          ...officeFigures(o),
+          concerns30Days:
+            officeFigures(o).concerns30Days +
+            safetyCallsIn(
+              state.calls,
+              LEAVES.filter((l) => LEAF_OFFICE[l] === o),
+            ),
+        },
+        p,
+        true,
+        shared,
+      ),
     })),
     // The split by severity is the jurisdiction's; a narrower view is not given one.
     bySeverity:

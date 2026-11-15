@@ -91,6 +91,12 @@ const SafeguardingScreen = lazy(async () => ({
 const ParticipationScreen = lazy(async () => ({
   default: (await import("./screens/participation")).ParticipationScreen,
 }));
+const CallsScreen = lazy(async () => ({
+  default: (await import("./screens/calls")).CallsScreen,
+}));
+const ReportsNoAccessScreen = lazy(async () => ({
+  default: (await import("./screens/no-access")).ReportsNoAccessScreen,
+}));
 const ReferralScreen = lazy(async () => ({
   default: (await import("./screens/referral")).ReferralScreen,
 }));
@@ -271,6 +277,13 @@ function Section({
 }) {
   const session = useSessionContext();
   if (!session.can.sections.includes(section)) {
+    // The call centre is told in words why Reports are not theirs (board CcReports).
+    if (section === "reports" && session.can.sections.includes("calls"))
+      return (
+        <Suspense fallback={<Loading rows={4} />}>
+          <ReportsNoAccessScreen />
+        </Suspense>
+      );
     const home = homeFor(session.can.sections);
     const mine = NAV_ITEMS.find((i) => i.section === section)?.to;
     return home === mine ? <NotInBetaScreen /> : <Navigate replace to={home} />;
@@ -403,6 +416,10 @@ const router = createBrowserRouter([
               {
                 path: "/alerts",
                 element: <Section section="alerts">{(s) => <AlertsScreen session={s} />}</Section>,
+              },
+              {
+                path: "/calls",
+                element: <Section section="calls">{(s) => <CallsScreen session={s} />}</Section>,
               },
               {
                 path: "/audit",

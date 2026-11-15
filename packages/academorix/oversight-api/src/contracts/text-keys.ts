@@ -133,6 +133,22 @@ export const OVERSIGHT_TEXT_KEYS = {
     "note.opened_no_reply",
     "note.decision_on_register",
   ],
+  /** `CallScript.say`: what the call centre says about an academy, from the register's facts. */
+  callSay: [
+    "licensed",
+    "conditions",
+    "expiring",
+    "lapsed",
+    "revoked",
+    "applicant",
+    "paused",
+    "paused_appeal",
+    "suspended",
+  ],
+  /** `CallScript.ifAsked`. */
+  callIfAsked: ["paused", "paused_appeal", "suspended"],
+  /** `CallScript.existingMembers`. */
+  callExisting: ["paused", "suspended"],
   /** `AppealView.grounds.ref`: the sample academies' grounds, in the catalogue's words. */
   appealGrounds: ["karate_renewed_check", "falcons_assistant_coach"],
   /** `AppealDocument.note`. */

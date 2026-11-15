@@ -445,6 +445,30 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.website_profile_asked",
+    category: "staff",
+    name: "Website profile asked",
+    description: "A staff member: the academy asks to show their profile on its website",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.website_quote_answered",
+    category: "staff",
+    name: "Website quote answered",
+    description: "Who asked: a guardian said yes or no to a quote, or took their yes back",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "documents.quote_permission_asked",
+    category: "documents",
+    name: "Quote permission asked",
+    description: "A guardian: the academy asks to quote their words on its website. No child named",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "schedule.private_session_update",
     category: "schedule",
     name: "Private session update",
@@ -605,6 +629,14 @@ export const STAFF_TEMPLATE_COPY: Record<
       title: "تم الإبلاغ عن رسالة",
       body: "هناك رسالة مُبلَّغ عنها بانتظار المراجعة.",
     },
+    website_profile_asked: {
+      title: "ملفك على الموقع",
+      body: "تسألك الأكاديمية إن كان يمكن عرض ملفك على موقعها الإلكتروني.",
+    },
+    website_quote_answered: {
+      title: "اقتباس على الموقع",
+      body: "ردّ أحد أولياء الأمور على طلبك اقتباس كلماته على الموقع.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -637,6 +669,14 @@ export const STAFF_TEMPLATE_COPY: Record<
     message_reported: {
       title: "Жалоба на сообщение",
       body: "На сообщение пожаловались: его нужно проверить.",
+    },
+    website_profile_asked: {
+      title: "Профиль на сайте",
+      body: "Академия спрашивает, можно ли показать ваш профиль на её сайте.",
+    },
+    website_quote_answered: {
+      title: "Цитата на сайте",
+      body: "Родитель ответил на вашу просьбу процитировать его на сайте.",
     },
   },
 };

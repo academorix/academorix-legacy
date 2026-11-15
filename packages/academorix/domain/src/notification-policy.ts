@@ -55,6 +55,10 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.expense_paid": IP,
   "staff.card_suggestion_proposed": I,
   "staff.message_reported": IP,
+  // Sites revamp asks: a person's own answer is wanted (push), the outcome to the asker in-app.
+  "staff.website_profile_asked": IP,
+  "staff.website_quote_answered": I,
+  "documents.quote_permission_asked": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -212,6 +216,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "documents.signature_requested": OPT_IN,
   "documents.clearance_expiring": NONE, // special category
   "documents.document_update": NONE, // special category
+  "documents.quote_permission_asked": NONE, // capped to in-app + push
   // A message's text is safeguarding evidence; its email is kind-only for the same reason.
   "messages.message": NONE,
   "messages.mention": NONE,
@@ -239,6 +244,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.expense_paid": NONE,
   "staff.card_suggestion_proposed": NONE,
   "staff.message_reported": NONE,
+  "staff.website_profile_asked": NONE,
+  "staff.website_quote_answered": NONE,
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,

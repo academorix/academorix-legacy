@@ -33,6 +33,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { coachesLive } from "./site-coaches";
 import { purgeSiteCache } from "./site-purge";
+import { recordSiteVersion } from "./site-version-store";
 import { tid } from "./tenant-sql";
 
 /*
@@ -379,6 +380,13 @@ async function publishDocument(
       ],
     );
     if (!r) throw changed();
+    // History (canvas EditorHistory): the copy that went live, in this same transaction.
+    await recordSiteVersion(em, {
+      document: doc,
+      previous: cur.published,
+      draftVersion: version,
+      publishedBy: fromPublicId("user", a.userID),
+    });
     await recordAudit(a, a.tenantID, {
       action: "site.published",
       scopePath: rootOf(a),

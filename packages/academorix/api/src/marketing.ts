@@ -30,6 +30,7 @@ import type {
   ReferralRewardState,
   ReferralStatus,
   ShortLinkStatus,
+  SiteChanges,
   SiteDocument,
   SiteDocumentV2,
   SmsProviderId,
@@ -544,6 +545,45 @@ export interface SitePublishV2View extends SiteEditorV2View {
   result: SitePublishResult;
 }
 
+/**
+ * One kept publish of the website (`GET /marketing/site/v2/versions`, canvas EditorHistory): who
+ * and when, and what that publish changed against the copy live before it (ids; the screen names
+ * them). The last 50, none older than 12 months.
+ */
+export interface SiteVersionSummary {
+  id: string;
+  /** 1, 2, 3 … per academy: "Version 12". */
+  number: number;
+  publishedAt: Iso;
+  /** The publisher's name now; null when unknown. */
+  publishedBy: string | null;
+  changes: SiteChanges;
+  /** Visitors see this version now. */
+  live: boolean;
+}
+
+export interface SiteVersionList {
+  versions: readonly SiteVersionSummary[];
+  kept: number;
+  maxAgeDays: number;
+}
+
+/** `GET /marketing/site/v2/versions/:id`: one version with its document, to compare. */
+export interface SiteVersionDetail extends SiteVersionSummary {
+  document: SiteDocumentV2;
+}
+
+/** `POST /marketing/site/v2/versions/:id/restore`: the draft is now that version. */
+export interface SiteRestoreView extends SiteEditorV2View {
+  restored: {
+    number: number;
+    /** Chosen records the version had that can't come back (archived, or not yours to choose). */
+    leftOutRecords: number;
+    /** Pictures the version had that the public site won't show now. */
+    hiddenPictures: number;
+  };
+}
+
 /** `POST /marketing/site/v2/preview`: a short-lived preview token, bound server-side to the caller. */
 export interface SitePreviewToken {
   token: string;
@@ -707,6 +747,11 @@ export interface MarketingApi {
   saveSiteV2(input: SaveSiteV2Input): Promise<SiteEditorV2View>;
   publishSiteV2(input: Idempotent & { version: number }): Promise<SitePublishV2View>;
   revertSiteV2(input: Idempotent): Promise<SiteEditorV2View>;
+  /** The kept published versions, newest first (canvas EditorHistory). */
+  siteVersions(): Promise<SiteVersionList>;
+  siteVersion(id: string): Promise<SiteVersionDetail>;
+  /** A kept version becomes the draft (the save's version guard applies). */
+  restoreSiteVersion(input: Idempotent & { id: string; version: number }): Promise<SiteRestoreView>;
   /** Take the website offline (either editor; no flag needed to take a site down). */
   unpublishSite(input: Idempotent): Promise<{ unpublished: boolean }>;
   /** Mint (or renew) the caller's preview token; the server checks the request's Origin. */

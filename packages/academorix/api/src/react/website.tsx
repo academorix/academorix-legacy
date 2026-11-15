@@ -10,6 +10,7 @@ import type {
   SitePreviewView,
   SitePublishV2View,
   SiteReferenceKind,
+  SiteRestoreView,
 } from "../marketing";
 import { useApi } from "./api-context";
 import { configKeys, useFlag } from "./config";
@@ -25,6 +26,8 @@ import { marketingKeys } from "./marketing";
  *   usePublishSiteV2()     the site and a staged brand together; the answer reports each half
  *   useRevertSiteV2()      back to the classic site (live and as the draft)
  *   useUnpublishSite()     take the website offline
+ *   useSiteVersions()      the kept published versions; useSiteVersion(id) one with its document
+ *   useRestoreSiteVersion() a kept version becomes the draft (the save's version guard)
  *   useSiteReferences(k)   which records of a kind the published site names (the chips)
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
@@ -40,6 +43,9 @@ import { marketingKeys } from "./marketing";
 
 export const websiteKeys = {
   editor: ["marketing", "site-v2"] as const,
+  /** Under "marketing": a publish refreshes the list (a new version is kept). */
+  versions: ["marketing", "site-v2-versions"] as const,
+  version: (id: string) => ["marketing", "site-v2-version", id] as const,
   /** Under "marketing": a publish, revert or unpublish refreshes the chips. */
   references: (kind: SiteReferenceKind) => ["marketing", "site-references", kind] as const,
 };
@@ -110,6 +116,40 @@ export const useRevertSiteV2 = () => {
       api.revertSiteV2(withIdempotencyKey(input)),
     onSuccess: (view: SiteEditorV2View) => qc.setQueryData(websiteKeys.editor, view),
     onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+};
+
+/** The kept published versions, newest first (canvas EditorHistory). */
+export const useSiteVersions = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: websiteKeys.versions,
+    queryFn: () => api.siteVersions(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One kept version with its document (to compare with what is live). */
+export const useSiteVersion = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: websiteKeys.version(id ?? ""),
+    queryFn: () => api.siteVersion(id!),
+    enabled: !!id,
+  });
+};
+
+/**
+ * A kept version becomes the draft, through the same save and version guard as the autosave
+ * (`aborted` = the draft changed since: reload). The answer replaces the cached editor view.
+ */
+export const useRestoreSiteVersion = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<{ id: string; version: number; idempotencyKey: string }>) =>
+      api.restoreSiteVersion(withIdempotencyKey(input)),
+    onSuccess: (view: SiteRestoreView) => qc.setQueryData(websiteKeys.editor, view),
   });
 };
 

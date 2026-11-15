@@ -20701,6 +20701,14 @@ export namespace marketing {
         rows: ReportRowWire[]
     }
 
+    export interface RestoreRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the editor holds (the save's guard).
+         */
+        version: number
+    }
+
     export interface RestoreVersionWire {
         version: number
         idempotencyKey: string
@@ -20977,6 +20985,102 @@ export namespace marketing {
         canEdit: boolean
     }
 
+    export interface SiteRestoreWire {
+        restored: {
+            number: number
+            /**
+             * Chosen records the version had that can't come back (archived, or not yours to choose).
+             */
+            leftOutRecords: number
+
+            /**
+             * Pictures the version had that the public site won't show now (withdrawn, removed).
+             */
+            hiddenPictures: number
+        }
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+    }
+
+    export interface SiteVersionListWire {
+        versions: SiteVersionSummaryWire[]
+        /**
+         * How many are kept, and for how long (the screen says so).
+         */
+        kept: number
+
+        maxAgeDays: number
+    }
+
+    export interface SiteVersionSummaryWire {
+        id: string
+        /**
+         * 1, 2, 3 … per academy: "Version 12".
+         */
+        number: number
+
+        publishedAt: string
+        /**
+         * The publisher's name as identity has it now (never stored); null when unknown.
+         */
+        publishedBy: string | null
+
+        /**
+         * What this publish changed against the copy that was live before it (ids, names client-side).
+         */
+        changes: src.SiteChanges
+
+        /**
+         * The site visitors see now is this version.
+         */
+        live: boolean
+    }
+
+    export interface SiteVersionWire {
+        document: src.SiteDocumentV2
+        id: string
+        /**
+         * 1, 2, 3 … per academy: "Version 12".
+         */
+        number: number
+
+        publishedAt: string
+        /**
+         * The publisher's name as identity has it now (never stored); null when unknown.
+         */
+        publishedBy: string | null
+
+        /**
+         * What this publish changed against the copy that was live before it (ids, names client-side).
+         */
+        changes: src.SiteChanges
+
+        /**
+         * The site visitors see now is this version.
+         */
+        live: boolean
+    }
+
     export interface TemplateInputWire {
         name: string
         channels: string[]
@@ -21116,6 +21220,7 @@ export namespace marketing {
             this.resolveShortLink = this.resolveShortLink.bind(this)
             this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
+            this.restoreSiteVersion = this.restoreSiteVersion.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
             this.revertSite = this.revertSite.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
@@ -21133,6 +21238,8 @@ export namespace marketing {
             this.siteImagePreviewUrl = this.siteImagePreviewUrl.bind(this)
             this.sitePreview = this.sitePreview.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
+            this.siteVersion = this.siteVersion.bind(this)
+            this.siteVersions = this.siteVersions.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
@@ -21738,6 +21845,25 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/site/v2/versions/:id/restore` — the version becomes the draft.
+         */
+        public async restoreSiteVersion(id: string, params: RestoreRequest): Promise<SiteRestoreWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/versions/${encodeURIComponent(id)}/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteRestoreWire
+        }
+
+        /**
          * `POST /marketing/templates/:templateId/restore` — point current to a past version.
          */
         public async restoreTemplateVersion(templateId: string, params: RestoreVersionWire): Promise<TemplateViewWire> {
@@ -22038,6 +22164,24 @@ export namespace marketing {
             return await resp.json() as {
     ids: string[]
 }
+        }
+
+        /**
+         * `GET /marketing/site/v2/versions/:id`
+         */
+        public async siteVersion(id: string): Promise<SiteVersionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/versions/${encodeURIComponent(id)}`)
+            return await resp.json() as SiteVersionWire
+        }
+
+        /**
+         * `GET /marketing/site/v2/versions`
+         */
+        public async siteVersions(): Promise<SiteVersionListWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/versions`)
+            return await resp.json() as SiteVersionListWire
         }
 
         /**
@@ -49380,6 +49524,10 @@ export namespace src {
         }
         pages: PublicSitePage[]
         seo: SiteSeo
+        /**
+         * Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`).
+         */
+        generated?: SiteGenerated
     }
 
     /**
@@ -49498,6 +49646,21 @@ export namespace src {
     }
 
     export type SiteCadence = "monthly" | "termly" | "annual"
+
+    export interface SiteChangeList {
+        added: string[]
+        removed: string[]
+        changed: string[]
+    }
+
+    /**
+     * Pages and sections by id; settings by name. Empty lists = nothing changed there.
+     */
+    export interface SiteChanges {
+        pages: SiteChangeList
+        sections: SiteChangeList
+        settings: SiteSettingKey[]
+    }
 
     /**
      * One record the academy chose to show in a live section, with the words the public sees. Nothing
@@ -49674,6 +49837,10 @@ export namespace src {
         }
         pages: SitePageV2[]
         seo: SiteSeo
+        /**
+         * Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`).
+         */
+        generated?: SiteGenerated
     }
 
     /**
@@ -49789,6 +49956,10 @@ export namespace src {
     export interface SiteFeatureItem {
         title: SiteText
         body: SiteText
+        /**
+         * An optional pictogram drawn above the title (canvas SiteSectionsText "Features, with pictograms").
+         */
+        icon?: SitePictogram | null
     }
 
     export interface SiteFeaturesSection {
@@ -49857,6 +50028,15 @@ export namespace src {
          * An in-page anchor (`/#programmes`): lowercase words and hyphens.
          */
         anchor?: string | null
+    }
+
+    export interface SiteGenerated {
+        branch?: boolean
+        programme?: boolean
+        timetable?: boolean
+        branches?: boolean
+        programmes?: boolean
+        events?: boolean
     }
 
     export type SiteHeroBackground = "brand" | "pattern" | "plain" | "photo"
@@ -50120,6 +50300,13 @@ export namespace src {
         seo?: SiteSeo
     }
 
+    /**
+     * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
+     * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
+     * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+     */
+    export type SitePictogram = "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-volleyball" | "sport-handball" | "sport-padel" | "sport-other" | "class" | "exam"
+
     export type SitePreset = "bold" | "clean" | "night"
 
     export interface SiteProgrammesSection {
@@ -50237,6 +50424,11 @@ export namespace src {
          */
         noIndex?: boolean
     }
+
+    /**
+     * The site-wide parts of a document, in the order the Publish dialog lists them.
+     */
+    export type SiteSettingKey = "defaultLocale" | "locales" | "design" | "announcement" | "header" | "footer" | "seo" | "generated"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

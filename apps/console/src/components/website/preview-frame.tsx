@@ -1,3 +1,4 @@
+import type { SitePreviewView } from "@academorix/api";
 import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
 import { Button, Spinner } from "@heroui/react";
@@ -47,6 +48,7 @@ export function PreviewFrame({
   onSelect,
   address = null,
   compact = false,
+  mint,
 }: {
   /** The academy site's origin; null when this console has none configured. */
   origin: string | null;
@@ -66,6 +68,11 @@ export function PreviewFrame({
   address?: string | null;
   /** Phone width: no address line, the short draft strip. */
   compact?: boolean;
+  /**
+   * Mints the frame's handle from the token: by default the saved draft's; Start passes one for a
+   * document that is not saved (a new function = a new document, so the frame reloads).
+   */
+  mint?: (token: string) => Promise<SitePreviewView>;
 }) {
   const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -74,7 +81,8 @@ export function PreviewFrame({
   const [boxSize, setBoxSize] = useState({ w: 0, h: 0 });
   // Bumped by Reload preview: a fresh handle and a remounted frame.
   const [reloads, setReloads] = useState(0);
-  const mintView = useMintPreviewView();
+  const draftView = useMintPreviewView();
+  const mintView = mint ?? draftView;
   const [src, setSrc] = useState<string | null>(null);
   const [viewError, setViewError] = useState<unknown>(null);
   const token = preview.token;

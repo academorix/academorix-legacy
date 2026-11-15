@@ -203,10 +203,10 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
                       })
                     }
                   >
-                    <Checkbox.Control>
-                      <Checkbox.Indicator />
-                    </Checkbox.Control>
                     <Checkbox.Content className="flex w-full flex-wrap items-center gap-2">
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
                       <span className="type-small min-w-0 flex-1 font-medium">{a.name}</span>
                       {a.published ? (
                         <StatusChip

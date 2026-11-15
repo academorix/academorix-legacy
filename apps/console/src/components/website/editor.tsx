@@ -707,6 +707,8 @@ function EditorBody({
         <WebsiteStart
           beforeCreate={draft.pauseSaves}
           open={startOpen}
+          origin={siteOrigin}
+          preview={preview}
           onClose={() => setStartOpen(false)}
           onCreated={onReverted}
         />

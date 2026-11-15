@@ -4,8 +4,10 @@ import {
   useAdminSports,
   useAdminStructure,
   useAdminTeams,
+  useMintSitePreviewDocument,
   useSaveSiteV2,
   useSiteEditorV2,
+  type SitePreviewState,
 } from "@academorix/api/react";
 import {
   SITE_GROUP_FLOOR,
@@ -14,6 +16,7 @@ import {
   siteSafetyProblems,
   siteV2Problems,
   type SiteDesign,
+  type SiteDocumentV2,
   type SiteLocale,
   type SitePreset,
   type SiteText,
@@ -30,17 +33,22 @@ import {
   House,
   ListUl,
   MapPin,
+  Display,
   Palette,
+  Pencil,
   Persons,
   Shield,
+  Smartphone,
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Radio, RadioGroup, Skeleton } from "@heroui/react";
 import { useOne } from "@refinedev/core";
 import { clsx } from "clsx";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode, type SVGProps } from "react";
 
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import {
   ErrorState,
@@ -55,6 +63,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { LangText, PictureChoice } from "./fields";
 import { teamOptions, trialOptions } from "./live-choices";
+import { PreviewFrame } from "./preview-frame";
 import { PublishConfirm } from "./publish-confirm";
 import {
   TEMPLATES,
@@ -68,7 +77,7 @@ import {
   type TemplateId,
 } from "./publish-templates";
 import { useOwnDomainPrice } from "./publish-words";
-import { siteOrigin } from "./website-model";
+import { siteOrigin, type Device } from "./website-model";
 
 /*
  * Create your website (canvas EditorStart, SiteTemplates): a drawer over the scrim in three steps.
@@ -101,6 +110,8 @@ export function WebsiteStart({
   onClose,
   onCreated,
   beforeCreate,
+  preview,
+  origin = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -108,19 +119,48 @@ export function WebsiteStart({
   onCreated?: () => void;
   /** Before the draft is replaced: stop autosaving; resolves with "resume". */
   beforeCreate?: () => Promise<() => void>;
+  /** The editor's preview token: with it and an origin, the live preview sits beside the steps. */
+  preview?: SitePreviewState;
+  /** The academy site's origin for the preview frame. */
+  origin?: string | null;
 }) {
   const t = useT();
+  const wide = useMediaQuery(SIDE_BY_SIDE);
+  const side = wide && !!preview && !!origin ? { preview, origin } : null;
   return (
     <OverlaySheet
       ariaLabel={t("console.website.start.title")}
       isOpen={open}
-      size="lg"
+      size={side ? "full" : "lg"}
       onOpenChange={(o) => !o && onClose()}
     >
       {open ? (
-        <StartBody beforeCreate={beforeCreate} onClose={onClose} onCreated={onCreated} />
+        <StartBody
+          beforeCreate={beforeCreate}
+          side={side}
+          onClose={onClose}
+          onCreated={onCreated}
+        />
       ) : null}
     </OverlaySheet>
+  );
+}
+
+/** The live preview beside the steps from here (ui.md §5 "Editors with a live result"). */
+const SIDE_BY_SIDE = "(min-width: 1180px)";
+
+interface Side {
+  preview: SitePreviewState;
+  origin: string;
+}
+
+/** The steps' column beside the preview pane (or the drawer alone without one). */
+function WithPane({ pane, children }: { pane: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex h-full min-h-0 w-full">
+      {pane}
+      <div className="flex h-full min-h-0 w-[640px] shrink-0 flex-col">{children}</div>
+    </div>
   );
 }
 
@@ -214,18 +254,36 @@ function StartBody({
   onClose,
   onCreated,
   beforeCreate,
+  side,
 }: {
   onClose: () => void;
   onCreated?: () => void;
   beforeCreate?: () => Promise<() => void>;
+  side: Side | null;
 }) {
   const t = useT();
   const editor = useSiteEditorV2();
   const records = useRecords();
   const view = editor.data;
+  // Until the steps are ready, the pane keeps its place (an empty stage), so nothing jumps.
+  const hold = (drawer: ReactNode) =>
+    side ? (
+      <WithPane
+        pane={
+          <div
+            aria-hidden
+            className="min-w-0 flex-1 border-e border-separator bg-surface-secondary"
+          />
+        }
+      >
+        {drawer}
+      </WithPane>
+    ) : (
+      drawer
+    );
 
   if (editor.isPending || records.pending)
-    return (
+    return hold(
       <ResourceDrawer title={t("console.website.start.title")}>
         <div aria-busy className="grid gap-3">
           <Skeleton className="h-6 w-2/3 rounded-lg" />
@@ -236,24 +294,25 @@ function StartBody({
           </div>
           <Skeleton className="h-48 w-full rounded-lg" />
         </div>
-      </ResourceDrawer>
+      </ResourceDrawer>,
     );
   if (editor.isError || !view)
-    return (
+    return hold(
       <ResourceDrawer title={t("console.website.start.title")}>
         <ErrorState error={editor.error} onRetry={() => void editor.refetch()} />
-      </ResourceDrawer>
+      </ResourceDrawer>,
     );
   if (!records.data)
-    return (
+    return hold(
       <ResourceDrawer title={t("console.website.start.title")}>
         <ErrorState error={records.error} onRetry={records.retry} />
-      </ResourceDrawer>
+      </ResourceDrawer>,
     );
   return (
     <Wizard
       beforeCreate={beforeCreate}
       records={records.data}
+      side={side}
       view={view}
       onClose={onClose}
       onCreated={onCreated}
@@ -267,9 +326,11 @@ function Wizard({
   onClose,
   onCreated,
   beforeCreate,
+  side,
 }: {
   view: SiteEditorV2View;
   records: Records;
+  side: Side | null;
   onClose: () => void;
   onCreated?: () => void;
   beforeCreate?: () => Promise<() => void>;
@@ -361,7 +422,7 @@ function Wizard({
       </Button>
     ) : null;
 
-  return (
+  const drawer = (
     <ResourceDrawer
       cancelLabel={t("console.drawer.cancel")}
       footerEnd={back}
@@ -488,6 +549,124 @@ function Wizard({
         onOpenChange={setAsking}
       />
     </ResourceDrawer>
+  );
+  if (!side) return drawer;
+  return <WithPane pane={<StartPreview doc={doc} host={host} side={side} />}>{drawer}</WithPane>;
+}
+
+const DEVICES = ["phone", "tablet", "desktop"] as const satisfies readonly Device[];
+const THEMES = ["light", "dark"] as const;
+/** The short mark each site language wears in the switch (its own script). */
+const LANG_MARK: Record<SiteLocale, string> = { en: "EN", ar: "ع", ru: "RU" };
+
+/** A tablet drawn from the phone glyph, turned on its side (as in the editor's preview bar). */
+function TabletIcon(props: SVGProps<SVGSVGElement>) {
+  return <Smartphone {...props} className={`${props.className ?? ""} rotate-90`} />;
+}
+const DEVICE_ICON = { phone: Smartphone, tablet: TabletIcon, desktop: Display } as const;
+
+/**
+ * The live preview of the draft Start would create (canvas EditorStart, "Preview"): the starting
+ * document is not saved, so marketing holds it for a few minutes behind a frame handle
+ * (`mintSitePreviewDocument`, checked like a draft save, never stored) and the site renders it
+ * as it renders a draft. Width, light or dark, and the language; the frame follows each change
+ * after a short pause. Only staff see it; nothing is public until someone publishes.
+ */
+function StartPreview({
+  doc,
+  host,
+  side,
+}: {
+  doc: SiteDocumentV2;
+  host: string | null;
+  side: Side;
+}) {
+  const t = useT();
+  const [device, setDevice] = useState<Device>("tablet");
+  const [theme, setTheme] = useState<(typeof THEMES)[number]>(
+    doc.design.mode === "dark" ? "dark" : "light",
+  );
+  const [langChoice, setLang] = useState<SiteLocale>(doc.defaultLocale);
+  const lang = doc.locales.includes(langChoice) ? langChoice : doc.defaultLocale;
+  // The document as the frame shows it: the chosen light or dark, settled for a moment first.
+  const shown = useMemo(
+    () => ({ ...doc, design: { ...doc.design, mode: theme } }) as SiteDocumentV2,
+    [doc, theme],
+  );
+  const [settled, setSettled] = useState(shown);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(shown), 600);
+    return () => clearTimeout(id);
+  }, [shown]);
+  const { mutateAsync: mintDocument } = useMintSitePreviewDocument();
+  const mint = useCallback(
+    (token: string) => mintDocument({ token, document: settled }),
+    [mintDocument, settled],
+  );
+  const home = settled.pages.find((p) => p.path === "/") ?? settled.pages[0];
+  const prefix = lang === doc.defaultLocale ? "" : `/${lang}`;
+  return (
+    <section
+      aria-label={t("console.website.start.previewLabel")}
+      className="flex min-h-0 min-w-0 flex-1 flex-col border-e border-separator bg-surface-secondary"
+    >
+      <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
+        <b className="type-small font-semibold">{t("console.website.start.preview")}</b>
+        <StatusChip icon={Pencil} label={t("console.website.start.previewDraft")} tone="warning" />
+        <span className="grow" />
+        <ViewSegment<Device>
+          ariaLabel={t("console.website.device.label")}
+          options={DEVICES.map((id) => ({
+            id,
+            icon: DEVICE_ICON[id],
+            label: null,
+            textValue: t.dynamic(`console.website.device.${id}`, id),
+          }))}
+          value={device}
+          onChange={setDevice}
+        />
+        <ViewSegment<(typeof THEMES)[number]>
+          ariaLabel={t("console.website.start.previewTheme")}
+          options={THEMES.map((id) => ({
+            id,
+            label: t.dynamic(`console.website.design.modeName.${id}`, id),
+          }))}
+          value={theme}
+          onChange={setTheme}
+        />
+        {doc.locales.length > 1 ? (
+          <ViewSegment<SiteLocale>
+            ariaLabel={t("console.settings.website.language")}
+            options={doc.locales.map((id) => ({
+              id,
+              label: <span lang={id}>{LANG_MARK[id]}</span>,
+              textValue: t.dynamic(`console.settings.website.lang.${id}`, id),
+            }))}
+            value={lang}
+            onChange={setLang}
+          />
+        ) : null}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
+        <PreviewFrame
+          address={host ? `${host}${prefix || "/"}` : null}
+          defaultLocale={doc.defaultLocale}
+          device={device}
+          lang={lang}
+          mint={mint}
+          origin={side.origin}
+          pageName={home ? home.title[lang] || home.title[doc.defaultLocale] || "/" : "/"}
+          path="/"
+          preview={side.preview}
+          savedVersion={0}
+          selectedSectionId={null}
+          onSelect={() => undefined}
+        />
+        <p className="type-caption text-center text-muted">
+          {t("console.website.start.previewNote")}
+        </p>
+      </div>
+    </section>
   );
 }
 

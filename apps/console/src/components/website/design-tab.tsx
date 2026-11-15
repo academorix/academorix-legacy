@@ -6,14 +6,15 @@ import { Button } from "@heroui/react";
 import { ModePreview, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { TypePairingPicker } from "./editor-extras-type";
 import { PictureChoice } from "./fields";
 import { TEMPLATES, suggestTemplate } from "./publish-templates";
 
 /*
  * The Design tab (plan §3, §7.3; canvas EditorDesign): the site-only look, for every page. The
  * style (Bold, Clean, Night) and light or dark are picture choices (ui.md "Choosing how something
- * looks"), each with one line that says what the current choice means. Type comes only from the
- * vetted fonts and colours from the academy's brand (the Brand tab), so neither is chosen here.
+ * looks"), each with one line that says what the current choice means. Type is one of the vetted
+ * pairings (canvas EditorTypeInvoice); colours come from the academy's brand (the Brand tab).
  * The template card shows where the editor passes the current template and a way to change it.
  */
 
@@ -120,6 +121,8 @@ export function DesignTab({
         value={design.mode}
         onChange={(mode) => onChange({ ...design, mode })}
       />
+      {/* Type pairings (canvas EditorTypeInvoice): vetted heading and text faces, site and emails. */}
+      {readOnly ? null : <TypePairingPicker design={design} onChange={onChange} />}
       {onChangeTemplate ? (
         <section aria-labelledby="design-template" className="grid gap-2">
           <h3 className="type-small font-medium" id="design-template">

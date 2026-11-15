@@ -1225,6 +1225,23 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Website widgets (study 03-embed-widgets §12, canvas EmbedSetup / EmbedSnippet / EmbedKeys /
+   * EmbedUsage): the console's "Add a widget to your site" screens at `/website/widgets`, which
+   * build the code an academy pastes on a site it already runs from its published website's own
+   * choices. Needs a published website from the Website editor (`sites.builder`); who may set
+   * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
+   * Worker (`SITES_WIDGETS`). Off in staging and production until signed off; a Platform Operator
+   * turns it on for one academy.
+   */
+  "sites.widgets": {
+    label: "Website widgets",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

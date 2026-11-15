@@ -29,7 +29,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { BetaStrip } from "@/components/beta-strip";
+import { BetaChip, BetaStrip } from "@/components/beta-strip";
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
@@ -189,8 +189,12 @@ function TopBar({
       ref={barRef}
       className="shell-bar bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur"
     >
-      {session.environment === "beta" ? <BetaStrip /> : null}
-      {session.setup ? <SetupStrip setup={session.setup} /> : null}
+      {/* Never two strips: while the set-up strip shows, the beta notice is a chip in the bar. */}
+      {session.setup ? (
+        <SetupStrip setup={session.setup} />
+      ) : session.environment === "beta" ? (
+        <BetaStrip />
+      ) : null}
       <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
         <Button
           isIconOnly
@@ -209,6 +213,7 @@ function TopBar({
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
           {item ? t(item.labelKey) : ""}
         </p>
+        {session.setup && session.environment === "beta" ? <BetaChip /> : null}
         {/* Where the Assistant is off the top bar has no entry for it (board CcAiOff). */}
         {assistant.available && session.can.useAssistant ? (
           <Button

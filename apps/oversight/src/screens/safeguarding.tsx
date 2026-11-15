@@ -655,26 +655,31 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={<ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />}
         description={
-          view.data ? (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              <span>
-                {t("oversight.safeguarding.subtitle", {
-                  authority: text(session.authority.name),
-                  scope: view.data.scope ? names.scope(view.data.scope) : t("oversight.scope.all"),
-                  from: date(view.data.period.from),
-                  to: date(view.data.period.to),
-                })}
-              </span>
-              <AsOfLine at={view.data.asOf.at} />
+          <>
+            {/* The privacy line is part of the page head: the one notice below is the alert. */}
+            <p>
+              {t("oversight.safeguarding.noticeTitle")}{" "}
+              {t("oversight.safeguarding.noticeBody", { authority: session.authority.shortName })}
             </p>
-          ) : null
+            {view.data ? (
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                <span>
+                  {t("oversight.safeguarding.subtitle", {
+                    authority: text(session.authority.name),
+                    scope: view.data.scope
+                      ? names.scope(view.data.scope)
+                      : t("oversight.scope.all"),
+                    from: date(view.data.period.from),
+                    to: date(view.data.period.to),
+                  })}
+                </span>
+                <AsOfLine at={view.data.asOf.at} />
+              </p>
+            ) : null}
+          </>
         }
         title={t("oversight.nav.safeguarding")}
       />
-
-      <Notice role="note" title={t("oversight.safeguarding.noticeTitle")}>
-        {t("oversight.safeguarding.noticeBody", { authority: session.authority.shortName })}
-      </Notice>
 
       <QueryState query={view} rows={8}>
         {(d) => (

@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router";
 
-import { BetaStrip } from "@/components/beta-strip";
+import { BetaChip, BetaStrip } from "@/components/beta-strip";
 import { OrgTile, PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
@@ -16,8 +16,10 @@ import { usePublicWords } from "@/lib/public";
 
 /*
  * The layout of the two public surfaces (design canvas, boards PubRegister, PubAcademy,
- * PubPhoneAr, PortalHome and CcBrandSystem "Where the brand appears"): the beta strip, the
- * authority's name and initials tile in its brand, the language switch and light / dark, and a
+ * PubPhoneAr, PortalHome and CcBrandSystem "Where the brand appears"): ONE strip (the register's
+ * "child in danger" line, which always stays, with the beta notice as a chip in the header; on
+ * the portal, which has no such line, the beta strip), the authority's name and initials tile
+ * in its brand, the language switch and light / dark, and a
  * footer whose last line is "Powered by Academorix Oversight". No session: everything it shows
  * is the public answer of `getRegisterContext`. Built for a phone first, with 44px targets.
  */
@@ -85,6 +87,8 @@ function Header({
 }) {
   const { t, text } = useI18n();
   const { authority } = context;
+  // The register's one strip is the safety line: the beta notice is a chip here.
+  const betaChip = kind === "register" && context.environment === "beta";
   const page = t(
     kind === "register" ? "oversight.public.registerName" : "oversight.public.portalName",
   );
@@ -103,6 +107,7 @@ function Header({
           </span>
         </Pressable>
         {aside}
+        {betaChip ? <BetaChip /> : null}
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <LanguageMenu />
@@ -260,7 +265,7 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      {data.environment === "beta" ? <BetaStrip /> : null}
+      {kind === "portal" && data.environment === "beta" ? <BetaStrip /> : null}
       {kind === "register" ? (
         <Notice strip kind="danger" role="note" title={<DangerLine context={data} />} />
       ) : null}

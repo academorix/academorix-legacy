@@ -426,6 +426,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
         if ("figures" in patch) setCellId(null);
         change(patch);
       }}
+      onMode={setMode}
     />
   );
   const legend = <LegendBody asOf={data?.asOf.at} coverage={coverage} heat={heat} view={view} />;

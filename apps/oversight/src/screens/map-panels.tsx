@@ -5,7 +5,6 @@ import type {
   OversightSession,
   RegisterRow,
 } from "@academorix/oversight-api";
-import { ListCheck } from "@gravity-ui/icons";
 import { Slider } from "@heroui/react";
 import { clsx } from "clsx";
 
@@ -21,6 +20,7 @@ import {
   SafetyValue,
 } from "@/components/kit";
 import type { MapBounds } from "@/components/map";
+import { LayerMark } from "@/components/map/thumbs";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -44,7 +44,7 @@ const LEGEND_LICENCES = ["licensed", "expiring", "lapsed", "paused", "applicant"
 function LegendLine({ mark, children }: { mark: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2">
-      <span className="mt-0.5 grid size-4 shrink-0 place-items-center">{mark}</span>
+      <span className="grid size-5 shrink-0 place-items-center">{mark}</span>
       <span className="min-w-0">{children}</span>
     </li>
   );
@@ -66,33 +66,27 @@ export function LegendBody({
   const notes = (["findings", "corrective", "cases"] as const).filter((l) =>
     view.layers.includes(l),
   );
+  // One sentence for what the map draws now; the marks follow it.
+  const see =
+    view.figures === null
+      ? view.layers.includes("academies")
+        ? t("oversight.map.pick.see.none")
+        : t("oversight.map.pick.see.places")
+      : view.figures === "coverage"
+        ? t("oversight.map.pick.see.coverage", { minutes: view.minutes })
+        : t(`oversight.map.pick.see.${view.figures}`);
   return (
     <div className="space-y-3 text-xs">
+      <p className="text-sm font-medium">{see}</p>
       {asOf ? <AsOfLine at={asOf} /> : null}
       {heat ? <HeatLegend view={heat} /> : null}
       {view.figures === "coverage" && coverage ? <CoverageLegend data={coverage} /> : null}
       {view.figures === "overdue" ? (
-        <div className="space-y-1">
-          <p className="font-semibold">{t("oversight.map.layers.overdue")}</p>
-          <p className="text-muted">{t("oversight.map.legend.overdue")}</p>
-        </div>
-      ) : null}
-      {view.figures === "expiries" ? (
-        <div className="space-y-1">
-          <p className="font-semibold">{t("oversight.map.layers.expiries")}</p>
-          <p className="text-muted">{t("oversight.map.legend.expiries")}</p>
-        </div>
+        <p className="text-muted">{t("oversight.map.legend.overdue")}</p>
       ) : null}
       <ul className="space-y-1.5">
         {view.figures === null && view.layers.includes("academies") ? (
-          <LegendLine
-            mark={
-              <span
-                aria-hidden
-                className="block size-3.5 rounded-full border-[3px] border-success border-e-warning border-b-danger"
-              />
-            }
-          >
+          <LegendLine mark={<LayerMark kind="academies" />}>
             {t("oversight.map.legend.band")}
           </LegendLine>
         ) : null}
@@ -121,12 +115,12 @@ export function LegendBody({
           </li>
         ) : null}
         {view.layers.includes("inspections") ? (
-          <LegendLine mark={<ListCheck aria-hidden className="size-3.5" />}>
+          <LegendLine mark={<LayerMark kind="inspections" />}>
             {t("oversight.map.legend.inspection")}
           </LegendLine>
         ) : null}
         {notes.length ? (
-          <LegendLine mark={<span aria-hidden className="block h-1.5 w-3.5 rounded-sm bg-muted" />}>
+          <LegendLine mark={<LayerMark kind="findings" />}>
             {t("oversight.map.legend.notes")}
           </LegendLine>
         ) : null}

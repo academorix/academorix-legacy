@@ -42,6 +42,7 @@
   "apps/mobile/components/viz/sparkline.tsx": "sparkline chart (data)",
   "apps/mobile/components/viz/speed-meter.tsx": "speed meter chart (data)",
   "apps/oversight/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
+  "apps/oversight/src/components/map/thumbs.tsx": "thumbnails of what a map view or layer draws (picture choices in docs/standards/ui.md), drawn from theme tokens",
   "apps/oversight/src/components/powered-by.tsx": "the Academorix mark in the Powered by line",
   "apps/operator/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",

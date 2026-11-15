@@ -432,9 +432,26 @@ export const requestUpload = api(
           expiresAt: new Date().toISOString(),
           ...(out.reused ? { reused: true } : {}),
         };
+      // A replay may come after the file was completed (and scanned): the link is signed only
+      // while the caller's own row is still pending, else the answer is the file as it stands now.
+      const row = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: out.file.id as never, uploadedBy: a.userID as never }),
+      );
+      if (!row || row.status !== "pending")
+        return {
+          file: row ? fileWire(row) : out.file,
+          uploadUrl: null,
+          expiresAt: new Date().toISOString(),
+        };
       return {
-        file: out.file,
-        uploadUrl: await issueUploadUrl(out.upload),
+        file: fileWire(row),
+        uploadUrl: await issueUploadUrl({
+          objectKey: row.objectKey,
+          mime: row.mime,
+          sizeBytes: row.sizeBytes,
+          fileId: row.id as string,
+          tenantId: a.tenantID,
+        }),
         expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
       };
     }),

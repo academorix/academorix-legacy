@@ -6,11 +6,14 @@ import { statePath } from "./support/env";
 /*
  * Row 3.18 (ACA-488): one read-only check per module before it is relied on in production. Each
  * module's console page must open with its title, not the "module off" page and not "no access",
- * as the smoke owner. Paths follow `apps/console/src/lib/modules.ts`. Since the owner's 2026-11-14
- * launch-scope decision every module is on, so the ones that used to be off (marketing, globalIds,
- * medical records, safeguarding, raise a concern, identity documents, wearables, community) are
- * still not listed here only because they have no read-only page check yet; add one per module
- * when its pages are walked on staging.
+ * as the smoke owner. Paths follow `apps/console/src/lib/modules.ts`.
+ *
+ * Switched on by the owner's 2026-11-14 launch-scope decision: marketing (listed below), and
+ * identityDocuments, medicalRecords, safeguarding and raiseConcern, which have no page this smoke
+ * owner can open: identity documents and medical records live inside a person's profile, a
+ * concern is a drawer, and the safeguarding workspace is the lead's alone (an owner or admin gets
+ * "no access" by design, tested in `services/care/safety`). Off in production, so not listed:
+ * community (waits for the owner's signature), globalIds and wearables (not usable at launch).
  */
 const MODULES: Array<[module: string, path: string]> = [
   ["bookings", "/schedule/facility-bookings"],
@@ -31,6 +34,7 @@ const MODULES: Array<[module: string, path: string]> = [
   ["messages", "/communication/messages"],
   ["reports", "/reports"],
   ["frontDesk", "/front-desk"],
+  ["marketing", "/marketing"],
 ];
 
 test.describe("modules, smoke owner", () => {

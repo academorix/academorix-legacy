@@ -4,15 +4,16 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (none today)
- *   production   the pilot set: every module, from launch
+ *                except a module marked `staging: false` (globalIds, wearables: not usable)
+ *   production   the pilot set: every module but community, globalIds and wearables
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
- * module flag is tenant-overridable). Owner decision 2026-11-14 ("everything in launch scope"):
- * every module is on from launch, including the eight that were `pilot: false` (globalIds,
- * identityDocuments, wearables, medicalRecords, safeguarding, raiseConcern, community, marketing).
- * What still protects each of them is code, not this default: restrictive RLS and the DSL rota for
+ * module flag is tenant-overridable). Owner decision 2026-11-14 ("everything in launch scope")
+ * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing. Kept
+ * off in production: community (waits for the owner's signature), globalIds and wearables (the
+ * person registry and Footbar are not set up). What still protects each module is code, not this
+ * default: restrictive RLS and the DSL rota for
  * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
@@ -74,8 +75,9 @@ export const MODULE_FLAGS = {
   coaches: { label: "Coaches", pilot: true, note: "same source as staff." },
   globalIds: {
     label: "Global ID links",
-    pilot: true,
-    note: "person registry; on from launch (owner decision 2026-11-14).",
+    pilot: false,
+    staging: false,
+    note: "off in staging and production: the person registry is not enabled (`PERSON_REGISTRY_ENABLED` is false in services/lib/env-config.ts), so every call answers failed_precondition. An operator can still turn it on for one academy once the registry is.",
   },
   documents: { label: "Documents & forms", pilot: true },
   identityDocuments: {
@@ -100,8 +102,9 @@ export const MODULE_FLAGS = {
   awards: { label: "Awards", pilot: true },
   wearables: {
     label: "Wearables (Footbar)",
-    pilot: true,
-    note: "on from launch (owner decision 2026-11-14); an operator can turn it off per academy.",
+    pilot: false,
+    staging: false,
+    note: "off in staging and production: no Footbar client id is configured (services/lib/env-config.ts), so connect answers failed_precondition. An operator can turn it on for one academy once the Footbar account and `FootbarClientSecret` exist.",
   },
   studio: { label: "Coach Studio", pilot: true },
   competition: { label: "Competition", pilot: true },
@@ -148,8 +151,8 @@ export const MODULE_FLAGS = {
   messages: { label: "Messaging threads", pilot: true },
   community: {
     label: "Academy community",
-    pilot: true,
-    note: "spec 055: feed, stories, comments, reactions, live. On from launch (owner decision 2026-11-14). Content about children: the server refuses every new post, comment, reaction and live room while the academy has no moderation contact or no safeguarding lead (readiness gate); the per-academy switch-on gate in config applies to operator overrides only.",
+    pilot: false,
+    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
   },
   marketing: {
     label: "Marketing",
@@ -164,10 +167,16 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
 
 /**
  * The modules a pilot academy starts with switched off. Owner decision P-2 (2026-11-10) named five;
- * the owner's 2026-11-14 launch-scope decision switched them all on, so the list is empty. Each
- * entry here must be `pilot: false` above, so a change to either is a test failure until both agree.
+ * the 2026-11-14 launch-scope decision switched those on. Three stay off: `community` (waits for the
+ * owner's signature on its privacy assessment), `globalIds` and `wearables` (not usable at launch).
+ * Each entry here must be `pilot: false` above, so a change to either is a test failure until both
+ * agree.
  */
-export const PILOT_OFF_MODULES = [] as const satisfies readonly ModuleKey[];
+export const PILOT_OFF_MODULES = [
+  "globalIds",
+  "wearables",
+  "community",
+] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
 
@@ -443,16 +452,17 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
 });
 
 /**
- * A capability that is on in staging and off in development and production until the real worker
- * behind it exists. The video analysis runner is the local fake everywhere (`video.analysis.runner`,
- * "fake"): for any upload it returns one canned fixture result, so a production academy would see
- * invented players, stats and clips for real children. Staging (the demo world) runs on it; production
- * stays off until a real runner is configured and the owner flips the default (2026-11-14).
+ * A capability that is on in staging and off in development and production, for one of two reasons
+ * (owner decision 2026-11-14, tightened 2026-11-15):
+ *  - the real worker behind it does not exist yet: the video analysis runner is the local fake
+ *    everywhere (`video.analysis.runner`), which returns one canned fixture result for any upload,
+ *    so a production academy would see invented players, stats and clips for real children;
+ *  - the owner has not yet signed the privacy assessment that covers it: the AI agent addendum
+ *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
+ *    production before the section 7 signature.
+ * Production follows the owner's signature: flip the default here once it is recorded.
  */
-const onUntilRealRunner = (
-  label: string,
-  tenantOverridable: boolean,
-): FlagDefinition<"boolean"> => ({
+const onInStagingOnly = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
   label,
   kind: "capability",
   type: "boolean",
@@ -749,7 +759,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: assistant agent (tools, questions, answer blocks)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -774,7 +784,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: assistant actions with approval",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -789,7 +799,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: saved conversations",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -802,21 +812,22 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: answers from the help",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
   /**
    * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the coach
    * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
-   * for the academy; opting in is refused. Needs the security review of identity's member
-   * AuthData (C10) before it is turned on anywhere.
+   * for the academy; opting in is refused. Off in production until the owner signs
+   * the AI agent addendum, which also asks for a security review of identity's member AuthData
+   * (C10, no sign-off recorded); on in staging.
    */
   "ai.workflows.coachBrief": {
     label: "Academorix AI: coach morning brief",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -828,7 +839,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: family weekly summary",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -914,7 +925,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: web search (no academy records)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -946,7 +957,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: Coach Studio proposals from the assistant",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: false, staging: true, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -954,8 +965,10 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones noted as kept dark below (`ai.credits.tokenPriced`, `ai.publicHelp`,
-   * `studio.layout.v2`, the billing packs, the video family in production: see each note);
+   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the
+   * billing packs) and the ones that are on in staging only: the video family (fake runner) and the
+   * flags the AI addendum's section 3 covers (production waits for the owner's signature: see
+   * `onInStagingOnly`);
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -999,21 +1012,21 @@ export const CAPABILITY_FLAGS = {
   "ai.personas.owner": onFromLaunch("Academorix AI: owner / admin additions (phase 4)", true),
   "ai.personas.finance": onFromLaunch("Academorix AI: finance / front desk additions", true),
   /** Term report drafts as a scheduled batch with "Ready to review" (§11; plan item 9). */
-  "ai.workflows.termReports": onFromLaunch("Academorix AI: term report drafts", true),
+  "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
-  "ai.operator.assist": onFromLaunch("Academorix AI: operator assist", false),
+  "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
   /** The public website's help chat over public docs only. Global. */
   "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
-  "ai.uiTools": onFromLaunch("Academorix AI: drives the interface (UI tools)", true),
+  "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
   /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
   "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
   /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
-  "ai.studio.liveParticipant": onFromLaunch("Academorix AI: Live Board participant", true),
+  "ai.studio.liveParticipant": onInStagingOnly("Academorix AI: Live Board participant", true),
   /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
-  "ai.studio.sessionDraft": onFromLaunch("Academorix AI: Studio session drafts", true),
+  "ai.studio.sessionDraft": onInStagingOnly("Academorix AI: Studio session drafts", true),
   /** Match Day M1 (§16): the match event log, the source of truth for score and stats. */
   "match.eventLog": onFromLaunch("Match Day: event log", true),
   /** Match Day M1: live scoreboard for staff and the team's families. */
@@ -1025,15 +1038,15 @@ export const CAPABILITY_FLAGS = {
   /** Match Day M2: fair minutes per player with reminders (rules first). */
   "match.fairMinutes": onFromLaunch("Match Day: fair minutes", true),
   /** Match Day M2: AI half-time talk points from the events and the Studio plan. */
-  "ai.match.halfTime": onFromLaunch("Academorix AI: half-time talk points", true),
+  "ai.match.halfTime": onInStagingOnly("Academorix AI: half-time talk points", true),
   /** Match Day M2: AI match reports per role after full time (a coach approves). */
-  "ai.match.reports": onFromLaunch("Academorix AI: match reports", true),
+  "ai.match.reports": onInStagingOnly("Academorix AI: match reports", true),
   /** Auto stories (§17): drafts from match moments, checked for photo consent, reviewed. */
-  "stories.auto": onFromLaunch("Stories: automatic drafts", true),
+  "stories.auto": onInStagingOnly("Stories: automatic drafts", true),
   /** AI captions on auto story drafts, in each family's language. */
-  "ai.stories.captions": onFromLaunch("Academorix AI: story captions", true),
+  "ai.stories.captions": onInStagingOnly("Academorix AI: story captions", true),
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
-  "video.analysis": onUntilRealRunner("Video: match analysis", true),
+  "video.analysis": onInStagingOnly("Video: match analysis", true),
   /**
    * Which video worker runs an analysis: "fake" (the local fake, the default everywhere) or
    * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
@@ -1049,7 +1062,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /** AI summaries from the structured video stats (per persona; consent gated). */
-  "ai.video.summaries": onUntilRealRunner("Academorix AI: video summaries", true),
+  "ai.video.summaries": onInStagingOnly("Academorix AI: video summaries", true),
   /*
    * --- The two AI allowances (owner decision 2026-11-12; AI scope wave 2, lane "allowances").
    * Sidekick credits (the token-priced credits behind `ai.credits.tokenPriced`) and Video
@@ -1091,13 +1104,13 @@ export const CAPABILITY_FLAGS = {
    * positions into metres with that calibration. Off: the calibration endpoints answer not_found
    * and no calibration is sent to the worker (its numbers stay below the family threshold).
    */
-  "video.analysis.calibration": onUntilRealRunner("Video: venue pitch calibration", true),
+  "video.analysis.calibration": onInStagingOnly("Video: venue pitch calibration", true),
   /**
    * Player stats from video: minutes on the pitch, involvements and a heat map per player, on the
    * coach's results screen and (after approval) as development readings. Off: they are dropped at
    * ingest, never stored, shown or sent anywhere.
    */
-  "video.analysis.playerStats": onUntilRealRunner(
+  "video.analysis.playerStats": onInStagingOnly(
     "Video: player stats (minutes, involvements, heat map)",
     true,
   ),
@@ -1110,35 +1123,35 @@ export const CAPABILITY_FLAGS = {
    * model. Off: the worker is not asked for sampled positions, any it sends are dropped at
    * ingest, and the moment endpoints answer not_found.
    */
-  "video.studioMoment": onUntilRealRunner("Video: open a match moment in Coach Studio", true),
+  "video.studioMoment": onInStagingOnly("Video: open a match moment in Coach Studio", true),
   /**
    * "Ask about this match": a Sidekick read tool over a match's event list and stats (never
    * frames) that answers with the matching clips' time ranges. US-region academies only, through
    * the platform/ai gate, per-child AI consent and the minors rule. Off: the tool is not offered
    * and its read endpoint answers not_found.
    */
-  "ai.video.ask": onUntilRealRunner("Academorix AI: ask about a match video", true),
+  "ai.video.ask": onInStagingOnly("Academorix AI: ask about a match video", true),
   /**
    * Player highlight reels (AI scope wave 2): after a coach approves a match analysis, clips of
    * each confirmed, video-consented player (everyone else blurred), joined into a reel a coach
    * approves before that player's family sees it. Off: every highlight endpoint is not_found and
    * nothing is cut.
    */
-  "video.highlights": onUntilRealRunner("Video: player highlight reels", true),
+  "video.highlights": onInStagingOnly("Video: player highlight reels", true),
   /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
    * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.
    * Needs video.analysis. Off: every trial video endpoint is not_found and nothing is stored.
    */
-  "video.trialDay": onUntilRealRunner("Video: trial-day assessment", true),
+  "video.trialDay": onInStagingOnly("Video: trial-day assessment", true),
   /**
    * Skills challenges counted from a phone video (AI scope wave 2): a coach sets a challenge, a
    * guardian or adult athlete records a clip of up to 60 s, the video worker counts or times it
    * (the local fake runner until the video DPIA is signed), and the result goes on progress and
    * the team leaderboard. Off: every skills endpoint answers not_found and nothing is scored.
    */
-  "video.skillsChallenges": onUntilRealRunner("Video: skills challenges from a phone clip", true),
+  "video.skillsChallenges": onInStagingOnly("Video: skills challenges from a phone clip", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
@@ -1261,6 +1274,49 @@ export const CAPABILITY_FLAGS = {
     type: "boolean",
     default: { development: false, staging: true, production: true },
     tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Reading a document's details with the AI-assisted OCR provider (AWS Textract, eu-west-1). A
+   * passport or Emirates ID would leave the UAE, which the owner's data-residency rule forbids, so
+   * the OCR service refuses before any provider call while this is off (the existing "not
+   * available" answer), and the apps hide the read-details button when the server says so. Off in
+   * every environment; platform only, an academy cannot turn it on. Turn it on only with the
+   * owner's written decision on a UAE-resident provider or an exception.
+   */
+  "documents.ocr.textract": {
+    label: "Documents: read details with AWS Textract (eu-west-1)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Publishing community posts to the academy's outside social channels through Buffer (decision
+   * CD-22): stays off until a lawyer has read the consent wording. With it off the settings write
+   * for the Buffer key and `publishPostExternal` are refused and the entry point is hidden. Off in
+   * every environment; platform only.
+   */
+  "community.externalPublishing.available": {
+    label: "Community: publishing to outside social channels is available",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Community video (clips, live, replays on Cloudflare Stream, which stores video outside the
+   * UAE). The provider registry also needs this flag, so setting the `CloudflareStream` secret
+   * alone can never turn video on for every ready academy. Off in every environment; platform only.
+   */
+  "community.video.available": {
+    label: "Community: video (Cloudflare Stream) is available",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
     userOverridable: false,
   },
 } as const satisfies Record<string, FlagDefinition>;

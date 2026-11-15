@@ -42,7 +42,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
   draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
   Drafts are purged after 90 days (`jobs.ts`).
-- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on; on from launch by default): the tool-calling agent
+- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on in staging; production waits for the owner's signature on the AI addendum): the tool-calling agent
   (`chat-agent.ts`, loop core `agent/turn.ts`). Read tools wrap the `context.ts` builders and the
   owning services as the caller (`agent/tools/`); `ask_user` pauses on a server-built question
   (≤ 2 per question; record options listed and re-checked as the caller); write tools
@@ -53,7 +53,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
   one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
   With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
-- Saved conversations (`ai.threads`, on from launch; `threads.ts`, rules in `thread-turns.ts`):
+- Saved conversations (`ai.threads`, on in staging; production waits for the owner's signature on the AI addendum; `threads.ts`, rules in `thread-turns.ts`):
   a v2 `ask` without `threadId` opens a thread titled with the question's first 60 characters
   (`title.ts`) and sends `thread` first; with `threadId` it continues the caller's own thread and
   the model's history is the thread's last 12 answered messages (not the client's). `regenerate`
@@ -101,7 +101,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   (those two staff only), matchDay, stories, video. All false by default
   (`availability-features.test.ts`).
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
-  on from launch): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
+  on in staging; production waits for the owner's signature on the AI addendum): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in
   (`assistant_workflow_optins`). Per academy with the flag on, per opted-in member: claim the
   period's row in `assistant_workflow_runs` (a re-run sends nothing), the member's own AuthData
@@ -110,7 +110,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
   an in-app inbox row with the text and a push that only says it is ready (no child named).
   Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
-- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` on from launch): subscribers on
+- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` on in staging; production waits for the owner's signature on the AI addendum): subscribers on
   `competition.match-events` (kickoff → line-up, our goal, the first period's end → half time, the
   confirmed full time with the Victory frame on a win; a voided entry discards its open draft) and
   `development.award-issued` (celebrated match milestones) draft one branded story per moment; a
@@ -141,7 +141,7 @@ encore test ./assistant/...
 
 ## Client UI tools and AI guides (ADR 0037, plan ai-full-scope §§6, 15)
 
-- `ai.uiTools` (on from launch): chat v2 reads `ask.context.uiActions` (and `context.app`);
+- `ai.uiTools` (on in staging; production waits for the owner's signature on the AI addendum): chat v2 reads `ask.context.uiActions` (and `context.app`);
   `agent/tools/ui.ts` offers the model only the domain catalogue ∩ that list ∩ the person's App
   control permissions, never in a web turn. The tier comes from the catalogue. `turn.ts` pauses on a
   `ui` frame (ask-first actions behind a server-built yes / no in the same turn), takes the client's

@@ -11,9 +11,10 @@ export { moduleForPath, ROUTE_MODULES } from "./route-modules";
  * Mobile routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
- * Every module is on in production from launch (owner decision 2026-11-14). A module with
- * `pilot: false` in `MODULE_FLAGS`, or one an operator turned off for an academy, starts hidden;
- * a route reached anyway is replaced by the Coming soon screen.
+ * Every module is on in production from launch (owner decision 2026-11-14) except `community`
+ * (waits for the owner's signature), `globalIds` and `wearables` (not usable at launch). A module
+ * with `pilot: false` in `MODULE_FLAGS`, or one an operator turned off for an academy, starts
+ * hidden; a route reached anyway is replaced by the Coming soon screen.
  */
 
 /** The module to show "Coming soon" for at this path, or null when it is available. */

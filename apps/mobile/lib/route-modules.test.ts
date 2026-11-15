@@ -31,16 +31,18 @@ describe("ROUTE_MODULES", () => {
     }
   });
 
-  it("no routed module is disabled in production: the launch scope is on (owner decision 2026-11-14)", () => {
-    // globalIds, wearables, medicalRecords, community, raiseConcern and the rest are on from launch.
-    // A module an operator turns off per academy still lands on the Coming soon screen.
+  it("only globalIds, wearables and community are disabled in production (owner decisions 2026-11-14 and 2026-11-15)", () => {
+    // The person registry and Footbar are not set up, and the community waits for the owner's
+    // signature on its privacy assessment. Every other module is on from launch. A module an
+    // operator turns off per academy lands on the Coming soon screen too. When one of these goes
+    // live, drop it here and delete its redirect.
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
     for (const [_prefix, key] of ROUTE_MODULES) {
       if (!moduleEnabled(key, "production")) {
         disabledModules.add(key);
       }
     }
-    expect(Array.from(disabledModules)).toEqual([]);
+    expect([...disabledModules].sort()).toEqual(["community", "globalIds", "wearables"]);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {

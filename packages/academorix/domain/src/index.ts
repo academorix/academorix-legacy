@@ -100,6 +100,7 @@ export * from "./site-widget-keys";
 export * from "./site-forms";
 export * from "./site-blocks";
 export * from "./site-words";
+export * from "./site-templates";
 export * from "./coach-insights";
 export * from "./referrals";
 export * from "./walkthroughs";

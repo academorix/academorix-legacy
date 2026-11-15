@@ -2138,6 +2138,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.quote_answered": a("Website quote answered", "settings", "site", "transition"),
   "site.quote_withdrawn": a("Website quote taken back", "settings", "site", "transition"),
   "site_forms.updated": a("Website form settings changed", "settings", "site", "update"),
+  "site.words_changed": a("Website words changed", "settings", "site", "update"),
+  "site.words_reset": a("Website words set back to the default", "settings", "site", "update"),
+  "site.policy_saved": a("Website policy draft saved", "settings", "site", "update"),
+  "site.policy_published": a("Website policy published", "settings", "site", "transition"),
+  "site.policy_restored": a(
+    "Website policy version restored as a draft",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.terms_changed": a("Website trial and VAT words changed", "settings", "site", "update"),
+  "site.template_used": a("Website started from a template", "settings", "site", "create"),
   "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
   "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
   // services/lib/workflow-runs.ts: an operator cancels a background workflow run

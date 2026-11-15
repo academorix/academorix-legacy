@@ -52,8 +52,23 @@ export const SITE_WORD_AREAS = [
   "kinds",
   "org",
   "email",
-] as const;
-export type SiteWordArea = (typeof SITE_WORD_AREAS)[number];
+] as const satisfies readonly SiteWordArea[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteWordArea =
+  | "frame"
+  | "labels"
+  | "v2"
+  | "live"
+  | "content"
+  | "booking"
+  | "forms"
+  | "widgets"
+  | "news"
+  | "results"
+  | "sections"
+  | "kinds"
+  | "org"
+  | "email";
 
 /**
  * What a phrase is, which sets how long it may be and which filter chip of the Ops list it sits
@@ -69,8 +84,18 @@ export const SITE_WORD_KINDS = [
   "text",
   "label",
   "state",
-] as const;
-export type SiteWordKind = (typeof SITE_WORD_KINDS)[number];
+] as const satisfies readonly SiteWordKind[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteWordKind =
+  | "button"
+  | "eyebrow"
+  | "sticky"
+  | "form"
+  | "email"
+  | "heading"
+  | "text"
+  | "label"
+  | "state";
 
 /**
  * The product limit of a phrase by kind, in characters per language. Russian runs about a
@@ -101,12 +126,30 @@ export const SITE_WORD_PLACES = [
   "booking_form",
   "confirmation",
   "email",
-] as const;
-export type SiteWordPlace = (typeof SITE_WORD_PLACES)[number];
+] as const satisfies readonly SiteWordPlace[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteWordPlace =
+  | "header"
+  | "hero"
+  | "footer"
+  | "sticky"
+  | "home"
+  | "coaches"
+  | "news"
+  | "booking_form"
+  | "confirmation"
+  | "email";
 
 /** The groups of the editor's Words panel, in order (board EditorWords). */
-export const SITE_WORD_GROUPS = ["buttons", "eyebrows", "sticky", "form", "emails"] as const;
-export type SiteWordGroup = (typeof SITE_WORD_GROUPS)[number];
+export const SITE_WORD_GROUPS = [
+  "buttons",
+  "eyebrows",
+  "sticky",
+  "form",
+  "emails",
+] as const satisfies readonly SiteWordGroup[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteWordGroup = "buttons" | "eyebrows" | "sticky" | "form" | "emails";
 
 /** One phrase an academy may reword: the list is fixed by the platform. */
 export interface OverridablePhrase {
@@ -391,6 +434,7 @@ export function checkPlatformWord(
   key: string,
   kind: SiteWordKind,
   text: SiteWordText,
+  max: Record<SiteWordLocale, number> = SITE_WORD_LIMITS[kind],
 ): SiteWordCheck[] {
   const out: SiteWordCheck[] = [];
   const en = wordPlaceholders(text.en);
@@ -401,7 +445,7 @@ export function checkPlatformWord(
       out.push({ locale, problem: "empty" });
       continue;
     }
-    const limit = SITE_WORD_LIMITS[kind][locale];
+    const limit = max[locale];
     const length = wordLength(t);
     if (length > limit) out.push({ locale, problem: "too_long", limit, length });
     if (MARKUP.test(t)) out.push({ locale, problem: "has_markup" });
@@ -500,7 +544,8 @@ export const SITE_POLICY_RECORD_KINDS = [
   "refunds",
   "terms",
 ] as const satisfies readonly SitePolicyKind[];
-export type SitePolicyRecordKind = (typeof SITE_POLICY_RECORD_KINDS)[number];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SitePolicyRecordKind = "privacy" | "refunds" | "terms";
 export const isSitePolicyRecordKind = (v: unknown): v is SitePolicyRecordKind =>
   (SITE_POLICY_RECORD_KINDS as readonly unknown[]).includes(v);
 

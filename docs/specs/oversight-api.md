@@ -467,6 +467,28 @@ Details the server must honour:
 - Severity (`immediate`, `high`, `medium`, `low`) is set by the academy's lead at triage and sets
   the time allowed; it is the only thing about a concern that is ever sent, and only in totals.
 
+### PARTICIPATION (`VITE_OVERSIGHT_DATA_PARTICIPATION`)
+
+Athletes by sport, age band, gender and place, and the pathway of a sport for its federation.
+Counts of children: level B and C, suppressed by the server.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getParticipation({ period?, sport?, scope?, gender?, age?, reportsThrough? })` | `GET /oversight/participation` | B | `participation` section | no | the filters as applied, the place (academies, athletes), the KPIs (active athletes and their change on the year before, girls and boys, new registrations, how many still train after 12 months, attendance), the table by sport and age band with its totals and what suppression did (`underFloor`, `secondary`), girls' share by sport, active athletes by month for 24 months with the girls among them, and the retention of the cohort that joined a year ago by area. `scope` is an office or an area inside reach (`not_found` otherwise); `invalid_argument` for an unknown sport, age band, gender, channel or period. A combination that would show fewer than the floor is not an error: the answer is the last view that could be shown, `applied`, and `refused { reason: group_too_small, asked, widen[] }` with up to two ways to widen it (clear one filter, or take the office around an area) |
+| `getPathway({ sport? })` | `GET /oversight/participation/pathway` | C | `participation` section | no | for one sport (only swimming has a pathway; `failed_precondition` `no_pathway` otherwise): academies in it, athletes, coaches and how many hold the federation's licence, nominations this term; athletes at each stage counted once at the highest, with the share that moves on; the squads by age band with the floor and secondary suppression; coaches by licence level; academies with whether they nominated; and the nominations as a masked reference (`ATH-•••• 2290`), the academy, the age band, the date of the guardian's consent and the registration status. A nomination without the guardian's consent never reaches the authority |
+
+Details the server must honour:
+
+- **Filters are applied in a fixed order** (sport, place, channel, gender, age); the first that would show
+  a group of fewer than the floor (and more than none) stops the rest. A group of none names nobody.
+- **Secondary suppression** hides the next smallest cell of a row or column that has exactly one hidden
+  cell, so a total can never give a hidden cell away; totals are true. A rate whose part or rest is under
+  the floor is `tooFew`.
+- **A person is never named.** A nomination is a reference; the name is in the federation's registration
+  system, reached through its own link (the screen's "Open in registration").
+- Exports of these tables go through `recordReportExport` with the report's id and carry the same marks as
+  the screen; there is no unsuppressed export.
+
 ### REPORTS (`VITE_OVERSIGHT_DATA_REPORTS`)
 
 Aggregated and suppressed figures, exactly as on the screens. There is no unsuppressed export.
@@ -1068,6 +1090,19 @@ A document is never opened: the call answers that a link works for five minutes.
 channel of a refused request records a reference and sends nothing anywhere. Facilities: what is
 at a branch is derived from its sports (counts of pitches, courts, pools); the checks are the
 board's sample values.
+
+### Participation (boards CcParticipation, CcPathway)
+
+| The demo shows | The backend needs |
+| --- | --- |
+| National and per-office totals (18,460 athletes, 7,199 girls, ages and sports) | the figures job: active athletes per academy from enrolment, counted once across sports |
+| A sport by age table for any place | the same job at cell level. The demo fits each sport's age profile to the margins of each office or area and rounds so every row and column adds up; only Umm Al Quwain's table is the board's own, with its four hidden cells marked as the board marks them. Girls by sport follow the board's shares and add to the 7,199 |
+| Reports-through filter | athletes by reporting channel. The demo gives 35% Academorix, 50% free portal and 15% other software, applied to every cell: the board gives academies per channel, not athletes |
+| Active athletes by month for 24 months, and the girls among them | monthly snapshots. The series is the fixture's own, ending at the board's 18,460 and 4.9% on November 2025; the girls' share rises from 36.8% to the board's 39% |
+| New registrations 1,240 in 30 days (2.4 times for a term, 8 for a year); attendance 84% | registration events and attendance as a share of sessions booked. The longer periods are scaled, the demo does not recount |
+| Retention of those who joined in November 2025, by area | cohort tracking per athlete, aggregated before it leaves the academy; the board gives it by area, the demo keeps it by smallest area |
+| The pathway of swimming (3,150, 410, 96 and 22 athletes by stage, 212 coaches, 12 nominations) | the federation's squad lists and registration system, linked by a nomination the academy sends with the guardian's consent. The demo signs the official in as the analyst or the head of licensing: the federation's own technical director cannot sign in (access shows that person as blocked), so the pathway is open to any official with the participation section and is not cut to one sport |
+| A nomination as `ATH-•••• 2290` | the reference of the nomination, never the athlete's id; the federation's system holds the name |
 
 ## 6. Later milestones
 

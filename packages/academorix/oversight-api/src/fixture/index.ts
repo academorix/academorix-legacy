@@ -14,6 +14,7 @@ import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { onboardingFixture } from "./onboarding";
 import { overviewFixture } from "./overview";
+import { participationFixture } from "./participation";
 import { portalFixture } from "./portal";
 import { registerFixture } from "./register";
 import { reportsFixture } from "./reports";
@@ -46,6 +47,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...casesFixture(rt),
     ...appealsFixture(rt),
     ...safeguardingFixture(rt),
+    ...participationFixture(rt),
     ...reportsFixture(rt),
     ...requestsFixture(rt),
     ...registerFixture(rt),

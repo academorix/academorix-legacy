@@ -64,6 +64,8 @@ export interface AuthorityDefinition {
     /** Appeals against a step of a case, and the committee's decisions on them. */
     appeal: string;
     appealDecision: string;
+    /** Nominations of athletes to a federation's registration. */
+    nomination: string;
     /** Alerts the nightly run raises. */
     alert: string;
   };
@@ -350,6 +352,7 @@ const NYSA: AuthorityDefinition = {
     alert: "AL",
     appeal: "AP",
     appealDecision: "AD",
+    nomination: "NOM",
   },
   appealHearingPlace: {
     en: "NYSA Abu Dhabi office, room 3",
@@ -962,6 +965,7 @@ const CRYSO: AuthorityDefinition = {
     alert: "AV",
     appeal: "RV",
     appealDecision: "RD",
+    nomination: "NM",
   },
   appealHearingPlace: { en: "CRYSO Sarmora office, room 2" },
   ownerPhonePrefix: "+351 910 000 0",

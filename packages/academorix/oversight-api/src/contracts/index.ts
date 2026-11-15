@@ -16,6 +16,7 @@ export * from "./inspections";
 export * from "./map";
 export * from "./onboarding";
 export * from "./overview";
+export * from "./participation";
 export * from "./portal";
 export * from "./register";
 export * from "./reports";

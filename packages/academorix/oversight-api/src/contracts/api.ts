@@ -13,6 +13,7 @@ import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
 import type { OnboardingApi } from "./onboarding";
 import type { OverviewApi } from "./overview";
+import type { ParticipationApi } from "./participation";
 import type { PortalApi } from "./portal";
 import type { RegisterApi } from "./register";
 import type { ReportsApi } from "./reports";
@@ -47,6 +48,7 @@ export const OVERSIGHT_DOMAINS = [
   "alerts",
   "onboarding",
   "academy_record",
+  "participation",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -64,6 +66,7 @@ export interface OversightCalls
     CasesApi,
     AppealsApi,
     SafeguardingApi,
+    ParticipationApi,
     ReportsApi,
     RequestsApi,
     RegisterApi,
@@ -133,6 +136,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   proposeAppealDecision: "cases",
   confirmAppealDecision: "cases",
   getEnforcementLadder: "cases",
+  getParticipation: "participation",
+  getPathway: "participation",
   getSafeguarding: "safeguarding",
   requestSafeguardingLead: "safeguarding",
   listReports: "reports",

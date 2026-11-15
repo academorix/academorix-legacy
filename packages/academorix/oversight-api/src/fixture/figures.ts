@@ -372,17 +372,28 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
 /**
+ * The pieces `figuresOf` adds up: a whole office is one piece (the board's own figures), a part of
+ * an office is one piece per smallest area. A piece with a `leaf` is that one area's own figures.
+ */
+export function figureParts(
+  leaves: readonly LeafSlot[],
+): { figures: OfficeFigures; leaf: LeafSlot | null }[] {
+  const parts: { figures: OfficeFigures; leaf: LeafSlot | null }[] = [];
+  for (const o of OFFICES) {
+    const own = LEAVES.filter((l) => LEAF_OFFICE[l] === o);
+    const mine = own.filter((l) => leaves.includes(l));
+    if (mine.length === own.length) parts.push({ figures: OFFICE_FIGURES[o], leaf: null });
+    else parts.push(...mine.map((l) => ({ figures: LEAF_FIGURES[l], leaf: l })));
+  }
+  return parts;
+}
+
+/**
  * The figures of a set of smallest areas together. A whole office is taken from the office's own
  * figures (the board's numbers, exactly); only a part of an office uses the shared-out figures.
  */
 export function figuresOf(leaves: readonly LeafSlot[]): OfficeFigures {
-  const parts: OfficeFigures[] = [];
-  for (const o of OFFICES) {
-    const own = LEAVES.filter((l) => LEAF_OFFICE[l] === o);
-    const mine = own.filter((l) => leaves.includes(l));
-    if (mine.length === own.length) parts.push(OFFICE_FIGURES[o]);
-    else parts.push(...mine.map((l) => LEAF_FIGURES[l]));
-  }
+  const parts = figureParts(leaves).map((p) => p.figures);
   const [first, ...rest] = parts;
   if (!first) throw new Error("no area in view");
   return { ...rest.reduce((sum, f) => add(sum, f), first), median: medianOf(leaves) };

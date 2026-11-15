@@ -14,6 +14,7 @@ import { useI18n, useT } from "@/lib/i18n";
  * Programmes. Marketing answers which records (only those this person may read), with the public
  * label and the pages per record; nothing is asked, and nothing shows, while `sites.builder` is
  * off. The read shares `useSiteReferences`' cache entry (same key), only the selection differs.
+ * Its words stay in the main catalogue (this chip shows on screens outside the editor).
  */
 
 type Ref = SiteReferences["refs"][number];
@@ -53,8 +54,8 @@ export function ShownOnWebsite({
   const line =
     where && list
       ? ref.label
-        ? t("console.website.shownAs", { label: ref.label, pages: list })
-        : t("console.website.shownOn", { pages: list })
+        ? t("console.siteReferences.as", { label: ref.label, pages: list })
+        : t("console.siteReferences.on", { pages: list })
       : null;
   return (
     <span

@@ -1,11 +1,13 @@
 import { useSaveTeamSite, useTeamSite } from "@academorix/api/react";
 import { Skeleton } from "@heroui/react";
+import { Suspense } from "react";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Toggle } from "./fields";
+import { WebsiteStrings } from "./website-strings";
 import { ShownOnWebsite } from "./shown-on-website";
 
 /*
@@ -19,6 +21,17 @@ import { ShownOnWebsite } from "./shown-on-website";
  * read it (competition answers not found).
  */
 export function TeamWebsiteSwitches({ teamId }: { teamId: string }) {
+  // The team's page is outside the editor: load the website's strings part here.
+  return (
+    <Suspense fallback={null}>
+      <WebsiteStrings>
+        <Switches teamId={teamId} />
+      </WebsiteStrings>
+    </Suspense>
+  );
+}
+
+function Switches({ teamId }: { teamId: string }) {
   const t = useT();
   const q = useTeamSite(teamId);
   const save = useSaveTeamSite();

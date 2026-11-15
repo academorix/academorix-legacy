@@ -456,6 +456,8 @@ const WebsiteEditor = named(
 // and the "Add a widget to your site" route drawer over it.
 const widgetsPage = () => import("@/components/website/widgets/widgets-page");
 const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
+// An organisation's website hub (board SiteOrgHub): the hub page's settings.
+const WebsiteOrgHub = named(() => import("@/components/website/org-hub"), "OrgHubRoute");
 const WebsiteWidgetSetup = named(
   () => import("@/components/website/widgets/setup-drawer"),
   "WidgetSetupRoute",
@@ -1340,6 +1342,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <WebsiteEditor />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website/hub",
+            element: (
+              <RoutePage>
+                <WebsiteOrgHub />
               </RoutePage>
             ),
           },

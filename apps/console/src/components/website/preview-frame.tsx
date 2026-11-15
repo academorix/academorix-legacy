@@ -8,8 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState, ErrorState } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { initials } from "@/components/dashboard/presence/presence-avatars";
+
+import { useCoeditPeers } from "./coedit-context";
 import {
   DEVICE_WIDTH,
+  previewEditingMarks,
   previewUrl,
   readPreviewMessage,
   type Device,
@@ -181,6 +185,26 @@ export function PreviewFrame({
     send({ source: "academorix-editor", type: "select", sectionId: selectedSectionId });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` reads the latest state
   }, [selectedSectionId, ready]);
+
+  // Who else is editing which section (lead decision A3; canvas EditorCoedit): the mark in the
+  // preview, sent when it changes and when the page says ready. Nothing outside the shared draft.
+  const peers = useCoeditPeers();
+  const marks = peers
+    ? previewEditingMarks(
+        peers,
+        (names, more, count) =>
+          more > 0
+            ? t("console.website.coedit.editingSectionMore", { names, count: more })
+            : t("console.website.coedit.editingSection", { names, count }),
+        initials,
+      )
+    : [];
+  const marksKey = JSON.stringify(marks);
+  useEffect(() => {
+    if (!peers && marksKey === "[]") return;
+    send({ source: "academorix-editor", type: "editing", marks: JSON.parse(marksKey) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` reads the latest state
+  }, [marksKey, ready]);
 
   const width = DEVICE_WIDTH[device];
   const scale = width && boxSize.w && boxSize.w < width ? boxSize.w / width : 1;

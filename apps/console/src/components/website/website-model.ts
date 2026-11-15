@@ -2,6 +2,7 @@ import type { SitePublishResult } from "@academorix/api";
 import type {
   SiteChanges,
   SiteDocumentV2,
+  SiteFormKind,
   SiteLink,
   SiteLocale,
   SitePageV2,
@@ -146,8 +147,15 @@ export const isHome = (p: SitePageV2) => p.path === "/";
 
 export const newLink = (): SiteLink => ({ label: {}, href: "/" });
 
-/** A new section of `kind` with empty texts (the forms ask for them; nothing is invented). */
-export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
+/**
+ * A new section of `kind` with empty texts (the forms ask for them; nothing is invented). A form
+ * section takes its form (`variant`: the free trial, registration or enquiry form).
+ */
+export function newSection(
+  kind: SiteSectionKindV2,
+  id: string,
+  variant: SiteFormKind = "trial",
+): SiteSectionV2 {
   switch (kind) {
     case "hero":
       return { id, kind, title: {}, background: "brand", layout: "start" };
@@ -184,6 +192,20 @@ export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
       return { id, kind, show: "latest" };
     case "results":
       return { id, kind, items: [] };
+    case "video":
+    case "map":
+    case "social":
+      return { id, kind, url: "" };
+    case "download":
+      return { id, kind, title: {}, file: null };
+    case "openday":
+      return { id, kind, date: "", title: {} };
+    case "partners":
+      return { id, kind, items: [] };
+    case "form":
+      return { id, kind, variant };
+    case "app":
+      return { id, kind };
   }
 }
 
@@ -293,6 +315,7 @@ export function addSection(
   maxSections: number,
   tag?: string,
   taken?: ReadonlySet<string>,
+  variant?: SiteFormKind,
 ): { doc: SiteDocumentV2; id: string } | null {
   const page = doc.pages.find((p) => p.id === pageId);
   if (!page || page.sections.length >= maxSections) return null;
@@ -300,7 +323,7 @@ export function addSection(
   const after = afterId ? page.sections.findIndex((s) => s.id === afterId) : -1;
   const at = after >= 0 ? after + 1 : page.sections.length;
   const sections = [...page.sections];
-  sections.splice(at, 0, newSection(kind, id));
+  sections.splice(at, 0, newSection(kind, id, variant));
   return { doc: mapPage(doc, pageId, (p) => ({ ...p, sections })), id };
 }
 
@@ -538,15 +561,70 @@ export function previewUrl(
   return `${origin}${prefix}/~preview/${encodeURIComponent(handle)}${page}`;
 }
 
-/** Console → preview messages, ids only (the bridge looks sections up by `data-section`). */
-export type ToPreview = { source: "academorix-editor"; type: "select"; sectionId: string | null };
+const SECTION_ID = /^[a-z0-9_-]{2,24}$/;
+
+/**
+ * Console → preview messages (the bridge looks sections up by `data-section`):
+ *   select    the editor's selection, an id only (null clears)
+ *   editing   the co-editing marks (lead decision A3; canvas EditorCoedit "Dalia is editing this
+ *             section"): per section another member has selected, their initials and the sentence
+ *             in the editor's language; an empty list clears every mark. Nothing else about the
+ *             member travels (no id, no colour, no cursor), and the bridge writes it as text only.
+ */
+export type ToPreview =
+  | { source: "academorix-editor"; type: "select"; sectionId: string | null }
+  | { source: "academorix-editor"; type: "editing"; marks: PreviewEditingMark[] };
+
+/** One section's co-editing mark in the preview. */
+export interface PreviewEditingMark {
+  sectionId: string;
+  /** One to three letters (the first member's initials). */
+  initials: string;
+  /** "Dalia is editing this section", at most 120 characters. */
+  label: string;
+}
+
+/** At most this many marks travel (a page has at most 20 sections). */
+export const PREVIEW_MARKS_MAX = 20;
+
+/**
+ * The marks to send (pure): one per section another member has selected, members counted once
+ * per section, in the order first seen. `say` writes the sentence from the members' first names
+ * and how many more there are; `initialsOf` the avatar's letters.
+ */
+export function previewEditingMarks(
+  peers: readonly { userId: string; name: string; selection: readonly string[] }[],
+  say: (names: string, more: number, count: number) => string,
+  initialsOf: (name: string) => string,
+  named = 2,
+): PreviewEditingMark[] {
+  const by = new Map<string, { userId: string; name: string }[]>();
+  for (const p of peers)
+    for (const id of p.selection) {
+      if (!SECTION_ID.test(id)) continue;
+      const list = by.get(id) ?? [];
+      if (!list.some((x) => x.userId === p.userId)) list.push(p);
+      by.set(id, list);
+    }
+  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+  return [...by.entries()].slice(0, PREVIEW_MARKS_MAX).map(([sectionId, on]) => ({
+    sectionId,
+    initials: initialsOf(on[0]!.name).slice(0, 3),
+    label: say(
+      on
+        .slice(0, named)
+        .map((p) => first(p.name))
+        .join(", "),
+      Math.max(0, on.length - named),
+      on.length,
+    ).slice(0, 120),
+  }));
+}
 
 /** Preview → console messages. */
 export type FromPreview =
   | { source: "academorix-preview"; type: "ready" }
   | { source: "academorix-preview"; type: "select"; sectionId: string };
-
-const SECTION_ID = /^[a-z0-9_-]{2,24}$/;
 
 /** A preview message we accept, or null: the exact origin, the shape, and an id that is an id. */
 export function readPreviewMessage(

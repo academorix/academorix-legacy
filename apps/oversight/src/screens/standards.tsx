@@ -8,6 +8,7 @@ import type {
 } from "@academorix/oversight-api";
 import { useStandardPack, useStandardPacks } from "@academorix/oversight-api/react";
 import { Button, Disclosure, Label, SearchField, Switch } from "@heroui/react";
+import { CodeCompare } from "@gravity-ui/icons";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -18,6 +19,7 @@ import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
+import { StandardVersionsSheet } from "@/components/standard-versions-sheet";
 import { Pressable } from "@/components/pressable";
 import {
   ChangedChip,
@@ -564,6 +566,7 @@ export function StandardsScreen({
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [comparing, setComparing] = useState(false);
   const packs = useStandardPacks();
   const draft = packs.data?.packs.find((p) => p.status !== "in_force" && p.status !== "foreign");
   const wanted = publishing ? draft?.id : (params.get("pack") ?? undefined);
@@ -584,6 +587,12 @@ export function StandardsScreen({
   return (
     <PageShell variant="list">
       <PageHeader
+        actions={
+          <Button size="sm" variant="ghost" onPress={() => setComparing(true)}>
+            <CodeCompare aria-hidden className="size-4" />
+            {t("oversight.standards.compare.action")}
+          </Button>
+        }
         description={t("oversight.standards.subtitle", { authority: session.authority.shortName })}
         title={t("oversight.nav.standards")}
       />
@@ -620,6 +629,7 @@ export function StandardsScreen({
           </QueryState>
         ) : null}
       </StandardsTabs>
+      {comparing ? <StandardVersionsSheet onClose={() => setComparing(false)} /> : null}
       {publishing && chosen ? (
         <Suspense fallback={<Loading rows={4} />}>
           <PackPublishSheet onClose={() => void navigate(`/standards?pack=${chosen.id}`)} />

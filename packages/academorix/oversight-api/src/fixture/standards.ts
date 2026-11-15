@@ -273,7 +273,7 @@ function cards(caller: Caller, state: FixtureState): StandardPackCard[] {
   ];
 }
 
-function packView(caller: Caller, state: FixtureState, packId: string): StandardPackView {
+export function packView(caller: Caller, state: FixtureState, packId: string): StandardPackView {
   const { world, official } = caller;
   const card = cards(caller, state).find((c) => c.id === packId);
   if (!card) throw notFound();

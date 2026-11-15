@@ -32,5 +32,6 @@ export * from "./score-guide";
 export * from "./session";
 export * from "./settings";
 export * from "./setup";
+export * from "./standardcompare";
 export * from "./standards";
 export * from "./text-keys";

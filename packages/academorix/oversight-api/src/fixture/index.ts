@@ -31,6 +31,7 @@ import { scoreGuideFixture } from "./score-guide";
 import { demoFixture, sessionFixture } from "./session";
 import { settingsFixture } from "./settings";
 import { setupFixture } from "./setup";
+import { standardCompareFixture } from "./standardcompare";
 import { standardsFixture } from "./standards";
 
 export type { FixtureOptions, StorageLike } from "./runtime";
@@ -67,6 +68,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...auditFixture(rt),
     ...settingsFixture(rt),
     ...standardsFixture(rt),
+    ...standardCompareFixture(rt),
     ...evidenceFixture(rt),
     ...alertsFixture(rt),
     ...alertRulesFixture(rt),

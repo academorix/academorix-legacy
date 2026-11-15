@@ -196,6 +196,7 @@ export {
   useSaveSignInPolicy,
   useSignInSettings,
 } from "./settings";
+export { useCompareStandardPacks } from "./standardcompare";
 export {
   useApprovePackPublication,
   useDiscardRuleDraft,

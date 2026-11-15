@@ -31,6 +31,7 @@ import type { SearchApi } from "./search";
 import type { OversightDemoApi, SessionApi } from "./session";
 import type { SettingsApi } from "./settings";
 import type { SetupApi } from "./setup";
+import type { StandardCompareApi } from "./standardcompare";
 import type { StandardsApi } from "./standards";
 
 /** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
@@ -90,6 +91,7 @@ export interface OversightCalls
     AuditApi,
     SettingsApi,
     StandardsApi,
+    StandardCompareApi,
     EvidenceApi,
     AlertsApi,
     AlertRulesApi,
@@ -235,6 +237,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   removeBoundaries: "settings",
   getPlanningZones: "settings",
   listStandardPacks: "standards",
+  compareStandardPacks: "standards",
   getStandardPack: "standards",
   getStandard: "standards",
   getStandardChangeEffect: "standards",

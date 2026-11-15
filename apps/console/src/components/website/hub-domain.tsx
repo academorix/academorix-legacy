@@ -342,6 +342,14 @@ function HubDomainCard({
       },
     );
 
+  // How long the server keeps looking by itself (it checks in the background, then pauses until
+  // the person presses Check again).
+  const checkLine = d.checkingPaused
+    ? t("console.website.hubDomain.step.checkPaused")
+    : d.checkingUntil
+      ? t("console.website.hubDomain.step.checkUntil", { date: formatDate(d.checkingUntil) })
+      : t("console.website.hubDomain.step.checkAgainHint");
+
   const sub = (s: CustomDomainStage): string => {
     const when = at[s];
     const done = STAGES.indexOf(s) <= reached && !(failedAt === s);
@@ -359,8 +367,9 @@ function HubDomainCard({
       return done && when
         ? formatDateTime(when)
         : failedAt === s
-          ? t("console.website.hubDomain.step.dnsFailed")
-          : t("console.website.hubDomain.step.dnsWaiting", {
+          ? `${t("console.website.hubDomain.step.dnsFailed")}. ${checkLine}`
+          : t("console.website.hubDomain.step.dnsWaitingEvery", {
+              minutes: d.checkEveryMinutes,
               time: d.lastCheckedAt ? formatTime(d.lastCheckedAt) : "—",
             });
     if (s === "certificate_issued")
@@ -566,7 +575,7 @@ function HubDomainCard({
                 <b className="type-small">{t("console.website.hubDomain.health.certificate")}</b>
                 <span className="type-caption text-muted">
                   {d.health.certificate === "valid" && d.certificateValidUntil
-                    ? t("console.website.hubDomain.health.validUntil", {
+                    ? t("console.website.hubDomain.health.validUntilRenews", {
                         date: formatDate(d.certificateValidUntil),
                       })
                     : d.health.certificate === "valid"

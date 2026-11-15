@@ -664,6 +664,17 @@ function brandReason(text: string, say: Say): string {
 }
 
 /**
+ * A site problem the server names in English, said in the member's language when the editor has
+ * words for it (the wire carries no code for the problems inside a document): the app section
+ * with every switch off. Anything else stays the server's text.
+ */
+export function siteReason(text: string, say: Say): string {
+  if (/turn on a badge or the QR code/i.test(text))
+    return say("console.website.publish.problem.appSwitches");
+  return text;
+}
+
+/**
  * The toast for a publish answer, in one sentence: which half went through (site, brand). The
  * only half state the server produces is brand applied, site not published. The server's text is
  * English: a known brand problem is said in the member's language; anything else shows the
@@ -673,7 +684,7 @@ export function publishOutcome(
   r: SitePublishResult,
   say: Say,
 ): { tone: "success" | "warning" | "danger"; message: string } {
-  const siteError = typeof r.site === "object" ? r.site.error : null;
+  const siteError = typeof r.site === "object" ? siteReason(r.site.error, say) : null;
   const brandError = typeof r.brand === "object" ? r.brand.error : null;
   if (!siteError) {
     if (r.brand === "ok")
@@ -711,7 +722,7 @@ export function publishRefusal(
     case "invalid_argument": {
       const base = say(`console.website.publish.error.${e.code}`);
       return e.message
-        ? `${base} ${say("console.website.publish.error.detail", { error: e.message })}`
+        ? `${base} ${say("console.website.publish.error.detail", { error: siteReason(e.message, say) })}`
         : base;
     }
     case "aborted":

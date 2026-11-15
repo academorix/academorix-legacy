@@ -8,8 +8,9 @@ import {
 import { CircleCheck, Clock, FileText, TriangleExclamation } from "@gravity-ui/icons";
 import { DropZone } from "@heroui-pro/react/drop-zone";
 import { Button, ProgressBar } from "@heroui/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { formatDate, formatDateTime } from "@/components/dashboard/datetime";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -74,6 +75,21 @@ function FileState({ file }: { file: SiteDownloadView | undefined }) {
   );
 }
 
+/** "PDF · 412 KB · added 15 Nov 2026 by Mariam Saleh": what is known of the file, no more. */
+function fileLine(file: SiteDownloadView | undefined, t: ReturnType<typeof useT>): string {
+  if (!file?.bytes) return "PDF";
+  const sizeText = size(file.bytes);
+  if (!file.addedAt) return t("console.website.blocks.download.pdfSize", { size: sizeText });
+  const date = formatDate(file.addedAt);
+  return file.addedByName
+    ? t("console.website.blocks.download.fileLine", {
+        size: sizeText,
+        date,
+        name: file.addedByName,
+      })
+    : t("console.website.blocks.download.fileLineNoName", { size: sizeText, date });
+}
+
 export function DownloadFields({
   section: s,
   onChange,
@@ -94,6 +110,11 @@ export function DownloadFields({
   );
   const files = list.data?.downloads ?? [];
   const chosen = s.file ? files.find((f) => f.key === s.file!.key) : undefined;
+  // The file this block had: once it is removed from the website the server says when and by
+  // whom (board "Download block, file removed").
+  const had = useRef<string | null>(null);
+  if (s.file) had.current = s.file.key;
+  const gone = !s.file && had.current ? files.find((f) => f.key === had.current) : undefined;
   const max = size(SITE_BLOCK_LIMITS.downloadBytes);
 
   const pick = async (file: File | undefined) => {
@@ -129,7 +150,23 @@ export function DownloadFields({
 
   return (
     <div className="grid gap-5">
-      {!s.file ? <Notice kind="info">{t("console.website.blocks.download.noFile")}</Notice> : null}
+      {!s.file ? (
+        <Notice kind="info">
+          {t("console.website.blocks.download.noFile")}
+          {gone?.removedAt
+            ? ` ${
+                gone.removedByName
+                  ? t("console.website.blocks.download.removedBy", {
+                      when: formatDateTime(gone.removedAt),
+                      name: gone.removedByName,
+                    })
+                  : t("console.website.blocks.download.removedAt", {
+                      when: formatDateTime(gone.removedAt),
+                    })
+              }`
+            : ""}
+        </Notice>
+      ) : null}
       <LangText
         {...lp}
         isRequired
@@ -149,11 +186,7 @@ export function DownloadFields({
                 {s.file.name}
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                <span className="type-caption text-muted tabular-nums">
-                  {chosen?.bytes
-                    ? t("console.website.blocks.download.pdfSize", { size: size(chosen.bytes) })
-                    : "PDF"}
-                </span>
+                <span className="type-caption text-muted tabular-nums">{fileLine(chosen, t)}</span>
                 <FileState file={chosen} />
               </span>
             </span>
@@ -231,6 +264,14 @@ export function DownloadFields({
           />
         ) : null}
       </div>
+      <LangText
+        {...lp}
+        label={t("console.website.blocks.download.label")}
+        maxLength={SITE_BLOCK_LIMITS.downloadLabel}
+        placeholder={t("console.website.blocks.download.labelExample")}
+        value={s.label}
+        onChange={(label) => onChange({ ...s, label })}
+      />
       <SavedLine state={s.file ? "saved" : "nothing"} />
       {s.file ? (
         <p className="type-caption text-muted">

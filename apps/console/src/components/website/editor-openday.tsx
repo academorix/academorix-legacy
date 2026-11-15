@@ -18,7 +18,14 @@ import { useT } from "@/lib/i18n";
 import { openDayProblems } from "./openday-model";
 import { DUBAI_OFFSET, DubaiDateTimeField, dubaiShort } from "./dubai-time";
 import { LangText, LinkFields, type LangProps } from "./fields";
-import { FieldProblem, LastSavedStays, SavedLine, StatusRow, useDraftChoices } from "./panel-bits";
+import {
+  FieldProblem,
+  FieldWarning,
+  LastSavedStays,
+  SavedLine,
+  StatusRow,
+  useDraftChoices,
+} from "./panel-bits";
 
 /*
  * The open day banner's panel (board EditorSectionOpenDay): the title, the day with its start and
@@ -85,13 +92,14 @@ export function OpenDayFields({ section: s, onChange, locales: _l, ...lp }: Prop
           {t("console.website.openDay.when", { offset: DUBAI_OFFSET })}
         </legend>
         <DayField
-          isInvalid={problems.past}
           isRequired
           label={t("console.website.openDay.day")}
           value={s.date}
           onChange={(date) => set({ date })}
         />
-        {problems.past ? <FieldProblem>{t("console.website.openDay.past")}</FieldProblem> : null}
+        {problems.past ? (
+          <FieldWarning>{t("console.website.openDay.pastWarning")}</FieldWarning>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <ClockField
             isInvalid={problems.endBeforeStart ? false : undefined}

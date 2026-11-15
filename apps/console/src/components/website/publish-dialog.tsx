@@ -33,7 +33,7 @@ import { PublishConfirm } from "./publish-confirm";
 import { changeLines, missingByPlace, missingTranslations } from "./publish-model";
 import { sectionAt, setPublishHalf } from "./publish-result";
 import { usePlaceName } from "./publish-words";
-import { findSection, publishOutcome, publishRefusal } from "./website-model";
+import { findSection, publishOutcome, publishRefusal, siteReason } from "./website-model";
 
 /*
  * Publish (canvas EditorPublish; plan §3, §7.2; ui.md §5d): one confirmation over the scrim with
@@ -133,7 +133,7 @@ export function PublishDialog({
         const sectionId = sectionAt(doc, siteError);
         const at = findSection(doc, sectionId);
         setPublishHalf({
-          siteError,
+          siteError: siteReason(siteError, (key, values) => t.dynamic(key, key, values)),
           sectionId: at ? sectionId : null,
           sectionName: at
             ? t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind)

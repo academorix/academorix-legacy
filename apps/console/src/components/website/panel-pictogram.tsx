@@ -23,16 +23,21 @@ const isFeaturePictogram = (v: unknown): v is FeaturePictogram =>
 export function PictogramPicker({
   value,
   onChange,
+  label,
+  description,
 }: {
   value: string | null | undefined;
   onChange: (next: FeaturePictogram | null) => void;
+  /** Another name and help for the field (a partner's mark, not a highlight's). */
+  label?: string;
+  description?: string;
 }) {
   const t = useT();
   return (
     <EntityCombobox
-      description={t("console.website.pictogram.help")}
+      description={description ?? t("console.website.pictogram.help")}
       emptyLabel={t("console.website.pictogram.noMatch")}
-      label={t("console.website.pictogram.label")}
+      label={label ?? t("console.website.pictogram.label")}
       options={FEATURE_PICTOGRAMS.map((id) => ({
         id,
         label: t.dynamic(`console.website.pictogram.name.${id}`, id),

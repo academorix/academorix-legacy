@@ -66,6 +66,16 @@ export function FieldProblem({ children }: { children: ReactNode }) {
   );
 }
 
+/** A warning under a field: the value is saved as it is, the person is told what it will do. */
+export function FieldWarning({ children }: { children: ReactNode }) {
+  return (
+    <p className="type-caption flex items-start gap-1.5 text-warning" role="status">
+      <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 /** A title, a line and the chip that says where something stands (scheduled, live, ended). */
 export function StatusRow({
   title,

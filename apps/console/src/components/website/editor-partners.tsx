@@ -14,6 +14,7 @@ import { useT } from "@/lib/i18n";
 
 import { LangText, ListHead, PlainText, type LangProps } from "./fields";
 import { FieldProblem, LastSavedStays, SavedLine } from "./panel-bits";
+import { PictogramPicker } from "./panel-pictogram";
 import { ImageField } from "./panel-pictures";
 import { SortableRows } from "./panel-sortable";
 import { partnerProblems } from "./partners-model";
@@ -207,6 +208,14 @@ export function PartnersFields({ section: s, onChange, locales, ...lp }: Props) 
             logo={{ name: it.name }}
             onChange={(logo) => change(at, { ...it, logo })}
           />
+          {it.logo ? null : (
+            <PictogramPicker
+              description={t("console.website.blocks.partners.iconHelp")}
+              label={t("console.website.blocks.partners.icon")}
+              value={it.icon}
+              onChange={(icon) => change(at, { ...it, icon })}
+            />
+          )}
           <PlainText
             help={itBad?.href ? undefined : t("console.website.blocks.partners.hrefHelp")}
             inputMode="url"

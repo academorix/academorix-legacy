@@ -14,7 +14,7 @@ import {
 } from "@academorix/domain";
 import { roleMayHave } from "@academorix/iam";
 import { useTenant } from "@academorix/tenancy";
-import { ArrowRight, CircleCheck, Clock, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, CircleXmark, Clock, Xmark } from "@gravity-ui/icons";
 import { Suspense, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -150,6 +150,8 @@ export function AppSettings({
   const app: SiteBrandedApp = view.brandedApp;
   const academy = tenant?.name ?? "";
   const own = app.status === "live" && !!app.name;
+  // Never taken, or taken and ended: either way the website promotes the shared Academorix app.
+  const shared = app.status === "none" || app.status === "ended";
   const phones = siteAppOn(doc, "phones");
   const setBanner = (patch: SiteAppBanner) =>
     edit((d) => ({ ...d, appBanner: { ...d.appBanner, ...patch } }), "settings:appBanner");
@@ -171,7 +173,7 @@ export function AppSettings({
         <div className="grid min-w-0 flex-1 gap-4">
           <div className="grid gap-2">
             <span className="type-small font-medium">{t("console.website.app.promotes")}</span>
-            {app.status === "none" ? (
+            {shared ? (
               <ul className={card}>
                 <li className={row}>
                   <AcademorixIcon size={44} />
@@ -183,14 +185,24 @@ export function AppSettings({
                       </span>
                     </span>
                     <span className="type-caption text-muted">
-                      {t("console.website.app.sharedLine", { academy })}
+                      {app.status === "ended"
+                        ? t("console.website.app.endedLine", { academy })
+                        : t("console.website.app.sharedLine", { academy })}
                     </span>
                   </span>
-                  <StatusChip
-                    icon={CircleCheck}
-                    label={t("console.website.app.live")}
-                    tone="success"
-                  />
+                  {app.status === "ended" ? (
+                    <StatusChip
+                      icon={CircleXmark}
+                      label={t("console.website.app.addOnEnded")}
+                      tone="default"
+                    />
+                  ) : (
+                    <StatusChip
+                      icon={CircleCheck}
+                      label={t("console.website.app.live")}
+                      tone="success"
+                    />
+                  )}
                 </li>
                 <li className={row}>
                   <span className="grid min-w-0 flex-1 gap-0.5">
@@ -275,7 +287,7 @@ export function AppSettings({
                 />
               </ul>
             )}
-            {app.status === "none" ? (
+            {shared ? (
               <div className="flex items-start gap-3 rounded-lg border border-separator bg-surface p-3">
                 <span className="grid min-w-0 flex-1 gap-1">
                   <b className="type-small">{t("console.website.app.getOwn")}</b>

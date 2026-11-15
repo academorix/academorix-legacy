@@ -1,18 +1,21 @@
 import {
   ACADEMORIX_APP,
+  SITE_APP_SECTION_SWITCHES,
+  SITE_BLOCK_LIMITS,
   SITE_LIMITS,
+  siteAppSectionOn,
   type SiteAppSection,
+  type SiteAppSectionSwitch,
   type SiteLocale,
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { ArrowRight, CircleCheck, Clock } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, CircleXmark, Clock } from "@gravity-ui/icons";
 import { Link } from "react-router";
 
 import { Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { EditorCrest } from "./editor-crest";
-import { LangText, type LangProps } from "./fields";
+import { LangText, Toggle, type LangProps } from "./fields";
 import { FieldProblem, SavedLine, StatusRow, useDraft } from "./panel-bits";
 
 /*
@@ -21,7 +24,9 @@ import { FieldProblem, SavedLine, StatusRow, useDraft } from "./panel-bits";
  * with the academy chosen until then; it switches by itself, nothing to pick here), the heading,
  * the short line, and the badges and QR code the section draws from that app. The add-on's state
  * comes from the server; the store ids are read-only here (they belong to the add-on in Apps).
- * The website's own limits are used: heading 120, short line 240.
+ * The website's own limits are used: heading 120, short line 240 (the board's 80 and 160 are
+ * samples). Each badge and the QR code is a switch, on unless switched off; with all three off
+ * the section has no way to get the app, which the editor says and the publish refuses.
  */
 
 type Props = LangProps & {
@@ -40,21 +45,37 @@ export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props) {
   const academy = tenant?.name ?? "";
   const own = app?.status === "live" && !!app.name;
   const review = app?.status === "in_review";
+  // It was live and the add-on stopped: the section shows the Academorix app by itself.
+  const ended = app?.status === "ended";
   const name = own ? app!.name! : ACADEMORIX_APP.name;
   const empty = !Object.values(s.title ?? {}).some((v) => v?.trim());
   const set = (patch: Partial<SiteAppSection>) => onChange({ ...s, ...patch });
+  const noWay = SITE_APP_SECTION_SWITCHES.every((k) => !siteAppSectionOn(s, k));
+  const flip = (k: SiteAppSectionSwitch, on: boolean) => set({ [k]: on });
 
   return (
     <div className="grid gap-5">
       <StatusRow
         chip={
-          review ? (
+          ended ? (
+            <StatusChip
+              icon={CircleXmark}
+              label={t("console.website.app.addOnEnded")}
+              tone="default"
+            />
+          ) : review ? (
             <StatusChip icon={Clock} label={t("console.website.app.inReview")} tone="warning" />
           ) : (
             <StatusChip icon={CircleCheck} label={t("console.website.app.live")} tone="success" />
           )
         }
-        detail={own ? t("console.website.appSection.own") : t("console.website.appSection.shared")}
+        detail={
+          own
+            ? t("console.website.appSection.own")
+            : ended
+              ? t("console.website.appSection.sharedAfterEnd")
+              : t("console.website.appSection.shared")
+        }
         title={name}
       />
       {own ? null : (
@@ -69,7 +90,9 @@ export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props) {
         >
           {review
             ? t("console.website.appSection.reviewing", { academy })
-            : t("console.website.appSection.sharedHelp", { academy })}
+            : ended
+              ? t("console.website.appSection.afterEnd")
+              : t("console.website.appSection.sharedHelp", { academy })}
         </Notice>
       )}
 
@@ -90,46 +113,43 @@ export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props) {
         {...lp}
         multiline
         label={t("console.website.appSection.line")}
-        maxLength={SITE_LIMITS.title * 2}
+        maxLength={SITE_BLOCK_LIMITS.appIntro}
         value={s.intro}
         onChange={(intro) => set({ intro })}
       />
 
-      <ul className="grid divide-y divide-separator rounded-lg border border-separator bg-surface">
-        <li className="flex items-start gap-3 p-3">
-          <span className="grid min-w-0 flex-1 gap-0.5">
-            <b className="type-small">{t("console.website.appSection.appStoreBadge")}</b>
-            <span className="type-caption text-muted" dir="auto">
-              {own && app?.appStoreId
-                ? t("console.website.app.appStoreId", { name, id: app.appStoreId })
-                : t("console.website.appSection.storeShared", { name })}
-            </span>
-          </span>
-        </li>
-        <li className="flex items-start gap-3 p-3">
-          <span className="grid min-w-0 flex-1 gap-0.5">
-            <b className="type-small">{t("console.website.appSection.playBadge")}</b>
-            <span className="type-caption text-muted" dir="auto">
-              {own && app?.playPackage
-                ? app.playPackage
-                : t("console.website.appSection.storeShared", { name })}
-            </span>
-          </span>
-        </li>
-        <li className="flex items-start gap-3 p-3">
-          <EditorCrest size={20} />
-          <span className="grid min-w-0 flex-1 gap-0.5">
-            <b className="type-small">{t("console.website.appSection.qr")}</b>
-            <span className="type-caption text-muted">
-              {t("console.website.appSection.qrHelp")}
-            </span>
-          </span>
-        </li>
-      </ul>
-      <p className="type-caption text-muted">{t("console.website.appSection.switches")}</p>
+      <div className="grid gap-3">
+        <Toggle
+          help={
+            own && app?.appStoreId
+              ? t("console.website.app.appStoreId", { name, id: app.appStoreId })
+              : t("console.website.appSection.storeShared", { name })
+          }
+          isSelected={siteAppSectionOn(s, "appStore")}
+          label={t("console.website.appSection.appStoreBadge")}
+          onChange={(on) => flip("appStore", on)}
+        />
+        <Toggle
+          help={
+            own && app?.playPackage
+              ? app.playPackage
+              : t("console.website.appSection.storeShared", { name })
+          }
+          isSelected={siteAppSectionOn(s, "googlePlay")}
+          label={t("console.website.appSection.playBadge")}
+          onChange={(on) => flip("googlePlay", on)}
+        />
+        <Toggle
+          help={t("console.website.appSection.qrHelp")}
+          isSelected={siteAppSectionOn(s, "qr")}
+          label={t("console.website.appSection.qr")}
+          onChange={(on) => flip("qr", on)}
+        />
+        {noWay ? <FieldProblem>{t("console.website.appSection.noWay")}</FieldProblem> : null}
+      </div>
       <p className="type-caption text-muted">{t("console.website.blocks.app.where")}</p>
 
-      <SavedLine state={empty ? "notSaved" : "saved"} />
+      <SavedLine state={empty || noWay ? "notSaved" : "saved"} />
     </div>
   );
 }

@@ -1,17 +1,23 @@
 import {
   ArrowUturnCcwLeft,
   ArrowUturnCwRight,
+  ChevronDown,
+  ChevronLeft,
   CircleCheck,
   CircleExclamation,
   ClockArrowRotateLeft,
+  Cloud,
+  EyeSlash,
   Gear,
+  Lock,
   Pencil,
   TriangleExclamation,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, Spinner } from "@heroui/react";
+import { Button, Dropdown, Label, Separator, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode } from "react";
+import { Header } from "react-aria-components";
 
 import { errorSentence, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -50,6 +56,7 @@ export function TopBar({
   onSettings,
   onPublish,
   canPublish,
+  going,
   onClose,
   compact,
   schedule,
@@ -71,6 +78,16 @@ export function TopBar({
   onSettings: () => void;
   onPublish: () => void;
   canPublish: boolean;
+  /**
+   * The Publish menu's two actions that change what every visitor sees (canvas EditorStepUp "Opens
+   * from the Publish menu"): both ask "Confirm it's you" first. Absent = a plain Publish button.
+   */
+  going?: {
+    canOffline: boolean;
+    canClassic: boolean;
+    onOffline: () => void;
+    onClassic: () => void;
+  };
   /** Leave the editor; the draft is kept (it saves itself). */
   onClose: () => void;
   /** Phone width: read-only preview and Publish. */
@@ -81,7 +98,9 @@ export function TopBar({
   tools?: ReactNode;
 }) {
   const t = useT();
-  const publish = (
+  const publish = going ? (
+    <PublishSplit canPublish={canPublish} going={going} onPublish={onPublish} />
+  ) : (
     <Button isDisabled={!canPublish} size="sm" variant="primary" onPress={onPublish}>
       {t("console.settings.website.publish")}
     </Button>
@@ -246,6 +265,87 @@ export function SaveWords({ save, onRetry }: { save: SaveStatus; onRetry: () => 
           {t("console.website.save.retry")}
         </Button>
       ) : null}
+    </span>
+  );
+}
+
+/**
+ * Publish and its menu (canvas EditorStepUp): the primary button, then a joined chevron that opens
+ * "Publish…", and under "Asks you to confirm it's you" the two actions that take the live site
+ * away (each with its lock). The menu opens 8 px below, aligned to the end edge.
+ */
+function PublishSplit({
+  canPublish,
+  going,
+  onPublish,
+}: {
+  canPublish: boolean;
+  going: NonNullable<Parameters<typeof TopBar>[0]["going"]>;
+  onPublish: () => void;
+}) {
+  const t = useT();
+  const items: Record<string, () => void> = {
+    publish: onPublish,
+    offline: going.onOffline,
+    classic: going.onClassic,
+  };
+  return (
+    <span className="flex shrink-0 items-center">
+      <Button
+        className="rounded-e-none"
+        isDisabled={!canPublish}
+        size="sm"
+        variant="primary"
+        onPress={onPublish}
+      >
+        {t("console.settings.website.publish")}
+      </Button>
+      <Dropdown>
+        <Button
+          isIconOnly
+          aria-label={t("console.website.publishMenu.open")}
+          className="rounded-s-none border-s border-accent-foreground/25"
+          size="sm"
+          variant="primary"
+        >
+          <ChevronDown aria-hidden className="size-4" />
+        </Button>
+        <Dropdown.Popover className="min-w-[260px]" offset={8} placement="bottom end">
+          <Dropdown.Menu
+            aria-label={t("console.website.publishMenu.title")}
+            disabledKeys={[
+              ...(canPublish ? [] : ["publish"]),
+              ...(going.canOffline ? [] : ["offline"]),
+            ]}
+            onAction={(key) => items[String(key)]?.()}
+          >
+            <Dropdown.Section>
+              <Dropdown.Item id="publish" textValue={t("console.website.publishMenu.publish")}>
+                <Cloud aria-hidden className="size-4 text-muted" />
+                <Label>{t("console.website.publishMenu.publish")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+            <Separator />
+            <Dropdown.Section>
+              <Header className="type-caption px-3 py-1.5 font-semibold text-muted">
+                {t("console.website.stepUp.asks")}
+              </Header>
+              <Dropdown.Item id="offline" textValue={t("console.website.settings.offline")}>
+                <EyeSlash aria-hidden className="size-4 text-muted" />
+                <Label>{t("console.website.settings.offline")}</Label>
+                <Lock aria-hidden className="ms-auto size-4 text-muted" />
+              </Dropdown.Item>
+              {going.canClassic ? (
+                <Dropdown.Item id="classic" textValue={t("console.website.settings.classic")}>
+                  <ChevronLeft aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
+                  <Label>{t("console.website.settings.classic")}</Label>
+                  <Lock aria-hidden className="ms-auto size-4 text-muted" />
+                </Dropdown.Item>
+              ) : null}
+            </Dropdown.Section>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
     </span>
   );
 }

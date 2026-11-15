@@ -1,4 +1,4 @@
-import { CircleInfo, Xmark } from "@gravity-ui/icons";
+import { Check, CircleCheck, CircleInfo, Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Spinner } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
@@ -21,6 +21,10 @@ export interface PublishConfirmSpec {
   title: string;
   /** A second line under the title (the site's address, in mono). */
   subtitle?: string;
+  /** The second line is words, not an address (canvas EditorStepUp "Done"): not mono. */
+  subtitlePlain?: boolean;
+  /** Opens with a check mark and this line: the second factor has just been proved. */
+  confirmedLine?: string;
   body: ReactNode;
   /** One line with an info mark under the body (what else happens). */
   note?: ReactNode;
@@ -59,12 +63,17 @@ export function PublishConfirm({
       <Modal.Container size={size}>
         <Modal.Dialog aria-label={spec?.title}>
           <Modal.Header className="flex items-start gap-3">
+            {spec?.confirmedLine ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : null}
             <span className="grid min-w-0 flex-1 gap-0.5">
               <Modal.Heading className="type-body-lg font-semibold">{spec?.title}</Modal.Heading>
               {spec?.subtitle ? (
-                <span className="type-caption break-all font-mono text-muted" dir="ltr">
-                  {spec.subtitle}
-                </span>
+                spec.subtitlePlain ? (
+                  <span className="type-small text-muted">{spec.subtitle}</span>
+                ) : (
+                  <span className="type-caption break-all font-mono text-muted" dir="ltr">
+                    {spec.subtitle}
+                  </span>
+                )
               ) : null}
             </span>
             <Button
@@ -79,6 +88,12 @@ export function PublishConfirm({
             </Button>
           </Modal.Header>
           <Modal.Body className="grid gap-3">
+            {spec?.confirmedLine ? (
+              <p className="type-small flex items-center gap-2 text-success" role="status">
+                <CircleCheck aria-hidden className="size-4 shrink-0" />
+                {spec.confirmedLine}
+              </p>
+            ) : null}
             <div className="type-small">{spec?.body}</div>
             {spec?.note ? (
               <p className="type-small flex items-start gap-2 text-muted">

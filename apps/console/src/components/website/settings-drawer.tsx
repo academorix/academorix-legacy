@@ -1,11 +1,5 @@
 import type { SiteEditorV2View } from "@academorix/api";
-import {
-  revokeAttemptKey,
-  useAcademyAddOns,
-  useCustomDomains,
-  useRevertSiteV2,
-  useUnpublishSite,
-} from "@academorix/api/react";
+import { useAcademyAddOns, useCustomDomains } from "@academorix/api/react";
 import {
   SITE_GENERATED_KINDS,
   SITE_LIMITS,
@@ -26,6 +20,7 @@ import {
   Clock,
   Globe,
   Lock,
+  Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
@@ -36,16 +31,15 @@ import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { formatDate } from "@/components/dashboard/format";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { StatusChip, notify } from "@/components/platform";
+import { Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
-import { PublishConfirm, type PublishConfirmSpec } from "./publish-confirm";
+import { useGoingBack } from "./going-back";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
 import { useOwnDomainLine, usePlaceName } from "./publish-words";
-import { ConfirmItsYou, needsStepUp } from "./widgets/confirm-its-you";
 
 /*
  * The editor's Website settings (canvas EditorSettings, EditorDomain's address row; plan §3): one
@@ -573,21 +567,26 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
   const addOns = useAcademyAddOns();
   const ownDomain = addOns.data?.addOns.find((a) => a.id === "own_domain");
   const example = `www.${tenant?.slug ?? "academy"}.example`;
-  const offer =
+  // The row says since when the add-on runs (EditorDomain); the price, when not yet running, is
+  // its own note under the list (the board's info line), read from the price book.
+  const running = ownDomain?.active || website.length > 0;
+  const since =
     ownDomain?.active && ownDomain.since
       ? t("console.website.settings.addOnActiveSince", { date: formatDate(ownDomain.since) })
-      : ownDomain?.active || website.length > 0
+      : running
         ? t("console.website.settings.addOnActive")
-        : line.kind === "price"
-          ? t(
-              line.everyPlan
-                ? "console.website.settings.addOnPriceEveryPlan"
-                : "console.website.settings.addOnPrice",
-              { price: formatMoney({ amountMinor: line.amountMinor, currency: line.currency }) },
-            )
-          : line.kind === "included"
-            ? t("console.website.settings.addOnIncluded")
-            : t("console.website.settings.addOnInApps");
+        : null;
+  const priceNote =
+    line.kind === "price"
+      ? t(
+          line.everyPlan
+            ? "console.website.settings.addOnNoteEveryPlan"
+            : "console.website.settings.addOnNote",
+          { price: formatMoney({ amountMinor: line.amountMinor, currency: line.currency }) },
+        )
+      : line.kind === "included"
+        ? t("console.website.settings.addOnIncluded")
+        : t("console.website.settings.addOnInApps");
   const row = "flex items-start gap-3 py-3 first:pt-0 last:pb-0";
   return (
     <div className="grid gap-3">
@@ -643,14 +642,17 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
           <span className="grid min-w-0 flex-1 gap-1">
             <b className="type-small">{t("console.website.settings.useOwnDomain")}</b>
             <span className="type-caption text-muted">
-              {t("console.website.settings.ownDomainLike", { example })} {offer}
+              {t("console.website.settings.ownDomainLike", { example })}
+              {since ? ` ${since}` : ""}
             </span>
           </span>
           <Button size="sm" variant="secondary" onPress={() => void navigate("/settings/domains")}>
+            <Plus aria-hidden className="size-4" />
             {t("console.website.settings.addDomain")}
           </Button>
         </li>
       </ul>
+      <Notice kind="info">{priceNote}</Notice>
       <Link
         className="type-small inline-flex min-h-9 items-center gap-1 justify-self-start font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         to="/settings/domains"
@@ -719,9 +721,8 @@ function Generated({
 }
 
 /**
- * Take the website offline; go back to the classic site. Both confirmed, and both need a second
- * factor proved in the last 10 minutes (the server answers `step_up_required`): "Confirm it's
- * you" then sends the same request again with the same idempotency key. The server checks again.
+ * Take the website offline; go back to the classic site (canvas EditorStepUp "Opens from Settings,
+ * Going back"). Both ask "Confirm it's you" first, then their question (going-back.tsx).
  */
 function GoingBack({
   view,
@@ -735,119 +736,55 @@ function GoingBack({
   onBeforeRevert?: () => Promise<() => void>;
 }) {
   const t = useT();
-  const unpublish = useUnpublishSite();
-  const revert = useRevertSiteV2();
-  const [ask, setAsk] = useState<"offline" | "classic" | null>(null);
-  // The intent being retried after "Confirm it's you" (its idempotency key is kept).
-  const [stepUp, setStepUp] = useState<{ what: "offline" | "classic"; key: string } | null>(null);
+  const back = useGoingBack({ view, siteHost, onReverted, onBeforeRevert });
 
-  const offline = async (key: string) => {
-    try {
-      const r = await unpublish.mutateAsync({ idempotencyKey: key });
-      if (r.unpublished) notify.success(t("console.website.settings.offlineDone"));
-    } catch (e) {
-      if (needsStepUp(e)) return setStepUp({ what: "offline", key });
-      notify.apiError(e);
-      throw e;
-    }
-  };
-  const classic = async (key: string) => {
-    // An edit still waiting to autosave must not follow the revert (it would carry the old
-    // version, be refused and raise a false "someone else saved" notice).
-    const resume = await onBeforeRevert?.();
-    try {
-      await revert.mutateAsync({ idempotencyKey: key });
-      notify.success(t("console.website.settings.classicDone"));
-      onReverted();
-    } catch (e) {
-      resume?.();
-      if (needsStepUp(e)) return setStepUp({ what: "classic", key });
-      notify.apiError(e);
-      throw e;
-    }
-  };
-  const run = (what: "offline" | "classic", key: string) =>
-    what === "offline" ? offline(key) : classic(key);
-
-  const spec: PublishConfirmSpec | null =
-    ask === "offline"
-      ? {
-          title: t("console.website.settings.offlineConfirmTitle"),
-          body: t("console.website.settings.offlineConfirmBody"),
-          note: t("console.website.settings.offlineConfirmNote"),
-          cancelLabel: t("console.website.settings.keepOnline"),
-          confirmLabel: t("console.website.settings.takeOffline"),
-          tone: "danger",
-        }
-      : ask === "classic"
-        ? {
-            title: t("console.website.settings.classicConfirmTitle"),
-            body: t("console.website.settings.classicConfirmBody"),
-            cancelLabel: t("console.website.settings.keepNewDesign"),
-            confirmLabel: t("console.website.settings.goBack"),
-            tone: "danger",
-          }
-        : null;
-
+  const asks = (
+    <span className="type-caption flex items-center gap-1.5 text-muted">
+      <Lock aria-hidden className="size-3.5 shrink-0" />
+      {t("console.website.stepUp.asks")}
+    </span>
+  );
   return (
     <>
       <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
         <div className="flex items-start gap-3">
-          <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="grid min-w-0 flex-1 gap-1">
             <b className="type-small">{t("console.website.settings.offline")}</b>
             <span className="type-caption text-muted">
               {view.published
                 ? t("console.website.settings.offlineHelp")
                 : t("console.website.settings.offlineNotLive")}
             </span>
+            {asks}
           </span>
           <Button
-            isDisabled={!view.published}
+            isDisabled={!back.canOffline}
             size="sm"
             variant="danger-soft"
-            onPress={() => setAsk("offline")}
+            onPress={() => back.start("offline")}
           >
             {t("console.website.settings.takeOffline")}
           </Button>
         </div>
-        {view.canRevert ? (
+        {back.canClassic ? (
           <>
             <hr className="border-separator" />
             <div className="flex items-start gap-3">
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid min-w-0 flex-1 gap-1">
                 <b className="type-small">{t("console.website.settings.classic")}</b>
                 <span className="type-caption text-muted">
                   {t("console.website.settings.classicHelp")}
                 </span>
+                {asks}
               </span>
-              <Button size="sm" variant="danger-soft" onPress={() => setAsk("classic")}>
+              <Button size="sm" variant="danger-soft" onPress={() => back.start("classic")}>
                 {t("console.website.settings.goBack")}
               </Button>
             </div>
           </>
         ) : null}
       </div>
-      <PublishConfirm
-        isOpen={ask !== null}
-        spec={spec}
-        onConfirm={() => (ask ? run(ask, revokeAttemptKey()) : undefined)}
-        onOpenChange={(open) => !open && setAsk(null)}
-      />
-      <ConfirmItsYou
-        detail={siteHost ?? ""}
-        isOpen={!!stepUp}
-        what={
-          stepUp?.what === "classic"
-            ? t("console.website.settings.stepUp.classic")
-            : t("console.website.settings.stepUp.offline")
-        }
-        onCancel={() => setStepUp(null)}
-        onConfirmed={() => {
-          const s = stepUp;
-          setStepUp(null);
-          if (s) void run(s.what, s.key).catch(() => undefined);
-        }}
-      />
+      {back.dialogs}
     </>
   );
 }

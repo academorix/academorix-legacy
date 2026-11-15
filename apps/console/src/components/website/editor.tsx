@@ -49,6 +49,7 @@ import { AnnouncementForm, FooterForm, HeaderForm, PageForm } from "./frame-form
 import { WebsiteHistory } from "./history";
 import { PagesTab, type PageAction, type Selection } from "./pages-tab";
 import { PreviewFrame } from "./preview-frame";
+import { useGoingBack } from "./going-back";
 import { PublishDialog } from "./publish-dialog";
 import { PublishResultNotice } from "./publish-result";
 import { SectionForm } from "./section-forms";
@@ -214,6 +215,13 @@ function EditorBody({
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
   const template = useDesignTemplate(view.template, doc, lang);
+  // Take offline / Back to the classic site from the Publish menu (canvas EditorStepUp).
+  const going = useGoingBack({
+    view,
+    siteHost,
+    onReverted,
+    onBeforeRevert: draft.pauseSaves,
+  });
 
   useShortcut(MOD_Z, draft.undo, !phone && draft.canUndo);
   useShortcut(MOD_SHIFT_Z, draft.redo, !phone && draft.canRedo);
@@ -436,6 +444,12 @@ function EditorBody({
       canRedo={draft.canRedo}
       canUndo={draft.canUndo}
       compact={phone}
+      going={{
+        canOffline: going.canOffline,
+        canClassic: going.canClassic,
+        onOffline: () => going.start("offline"),
+        onClassic: () => going.start("classic"),
+      }}
       historyOpen={historyOpen}
       save={draft.status}
       schedule={<ScheduleTopBarItems />}
@@ -665,6 +679,7 @@ function EditorBody({
           }}
           onOpenChange={setLibraryOpen}
         />
+        {going.dialogs}
         <SettingsDrawer
           {...lp}
           doc={doc}

@@ -738,6 +738,38 @@ The alert drawer is `getEntity({ kind: "alert" })`: `number`, `assignedTo`, `ack
 with the rule, the figures of the signal (sessions and adults, never children), the sessions' age bands, six weeks of
 history and the story.
 
+### ONBOARDING (`VITE_OVERSIGHT_DATA_ONBOARDING`)
+
+How an authority comes in (boards CcSignIn, CcBetaAccess, CcBetaRequest, CcPilotSetup,
+CcPilotInvite, CcPricing): the beta gate and the request form, accepting an invitation, signing
+in with an e-mail address, the pilot set-up in six steps, and the plan with its quote. Money is
+integer minor units of the profile's currency; the national identity scheme, the hosting cell and
+the fees are the authority's own words and numbers. Nothing here is about a child: academies are
+named and their athletes are a `Count` the server cuts.
+
+| Call | Proposed route | Level | Who may call | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getBetaAccess()` | `GET /oversight/beta` | A | public | no | `gate` (`off` / `locked` / `open`), the two hosts, the invitation code with its middle hidden and its end date, the sample academies the demo holds, the officials the demo can be opened as, the data region and the identity scheme. A real server has no demo host: `gate` is `off` |
+| `redeemBetaCode({ code, officialId })` | `POST /oversight/beta/codes` | A | public | yes | opens the demo and signs the chosen official in. `permission_denied` reason `code_invalid` (wrong or ended); `invalid_argument` (field `officialId`) |
+| `requestBetaAccess(form)` | `POST /oversight/beta/requests` | A | public | yes | name, role, work e-mail, authority, how many academies (`250`, `1000`, `5000`, `20000`) and what they want to see. `invalid_argument` with a detail per field. The reply carries a reference (`OA-2026-0019`), the day Academorix answers by and `sent: false` while the demo is the server |
+| `getBetaInvitation()` | `GET /oversight/beta/invitation` | A | public (the link carries the token) | no | who invited, the invited address, role and reach, when it was sent and when it ends, its status |
+| `answerBetaInvitation({ accept })` | `POST /oversight/beta/invitation` | A | public | yes | accepting signs the invited official in; declining keeps the invitation as declined. `failed_precondition` reason `ended` or `already_answered` |
+| `getSignInHelp()` | `GET /oversight/sign-in/help` | A | public | no | the authority's own e-mail domains, the owners' identity scheme and whether passkeys are offered |
+| `startEmailSignIn({ email, method })` | `POST /oversight/sign-in/email` | A | public | yes | `directory` or `passkey`. Answers `signed_in`, `no_role` (the directory knows the account, no Oversight group holds it: the administrators to ask) or `expired` (the directory's answer came too late: the reference to give the help desk). `invalid_argument` (field `email`, reason `not_directory`); `failed_precondition` reason `use_directory` for a passkey on an authority address; an uninvited passkey is `not_found`; `permission_denied` reason `beta_code_required` while the gate is locked |
+| `askForAccess({ email })` | `POST /oversight/sign-in/access-requests` | A | public | yes | tells the administrators; they receive the name, e-mail and department from the directory and nothing else |
+| `getPilotSetup()` | `GET /oversight/pilot` | B | `can.setUpOversight` | no | the six steps with their state (done / current / to finish / upcoming), when it was saved, hosting (the choice, the options with the dedicated cell's yearly fee, the cell and region words), officials (total, approved, scheme), the pack (the three starting points, pillars with weights, what it is modelled on, the checks before publishing), the academies of the pilot **inside reach** (athletes as a `Count`, how each reports, the link state, who accepted), the report's measures worked out every two weeks and who receives it |
+| `savePilotStep(input)` | `PUT /oversight/pilot/steps/{step}` | B | `can.setUpOversight` | yes | marks a step done or not, opens the next one, and carries the step's choice: hosting, the pack's starting point, pillar weights (they add up to 100: `invalid_argument` reason `weights_sum`). Saved as you go |
+| `invitePilotAcademies({ academyIds })` | `POST /oversight/pilot/invitations` | B | `can.setUpOversight` | yes | an academy outside reach, or not among the pilot's, is `not_found` |
+| `getPlan()` | `GET /oversight/plan` | B | `can.managePlan` | no | the four bands by academies overseen (fee as minor units), the band the authority is in, hosting, the quote worked out by the server (annual fee, set-up, hosting, VAT, first year) with its reference, end date and who it is prepared for, the contract summary, whether a briefing was asked for, `can { accept, chooseHosting }` |
+| `chooseHosting({ choice })` | `PUT /oversight/plan/hosting` | B | `can.managePlan` or `can.setUpOversight` | yes | `shared` or `dedicated`; "own servers" is never offered. `failed_precondition` reason `quote_accepted` |
+| `acceptQuote()` | `POST /oversight/plan/acceptance` | B | `can.managePlan` | yes | `failed_precondition` reason `already_accepted` |
+| `requestBriefing()` | `POST /oversight/plan/briefings` | B | `can.managePlan` | yes | asks Academorix for a briefing; recorded with who and when |
+
+Capabilities: `setUpOversight` (chairman, head of licensing) and `managePlan` (chairman).
+The demo state `betaGate` (a `DemoShow`) switches the gate on: the app then shows the beta page
+until `redeemBetaCode` is called, and `startSignIn` / `startEmailSignIn` refuse with
+`beta_code_required`.
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -943,6 +975,28 @@ keeps one signal and one wording per signal. Only the "sessions below ratio" ale
 figures, age bands, six-week history and three-step story; every other alert has its rule and one
 story line. An alert dismissed in the demo leaves the wall's and the session's counts. "Alert rules"
 (the board's button) has no call. The call centre sees the list and no action.
+
+**Onboarding (boards CcSignIn, CcBetaAccess, CcBetaRequest, CcPilotSetup, CcPilotInvite, CcPricing).**
+The sample invitation code is `NYSA-DEMO-7Q4K-41K` (the board shows it as `NYSA-DEMO-•••• 41K` and
+the fixture accepts the masked form too); the second authority's is `CRYSO-DEMO-3M8P-17M`. The
+gate is the demo menu's "The beta's invitation code" switch and is off until it is switched on. A
+request made on the form is kept in the demo state and sent nowhere (the receipt says so); its
+numbers follow the board's `OA-2026-0019`. An address signs in as the official whose name it is
+made from (`first.last@` or `f.last@` at the authority's own domain); `k.darwish@` (the second
+authority's `k.dahl@`) is the directory account with no Oversight group, and a local part of
+`expired` is the answer that arrived too late (reference `SSO-2611-7Q4K-C2`). No directory is
+contacted and no passkey exists: a passkey for an address outside the authority is `not_found`.
+The pilot is the sample world's twelve academies: the board's eight invited (three accepted,
+two waiting, two on the portal, one on the import API) and four not invited yet, which the demo
+can invite; the pilot's officials (nine, seven approved), the report's measures (31 of 34
+evidence items reviewed, six inspections on the tablet, 14 of 17 questions answered) and its two
+recipients are the board's numbers, not worked out from the sample world. "Academies linked or
+reporting" counts the academies invited. Step 3 (officials) stays "to finish" until it is marked
+done; the board draws no page for steps 1 and 3, so the app shows the plainest reading. The
+plan's 214 academies are the register's total; a band is chosen by that number; the fees, the
+VAT rate and the dedicated cell's price are the fixture's for each authority (the board's for
+the first, invented for the second). Accepting the quote and asking for a briefing are kept in
+the demo state: no contract exists and nobody is told.
 
 ## 6. Later milestones
 

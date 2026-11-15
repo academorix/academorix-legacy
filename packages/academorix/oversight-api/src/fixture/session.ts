@@ -3,6 +3,7 @@ import { ApiError } from "../core/errors";
 import { dismissedInDemo } from "./alerts-data";
 import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
+import { requireOpenGate } from "./onboarding";
 import { figuresOf } from "./figures";
 import { openAlertCounts } from "./overview";
 import { inReach } from "./reach";
@@ -79,6 +80,7 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
 
     startSignIn: ({ method, idempotencyKey }) =>
       rt.write("startSignIn", idempotencyKey, () => {
+        requireOpenGate(rt);
         if (!rt.world().profile.signInMethods.some((m) => m.key === method))
           throw new ApiError("invalid_argument", "This sign-in method is not offered here.");
         rt.signIn();

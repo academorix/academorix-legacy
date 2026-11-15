@@ -219,6 +219,14 @@ export interface OversightSession {
    * figure about children exists yet.
    */
   setup: { done: number; of: number; firstFiguresAt: IsoDateTime } | null;
+  /** Open the pilot set-up: its six steps, the hosting choice, the pack and the invitations. */
+  setUpOversight: boolean;
+  /** Read the plan and the quote, choose hosting and accept the quote (ONBOARDING domain). */
+  managePlan: boolean;
+  /** Sit on an appeal committee, when the case allows it (nobody who acted in the case). */
+  sitOnAppeals: boolean;
+  /** Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain). */
+  logCalls: boolean;
   /** The server's clock, so "updated 2 min ago" never depends on the device. */
   now: IsoDateTime;
   /** Open counts for the rail's badges. `null` where the official may not see the queue. */
@@ -282,7 +290,9 @@ export type DemoShow =
   /** The public register before the first full cycle of reviews and appeals. */
   | "registerBeforeFirstCycle"
   /** The authority has not published its brand yet: the Academorix look everywhere. */
-  | "brandNotPublished";
+  | "brandNotPublished"
+  /** The demo asks for the invitation code before it opens (board CcBetaAccess). */
+  | "betaGate";
 
 export type DemoShows = Record<DemoShow, boolean>;
 

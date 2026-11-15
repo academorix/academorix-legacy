@@ -92,6 +92,10 @@ const NOTHING = {
   approveStandards: false,
   reviewEvidence: false,
   resolveEscalatedEvidence: false,
+  setUpOversight: false,
+  managePlan: false,
+  sitOnAppeals: false,
+  logCalls: false,
 };
 
 /** What each role may do. The server's table: a screen reads the answers, never this. */
@@ -122,6 +126,8 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     delegateApprovals: true,
     viewAudit: true,
     approveStandards: true,
+    setUpOversight: true,
+    managePlan: true,
   },
   head_of_licensing: {
     sections: sections(
@@ -164,6 +170,10 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     approveStandards: false,
     reviewEvidence: true,
     resolveEscalatedEvidence: true,
+    setUpOversight: true,
+    managePlan: false,
+    sitOnAppeals: false,
+    logCalls: false,
   },
   inspector: {
     ...NOTHING,

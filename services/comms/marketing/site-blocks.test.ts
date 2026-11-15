@@ -519,6 +519,81 @@ describe("a trial's coach on the live data", () => {
   });
 });
 
+describe("an open day's place and a form's branch and programmes (boards EditorSectionOpenDay, EditorSectionForm)", () => {
+  const place = (w: World) => ({ ref: w.branch.id, label: { en: "Downtown Sports Park" } });
+  const sections = (w: World): SiteSectionV2[] => [
+    {
+      id: "open",
+      kind: "openday",
+      date: "2099-01-01",
+      startTime: "10:00",
+      endTime: "13:00",
+      title: { en: "Come and try a session" },
+      branch: place(w),
+      cta: { label: { en: "Book a place" }, href: "/trial" },
+    },
+    {
+      id: "form",
+      kind: "form",
+      variant: "trial",
+      title: { en: "Book a trial" },
+      intro: { en: "Tell us about your child." },
+      doneText: { en: "We will be in touch." },
+      branch: place(w),
+      programmes: [{ ref: w.u10.id, label: { en: "Boys under 10" } }],
+    },
+  ];
+  const save = async (w: World, d: SiteDocumentV2) => {
+    const v = await marketing.siteEditorV2({ authData: w.owner });
+    return marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: v.version, draft: d },
+      { authData: w.owner },
+    );
+  };
+
+  it("saves the records the caller may choose and refuses another academy's", async () => {
+    const ok = await save(A, doc(sections(A)));
+    expect(ok.version).toBeGreaterThan(0);
+    expect(await code(save(A, doc(sections(B))))).toBe("permission_denied");
+  });
+
+  it("the live data carries the form's branch and programmes as per-site keys, never refs", async () => {
+    vi.spyOn(tenancy, "siteBranches").mockResolvedValue({
+      branches: [{ ref: A.branch.id, sports: ["football"], location: { lat: 25.1, lng: 55.2 } }],
+    } as never);
+    vi.spyOn(tenancy, "siteTeams").mockResolvedValue({
+      teams: [{ ref: A.u10.id, minAge: 8, maxAge: 10, fee: null, availability: null }],
+    } as never);
+    vi.spyOn(tenancy, "siteTeamPlaces").mockResolvedValue({
+      teams: [{ ref: A.u10.id, sports: ["football"], branchRef: A.branch.id }],
+    } as never);
+    const live = await liveData(A.tenantId, doc(sections(A)), "salt", "Asia/Dubai");
+    expect(live.forms).toEqual([
+      {
+        sectionId: "form",
+        branch: expect.objectContaining({
+          key: publicKey("salt", A.branch.id),
+          label: { en: "Downtown Sports Park" },
+          sports: ["football"],
+        }),
+        programmes: [
+          expect.objectContaining({
+            key: publicKey("salt", A.u10.id),
+            label: { en: "Boys under 10" },
+            minAge: 8,
+            maxAge: 10,
+            branch: publicKey("salt", A.branch.id),
+          }),
+        ],
+      },
+    ]);
+    expect(JSON.stringify(live)).not.toMatch(/scp_|tea_/);
+    // A form that names nothing carries nothing (all branches, every programme the site shows).
+    const bare = doc([{ id: "form", kind: "form", variant: "trial" }]);
+    expect((await liveData(A.tenantId, bare, "salt", "Asia/Dubai")).forms).toBeUndefined();
+  });
+});
+
 describe("isolation", () => {
   it("B's rows never answer in A's tenant (RLS)", async () => {
     await registerPdf(B, "b-only.pdf");

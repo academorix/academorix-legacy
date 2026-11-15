@@ -202,12 +202,12 @@ test("generated branch and programme pages: live data, 404 for an unknown key or
     /gone: \(input\) => \{\s+if \(resolveLive\(input, "programme"\) \|\| !takenOff\(input\)\) return null;/,
   );
   assert.match(prog, /body: <TakenOffPage input=\{input\} \/>/);
-  // The route answers it as a 404 with that body: in the not-found boundary and in the Worker's
-  // fill (the not-found view draws it again for `?from=<path>`).
+  // The route answers it as a 404; the Worker fills the answer from the not-found view, which
+  // draws that body for `?from=<path>` (lib/edge-request.ts notFoundViewRequest).
   const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
-  assert.match(route, /if \(gone\) requestState\(\)\.gone = gone\.body;\s+notFound\(\);/);
   assert.match(route, /if \(view\?\.gone\) return view\.gone\.body;/);
-  assert.match(code(read("app", "[locale]", "not-found.tsx")), /if \(gone\) return gone;/);
+  assert.match(route, /const from = typeof raw === "string" \? raw : null;/);
+  assert.match(route, /if \(view\?\.gone\) return view\.gone\.metadata;/);
   assert.match(
     prog,
     /doc\.locales\.includes\(input\.locale\) &&\s+generatedOn\(doc, "programme"\) &&\s+input\.live !== null/,
@@ -545,4 +545,12 @@ test("feature pictograms: the site's list is the brand set without the mark, dra
   );
   const features = code(read("components", "site", "sections", "features.tsx"));
   assert.match(features, /<span className="st-pict">\s*<Pictogram name=\{it\.icon\} \/>/);
+});
+
+test("a page with a results section reads the live data (fixtures and results come with it)", () => {
+  const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
+  assert.match(
+    route,
+    /\["programmes", "schedule", "trials", "fees", "branches", "coaches", "results"\]\.includes\(/,
+  );
 });

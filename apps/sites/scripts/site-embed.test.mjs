@@ -748,7 +748,7 @@ test("the frame: every widget's body, the host page's branch, filters and a test
   assert.match(frame, /options\.test \? \(\s*<span className="st-testtag">/);
   // Booking buttons go through the counted address; the forms carry the key and the origin.
   const bodies = read("components", "site", "widgets", "bodies.tsx");
-  assert.equal((bodies.match(/<WLink book /g) ?? []).length, 3);
+  assert.equal((bodies.match(/<WLink\s+book\b/g) ?? []).length, 3);
   assert.match(
     read("components", "site", "booking-forms", "frame.tsx"),
     /\{ ek: ctx\.embed\.key, ep: ctx\.embed\.parent \}/,

@@ -1,8 +1,12 @@
 // A local stand-in for the three public endpoints the sites app reads (`/sites/resolve`,
 // `/sites/data`, `/sites/preview`), so `next dev` shows an academy site without Encore.
-// Development only: never imported by the app, never deployed. Two fictional academies:
-//   elite.localhost:<port>  Elite Sports Academy (Bold, green, English first, en/ar/ru)
-//   dunes.localhost:<port>  Dunes Swim and Tennis (Clean, deep blue, Arabic first, ar/en)
+// Development only: never imported by the app, never deployed. Two fictional academies and a hub:
+//   elite.localhost:<port>    Elite Sports Academy (Bold, green, English first, en/ar/ru), with
+//                             news (/news), fixtures and results (/results)
+//   dunes.localhost:<port>    Dunes Swim and Tennis (Clean, deep blue, Arabic first, ar/en)
+//   horizon.localhost:<port>  Horizon Sports Group, the organisation hub listing both
+// It also answers the website's forms (`/sites/forms/*`, the code is always 123456) and the
+// widget keys (`/sites/widget-access`: any well-formed key on the local test page).
 // Any other host is a 404 (the site's not-found page). Names, numbers and addresses are made up;
 // phone numbers are placeholders and emails end in `.example`.
 //
@@ -1450,6 +1454,522 @@ const DUNES_DATA = {
   ],
 };
 
+// --- Wave 3 samples (integration, 15 Nov 2026): news posts, fixtures and results, the
+// organisation hub (horizon.localhost), the website's forms and publishable widget keys, so every
+// page and widget shows locally. All made up: names, teams, opponents and numbers.
+
+/** The news posts of Elite (`/sites/news`, `/sites/news/post`), newest first. */
+const NEWS_AUTHOR = {
+  name: t("Karim", "كريم", "Карим"),
+  role: t("Head football coach", "مدرب كرة القدم الأول", "Главный тренер по футболу"),
+  photo: staffPhoto("stf_elitecoach065"),
+  key: "au1",
+};
+const NEWS_POSTS = [
+  {
+    slug: "winter-camp-2026",
+    topic: "camps",
+    title: t(
+      "Winter camp: four days of every sport",
+      "المخيّم الشتوي: أربعة أيام لكل الرياضات",
+      "Зимний лагерь: четыре дня всех видов спорта",
+    ),
+    body: t(
+      "Our winter camp runs from 21 to 24 December at Al Barsha, from 09:00 to 13:00 each day.\n\n## What a day looks like\n\nEach morning starts with a warm-up together, then children rotate between football, swimming, tennis and karate in small groups.\n\n![Players run a passing drill](img_elitegal008)\n\nPlaces are limited to 60 children, so **book early** if you can. [See the camp page](/camps).",
+      "يقام مخيّمنا الشتوي من 21 إلى 24 ديسمبر في البرشاء، من 09:00 إلى 13:00 كل يوم.\n\n## كيف يبدو اليوم\n\nيبدأ كل صباح بإحماء جماعي، ثم يتنقّل الأطفال في مجموعات صغيرة بين كرة القدم والسباحة والتنس والكاراتيه.\n\n![لاعبون يتدربون على التمرير](img_elitegal008)\n\nالأماكن محدودة بستين طفلاً، لذلك **احجزوا مبكراً** إن أمكن. [صفحة المخيّم](/camps).",
+      "Зимний лагерь проходит с 21 по 24 декабря в Аль-Барше, каждый день с 09:00 до 13:00.\n\n## Как проходит день\n\nКаждое утро начинается с общей разминки, затем дети в небольших группах переходят между футболом, плаванием, теннисом и карате.\n\n![Игроки отрабатывают передачи](img_elitegal008)\n\nМест всего 60, поэтому **записывайтесь заранее**. [Страница лагеря](/camps).",
+    ),
+    cover: "img_elitehero004",
+    publishedAt: "2026-11-12T08:00:00.000Z",
+    links: [
+      {
+        label: t("Book the winter camp", "احجز المخيّم الشتوي", "Записаться в лагерь"),
+        href: "/trial",
+      },
+    ],
+  },
+  {
+    slug: "under-10s-win-the-league-cup",
+    topic: "results",
+    title: t(
+      "Under 10s reach the league cup final",
+      "فريق تحت 10 سنوات يبلغ نهائي كأس الدوري",
+      "Команда до 10 лет вышла в финал кубка лиги",
+    ),
+    body: t(
+      "Our boys under 10 beat Creek Juniors 3 to 1 on Saturday and play the final on 29 November.\n\nThank you to every family who came to cheer.",
+      "فاز فريق الأولاد تحت 10 سنوات على كريك جونيورز 3 مقابل 1 يوم السبت، ويلعب النهائي في 29 نوفمبر.\n\nشكراً لكل العائلات التي حضرت للتشجيع.",
+      "Наши мальчики до 10 лет обыграли «Крик Джуниорс» со счётом 3:1 в субботу и сыграют в финале 29 ноября.\n\nСпасибо всем семьям, которые пришли поддержать.",
+    ),
+    cover: "img_elitegal032",
+    publishedAt: "2026-11-09T15:30:00.000Z",
+    links: [],
+  },
+  {
+    slug: "new-learn-to-swim-groups",
+    topic: "swimming",
+    title: t(
+      "New learn to swim groups on Saturdays",
+      "مجموعات جديدة لتعلّم السباحة أيام السبت",
+      "Новые группы обучения плаванию по субботам",
+    ),
+    body: t(
+      "From 21 November we add two learn to swim groups at Jumeirah on Saturday mornings, for ages 4 to 7.\n\nGoggles and floats are provided.",
+      "ابتداءً من 21 نوفمبر نضيف مجموعتين لتعلّم السباحة في جميرا صباح كل سبت، للأعمار من 4 إلى 7.\n\nنوفّر النظارات وأدوات الطفو.",
+      "С 21 ноября мы открываем две группы обучения плаванию в Джумейре по субботам утром, для детей 4–7 лет.\n\nОчки и доски для плавания выдаём.",
+    ),
+    cover: "img_elitegal028",
+    publishedAt: "2026-11-04T07:00:00.000Z",
+    links: [{ label: t("See the timetable", "اطّلع على الجدول", "Расписание"), href: "/timetable" }],
+  },
+  {
+    slug: "meet-our-new-tennis-coach",
+    topic: "academy",
+    title: t(
+      "Meet Maya, our new tennis coach",
+      "تعرّفوا على مايا، مدربة التنس الجديدة",
+      "Знакомьтесь: Майя, наш новый тренер по теннису",
+    ),
+    body: t(
+      "Maya joins us from a club in Abu Dhabi and leads the junior tennis groups at Mirdif from this week.",
+      "تنضم إلينا مايا قادمة من نادٍ في أبوظبي، وتقود مجموعات التنس للناشئين في مردف ابتداءً من هذا الأسبوع.",
+      "Майя пришла к нам из клуба в Абу-Даби и с этой недели ведёт детские группы по теннису в Мирдифе.",
+    ),
+    cover: "img_elitegal016",
+    publishedAt: "2026-10-28T10:00:00.000Z",
+    links: [],
+  },
+];
+
+const words = (s) => (s ?? "").split(/\s+/).filter(Boolean).length;
+const firstPara = (body) =>
+  Object.fromEntries(Object.entries(body).map(([l, v]) => [l, v.split(/\n{2,}/)[0].slice(0, 180)]));
+const coverOf = (key, alt) => photo(key, alt);
+const COVER_ALT = {
+  img_elitehero004: t(
+    "Children warm up together on the pitch before a session",
+    "أطفال يقومون بالإحماء معاً في الملعب قبل الحصة",
+    "Дети вместе разминаются на поле перед занятием",
+  ),
+  img_elitegal032: t(
+    "A football team celebrates on the pitch after a match",
+    "فريق كرة قدم يحتفل في الملعب بعد مباراة",
+    "Футбольная команда радуется на поле после матча",
+  ),
+  img_elitegal028: t(
+    "A swimmer practises front crawl in the indoor pool",
+    "سبّاح يتدرّب على السباحة الحرة في المسبح الداخلي",
+    "Пловец отрабатывает кроль в крытом бассейне",
+  ),
+  img_elitegal016: t(
+    "A tennis player stretches for a forehand on the hard court",
+    "لاعب تنس يمدّ ذراعه لضربة أمامية على الملعب الصلب",
+    "Теннисист тянется к мячу для удара справа на хардовом корте",
+  ),
+};
+const summaryOf = (p) => ({
+  slug: p.slug,
+  title: p.title,
+  topic: p.topic,
+  excerpt: firstPara(p.body),
+  cover: coverOf(p.cover, COVER_ALT[p.cover]),
+  publishedAt: p.publishedAt,
+  readMinutes: Math.max(1, Math.round(words(p.body.en) / 200)),
+});
+const postOf = (p) => ({
+  ...summaryOf(p),
+  body: p.body,
+  images: /\(img_elitegal008\)/.test(p.body.en)
+    ? [
+        photo(
+          "img_elitegal008",
+          t(
+            "A girl runs after the ball during a football drill",
+            "فتاة تركض خلف الكرة أثناء تمرين كرة القدم",
+            "Девочка бежит за мячом во время футбольного упражнения",
+          ),
+        ),
+      ]
+    : [],
+  author: NEWS_AUTHOR,
+  links: p.links,
+});
+
+/** `GET /sites/news?host=&topic=&limit=&offset=` for the sample (Elite only). */
+function sampleNewsList(u) {
+  const topic = u.searchParams.get("topic");
+  const limit = Math.min(Number(u.searchParams.get("limit") ?? 7) || 7, 24);
+  const offset = Math.max(Number(u.searchParams.get("offset") ?? 0) || 0, 0);
+  const all = NEWS_POSTS.filter((p) => !topic || p.topic === topic);
+  const counts = new Map();
+  for (const p of NEWS_POSTS) counts.set(p.topic, (counts.get(p.topic) ?? 0) + 1);
+  return {
+    posts: all.slice(offset, offset + limit).map(summaryOf),
+    total: all.length,
+    topics: [...counts]
+      .map(([t2, count]) => ({ topic: t2, count }))
+      .sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic)),
+    timeZone: "Asia/Dubai",
+    featuredAuthor: offset === 0 && all.length ? NEWS_AUTHOR : null,
+  };
+}
+
+/** `GET /sites/news/post?host=&slug=`: the post and up to three others; null is a 404. */
+function sampleNewsPost(u) {
+  const p = NEWS_POSTS.find((x) => x.slug === u.searchParams.get("slug"));
+  if (!p) return null;
+  return {
+    post: postOf(p),
+    more: NEWS_POSTS.filter((x) => x !== p)
+      .slice(0, 3)
+      .map(summaryOf),
+    timeZone: "Asia/Dubai",
+  };
+}
+
+// Elite's news page, its latest posts on Home, and the fixtures and results page.
+ELITE_DOC.pages.push(
+  {
+    id: "news",
+    path: "/news",
+    title: t("News", "الأخبار", "Новости"),
+    sections: [
+      {
+        id: "news",
+        kind: "news",
+        title: t("News from the academy", "أخبار الأكاديمية", "Новости академии"),
+        show: "all",
+      },
+    ],
+  },
+  {
+    id: "results",
+    path: "/results",
+    title: t("Fixtures and results", "المباريات والنتائج", "Матчи и результаты"),
+    sections: [
+      {
+        id: "res",
+        kind: "results",
+        title: t("Fixtures and results", "المباريات والنتائج", "Матчи и результаты"),
+        intro: t(
+          "Our teams' next matches and recent scores. Scores are not shown for groups under 9.",
+          "المباريات القادمة لفرقنا ونتائجها الأخيرة. لا تظهر النتائج للمجموعات دون 9 سنوات.",
+          "Ближайшие матчи наших команд и последние результаты. Для групп до 9 лет счёт не показывается.",
+        ),
+        show: "both",
+        weeks: 4,
+      },
+    ],
+  },
+);
+{
+  const home = ELITE_DOC.pages.find((p) => p.path === "/");
+  const cta = home.sections.findIndex((s) => s.kind === "cta");
+  home.sections.splice(cta, 0, {
+    id: "hnews",
+    kind: "news",
+    title: t("Latest news", "آخر الأخبار", "Последние новости"),
+    show: "latest",
+  });
+  const contact = ELITE_DOC.header.links.findIndex((l) => l.href === "/contact");
+  ELITE_DOC.header.links.splice(contact, 0, {
+    label: t("News", "الأخبار", "Новости"),
+    href: "/news",
+  });
+  ELITE_DOC.footer.links.unshift({
+    label: t("Fixtures and results", "المباريات والنتائج", "Матчи и результаты"),
+    href: "/results",
+  });
+}
+
+const team = (key, label, extra = {}) => ({
+  key,
+  label,
+  sport: "football",
+  scoresHidden: false,
+  underNine: false,
+  competition: "Dubai Youth League",
+  format: "league",
+  record: { played: 0, won: 0, drew: 0, lost: 0 },
+  ...extra,
+});
+const match = (key, teamKey, startsAt, home, opponent, venue, score) => ({
+  key,
+  team: teamKey,
+  startsAt,
+  home,
+  opponent,
+  competition: "Dubai Youth League",
+  round: null,
+  venue,
+  state: score === undefined ? "next" : "played",
+  score: score ?? null,
+  outcome: score ? (score.us > score.them ? "won" : score.us < score.them ? "lost" : "drew") : null,
+});
+ELITE_DATA.results = [
+  {
+    sectionId: "res",
+    teams: [
+      team("tm1", t("Boys football, U10", "كرة القدم للأولاد، تحت 10", "Футбол, мальчики до 10"), {
+        record: { played: 6, won: 4, drew: 1, lost: 1 },
+      }),
+      team("tm2", t("Girls football, U12", "كرة القدم للبنات، تحت 12", "Футбол, девочки до 12"), {
+        record: { played: 5, won: 2, drew: 2, lost: 1 },
+      }),
+      team(
+        "tm3",
+        t("Football starters, U8", "مبتدئو كرة القدم، تحت 8", "Футбол для начинающих, до 8"),
+        {
+          scoresHidden: true,
+          underNine: true,
+          record: { played: 4, won: null, drew: null, lost: null },
+        },
+      ),
+    ],
+    matches: [
+      match("m1", "tm1", "2026-10-31T09:00", true, "Harbour Youth", "Al Barsha pitch", {
+        us: 2,
+        them: 0,
+      }),
+      match("m2", "tm2", "2026-11-01T10:00", false, "Palm District Juniors", null, {
+        us: 1,
+        them: 1,
+      }),
+      match("m3", "tm1", "2026-11-07T09:00", false, "Palm District Juniors", null, {
+        us: 3,
+        them: 1,
+      }),
+      match("m4", "tm2", "2026-11-08T10:00", true, "Sandbar Sports Club", "Al Barsha pitch", {
+        us: 2,
+        them: 2,
+      }),
+      {
+        ...match("m5", "tm3", "2026-11-07T08:00", true, "Creek Juniors", "Al Barsha pitch", null),
+        state: "played",
+      },
+      match("m6", "tm1", "2026-11-14T09:00", true, "Creek Juniors", "Al Barsha pitch", {
+        us: 3,
+        them: 1,
+      }),
+      match("m7", "tm1", "2026-11-21T09:00", false, "Creek Juniors", null),
+      match("m8", "tm2", "2026-11-22T10:00", true, "Harbour Youth", "Al Barsha pitch"),
+      match("m9", "tm3", "2026-11-28T08:00", true, "Sandbar Sports Club", "Al Barsha pitch"),
+    ],
+  },
+];
+
+// The organisation hub: horizon.localhost lists both sample academies (canvas SiteOrgHub).
+const HUB = {
+  academy: {
+    slug: "horizon",
+    name: "Horizon Sports Group",
+    logoUrl: null,
+    brandColor: "#1F7A3D",
+    defaultLocale: "en",
+    country: null,
+    theme: null,
+  },
+  site: {
+    schema: 2,
+    defaultLocale: "en",
+    locales: ["en", "ar", "ru"],
+    design: { preset: "bold", mode: "system" },
+    announcement: null,
+    header: { links: [], button: null },
+    footer: { links: [] },
+    pages: [],
+    seo: { title: { en: "Horizon Sports Group" } },
+    orgHub: {
+      name: "Horizon Sports Group",
+      slug: "horizon",
+      host: "horizon.localhost",
+      academies: [
+        {
+          name: "Elite Sports Academy",
+          logoUrl: null,
+          brandColor: "#1F7A3D",
+          host: "elite.localhost:3160",
+          sports: ["football", "swimming", "tennis", "karate"],
+          branches: 3,
+          cities: ["Dubai"],
+          minAge: 4,
+          maxAge: 16,
+          trialPath: "/trial",
+        },
+        {
+          name: "Dunes Swim and Tennis",
+          logoUrl: null,
+          brandColor: "#1D4E89",
+          host: "dunes.localhost:3160",
+          sports: ["swimming", "tennis"],
+          branches: 1,
+          cities: ["Dubai"],
+          minAge: 4,
+          maxAge: 14,
+          trialPath: "/trial",
+        },
+      ],
+      forwardTo: null,
+      policies: {
+        privacy: "https://academorix.example/legal/privacy",
+        terms: "https://academorix.example/legal/terms",
+      },
+    },
+  },
+};
+
+// The website's forms (`/sites/forms/*`): on for both samples, codes by email or text message.
+// The code is always 123456 here; requests live in memory until the server stops.
+const FORM_REQUESTS = new Map();
+const FORM_PREFIX = { trial: "TR", register: "RG", enquiry: "EQ" };
+let formSeq = 1040;
+const mask = (to) =>
+  to.includes("@")
+    ? `${to[0]}•••@${to.split("@")[1]}`
+    : `${to.slice(0, 4)} ••• ••${to.replace(/\D/g, "").slice(-2)}`;
+
+function sampleFormsConfig(u) {
+  const kind = u.searchParams.get("kind");
+  if (!["trial", "register", "enquiry"].includes(kind ?? "")) return null;
+  return {
+    on: true,
+    channels: ["email", "sms"],
+    trialMode: "staff",
+    programmes: null,
+    challengeKey: null,
+    stamp: `${Date.now()}.dev.sample`,
+    questions:
+      kind === "register"
+        ? {
+            key: "frm_sample",
+            version: 1,
+            fields: [
+              {
+                id: "kit",
+                kind: "select",
+                label: t("Kit size", "مقاس الزي", "Размер формы"),
+                description: null,
+                required: true,
+                options: [
+                  { id: "s", label: t("Small", "صغير", "Маленький") },
+                  { id: "m", label: t("Medium", "متوسط", "Средний") },
+                  { id: "l", label: t("Large", "كبير", "Большой") },
+                ],
+                maxLength: null,
+              },
+            ],
+          }
+        : null,
+  };
+}
+
+const viewOf = (r) => ({
+  kind: r.kind,
+  status: r.status,
+  channel: r.channel,
+  to: mask(r.to),
+  other: r.other,
+  resendAt: r.resendAt,
+  pausedUntil: null,
+  codeExpiresAt: new Date(r.at + 15 * 60_000).toISOString(),
+  triesLeft: r.triesLeft,
+  outcome: r.status === "sent" ? (r.kind === "trial" ? "requested" : "requested") : null,
+  reference: r.status === "sent" ? r.reference : null,
+  sentAt: r.status === "sent" ? r.sentAt : null,
+  copies: [],
+  choice: r.choice,
+  ageBand: r.ageBand,
+  duplicate: false,
+});
+const step = (ok, o = {}) => ({ ok, error: null, fields: [], handle: null, view: null, ...o });
+
+function sampleFormStep(path, body) {
+  if (path === "/sites/forms") {
+    const d = body.details ?? {};
+    const fields = [];
+    if (!d.name?.trim()) fields.push({ field: "name", code: "name_missing" });
+    if (!d.email && !d.phone) fields.push({ field: "contact", code: "contact_missing" });
+    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email))
+      fields.push({ field: "email", code: "email_invalid" });
+    if (fields.length) return step(false, { error: "invalid", fields });
+    const channel = body.channel === "sms" && d.phone ? "sms" : d.email ? "email" : "sms";
+    const handle = Array.from(
+      { length: 32 },
+      () =>
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[
+          Math.floor(Math.random() * 62)
+        ],
+    ).join("");
+    const r = {
+      kind: body.kind,
+      status: "pending",
+      channel,
+      to: channel === "email" ? d.email : d.phone,
+      other: channel === "email" ? (d.phone ? "sms" : null) : d.email ? "email" : null,
+      email: d.email,
+      phone: d.phone,
+      resendAt: new Date(Date.now() + 30_000).toISOString(),
+      at: Date.now(),
+      triesLeft: 5,
+      reference: `${FORM_PREFIX[body.kind] ?? "RQ"}-${++formSeq}`,
+      sentAt: null,
+      choice: body.choice ?? { trial: null, programme: null, branch: null, sport: null },
+      ageBand: d.ageBand ?? null,
+    };
+    FORM_REQUESTS.set(handle, r);
+    return step(true, { handle, view: viewOf(r) });
+  }
+  const r = FORM_REQUESTS.get(body.handle);
+  if (!r) return step(false, { error: "not_found" });
+  if (path === "/sites/forms/confirm") {
+    if (r.status === "sent") return step(true, { handle: body.handle, view: viewOf(r) });
+    if (body.code !== "123456") {
+      r.triesLeft = Math.max(0, r.triesLeft - 1);
+      return step(false, { error: "code_wrong", handle: body.handle, view: viewOf(r) });
+    }
+    r.status = "sent";
+    r.sentAt = new Date().toISOString();
+    return step(true, { handle: body.handle, view: viewOf(r) });
+  }
+  if (path === "/sites/forms/resend") {
+    if (body.channel && body.channel !== r.channel && r.other === body.channel) {
+      r.other = r.channel;
+      r.channel = body.channel;
+      r.to = body.channel === "email" ? r.email : r.phone;
+    }
+    r.resendAt = new Date(Date.now() + 30_000).toISOString();
+    return step(true, { handle: body.handle, view: viewOf(r) });
+  }
+  if (path === "/sites/forms/view") return step(true, { handle: body.handle, view: viewOf(r) });
+  return null;
+}
+
+// Publishable widget keys (`/sites/widget-access`): any well-formed key opens the frames on the
+// local test page (scripts/embed-host.mjs); a test key also says so in the frame.
+const SAMPLE_KEY = /^pk_(live|test)_[a-z]{2}\d_[A-Za-z0-9_-]{32}$/;
+function sampleWidgetAccess(u) {
+  const key = u.searchParams.get("key") ?? "";
+  if (!SAMPLE_KEY.test(key)) return null;
+  return {
+    sites: ["http://localhost:3175", "http://127.0.0.1:3175"],
+    test: key.startsWith("pk_test_"),
+  };
+}
+
+/** A request body as JSON, or {} (the sample never needs more than a few kilobytes). */
+async function jsonBody(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 64_000) break;
+  }
+  try {
+    return JSON.parse(raw || "{}");
+  } catch {
+    return {};
+  }
+}
+
 const academy = (slug, name, brandColor, defaultLocale, radius) => ({
   slug,
   name,
@@ -1579,7 +2099,24 @@ const server = createServer(async (req, res) => {
   const host = u.searchParams.get("host");
   const s = siteFor(host);
   let body = null;
-  if (s && u.pathname === "/sites/resolve") {
+  const slug = (host ?? "").split(".")[0];
+  if (req.method === "POST" && u.pathname.startsWith("/sites/forms")) {
+    const b = await jsonBody(req);
+    body = siteFor(b.host) ? sampleFormStep(u.pathname, b) : null;
+  } else if (req.method === "POST" && u.pathname === "/sites/widget-seen") {
+    await jsonBody(req);
+    body = { ok: true };
+  } else if (slug === "horizon" && u.pathname === "/sites/resolve") {
+    body = { ...HUB, primaryHost: host, publishedAt: null, moved: false, renderer: "v2" };
+  } else if (s && u.pathname === "/sites/forms/config") {
+    body = sampleFormsConfig(u);
+  } else if (s && u.pathname === "/sites/widget-access") {
+    body = sampleWidgetAccess(u);
+  } else if (s === SITES.elite && u.pathname === "/sites/news") {
+    body = sampleNewsList(u);
+  } else if (s === SITES.elite && u.pathname === "/sites/news/post") {
+    body = sampleNewsPost(u);
+  } else if (s && u.pathname === "/sites/resolve") {
     body = {
       academy: s.academy,
       primaryHost: host,

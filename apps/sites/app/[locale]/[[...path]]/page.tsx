@@ -28,7 +28,6 @@ import {
   siteOrigin,
 } from "@/lib/seo";
 import { getLiveData } from "@/lib/live";
-import { requestState } from "@/lib/request-state";
 import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
 import {
   DEFAULT_SEGMENT,
@@ -244,10 +243,9 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
     const g = await generated(params, searchParams);
     const body = g ? await generatedPage(g) : null;
     if (body) return body;
-    // A page the site still explains (a programme taken off the website) answers 404 with its
-    // own body: the not-found boundary draws what is noted here.
-    const gone = g ? await generatedGone(g) : null;
-    if (gone) requestState().gone = gone.body;
+    // A page the site still explains (a programme taken off the website) is a 404 as well: the
+    // Worker fills the answer from the not-found view, which draws its body for `?from=<path>`
+    // (custom-worker.mjs; Next's own boundary, in `next dev`, shows the plain not-found view).
     notFound();
   }
   const { found, page, locale, fallback } = r;
@@ -259,7 +257,9 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
       (p) =>
         p.path === page.path &&
         p.sections.some((s) =>
-          ["programmes", "schedule", "trials", "fees", "branches", "coaches"].includes(s.kind),
+          ["programmes", "schedule", "trials", "fees", "branches", "coaches", "results"].includes(
+            s.kind,
+          ),
         ),
     );
     return (

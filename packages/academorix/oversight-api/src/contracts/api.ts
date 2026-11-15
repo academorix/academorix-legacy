@@ -1,4 +1,5 @@
 import type { AcademiesApi } from "./academies";
+import type { AcademyRecordApi } from "./academy-record";
 import type { AccessApi } from "./access";
 import type { AppealsApi } from "./appeals";
 import type { AlertsApi } from "./alerts";
@@ -45,6 +46,7 @@ export const OVERSIGHT_DOMAINS = [
   "evidence",
   "alerts",
   "onboarding",
+  "academy_record",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -74,6 +76,7 @@ export interface OversightCalls
     StandardsApi,
     EvidenceApi,
     AlertsApi,
+    AcademyRecordApi,
     OnboardingApi {}
 
 export interface OversightApi extends OversightCalls {
@@ -142,6 +145,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   createRequest: "requests",
   approveRequest: "requests",
   declineRequest: "requests",
+  closeRequest: "requests",
   getRequestView: "requests",
   listRequestOpenings: "requests",
   searchRegister: "register",
@@ -207,6 +211,12 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   acknowledgeAlert: "alerts",
   assignAlert: "alerts",
   dismissAlert: "alerts",
+  getAcademyDocuments: "academy_record",
+  openAcademyDocument: "academy_record",
+  checkLicenceRegistry: "academy_record",
+  getAcademyFacilities: "academy_record",
+  getAcademyShared: "academy_record",
+  remindAcademyLink: "academy_record",
   getBetaAccess: "onboarding",
   redeemBetaCode: "onboarding",
   requestBetaAccess: "onboarding",
@@ -251,6 +261,7 @@ export const OVERSIGHT_WRITES = [
   "createRequest",
   "approveRequest",
   "declineRequest",
+  "closeRequest",
   "submitPortalReport",
   "askAssistant",
   "sendAssistantDraft",
@@ -285,6 +296,9 @@ export const OVERSIGHT_WRITES = [
   "acknowledgeAlert",
   "assignAlert",
   "dismissAlert",
+  "openAcademyDocument",
+  "checkLicenceRegistry",
+  "remindAcademyLink",
   "redeemBetaCode",
   "requestBetaAccess",
   "answerBetaInvitation",

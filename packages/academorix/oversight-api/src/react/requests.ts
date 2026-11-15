@@ -15,6 +15,9 @@ export const useRequestOptions = (enabled = true) =>
 export const useCreateRequest = () => useOversightWrite("createRequest", AFFECTED);
 export const useApproveRequest = () => useOversightWrite("approveRequest", AFFECTED);
 export const useDeclineRequest = () => useOversightWrite("declineRequest", AFFECTED);
+/** After a refusal: close the request, or record that an order is served outside Oversight. */
+export const useCloseRequest = () =>
+  useOversightWrite("closeRequest", [...AFFECTED, "academy_record"]);
 
 /**
  * The shared record of a request. A named record is never kept by the client: it leaves the

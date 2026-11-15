@@ -790,6 +790,26 @@ The demo state `betaGate` (a `DemoShow`) switches the gate on: the app then show
 until `redeemBetaCode` is called, and `startSignIn` / `startEmailSignIn` refuse with
 `beta_code_required`.
 
+### ACADEMY RECORD (`VITE_OVERSIGHT_DATA_ACADEMY_RECORD`)
+
+Boards CcAcademyLicence and CcAcademyShared: the academy page's Licence and documents, Facilities and Shared tabs.
+The licence record, its renewals and the registry check date are part of `getAcademy` (ACADEMIES).
+
+| Call | Proposed route | Level | Who may call | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getAcademyDocuments({ academyId, pillar?, show? })` | `GET /oversight/academies/:academyId/documents` | B | `academies` section | no | the documents the academy sent, each with its kind, version, pillar, branch (or all), status (`approved`, `in_review`, `replaced`, `missing`), dates, who sent it and when, the authority that issued it, a note; `expiresInDays` only under 30; `counts { current, replaced }` over every document whatever the filter; `show` `current` leaves replaced versions out. No bytes and no address of a file. `not_found` outside reach |
+| `openAcademyDocument({ academyId, documentId })` | `POST /oversight/academies/:academyId/documents/:documentId/open` | B | `academies` section | yes | a signed link that works for `linkSeconds` (300); the opening is kept in the academy's log and the authority's and shows in the Shared tab; writes an audit line. `failed_precondition` `not_sent` for a document the academy never sent |
+| `checkLicenceRegistry({ academyId })` | `POST /oversight/academies/:academyId/licence/check` | A | `academies` section | yes | asks the licence registry again; moves `licence.registryCheckedOn`. `failed_precondition` `no_licence_yet` for an applicant |
+| `getAcademyFacilities({ academyId })` | `GET /oversight/academies/:academyId/facilities` | B | `academies` section | no | per branch: place, sports, what is there (`oversight.facility.<key>` with a count), athletes as a `Count`, premises approval (and for one in review who sent it and who has it), pool or apparatus checks, last and next visit (an unannounced visit still to come only for those who plan visits); `summary` |
+| `getAcademyShared({ academyId })` | `GET /oversight/academies/:academyId/shared` | C | `academies` section | no | the link (linked: who accepted and when, the authority's legal basis, since, figures at 02:00, live every 5 minutes; or waiting: invited, reminded); the academy's requests (`null` without the requests section); the figures shared automatically (`total` 31, the rows that apply: every one a number of adults or sessions, or a `Count` / `Rate` / `BandedCount` already suppressed; a safety count exact only for the safeguarding role); the openings by officials (`total`, `since`, the latest four) and the documents sent (`total`, the latest three) |
+| `remindAcademyLink({ academyId })` | `POST /oversight/academies/:academyId/shared/remind` | C | `can.planLicences` | yes | the invitation again to an academy that has not accepted. `failed_precondition` `already_linked` or `already_reminded` (once a day) |
+
+REQUESTS gets one more write:
+
+| Call | Proposed route | Level | Who may call | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `closeRequest({ requestId, how, reference?, note? })` | `POST /oversight/requests/:requestId/close` | D | `can.requestRecords` | yes | after an academy refused: `close` (nothing more is asked; the refusal stays on the record of both sides) or `legal_channel` (an order is served outside Oversight and its reference, 3 to 40 characters, is recorded; the academy sees it). The note is for the authority's audit log only. `failed_precondition` `not_refused`; `invalid_argument` for a missing reference; writes an audit line |
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -1030,6 +1050,24 @@ the demo state: no contract exists and nobody is told.
 | A decision moves the case and the licence on the case, its register line and the academy's page | the register and the academy's Activity reading the decision event. Figures that count licences by status (the overview, the wall, the map) do not move in the demo |
 | The ladder's example | read from the sample case that has a measure on the register; the "correction" entry the board draws to show append-only is explained in words, no sample case holds one |
 | The fine schedule and measure maximums | the authority's pack settings; invented for the second sample authority |
+
+Academy record (boards CcAcademyLicence, CcAcademyShared): the documents of every academy other than
+the Elite one are generated from one template (dates, the kinds, who sent them from the academy's
+named staff); only the Elite academy's nine documents are the board's own. The board's example of
+sessions within ratio for the gymnastics academy (98.6% of 410) is 404 of 410 here, which reads
+98.5%. The "Shared automatically" figures are the board's eight rows with the fixture's numbers for
+every academy but the Elite one; the board prints the academy's injury count exactly ("Injury 9"),
+and the contract's rule for an academy's safety counts is a band, so the fixture sends a band and
+the screen prints "6 or more". The openings by officials are the board's four rows for the Elite
+academy (27 in all, since 2 Sep) and a template of four for the others (6 in all), the board's
+"approved by Rashid Karim" is not part of an opening's reason; an opening made in the demo (a
+document opened) is added to them. "Ace Padel Club waiting to accept" on the board is a linked
+academy in this sample world (its figures began on 22 Sep): the waiting state is shown for the
+applicant and, while the demo shows the first day, for the four academies that have not accepted.
+A document is never opened: the call answers that a link works for five minutes. The legal
+channel of a refused request records a reference and sends nothing anywhere. Facilities: what is
+at a branch is derived from its sports (counts of pitches, courts, pools); the checks are the
+board's sample values.
 
 ## 6. Later milestones
 

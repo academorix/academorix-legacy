@@ -95,11 +95,19 @@ export interface RequestRow {
   /** Set at the first opening: the reading time runs from there. */
   readableUntil?: IsoDateTime;
   endedAt?: IsoDateTime;
+  /** A refused request closed by the authority: how, when and by whom. */
+  closed?: {
+    at: IsoDateTime;
+    by: OfficialRef;
+    how: "close" | "legal_channel";
+    /** The reference of the order served outside Oversight, when one was recorded. */
+    reference?: string;
+  };
   /** Times the record was opened. */
   openings: number;
   /** A case the request serves, when it names one. */
   caseId?: string;
-  can: { approve: boolean; decline: boolean; openView: boolean };
+  can: { approve: boolean; decline: boolean; openView: boolean; close: boolean };
 }
 
 export interface RequestsQuery extends PageQuery {
@@ -273,12 +281,28 @@ export interface RequestView {
   opening: RequestOpening;
 }
 
+export interface CloseRequestInput extends Idempotent {
+  requestId: string;
+  /** Nothing more is asked, or an order is served outside Oversight and its reference recorded. */
+  how: "close" | "legal_channel";
+  /** For `legal_channel`: the order's reference, 3 to 40 characters. */
+  reference?: string;
+  /** Why it is closed, for the authority's audit log only (the academy does not see it). */
+  note?: string;
+}
+
 export interface RequestsApi {
   listRequests(query?: RequestsQuery): Promise<RequestsPage>;
   getRequestOptions(): Promise<RequestOptions>;
   createRequest(input: CreateRequestInput): Promise<RequestRow>;
   approveRequest(input: RequestDecisionInput): Promise<RequestRow>;
   declineRequest(input: RequestDecisionInput): Promise<RequestRow>;
+  /**
+   * What happens after an academy refused: close the request (the refusal stays on the record
+   * of both sides) or raise it through the legal channel. `failed_precondition`
+   * `not_refused`; `invalid_argument` for a missing reference on `legal_channel`.
+   */
+  closeRequest(input: CloseRequestInput): Promise<RequestRow>;
   /**
    * The shared record, for the request's asker or approver, until its end. Every call is an
    * opening and is logged. Anything else is `not_found`; a request whose time is over answers

@@ -66,6 +66,11 @@ export interface FixtureState {
   requests: StoredRequest[];
   /** The second official's decision on a request, by request serial. */
   requestDecisions: Record<string, StoredRequestDecision>;
+  /** A refused request closed in the demo, by request serial. */
+  requestClosures: Record<
+    string,
+    { by: string; at: string; how: "close" | "legal_channel"; reference?: string; note?: string }
+  >;
   /** Openings of a shared record made in the demo, by request serial, oldest first. */
   requestOpenings: Record<string, StoredOpening[]>;
   /** The quarterly report the portal's sample academy sent, or `null`. */
@@ -101,6 +106,12 @@ export interface FixtureState {
   evidenceOpenings: StoredEvidenceOpening[];
   /** Alerts acknowledged, assigned or dismissed in the demo, by alert id. */
   alerts: Record<string, StoredAlert>;
+  /** Documents opened in the demo (academy record), oldest first. */
+  documentOpenings: { academy: string; document: string; by: string; at: string }[];
+  /** The licence registry asked again in the demo, by academy key. */
+  registryChecks: Record<string, { by: string; on: string }>;
+  /** Invitations sent again to an academy that has not accepted the link, by academy key. */
+  linkReminders: Record<string, { by: string; on: string }>;
   /** Beta access, the invitation, the pilot set-up, hosting and the quote (ONBOARDING). */
   onboarding: OnboardingState;
 }
@@ -119,6 +130,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   reportExports: [],
   requests: [],
   requestDecisions: {},
+  requestClosures: {},
   requestOpenings: {},
   portalReport: null,
   shows: {
@@ -141,6 +153,9 @@ const freshState = (authorityId?: string): FixtureState => ({
   evidenceDecisions: {},
   evidenceOpenings: [],
   alerts: {},
+  documentOpenings: [],
+  registryChecks: {},
+  linkReminders: {},
   onboarding: freshOnboardingState(),
 });
 

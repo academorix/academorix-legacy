@@ -1,5 +1,6 @@
 /** Types, interfaces and constants of @academorix/oversight-api: no runtime behaviour beyond constants. */
 export * from "./academies";
+export * from "./academy-record";
 export * from "./access";
 export * from "./alerts";
 export * from "./api";

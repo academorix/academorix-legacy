@@ -2,6 +2,7 @@ import type { RequestEntity } from "../contracts/entities";
 import type {
   AcademyPerson,
   AthleteReference,
+  CloseRequestInput,
   CreateRequestInput,
   RecordAdult,
   RecordKind,
@@ -16,6 +17,7 @@ import type {
 } from "../contracts/requests";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { PACK, staffOf } from "./academies-data";
+import { recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
 import {
   nextRequestSerial,
@@ -51,7 +53,10 @@ const MAX_DAYS = 7;
 const REASON = { min: 20, max: 500 } as const;
 const ANSWER_DAYS = 7;
 
-type Stored = Pick<FixtureState, "requests" | "requestDecisions" | "requestOpenings">;
+type Stored = Pick<
+  FixtureState,
+  "requests" | "requestDecisions" | "requestOpenings" | "requestClosures"
+>;
 
 /** A request as it stands now: the sample world's or the demo's, with decisions and openings. */
 interface Req {
@@ -74,6 +79,7 @@ interface Req {
   refusal?: RequestSeed["refusal"];
   declined?: { at: string; by: OfficialKey; note: string };
   endedAt?: string;
+  closure?: FixtureState["requestClosures"][string];
   openings: readonly StoredOpening[];
   firstOpenedAt?: string;
   readableUntil?: string;
@@ -110,6 +116,11 @@ function standing(state: Stored, base: RequestSeed | StoredRequest): Req {
       r.status = "shared";
       r.shared = { at: decision.at, familyTold: aboutChild(r.kind) };
     }
+  }
+  const closure = state.requestClosures?.[r.serial];
+  if (closure && r.status === "refused") {
+    r.status = "closed";
+    r.closure = closure;
   }
   r.openings = [...r.openings, ...(state.requestOpenings[r.serial] ?? [])];
   r.firstOpenedAt = r.openings[0]?.at;
@@ -221,6 +232,14 @@ function row(caller: Caller, r: Req): RequestRow {
     firstOpenedAt: r.firstOpenedAt ? world.at(r.firstOpenedAt) : undefined,
     readableUntil: r.readableUntil ? world.at(r.readableUntil) : undefined,
     endedAt: r.endedAt ? world.at(r.endedAt) : undefined,
+    closed: r.closure
+      ? {
+          at: world.at(r.closure.at),
+          by: world.officialRef(r.closure.by as OfficialKey),
+          how: r.closure.how,
+          reference: r.closure.reference,
+        }
+      : undefined,
     openings: r.openings.length,
     caseId: r.caseSerial ? `${world.def.refs.case}-${r.caseSerial}` : undefined,
     can: {
@@ -231,8 +250,16 @@ function row(caller: Caller, r: Req): RequestRow {
         (!r.includeIdentity || official.role === "chairman"),
       decline: waiting && official.can.approveRequests,
       openView: r.status === "shared" && isParty(caller, r),
+      close: r.status === "refused" && official.can.requestRecords,
     },
   };
+}
+
+/** The academy's requests as the caller may see them (none for a role without the section). */
+export function requestRowsOf(caller: Caller, state: Stored, academy: AcademyKey): RequestRow[] {
+  return requestsIn(caller, state)
+    .filter((r) => r.academy === academy)
+    .map((r) => row(caller, r));
 }
 
 /** A named record request for a drawer. Without the section, or outside reach: `not_found`. */
@@ -477,7 +504,49 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
       return row(caller, find(caller, input.requestId, rt.state));
     });
 
+  const close = ({ requestId, how, reference, note, idempotencyKey }: CloseRequestInput) =>
+    rt.write("closeRequest", idempotencyKey, () => {
+      const caller = rt.caller("requests");
+      if (!caller.official.can.requestRecords)
+        throw new ApiError("permission_denied", "Your role cannot close a request.");
+      const r = find(caller, requestId, rt.state);
+      if (r.status !== "refused")
+        throw new ApiError(
+          "failed_precondition",
+          "This request was not refused.",
+          [],
+          "not_refused",
+        );
+      const ref = reference?.trim() ?? "";
+      if (how === "legal_channel" && (ref.length < 3 || ref.length > 40))
+        throw new ApiError("invalid_argument", "Some fields need another look.", [
+          { field: "reference", message: "3 to 40 characters." },
+        ]);
+      if ((note?.trim().length ?? 0) > REASON.max)
+        throw new ApiError("invalid_argument", "Some fields need another look.", [
+          { field: "note", message: `Up to ${REASON.max} characters.` },
+        ]);
+      rt.state.requestClosures = {
+        ...rt.state.requestClosures,
+        [r.serial]: {
+          by: caller.official.key,
+          at: LOCAL_NOW,
+          how,
+          reference: how === "legal_channel" ? ref : undefined,
+          note: note?.trim() || undefined,
+        },
+      };
+      recordAudit(rt, caller, LOCAL_NOW, {
+        kind: "request",
+        what: { key: "request_closed", params: { how } },
+        academy: r.academy,
+        reference: idOf(caller.world, r),
+      });
+      return row(caller, find(caller, requestId, rt.state));
+    });
+
   return {
+    closeRequest: close,
     listRequests: ({ tab, cursor, limit = 25 } = {}) =>
       rt.read("listRequests", () => {
         const caller = rt.caller("requests");

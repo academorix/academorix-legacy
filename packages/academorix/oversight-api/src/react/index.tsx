@@ -5,6 +5,14 @@ export {
   useRegisterSummary,
   useScorecard,
 } from "./academies";
+export {
+  useAcademyDocuments,
+  useAcademyFacilities,
+  useAcademyShared,
+  useCheckLicenceRegistry,
+  useOpenAcademyDocument,
+  useRemindAcademyLink,
+} from "./academy-record";
 export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export {
@@ -89,6 +97,7 @@ export {
 export {
   useApproveRequest,
   useCreateRequest,
+  useCloseRequest,
   useDeclineRequest,
   useRequestOpenings,
   useRequestOptions,

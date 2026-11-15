@@ -16,12 +16,12 @@ import type { World } from "./world";
 /** The guide's steps (board CcFirstRun: "4 of 6 steps done"). */
 const STEPS = { done: 4, of: 6 } as const;
 /** The day the pack was published and the invitations went out. */
-const STARTED_ON = "2026-11-12";
+export const STARTED_ON = "2026-11-12";
 const PACK = { version: "1", publishedOn: STARTED_ON, standards: 28 } as const;
 /** The first requirements are due from this day. */
 const EVIDENCE_DUE_FROM = "2026-12-01";
 /** Invited academies that have not accepted the link yet. */
-const WAITING: readonly AcademyKey[] = ["falcons", "karate", "padel", "swim_new"];
+export const WAITING: readonly AcademyKey[] = ["falcons", "karate", "padel", "swim_new"];
 
 /** The night after today, at the hour the figures are worked out. */
 const firstFiguresAt = (world: World): IsoDateTime =>

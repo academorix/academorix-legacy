@@ -232,12 +232,14 @@ function licenceOf(caller: Caller, a: WorldAcademy, state: FixtureState): Academ
     issuedBy: first ? { officeId: a.officeId, official: world.officialRef("licensing") } : null,
     firstIssued: first?.on,
     history,
-    registryCheckedOn: first ? REGISTER_CHECKED_ON : undefined,
+    registryCheckedOn: first
+      ? (state.registryChecks?.[a.key]?.on ?? REGISTER_CHECKED_ON)
+      : undefined,
     nextRenewalOpens: a.licence.validTo ? addDays(a.licence.validTo, -90) : undefined,
   };
 }
 
-function branchesOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyBranch[] {
+export function branchesOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyBranch[] {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
   const seeds = BRANCHES[a.key];
@@ -279,7 +281,7 @@ function branchesOf(caller: Caller, a: WorldAcademy, state: FixtureState): Acade
 }
 
 /** The staff an academy named, with the authority's names for them. */
-function staffMembers(world: World, a: WorldAcademy): AcademyStaffMember[] {
+export function staffMembers(world: World, a: WorldAcademy): AcademyStaffMember[] {
   const names = world.def.staff[a.key];
   return staffOf(a.key)
     .slice(0, names.length)
@@ -309,7 +311,7 @@ const CREDENTIALS: readonly CredentialKey[] = [
   "safeguarding_training",
 ];
 
-function staffSummary(a: WorldAcademy, members: readonly AcademyStaffMember[]) {
+export function staffSummary(a: WorldAcademy, members: readonly AcademyStaffMember[]) {
   const standing = ACADEMY_STANDING[a.key].staff;
   const total = standing?.total ?? 0;
   const fullyVerified = standing?.fullyVerified ?? 0;

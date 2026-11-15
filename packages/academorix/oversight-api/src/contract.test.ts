@@ -2864,7 +2864,7 @@ for (const adapter of ADAPTERS) {
           days: 3,
           approvedAt: null,
           openings: 0,
-          can: { approve: false, decline: false, openView: false },
+          can: { approve: false, decline: false, openView: false, close: false },
         });
         expect(made.id.slice(-4)).toBe("0116");
         expect(made.askedBy.id).toBe(me);
@@ -2883,7 +2883,12 @@ for (const adapter of ADAPTERS) {
         const waiting = (await t.api.listRequests({ tab: "open" })).items.find(
           (r) => r.status === "awaiting_approval",
         )!;
-        expect(waiting.can).toEqual({ approve: false, decline: false, openView: false });
+        expect(waiting.can).toEqual({
+          approve: false,
+          decline: false,
+          openView: false,
+          close: false,
+        });
         const own = (call: "approveRequest" | "declineRequest") =>
           t.api[call]({ requestId: waiting.id, reason: REASON, idempotencyKey: key() });
         await expect(own("approveRequest")).rejects.toSatisfy(

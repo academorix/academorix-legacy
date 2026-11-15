@@ -572,6 +572,8 @@ export const OVERSIGHT_TEXT_KEYS = {
   ],
   /** Every `TextRef` of the AUDIT domain: a line, its detail, a changed field (`oversight.audit.text.<key>`). */
   auditText: [
+    "request_closed",
+    "document_opened",
     "alert_acknowledged",
     "alert_assigned",
     "alert_dismissed",
@@ -677,6 +679,38 @@ export const OVERSIGHT_TEXT_KEYS = {
     "dismissed",
     "inspection_planned",
     "warning_issued",
+  ],
+  /** `AcademyDocument.note` (`oversight.documentNote.<key>`). */
+  documentNote: [
+    "registry_checked",
+    "public_liability",
+    "no_approval_yet",
+    "replaces_version",
+    "replaced_on",
+    "published_on_website",
+    "last_drill",
+  ],
+  /** `FacilityBranch.checks.note` (`oversight.facilityCheck.<key>`). */
+  facilityCheck: ["pool_logged_daily", "checked_on_visit", "not_seen_yet"],
+  /** `SharedOpening.what` (`oversight.openingWhat.<key>`): a document kind or a record. */
+  openingWhat: [
+    "request_view",
+    "insurance_certificate",
+    "staff_credentials",
+    "premises_approval",
+    "trade_licence",
+    "safeguarding_policy",
+    "fees_policy",
+    "emergency_plan",
+  ],
+  /** `SharedOpening.reason` (`oversight.openingReason.<key>`). */
+  openingReason: [
+    "named_request",
+    "preparing_visit",
+    "preparing_visit_open",
+    "sample_check",
+    "evidence_review",
+    "licence_review",
   ],
 } as const satisfies Record<string, readonly string[]>;
 

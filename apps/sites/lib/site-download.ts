@@ -61,6 +61,9 @@ export function downloadResponseHeaders(
   return h;
 }
 
-/** The API's headers: the file's audience and its name (marketing site downloads). */
+/**
+ * The API's headers (marketing site-downloads.ts): its name, URI-encoded; an audience header may
+ * say the file is public (the CDN may then keep it five minutes), else nothing is cached.
+ */
 export const DOWNLOAD_AUDIENCE_HEADER = "x-site-download-audience";
 export const DOWNLOAD_NAME_HEADER = "x-site-download-name";

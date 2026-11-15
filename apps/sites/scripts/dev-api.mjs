@@ -2266,7 +2266,7 @@ function sampleDownload(u, req, res) {
     location: `http://${req.headers.host}/~files/${key}.pdf`,
     "cache-control": "private, max-age=60",
     "x-site-download-audience": "public",
-    "x-site-download-name": DOWNLOADS[key],
+    "x-site-download-name": encodeURIComponent(DOWNLOADS[key]),
   });
   res.end();
 }

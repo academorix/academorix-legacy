@@ -77,7 +77,8 @@ export async function EnquiryWidgetBody({
     .filter((x) => x.kind === "branches")
     .flatMap((x) => x.items)
     .map((b) => ({ key: b.key, label: b.label[ctx.locale] ?? b.label[ctx.fallback] ?? "" }))
-    .filter((b) => b.label);
+    // Each branch once: the live data carries one branches list per branches section.
+    .filter((b, i, all) => b.label && all.findIndex((x) => x.key === b.key) === i);
   return (
     <EnquiryForm
       branches={branches}

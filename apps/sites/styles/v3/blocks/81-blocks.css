@@ -56,6 +56,11 @@
 .ax .st-dl > .st-pict {
   align-self: flex-start;
 }
+/* The words keep a readable measure; below it the button wraps under them (phone width). */
+.ax .st-dl > .st-stack {
+  flex: 1 1 240px;
+  min-width: 0;
+}
 .ax .st-phone .st-post {
   grid-template-columns: minmax(0, 1fr);
 }

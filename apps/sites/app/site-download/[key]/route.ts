@@ -61,7 +61,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
       headers: { ...MISS_HEADERS, "Retry-After": api.headers.get("retry-after") ?? "60" },
     });
   const audience = api.headers.get(DOWNLOAD_AUDIENCE_HEADER);
-  const name = api.headers.get(DOWNLOAD_NAME_HEADER);
+  // The file's name, URI-encoded by the API (marketing site-downloads.ts).
+  let name: string | null = null;
+  try {
+    name = decodeURIComponent(api.headers.get(DOWNLOAD_NAME_HEADER) ?? "");
+  } catch {
+    name = null;
+  }
   let bytes: Response = api;
   if (api.status === 302 || api.status === 303 || api.status === 307) {
     const target = followableLocation(api.headers.get("location"), origin);

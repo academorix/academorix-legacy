@@ -11,11 +11,11 @@
 // The shapes are the console's (apps/console/src/components/website/website-model.ts, ToPreview /
 // FromPreview / readPreviewMessage); change both sides together:
 //   editor → preview  { source: "academorix-editor", type: "select", sectionId: string | null }
-//                     { source: "academorix-editor", type: "coedit",
-//                       marks: [{ sectionId: string, initials: string[] }] }
-//   (lead decision A3, additive: the sections other members are editing, each with their display
-//   initials and nothing else; drawn as the dashed frame and tag of canvas EditorCoedit, "DG is
-//   editing this section"; an empty list clears them)
+//                     { source: "academorix-editor", type: "editing",
+//                       marks: [{ sectionId: string, initials: string, label: string }] }
+//   (lead decision A3, additive: the sections other members are editing, each with the first
+//   member's initials and the editor's sentence, nothing else; drawn as the dashed frame and tag
+//   of canvas EditorCoedit, "Dalia is editing this section"; an empty list clears them)
 //   (no "reload": after a save the console loads the frame again from a fresh view handle, since a
 //   handle lives 60 s and reloading this address would ask with an expired one)
 //   preview → editor  { source: "academorix-preview", type: "ready" }
@@ -92,16 +92,11 @@
     ".pv-ini{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 2px;border-radius:4px;background:var(--background,#fff);color:var(--foreground,#111);font-size:9px;letter-spacing:.02em}";
   document.head.appendChild(style);
 
-  // Co-editing marks (A3). Initials are letters only (1 to 3), at most 20 sections and 20 people
-  // each; the words are the page's own language. Text only, through textContent.
+  // Co-editing marks (A3). One per section: the first member's initials (letters only, 1 to 3)
+  // and the sentence the editor wrote in its own language ("Dalia is editing this section", at
+  // most 120 characters); at most 20 sections. Text only, through textContent.
   const COEDIT = "data-preview-coedit";
   const INITIALS = /^[\p{L}]{1,3}$/u;
-  const lang = (document.documentElement.getAttribute("lang") || "en").slice(0, 2);
-  const WORDS = {
-    en: ["{a} is editing this section", "{a} and {n} more are editing this section"],
-    ar: ["{a} يحرّر هذا القسم", "{a} و{n} آخرون يحرّرون هذا القسم"],
-    ru: ["{a} редактирует этот раздел", "{a} и ещё {n} редактируют этот раздел"],
-  };
   function coedit(marks) {
     const old = document.querySelectorAll("[data-preview-coedit]");
     for (let i = 0; i < old.length; i++) {
@@ -110,16 +105,12 @@
       if (tag) tag.remove();
     }
     if (!Array.isArray(marks)) return;
-    const words = WORDS[lang] || WORDS.en;
     const all = document.querySelectorAll("[data-section]");
     marks.slice(0, 20).forEach(function (m) {
       const id = m && asId(m.sectionId);
-      const people = (m && Array.isArray(m.initials) ? m.initials : [])
-        .filter(function (x) {
-          return typeof x === "string" && INITIALS.test(x);
-        })
-        .slice(0, 20);
-      if (!id || !people.length) return;
+      const initials = m && typeof m.initials === "string" ? m.initials : "";
+      const label = m && typeof m.label === "string" ? m.label.trim().slice(0, 120) : "";
+      if (!id || !INITIALS.test(initials) || !label) return;
       for (let i = 0; i < all.length; i++) {
         if (all[i].getAttribute("data-section") !== id) continue;
         const tag = document.createElement("span");
@@ -128,15 +119,9 @@
         const ini = document.createElement("span");
         ini.className = "pv-ini";
         ini.setAttribute("aria-hidden", "true");
-        ini.appendChild(document.createTextNode(people[0]));
+        ini.appendChild(document.createTextNode(initials));
         tag.appendChild(ini);
-        tag.appendChild(
-          document.createTextNode(
-            (people.length > 1 ? words[1] : words[0])
-              .replace("{a}", people[0])
-              .replace("{n}", String(people.length - 1)),
-          ),
-        );
+        tag.appendChild(document.createTextNode(label));
         all[i].setAttribute(COEDIT, "");
         all[i].insertBefore(tag, all[i].firstChild);
         break;
@@ -154,7 +139,7 @@
       const selected = select(id);
       if (selected) reveal(selected);
       remember(id);
-    } else if (data.type === "coedit") coedit(data.marks);
+    } else if (data.type === "editing") coedit(data.marks);
   });
 
   // A click picks the section in the editor. Links would leave the draft for the published site

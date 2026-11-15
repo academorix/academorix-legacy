@@ -1938,6 +1938,7 @@
   "oversight.demo.show": "Show",
   "oversight.demo.show.betaGate": "The beta's invitation code",
   "oversight.demo.show.brandNotPublished": "The brand before it is published",
+  "oversight.demo.show.connectionLost": "Connection lost (the wall's last figures)",
   "oversight.demo.show.failed": "That state could not be switched. Try again.",
   "oversight.demo.show.firstRun": "Show the first run",
   "oversight.demo.show.registerBeforeFirstCycle": "The register before its first cycle",

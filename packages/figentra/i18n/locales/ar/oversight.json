@@ -1938,6 +1938,7 @@
   "oversight.demo.show": "اعرض",
   "oversight.demo.show.betaGate": "رمز دعوة النسخة التجريبية",
   "oversight.demo.show.brandNotPublished": "الهوية قبل نشرها",
+  "oversight.demo.show.connectionLost": "انقطاع الاتصال (آخر أرقام اللوحة)",
   "oversight.demo.show.failed": "تعذّر تبديل هذه الحالة. حاول مرة أخرى.",
   "oversight.demo.show.firstRun": "اعرض التشغيل الأول",
   "oversight.demo.show.registerBeforeFirstCycle": "السجل العام قبل دورته الأولى",

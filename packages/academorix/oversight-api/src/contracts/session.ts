@@ -319,7 +319,9 @@ export type DemoShow =
   /** The authority has not published its brand yet: the Academorix look everywhere. */
   | "brandNotPublished"
   /** The demo asks for the invitation code before it opens (board CcBetaAccess). */
-  | "betaGate";
+  | "betaGate"
+  /** The wall's live counters could not be refreshed: the figures say from when (CcStates). */
+  | "connectionLost";
 
 export type DemoShows = Record<DemoShow, boolean>;
 

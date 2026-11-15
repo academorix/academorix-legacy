@@ -185,8 +185,11 @@ States of an authority the session and the sign-in context carry (design canvas,
 
 The demo extension also holds `getDemoShows()` and `setDemoShow({ show, on })`: four states of
 the sample world the demo menu can switch on (`firstRun`, `safeguardingWithoutTriage`,
-`registerBeforeFirstCycle`, `brandNotPublished`), kept until the demo is reset. On the server each
-is a fact of the authority's configuration, never a switch a client can set.
+`registerBeforeFirstCycle`, `brandNotPublished`; later `betaGate` and `connectionLost`), kept until
+the demo is reset. `connectionLost` answers the wall as `connection: "stale"` with `asOf.at` at the
+last tick before the loss (16:35 in the sample day), the figures unchanged: the wall and the states
+board's offline strip. On the server each is a fact of the authority's configuration, never a
+switch a client can set.
 
 Going live: the real session and the real data arrive together.
 A fixture domain answers for the fixture's own sample official, so it cannot sit behind a real

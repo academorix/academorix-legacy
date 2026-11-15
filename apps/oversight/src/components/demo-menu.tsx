@@ -39,6 +39,7 @@ const SHOWS: readonly DemoShow[] = [
   "registerBeforeFirstCycle",
   "brandNotPublished",
   "betaGate",
+  "connectionLost",
 ];
 
 export function DemoMenu() {

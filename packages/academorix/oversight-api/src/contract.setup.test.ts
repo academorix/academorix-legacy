@@ -59,6 +59,7 @@ describe.each(AUTHORITIES)("first run (%s)", (authorityId) => {
       registerBeforeFirstCycle: false,
       brandNotPublished: false,
       betaGate: false,
+      connectionLost: false,
     });
     const before = await failure(() => api.getFirstRun());
     expect(isApiError(before, "failed_precondition")).toBe(true);

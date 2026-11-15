@@ -77,6 +77,7 @@ describe("the demo reset", () => {
       "registerBeforeFirstCycle",
       "brandNotPublished",
       "betaGate",
+      "connectionLost",
     ] as const)
       await demo.setDemoShow({ show, on: true, idempotencyKey: key() });
     const stored = [...storage.map.values()][0]!;

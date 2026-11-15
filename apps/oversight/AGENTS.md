@@ -125,7 +125,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   API guide (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only
   its name, the passkey step is a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md`
   section 5). The beta gate is a demo flag, off until the demo menu switches it on.
-- "Simulate a lost connection" is not in the demo menu: the demo adapter has no such switch.
+- "Connection lost" is a demo-menu state (`connectionLost`): the wall answers `stale` from 16:35 and says so; Reset demo data clears it. No real network is cut.
 
 ## PII
 

@@ -146,6 +146,7 @@ const freshState = (authorityId?: string): FixtureState => ({
     registerBeforeFirstCycle: false,
     brandNotPublished: false,
     betaGate: false,
+    connectionLost: false,
   },
   setupReminder: null,
   assistantDraftsSent: {},

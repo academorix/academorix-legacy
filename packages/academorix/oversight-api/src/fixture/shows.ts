@@ -13,3 +13,6 @@ export const triageTimesShared = (state: FixtureState) => !state.shows.safeguard
 
 /** Whether the public register shows how academies meet their standards. Both authorities do. */
 export const standardsResultsShown = (state: FixtureState) => !state.shows.registerBeforeFirstCycle;
+
+/** The wall's last good tick when the demo shows the lost connection (board CcStates). */
+export const LOST_CONNECTION_FROM = "2026-11-14T16:35:00";

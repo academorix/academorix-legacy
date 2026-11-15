@@ -21,7 +21,7 @@ import {
 import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
 import { privacyFor } from "./privacy";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
-import { triageTimesShared } from "./shows";
+import { LOST_CONNECTION_FROM, triageTimesShared } from "./shows";
 import type { World } from "./world";
 
 /*
@@ -106,9 +106,13 @@ function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState):
   );
   const late = lateIn(world, leaves);
   return {
-    asOf: { at: world.liveTick, lateAcademies: late.count },
+    asOf: {
+      at: state.shows.connectionLost ? world.at(LOST_CONNECTION_FROM) : world.liveTick,
+      lateAcademies: late.count,
+    },
     workedOutAt: world.workedOutAt,
-    connection: "live",
+    // The demo's "Connection lost": the last figures, said to be from before the tick.
+    connection: state.shows.connectionLost ? "stale" : "live",
     live: {
       reportingAcademies: f.live.reportingAcademies,
       sessionsNow: f.live.sessionsNow,

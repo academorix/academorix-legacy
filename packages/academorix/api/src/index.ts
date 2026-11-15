@@ -49,6 +49,7 @@ export * from "./marketing";
 export * from "./website";
 export * from "./ops-website";
 export * from "./site-offers";
+export * from "./site-teams";
 export * from "./website-asks";
 export * from "./website-words";
 export * from "./competition";

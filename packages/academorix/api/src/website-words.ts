@@ -26,6 +26,8 @@ import type {
   StarterInput,
   StarterLayout,
   StarterNeeds,
+  StarterPage,
+  StarterWords,
   SiteDocumentV2,
 } from "@academorix/domain";
 
@@ -124,6 +126,10 @@ export interface SiteTemplateChoice {
   suits: readonly string[];
   needs: StarterNeeds | null;
   sections: readonly string[];
+  /** The words it carries, in every language: with `buildStarterDocument` they make the live preview. */
+  words: StarterWords;
+  /** The pages it creates, each with its title in every language. */
+  pages: readonly StarterPage[];
   offered: boolean;
 }
 
@@ -186,6 +192,12 @@ export interface WebsiteWordsApi {
   // starter templates (Website editor, Start)
   siteTemplates(shape?: { branches?: number; sports?: number }): Promise<SiteTemplatesView>;
   useSiteTemplate(input: Idempotent & { key: string; input: StarterInput }): Promise<UsedTemplate>;
+  /**
+   * The same starting document, built and returned only: no use is recorded and nothing is audited,
+   * so a live preview may ask on every change. (The Start step normally builds it itself from the
+   * choice's `words` with `buildStarterDocument`; this is the server's answer for the same input.)
+   */
+  previewSiteTemplate(input: { key: string; input: StarterInput }): Promise<UsedTemplate>;
 
   // Ops: the platform's policy templates
   opsPolicyTemplates(): Promise<{ templates: readonly OpsPolicyTemplateView[] }>;

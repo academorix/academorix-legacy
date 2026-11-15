@@ -20706,6 +20706,14 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     /**
@@ -22397,6 +22405,11 @@ export namespace marketing {
         remove?: string
     }
 
+    export interface StageRequest {
+        changes: src.SiteTeamStageInput[]
+        idempotencyKey: string
+    }
+
     export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
@@ -22653,6 +22666,7 @@ export namespace marketing {
             this.deleteSiteNews = this.deleteSiteNews.bind(this)
             this.discardSiteDraft = this.discardSiteDraft.bind(this)
             this.discardSitePolicyDraft = this.discardSitePolicyDraft.bind(this)
+            this.discardSiteTeams = this.discardSiteTeams.bind(this)
             this.dismissWidgetHost = this.dismissWidgetHost.bind(this)
             this.draftSiteSection = this.draftSiteSection.bind(this)
             this.draftSiteTranslation = this.draftSiteTranslation.bind(this)
@@ -22716,6 +22730,7 @@ export namespace marketing {
             this.publishSite = this.publishSite.bind(this)
             this.publishSiteNews = this.publishSiteNews.bind(this)
             this.publishSitePolicy = this.publishSitePolicy.bind(this)
+            this.publishSiteTeams = this.publishSiteTeams.bind(this)
             this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
@@ -22768,11 +22783,13 @@ export namespace marketing {
             this.siteQuoteAsks = this.siteQuoteAsks.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
             this.siteSchedule = this.siteSchedule.bind(this)
+            this.siteTeams = this.siteTeams.bind(this)
             this.siteTemplates = this.siteTemplates.bind(this)
             this.siteVersion = this.siteVersion.bind(this)
             this.siteVersions = this.siteVersions.bind(this)
             this.siteWords = this.siteWords.bind(this)
             this.siteWordsView = this.siteWordsView.bind(this)
+            this.stageSiteTeams = this.stageSiteTeams.bind(this)
             this.startSiteForm = this.startSiteForm.bind(this)
             this.startSitePolicy = this.startSitePolicy.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
@@ -23391,6 +23408,20 @@ export namespace marketing {
             return await resp.json() as {
     discarded: boolean
 }
+        }
+
+        /**
+         * `POST /marketing/site/teams/discard` — drop every staged change.
+         */
+        public async discardSiteTeams(params: Idem): Promise<src.SiteTeamsView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/teams/discard`, undefined, {headers})
+            return await resp.json() as src.SiteTeamsView
         }
 
         /**
@@ -24505,6 +24536,23 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/site/teams/publish` — "Publish changes": every staged switch goes live. The
+         * results switch is competition's: it is changed there as the caller (their own permission
+         * decides), the rest is written here in one step. Audited with team ids and the switches that
+         * changed; the cached live data is dropped and the sites Worker purged.
+         */
+        public async publishSiteTeams(params: Idem): Promise<src.SiteTeamsView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/teams/publish`, undefined, {headers})
+            return await resp.json() as src.SiteTeamsView
+        }
+
+        /**
          * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer, and
          * a brand staged in the editor with it. Order (F7): the site is preflighted first, so a site that
          * can't go live never changes the brand; then the brand; then the site. A refused brand keeps the
@@ -25326,8 +25374,10 @@ export namespace marketing {
         /**
          * `GET /marketing/site/offers` — what the Choose offers drawer lists (canvas EditorSectionFees): the
          * sibling rule, promotions and early-bird offers of Finance, ended ones marked, and the camps an
-         * offer can name. Only for staff who may change fees (`discounts.manage` / `finance.manage`, asked
-         * of commerce); every other editor gets `allowed: false` and nothing else.
+         * offer can name. Only staff who may change fees (`discounts.manage` / `finance.manage`, asked of
+         * commerce) get `allowed: true` and the names they gave the discounts; every other editor gets
+         * `allowed: false` and the offers' public terms read-only (never a staff name), for "Only finance
+         * staff can change offers".
          */
         public async siteOfferChoices(): Promise<SiteOfferChoicesWire> {
             // Now make the actual call to the API
@@ -25426,6 +25476,15 @@ export namespace marketing {
             return await resp.json() as src.SiteScheduleViewWire
         }
 
+        /**
+         * `GET /marketing/site/teams`
+         */
+        public async siteTeams(): Promise<src.SiteTeamsView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/teams`)
+            return await resp.json() as src.SiteTeamsView
+        }
+
         public async siteTemplates(params: {
     branches?: number
     sports?: number
@@ -25479,6 +25538,27 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/words`)
             return await resp.json() as SiteWordsView
+        }
+
+        /**
+         * `PUT /marketing/site/teams` — stage switches. Only the switches given change; the rest stay as
+         * they are (staged or published). A change that puts a team back as published drops its staged row.
+         * Nothing reaches the site until `publishSiteTeams`.
+         */
+        public async stageSiteTeams(params: StageRequest): Promise<src.SiteTeamsView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                changes: params.changes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/teams`, JSON.stringify(body), {headers})
+            return await resp.json() as src.SiteTeamsView
         }
 
         public async startSiteForm(params: StartRequest): Promise<src.SiteFormStepResult> {
@@ -55482,6 +55562,23 @@ export namespace src {
         role?: SiteText
     }
 
+    export interface SiteNewsConsent {
+        state: SiteNewsConsentState
+        /**
+         * Athletes tagged, and how many of them consent now (never who).
+         */
+        tagged: number
+
+        shown: number
+    }
+
+    /**
+     * A picture's photo-consent state as the editor shows it (board EditorNewsPost "cover with consent
+     * chip"): `none` no people, `staff` staff only, `cleared` every tagged athlete consents now,
+     * `blocked` at least one does not (the picture is hidden on the site and Publish is disabled).
+     */
+    export type SiteNewsConsentState = "none" | "staff" | "cleared" | "blocked"
+
     /**
      * `GET /marketing/site/v2/news`: the posts, newest change first.
      */
@@ -55496,6 +55593,19 @@ export namespace src {
          * The academy's time zone (scheduled times are chosen in it).
          */
         timeZone: string
+    }
+
+    /**
+     * The pictures of a post (the cover and the ones the body uses) and how many are cleared.
+     */
+    export interface SiteNewsPictures {
+        total: number
+        /**
+         * Cleared = `none`, `staff` or `cleared`.
+         */
+        cleared: number
+
+        blocked: number
     }
 
     /**
@@ -55529,6 +55639,16 @@ export namespace src {
      * A post as the editor reads it over the wire (`GET /marketing/site/v2/news…`).
      */
     export interface SiteNewsPostWire {
+        /**
+         * The cover's photo-consent chip; null without a cover.
+         */
+        coverConsent: SiteNewsConsent | null
+
+        /**
+         * How many of the post's pictures are cleared for the public ("2 of 3 pictures cleared").
+         */
+        pictures: SiteNewsPictures
+
         /**
          * What staff see now: a scheduled post whose time has come reads as published.
          */
@@ -56170,6 +56290,124 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type SiteSpacing = "compact" | "regular" | "roomy"
+
+    /**
+     * What a coach answered to "Show me on the academy website".
+     */
+    export type SiteTeamCoachAnswer = "yes" | "waiting" | "no"
+
+    export interface SiteTeamCoachView {
+        /**
+         * The coach's name as the academy keeps it (console only, never public).
+         */
+        name: string
+
+        /**
+         * `usr_…`: the console draws their approved official photo with it.
+         */
+        userId: string
+
+        answer: SiteTeamCoachAnswer
+        /**
+         * When they answered (ISO); null while waiting.
+         */
+        answeredAt: string | null
+    }
+
+    export interface SiteTeamRowView {
+        /**
+         * `tea_…`
+         */
+        teamId: string
+
+        name: string
+        sportKey: string
+        ageGroup: string
+        minAge: number | null
+        maxAge: number | null
+        /**
+         * The branch the team trains at, as staff name it; null without one.
+         */
+        branchName: string | null
+
+        /**
+         * The team is chosen in a Programmes or Timetable section of the published site.
+         */
+        chosen: boolean
+
+        coach: SiteTeamCoachView | null
+        /**
+         * The published switches as stored (results: competition's), before the coach's answer and the under-9 rule.
+         */
+        published: SiteTeamSwitches
+
+        /**
+         * The switches as the toggles show them: the staged ones, else the published ones.
+         */
+        switches: SiteTeamSwitches
+
+        /**
+         * What visitors see now: the published switches with the coach's answer and the under-9 rule applied.
+         */
+        live: SiteTeamSwitches
+
+        /**
+         * What visitors will see after Publish changes: `switches` with the same two rules applied.
+         */
+        next: SiteTeamSwitches
+
+        /**
+         * Staged and different from live.
+         */
+        changed: boolean
+
+        /**
+         * Results are fixed to hidden (an under-9 group).
+         */
+        resultsLocked: boolean
+
+        /**
+         * The caller may change this team's switches.
+         */
+        editable: boolean
+    }
+
+    /**
+     * A staged change for one team: only the switches given change.
+     */
+    export interface SiteTeamStageInput {
+        teamId: string
+        onSite?: boolean
+        showCoach?: boolean
+        showTimetable?: boolean
+        showResults?: boolean
+    }
+
+    export interface SiteTeamSwitches {
+        onSite: boolean
+        showCoach: boolean
+        showTimetable: boolean
+        showResults: boolean
+    }
+
+    export interface SiteTeamsView {
+        teams: SiteTeamRowView[]
+        /**
+         * Teams listed on the site once staged changes are published ("4 of 5 teams shown").
+         */
+        shown: number
+
+        total: number
+        /**
+         * Teams with a staged change ("2 changes waiting").
+         */
+        changes: number
+
+        /**
+         * The caller may stage and publish (website editors).
+         */
+        canEdit: boolean
+    }
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

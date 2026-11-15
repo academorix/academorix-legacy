@@ -326,6 +326,16 @@ export interface CoreApi {
    */
   confirmSecondFactor(input: Idempotent & { code: string }): Promise<{ confirmedAt: string }>;
   /**
+   * Email a 6-digit code to the member's own address for `confirmSecondFactor` to accept (10
+   * minutes, single use): "Take offline" and "Back to the classic site" offer it beside a passkey.
+   * Refused for an operator. Answers the address with its middle hidden.
+   */
+  requestSecondFactorCode(input: Idempotent): Promise<{
+    sentTo: string;
+    expiresInMinutes: number;
+    resendAfterSeconds: number;
+  }>;
+  /**
    * Lock this session's operator authority now (the Ops app's idle timer, or "Lock"): every
    * operator route refuses it until a second factor is proved again. The account's member use is
    * untouched; for a non-operator it changes nothing.

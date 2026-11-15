@@ -39,6 +39,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
 import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
+import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
 import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
 import { WEBSITE_WORDS_ROUTES } from "./routes-website-words";
 import { INVITES_ROUTES } from "./routes-invites";
@@ -261,6 +262,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "POST /identity/me/step-up",
     impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
+  },
+  requestSecondFactorCode: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/code",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.sendStepUpCode({ idempotencyKey: input.idempotencyKey })),
   },
   lockOperatorSession: {
     service: "identity",
@@ -1740,6 +1747,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WEBSITE_ROUTES,
   ...OPS_WEBSITE_ROUTES,
   ...SITE_OFFERS_ROUTES,
+  ...SITE_TEAMS_ROUTES,
   ...WEBSITE_ASKS_ROUTES,
   ...WEBSITE_WORDS_ROUTES,
 

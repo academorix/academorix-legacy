@@ -197,26 +197,43 @@ function useHubDomainWrite<I extends { organizationId: string }, O>(
   });
 }
 
+/** The hub domain hooks type their input without the idempotency key: the hook adds it. */
 export function useAddOrgHubDomain() {
   const api = useApi();
-  return useHubDomainWrite(
-    (i: { organizationId: string; hostname: string; idempotencyKey: string }) =>
-      api.addOrgHubDomain(i),
-  );
+  return useHubDomainWrite<
+    { organizationId: string; hostname: string; main?: boolean },
+    Awaited<ReturnType<typeof api.addOrgHubDomain>>
+  >((i) => api.addOrgHubDomain(i));
 }
 
 export function useVerifyOrgHubDomain() {
   const api = useApi();
-  return useHubDomainWrite(
-    (i: { organizationId: string; domainId: string; idempotencyKey: string }) =>
-      api.verifyOrgHubDomain(i),
-  );
+  return useHubDomainWrite<
+    { organizationId: string; domainId: string },
+    Awaited<ReturnType<typeof api.verifyOrgHubDomain>>
+  >((i) => api.verifyOrgHubDomain(i));
 }
 
 export function useRemoveOrgHubDomain() {
   const api = useApi();
-  return useHubDomainWrite(
-    (i: { organizationId: string; domainId: string; idempotencyKey: string }) =>
-      api.removeOrgHubDomain(i),
-  );
+  return useHubDomainWrite<
+    { organizationId: string; domainId: string },
+    Awaited<ReturnType<typeof api.removeOrgHubDomain>>
+  >((i) => api.removeOrgHubDomain(i));
+}
+
+export function useSetOrgHubDomainMain() {
+  const api = useApi();
+  return useHubDomainWrite<
+    { organizationId: string; domainId: string; main: boolean },
+    Awaited<ReturnType<typeof api.setOrgHubDomainMain>>
+  >((i) => api.setOrgHubDomainMain(i));
+}
+
+export function useEmailOrgHubDomainSteps() {
+  const api = useApi();
+  return useHubDomainWrite<
+    { organizationId: string; domainId: string; to?: string },
+    Awaited<ReturnType<typeof api.emailOrgHubDomainSteps>>
+  >((i) => api.emailOrgHubDomainSteps(i));
 }

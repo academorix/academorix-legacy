@@ -162,8 +162,21 @@ export interface WebsiteAsksApi {
   // an organisation hub on its own domain
   orgHubDomains(organizationId: string): Promise<HubDomainListView>;
   addOrgHubDomain(
-    input: Idempotent & { organizationId: string; hostname: string },
+    input: Idempotent & {
+      organizationId: string;
+      hostname: string;
+      /** Make it the main address (default: yes). */
+      main?: boolean;
+    },
   ): Promise<CustomDomainView>;
+  /** Make a hub domain the main address (the free address forwards to it once live), or not. */
+  setOrgHubDomainMain(
+    input: Idempotent & { organizationId: string; domainId: string; main: boolean },
+  ): Promise<CustomDomainView>;
+  /** "Send these steps by email" for a hub domain. */
+  emailOrgHubDomainSteps(
+    input: Idempotent & { organizationId: string; domainId: string; to?: string },
+  ): Promise<{ sentTo: string }>;
   verifyOrgHubDomain(
     input: Idempotent & { organizationId: string; domainId: string },
   ): Promise<CustomDomainView>;

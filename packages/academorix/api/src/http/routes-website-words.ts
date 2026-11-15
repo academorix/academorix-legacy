@@ -135,6 +135,28 @@ export const WEBSITE_WORDS_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  previewSiteTemplate: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/templates/preview",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.previewSiteTemplate({
+          key: i.key,
+          defaultLocale: i.input.defaultLocale,
+          locales: i.input.locales.join(","),
+          preset: i.input.preset,
+          mode: i.input.mode,
+          headline: i.input.headline,
+          ...(i.input.eyebrow.en ? { eyebrowEn: i.input.eyebrow.en } : {}),
+          ...(i.input.eyebrow.ar ? { eyebrowAr: i.input.eyebrow.ar } : {}),
+          ...(i.input.eyebrow.ru ? { eyebrowRu: i.input.eyebrow.ru } : {}),
+          ...(i.input.branchRefs.length ? { branches: i.input.branchRefs.join(",") } : {}),
+          ...(i.input.email ? { email: i.input.email } : {}),
+          ...(i.input.phone ? { phone: i.input.phone } : {}),
+          fees: i.input.fees,
+        }),
+      ),
+  },
   opsPolicyTemplates: {
     service: "marketing",
     endpoint: "GET /marketing/ops/site-policy-templates",

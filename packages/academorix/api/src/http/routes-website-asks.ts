@@ -120,6 +120,29 @@ export const WEBSITE_ASKS_ROUTES: HttpRoutes = {
         c.enc.tenancy.addOrgHubDomain(i.organizationId, {
           idempotencyKey: i.idempotencyKey,
           hostname: i.hostname,
+          ...(i.main === undefined ? {} : { main: i.main }),
+        }),
+      ),
+  },
+  setOrgHubDomainMain: {
+    service: "tenancy",
+    endpoint: "PUT /organizations/:id/website-hub/domains/:domainId/main",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setOrgHubDomainMain(i.organizationId, i.domainId, {
+          idempotencyKey: i.idempotencyKey,
+          main: i.main,
+        }),
+      ),
+  },
+  emailOrgHubDomainSteps: {
+    service: "tenancy",
+    endpoint: "POST /organizations/:id/website-hub/domains/:domainId/email-steps",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.emailOrgHubDomainSteps(i.organizationId, i.domainId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.to ? { to: i.to } : {}),
         }),
       ),
   },

@@ -47,7 +47,11 @@ export interface SiteCampChoiceView {
 }
 
 export interface SiteOfferChoicesView {
-  /** False for staff who may not change offers: the drawer is closed and says why. */
+  /**
+   * False for staff who may not change offers: the drawer is closed and says why ("Only finance
+   * staff can change offers"), but `offers` and `camps` still carry the public terms, read-only,
+   * with no name staff gave (`name` is empty and `appliesTo.names` is empty).
+   */
   allowed: boolean;
   /** How many offers and camps one fees section can show. */
   limits: { offers: number; camps: number };
@@ -56,6 +60,6 @@ export interface SiteOfferChoicesView {
 }
 
 export interface SiteOffersApi {
-  /** The Choose offers drawer (finance staff; everyone else gets `allowed: false` and nothing). */
+  /** The Choose offers drawer (finance staff); everyone else gets `allowed: false` and the terms read-only. */
   siteOfferChoices(): Promise<SiteOfferChoicesView>;
 }

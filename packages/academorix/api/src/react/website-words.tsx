@@ -25,6 +25,8 @@ export const siteWordKeys = {
   policies: ["marketing", "site-policies"] as const,
   policy: (kind: string) => ["marketing", "site-policies", kind] as const,
   templates: ["marketing", "site-templates"] as const,
+  preview: (key: string | null, input: unknown) =>
+    ["marketing", "site-templates", "preview", key, input] as const,
   opsPolicyTemplates: ["marketing", "ops", "site-policy-templates"] as const,
 };
 
@@ -112,6 +114,23 @@ export function useSiteTemplates(
     queryKey: [...siteWordKeys.templates, shape.branches ?? 0, shape.sports ?? 0] as const,
     queryFn: () => api.siteTemplates(shape),
     enabled,
+    retry: false,
+  });
+}
+
+/**
+ * The server's starting document for the same answers, without recording a use (a live preview).
+ * The Start step builds its own from the choice's words; this is the check against the server.
+ */
+export function useSiteTemplatePreview(
+  key: string | null,
+  input: Parameters<ReturnType<typeof useApi>["previewSiteTemplate"]>[0]["input"] | null,
+) {
+  const api = useApi();
+  return useQuery({
+    queryKey: siteWordKeys.preview(key, input),
+    queryFn: () => api.previewSiteTemplate({ key: key!, input: input! }),
+    enabled: !!key && !!input,
     retry: false,
   });
 }

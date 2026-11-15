@@ -53,6 +53,8 @@ export interface Formation {
 export interface Palette {
   tones: [string, string, string, string];
   grid: string;
+  /** The Academorix AI ink (`--ai-ink`): the scan and the tracking frame. */
+  ai: string;
 }
 
 interface Bar {
@@ -379,6 +381,8 @@ export function readPalette(el: HTMLElement): Palette {
   ];
   probe.style.color = "var(--illustration-backdrop)";
   const grid = getComputedStyle(probe).color;
+  probe.style.color = "var(--ai-ink)";
+  const ai = getComputedStyle(probe).color;
   el.removeChild(probe);
-  return { tones, grid };
+  return { tones, grid, ai };
 }

@@ -21,6 +21,8 @@ export interface AiHeroSlide {
   photo: PhotoRef;
   /** Where the photo is cropped ("16% 32%"); the people sit on the far side, clear of the dissolve. */
   focus?: string;
+  /** Where the athlete stands in the photo (fractions): the AI tracking frame locks onto it. */
+  subject?: { x: number; y: number; w: number; h: number };
   /** The moment on the photo ("Tuesday, 18:40. The under-11s finish training."). */
   moment: string;
   /** The AI card: what Academorix AI prepared, in a few words, and one line of it. */

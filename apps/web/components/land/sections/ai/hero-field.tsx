@@ -1,20 +1,33 @@
 "use client";
 
 /**
- * The hero's dissolve: the current sport's photo breaks into the brand's slanted bars on its
- * reading-start side (below it on phones, flowing on into the page), as if the picture were turning
- * into data. When the carousel moves on, the bars re-form from the next sport's photo.
+ * The hero's AI effect. When a sport's photo comes in, a scan line in the Academorix AI ink sweeps
+ * across it from the reading-start side (top to bottom on phones). Behind the scan the photo's start
+ * side turns into the brand's slanted bars, sampled from the photo, so the picture reads as data;
+ * as the scan passes the athlete, a tracking frame locks onto them, with the speed bars of the AI
+ * mark at its corner.
  *
- * The photo itself is a normal `next/image` with a CSS fade on that side; this canvas only paints
- * bars on top, sampled from the photo shown. The bars form (a little over a second, from the photo
- * outwards) and then rest; nothing loops. Reduced motion: drawn once. Decorative (`aria-hidden`).
+ * The photo itself is a normal `next/image` (the first is the largest paint); this canvas only
+ * paints on top. Each slide plays once (about 1.6 s) and then rests: nothing loops. Reduced motion:
+ * the final picture, drawn once. Decorative (`aria-hidden`).
  */
 import { useEffect, useRef } from "react";
 
 import { readPalette, type Palette } from "./field";
 
 const LEAN = Math.tan((12 * Math.PI) / 180);
-const FORM_MS = 1200;
+/** One sweep of the scan across the photo. */
+const SCAN_MS = 1300;
+/** A bar's own arrival once the scan has passed it. */
+const FORM_MS = 520;
+
+/** Where the athlete stands in the photo, as fractions of the photo. */
+export interface SubjectBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 interface HBar {
   x: number;
@@ -22,9 +35,16 @@ interface HBar {
   w: number;
   a: number;
   tone: number;
+  /** When the scan reaches it (0–1 of the sweep). */
+  u: number;
   /** 0 at the photo, 1 at the far end of the dissolve. */
   d: number;
-  delay: number;
+}
+
+interface Scene {
+  bars: HBar[];
+  /** The tracking frame in canvas pixels, and when the scan meets it (0–1). */
+  frame: { x: number; y: number; w: number; h: number; u: number } | null;
 }
 
 /** Where the bars fall: the start side on wide screens (left or right), the bottom on phones. */
@@ -35,11 +55,41 @@ function towardsFor(el: HTMLElement): Towards {
   return getComputedStyle(el).direction === "rtl" ? "right" : "left";
 }
 
-function sample(host: HTMLElement, img: HTMLImageElement, focus: string, dark: boolean): HBar[] {
+function build(
+  host: HTMLElement,
+  img: HTMLImageElement,
+  focus: string,
+  subject: SubjectBox | undefined,
+  dark: boolean,
+): Scene {
   const W = host.clientWidth;
   const H = host.clientHeight;
-  if (!W || !H || !img.naturalWidth) return [];
+  if (!W || !H || !img.naturalWidth) return { bars: [], frame: null };
   const towards = towardsFor(host);
+  const sweep = (x: number, y: number) =>
+    towards === "down" ? y / H : towards === "left" ? x / W : 1 - x / W;
+  // The photo as it is shown (object-fit: cover around its focus).
+  const [fx = 0.5, fy = 0.35] = focus.split(" ").map((v) => parseFloat(v) / 100);
+  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const sw = W / scale;
+  const sh = H / scale;
+  const sx = (img.naturalWidth - sw) * fx;
+  const sy = (img.naturalHeight - sh) * fy;
+
+  let frame: Scene["frame"] = null;
+  if (subject) {
+    const x = (subject.x * img.naturalWidth - sx) * scale;
+    const y = (subject.y * img.naturalHeight - sy) * scale;
+    const w = subject.w * img.naturalWidth * scale;
+    const h = subject.h * img.naturalHeight * scale;
+    const x0 = Math.max(8, x);
+    const y0 = Math.max(26, y);
+    const fw = Math.min(W - 8, x + w) - x0;
+    const fh = Math.min(H - 8, y + h) - y0;
+    if (fw > 40 && fh > 40)
+      frame = { x: x0, y: y0, w: fw, h: fh, u: sweep(x0 + fw / 2, y0 + fh / 2) };
+  }
+
   const cell = W < 700 ? 6 : 8;
   const cols = Math.ceil(W / cell);
   const rows = Math.ceil(H / cell);
@@ -47,64 +97,73 @@ function sample(host: HTMLElement, img: HTMLImageElement, focus: string, dark: b
   s.width = cols;
   s.height = rows;
   const g = s.getContext("2d", { willReadFrequently: true });
-  if (!g) return [];
-  // The photo as it is shown (object-fit: cover around its focus), one pixel a cell.
-  const [fx = 0.5, fy = 0.35] = focus.split(" ").map((v) => parseFloat(v) / 100);
-  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-  const sw = W / scale;
-  const sh = H / scale;
-  g.drawImage(
-    img,
-    (img.naturalWidth - sw) * fx,
-    (img.naturalHeight - sh) * fy,
-    sw,
-    sh,
-    0,
-    0,
-    cols,
-    rows,
-  );
+  if (!g) return { bars: [], frame };
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
   let data: Uint8ClampedArray;
   try {
     data = g.getImageData(0, 0, cols, rows).data;
   } catch {
-    return [];
+    return { bars: [], frame };
   }
-  const band = towards === "down" ? 0.36 : 0.44;
+  const band = towards === "down" ? 0.34 : 0.42;
   let seed = 11;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const out: HBar[] = [];
+  const bars: HBar[] = [];
   for (let r = 0; r < rows; r++) {
+    // A ragged edge: each row starts its dissolve a little earlier or later.
+    const edge = band * (0.88 + rand() * 0.24);
     for (let c = 0; c < cols; c++) {
-      const u = towards === "down" ? r / rows : towards === "left" ? 1 - c / cols : c / cols;
-      const d = Math.max(0, (u - (1 - band)) / band);
+      const u = towards === "down" ? 1 - r / rows : towards === "left" ? 1 - c / cols : c / cols;
+      const d = Math.max(0, (u - (1 - edge)) / edge);
       if (d <= 0) continue;
-      // Dense where the photo fades, thinning out towards the far end.
-      const keep = d < 0.3 ? 0.92 : Math.pow(Math.max(0, 1 - (d - 0.3) / 0.6), 2.4) * 0.9;
+      // Thin where the photo starts to fade, dense in the middle, thinning out at the far end.
+      const keep =
+        d < 0.18 ? (d / 0.18) * 0.85 : Math.pow(Math.max(0, 1 - (d - 0.18) / 0.72), 2.2) * 0.9;
       if (rand() > keep) continue;
       const i = (r * cols + c) * 4;
       const lum = (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255;
-      // Dark theme: bright parts glow lime; light theme: dark parts read as ink.
+      // Dark theme: bright parts glow lime. Light theme: darker parts in the dark limes and only the
+      // darkest in ink, so the band reads as lime data rather than a grey block.
       const v = dark ? lum : 1 - lum;
-      if (v < 0.18) continue;
-      out.push({
-        x: c * cell + cell / 2,
-        y: r * cell + cell / 2,
-        w: cell * (0.35 + v * 1.15),
-        a: (0.4 + v * 0.6) * (1 - d * 0.5),
-        tone: v > 0.72 ? 0 : v > 0.5 ? 1 : v > 0.32 ? 2 : 3,
+      if (v < 0.16) continue;
+      let tone: number;
+      if (dark) tone = v > 0.72 ? 0 : v > 0.5 ? 1 : v > 0.32 ? 2 : 3;
+      else tone = v > 0.86 ? 0 : v > 0.55 ? 1 : v > 0.34 ? 2 : 3;
+      const x = c * cell + cell / 2;
+      const y = r * cell + cell / 2;
+      bars.push({
+        x,
+        y,
+        w: cell * (0.35 + v * 1.1),
+        a: (0.45 + v * 0.55) * (1 - d * 0.45),
+        tone,
+        u: sweep(x, y),
         d,
-        delay: d * 700 + rand() * 260,
       });
     }
   }
-  return out;
+  return { bars, frame };
 }
 
+type Run = (
+  img: HTMLImageElement,
+  focus: string,
+  subject: SubjectBox | undefined,
+  play: boolean,
+) => void;
+
 /** `index` is the slide shown (its layer carries `data-slide`); `focus` its crop, as the photo uses it. */
-export function HeroField({ index, focus }: { index: number; focus: string }) {
+export function HeroField({
+  index,
+  focus,
+  subject,
+}: {
+  index: number;
+  focus: string;
+  subject?: SubjectBox;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const run = useRef<((img: HTMLImageElement, focus: string) => void) | null>(null);
+  const run = useRef<Run | null>(null);
 
   // Canvas, theme, size and visibility, once.
   useEffect(() => {
@@ -112,58 +171,141 @@ export function HeroField({ index, focus }: { index: number; focus: string }) {
     const host = cv?.parentElement;
     if (!cv || !host) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let bars: HBar[] = [];
+    let scene: Scene = { bars: [], frame: null };
     let raf = 0;
     let started = 0;
+    let animate = false;
     let visible = true;
     let palette: Palette = readPalette(host);
-    let last: { img: HTMLImageElement; focus: string } | null = null;
+    let last: { img: HTMLImageElement; focus: string; subject?: SubjectBox } | null = null;
+    const total = SCAN_MS + FORM_MS + 420;
+
+    const bar = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
+      const k = (h / 2) * LEAN;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2 + k, y - h / 2);
+      ctx.lineTo(x + w / 2 + k, y - h / 2);
+      ctx.lineTo(x + w / 2 - k, y + h / 2);
+      ctx.lineTo(x - w / 2 - k, y + h / 2);
+      ctx.closePath();
+      ctx.fill();
+    };
 
     const draw = (now: number) => {
       const ctx = cv.getContext("2d");
       if (!ctx) return;
       const W = host.clientWidth;
+      const H = host.clientHeight;
       const dpr = cv.width / Math.max(1, W);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, host.clientHeight);
+      ctx.clearRect(0, 0, W, H);
       const towards = towardsFor(host);
+      const t = animate ? now - started : total;
+      const scan = Math.min(1, t / SCAN_MS);
       const h = W < 700 ? 2.4 : 3;
-      const k = (h / 2) * LEAN;
+
       for (let tone = 3; tone >= 0; tone--) {
         ctx.fillStyle = palette.tones[tone]!;
-        for (const b of bars) {
+        for (const b of scene.bars) {
           if (b.tone !== tone) continue;
-          const p = still ? 1 : Math.min(1, Math.max(0, (now - started - b.delay) / FORM_MS));
+          const p = Math.min(1, Math.max(0, (t - b.u * SCAN_MS) / FORM_MS));
+          if (p <= 0) continue;
           const e = 1 - Math.pow(1 - p, 3);
-          const off = (1 - e) * 26 * (0.4 + b.d);
+          // Bars slide out of the photo, away from it, as they form.
+          const off = (1 - e) * 18 * (0.4 + b.d);
           const x = towards === "left" ? b.x + off : towards === "right" ? b.x - off : b.x;
           const y = towards === "down" ? b.y - off : b.y;
           ctx.globalAlpha = b.a * e;
-          ctx.beginPath();
-          ctx.moveTo(x - b.w / 2 + k, y - h / 2);
-          ctx.lineTo(x + b.w / 2 + k, y - h / 2);
-          ctx.lineTo(x + b.w / 2 - k, y + h / 2);
-          ctx.lineTo(x - b.w / 2 - k, y + h / 2);
-          ctx.closePath();
-          ctx.fill();
+          bar(ctx, x, y, b.w, h);
         }
       }
       ctx.globalAlpha = 1;
+
+      // The scan line, with a short fading trail behind it.
+      if (animate && scan < 1) {
+        const at = towards === "down" ? scan * H : towards === "left" ? scan * W : (1 - scan) * W;
+        const trail = 72;
+        const fade = Math.min(1, (1 - scan) * 6);
+        const grad =
+          towards === "down"
+            ? ctx.createLinearGradient(0, at - trail, 0, at)
+            : towards === "left"
+              ? ctx.createLinearGradient(at - trail, 0, at, 0)
+              : ctx.createLinearGradient(at + trail, 0, at, 0);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(1, palette.ai);
+        ctx.globalAlpha = 0.3 * fade;
+        ctx.fillStyle = grad;
+        if (towards === "down") ctx.fillRect(0, at - trail, W, trail);
+        else if (towards === "left") ctx.fillRect(at - trail, 0, trail, H);
+        else ctx.fillRect(at, 0, trail, H);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = palette.ai;
+        if (towards === "down") ctx.fillRect(0, at - 1, W, 2);
+        else ctx.fillRect(at - 1, 0, 2, H);
+        ctx.globalAlpha = 1;
+      }
+
+      // The tracking frame locks onto the athlete as the scan passes them.
+      const f = scene.frame;
+      if (f) {
+        const p = Math.min(1, Math.max(0, (t - f.u * SCAN_MS) / 420));
+        if (p > 0) {
+          const e = 1 - Math.pow(1 - p, 3);
+          const grow = (1 - e) * 18;
+          const x0 = f.x - grow;
+          const y0 = f.y - grow;
+          const x1 = f.x + f.w + grow;
+          const y1 = f.y + f.h + grow;
+          const L = Math.min(f.w, f.h) * 0.14;
+          ctx.globalAlpha = e;
+          ctx.strokeStyle = palette.ai;
+          ctx.lineWidth = W < 700 ? 2 : 2.5;
+          ctx.lineJoin = "miter";
+          ctx.lineCap = "butt";
+          ctx.beginPath();
+          const corners: [number, number, number, number][] = [
+            [x0, y0, 1, 1],
+            [x1, y0, -1, 1],
+            [x0, y1, 1, -1],
+            [x1, y1, -1, -1],
+          ];
+          for (const [cx, cy, dx, dy] of corners) {
+            ctx.moveTo(cx + dx * L, cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + dy * L);
+          }
+          ctx.stroke();
+          // The speed bars of the AI mark, above the frame's top corner on the reading-start side.
+          const start = towards === "right" ? x1 : x0;
+          const dir = towards === "right" ? -1 : 1;
+          const bh = W < 700 ? 3 : 4;
+          ctx.fillStyle = palette.ai;
+          [0.75, 1, 0.58].forEach((len, i) => {
+            const bw = L * 0.9 * len;
+            bar(ctx, start + dir * (bw / 2), y0 - 8 - (2 - i) * (bh + 3), bw, bh);
+          });
+          ctx.globalAlpha = 1;
+        }
+      }
     };
+
     const loop = (now: number) => {
       raf = 0;
       draw(now);
-      if (!still && visible && now - started < FORM_MS + 1000) raf = requestAnimationFrame(loop);
+      if (animate && visible && now - started < total) raf = requestAnimationFrame(loop);
+      else animate = false;
     };
-    const form = (img: HTMLImageElement, f: string) => {
-      last = { img, focus: f };
+    const form: Run = (img, f, subj, play) => {
+      last = { img, focus: f, subject: subj };
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(host.clientWidth * dpr);
       cv.height = Math.round(host.clientHeight * dpr);
-      bars = sample(host, img, f, document.documentElement.classList.contains("dark"));
+      scene = build(host, img, f, subj, document.documentElement.classList.contains("dark"));
       started = performance.now();
+      animate = play && !still;
       cv.dataset.ready = "";
-      if (still) draw(started);
+      if (!animate) draw(started);
       else if (!raf) raf = requestAnimationFrame(loop);
     };
     run.current = form;
@@ -172,18 +314,22 @@ export function HeroField({ index, focus }: { index: number; focus: string }) {
     const ro = new ResizeObserver(() => {
       if (host.clientWidth === width) return;
       width = host.clientWidth;
-      if (last) form(last.img, last.focus);
+      if (last) form(last.img, last.focus, last.subject, false);
     });
     ro.observe(host);
     const io = new IntersectionObserver(([e]) => {
       visible = Boolean(e?.isIntersecting);
-      if (visible && !raf && started && performance.now() - started < FORM_MS + 1000)
-        raf = requestAnimationFrame(loop);
+      if (!visible && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        animate = false;
+        draw(performance.now());
+      }
     });
     io.observe(host);
     const mo = new MutationObserver(() => {
       palette = readPalette(host);
-      if (last) form(last.img, last.focus);
+      if (last) form(last.img, last.focus, last.subject, false);
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => {
@@ -195,14 +341,14 @@ export function HeroField({ index, focus }: { index: number; focus: string }) {
     };
   }, []);
 
-  // Each slide: wait for its photo, then form the bars from it (on idle the first time).
+  // Each slide: wait for its photo, then scan it (on idle the first time).
   useEffect(() => {
     const host = canvas.current?.parentElement;
     const img = host?.querySelector<HTMLImageElement>(`[data-slide="${index}"] img`);
     if (!img) return;
     let cancelled = false;
     const go = () => {
-      if (!cancelled) run.current?.(img, focus);
+      if (!cancelled) run.current?.(img, focus, subject, true);
     };
     const ready = () => {
       if (index === 0 && typeof window.requestIdleCallback === "function")
@@ -215,7 +361,7 @@ export function HeroField({ index, focus }: { index: number; focus: string }) {
       cancelled = true;
       img.removeEventListener("load", ready);
     };
-  }, [index, focus]);
+  }, [index, focus, subject]);
 
   return <canvas ref={canvas} aria-hidden="true" className="aj-hero-canvas" />;
 }

@@ -7,7 +7,17 @@
  * `{credits.trial}`, `{video.starter}` … `{video.enterprise}`).
  */
 import { SHIP_STATUSES } from "../../lists";
-import { ctaList, defineSection, obj, objList, str, strList, text, typed } from "../../helpers";
+import {
+  ctaList,
+  defineSection,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+} from "../../helpers";
 
 const TOKENS =
   "Numbers are tokens the site fills from the price book: {credits.starter}, {credits.pro}, {credits.business}, {credits.enterprise}, {credits.trial}, {video.starter} … {video.enterprise}.";

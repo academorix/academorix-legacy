@@ -29,6 +29,7 @@ export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSecti
         src: meta.src,
         alt: meta.alt[site.locale],
         focus: s.focus ?? meta.focus,
+        subject: s.subject,
         moment: s.moment,
         aiTitle: s.aiTitle,
         aiBody: s.aiBody,

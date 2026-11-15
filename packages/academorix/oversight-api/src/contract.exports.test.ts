@@ -16,6 +16,7 @@ const SURFACES = [
   "export_rulebook",
   "export_roles",
   "export_approvals",
+  "export_bands",
 ] as const;
 
 const key = (() => {

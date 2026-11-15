@@ -10,12 +10,14 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
+import { BAND_ORDER, BandsTableSheet } from "@/components/bands-table-sheet";
 import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
+import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
+import { FigureMenu } from "@/components/figure-menu";
 import { KpiTile, KpiTiles, type KpiMenu } from "@/components/kpi";
 import {
   AsOfLine,
@@ -39,7 +41,7 @@ import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
-import { Clock } from "@gravity-ui/icons";
+import { ArrowDownToLine, CircleQuestion, Clock, House, ListUl } from "@gravity-ui/icons";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of
@@ -207,12 +209,74 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
   );
 }
 
-function Bands({ data }: { data: OverviewView }) {
-  const { t } = useI18n();
+function Bands({ data, session }: { data: OverviewView; session: OversightSession }) {
+  const { t, band } = useI18n();
   const { n } = useFmt();
+  const navigate = useNavigate();
+  const bandsExport = useSurfaceExport(session, "bands");
+  const [asTable, setAsTable] = useState(false);
   const b = data.bands;
+  const total = BAND_ORDER.reduce((sum, key) => sum + b[key], 0);
+  // The figure's own menu (board CcAiOff): the table, the academies, the file and the working.
+  const menu = [
+    {
+      id: "table",
+      label: t("oversight.overview.bandsMenu.table"),
+      icon: <ListUl aria-hidden className="size-4" />,
+      onAction: () => setAsTable(true),
+    },
+    {
+      id: "open",
+      label: t("oversight.overview.bandsMenu.open", { count: total }),
+      icon: <House aria-hidden className="size-4" />,
+      onAction: () => void navigate(data.scope ? `/academies?scope=${data.scope}` : "/academies"),
+    },
+    ...(bandsExport.allowed
+      ? [
+          {
+            id: "csv",
+            label: t("oversight.overview.bandsMenu.csv"),
+            icon: <ArrowDownToLine aria-hidden className="size-4" />,
+            isPending: bandsExport.isPending,
+            onAction: () =>
+              bandsExport.run(
+                () => ({
+                  head: [
+                    t("oversight.overview.bandsTable.band"),
+                    t("oversight.overview.bandsTable.academies"),
+                  ],
+                  rows: [
+                    ...BAND_ORDER.map((key) => [band(key), n(b[key])]),
+                    [t("oversight.overview.bandsTable.total"), n(total)],
+                  ],
+                }),
+                "bands-of-academies",
+              ),
+          },
+        ]
+      : []),
+    ...(session.can.sections.includes("academies")
+      ? [
+          {
+            id: "how",
+            label: t("oversight.overview.bandsMenu.how"),
+            icon: <CircleQuestion aria-hidden className="size-4" />,
+            onAction: () => void navigate("/standards/score"),
+          },
+        ]
+      : []),
+  ];
   return (
-    <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
+    <Panel
+      aside={
+        <span className="flex items-center gap-2">
+          <AsOfLine at={data.asOf.at} />
+          <FigureMenu items={menu} label={t("oversight.overview.bandsMenu")} />
+        </span>
+      }
+      title={t("oversight.overview.bands")}
+    >
+      {asTable ? <BandsTableSheet bands={b} onClose={() => setAsTable(false)} /> : null}
       <BandsBar large mix={b} />
       <div className="mt-5 grid grid-cols-3 gap-4">
         <Stat
@@ -781,7 +845,7 @@ function OverviewFigures({ session }: { session: OversightSession }) {
             <Kpis data={d} />
             {d.brief ? <Brief brief={d.brief} /> : null}
             <div className="grid gap-4 lg:grid-cols-2">
-              <Bands data={d} />
+              <Bands data={d} session={session} />
               <Expiring data={d} />
             </div>
             <ScoresByOffice data={d} />

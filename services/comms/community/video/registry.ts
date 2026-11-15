@@ -38,7 +38,7 @@ let cloudflare: { raw: string; provider: CloudflareStreamProvider } | null = nul
 /** The platform flag `community.video.available`; off when the flag store can't be read. */
 export async function videoAvailable(): Promise<boolean> {
   try {
-    const f = await config.capabilityFlag({ key: "community.video.available" });
+    const f = await config.platformCapabilityFlag({ key: "community.video.available" });
     return f.on && f.source === "store";
   } catch {
     return false;

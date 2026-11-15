@@ -30,7 +30,7 @@ export const OCR_NOT_AVAILABLE =
 /** The platform flag `documents.ocr.textract`; false when the flag store can't be read. */
 export async function textractAllowed(): Promise<boolean> {
   try {
-    const f = await config.capabilityFlag({ key: "documents.ocr.textract" });
+    const f = await config.platformCapabilityFlag({ key: "documents.ocr.textract" });
     return f.on && f.source === "store";
   } catch {
     return false;

@@ -31,7 +31,12 @@ async function ask(key: string, authData?: AuthData, fresh = false): Promise<boo
   if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
   let on = false;
   try {
-    on = (await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined)).on;
+    const r = await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined);
+    // A fresh read is asked before deleting something: the catalogue default served while the
+    // store was unreadable (`source: "defaults"`) is not an answer, so it throws like a failed read.
+    if (fresh && r.source !== "store")
+      throw new Error("the community flag could not be read from the store");
+    on = r.on;
   } catch (e) {
     // A fresh read is asked before deleting something: a failed read must not look like "off".
     if (fresh) throw e;

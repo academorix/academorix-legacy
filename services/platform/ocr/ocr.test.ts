@@ -11,7 +11,7 @@ import { OcrFieldRow, OcrJobRow } from "./entities";
 import { ocrJobQueued } from "./events";
 import { runExtraction } from "./extract";
 import { getOrm } from "./orm";
-import { chooseOcrProvider, OCR_NOT_AVAILABLE } from "./providers";
+import { chooseOcrProvider, OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
 import { runOcrSweep } from "./retention";
 
 /*
@@ -312,16 +312,14 @@ describe("the document-reading gate (documents.ocr.textract, off by default)", (
     ).toBeNull();
   });
 
-  it("an extraction with no explicit engine makes no provider call while the flag is off", async () => {
-    const { a } = await academy("ocrgate2");
-    const file = await cleanFile(a);
+  it("the gate is read as the platform, with no caller (the ocr-extract subscription has none)", async () => {
     await textractFlag(true);
-    const j = await submit(a, file);
-    await textractFlag(null); // switched off after it was queued
-    await runExtraction(queued(a, j.id)); // the gated default engine
-    expect(await ocr.getJob({ id: j.id }, { authData: a })).toMatchObject({
-      status: "failed",
-      failureReason: "not_configured",
-    });
+    try {
+      // No authData: a caller-scoped read would be refused (unauthenticated) and answer false.
+      expect(await textractAllowed()).toBe(true);
+    } finally {
+      await textractFlag(null);
+    }
+    expect(await textractAllowed()).toBe(false);
   });
 });

@@ -1,9 +1,12 @@
 import { generateKeyPairSync } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
+import { config } from "~encore/clients";
+
+import { authAs, idem } from "../../../lib/testing";
 
 import { CloudflareStreamProvider } from "./cloudflare";
-import { chooseVideoProvider, fakeVideo } from "./registry";
+import { chooseVideoProvider, fakeVideo, videoAvailable } from "./registry";
 
 /*
  * The video provider choice (ADR 0034) with the platform flag `community.video.available`
@@ -33,5 +36,31 @@ describe("chooseVideoProvider", () => {
   it("no secret, or the literal off, never reaches Cloudflare whatever the flag says", () => {
     expect(chooseVideoProvider(undefined, true)).toBe(fakeVideo);
     expect(chooseVideoProvider("off", true)).toBe(fakeVideo);
+  });
+});
+
+describe("videoAvailable", () => {
+  const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+  const flag = (value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: "community.video.available",
+        value,
+        reason: "video registry test",
+      },
+      { authData: operator },
+    );
+
+  it("reads the platform flag with no caller, so a job or subscription sees it", async () => {
+    expect(await videoAvailable()).toBe(false);
+    await flag(true);
+    try {
+      expect(await videoAvailable()).toBe(true);
+    } finally {
+      await flag(null);
+    }
+    expect(await videoAvailable()).toBe(false);
   });
 });

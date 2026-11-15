@@ -3,7 +3,7 @@ import type { SettingKey } from "@academorix/api";
 import { Description, Label, Switch } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform";
+import { ErrorState, notify } from "@/components/platform";
 import { Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
@@ -27,7 +27,8 @@ export function WebsitePresence() {
   // The answer being saved, shown at once; cleared when the write settles (server wins after).
   const [pending, setPending] = useState<boolean | null>(null);
   const entry = settings.data?.entries.find((e) => e.key === KEY);
-  if (settings.isError || (settings.data && !entry)) return null;
+  // Not declared for this person (no entry in a loaded answer): nothing to ask here.
+  if (!settings.isError && settings.data && !entry) return null;
   const on = pending ?? entry?.value === true;
   const labelId = "website-presence-label";
 
@@ -47,7 +48,9 @@ export function WebsitePresence() {
       description={t("console.myProfile.website.description")}
       title={t("console.myProfile.website.title")}
     >
-      {!entry ? (
+      {settings.isError ? (
+        <ErrorState compact error={settings.error} onRetry={() => void settings.refetch()} />
+      ) : !entry ? (
         <RowsSkeleton label={t("console.myProfile.website.loading")} rows={1} />
       ) : (
         <div className="flex items-start justify-between gap-4">

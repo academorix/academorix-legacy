@@ -27,7 +27,7 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 
 | Section | Open | In the current speed run (P0, Claude alone) | Queued for agents (Claude alone, P1 and below) | Needs the owner (You, 3rd, DPO) |
 |---|---|---|---|---|
-| 0. Right now (found today) | 5 | 0.2 | 0.11 | 0.3, 0.7, 0.10 |
+| 0. Right now (found today) | 14 | 0.2, 0.20 | 0.11, 0.18, 0.19 | 0.3, 0.7, 0.10, 0.12 to 0.17 |
 | 1. Launch blockers (pilot go/no-go) | 9 | — | — | 1.1, 1.2, 1.3, 1.9, 1.10, 1.11, 1.13, 1.15, 1.16 |
 | 2. Backend | 37 | — | 2.8, 2.9, 2.10, 2.11, 2.13, 2.20, 2.22, 2.30, 2.31, 2.32, 2.33, 2.34, 2.35, 2.36, 2.37, 2.41, 2.42, 2.47, 2.48, 2.49, 2.50, 2.52, 2.53, 2.54, 2.56, 2.57, 2.58, 2.59, 2.60, 2.64, 2.67, 2.69 | 2.2, 2.17, 2.18, 2.19, 2.21 |
 | 3. Console | 12 | — | 3.10, 3.11, 3.13, 3.15, 3.17, 3D.17 | 3.8, 3.12, 3.14, 3.18, 3D.1, 3D.11 |
@@ -61,6 +61,15 @@ Open rows per section, grouped by who can move them. Speed run = P0 rows Claude 
 | 0.7 | Merge PR #18 (ignore `.claude/worktrees`) | P1 | You |
 | 0.10 | TestFlight staging build (terminal tab 9) — confirm it uploaded; add testers to "Academorix Internal" | P1 | You |
 | 0.11 | Review + commit the finished `web-lint-shell-footer` brief | P2 | Claude |
+| 0.12 | Release candidate `build/integrate-2026-11-15` (15 Nov): run the full gate on its head (`pnpm verify`, backend tests under `tools/scripts/heavy.sh`, console and mobile typecheck, end-to-end). Held on the owner's word ("don't run testing now") | P0 | You (go) / Claude |
+| 0.13 | Push the release candidate, open the release pull request, reach staging. Blocked by the GitHub Actions payment | P0 | You (payment) / Claude |
+| 0.14 | Own domain as a priced add-on on every plan (register D-197): remove `customDomains` from the plans in `packages/academorix/domain/src/academy-plans.ts`, sell `own_domain` on every plan in `pricing-catalogue.ts`, choose Operations switch or self-serve purchase; then re-run the pricing calculator in academorix-internal-sites | P0 | You (go, choice) / Claude |
+| 0.15 | Health components for sign-in, payments and notifications in `/health/deep` (`services/platform/config/health.ts`, register D-208) | P0 | You (go, scope) / Claude |
+| 0.16 | Five flags on in production with no recorded sign-off: `marketing`, `frontDesk.mobilePayments`, `facilities.hireDeposits`, `sites.builder`, `sites.coedit` (`packages/academorix/api/src/flags.ts`) | P0 | You |
+| 0.17 | Account erasure follow-ups: delete the saved card at Stripe; revoke an erased guardian's pickup authorisation; `messages.sender_name`; phone-hash contact rows; `pickup_photo` in strict removal | P1 | You (first two) / Claude |
+| 0.18 | Idempotency follow-ups (register C-37): 225 sites authorise inside the callback (`node tools/scripts/idem-sweep.mjs`); client handling for `assistant_connector_token_already_shown`; `video-upload.test.ts` fails when run alone | P1 | Claude |
+| 0.19 | Report retention (`services/insights/assistant/migrations/13_match_report_retention.up.sql`): independent review and an end-to-end test for an adult squad | P1 | Claude |
+| 0.20 | Pricing page says safeguarding cases are Business and Enterprise only; the owner's rule and the server say every plan (`apps/web/lib/marketing/content/docs/pricing.ts`, register D-221). Landing session owns the fix | P0 | Claude (landing session) |
 
 ## 1. Launch blockers (pilot go/no-go)
 

@@ -176,7 +176,7 @@ function Scheduled({ rows }: { rows: readonly ScheduledReport[] }) {
     {
       id: "report",
       header: t("oversight.reports.scheduled.col.report"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           <span className="font-semibold">{words.title(r.titleKey)}</span>
           <span className="block text-xs font-normal text-muted">
@@ -198,7 +198,7 @@ function Scheduled({ rows }: { rows: readonly ScheduledReport[] }) {
     {
       id: "often",
       header: t("oversight.reports.scheduled.col.often"),
-      cell: (r) =>
+      render: (r) =>
         r.schedule.every === "month"
           ? t("oversight.reports.scheduled.monthly", {
               day: n(r.schedule.dayOfMonth),
@@ -212,7 +212,7 @@ function Scheduled({ rows }: { rows: readonly ScheduledReport[] }) {
     {
       id: "to",
       header: t("oversight.reports.scheduled.col.to"),
-      cell: (r) => (
+      render: (r) => (
         <span className="flex flex-col items-start gap-1">
           {r.recipients.map((o) => (
             <OfficialLine key={o.id} official={o} />
@@ -223,17 +223,17 @@ function Scheduled({ rows }: { rows: readonly ScheduledReport[] }) {
     {
       id: "format",
       header: t("oversight.reports.scheduled.col.format"),
-      cell: (r) => r.format.toUpperCase(),
+      render: (r) => r.format.toUpperCase(),
     },
     {
       id: "next",
       header: t("oversight.reports.scheduled.col.next"),
-      cell: (r) => when(r.nextSend),
+      render: (r) => when(r.nextSend),
     },
     {
       id: "last",
       header: t("oversight.reports.scheduled.col.last"),
-      cell: (r) => {
+      render: (r) => {
         const retried = r.lastSend.retried;
         return retried ? (
           <span className="flex max-w-72 flex-col items-start gap-1">
@@ -392,22 +392,22 @@ function Exports() {
     {
       id: "when",
       header: t("oversight.reports.exports.col.when"),
-      cell: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
+      render: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
     },
     {
       id: "who",
       header: t("oversight.reports.exports.col.who"),
-      cell: (r) => <OfficialLine official={r.by} />,
+      render: (r) => <OfficialLine official={r.by} />,
     },
     {
       id: "report",
       header: t("oversight.reports.exports.col.report"),
-      cell: (r) => words.title(r.titleKey),
+      render: (r) => words.title(r.titleKey),
     },
     {
       id: "suppression",
       header: t("oversight.reports.exports.col.suppression"),
-      cell: (r) =>
+      render: (r) =>
         r.suppression === null
           ? t("oversight.reports.exports.noChildren")
           : r.suppression.underFloor + r.suppression.hidden === 0
@@ -420,7 +420,7 @@ function Exports() {
     {
       id: "format",
       header: t("oversight.reports.exports.col.format"),
-      cell: (r) => r.format.toUpperCase(),
+      render: (r) => r.format.toUpperCase(),
     },
   ];
   return (

@@ -175,7 +175,7 @@ function ByOffice({ view }: { view: SafeguardingView }) {
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           {r.officeId ? (
             <EntityLink className="font-semibold" entity={{ kind: "office", id: r.officeId }}>
@@ -194,13 +194,13 @@ function ByOffice({ view }: { view: SafeguardingView }) {
       id: "concerns",
       header: t("oversight.safeguarding.col.concerns"),
       align: "end",
-      cell: (r) => <SafetyValue value={r.concernsRaised30Days} />,
+      render: (r) => <SafetyValue value={r.concernsRaised30Days} />,
     },
     {
       id: "triage",
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      cell: (r) => (
+      render: (r) => (
         <>
           <RateValue value={r.triage.rate} />{" "}
           <span className="text-xs text-muted">
@@ -213,26 +213,26 @@ function ByOffice({ view }: { view: SafeguardingView }) {
       id: "overdue",
       header: t("oversight.safeguarding.col.overdue"),
       align: "end",
-      cell: (r) => <SafetyValue value={r.triageOverdueNow} />,
+      render: (r) => <SafetyValue value={r.triageOverdueNow} />,
     },
     {
       id: "referrals",
       header: t("oversight.safeguarding.col.referrals"),
       align: "end",
-      cell: (r) => <SafetyValue value={r.referrals30Days} />,
+      render: (r) => <SafetyValue value={r.referrals30Days} />,
     },
     {
       id: "lead",
       header: t("oversight.safeguarding.col.lead"),
       align: "end",
-      cell: (r) =>
+      render: (r) =>
         t("oversight.safeguarding.xOfY", { x: n(r.namedLead.withLead), y: n(r.namedLead.of) }),
     },
     {
       id: "training",
       header: t("oversight.safeguarding.col.training"),
       align: "end",
-      cell: (r) => pct(r.training.pct),
+      render: (r) => pct(r.training.pct),
     },
   ];
   return (
@@ -297,7 +297,7 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
     {
       id: "academy",
       header: t("oversight.safeguarding.col.academy"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "academy", id: r.academy.id }}>
             {text(r.academy.name)}
@@ -314,13 +314,13 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
       id: "concerns",
       header: t("oversight.safeguarding.col.concerns"),
       align: "end",
-      cell: (r) => n(r.concerns30Days),
+      render: (r) => n(r.concerns30Days),
     },
     {
       id: "triage",
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      cell: (r) =>
+      render: (r) =>
         r.triage12Months.of === 0 ? (
           <span className="text-muted">{t("oversight.safeguarding.row.noBase")}</span>
         ) : (
@@ -333,7 +333,7 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
     {
       id: "overdue",
       header: t("oversight.safeguarding.col.overdue"),
-      cell: (r) =>
+      render: (r) =>
         r.overdueNow > 0 ? (
           <span className="flex flex-col items-start gap-1">
             <ToneChip
@@ -358,12 +358,12 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
       id: "referrals",
       header: t("oversight.safeguarding.col.referrals"),
       align: "end",
-      cell: (r) => n(r.referrals30Days),
+      render: (r) => n(r.referrals30Days),
     },
     {
       id: "lead",
       header: t("oversight.safeguarding.col.lead"),
-      cell: (r) => (
+      render: (r) => (
         <ToneChip
           icon={LEAD[r.lead].icon}
           label={t(`oversight.safeguarding.lead.${r.lead}`)}
@@ -375,7 +375,7 @@ function ByAcademyTable({ data }: { data: NonNullable<SafeguardingView["byAcadem
       id: "training",
       header: t("oversight.safeguarding.col.training"),
       align: "end",
-      cell: (r) =>
+      render: (r) =>
         r.trainingPct === null ? (
           <span className="text-muted">{t("oversight.safeguarding.noStaff")}</span>
         ) : (

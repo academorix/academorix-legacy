@@ -341,7 +341,7 @@ function useAreaColumns() {
     {
       id: "area",
       header: t("oversight.heat.col.area"),
-      cell: (row) => (
+      render: (row) => (
         <EntityLink entity={{ kind: "area", id: row.areaId }}>{names.area(row.areaId)}</EntityLink>
       ),
     },
@@ -351,7 +351,8 @@ function useAreaColumns() {
             id: "concerns",
             header: t("oversight.wall.concerns"),
             align: "end" as const,
-            cell: (row: HeatAreaRow) => (row.concerns ? <SafetyValue value={row.concerns} /> : ""),
+            render: (row: HeatAreaRow) =>
+              row.concerns ? <SafetyValue value={row.concerns} /> : "",
           },
         ]
       : [
@@ -361,7 +362,7 @@ function useAreaColumns() {
                   id: "incidents",
                   header: t("oversight.overview.incidents"),
                   align: "end" as const,
-                  cell: (row: HeatAreaRow) =>
+                  render: (row: HeatAreaRow) =>
                     row.incidents ? <CountValue value={row.incidents} /> : "",
                 },
               ]
@@ -370,13 +371,13 @@ function useAreaColumns() {
             id: "athletes",
             header: t("oversight.overview.kpi.athletes"),
             align: "end" as const,
-            cell: (row: HeatAreaRow) => (row.athletes ? <CountValue value={row.athletes} /> : ""),
+            render: (row: HeatAreaRow) => (row.athletes ? <CountValue value={row.athletes} /> : ""),
           },
           {
             id: "value",
             header: t(`oversight.heat.unit.${areas.unit}`),
             align: "end" as const,
-            cell: (row: HeatAreaRow) =>
+            render: (row: HeatAreaRow) =>
               row.state === "value" && row.value !== undefined
                 ? figure(row.value, areas.unit)
                 : t("oversight.privacy.hidden"),

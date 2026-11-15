@@ -187,13 +187,13 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
     id,
     header,
     align: "end",
-    cell: (o) => n(o[id] as number),
+    render: (o) => n(o[id] as number),
   });
   const officeColumns: Column<OfficeBands>[] = [
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
-      cell: (o) => (o.officeId ? names.office(o.officeId) : t("oversight.minister.all")),
+      render: (o) => (o.officeId ? names.office(o.officeId) : t("oversight.minister.all")),
     },
     num("meets", band("meets")),
     num("improving", band("improving")),
@@ -208,27 +208,27 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
     {
       id: "time",
       header: t("oversight.minister.col.time"),
-      cell: (v) => <span dir="ltr">{v.time}</span>,
+      render: (v) => <span dir="ltr">{v.time}</span>,
     },
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      cell: (v) => text(v.academy.name),
+      render: (v) => text(v.academy.name),
     },
     {
       id: "kind",
       header: t("oversight.minister.col.kind"),
-      cell: (v) => t(`oversight.visit.kind.${v.kind}`),
+      render: (v) => t(`oversight.visit.kind.${v.kind}`),
     },
     {
       id: "inspector",
       header: t("oversight.minister.col.inspector"),
-      cell: (v) => text(v.inspector.name),
+      render: (v) => text(v.inspector.name),
     },
     {
       id: "status",
       header: t("oversight.minister.col.status"),
-      cell: (v) => (
+      render: (v) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           <VisitChip status={v.status} />
           {v.findings ? <span className="text-xs text-muted">{findings(v.findings)}</span> : null}
@@ -429,18 +429,18 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
     share: MinisterReport["participation"]["byAge"][number]["share"];
   };
   const lineColumns = (first: string): Column<Line>[] => [
-    { id: "label", header: first, cell: (l) => l.label },
+    { id: "label", header: first, render: (l) => l.label },
     {
       id: "athletes",
       header: t("oversight.minister.col.athletes"),
       align: "end",
-      cell: (l) => <CountValue value={l.athletes} />,
+      render: (l) => <CountValue value={l.athletes} />,
     },
     {
       id: "share",
       header: t("oversight.minister.col.share"),
       align: "end",
-      cell: (l) => <RateValue value={l.share} />,
+      render: (l) => <RateValue value={l.share} />,
     },
   ];
   const sportLines: Line[] = p.bySport.map((row) => ({
@@ -489,18 +489,18 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
     },
   ];
   const smallColumns: Column<SmallRow>[] = [
-    { id: "sport", header: t("oversight.minister.col.sport"), cell: (row) => row.label },
+    { id: "sport", header: t("oversight.minister.col.sport"), render: (row) => row.label },
     ...small.ageBands.map((b, i): Column<SmallRow> => ({
       id: b,
       header: td(`oversight.age.${b}`, b),
       align: "end",
-      cell: (row) => (row.cells[i] ? <CountValue value={row.cells[i]} /> : null),
+      render: (row) => (row.cells[i] ? <CountValue value={row.cells[i]} /> : null),
     })),
     {
       id: "total",
       header: t("oversight.overview.girls"),
       align: "end",
-      cell: (row) => <CountValue value={row.total} />,
+      render: (row) => <CountValue value={row.total} />,
     },
   ];
 

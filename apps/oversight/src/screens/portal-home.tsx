@@ -158,7 +158,7 @@ function Requirements({ home }: { home: PortalHome }) {
             {
               id: "requirement",
               header: t("oversight.portal.requirements.col.requirement"),
-              cell: (item) => (
+              render: (item) => (
                 <span className="block min-w-40">
                   <span className="block font-medium">{nameOf(item)}</span>
                   <span className="block text-xs font-normal text-muted">
@@ -170,12 +170,12 @@ function Requirements({ home }: { home: PortalHome }) {
             {
               id: "status",
               header: t("oversight.portal.requirements.col.status"),
-              cell: (item) => <StatusChip status={item.status} />,
+              render: (item) => <StatusChip status={item.status} />,
             },
             {
               id: "needs",
               header: t("oversight.portal.requirements.col.needs"),
-              cell: (item) => {
+              render: (item) => {
                 const action = item.action
                   ? td(`oversight.portal.action.${item.action}`, item.action)
                   : null;

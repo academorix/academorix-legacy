@@ -39,7 +39,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      cell: (s) => (
+      render: (s) => (
         <span className="flex min-w-48 flex-col items-start gap-1">
           <span>{words.standard(s.titleKey)}</span>
           {s.gate ? <GateChip failed={s.gateFailed} /> : null}
@@ -56,7 +56,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "value",
       header: t("oversight.scorecard.col.value"),
-      cell: (s) => (
+      render: (s) => (
         <span className="block space-y-0.5">
           <span className="block">
             <StandardValueText value={s.value} />
@@ -77,13 +77,13 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "source",
       header: t("oversight.scorecard.col.source"),
-      cell: (s) => <span className="text-muted">{sourceLine(s.source, s.verifiedOn)}</span>,
+      render: (s) => <span className="text-muted">{sourceLine(s.source, s.verifiedOn)}</span>,
     },
     {
       id: "points",
       header: t("oversight.scorecard.col.points"),
       align: "end",
-      cell: (s) => (
+      render: (s) => (
         <>
           <b className="font-semibold">{n(s.points)}</b>{" "}
           <span className="text-muted">
@@ -95,7 +95,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "raise",
       header: t("oversight.scorecard.col.raise"),
-      cell: (s) =>
+      render: (s) =>
         s.whatWouldRaise ? (
           s.gateFailed ? (
             t("oversight.scorecard.endsGate", { points: n(s.whatWouldRaise.points) })

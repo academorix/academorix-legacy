@@ -39,7 +39,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "request",
       header: t("oversight.requests.col.request"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block max-w-60 space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "request", id: r.id }}>
             <Ltr>{r.id}</Ltr>
@@ -54,7 +54,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "academy",
       header: t("oversight.requests.col.academy"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-medium" entity={{ kind: "academy", id: r.academy.id }}>
             {text(r.academy.name)}
@@ -68,7 +68,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "askedBy",
       header: t("oversight.requests.col.askedBy"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           <OfficialLine official={r.askedBy} />
           <span className="block text-xs text-muted">{words.when(r.askedAt)}</span>
@@ -78,7 +78,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "approvedBy",
       header: t("oversight.requests.col.approvedBy"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           <OfficialLine official={r.approver} />
           <span className="block text-xs text-muted">
@@ -90,7 +90,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "status",
       header: t("oversight.requests.col.status"),
-      cell: (r) => (
+      render: (r) => (
         <span className="flex max-w-52 flex-col items-start gap-1">
           <RequestStatusChip status={r.status} />
           <span className="text-xs text-muted">
@@ -121,7 +121,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "until",
       header: t("oversight.requests.col.until"),
-      cell: (r) => (
+      render: (r) => (
         <span className="block space-y-0.5">
           {r.status === "shared" && r.readableUntil ? (
             <>
@@ -155,7 +155,7 @@ function useColumns(): Column<RequestRow>[] {
       id: "open",
       header: t("oversight.requests.col.open"),
       align: "end",
-      cell: (r) => (
+      render: (r) => (
         <Button
           aria-label={t("oversight.requests.openLabel", { id: r.id })}
           size="sm"

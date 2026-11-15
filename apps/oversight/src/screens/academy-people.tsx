@@ -75,7 +75,7 @@ function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
     {
       id: "member",
       header: t("oversight.people.col.member"),
-      cell: (m) => (
+      render: (m) => (
         <span className="flex min-w-44 items-center gap-2.5">
           <InitialsTile initials={m.initials} />
           <span className="min-w-0">
@@ -98,12 +98,12 @@ function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
     ...CREDENTIALS.map((key): Column<AcademyStaffMember> => ({
       id: key,
       header: t(`oversight.credential.${key}`),
-      cell: (m) => <Credential credential={m.credentials[key]} />,
+      render: (m) => <Credential credential={m.credentials[key]} />,
     })),
     {
       id: "register",
       header: t("oversight.people.col.register"),
-      cell: (m) => {
+      render: (m) => {
         const r = m.coachRegister;
         return (
           <span className="flex flex-col items-start gap-0.5">

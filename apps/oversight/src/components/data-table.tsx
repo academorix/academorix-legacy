@@ -10,7 +10,7 @@ export interface Column<T> {
   id: string;
   header: string;
   align?: "start" | "end";
-  cell: (row: T) => ReactNode;
+  render: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
@@ -57,7 +57,7 @@ export function DataTable<T>({
                           : undefined
                     }
                   >
-                    {c.cell(r)}
+                    {c.render(r)}
                   </Table.Cell>
                 ))}
               </Table.Row>

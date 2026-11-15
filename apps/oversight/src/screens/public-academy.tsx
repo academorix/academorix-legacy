@@ -391,17 +391,17 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
                   {
                     id: "date",
                     header: t("oversight.public.academy.col.date"),
-                    cell: (v) => date(v.date),
+                    render: (v) => date(v.date),
                   },
                   {
                     id: "kind",
                     header: t("oversight.public.academy.col.kind"),
-                    cell: (v) => td(`oversight.visit.kind.${v.kind}`, v.kind),
+                    render: (v) => td(`oversight.visit.kind.${v.kind}`, v.kind),
                   },
                   {
                     id: "result",
                     header: t("oversight.public.academy.col.result"),
-                    cell: (v) => td(`oversight.publicResult.${v.result}`, v.result),
+                    render: (v) => td(`oversight.publicResult.${v.result}`, v.result),
                   },
                 ]}
                 getRowId={(v) => `${v.date}:${v.kind}`}

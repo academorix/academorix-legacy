@@ -279,7 +279,7 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
 
   // A new page starts at its top; a link to a part of a page (`#words`) keeps its place.
   useEffect(() => {
-    if (!window.location.hash) window.scrollTo(0, 0);
+    if (pathname && !window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
 
   if (!data)

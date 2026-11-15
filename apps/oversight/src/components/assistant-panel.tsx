@@ -152,7 +152,7 @@ function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; captio
       {
         id: "label",
         header: td(`oversight.assistantColumn.${block.columnKeys[0] ?? ""}`, ""),
-        cell: (row) => (
+        render: (row) => (
           <>
             <RowLabel label={row.label} />
             <Marks ids={row.sourceIds} />
@@ -163,7 +163,7 @@ function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; captio
         id: key,
         header: td(`oversight.assistantColumn.${key}`, key),
         align: "end",
-        cell: (row) => {
+        render: (row) => {
           const last = i === valueColumns.length - 1;
           const cells = last ? row.cells.slice(i) : row.cells.slice(i, i + 1);
           const [first, second] = cells;

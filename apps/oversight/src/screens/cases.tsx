@@ -51,7 +51,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "case",
       header: t("oversight.drawer.case.label"),
-      cell: (row) => (
+      render: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "case", id: row.id }}>
             <Ltr>{row.id}</Ltr>
@@ -66,7 +66,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      cell: (row) => (
+      render: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-medium" entity={{ kind: "academy", id: row.academy.id }}>
             {text(row.academy.name)}
@@ -81,7 +81,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      cell: (row) => (
+      render: (row) => (
         <span className="flex min-w-44 flex-col items-start gap-1">
           <span>{words.standard(row.standardKey)}</span>
           {row.gate ? <GateChip /> : null}
@@ -91,7 +91,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "step",
       header: t("oversight.cases.col.step"),
-      cell: (row) => (
+      render: (row) => (
         <span className="flex flex-col items-start gap-1">
           {row.ladderStep && row.ladderStep !== row.step ? (
             <CaseStepChip step={row.ladderStep} />
@@ -111,7 +111,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "deadline",
       header: t("oversight.cases.col.deadline"),
-      cell: (row) => (
+      render: (row) => (
         <span className="block space-y-0.5">
           {row.nextDeadline ? (
             <DeadlineLine deadline={row.nextDeadline} />
@@ -129,13 +129,13 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "owner",
       header: t("oversight.cases.col.owner"),
-      cell: (row) => <OfficialLine official={row.owner} />,
+      render: (row) => <OfficialLine official={row.owner} />,
     },
     {
       id: "open",
       header: t("oversight.cases.col.open"),
       align: "end",
-      cell: (row) =>
+      render: (row) =>
         row.canOpen ? (
           <Button
             aria-label={t("oversight.cases.openCase", { id: row.id })}

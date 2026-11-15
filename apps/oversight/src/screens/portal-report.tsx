@@ -189,25 +189,25 @@ function Done({
               {
                 id: "age",
                 header: t("oversight.portal.report.done.sees.age"),
-                cell: (r: Row) => r.label,
+                render: (r: Row) => r.label,
               },
               {
                 id: "girls",
                 header: t("oversight.portal.report.athletes.girls"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.girls} />,
+                render: (r: Row) => <CountValue value={r.girls} />,
               },
               {
                 id: "boys",
                 header: t("oversight.portal.report.athletes.boys"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.boys} />,
+                render: (r: Row) => <CountValue value={r.boys} />,
               },
               {
                 id: "total",
                 header: t("oversight.portal.report.athletes.total"),
                 align: "end",
-                cell: (r: Row) => <CountValue value={r.total} />,
+                render: (r: Row) => <CountValue value={r.total} />,
               },
             ]}
             getRowId={(r) => r.id}

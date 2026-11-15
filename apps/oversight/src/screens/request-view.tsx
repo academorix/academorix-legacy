@@ -166,12 +166,12 @@ function Body({ record }: { record: SharedRecord }) {
       {
         id: "athlete",
         header: t("oversight.requestView.col.athlete"),
-        cell: (a) => <AthleteRef athlete={a} />,
+        render: (a) => <AthleteRef athlete={a} />,
       },
       {
         id: "attendance",
         header: t("oversight.requestView.col.attendance"),
-        cell: (a) =>
+        render: (a) =>
           a.present ? (
             <ToneChip icon={Check} label={t("oversight.requestView.present")} tone="success" />
           ) : (

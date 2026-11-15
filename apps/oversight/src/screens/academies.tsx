@@ -135,7 +135,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      cell: (row) => (
+      render: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <InitialsTile initials={row.initials} />
           <span className="min-w-0">
@@ -153,7 +153,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "sports",
       header: t("oversight.drawer.sports"),
-      cell: (row) => {
+      render: (row) => {
         const [first, ...rest] = row.sports;
         return (
           <span className="whitespace-nowrap">
@@ -172,13 +172,13 @@ function useColumns(): Column<RegisterRow>[] {
       id: "athletes",
       header: t("oversight.overview.kpi.athletes"),
       align: "end",
-      cell: (row) =>
+      render: (row) =>
         row.athletes ? <CountValue value={row.athletes} /> : t("oversight.drawer.noneYet"),
     },
     {
       id: "licence",
       header: t("oversight.register.col.licence"),
-      cell: (row) => (
+      render: (row) => (
         <span className="block space-y-1">
           <LicenceChip status={row.licence.status} />
           <span className="block text-xs whitespace-nowrap text-muted">
@@ -193,7 +193,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "band",
       header: t("oversight.register.col.band"),
-      cell: (row) => (
+      render: (row) => (
         <span className="flex flex-col items-start gap-1">
           <BandChip band={row.band} score={row.score} />
           {row.gateFailed ? <GateChip failed /> : null}
@@ -217,7 +217,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "inspection",
       header: t("oversight.drawer.lastInspection"),
-      cell: (row) => (
+      render: (row) => (
         <span className="block space-y-0.5">
           <span className="block whitespace-nowrap">
             {row.lastInspection
@@ -242,7 +242,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "through",
       header: t("oversight.drawer.reportsThrough"),
-      cell: (row) => td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
+      render: (row) => td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
     },
   ];
 }

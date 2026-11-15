@@ -164,7 +164,12 @@ export function PublicRegisterScreen() {
   const areaId = context.profile.areas.find((a) => a.id === params.get("area"))?.id ?? null;
   const limit = Math.min(MOST, Math.max(STEP, Number(params.get("n")) || STEP));
   const [typed, setTyped] = useState(q);
-  useEffect(() => setTyped(q), [q]);
+  // The address changed under the field (Back, a cleared filter): the field follows it.
+  const [seenQ, setSeenQ] = useState(q);
+  if (seenQ !== q) {
+    setSeenQ(q);
+    setTyped(q);
+  }
 
   /** A changed search starts again from the first results. */
   const set = (patch: { q?: string; sport?: SportKey | null; area?: string | null }) =>

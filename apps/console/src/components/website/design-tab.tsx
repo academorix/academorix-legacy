@@ -1,13 +1,19 @@
 import { useAdminSports, useAdminStructure } from "@academorix/api/react";
-import type { SiteDesign, SiteDocumentV2, SiteLocale, SitePreset } from "@academorix/domain";
+import {
+  visitorThemeSwitchOn,
+  type SiteDesign,
+  type SiteDocumentV2,
+  type SiteLocale,
+  type SitePreset,
+} from "@academorix/domain";
 import { CircleInfo, LayoutHeaderCellsLarge } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { ModePreview, StatusChip } from "@/components/platform";
+import { ModePreview, Notice, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { TypePairingPicker } from "./editor-extras-type";
-import { PictureChoice } from "./fields";
+import { PictureChoice, Toggle } from "./fields";
 import { TEMPLATES, suggestTemplate } from "./publish-templates";
 
 /*
@@ -89,6 +95,8 @@ export function DesignTab({
 }) {
   const t = useT();
   const night = design.preset === "night";
+  // Only a site that follows the visitor's device has the control; Night and a fixed mode do not.
+  const visitorSwitchUsable = design.mode === "system" && !night;
   return (
     <div className="grid gap-5">
       <PictureChoice<SitePreset>
@@ -121,6 +129,23 @@ export function DesignTab({
         value={design.mode}
         onChange={(mode) => onChange({ ...design, mode })}
       />
+      {/* The visitor's own light / dark control (canvas SiteThemeSwitch, the Look panel). */}
+      <div className="grid gap-3">
+        <Toggle
+          help={
+            !visitorSwitchUsable
+              ? t("console.website.design.visitorSwitchFixed")
+              : visitorThemeSwitchOn(design)
+                ? t("console.website.design.visitorSwitchOn")
+                : t("console.website.design.visitorSwitchOff")
+          }
+          isDisabled={readOnly || !visitorSwitchUsable}
+          isSelected={visitorThemeSwitchOn(design)}
+          label={t("console.website.design.visitorSwitch")}
+          onChange={(on) => onChange({ ...design, visitorThemeSwitch: on })}
+        />
+        <Notice kind="info">{t("console.website.design.visitorSwitchNote")}</Notice>
+      </div>
       {/* Type pairings (canvas EditorTypeInvoice): vetted heading and text faces, site and emails. */}
       {readOnly ? null : <TypePairingPicker design={design} onChange={onChange} />}
       {onChangeTemplate ? (

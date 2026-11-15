@@ -80,7 +80,7 @@ test.describe("self-serve sign-up (15-day trial)", () => {
       await expect(status).toContainText("Available");
       await slug.fill("falcon-swim-club");
       await expect(status).toContainText("Available");
-      await expect(page.getByText("falcon-swim-club.academorix.app")).toBeVisible();
+      await expect(page.getByText("falcon-swim-club.academorix.com")).toBeVisible();
 
       await page.getByRole("button", { name: "Swimming", exact: true }).click();
       await expect(page.getByRole("button", { name: "Swimming", exact: true })).toHaveAttribute(

@@ -92,7 +92,7 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
     await signInPage.pickAcademy();
     await signInPage.withPassword();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hello, Omar", level: 1 })).toBeVisible();
     await expect(page.getByText(`${personas.coach.firstName} uses the mobile app.`)).toHaveCount(0);
     await expect(page.getByRole("complementary", { name: "Console navigation" })).toBeVisible();
   });

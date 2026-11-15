@@ -1,3 +1,4 @@
+import { useApproveSiteDraft, useSiteAssistantDrafts } from "@academorix/api/react";
 import {
   unapprovedAiSections,
   type SiteDocumentV2,
@@ -10,13 +11,8 @@ import { useMemo } from "react";
 import { AiAction, AiMark, Notice, notify } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
-import {
-  setAssistantDock,
-  useApproveSiteDraft,
-  useAssistantDock,
-  useSiteAssistantDrafts,
-} from "./assistant-api";
 import { findSection } from "./website-model";
+import { setAssistantDock, useAssistantDock } from "./assistant-dock";
 
 /*
  * The Assistant's marks outside its panel (canvas EditorAssistant, "In the section list" and

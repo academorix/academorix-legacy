@@ -1,3 +1,9 @@
+import {
+  useApproveSiteDraft,
+  useDiscardSiteDraft,
+  useDraftSiteTranslation,
+  useSiteAssistantDrafts,
+} from "@academorix/api/react";
 import { isApiError } from "@academorix/api";
 import {
   setSiteText,
@@ -15,12 +21,6 @@ import { useMemo } from "react";
 import { AiAction, AiThinking, notify, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
-import {
-  useApproveSiteDraft,
-  useDiscardSiteDraft,
-  useDraftSiteTranslation,
-  useSiteAssistantDrafts,
-} from "./assistant-api";
 import { AiDraftTag } from "./assistant-notices";
 import { updateSection } from "./website-model";
 

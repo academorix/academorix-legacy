@@ -1,4 +1,11 @@
 import {
+  useCreateSiteNews,
+  useDeleteSiteNews,
+  usePublishSiteNews,
+  useSiteNews,
+  useUnpublishSiteNews,
+} from "@academorix/api/react";
+import {
   SITE_NEWS_SHOW,
   type SiteLocale,
   type SiteNewsPostWire,
@@ -15,13 +22,6 @@ import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Segmented, type LangProps } from "./fields";
-import {
-  useCreateSiteNews,
-  useDeleteSiteNews,
-  usePublishSiteNews,
-  useSiteNews,
-  useUnpublishSiteNews,
-} from "./news-api";
 import { NewsPostEditor } from "./news-post";
 import { NewsStatusChip, newsTime } from "./news-words";
 

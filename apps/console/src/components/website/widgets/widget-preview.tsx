@@ -1,3 +1,4 @@
+import { useWidgetKeys } from "@academorix/api/react";
 import type { SiteEditorV2View } from "@academorix/api";
 import type { SiteLocale } from "@academorix/domain";
 import { CircleInfo, Display, Smartphone, TriangleExclamation } from "@gravity-ui/icons";
@@ -11,7 +12,6 @@ import { StatusChip } from "@/components/platform";
 import { useTheme } from "@/lib/theme";
 
 import { useWidgetT, useWordsIn } from "./strings";
-import { useWidgetKeys } from "./widget-keys-api";
 import {
   choiceLabel,
   draftKey,

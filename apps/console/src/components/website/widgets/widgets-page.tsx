@@ -1,3 +1,4 @@
+import { useWidgetKeys, useWidgetUsage } from "@academorix/api/react";
 import { ArrowDownToLine, Hourglass, Key, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
@@ -11,7 +12,6 @@ import { useT } from "@/lib/i18n";
 import { WebsiteStrings } from "../website-strings";
 import { KeysTab } from "./keys-tab";
 import { UsageTab, usageCsv } from "./usage-tab";
-import { useWidgetKeys, useWidgetUsage } from "./widget-keys-api";
 import { hostOf } from "./widgets-model";
 import { useWidgetT } from "./strings";
 import { useWidgetsSite, type WidgetsSite } from "./use-widgets-site";
@@ -24,7 +24,7 @@ import { useWidgetsSite, type WidgetsSite } from "./use-widgets-site";
  *
  * Keys (publishable keys, their allowed sites, "seen on a site not on your list", rotate and
  * revoke) and Usage (views and requests by site and by widget for 7 or 30 days) are the marketing
- * service's answers (./widget-keys-api.tsx). The page head carries the tab's own actions: "New
+ * service's answers (`useWidgetKeys` in @academorix/api/react). The page head carries the tab's own actions: "New
  * key" on Keys, the period and "Export totals" on Usage.
  */
 

@@ -1,10 +1,10 @@
+import { useSaveTeamSite, useTeamSite } from "@academorix/api/react";
 import { Skeleton } from "@heroui/react";
 
 import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Toggle } from "./fields";
-import { useSaveTeamSite, useTeamSite } from "./results-api";
 import { ShownOnWebsite } from "./shown-on-website";
 
 /*

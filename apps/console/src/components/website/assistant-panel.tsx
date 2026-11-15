@@ -1,5 +1,12 @@
 import { aiNotForRole, isApiError } from "@academorix/api";
-import { useAssistantAvailability, useMyAiCredits } from "@academorix/api/react";
+import {
+  useAssistantAvailability,
+  useDiscardSiteDraft,
+  useDraftSiteSection,
+  useMyAiCredits,
+  usePlaceSiteDraft,
+  useSiteAssistantDrafts,
+} from "@academorix/api/react";
 import {
   avatarRoleFor,
   fullName,
@@ -28,17 +35,10 @@ import {
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 
-import {
-  setAssistantDock,
-  useAssistantDock,
-  useDiscardSiteDraft,
-  useDraftSiteSection,
-  usePlaceSiteDraft,
-  useSiteAssistantDrafts,
-} from "./assistant-api";
 import { AiDraftTag, useAiSections } from "./assistant-notices";
 import { AssistantTranslation } from "./assistant-translation";
 import { sectionHeading, updateSection } from "./website-model";
+import { setAssistantDock, useAssistantDock } from "./assistant-dock";
 
 /*
  * The Assistant in the Website editor (canvas EditorAssistant, decision 06-K): the docked panel

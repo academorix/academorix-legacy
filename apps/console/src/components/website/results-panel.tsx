@@ -1,3 +1,4 @@
+import { type TeamSite, useSaveTeamSite, useSiteResultTeams } from "@academorix/api/react";
 import {
   SITE_RESULTS_DEFAULTS,
   SITE_RESULTS_LIMITS,
@@ -13,7 +14,6 @@ import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Choice, LangText, Segmented, type LangProps } from "./fields";
-import { useSaveTeamSite, useSiteResultTeams, type TeamSite } from "./results-api";
 import type { EditorLanguage } from "./slot-types";
 
 /*

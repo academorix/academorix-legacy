@@ -1,3 +1,11 @@
+import {
+  revokeAttemptKey,
+  useChangeWidgetKeySites,
+  useCreateWidgetKey,
+  useDismissWidgetHost,
+  useRevokeWidgetKey,
+  useRotateWidgetKey,
+} from "@academorix/api/react";
 import type { WidgetKeysWire, WidgetKeyWire, WidgetOldKeyWire } from "@academorix/domain";
 import {
   ArrowRotateRight,
@@ -37,14 +45,6 @@ import { ErrorState, Notice, StatusChip, SummaryTable, notify } from "@/componen
 
 import { ConfirmItsYou, needsStepUp } from "./confirm-its-you";
 import { useWidgetT } from "./strings";
-import {
-  revokeAttemptKey,
-  useChangeWidgetKeySites,
-  useCreateWidgetKey,
-  useDismissWidgetHost,
-  useRevokeWidgetKey,
-  useRotateWidgetKey,
-} from "./widget-keys-api";
 import { daysUntil } from "./widgets-model";
 
 /*

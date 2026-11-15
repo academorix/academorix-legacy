@@ -3,7 +3,11 @@ import {
   useAdminEvents,
   useAdminStructure,
   useAdminTeams,
+  useChangeWidgetKeySites,
+  useCheckWidgetPage,
+  useCreateWidgetKey,
   useTenantContext,
+  useWidgetKeys,
 } from "@academorix/api/react";
 import {
   normaliseWidgetSite,
@@ -56,12 +60,6 @@ import { LookMini, ModeMini, WidgetMini } from "./minis";
 import { PictureChoices } from "./picture-choices";
 import { useWidgetT, type WidgetKey } from "./strings";
 import {
-  useChangeWidgetKeySites,
-  useCheckWidgetPage,
-  useCreateWidgetKey,
-  useWidgetKeys,
-} from "./widget-keys-api";
-import {
   choiceLabel,
   choicesOf,
   codeText,
@@ -94,7 +92,7 @@ import {
  * renders, the published website's own choices, the academy's records through the owning
  * services' console hooks, the site address, and the publishable keys (step 4's allowed sites,
  * step 5's key in the code and its Latest or Pinned loader, step 6's "Check my site":
- * ./widget-keys-api.tsx). Narrowing a widget to one branch waits for the branches' public keys
+ * `useWidgetKeys` in @academorix/api/react). Narrowing a widget to one branch waits for the branches' public keys
  * from the API (the radios stay off, with the reason beside them).
  */
 

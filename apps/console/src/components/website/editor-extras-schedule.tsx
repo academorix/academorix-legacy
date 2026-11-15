@@ -1,5 +1,12 @@
 import { isApiError, type SiteEditorV2View } from "@academorix/api";
-import { usePublishSiteV2 } from "@academorix/api/react";
+import {
+  useCancelSiteSchedule,
+  useIncludeInSiteSchedule,
+  usePublishSiteV2,
+  useRestoreSiteSchedule,
+  useSetSiteSchedule,
+  useSiteSchedule,
+} from "@academorix/api/react";
 import {
   SITE_SCHEDULE_MAX_DAYS,
   SITE_SCHEDULE_ZONE,
@@ -20,13 +27,6 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ClockField, DayField, Notice, notify, StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
-import {
-  useCancelSiteSchedule,
-  useIncludeInSiteSchedule,
-  useRestoreSiteSchedule,
-  useSetSiteSchedule,
-  useSiteSchedule,
-} from "./assistant-api";
 import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
 import { changeLines } from "./publish-model";

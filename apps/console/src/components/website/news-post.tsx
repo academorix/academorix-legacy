@@ -1,5 +1,10 @@
 import { isApiError } from "@academorix/api";
-import { useAdminStaff, useAdminTeams } from "@academorix/api/react";
+import {
+  useAdminStaff,
+  useAdminTeams,
+  usePublishSiteNews,
+  useSaveSiteNews,
+} from "@academorix/api/react";
 import {
   newsBodyImageKeys,
   newsBold,
@@ -37,7 +42,6 @@ import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { dirOf, LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
-import { usePublishSiteNews, useSaveSiteNews } from "./news-api";
 import { newsTime, useStatusWord } from "./news-words";
 import { ImageField } from "./panel-pictures";
 import { withText } from "./website-model";

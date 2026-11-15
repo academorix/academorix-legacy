@@ -1,5 +1,10 @@
 import { isApiError, type SiteEditorV2View } from "@academorix/api";
-import { usePublishSiteV2 } from "@academorix/api/react";
+import {
+  useCancelSiteSchedule,
+  usePublishSiteV2,
+  useSetSiteSchedule,
+  useSiteSchedule,
+} from "@academorix/api/react";
 import {
   siteChanges,
   siteScheduleInstant,
@@ -14,7 +19,6 @@ import { useId, useState, type ComponentType } from "react";
 import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { useCancelSiteSchedule, useSetSiteSchedule, useSiteSchedule } from "./assistant-api";
 import { AssistantPublishNotice } from "./assistant-notices";
 import { useBrandDraft } from "./brand-draft";
 import {

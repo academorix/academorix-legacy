@@ -1,3 +1,4 @@
+import { useSaveSiteFormSettings, useSiteFormSettings } from "@academorix/api/react";
 import {
   SITE_FORM_DEFAULTS,
   SITE_FORM_MAX_KEPT_PLACES,
@@ -22,7 +23,6 @@ import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Toggle } from "./fields";
-import { useSaveSiteFormSettings, useSiteFormSettings } from "./forms-api";
 
 /*
  * The booking form settings (canvas EditorForms, SiteTrialInstant "The setting"): opened from the

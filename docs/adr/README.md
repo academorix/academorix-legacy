@@ -49,3 +49,6 @@ Decision, Consequences, Revival trigger.
 | [0043](0043-ai-model-routing-and-prompt-caching.md) | Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags | Proposed |
 | [0044](0044-platform-infrastructure-self-hosted-ops.md) | Platform infrastructure as code: self-hosted Chatwoot, Twenty and GlitchTip in the UAE, security baseline, upload scanning, status page, CI cache; zero manual deploys | Proposed |
 | [0045](0045-video-worker-deployment.md) | Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit, CDK in `infra/video-analysis` | Proposed |
+| [0047](0047-apps-built-in-add-on-connection-pack.md) | Apps: built in, add-on, connection, pack; one catalogue, one entitlement gate (vocabulary and never-gated list decided; catalogue index and gate not built) | Proposed |
+| [0048](0048-modules-thin-services-logic-in-packages.md) | Modules: thin services, logic in packages; `@academorix/domain` split by folder behind re-exports (amends ADR 0010) | Proposed |
+| [0049](0049-add-on-boundary-and-manifest.md) | Add-on boundary and manifest: the core never imports an add-on; own service, RLS, entitlement, downgrade and erase declared | Proposed |

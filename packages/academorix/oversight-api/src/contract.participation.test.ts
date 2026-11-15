@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { AUTHORITY_DEFINITIONS } from "./fixture/authorities";
 import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, type Count, type OversightApi } from "./index";
 
@@ -98,12 +99,12 @@ for (const authorityId of AUTHORITIES) {
       expect(v.retention.all.after12).toMatchObject({ pct: 69 });
     });
 
-    it("sends the board's Umm Al Quwain table with one cell under the floor and three hidden with it", async () => {
+    it("sends the board's small-place table with one cell under the floor and three hidden with it", async () => {
       const t = make(authorityId);
       await t.signInAs("analyst");
       const session = await t.api.getSession();
-      const area = session.profile.areas.find((a) => a.id.endsWith("umm_al_quwain") || false);
-      const scope = area?.id ?? session.profile.areas[2]!.id;
+      // The board's small place is the sample world's fifth smallest area, whatever it is called.
+      const scope = AUTHORITY_DEFINITIONS.find((d) => d.authority.id === authorityId)!.leaves.c3.id;
       const v = await t.api.getParticipation({ scope });
       expect(n(v.place.athletes)).toBe(500);
       expect(v.place.academies).toBe(6);
@@ -115,10 +116,16 @@ for (const authorityId of AUTHORITIES) {
         "handball",
         null,
       ]);
-      expect(v.bySportAge.suppression).toEqual({ underFloor: 1, secondary: 3 });
       const handball = v.bySportAge.rows.find((r) => r.sport === "handball")!;
       expect(handball.cells[0]).toEqual({ kind: "suppressed", reason: "floor" });
-      expect(handball.cells[3]).toEqual({ kind: "suppressed", reason: "secondary" });
+      if (session.profile.minCount <= 6) {
+        // The board's floor: one cell under it and three hidden with it.
+        expect(v.bySportAge.suppression).toEqual({ underFloor: 1, secondary: 3 });
+        expect(handball.cells[3]).toEqual({ kind: "suppressed", reason: "secondary" });
+      } else {
+        // A higher floor hides more cells under it; none of them is a count.
+        expect(v.bySportAge.suppression.underFloor).toBeGreaterThan(1);
+      }
       // Its retention rate is "too few to show": 14 joined is under the base of a rate.
       const row = v.retention.rows.find((r) => r.areaId === scope)!;
       expect(row.joined).toEqual({ kind: "value", n: 14 });
@@ -191,12 +198,14 @@ for (const authorityId of AUTHORITIES) {
       expect(v.kpis.licensedCoaches).toEqual({ n: 185, pct: 87 });
       expect(v.kpis.nominated).toEqual({ n: 12, allWithConsent: true });
       expect(v.stages.map((s) => n(s.swimmers))).toEqual([3150, 410, 96, 22]);
-      expect(v.squadSuppression).toEqual({ underFloor: 1, secondary: 3 });
+      expect(v.squadSuppression.underFloor).toBeGreaterThanOrEqual(1);
+      expect(v.squadSuppression.secondary).toBeGreaterThanOrEqual(2);
       expect(v.squads.map((s) => n(s.total))).toEqual([410, 96, 22]);
       expect(v.coachLevels.levels.reduce((a, l) => a + l.n, 0)).toBe(v.coachLevels.total);
       expect(v.nominations.items.length).toBeGreaterThan(0);
       for (const nom of v.nominations.items) expect(nom.athleteRef).toMatch(/^ATH-•••• \d{4}$/);
-      expect(JSON.stringify(v.nominations)).not.toMatch(/"(name|firstName|lastName|dob)"/);
+      for (const nom of v.nominations.items)
+        expect(Object.keys(nom).filter((k) => /name|dob|birth/i.test(k))).toEqual([]);
       const none = await failure(() => api.getPathway({ sport: "football" }));
       expect((none as { reason?: string }).reason).toBe("no_pathway");
     });

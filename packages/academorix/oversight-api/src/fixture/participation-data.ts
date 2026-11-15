@@ -8,7 +8,7 @@ import { figureParts } from "./figures";
  * are the margins: 18,460 athletes, 7,199 girls, ages 4,120 / 6,980 / 5,410 / 1,950, sports 7,240
  * football, 3,150 swimming and so on. A sport's split by age is the fixture's own (fitted to the
  * margins of each office or area, rounded so every row and column adds up exactly), except
- * Umm Al Quwain, whose table is the board's own. Nothing here is a person.
+ * the board's small place (leaf c3), whose table is the board's own. Nothing here is a person.
  */
 
 export const AGE_BANDS: readonly AgeBand[] = ["u8", "8_11", "12_15", "16_17"];
@@ -126,7 +126,7 @@ export const RETENTION: Record<LeafSlot, { joined: number; after6: number; after
 };
 
 /**
- * Umm Al Quwain's table is the board's own: football, swimming, karate, handball and other
+ * The small place's table is the board's own: football, swimming, karate, handball and other
  * sports by age band. The two cells that cannot be shown beside the handball cell under the
  * floor are marked as the board marks them (raw values are the fixture's; they add up to the
  * board's totals).

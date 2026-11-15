@@ -976,12 +976,12 @@ for (const adapter of ADAPTERS) {
           expect(await entityOrNull(t.api, ref)).toBeNull();
       });
 
-      it("answers the call centre not_found for every kind outside its two sections", async () => {
+      it("answers the call centre not_found for every kind outside its sections", async () => {
         const t = adapter.make();
         const refs = await everyRef(t);
         await t.signInAs("call_centre");
         const { can } = await t.api.getSession();
-        expect([...can.sections].sort()).toEqual(["academies", "alerts"]);
+        expect([...can.sections].sort()).toEqual(["academies", "alerts", "calls"]);
         const messageOf = async (ref: EntityRef) => {
           const e = await t.api.getEntity(ref).catch((x: unknown) => x);
           if (!isApiError(e, "not_found")) throw new Error(`${ref.kind} ${ref.id} answered`);
@@ -3663,8 +3663,11 @@ for (const adapter of ADAPTERS) {
             ...Object.values(def.staff).flatMap((names) => names.map((n) => n.en)),
           ].sort(),
         );
-        // Nobody is left to the fallback, and no picture is listed for a name the world lacks.
-        expect(Object.keys(def.pictures).sort()).toEqual([...people]);
+        // No picture is listed for a name the world lacks, and no picture is shared by two people;
+        // whoever the boards draw no picture for is shown as their initials.
+        expect(Object.keys(def.pictures).filter((name) => !people.has(name))).toEqual([]);
+        const sources = Object.values(def.pictures).map((p) => p.src);
+        expect(new Set(sources).size).toBe(sources.length);
 
         const answers: unknown[] = [];
         /** A read the signed-in role may not make is not an answer. */
@@ -3741,7 +3744,7 @@ for (const adapter of ADAPTERS) {
         const nodes = answers.flatMap((a) => walk(a));
         // A picture is only ever a file of the app's own people folder that exists.
         const pictures = nodes
-          .filter((n) => n.path.endsWith(".picture"))
+          .filter((n) => n.path.endsWith(".picture") && n.value != null)
           .map((n) => n.value as { kind: string; src: string; verified?: boolean });
         const outside = pictures.filter(
           (p) =>

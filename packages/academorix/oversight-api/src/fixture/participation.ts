@@ -77,8 +77,8 @@ function tableOf(
   const cols = bands.map((b) => AGE_BANDS.indexOf(b));
   const named = PARTICIPATION_SPORTS.map((s, i) => ({ s, i })).filter(({ i }) => sumOf(m[i]!) > 0);
   const raw = named.map(({ i }) => cols.map((c) => m[i]![c]!));
-  const counted = p.table(raw);
-  // Umm Al Quwain's table is the board's: the cells it hides are marked as it marks them.
+  let counted = p.table(raw);
+  // The small place's table is the board's: the cells it hides are marked as it marks them.
   const board =
     leaves.length === 1 &&
     leaves[0] === "c3" &&
@@ -86,9 +86,17 @@ function tableOf(
     !filters.age &&
     !filters.gender &&
     !filters.reportsThrough;
-  if (board)
-    for (const [r, c] of UAQ_HIDDEN)
-      if (counted[r]?.[c]) counted[r]![c] = { kind: "suppressed", reason: "secondary" };
+  if (board) {
+    // The board hides exactly the cell under the floor and the three that protect it; the
+    // general rule below would pick other cells, so the board's table replaces its answer (only
+    // where one cell is under the floor, as on the board).
+    const own = raw.map((r) => r.map((v) => p.count(v)));
+    if (own.flat().filter((c) => c.kind === "suppressed").length === 1) {
+      for (const [r, c] of UAQ_HIDDEN)
+        if (own[r]?.[c]?.kind === "value") own[r]![c] = { kind: "suppressed", reason: "secondary" };
+      counted = own;
+    }
+  }
   let underFloor = 0;
   let secondary = 0;
   for (const cell of counted.flat())

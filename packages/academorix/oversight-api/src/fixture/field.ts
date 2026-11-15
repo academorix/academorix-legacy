@@ -292,7 +292,12 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
   for (const it of view) if (it.answer) counts[it.answer] += 1;
   const started = Boolean(v.startedAt);
   return {
-    inspection: inspectionRow(world, i, allInspections(rt.state)),
+    inspection: inspectionRow(
+      world,
+      // The visit as it stands now: a write that just started or closed it changed its status.
+      allInspections(rt.state).find((x) => x.id === i.id) ?? i,
+      allInspections(rt.state),
+    ),
     academy: {
       licence: { number: a.licence.number, status: a.licence.status, validTo: a.licence.validTo },
       band: a.band,

@@ -105,7 +105,15 @@ export const freshAdminState = (): AdminState => ({
 /** The demo's admin state, whole even when it was stored before a field existed. */
 export function adminOf(rt: FixtureRuntime): AdminState {
   const stored = rt.state.admin as Partial<AdminState> | undefined;
-  const whole = { ...freshAdminState(), ...stored };
+  // One object for the whole demo: a caller that holds it sees what another call writes to it
+  // (a field that was stored before it existed is filled in place).
+  if (stored) {
+    const fresh = freshAdminState();
+    for (const key of Object.keys(fresh) as (keyof AdminState)[])
+      if (stored[key] === undefined) (stored as Record<string, unknown>)[key] = fresh[key];
+    return stored as AdminState;
+  }
+  const whole = freshAdminState();
   rt.state.admin = whole;
   return whole;
 }

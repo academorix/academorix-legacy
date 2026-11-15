@@ -61,7 +61,7 @@ export interface MapPin {
   label: string;
   /** The words of a `label` or an `office` mark. */
   text?: string;
-  /** A number inside a gap's mark (its rank). */
+  /** A number inside a gap's mark (its rank) or an inspection's (its place in a day's route). */
   rank?: number;
   selected?: boolean;
   /** False for a mark that opens nothing: it is drawn as an image with its label, not a button. */
@@ -558,7 +558,12 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
           states,
         )}
       >
-        <ListCheck aria-hidden className={wall ? "size-5" : "size-3.5"} />
+        {/* A stop of a day's route wears its place in the day instead of the checklist glyph. */}
+        {pin.rank !== undefined ? (
+          <span className="text-xs font-bold">{n(pin.rank)}</span>
+        ) : (
+          <ListCheck aria-hidden className={wall ? "size-5" : "size-3.5"} />
+        )}
       </span>
     ) : pin.kind === "venue" ? (
       <span className={clsx("block rounded-full bg-foreground ring-2 ring-surface", box)} />

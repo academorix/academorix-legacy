@@ -850,13 +850,13 @@ body {
 }
 .phone-frame::before {
   top: 190px;
-  left: -3px;
+  left: -3px; /* rtl-physical: the device's volume keys sit on its left edge */
   height: 120px;
   clip-path: polygon(0 0, 100% 0, 100% 42%, 0 42%, 0 58%, 100% 58%, 100% 100%, 0 100%);
 }
 .phone-frame::after {
   top: 250px;
-  right: -3px;
+  right: -3px; /* rtl-physical: the device's power key sits on its right edge */
   height: 92px;
 }
 .phone-frame__screen {
@@ -886,7 +886,7 @@ body {
 .phone-frame__island {
   position: absolute;
   top: 11px;
-  left: 50%;
+  left: 50%; /* rtl-physical: centred on the device */
   z-index: 4;
   width: 124px;
   height: 36px;
@@ -898,7 +898,7 @@ body {
 .phone-frame__home {
   position: absolute;
   bottom: 8px;
-  left: 50%;
+  left: 50%; /* rtl-physical: centred on the device */
   z-index: 4;
   width: 138px;
   height: 5px;

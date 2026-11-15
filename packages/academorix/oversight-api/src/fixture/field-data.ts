@@ -417,11 +417,15 @@ function endOf(time: string, id: string): string {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/** A visit of the sample world with what its state needs. */
+export type FieldVisitLike = VisitLike & {
+  status: string;
+  time: string;
+  findings?: Record<string, number>;
+};
+
 /** A visit as it stands now: the sample world's state with the demo's laid over it. */
-export function fieldVisit(
-  state: FieldState,
-  visit: VisitLike & { status: string; time: string; findings?: Record<string, number> },
-): StoredFieldVisit {
+export function fieldVisit(state: FieldState, visit: FieldVisitLike): StoredFieldVisit {
   const seed = seededVisit(visit);
   const mine = state.fieldVisits?.[visit.id];
   if (!mine) return seed;
@@ -463,7 +467,7 @@ const serialOf = (n: number) =>
  */
 export function correctiveActions(
   state: FieldState,
-  visits: readonly (VisitLike & { inspector: OfficialKey })[],
+  visits: readonly (FieldVisitLike & { inspector: OfficialKey })[],
 ): CorrectiveStanding[] {
   const sent = visits
     .map((visit) => ({ visit, stored: state.fieldVisits?.[visit.id] }))
@@ -495,8 +499,10 @@ export function correctiveActions(
   }
   const seeds = CORRECTIVE_SEEDS.map((seed): CorrectiveStanding => {
     // A follow-up whose report was sent closes the findings it found met.
-    const closer = sent.find(({ visit, stored }) =>
-      visitItems(visit).some((i) => i.recheck?.id === seed.id && answerOf(stored!, i) === "met"),
+    const closer = sent.find(({ visit }) =>
+      visitItems(visit).some(
+        (i) => i.recheck?.id === seed.id && answerOf(fieldVisit(state, visit), i) === "met",
+      ),
     );
     return {
       ...seed,
@@ -524,7 +530,7 @@ export function correctiveActions(
 /** An academy's open findings now: the sample world's, changed by what the demo did. */
 export function openFindingsOf(
   state: FieldState,
-  visits: readonly (VisitLike & { inspector: OfficialKey })[],
+  visits: readonly (FieldVisitLike & { inspector: OfficialKey })[],
   academy: AcademyKey,
 ): Partial<Record<FindingSeverity, number>> {
   const out: Partial<Record<FindingSeverity, number>> = { ...ACADEMY_STANDING[academy].findings };

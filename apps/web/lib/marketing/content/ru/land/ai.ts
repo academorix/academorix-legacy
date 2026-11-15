@@ -67,8 +67,8 @@ export const STRINGS: Record<string, string> = {
 
   // The journey
   "Academorix AI at work": "Academorix AI в работе",
-  "Six cases from one academy week. Each plays on its own; choose any case or step to stop and read.":
-    "Шесть случаев из одной недели академии. Каждый проигрывается сам; выберите любой случай или шаг, чтобы остановиться и прочитать.",
+  "Scroll through one academy week with Academorix AI: what it reads, what it prepares, what it sees and what it never does.":
+    "Пролистайте одну неделю академии вместе с Academorix AI: что он читает, что готовит, что видит и чего никогда не делает.",
   Cases: "Случаи",
   "Pause the cases": "Приостановить показ случаев",
   "Play the cases": "Запустить показ случаев",

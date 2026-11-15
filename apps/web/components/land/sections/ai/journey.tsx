@@ -1,15 +1,14 @@
 /**
- * `aiJourney` — Academorix AI at work, as six cases over one large stage (`CasePlayer`). The words
- * are prepared here on the server (numbers filled from the price book); each case's bars take the
- * shape of a brand illustration before they become its picture.
+ * `aiJourney` — Academorix AI at work, as one scroll over a pinned stage (`ScrollJourney`). The
+ * words are prepared here on the server (numbers filled from the price book); each chapter's bars
+ * take the shape of a brand illustration before they become its pictures.
  */
 import { ILLUSTRATION_ART, type BrandIllustrationName } from "@academorix/brand/illustrations";
 
 import type { AiJourneySection } from "@/lib/marketing/content/schema/land/ai";
 
-import { Section } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { CasePlayer, type CaseData } from "./case-player";
+import { ScrollJourney, type JourneyChapterData } from "./scroll-journey";
 import { aiFigures, fillAi } from "./tokens";
 
 /** The match video the vision case reads (a library photo of the fictional cast). */
@@ -32,7 +31,7 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
   const figures = aiFigures();
   const fill = (s: string) => fillAi(s, figures, site.locale);
   const stageText = Object.fromEntries(section.stage.map((s) => [s.key, fill(s.text)]));
-  const cases: CaseData[] = section.chapters.map((ch) => ({
+  const cases: JourneyChapterData[] = section.chapters.map((ch) => ({
     anchor: ch.anchor,
     number: ch.number,
     label: ch.label,
@@ -53,26 +52,28 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
     return name ? ILLUSTRATION_ART[name].shapes : [];
   });
 
+  const id = section.anchor ?? section._key;
+
   return (
-    <Section className="aj" section={section}>
-      {/* Every case has its own address (`/ai#vision`); the player opens the case it names. */}
-      <div aria-hidden="true" className="aj-anchors">
-        {section.chapters.map((ch) => (
-          <span key={ch.anchor} id={ch.anchor} />
-        ))}
-      </div>
-      <CasePlayer
-        cases={cases}
+    <section aria-labelledby={`${id}-heading`} className="aj sj-section" id={id}>
+      <ScrollJourney
+        chapterLabel={section.chapterLabel}
+        chapters={cases}
         credits={figures.credits}
-        pauseLabel={section.pauseLabel}
+        intro={{
+          id,
+          eyebrow: section.eyebrow,
+          title: section.title,
+          titleMark: section.titleMark,
+          lede: section.lede ? fill(section.lede) : undefined,
+        }}
         photoSrc={MATCH_PHOTO}
-        playLabel={section.playLabel}
+        railLabel={section.railLabel}
         shapes={shapes}
         specsLabel={section.specsLabel}
         stageText={stageText}
         stepLabel={section.stepLabel}
-        tabsLabel={section.railLabel}
       />
-    </Section>
+    </section>
   );
 }

@@ -1,0 +1,359 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  iam,
+  identity,
+  marketing,
+  notifications,
+  people,
+  settings,
+  tenancy,
+} from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem } from "../../lib/testing";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { getOrm } from "./orm";
+import { attributionOf, dropWithdrawnQuotes, withoutRevokedQuotes } from "./site-asks";
+import { SHOW_ME_KEY } from "./site-coaches";
+
+/*
+ * The website asks (boards CoachConsent and QuotePermission). Ask more staff reaches only staff
+ * who haven't answered, at most once a day each, ids only in the notification. A staff member's
+ * own Website profile is theirs to answer (their setting) with a surname switch and a short bio.
+ * Ask a guardian reaches a guardian of this academy only, once a day; the notification never
+ * carries the quote, a name or a child. The guardian answers yes with how to be named or no, and
+ * can take a yes back: the quote leaves the live document and an emptied section is hidden.
+ * Another member never reads someone else's ask.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+const as = (a: AuthData) => ({ authData: a });
+
+let A: OpsWorld;
+let B: OpsWorld;
+
+beforeAll(async () => {
+  A = await opsWorld("sask");
+  B = await opsWorld("saskb");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** A staff member with an account and a staff record. */
+async function staffMember(w: OpsWorld, name: string, title: string) {
+  const userId = newPublicId("user");
+  await identity.addMembership({
+    userId,
+    tenantId: w.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  await iam.createGrant(
+    { idempotencyKey: idem(), subjectUserId: userId, role: "coach", scopeId: w.rootScopeId },
+    as(w.owner),
+  );
+  const { staffId } = await tenancy.saveStaff({ userId, name, title, email: null }, as(w.owner));
+  return {
+    userId,
+    staffId,
+    auth: authAs({
+      tenantID: w.tenantId,
+      userID: userId,
+      grants: [grant("coach", w.rootPath)],
+      name,
+    }),
+  };
+}
+
+/** Capture the intents handed to notifications. */
+function intents() {
+  const sent: { kind: string; category: string; recipientUserId: string; data: unknown }[] = [];
+  vi.spyOn(notifications, "emitIntents").mockImplementation(async (req) => {
+    sent.push(...(req.intents as never[]));
+    return { delivered: req.intents.length, duplicates: 0 };
+  });
+  return sent;
+}
+
+describe("Ask more staff", () => {
+  it("asks only staff who haven't answered, once a day each, ids only", async () => {
+    const omar = await staffMember(A, "Omar Haddad", "Head football coach");
+    const noor = await staffMember(A, "Noor Kareem", "Front desk");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "user", key: SHOW_ME_KEY, value: true },
+      as(omar.auth),
+    );
+    const sent = intents();
+    const first = await marketing.askSiteCoaches(
+      { idempotencyKey: idem(), refs: [omar.staffId, noor.staffId] },
+      as(A.owner),
+    );
+    expect(first).toEqual({ asked: 1, waiting: 0 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      category: "staff",
+      kind: "website_profile_asked",
+      recipientUserId: noor.userId,
+    });
+    expect(Object.keys(sent[0]!.data as object)).toEqual(["askId"]);
+    // Asked again the same day: nobody is asked twice.
+    const again = await marketing.askSiteCoaches(
+      { idempotencyKey: idem(), refs: [omar.staffId, noor.staffId] },
+      as(A.owner),
+    );
+    expect(again).toEqual({ asked: 0, waiting: 1 });
+    expect(sent).toHaveLength(1);
+    const { asks } = await marketing.siteCoachAsks(as(A.owner));
+    expect(asks.map((x) => x.ref)).toContain(noor.staffId);
+    expect(asks.map((x) => x.ref)).not.toContain(omar.staffId);
+    // Another academy sees none of it; a coach can't ask.
+    expect((await marketing.siteCoachAsks(as(B.owner))).asks).toEqual([]);
+    expect(await code(marketing.askSiteCoaches({ idempotencyKey: idem() }, as(A.coach)))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("the staff member answers in the app: yes, surname, short bio; theirs only", async () => {
+    const sara = await staffMember(A, "Sara Nasser", "Swimming coach");
+    const before = await marketing.myWebsiteProfile(as(sara.auth));
+    expect(before).toMatchObject({
+      ref: sara.staffId,
+      firstName: "Sara",
+      surname: "Nasser",
+      title: "Swimming coach",
+      shows: null,
+      since: null,
+      showSurname: false,
+      bio: "",
+    });
+    const after = await marketing.saveMyWebsiteProfile(
+      { idempotencyKey: idem(), shows: true, showSurname: true, bio: "  Calm,   patient. " },
+      as(sara.auth),
+    );
+    expect(after).toMatchObject({ shows: true, showSurname: true, bio: "Calm, patient." });
+    expect(after.since).not.toBeNull();
+    // The editor's chips read the same answer.
+    const { answers } = await marketing.siteCoachAnswers({ refs: sara.staffId }, as(A.owner));
+    expect(answers[0]).toMatchObject({ ref: sara.staffId, shows: true });
+    const off = await marketing.saveMyWebsiteProfile(
+      { idempotencyKey: idem(), shows: false },
+      as(sara.auth),
+    );
+    expect(off).toMatchObject({ shows: false, showSurname: true, bio: "Calm, patient." });
+    expect(
+      await code(
+        marketing.saveMyWebsiteProfile(
+          { idempotencyKey: idem(), shows: true, bio: "x".repeat(161) },
+          as(sara.auth),
+        ),
+      ),
+    ).toBe("invalid_argument");
+    // Not staff here (a guardian): no website profile.
+    expect(await code(marketing.myWebsiteProfile(as(A.guardian)))).toBe("not_found");
+  });
+});
+
+describe("Ask a guardian", () => {
+  /**
+   * The world's children live in scheduling only, so people answers its real guardian links as
+   * not active; here the links people holds are read as they are, each child active.
+   */
+  const names = () => {
+    const real = people.guardianChildrenInternal.bind(people);
+    vi.spyOn(people, "guardianChildrenInternal").mockImplementation(async (req) => {
+      const out = await real({ ...req, userId: undefined });
+      return {
+        links: out.links
+          .filter((l) => l.userId === req.userId)
+          .map((l) => ({ ...l, active: true })),
+      };
+    });
+    return vi.spyOn(people, "billingNames").mockImplementation(async (req) => ({
+      athletes: req.athleteIds.map((id) => ({ id, teamName: "Boys football, U10" })) as never,
+      users: req.userIds.map((userId) => ({
+        userId,
+        name: "Fatima Al Zaabi",
+        email: "fatima@example.test",
+      })),
+    }));
+  };
+
+  it("asks a guardian of this academy, once a day, naming nobody in the notification", async () => {
+    names();
+    const sent = intents();
+    const quote = "Zayd talks about Coach Omar all the way home.";
+    const ask = await marketing.askSiteQuote(
+      {
+        idempotencyKey: idem(),
+        guardianId: A.guardian.userID,
+        quote,
+        source: "From your feedback after the autumn term",
+      },
+      as(A.owner),
+    );
+    expect(ask).toMatchObject({ quote, status: "asked", attribution: null, permission: null });
+    expect(ask.id).toMatch(/^qas_[A-Za-z0-9_-]{12}$/);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      category: "documents",
+      kind: "quote_permission_asked",
+      recipientUserId: A.guardian.userID,
+      data: { askId: ask.id },
+    });
+    expect(JSON.stringify(sent[0])).not.toContain("Zayd");
+    expect(
+      await code(
+        marketing.askSiteQuote(
+          { idempotencyKey: idem(), guardianId: A.guardian.userID, quote: "Again" },
+          as(A.owner),
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // Not a guardian here (another academy's, or nobody): the same not_found.
+    expect(
+      await code(
+        marketing.askSiteQuote(
+          { idempotencyKey: idem(), guardianId: B.guardian.userID, quote },
+          as(A.owner),
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        marketing.askSiteQuote(
+          { idempotencyKey: idem(), guardianId: A.otherGuardian.userID, quote },
+          as(A.coach),
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("the guardian says yes their way, can take it back; the quote leaves the live site", async () => {
+    names();
+    const sent = intents();
+    const ask = await marketing.askSiteQuote(
+      {
+        idempotencyKey: idem(),
+        guardianId: A.otherGuardian.userID,
+        quote: "Lina swims a length now.",
+      },
+      as(A.owner),
+    );
+    // Only the guardian asked reads it.
+    expect((await marketing.myQuoteAsks(as(A.otherGuardian))).asks.map((x) => x.id)).toContain(
+      ask.id,
+    );
+    expect(await code(marketing.myQuoteAsk({ id: ask.id }, as(A.guardian)))).toBe("not_found");
+    expect(await code(marketing.myQuoteAsk({ id: ask.id }, as(B.otherGuardian)))).toBe("not_found");
+    expect(
+      await code(
+        marketing.answerQuoteAsk(
+          { idempotencyKey: idem(), id: ask.id, answer: "yes" },
+          as(A.otherGuardian),
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const yes = await marketing.answerQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "short" },
+      as(A.otherGuardian),
+    );
+    expect(yes).toMatchObject({ status: "yes", nameAs: "short" });
+    expect(yes.since).not.toBeNull();
+    expect(yes.history.map((h) => h.event)).toEqual(["asked", "yes"]);
+    expect(sent.at(-1)).toMatchObject({
+      category: "staff",
+      kind: "website_quote_answered",
+      recipientUserId: A.owner.userID,
+      data: { askId: ask.id, answer: "yes" },
+    });
+    const listed = (await marketing.siteQuoteAsks(as(A.owner))).asks.find((x) => x.id === ask.id)!;
+    expect(listed.attribution).toEqual({
+      en: "Fatima A., guardian",
+      ar: "Fatima A.، وليّ أمر",
+      ru: "Fatima A., родитель",
+    });
+    expect(listed.permission).toEqual({
+      recordedBy: A.otherGuardian.userID,
+      recordedAt: yes.since,
+    });
+    // The live document keeps the quote while the yes stands, and drops it once taken back.
+    const doc = {
+      pages: [
+        {
+          sections: [
+            { kind: "hero" },
+            { kind: "quotes", items: [{ quote: { en: "Lina…" }, permission: listed.permission }] },
+          ],
+        },
+      ],
+    };
+    const orm = await getOrm();
+    const read = () =>
+      withTenant(orm, { tenantID: A.tenantId }, (em) => dropWithdrawnQuotes(em, doc));
+    expect(await read()).toBe(doc);
+    const off = await marketing.withdrawQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id },
+      as(A.otherGuardian),
+    );
+    expect(off).toMatchObject({ status: "withdrawn", since: null });
+    expect(off.withdrawnAt).not.toBeNull();
+    expect(sent.at(-1)).toMatchObject({ data: { askId: ask.id, answer: "withdrawn" } });
+    expect((await read()).pages[0]!.sections.map((s) => s.kind)).toEqual(["hero"]);
+    // Saying yes again brings it back with the same permission record.
+    const back = await marketing.answerQuoteAsk(
+      { idempotencyKey: idem(), id: ask.id, answer: "yes", nameAs: "role" },
+      as(A.otherGuardian),
+    );
+    expect(back.since).toBe(yes.since);
+    expect(await read()).toBe(doc);
+    expect(
+      await code(
+        marketing.answerQuoteAsk(
+          { idempotencyKey: idem(), id: ask.id, answer: "no" },
+          as(A.otherGuardian),
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("RLS is fail-closed: no tenant, no rows", async () => {
+    const rows = await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM site_quote_asks`),
+    );
+    expect(rows[0]!.n).toBe(0);
+  });
+});
+
+describe("names and the live filter (pure)", () => {
+  it("names a guardian as they chose; the role form never names a person", () => {
+    const n = { firstName: "Fatima", surname: "Al Zaabi", team: "Boys football, U10" };
+    expect(attributionOf("full", n).en).toBe("Fatima Al Zaabi, guardian");
+    expect(attributionOf("short", n).en).toBe("Fatima A., guardian");
+    expect(attributionOf("role", n)).toEqual({
+      en: "A guardian, Boys football, U10",
+      ar: "وليّ أمر، Boys football, U10",
+      ru: "Родитель, Boys football, U10",
+    });
+    expect(attributionOf("role", { ...n, team: null }).en).toBe("A guardian");
+  });
+
+  it("keeps quotes the editor recorded and drops only a revoked one", () => {
+    const keep = { permission: { recordedBy: "usr_editor1", recordedAt: "2026-11-14T08:40:00Z" } };
+    const gone = { permission: { recordedBy: "usr_parent1", recordedAt: "2026-11-14T08:40:00Z" } };
+    const doc = { pages: [{ sections: [{ kind: "quotes", items: [keep, gone] }] }] };
+    const out = withoutRevokedQuotes(doc, new Set(["usr_parent1|2026-11-14T08:40:00.000Z"]));
+    expect(out.pages[0]!.sections[0]!.items).toEqual([keep]);
+    expect(withoutRevokedQuotes(doc, new Set())).toBe(doc);
+  });
+});

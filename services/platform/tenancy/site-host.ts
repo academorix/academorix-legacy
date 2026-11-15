@@ -119,3 +119,36 @@ export async function siteHostsOf(tenantId: string): Promise<string[]> {
 export function primarySiteHost(h: SiteHosts): string | null {
   return h.domains.find((d) => d.live)?.hostname ?? h.slugHost ?? h.domains[0]?.hostname ?? null;
 }
+
+// --- an organisation hub on its own domain (org-site-hub-domains.ts) ---------------------------
+
+/**
+ * The organisation (`acc_…` uuid) whose hub a verified hub domain serves, or null. Verified rows
+ * only (the migration-16 lookup policy), `purpose = 'hub'` filtered here too.
+ */
+export async function hubAccountByHost(hostname: string): Promise<string | null> {
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
+    const [r] = await em.execute<{ hub_account_id: string }[]>(
+      `SELECT hub_account_id::text AS hub_account_id FROM custom_domains
+        WHERE hostname = ? AND status = 'verified' AND purpose = 'hub' LIMIT 1`,
+      [hostname],
+    );
+    return r?.hub_account_id ?? null;
+  });
+}
+
+/** The hub's live own domain (the first by name), its canonical host; null when none is live. */
+export async function liveHubHost(accountUuid: string): Promise<string | null> {
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
+    const [r] = await em.execute<{ hostname: string }[]>(
+      `SELECT hostname FROM custom_domains
+        WHERE hub_account_id = ?::uuid AND status = 'verified' AND purpose = 'hub'
+          AND live_at IS NOT NULL
+        ORDER BY hostname LIMIT 1`,
+      [accountUuid],
+    );
+    return r?.hostname ?? null;
+  });
+}

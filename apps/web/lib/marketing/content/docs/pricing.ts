@@ -288,7 +288,6 @@ export const PRICING_PAGES: PageDoc[] = [
               "Everything in Pro",
               "Multi-branch & regions",
               "Finance, expenses & payroll",
-              "Safeguarding case management & full access log",
               "API & integrations",
               "Reports with export",
               "Priority support",
@@ -403,7 +402,7 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("Multi-branch & regions", false, false, true, true),
               row("Finance, expenses & payroll", SOON, SOON, true, true),
-              row("Safeguarding case management & full access log", false, false, true, true),
+              row("Safeguarding case management & full access log", true, true, true, true),
               row("API & integrations", false, false, true, true),
               row("Your own domain for sign-up", SOON, true, true, true),
               row("White label (your brand only)", false, SOON, SOON, SOON),
@@ -534,7 +533,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Is safeguarding included on every plan?",
-            a: "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.",
+            a: "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Safeguarding case management for your staff and the full access log are part of every plan too.",
           },
           {
             q: "How does yearly billing work?",

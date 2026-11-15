@@ -727,7 +727,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         {
           icon: "shield",
           title: "Safeguarding built in",
-          body: "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Business and Enterprise add safeguarding case management and the full staff access log.",
+          body: "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Safeguarding case management and the full staff access log are part of every plan too.",
         },
       ],
       checklist: {

@@ -143,8 +143,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "Да. Повышение тарифа применяется сразу с пересчётом стоимости, понижение — в конце расчётного периода. Ваши данные, история и настройки сохраняются.",
   "Is safeguarding included on every plan?": "Входит ли защита детей в каждый тариф?",
-  "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.":
-    "Да. Безопасность детей и безопасная передача ребёнка входят в каждый тариф и в пробный период, и на любом тарифе родители видят, кто открывал карточку их ребёнка. Business и Enterprise добавляют ведение дел по защите детей для сотрудников и полный журнал доступа.",
+  "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Safeguarding case management for your staff and the full access log are part of every plan too.":
+    "Да. Безопасность детей и безопасная передача ребёнка входят в каждый тариф и в пробный период, и на любом тарифе родители видят, кто открывал карточку их ребёнка. Ведение дел по защите детей для сотрудников и полный журнал доступа тоже входят в каждый тариф.",
   "How does yearly billing work?": "Как работает оплата за год?",
   "Pay yearly and get about two months free: each plan shows its lower per-month price, billed once a year. Monthly plans can be cancelled at the end of any billing month.":
     "Платите за год и получите примерно два месяца бесплатно: у каждого тарифа указана сниженная цена в месяц при оплате раз в год. Помесячные тарифы можно отменить в конце любого расчётного месяца.",

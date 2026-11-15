@@ -1,16 +1,11 @@
 # `components/land` — the 2026-11 landing design
 
-> **STOP if your area is "tours-run" or "tours-grow"** (design lane, 15 Nov): the product tour pages
-> are being redrawn as capability pages (boards LandModule*, not published yet) and will replace
-> the LandTour* boards. If you were asked to build, review, fix or translate one of these two areas,
-> change nothing and finish at once, reporting "held for the capability-page boards" (a reviewer
-> answers PASS with that note).
->
-> **STOP if your area is "coach-studio"** (design lane, 15 Nov): the Coach Studio showcase is being
-> redrawn as an exploded layer stack (boards LandCoachStudioLayers*, not published yet). If you were
-> asked to build, review, fix or translate the area "coach-studio", change nothing and finish at
-> once, reporting "held for the layered boards" (a reviewer answers PASS with that note).
->
+> **Capturing screens (15 Nov).** Run `land-shot.mjs` only against the lasting canvas folders
+> (`LAND_CANVAS=/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-<n>/project`), never against a
+> copy in a temporary folder: every `grab` records its board so the screen is rebuilt as live HTML
+> (`scripts/land-live.mjs build`, `kit/live-shot.tsx`), and a board that no longer exists cannot be rebuilt.
+
+
 > **STOP if your area is "ai"** (owner decision, 14 Nov 2026): the `/ai` page is built by a
 > dedicated session on its own branch. If you were asked to build, review or fix the area "ai" (the
 > `/ai` route, `components/land/sections/ai`, `docs/land/ai.ts`, `schema/land/ai.ts`, the studio
@@ -264,3 +259,16 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
   inside); fonts never change a box's size after first paint. Measure it: your pages must show a
   cumulative layout shift of 0 in a Playwright run at 1440 and 390 (PerformanceObserver
   "layout-shift", ignoring entries with hadRecentInput).
+
+
+## The site map and page types (owner direction, 15 Nov; they win over older boards)
+
+Two documents outside the repo are the source of truth for what pages exist and how each is
+designed: `/Users/akouta/Projects/figentra/academorix-landing-design/CONTENT-MAP.md` (every
+address, the feature-to-page table, redirects, menus, footer) and `PAGE-TYPES.md` beside it (no
+shared hero: every page's hero shows its own subject; a product bar under the header on product,
+sport, role and organisation pages; which pages share a template; resources without thin pages;
+the Help Centre is the separate docs app at help.academorix.com). The canvas is version 28, at
+`/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-1/project` (the shot tool's
+default). Boards for many pages are still being drawn: build a page's visuals only from a board
+that exists; never invent a hero, a product bar or a page from the documents alone.

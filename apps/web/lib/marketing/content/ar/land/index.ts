@@ -21,6 +21,9 @@ import * as demo from "./demo";
 import * as apps from "./apps";
 import * as library from "./library";
 import * as flows from "./flows";
+import * as modules from "./modules";
+import * as oversight from "./oversight";
+import * as integrations from "./integrations";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,
@@ -43,4 +46,7 @@ export const LAND_PARTS: DictionaryPart[] = [
   apps,
   library,
   flows,
+  modules,
+  oversight,
+  integrations,
 ];

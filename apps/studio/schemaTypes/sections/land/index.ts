@@ -18,6 +18,9 @@ import { SECTIONS as DEMO } from "./demo";
 import { SECTIONS as APPS } from "./apps";
 import { SECTIONS as LIBRARY } from "./library";
 import { SECTIONS as FLOWS } from "./flows";
+import { SECTIONS as MODULES } from "./modules";
+import { SECTIONS as OVERSIGHT } from "./oversight";
+import { SECTIONS as INTEGRATIONS } from "./integrations";
 
 export const LAND_AREA_SECTIONS = [
   ...HOME,
@@ -39,4 +42,7 @@ export const LAND_AREA_SECTIONS = [
   ...APPS,
   ...LIBRARY,
   ...FLOWS,
+  ...MODULES,
+  ...OVERSIGHT,
+  ...INTEGRATIONS,
 ];

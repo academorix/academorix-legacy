@@ -259,7 +259,7 @@ const TERMS = legal({
         "The Service records a guardian's consent separately for each purpose:",
         CONSENT_PURPOSES,
         "The Academy must respect these choices. It must not ask us to process a child's data for a purpose the guardian has declined or withdrawn.",
-        "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and, on Business and Enterprise, safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.",
+        "The Service includes safety tools such as safe pickup, ratio checks, access logs, concern reporting and safeguarding case management. These tools support the Academy's own safeguarding policies, trained staff and legal duties, including duties to report to the authorities. They do not replace them. We do not monitor Customer Data for safeguarding purposes.",
         "Medical information is kept in a separate, isolated store. The Academy is responsible for its accuracy. The Service is not a medical device and does not give medical advice. In an emergency, call the local emergency services.",
       ],
     },

@@ -15,7 +15,15 @@ import { isKnownSport } from "../live/sport";
 import { generatedCtx } from "../page";
 import { formsConfig, handleOf, viewForm } from "./api";
 import { CodeForm } from "./code-form";
-import { academyLinks, copiesLine, DoneHead, NextSteps, postFields, Summary } from "./frame";
+import {
+  academyLinks,
+  copiesLine,
+  DoneHead,
+  formDoneWords,
+  NextSteps,
+  postFields,
+  Summary,
+} from "./frame";
 import { formStep } from "./model";
 import { RegisterForm, type RegisterGroup } from "./register-form";
 import { siteMoney } from "@/lib/intl";
@@ -252,7 +260,11 @@ function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price:
   const trials = ctx.doc.pages.find((p) => p.sections.some((x) => x.kind === "trials"));
   return (
     <div className="bf-main">
-      <DoneHead lead={copiesLine(s, v)} title={s.doneTitle.replace("{name}", ctx.academy.name)} />
+      <DoneHead
+        lead={copiesLine(s, v)}
+        title={s.doneTitle.replace("{name}", ctx.academy.name)}
+        words={formDoneWords(ctx, "register")}
+      />
       <AppBand ctx={ctx} kind="register" view={v} />
       <div className="st-stack">
         <NextSteps

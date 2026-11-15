@@ -224,3 +224,34 @@
 .ax .st-prose p + ul {
   margin-block-start: 8px;
 }
+
+/* A post that is gone (board EditorEmbedBlocks "When the post is gone"): the title under the line. */
+.ax .sx-gone-t {
+  display: block;
+  margin-top: 10px;
+}
+
+/* A news post's lists and quote (board EditorNewsPost "Post text"): the editor's small markup drawn
+   as the writing canvas shows it. */
+.ax .w4-prose ul,
+.ax .w4-prose ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 22px;
+  font-size: var(--st-fs-body);
+  line-height: 1.65;
+}
+.ax .w4-prose ul {
+  list-style: disc;
+}
+.ax .w4-prose ol {
+  list-style: decimal;
+}
+.ax .w4-prose blockquote {
+  margin: 8px 0;
+  padding-block: 2px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--mark);
+}

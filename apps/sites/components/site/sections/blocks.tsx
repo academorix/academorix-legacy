@@ -110,7 +110,7 @@ export function OutLine({ children }: { children: ReactNode }) {
 
 /** The blocks sheet (styles/v3/blocks; React puts it in the head once, however many ask). */
 export function BlocksSheet() {
-  return <link href="/v3/generated/blocks.css?v=2" precedence="default" rel="stylesheet" />;
+  return <link href="/v3/generated/blocks.css?v=3" precedence="default" rel="stylesheet" />;
 }
 
 /** "Plays on YouTube" words for a service key. */

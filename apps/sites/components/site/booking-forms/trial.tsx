@@ -22,6 +22,7 @@ import {
   academyLinks,
   copiesLine,
   DoneHead,
+  formDoneWords,
   NextSteps,
   Picked,
   postFields,
@@ -531,7 +532,12 @@ function TrialDone({
   }
   return (
     <div className="bf-main">
-      <DoneHead big lead={copiesLine(s, v)} title={s.doneTitle.replace("{name}", name)} />
+      <DoneHead
+        big
+        lead={copiesLine(s, v)}
+        title={s.doneTitle.replace("{name}", name)}
+        words={formDoneWords(ctx, "trial")}
+      />
       <AppBand ctx={ctx} kind="trial" view={v} />
       <div className="st-split st-top">
         <div className="st-stack">

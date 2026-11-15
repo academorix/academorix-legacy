@@ -1,4 +1,4 @@
-import type { SiteAppSection } from "@academorix/domain";
+import { siteAppSectionOn, type SiteAppSection } from "@academorix/domain";
 
 import { fill } from "@/lib/words";
 
@@ -15,7 +15,9 @@ import { Section } from "../kit";
  * phone). No fields of its own beyond an optional title and line; the plan decides which app:
  * the academy's own store app ("Get the Elite Sports app", its badges when live) or the
  * Academorix app ("Get the Academorix app, then find <academy>", the QR code of
- * `academorix.com/app?academy=<slug>`, which opens the app with the academy chosen). The full page
+ * `academorix.com/app?academy=<slug>`, which opens the app with the academy chosen). Each of the App
+ * Store badge, the Google Play badge and the QR card can be switched off in the section's panel
+ * (`appStore`, `googlePlay`, `qr`, on unless false; the server will not publish all three off). The full page
  * with what families do in the app is the generated /app page (generated/app.tsx). Nothing when
  * the service sent no app.
  */
@@ -47,9 +49,18 @@ export function AppSection({ s, ctx, first }: { s: SiteAppSection; ctx: SiteCtx;
             </H>
             <p className="st-small st-muted">{lead}</p>
           </div>
-          <StoreBadges app={app} ctx={ctx} />
+          <StoreBadges
+            app={app}
+            ctx={ctx}
+            show={{
+              appStore: siteAppSectionOn(s, "appStore"),
+              googlePlay: siteAppSectionOn(s, "googlePlay"),
+            }}
+          />
         </div>
-        <AppQr app={app} ctx={ctx} layout="sm" lead={w.scanToGet} />
+        {siteAppSectionOn(s, "qr") ? (
+          <AppQr app={app} ctx={ctx} layout="sm" lead={w.scanToGet} />
+        ) : null}
       </div>
     </Section>
   );

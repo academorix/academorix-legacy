@@ -56,6 +56,7 @@ async function inputFor(o: {
       live: page.needsLive ? await getLiveData(o.host) : null,
       now: o.now,
       query: o.query,
+      host: o.host,
     },
   };
 }

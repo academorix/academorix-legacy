@@ -387,7 +387,7 @@ academy may reword in the Website editor).
   its window (`showFrom`, `showUntil`, the end of its day) and the page re-checks against the request time.
 - Form (`sections/form.tsx`, board EditorSectionForm): the eyebrow names the form, the title is a third-size
   heading, the words above are a small muted line. The enquiry form is drawn in place on `/contact` only (the
-  security check's script is allowed on the form paths only, `security-headers.mjs`); on any other page the
+  security check's script is allowed on the form paths only, `security-headers.mjs`; kept so, see wave 3j); on any other page the
   section shows the same head and a button to the form's page. In place, the enquiry form has the guardian's
   name, an email and a mobile number side by side (one of them, or both), the branch (not asked when the
   section is for one branch), the programmes the academy ticked (`SiteLiveData.forms`; none named = every
@@ -404,3 +404,27 @@ academy may reword in the Website editor).
 - A second local server beside the shared one: `NEXT_DIST_DIR=.next-e2e next dev --port 3170` with its own
   `node scripts/dev-api.mjs 3171` (no upstream), so the stand-in's sample data can be looked at without
   touching the shared server.
+
+## Gap close in wave 3j
+
+- The form's check script stays on the form paths only (decision, 15 Nov night: recommended option). The
+  board draws the register and question forms in place on Home; Home shows the section's head and a button
+  to the form's page, so no third-party script loads on pages that are not forms
+  (`security-headers.mjs` says how to widen it, and which tests pin it).
+- The trial and registration done pages show a form section's "Words after sending" (`doneText`, the first
+  such section of the site for that form) under the title, before the line about where the copy went.
+- Download: the button uses the section's `label`. App section: `appStore`, `googlePlay` and `qr` switch
+  the two badges and the QR card (on unless false). Partners: a tile without a logo shows the section's
+  `icon` (a brand pictogram), else the award mark; a linked tile carries the external mark. A social post
+  the server says is `gone` is one quiet line and the title (no card, no link).
+- A programme card shows the team's latest result (`SiteLiveItem.latest`, `lib/latest.ts`): "Latest: won
+  3 to 1 on 8 Nov", in the visitor's language with Latin digits, from the catalogue's three phrases.
+- A hub's free address (the `<slug>` one) forwards to the hub's main address once its own domain is live
+  (`PublicOrgHub.host`, a temporary redirect: `hubForwardTo` in `lib/seo.ts`).
+- Policy text: `lib/policy-text.ts` uses the server's expressions for the address, the link and the
+  heading (`policySafeHref`, `policyRichProblems` in `@academorix/domain`; a test compares the two
+  files); bold may hold a link; a link that leaves the site carries the external mark.
+- News posts draw the editor's italic, bulleted and numbered lists and quotes.
+- `scripts/fixtures/pending-words.json`: phrases the site reads that the backend's seed does not carry yet
+  (the stand-in and the tests add them; a key the seed has wins). The backend folds the file into
+  `services/comms/marketing/seed/site-words.json` and deletes it.

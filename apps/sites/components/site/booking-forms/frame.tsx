@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 
-import type { SiteCtx } from "../ctx";
+import { t, type SiteCtx } from "../ctx";
 import { hasPage, telHref, contactWays } from "../booking/model";
 import { Ic } from "../icons";
 
@@ -72,16 +72,43 @@ export function Summary({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-export function DoneHead({ title, lead, big }: { title: string; lead: ReactNode; big?: boolean }) {
+export function DoneHead({
+  title,
+  lead,
+  big,
+  words,
+}: {
+  title: string;
+  lead: ReactNode;
+  big?: boolean;
+  /** The academy's own words after sending (a form section's "Words after sending"), when it wrote some. */
+  words?: string;
+}) {
   return (
     <div className="st-done">
       <span className="st-done-ic">
         <Ic name="check" size={24} />
       </span>
       <h1 className="st-h1">{title}</h1>
+      {words ? <p className={big ? "st-lead" : "st-body"}>{words}</p> : null}
       <p className={big ? "st-lead st-muted" : "st-body st-muted"}>{lead}</p>
     </div>
   );
+}
+
+/**
+ * What the academy wrote under "Words after sending" in its form section for this form (the first
+ * such section of the site, in the visitor's language), or "" when it wrote none. Only the section's
+ * own words: the done page's other lines are the catalogue's.
+ */
+export function formDoneWords(ctx: SiteCtx, variant: "trial" | "register"): string {
+  for (const page of ctx.doc.pages)
+    for (const sec of page.sections) {
+      if (sec.kind !== "form" || sec.variant !== variant) continue;
+      const words = t(ctx, sec.doneText);
+      if (words) return words;
+    }
+  return "";
 }
 
 export function NextSteps({ title, steps }: { title: string; steps: string[] }) {
@@ -89,12 +116,12 @@ export function NextSteps({ title, steps }: { title: string; steps: string[] }) 
     <>
       <h2 className="st-h2">{title}</h2>
       <ol className="st-next">
-        {steps.map((t, i) => (
-          <li key={t}>
+        {steps.map((step, i) => (
+          <li key={step}>
             <span aria-hidden="true" className="st-pinnum">
               {i + 1}
             </span>
-            <span>{t}</span>
+            <span>{step}</span>
           </li>
         ))}
       </ol>

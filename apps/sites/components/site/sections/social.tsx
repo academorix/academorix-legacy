@@ -11,7 +11,10 @@ import { blockWords, fill, serviceName, BlocksSheet } from "./blocks";
 /*
  * Social post (canvas EditorEmbedBlocks "Social post: a link card to a post, with its picture
  * copied at publish"): the post's picture beside the academy's own words, as a card whose links
- * open the post on its service in a new tab. Nothing from the service loads on the page.
+ * open the post on its service in a new tab. Nothing from the service loads on the page. When the
+ * server says the post is gone (`gone`, board "When the post is gone") the card is replaced by one
+ * quiet line, "This post is no longer available on <service>. We kept the title below.", and the
+ * academy's title; no link, no picture.
  */
 export function SocialSection({
   s,
@@ -25,6 +28,25 @@ export function SocialSection({
   const w = blockWords(ctx);
   const service = serviceName(s.service);
   const title = t(ctx, s.title);
+  if (s.gone)
+    return (
+      <Section className="st-block" ctx={ctx} s={s}>
+        <BlocksSheet />
+        <FallbackLine ctx={ctx} s={s} />
+        <div className="st-sec-h">
+          <span className="st-eyebrow">{w.socialEyebrow}</span>
+        </div>
+        <div className="st-unavail">
+          <Ic name="info" />
+          <span>{fill(w.postGone, { service })}</span>
+        </div>
+        {title ? (
+          <b className="st-h4 sx-gone-t">
+            <W ctx={ctx} v={s.title} />
+          </b>
+        ) : null}
+      </Section>
+    );
   return (
     <Section className="st-block" ctx={ctx} s={s}>
       <BlocksSheet />

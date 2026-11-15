@@ -17,6 +17,7 @@ import { hrefIn, SiteLink, sportName } from "../kit";
 import { pageWith } from "../live/links";
 import { sportKind } from "../live/sport";
 import { SiteImg, StaffCharacter } from "../media";
+import { BlocksSheet } from "../sections/blocks";
 
 /*
  * The shared parts of the site's news (canvas SiteNews, SiteNewsPost, SiteNewsMore): a post's
@@ -225,6 +226,8 @@ function Inline({ ctx, parts }: { ctx: SiteCtx; parts: SiteNewsInline[] }) {
       {parts.map((p, i) =>
         p.t === "bold" ? (
           <b key={i}>{p.text}</b>
+        ) : p.t === "italic" ? (
+          <em key={i}>{p.text}</em>
         ) : p.t === "link" ? (
           <SiteLink key={i} className="st-link" ctx={ctx} link={{ label: {}, href: p.href }}>
             {p.text}
@@ -237,7 +240,10 @@ function Inline({ ctx, parts }: { ctx: SiteCtx; parts: SiteNewsInline[] }) {
   );
 }
 
-/** The post's words: paragraphs, headings and its pictures with their captions (no HTML). */
+/**
+ * The post's words: paragraphs, headings, bulleted and numbered lists, quotes and its pictures with
+ * their captions (no HTML; the marks are the editor's small markup, `parseNewsBody`).
+ */
 export function PostBody({
   ctx,
   body,
@@ -250,7 +256,28 @@ export function PostBody({
   const byKey = new Map(images.map((i) => [i.key, i]));
   return (
     <>
+      <BlocksSheet />
       {parseNewsBody(body).map((b, i) => {
+        if (b.t === "ul" || b.t === "ol") {
+          const List = b.t;
+          return (
+            <List key={i}>
+              {b.items.map((it, j) => (
+                <li key={j}>
+                  <Inline ctx={ctx} parts={it} />
+                </li>
+              ))}
+            </List>
+          );
+        }
+        if (b.t === "quote")
+          return (
+            <blockquote key={i}>
+              <p>
+                <Inline ctx={ctx} parts={b.parts} />
+              </p>
+            </blockquote>
+          );
         if (b.t === "h")
           return (
             <h2 key={i} className="st-h3">

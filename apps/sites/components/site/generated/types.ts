@@ -24,6 +24,8 @@ export interface GeneratedInput {
   now: Date;
   /** The visited address's query (first values; the page's filters), when the route has one. */
   query?: SiteQuery;
+  /** The host the visitor asked (the hub forwards its free address to its main one). */
+  host?: string | null;
 }
 
 export interface GeneratedPage {

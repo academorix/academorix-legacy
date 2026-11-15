@@ -239,6 +239,8 @@ export interface KindsStrings {
   postAria: string;
   /** "Opens on {service}, in a new tab. Nothing loads from {service} until you press it." */
   opensOn: string;
+  /** "This post is no longer available on {service}. We kept the title below." (the server says it is gone) */
+  postGone: string;
   // download
   download: string;
   downloadPdf: string;
@@ -806,6 +808,10 @@ export interface LiveStrings {
   askFees: string;
   /** A price of zero. */
   priceFree: string;
+  /** A team card's latest match, "Latest: won {us} to {them} on {date}" (date "8 Nov"). */
+  latestWon: string;
+  latestDrew: string;
+  latestLost: string;
   /** Links from a preview to the page that lists everything. */
   allProgrammes: string;
   fullTimetable: string;

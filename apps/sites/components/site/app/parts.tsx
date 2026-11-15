@@ -71,19 +71,26 @@ export function AppIcon({
   );
 }
 
-/** The two store badges, each the app's own listing in a new tab. */
+/**
+ * The two store badges, each the app's own listing in a new tab. The app section can switch either
+ * off (board EditorSectionAppDownload "App Store badge", "Google Play badge"): `show` says which
+ * stay; both off draws nothing.
+ */
 export function StoreBadges({
   ctx,
   app,
   small,
+  show,
 }: {
   ctx: SiteCtx;
   app: PublicSiteApp;
   small?: boolean;
+  show?: { appStore?: boolean; googlePlay?: boolean };
 }) {
   const w = appWords(ctx);
-  const apple = appStoreUrl(app.appStoreId);
-  const play = playUrl(app.playPackage, app.academy);
+  const apple = show?.appStore === false ? null : appStoreUrl(app.appStoreId);
+  const play = show?.googlePlay === false ? null : playUrl(app.playPackage, app.academy);
+  if (!apple && !play) return null;
   const cls = small ? "ap-badge ap-sm" : "ap-badge";
   const store = (name: string) =>
     ctx.locale === "ar" ? (

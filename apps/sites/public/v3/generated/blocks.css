@@ -35,3 +35,8 @@
 @media (max-width: 767.98px){.ax.ax .sx-dl{flex-wrap:wrap}}
 .ax .st-prose h3{margin-block:14px 2px}
 .ax .st-prose p+ul{margin-block-start:8px}
+.ax .sx-gone-t{display:block;margin-top:10px}
+.ax .w4-prose ul,.ax .w4-prose ol{display:flex;flex-direction:column;gap:6px;margin:0;padding-inline-start:22px;font-size:var(--st-fs-body);line-height:1.65}
+.ax .w4-prose ul{list-style:disc}
+.ax .w4-prose ol{list-style:decimal}
+.ax .w4-prose blockquote{margin:8px 0;padding-block:2px;padding-inline-start:14px;border-inline-start:3px solid var(--mark)}

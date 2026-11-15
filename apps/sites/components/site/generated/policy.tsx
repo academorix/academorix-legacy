@@ -9,6 +9,7 @@ import { fill } from "@/lib/words";
 import { bookingMetadata, bookingTrail } from "../booking/meta";
 import { bookingLocales } from "../booking/model";
 import type { SiteCtx } from "../ctx";
+import { Ic } from "../icons";
 import { Section } from "../kit";
 import { BlocksSheet } from "../sections/blocks";
 import { AcademyShell, generatedCtx } from "../page";
@@ -54,7 +55,9 @@ function Parts({ ctx, parts }: { ctx: SiteCtx; parts: Inline[] }) {
     <>
       {parts.map((p, i) =>
         p.kind === "bold" ? (
-          <b key={i}>{p.text}</b>
+          <b key={i}>
+            <Parts ctx={ctx} parts={p.parts} />
+          </b>
         ) : p.kind === "link" ? (
           <a
             className="st-link"
@@ -63,7 +66,12 @@ function Parts({ ctx, parts }: { ctx: SiteCtx; parts: Inline[] }) {
             {...(p.external ? { rel: OUTBOUND_REL, target: "_blank" } : {})}
           >
             {p.text}
-            {p.external ? <span className="sr"> {ctx.v2.newTab}</span> : null}
+            {p.external ? (
+              <>
+                <Ic name="ext" size={14} />
+                <span className="sr"> {ctx.v2.newTab}</span>
+              </>
+            ) : null}
           </a>
         ) : (
           p.text

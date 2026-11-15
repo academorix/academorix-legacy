@@ -9,12 +9,20 @@
  *   [words](address)   a link: https, mailto, tel, or a page of the site (`/refunds`); anything else
  *                      stays plain text
  *
- * Pure: the page and the tests load this file.
+ * One grammar with the server: the checks that refuse a draft or a publish are
+ * `policyRichProblems` / `policySafeHref` in `@academorix/domain` (site-words.ts). The address rule
+ * and the link and heading shapes here are the same expressions, character for character (a test
+ * reads both files and compares them), so whatever the server lets through is drawn here as the
+ * mark it was written as; a mark that does not pass (older text, a link that is not safe) stays
+ * words. Bold may hold a link (`**see [the terms](/terms)**`), as the server allows.
+ *
+ * Pure: the page and the tests load this file (so no value import: the domain file is the other
+ * half and the test compares them).
  */
 
 export type Inline =
   | { kind: "text"; text: string }
-  | { kind: "bold"; text: string }
+  | { kind: "bold"; text: string; parts: Inline[] }
   | { kind: "link"; text: string; href: string; external: boolean };
 
 export type Block =
@@ -22,7 +30,7 @@ export type Block =
   | { kind: "h"; parts: Inline[] }
   | { kind: "ul"; items: Inline[][] };
 
-/** A link's address when it may be drawn as one: its text stays plain otherwise. */
+/** A link's address when it may be drawn as one: its text stays plain otherwise (= `policySafeHref`). */
 export function safeHref(raw: string): { href: string; external: boolean } | null {
   const href = raw.trim();
   if (/^https:\/\/[^\s<>"']+$/i.test(href)) return { href, external: true };
@@ -32,26 +40,33 @@ export function safeHref(raw: string): { href: string; external: boolean } | nul
   return null;
 }
 
-const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+/** `[words](address)`: the server's own shape (`policyRichProblems`), then bold. */
+const LINK = /\[([^\]]*)\]\(([^)]*)\)/g;
+const TOKEN = /\[([^\]]*)\]\(([^)]*)\)|\*\*(.+?)\*\*/g;
 
-/** One line's bold and links. */
-export function inline(line: string): Inline[] {
+/** One line's bold and links. `bold` is false inside bold (no nesting). */
+export function inline(line: string, bold = true): Inline[] {
   const out: Inline[] = [];
   let at = 0;
-  for (const m of line.matchAll(TOKEN)) {
+  for (const m of line.matchAll(bold ? TOKEN : LINK)) {
     const i = m.index ?? 0;
     if (i > at) out.push({ kind: "text", text: line.slice(at, i) });
-    if (m[1] !== undefined) out.push({ kind: "bold", text: m[1] });
-    else {
-      const ok = safeHref(m[3] ?? "");
-      if (ok) out.push({ kind: "link", text: m[2] ?? "", ...ok });
-      else out.push({ kind: "text", text: m[2] ?? "" });
+    if (m[3] !== undefined) {
+      const parts = inline(m[3], false);
+      out.push({ kind: "bold", text: plainOf(parts), parts });
+    } else {
+      const words = m[1] ?? "";
+      const ok = words.trim() ? safeHref(m[2] ?? "") : null;
+      if (ok) out.push({ kind: "link", text: words, ...ok });
+      else out.push({ kind: "text", text: words });
     }
     at = i + m[0].length;
   }
   if (at < line.length) out.push({ kind: "text", text: line.slice(at) });
   return out;
 }
+
+const plainOf = (parts: readonly Inline[]) => parts.map((p) => p.text).join("");
 
 const ITEM = /^[-•]\s+(.*)$/;
 
@@ -97,7 +112,7 @@ export function policyBlocks(paragraphs: readonly string[]): Block[] {
 
 /** The text of blocks without any marks (the page's meta description). */
 export function plainText(blocks: readonly Block[]): string {
-  const of = (parts: readonly Inline[]) => parts.map((p) => p.text).join("");
+  const of = plainOf;
   return blocks
     .map((b) => (b.kind === "ul" ? b.items.map(of).join(" ") : of(b.parts)))
     .join(" ")

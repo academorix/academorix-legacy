@@ -6,13 +6,13 @@ import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { Section } from "../kit";
-import { SiteImg } from "../media";
+import { Pictogram, SiteImg } from "../media";
 import { blockWords, BlocksSheet } from "./blocks";
 
 /*
  * Partners and accreditations (canvas SiteAbout "Who checks our work", SiteSectionsText "Partners
  * and accreditations"): the organisations' logos (site pictures that show no people), or the name
- * in a frame with the award mark when there is no logo; a logo with a link opens the
+ * in a frame with its chosen pictogram (else the award mark) when there is no logo; a logo with a link opens the
  * organisation's site in a new tab. With both kinds the page shows two columns, "Accredited by"
  * and "Partners"; with one kind, one row. At most 12.
  */
@@ -22,7 +22,9 @@ function Item({ ctx, it }: { ctx: SiteCtx; it: PublicPartnerItem }) {
     <SiteImg alt={name} img={it.logo} sizes="160px" />
   ) : (
     <>
-      <Ic name="award" size={18} />
+      {/* The tile's own mark (board EditorSectionPartners): a brand pictogram the academy chose,
+          else the award mark. */}
+      {it.icon ? <Pictogram name={it.icon} /> : <Ic name="award" size={18} />}
       <W ctx={ctx} v={it.name} />
     </>
   );
@@ -36,6 +38,8 @@ function Item({ ctx, it }: { ctx: SiteCtx; it: PublicPartnerItem }) {
       target="_blank"
     >
       {body}
+      {/* Owner rule 15 Nov: a link that leaves the site carries the mark after its words. */}
+      <Ic name="ext" size={14} />
     </a>
   ) : (
     <span className={cls}>{body}</span>

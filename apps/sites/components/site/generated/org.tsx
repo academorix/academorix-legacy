@@ -2,7 +2,7 @@ import { isOrgHubDocument, type PublicOrgHub } from "@academorix/domain";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { ogLocale, siteOrigin } from "@/lib/seo";
+import { hubForwardTo, ogLocale, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { localizeHref } from "@/lib/site-url";
 
@@ -14,7 +14,8 @@ import type { GeneratedInput, GeneratedPage } from "./types";
  * The organisation hub page (canvas SiteOrgHub; @academorix/domain site-org.ts): `/` of a hub
  * host. marketing's /sites/resolve answers a published hub as a v2 document with no pages and an
  * `orgHub` part, so the route asks here. With one listed academy the hub forwards to its site (a
- * temporary redirect: a second academy turns it into the page); a language the hub does not
+ * temporary redirect: a second academy turns it into the page); another address of the hub than its
+ * main one (`hub.host`, the own domain once live) forwards there; a language the hub does not
  * publish is a 404, as is every other path of a hub host.
  */
 
@@ -46,6 +47,13 @@ export const orgPage: GeneratedPage = {
     const hub = hubOf(input);
     if (!hub) return null;
     if (hub.forwardTo) redirect(hub.forwardTo);
+    // The free address once the hub's own domain serves and is the main one: same page, main host.
+    const main = hubForwardTo(
+      input.found,
+      input.host,
+      localizeHref("/", input.locale, input.fallback),
+    );
+    if (main) redirect(main);
     return <OrgHubPage ctx={ctxOf(input, hub)} hub={hub} />;
   },
   metadata: (input): Metadata | null => {

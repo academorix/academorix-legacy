@@ -1,4 +1,4 @@
-import type { PublicDownloadSection, SiteText } from "@academorix/domain";
+import type { PublicDownloadSection } from "@academorix/domain";
 
 import { siteDownloadHref } from "@/lib/site-download";
 
@@ -38,7 +38,7 @@ export function DownloadSection({
   const title = t(ctx, s.title);
   const size = fileSize(f.bytes, w);
   // The button's own words are the academy's ("Download the timetable"); none = the catalogue's.
-  const label = t(ctx, (s as { label?: SiteText }).label) || w.downloadPdf;
+  const label = t(ctx, s.label) || w.downloadPdf;
   return (
     <Section className="st-block" ctx={ctx} s={s}>
       <BlocksSheet />

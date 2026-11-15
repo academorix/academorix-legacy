@@ -30,6 +30,22 @@ export function movedTo(
   return `https://${found.primaryHost}${path === "/" ? "" : path}`;
 }
 
+/**
+ * Where the organisation hub's free address goes (board EditorHubDomain "status after"): once the
+ * hub's own domain is live and the main address, the API names it as the hub's `host`
+ * (= `primaryHost`), and a visit to any other address of the hub, the free `<slug>` one, goes to
+ * the same page there. A temporary redirect, since the main address can be changed back. Null when
+ * the visit is already on that host, or the host is unknown (a local server).
+ */
+export function hubForwardTo(
+  found: { primaryHost: string },
+  host: string | null | undefined,
+  href: string,
+): string | null {
+  if (!host || !found.primaryHost || host === found.primaryHost) return null;
+  return `https://${found.primaryHost}${href === "/" ? "" : href}`;
+}
+
 /** `https://<primary host>`, no trailing slash. */
 export const siteOrigin = (primaryHost: string): string => `https://${primaryHost}`;
 

@@ -16,15 +16,6 @@
 .ax .ap-g24 {
   gap: 24px;
 }
-.ax .ap-sec-app {
-  background: var(--st-ground-2);
-}
-.ax .ap-own {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 248px 280px;
-  gap: 48px;
-  align-items: center;
-}
 .ax .ap-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -254,7 +245,6 @@
   outline-offset: 2px;
 }
 /* On a phone: one column; no QR code (you are on the phone already) and no phone picture. */
-.ax .st-phone .ap-own,
 .ax .st-phone .ap-page {
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;

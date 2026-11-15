@@ -42,6 +42,11 @@ const SEED_FILE = join(
   "seed",
   "site-words.json",
 );
+const PENDING_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "fixtures",
+  "pending-words.json",
+);
 // Read again whenever the file changes: the seed grows with the frame's code, and a stand-in that
 // kept the catalogue it started with answered a page with a phrase the code reads but the stand-in
 // lacked (`fill(undefined)`, HTTP 500 on every page of a priced-trial academy).
@@ -49,10 +54,13 @@ let seedAt = 0;
 let seedWords = [];
 const wordsCache = new Map();
 function seedEntries() {
-  const at = statSync(SEED_FILE).mtimeMs;
+  const at = Math.max(statSync(SEED_FILE).mtimeMs, statSync(PENDING_FILE).mtimeMs);
   if (at !== seedAt) {
     const seed = JSON.parse(readFileSync(SEED_FILE, "utf8"));
-    seedWords = Array.isArray(seed) ? seed : seed.words;
+    const base = Array.isArray(seed) ? seed : seed.words;
+    // Phrases the seed does not have yet (fixtures/pending-words.json; the seed's own win).
+    const pending = JSON.parse(readFileSync(PENDING_FILE, "utf8"));
+    seedWords = [...base, ...pending.filter((p) => !base.some((e) => e.key === p.key))];
     seedAt = at;
     wordsCache.clear();
   }
@@ -1200,6 +1208,20 @@ for (const p of PROGRAMMES) {
   const [sport, branch] = GROUP_PLACE[p.key];
   Object.assign(p, { sports: [sport], branch });
 }
+// Wave 3j: a team card's latest match (the Teams page's Results switch is on, scores show, ages 9 and
+// over) and one group's coach with the official photo.
+const LATEST = {
+  p7: { outcome: "won", us: 3, them: 1, on: "2026-11-08", opponent: null },
+  p3: { outcome: "drew", us: 2, them: 2, on: "2026-11-09", opponent: null },
+  p8: { outcome: "lost", us: 1, them: 2, on: "2026-11-07", opponent: null },
+};
+for (const p of PROGRAMMES) if (LATEST[p.key]) p.latest = LATEST[p.key];
+PROGRAMMES.find((p) => p.key === "p2").coach = {
+  key: "c1",
+  label: t("Omar", "عمر", "Омар"),
+  description: t("Head football coach", "مدرب كرة القدم الرئيسي", "Главный тренер по футболу"),
+  photo: staffPhoto("stf_elitecoach064"),
+};
 const ELITE_DATA = {
   timeZone: "Asia/Dubai",
   sections: [
@@ -1595,7 +1617,7 @@ const DUNES_DOC = {
 // Wave 3f: Dunes promotes the Academorix app with the school chosen, from a section on Home.
 {
   const home = DUNES_DOC.pages.find((p) => p.path === "/");
-  home.sections.splice(home.sections.length - 1, 0, { id: "dapp", kind: "app" });
+  home.sections.splice(home.sections.length - 1, 0, { id: "dapp", kind: "app", googlePlay: false });
   DUNES_DOC.app = {
     which: "academorix",
     name: "Academorix",
@@ -1740,9 +1762,9 @@ const NEWS_POSTS = [
       "Зимний лагерь: четыре дня всех видов спорта",
     ),
     body: t(
-      "Our winter camp runs from 21 to 24 December at Al Barsha, from 09:00 to 13:00 each day.\n\n## What a day looks like\n\nEach morning starts with a warm-up together, then children rotate between football, swimming, tennis and karate in small groups.\n\n![Players run a passing drill](img_elitegal008)\n\nPlaces are limited to 60 children, so **book early** if you can. [See the camp page](/camps).",
-      "يقام مخيّمنا الشتوي من 21 إلى 24 ديسمبر في البرشاء، من 09:00 إلى 13:00 كل يوم.\n\n## كيف يبدو اليوم\n\nيبدأ كل صباح بإحماء جماعي، ثم يتنقّل الأطفال في مجموعات صغيرة بين كرة القدم والسباحة والتنس والكاراتيه.\n\n![لاعبون يتدربون على التمرير](img_elitegal008)\n\nالأماكن محدودة بستين طفلاً، لذلك **احجزوا مبكراً** إن أمكن. [صفحة المخيّم](/camps).",
-      "Зимний лагерь проходит с 21 по 24 декабря в Аль-Барше, каждый день с 09:00 до 13:00.\n\n## Как проходит день\n\nКаждое утро начинается с общей разминки, затем дети в небольших группах переходят между футболом, плаванием, теннисом и карате.\n\n![Игроки отрабатывают передачи](img_elitegal008)\n\nМест всего 60, поэтому **записывайтесь заранее**. [Страница лагеря](/camps).",
+      "Our winter camp runs from 21 to 24 December at Al Barsha, from 09:00 to 13:00 each day.\n\n## What a day looks like\n\nEach morning starts with a warm-up together, then children rotate between football, swimming, tennis and karate in small groups.\n\n![Players run a passing drill](img_elitegal008)\n\nWhat is included:\n\n- Lunch and a water bottle\n- Coaches Omar and Sara lead the days\n- A *small* group for every child\n\nHow to book:\n\n1. Pick the days in the Elite app\n2. Pay by card\n3. Bring a water bottle on day one\n\n> We keep groups small so every child gets the ball.\n\nPlaces are limited to 60 children, so **book early** if you can. [See the camp page](/camps).",
+      "يقام مخيّمنا الشتوي من 21 إلى 24 ديسمبر في البرشاء، من 09:00 إلى 13:00 كل يوم.\n\n## كيف يبدو اليوم\n\nيبدأ كل صباح بإحماء جماعي، ثم يتنقّل الأطفال في مجموعات صغيرة بين كرة القدم والسباحة والتنس والكاراتيه.\n\n![لاعبون يتدربون على التمرير](img_elitegal008)\n\nما يشمله المخيّم:\n\n- الغداء وزجاجة ماء\n- يقود الأيام المدرّبان عمر وسارة\n- مجموعة *صغيرة* لكل طفل\n\nطريقة الحجز:\n\n1. اختاروا الأيام في تطبيق إيليت\n2. ادفعوا بالبطاقة\n3. أحضروا زجاجة ماء في اليوم الأول\n\n> نُبقي المجموعات صغيرة ليحصل كل طفل على الكرة.\n\nالأماكن محدودة بستين طفلاً، لذلك **احجزوا مبكراً** إن أمكن. [صفحة المخيّم](/camps).",
+      "Зимний лагерь проходит с 21 по 24 декабря в Аль-Барше, каждый день с 09:00 до 13:00.\n\n## Как проходит день\n\nКаждое утро начинается с общей разминки, затем дети в небольших группах переходят между футболом, плаванием, теннисом и карате.\n\n![Игроки отрабатывают передачи](img_elitegal008)\n\nЧто входит:\n\n- Обед и бутылка воды\n- Дни ведут тренеры Омар и Сара\n- *Небольшая* группа для каждого ребёнка\n\nКак записаться:\n\n1. Выберите дни в приложении Elite\n2. Оплатите картой\n3. В первый день возьмите бутылку воды\n\n> Мы держим группы небольшими, чтобы каждому ребёнку доставался мяч.\n\nМест всего 60, поэтому **записывайтесь заранее**. [Страница лагеря](/camps).",
     ),
     cover: "img_elitehero004",
     publishedAt: "2026-11-12T08:00:00.000Z",
@@ -2001,6 +2023,8 @@ ELITE_DOC.pages.push(
         "كل أيام المخيم مع المواعيد والمجموعات وما يجب إحضاره.",
         "Все дни лагеря: время, группы и что взять с собой.",
       ),
+      // The button's own words (board EditorEmbedBlocks "Button words").
+      label: t("Download the timetable", "نزّل الجدول", "Скачать расписание"),
       file: { key: "dl_wintercamp2026", name: "winter-camp-timetable.pdf", bytes: 248_000 },
     },
     {
@@ -2041,6 +2065,20 @@ ELITE_DOC.pages.push(
       ),
     },
   );
+  // A post the server says is gone (board EditorEmbedBlocks "When the post is gone"): no card, one
+  // quiet line and the title.
+  camps.sections.push({
+    id: "cmsoc2",
+    kind: "social",
+    title: t(
+      "Relay race at the winter camp",
+      "سباق التتابع في مخيم الشتاء",
+      "Эстафета в зимнем лагере",
+    ),
+    url: "https://www.instagram.com/p/C0campRelay1/",
+    service: "instagram",
+    gone: true,
+  });
   const about = page("/about");
   about.sections.push({
     id: "apart",
@@ -2048,12 +2086,39 @@ ELITE_DOC.pages.push(
     title: t("Who we work with", "مع من نعمل", "С кем мы работаем"),
     // Board EditorSectionPartners: one list (no groups, no intro); a partner with an address links out.
     items: [
-      { name: t("Safe Hands UAE"), href: "https://safehands.example" },
-      { name: t("Marina Cup") },
-      { name: t("Desert Sports League"), href: "https://desertleague.example" },
-      { name: t("Marina Community Trust") },
+      // Each tile's own mark (brand pictograms): the board draws a shield, a sun, a building and people.
+      { name: t("Safe Hands UAE"), href: "https://safehands.example", icon: "guardian" },
+      { name: t("Marina Cup"), icon: "programme-elite" },
+      { name: t("Desert Sports League"), href: "https://desertleague.example", icon: "venue" },
+      { name: t("Marina Community Trust"), icon: "programme-community" },
     ],
   });
+  // Wave 3j: a trial and a registration form section with their "Words after sending", shown on the
+  // trial and registration done pages (board EditorSectionForm).
+  camps.sections.push(
+    {
+      id: "cftrial",
+      kind: "form",
+      variant: "trial",
+      title: t("Book a trial", "احجز تجربة", "Запишитесь на пробное"),
+      doneText: t(
+        "Your trial is booked. Bring a water bottle and arrive ten minutes early.",
+        "تم حجز تجربتك. أحضر زجاجة ماء وتعال قبل عشر دقائق.",
+        "Пробное занятие забронировано. Возьмите бутылку воды и приходите за десять минут.",
+      ),
+    },
+    {
+      id: "cfreg",
+      kind: "form",
+      variant: "register",
+      title: t("Register", "سجّل", "Регистрация"),
+      doneText: t(
+        "Welcome to the academy. We will send your first timetable this week.",
+        "مرحبًا بك في الأكاديمية. سنرسل لك أول جدول هذا الأسبوع.",
+        "Добро пожаловать в академию. Первое расписание мы пришлём на этой неделе.",
+      ),
+    },
+  );
   const contact = page("/contact");
   contact.sections.splice(1, 0, {
     id: "cform",
@@ -2408,6 +2473,22 @@ const SITES = {
     doc: DUNES_DOC,
     data: DUNES_DATA,
   },
+};
+
+// Wave 3j: a third sample, the Night preset in English first (the demo world's Ace Tennis Club is
+// served by the backend's seed; the stand-in has no copy of it, so this one carries its look): the
+// Dunes pages and live data, so each section kind can be looked at on a dark ground too.
+const ACE_DOC = {
+  ...DUNES_DOC,
+  defaultLocale: "en",
+  locales: ["en", "ar", "ru"],
+  design: { preset: "night", mode: "dark" },
+  seo: { title: t("Ace Tennis Club", "نادي إيس للتنس") },
+};
+SITES.ace = {
+  academy: academy("ace", "Ace Tennis Club", "#C2410C", "en", "sm"),
+  doc: ACE_DOC,
+  data: DUNES_DATA,
 };
 
 const siteFor = (host) => SITES[(host ?? "").split(".")[0]] ?? null;

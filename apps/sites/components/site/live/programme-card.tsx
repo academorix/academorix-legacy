@@ -1,5 +1,6 @@
 import type { SiteLink as SiteLinkValue, SiteLiveItem } from "@academorix/domain";
 
+import { latestLine } from "@/lib/latest";
 import { fill } from "@/lib/words";
 import { agesLine, daysLine } from "@/lib/v2-view";
 
@@ -16,6 +17,8 @@ import { SportTag } from "./sport";
  * days and branch, its fee when the academy shows fees (else "Ask us about fees"),
  * the availability as a word with an icon, the academy's register link and the group's own
  * generated page. A full group goes quiet and offers no register button. Never a count.
+ * A team whose scores show (never under 9) adds the board's line "Latest: won 3 to 1 on 8 Nov"
+ * (canvas TeamWebsiteSwitches, public view); the words are the catalogue's, the figures the item's.
  */
 
 /** "Ages 8 to 10" from the group's ages, or "". */
@@ -66,6 +69,7 @@ export function ProgrammeCard({
   const coachName = coach ? t(ctx, coach.label) : "";
   const sport = (item.sports ?? []).find((k) => sportName(ctx, k));
   const where = branchName(ctx, item.branch) || t(ctx, item.place);
+  const latest = latestLine(ctx.words.live, ctx.locale, item.latest);
   return (
     <article className={["st-card", full ? "st-full" : null, className].filter(Boolean).join(" ")}>
       {item.availability || sport ? (
@@ -75,7 +79,7 @@ export function ProgrammeCard({
         </div>
       ) : null}
       <H className="st-h3">{label}</H>
-      {ages || days || where ? (
+      {ages || days || where || latest ? (
         <ul className="st-facts">
           {ages ? (
             <li>
@@ -93,6 +97,12 @@ export function ProgrammeCard({
             <li>
               <Ic name="pin" />
               {where}
+            </li>
+          ) : null}
+          {latest ? (
+            <li>
+              <Ic name="trophy" />
+              {latest}
             </li>
           ) : null}
         </ul>

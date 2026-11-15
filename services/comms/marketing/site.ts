@@ -27,6 +27,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { dropWithdrawnQuotes } from "./site-asks";
 import { publicHub } from "./site-hub";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
@@ -375,7 +376,10 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
          FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     );
-    return r ?? null;
+    // A guardian who took their yes back: their quote is gone from what visitors get (site-asks.ts).
+    return r
+      ? { ...r, published: r.published && (await dropWithdrawnQuotes(em, r.published)) }
+      : null;
   });
   const chosen = live ? liveDocument(live, acceptV2) : null;
   if (!live || !chosen) return null;

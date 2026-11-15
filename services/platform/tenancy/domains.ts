@@ -40,7 +40,7 @@ import { planOf } from "./plans";
  * (`example.com`) are refused in v1 — they need CNAME flattening at the customer's DNS host.
  */
 
-const MAX_DOMAINS = 5;
+export const MAX_DOMAINS = 5;
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 /** Hosts that are ours: an academy can't claim them (figentra.com is not served by us). */
 const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
@@ -48,8 +48,12 @@ const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
 const RECHECK_HOURS = 72;
 
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
-/** What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021). */
-export type DomainPurpose = "console" | "website";
+/**
+ * What a domain serves: the academy's console (ADR-0014), its public website (ADR-0021) or its
+ * organisation's hub page (`hub`, sites revamp; managed by org-site-hub-domains.ts, never by the
+ * academy's own Settings → Domains).
+ */
+export type DomainPurpose = "console" | "website" | "hub";
 
 export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
 
@@ -96,7 +100,7 @@ export interface CustomDomainList {
   canManage: boolean;
 }
 
-interface Row {
+export interface DomainRow {
   id: string;
   hostname: string;
   purpose: DomainPurpose;
@@ -116,7 +120,9 @@ const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 export const txtNameOf = (host: string) => `_academorix.${host}`;
 export const txtValueOf = (token: string) => `academorix-verify=${token}`;
 
-export function stageOf(r: Pick<Row, "status" | "certificate_issued_at" | "live_at">): DomainStage {
+export function stageOf(
+  r: Pick<DomainRow, "status" | "certificate_issued_at" | "live_at">,
+): DomainStage {
   if (r.status !== "verified") return "added";
   if (r.live_at) return "live";
   return r.certificate_issued_at ? "certificate_issued" : "dns_verified";
@@ -124,7 +130,7 @@ export function stageOf(r: Pick<Row, "status" | "certificate_issued_at" | "live_
 
 /** The two records, each verified once the check got past it (ownership first, then routing). */
 export function recordsOf(
-  r: Pick<Row, "hostname" | "verification_token" | "status" | "last_problem">,
+  r: Pick<DomainRow, "hostname" | "verification_token" | "status" | "last_problem">,
   target: string,
 ): DomainRecordView[] {
   const ownershipOk = r.status === "verified" || r.last_problem === "not_routed";
@@ -146,7 +152,10 @@ export function recordsOf(
   ];
 }
 
-const view = (r: Row, target = envConfig().customDomainTarget): CustomDomainView => ({
+export const domainView = (
+  r: DomainRow,
+  target = envConfig().customDomainTarget,
+): CustomDomainView => ({
   id: toPublicId("customDomain", r.id),
   hostname: r.hostname,
   purpose: r.purpose,
@@ -230,15 +239,15 @@ function manager() {
   return a;
 }
 
-/** The CNAME a domain of this purpose must point at. */
-const targetOf = (purpose: DomainPurpose) =>
-  purpose === "website" ? envConfig().sites.domainTarget : envConfig().customDomainTarget;
+/** The CNAME a domain of this purpose must point at (a website and a hub page are both sites). */
+export const targetOf = (purpose: DomainPurpose) =>
+  purpose === "console" ? envConfig().customDomainTarget : envConfig().sites.domainTarget;
 
-const SELECT = `SELECT id, hostname, purpose, verification_token, status, last_problem, last_checked_at,
+export const DOMAIN_SELECT = `SELECT id, hostname, purpose, verification_token, status, last_problem, last_checked_at,
   verified_at, created_at, cf_hostname_id, cf_error, certificate_issued_at, live_at
   FROM custom_domains`;
 
-function domainUuid(id: string): string {
+export function domainUuid(id: string): string {
   try {
     return fromPublicId("customDomain", id);
   } catch {
@@ -254,7 +263,7 @@ interface Certificate {
   error: string | null;
 }
 
-async function certificateOf(row: Row, cf: CustomHostnames | null): Promise<Certificate> {
+async function certificateOf(row: DomainRow, cf: CustomHostnames | null): Promise<Certificate> {
   const keep = {
     cfHostnameId: row.cf_hostname_id,
     issued: null,
@@ -297,17 +306,20 @@ export async function refreshDomain(
   tenant: { tenantID: string },
   uuid: string,
   deps: RefreshDeps = liveDeps(),
-): Promise<{ before: Row; after: Row } | null> {
+): Promise<{ before: DomainRow; after: DomainRow } | null> {
   const orm = await getOrm();
   const tenantUuid = fromPublicId("tenant", tenant.tenantID);
   const one = (em: EntityManager) =>
-    em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]);
+    em.execute<DomainRow[]>(`${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+      uuid,
+      tenantUuid,
+    ]);
   const [before] = await withTenant(orm, tenant, one);
   if (!before) return null;
   const problem = await checkDomain(
     before.hostname,
     before.verification_token,
-    before.purpose === "website" ? targetOf("website") : deps.target,
+    before.purpose === "console" ? deps.target : targetOf(before.purpose),
     deps.resolver,
   );
   const status = problem ? "pending" : "verified";
@@ -339,6 +351,111 @@ export async function refreshDomain(
   return { before, after: after! };
 }
 
+/** A hostname an academy or a hub may add (a subdomain it owns), or the field error. */
+export function addableHostname(input: string | undefined): string {
+  const hostname = normaliseHostname(input ?? "");
+  if (!hostname)
+    throw withCode(
+      APIError.invalidArgument("Enter a domain you own, like portal.youracademy.com").withDetails({
+        fields: [{ field: "hostname", message: "invalid" }],
+      }),
+      "tenancy_enter_domain_you_own_like_portal",
+    );
+  if (isApexHostname(hostname))
+    throw withCode(
+      APIError.invalidArgument(
+        "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
+      ).withDetails({ fields: [{ field: "hostname", message: "apex" }] }),
+      "tenancy_use_subdomain_like_portal_youracademy_com",
+    );
+  return hostname;
+}
+
+/** Hub domains per organisation (its hub page has one address; a second one is for a move). */
+export const MAX_HUB_DOMAINS = 2;
+
+/**
+ * Add a pending hostname in the academy `em` is in (RLS) and index it: the limit, the duplicate
+ * refusal and the global index row, as every purpose does. The caller checked who may add it and
+ * whether the plan or add-on allows it. A hub domain names its organisation.
+ */
+export async function insertDomain(
+  em: EntityManager,
+  a: { tenantID: string; userID: string },
+  input: { hostname: string; purpose: DomainPurpose; hubAccountId?: string | null },
+): Promise<DomainRow> {
+  const id = uuidv7();
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const hub = input.purpose === "hub" ? (input.hubAccountId ?? null) : null;
+  const [count] = hub
+    ? await em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM custom_domains
+          WHERE tenant_id = ?::uuid AND purpose = 'hub' AND hub_account_id = ?::uuid`,
+        [tenantUuid, hub],
+      )
+    : await em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid AND purpose <> 'hub'`,
+        [tenantUuid],
+      );
+  const max = hub ? MAX_HUB_DOMAINS : MAX_DOMAINS;
+  if ((count?.n ?? 0) >= max)
+    throw coded.failedPrecondition(
+      "tenancy_academy_can_connect_domains_remove",
+      hub
+        ? `A hub can have ${max} domains. Remove one first.`
+        : `An academy can connect ${max} domains. Remove one first.`,
+    );
+  try {
+    await em.execute(
+      `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
+         status, created_by, hub_account_id)
+       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?,
+         'pending', ?, ?::uuid)`,
+      [
+        id,
+        input.hostname,
+        input.purpose,
+        randomBytes(16).toString("hex"),
+        fromPublicId("user", a.userID),
+        hub,
+      ],
+    );
+  } catch (e) {
+    if (String((e as { code?: string }).code) === "23505")
+      throw withCode(
+        APIError.alreadyExists("You've already added this domain").withDetails({
+          fields: [{ field: "hostname", message: "duplicate" }],
+        }),
+        "tenancy_you_already_added_this_domain",
+      );
+    throw e;
+  }
+  await em.execute(
+    `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname) VALUES (?, ?, ?)`,
+    [id, tenantUuid, input.hostname],
+  );
+  const [r] = await em.execute<DomainRow[]>(
+    `${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`,
+    [id, tenantUuid],
+  );
+  return r!;
+}
+
+/** The purpose of one of the academy's domains, or null when it holds no such row. */
+export async function domainPurposeOf(
+  tenant: { tenantID: string },
+  uuid: string,
+): Promise<{ purpose: DomainPurpose; hubAccountId: string | null } | null> {
+  const [r] = await withTenant(await getOrm(), tenant, (em) =>
+    em.execute<{ purpose: DomainPurpose; hub_account_id: string | null }[]>(
+      `SELECT purpose, hub_account_id::text AS hub_account_id FROM custom_domains
+        WHERE id = ? AND tenant_id = ?::uuid`,
+      [uuid, fromPublicId("tenant", tenant.tenantID)],
+    ),
+  );
+  return r ? { purpose: r.purpose, hubAccountId: r.hub_account_id } : null;
+}
+
 /** `GET /tenancy/domains` */
 export const customDomains = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/domains" },
@@ -351,12 +468,13 @@ export const customDomains = api(
       const certificatesConfigured = customHostnames() !== null;
       if (!canManage) return { domains: [], target, siteTarget, certificatesConfigured, canManage };
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<Row[]>(`${SELECT} WHERE tenant_id = ?::uuid ORDER BY created_at`, [
-          fromPublicId("tenant", a.tenantID),
-        ]),
+        em.execute<DomainRow[]>(
+          `${DOMAIN_SELECT} WHERE tenant_id = ?::uuid AND purpose <> 'hub' ORDER BY created_at`,
+          [fromPublicId("tenant", a.tenantID)],
+        ),
       );
       return {
-        domains: rows.map((r) => view(r, r.purpose === "website" ? siteTarget : target)),
+        domains: rows.map((r) => domainView(r, r.purpose === "console" ? target : siteTarget)),
         target,
         siteTarget,
         certificatesConfigured,
@@ -387,27 +505,11 @@ export const addCustomDomain = api(
           "tenancy_website_domains_are_not_available_yet",
           "Website domains aren't available yet",
         );
-      const hostname = normaliseHostname(req.hostname ?? "");
-      if (!hostname)
-        throw withCode(
-          APIError.invalidArgument(
-            "Enter a domain you own, like portal.youracademy.com",
-          ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] }),
-          "tenancy_enter_domain_you_own_like_portal",
-        );
-      if (isApexHostname(hostname))
-        throw withCode(
-          APIError.invalidArgument(
-            "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
-          ).withDetails({ fields: [{ field: "hostname", message: "apex" }] }),
-          "tenancy_use_subdomain_like_portal_youracademy_com",
-        );
+      const hostname = addableHostname(req.hostname);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
         async () => {
-          const id = uuidv7();
-          const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
             const state = await planOf(em);
             // A trial has no card on file yet: the academy works on its academorix.com address
@@ -418,56 +520,19 @@ export const addCustomDomain = api(
                 "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
               );
             assertPlanFeature(state?.plan ?? null, "customDomains");
-            const [count] = await em.execute<{ n: number }[]>(
-              `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
-              [tenantUuid],
-            );
-            if ((count?.n ?? 0) >= MAX_DOMAINS)
-              throw coded.failedPrecondition(
-                "tenancy_academy_can_connect_domains_remove",
-                `An academy can connect ${MAX_DOMAINS} domains. Remove one first.`,
-              );
-            try {
-              await em.execute(
-                `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
-                   status, created_by)
-                 VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?,
-                   'pending', ?)`,
-                [
-                  id,
-                  hostname,
-                  purpose,
-                  randomBytes(16).toString("hex"),
-                  fromPublicId("user", a.userID),
-                ],
-              );
-            } catch (e) {
-              if (String((e as { code?: string }).code) === "23505")
-                throw withCode(
-                  APIError.alreadyExists("You've already added this domain").withDetails({
-                    fields: [{ field: "hostname", message: "duplicate" }],
-                  }),
-                  "tenancy_you_already_added_this_domain",
-                );
-              throw e;
-            }
-            await em.execute(
-              `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname) VALUES (?, ?, ?)`,
-              [id, tenantUuid, hostname],
-            );
-            const [r] = await em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
-              id,
-              tenantUuid,
-            ]);
-            return r!;
+            return insertDomain(em, a, { hostname, purpose });
           });
           await recordAudit(a, a.tenantID, {
             action: "custom_domain.added",
             scopePath: rootOf(a) ?? "root",
-            target: { type: "custom_domain", id: toPublicId("customDomain", id), label: hostname },
+            target: {
+              type: "custom_domain",
+              id: toPublicId("customDomain", row.id),
+              label: hostname,
+            },
             idempotencyKey: req.idempotencyKey,
           });
-          return view(row);
+          return domainView(row);
         },
       );
     }),
@@ -483,6 +548,9 @@ export const verifyCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
+      // A hub's domain is the organisation's to check (org-site-hub-domains.ts).
+      if ((await domainPurposeOf(a, uuid))?.purpose === "hub")
+        throw coded.notFound("tenancy_domain_not_found", "domain not found");
       let result: Awaited<ReturnType<typeof refreshDomain>>;
       try {
         result = await refreshDomain(a, uuid);
@@ -507,7 +575,7 @@ export const verifyCustomDomain = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-      return view(after);
+      return domainView(after);
     }),
 );
 
@@ -521,45 +589,59 @@ export const removeCustomDomain = api(
     guard(async () => {
       const a = manager();
       const uuid = domainUuid(req.domainId);
-      const tenantUuid = fromPublicId("tenant", a.tenantID);
-      const orm = await getOrm();
-      const [current] = await withTenant(orm, a, (em) =>
-        em.execute<Pick<Row, "cf_hostname_id">[]>(
-          `SELECT cf_hostname_id FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid`,
-          [uuid, tenantUuid],
-        ),
-      );
-      if (!current) return { removed: false };
-      // Cloudflare first: a failure leaves the row, so the owner can retry the removal.
-      if (current.cf_hostname_id) {
-        const cf = customHostnames();
-        if (!cf) throw APIError.unavailable("Domains can't be removed right now. Try again later.");
-        await cf.remove(current.cf_hostname_id);
-      }
-      const gone = await withTenant(orm, a, async (em) => {
-        await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?`, [uuid]);
-        return em.execute<{ hostname: string }[]>(
-          `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
-          [uuid, tenantUuid],
-        );
-      });
-      if (!gone.length) return { removed: false };
-      await recordAudit(a, a.tenantID, {
-        action: "custom_domain.removed",
-        scopePath: rootOf(a) ?? "root",
-        target: { type: "custom_domain", id: req.domainId, label: gone[0]!.hostname },
-        idempotencyKey: req.idempotencyKey,
-      });
-      // identity revokes the sessions signed in on this host.
-      await customDomainRemoved.publish({
-        version: 1,
-        tenantId: a.tenantID,
-        hostname: gone[0]!.hostname,
-        occurredAt: new Date().toISOString(),
-      });
-      return { removed: true };
+      if ((await domainPurposeOf(a, uuid))?.purpose === "hub") return { removed: false };
+      return { removed: await deleteDomain(a, uuid, req.domainId, req.idempotencyKey) };
     }),
 );
+
+/**
+ * Remove one of the academy's domains: Cloudflare first (a failure leaves the row, so the owner
+ * can retry), then the row and its index entry; audited; identity signs out the sessions on it.
+ */
+export async function deleteDomain(
+  a: AuthData & { tenantID: string },
+  uuid: string,
+  publicId: string,
+  idempotencyKey: string,
+): Promise<boolean> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const orm = await getOrm();
+  const [current] = await withTenant(orm, a, (em) =>
+    em.execute<Pick<DomainRow, "cf_hostname_id">[]>(
+      `SELECT cf_hostname_id FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid`,
+      [uuid, tenantUuid],
+    ),
+  );
+  if (!current) return false;
+  // Cloudflare first: a failure leaves the row, so the owner can retry the removal.
+  if (current.cf_hostname_id) {
+    const cf = customHostnames();
+    if (!cf) throw APIError.unavailable("Domains can't be removed right now. Try again later.");
+    await cf.remove(current.cf_hostname_id);
+  }
+  const gone = await withTenant(orm, a, async (em) => {
+    await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?`, [uuid]);
+    return em.execute<{ hostname: string }[]>(
+      `DELETE FROM custom_domains WHERE id = ? AND tenant_id = ?::uuid RETURNING hostname`,
+      [uuid, tenantUuid],
+    );
+  });
+  if (!gone.length) return false;
+  await recordAudit(a, a.tenantID, {
+    action: "custom_domain.removed",
+    scopePath: rootOf(a) ?? "root",
+    target: { type: "custom_domain", id: publicId, label: gone[0]!.hostname },
+    idempotencyKey,
+  });
+  // identity revokes the sessions signed in on this host.
+  await customDomainRemoved.publish({
+    version: 1,
+    tenantId: a.tenantID,
+    hostname: gone[0]!.hostname,
+    occurredAt: new Date().toISOString(),
+  });
+  return true;
+}
 
 /**
  * The academy (`ten_…`) a verified custom domain belongs to, or null. Signed-out branding by

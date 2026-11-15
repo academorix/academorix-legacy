@@ -706,6 +706,9 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_refid_is_required_1_64_letters_digits",
   "tenancy_subscription_billing_is_not_configured_for_this",
   "tenancy_unknown_video_pack",
+  // the add-ons an academy has and an organisation hub on its own domain (sites revamp)
+  "tenancy_unknown_add_on",
+  "tenancy_hub_not_saved",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)

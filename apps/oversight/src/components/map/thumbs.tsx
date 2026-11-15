@@ -29,6 +29,7 @@ export type LayerMarkKind =
   | "venues"
   | "offices"
   | "areas"
+  | "zones"
   | "findings"
   | "corrective"
   | "inspections"
@@ -392,6 +393,9 @@ export function LayerMark({ kind }: { kind: LayerMarkKind }) {
         <span className="flex h-3 w-5 items-center justify-center rounded-mark border border-muted bg-overlay">
           <span className="block h-0.5 w-3 rounded-full bg-muted" />
         </span>
+      ) : kind === "zones" ? (
+        // Your own boundaries are drawn as a dashed outline with no fill.
+        <span className="block h-3 w-5 rounded-mark border border-dashed border-foreground" />
       ) : kind === "inspections" ? (
         <span className="grid size-4.5 place-items-center rounded-control bg-overlay text-foreground ring-[1.5px] ring-foreground">
           <ListCheck className="size-3" />

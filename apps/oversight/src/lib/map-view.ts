@@ -21,6 +21,7 @@ export const SWITCH_LAYERS = [
   "venues",
   "offices",
   "areas",
+  "zones",
   "findings",
   "corrective",
   "inspections",

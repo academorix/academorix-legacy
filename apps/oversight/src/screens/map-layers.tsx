@@ -4,6 +4,7 @@ import type {
   OversightSession,
   SportKey,
 } from "@academorix/oversight-api";
+import { usePlanningZones } from "@academorix/oversight-api/react";
 import { Segment } from "@heroui-pro/react/segment";
 import { Disclosure, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { clsx } from "clsx";
@@ -18,8 +19,10 @@ import {
   type ViewThumbKind,
 } from "@/components/map/thumbs";
 import { Picker } from "@/components/picker";
+import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { settingsHref } from "@/lib/settings-window";
 import {
   DEFAULT_COVERAGE_SPORT,
   FIGURE_LAYERS,
@@ -61,7 +64,7 @@ type GroupId = "places" | "compliance" | "safety" | "participation" | "planning"
 const GROUPS: readonly GroupId[] = ["places", "compliance", "safety", "participation", "planning"];
 
 const GROUP_SWITCHES: Record<GroupId, readonly SwitchLayer[]> = {
-  places: ["academies", "branches", "venues", "offices", "areas"],
+  places: ["academies", "branches", "venues", "offices", "areas", "zones"],
   compliance: ["findings", "corrective", "inspections", "cases"],
   safety: [],
   participation: [],
@@ -298,6 +301,7 @@ export function LayersBody({
   const { n } = useFmt();
   const safety = useSafetyText();
   const work = data?.work;
+  const zones = usePlanningZones();
   const sport = view.sport ?? DEFAULT_COVERAGE_SPORT;
   const sportName = (s: SportKey) => td(`oversight.sport.${s}`, s);
   const offices = session.profile.organisation.offices.filter(
@@ -413,6 +417,26 @@ export function LayersBody({
             view={view}
             onChange={onChange}
           />
+          <SwitchRow
+            count={
+              zones.data
+                ? t("oversight.map.layers.zones.count", { count: zones.data.zones.length })
+                : undefined
+            }
+            help={t("oversight.map.layers.zones.about")}
+            id="zones"
+            label={t("oversight.map.layers.zones.title")}
+            level="A"
+            view={view}
+            onChange={onChange}
+          />
+          {zones.data?.zones.length === 0 && session.can.manageSettings ? (
+            <p className="px-1.5 pb-1 text-xs">
+              <ActionLink href={settingsHref("boundaries")}>
+                {t("oversight.map.layers.zones.import")}
+              </ActionLink>
+            </p>
+          ) : null}
         </Group>
 
         <Group {...group("compliance")}>

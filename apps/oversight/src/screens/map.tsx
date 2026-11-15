@@ -8,6 +8,7 @@ import type {
 import {
   useAcademies,
   useCoverage,
+  usePlanningZones,
   useHeatmap,
   useMapAcademies,
 } from "@academorix/oversight-api/react";
@@ -211,6 +212,9 @@ export function MapScreen({ session }: { session: OversightSession }) {
   );
   const coverage = coverageOn ? coverageRead.data : undefined;
 
+  // The authority's own imported boundaries inside reach, drawn as dashed outlines.
+  const zonesRead = usePlanningZones(view.layers.includes("zones"));
+  const zones = view.layers.includes("zones") ? zonesRead.data?.zones : undefined;
   const heatMarks = useHeatMarks(session);
   const coverageMarks = useCoverageMarks();
   const data = academies.data;
@@ -374,13 +378,19 @@ export function MapScreen({ session }: { session: OversightSession }) {
         });
       }
     }
+    if (zones)
+      shapes = [
+        ...shapes,
+        ...zones.map((z) => ({ id: `zone:${z.id}`, polygon: z.polygon, level: "empty" as const })),
+      ];
     return { clusters, wide, pins, shapes, levels };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the words follow the language through `t`
-  }, [data, heat, areaHeat, coverage, view, cellId, liveChosen.join(), t, session]);
+  }, [data, heat, areaHeat, coverage, zones, view, cellId, liveChosen.join(), t, session]);
 
   const onSelect = (kind: "cluster" | "wide" | "pin" | "shape", id: string) => {
     if (kind === "cluster") openDrawer({ kind: "area", id });
     else if (kind === "wide") openDrawer({ kind: "office", id });
+    else if (kind === "shape" && id.startsWith("zone:")) return;
     else if (kind === "shape") {
       // A hexagon's figures are in the In view panel, beside the same figures as a list.
       setCellId(id);

@@ -13,6 +13,12 @@ endpoints and the engine adapter.
   runs on every result. No faces, portraits or biometrics are extracted.
 - Events: `ocr-job-queued` (own work queue), `ocr-extraction-confirmed` v1 — ids and kind only.
 - Audit: `ocr_job.submitted / confirmed / discarded / retried` — kind and counts, never a value.
+- **Residency gate (owner review 2026-11-15, B2).** Textract runs in eu-west-1, outside the UAE, and a
+  document can be a child's passport or Emirates ID. Nothing is sent unless the platform flag
+  `documents.ocr.textract` is on (off in every environment, not tenant-overridable, read from the
+  flag store): `submitJob` answers `failed_precondition` before anything is stored, `runExtraction`
+  builds no engine (`providers.ts` `ocrProvider` / `chooseOcrProvider`) even when both secrets are
+  set, and the apps hide the read-details button (`useFlag`). Never bypass it for a provider call.
 - Secrets (Textract slice): `OcrAwsAccessKeyId`, `OcrAwsSecretAccessKey`; values set by a human, read
   through `readAppSecret()`.
 

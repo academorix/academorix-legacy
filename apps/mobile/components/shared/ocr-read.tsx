@@ -3,6 +3,7 @@ import {
   useConfirmOcrJob,
   useDiscardOcrJob,
   useFileUpload,
+  useFlag,
   useOcrJob,
   useRetryOcrJob,
   useSubmitOcrJob,
@@ -45,6 +46,9 @@ export function OcrRead({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  // The server's answer (`documents.ocr.textract`, platform flag, off): reading details sends the
+  // photo to a provider outside the UAE, so with it off there is no button, only the form.
+  const available = useFlag("documents.ocr.textract");
   const upload = useFileUpload({ purpose: "document" });
   const submit = useSubmitOcrJob();
   const confirm = useConfirmOcrJob();
@@ -81,6 +85,8 @@ export function OcrRead({
       setBusy(false);
     }
   };
+
+  if (!available && !jobId) return null;
 
   if (!jobId)
     return (

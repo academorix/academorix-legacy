@@ -1,7 +1,7 @@
 import type { DocumentExtractionProvider, ExtractedField } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { files, ocr, tenancy } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { config, files, ocr, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -11,6 +11,7 @@ import { OcrFieldRow, OcrJobRow } from "./entities";
 import { ocrJobQueued } from "./events";
 import { runExtraction } from "./extract";
 import { getOrm } from "./orm";
+import { chooseOcrProvider, OCR_NOT_AVAILABLE } from "./providers";
 import { runOcrSweep } from "./retention";
 
 /*
@@ -101,6 +102,20 @@ const queued = (who: AuthData, jobId: string) => ({
   occurredAt: new Date().toISOString(),
 });
 
+/** The platform flag `documents.ocr.textract` (off everywhere): a global override for the suite. */
+const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+const textractFlag = (value: boolean | null) =>
+  config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key: "documents.ocr.textract",
+      value,
+      reason: "ocr test",
+    },
+    { authData: operator },
+  );
+
 describe("ocr", () => {
   let A: AuthData;
   let A2: AuthData;
@@ -114,6 +129,11 @@ describe("ocr", () => {
     ({ a: A, other: A2 } = await academy("ocra"));
     ({ a: B } = await academy("ocrb"));
     fileA = await cleanFile(A);
+    await textractFlag(true);
+  });
+
+  afterAll(async () => {
+    await textractFlag(null);
   });
 
   it("submit: unknown kind is invalid; someone else's file is not_found", async () => {
@@ -262,5 +282,46 @@ describe("ocr", () => {
     expect(await count()).toBe(0);
     // The job row stays (ids and codes only).
     expect((await ocr.getJob({ id: j.id }, { authData: A })).status).toBe("expired");
+  });
+});
+
+describe("the document-reading gate (documents.ocr.textract, off by default)", () => {
+  it("with the flag off, submit is refused before anything is stored or read", async () => {
+    const { a } = await academy("ocrgate");
+    const file = await cleanFile(a);
+    await textractFlag(null);
+    await expect(submit(a, file)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: OCR_NOT_AVAILABLE,
+    });
+  });
+
+  it("no provider is built when the flag is off, even with both secrets set", () => {
+    const keys = {
+      accessKeyId: "sentinel-ocr-key-0a1b-never-printed",
+      secretAccessKey: "sentinel-ocr-secret-0c2d-never-printed",
+    };
+    expect(chooseOcrProvider({ allowed: false, ...keys })).toBeNull();
+    expect(chooseOcrProvider({ allowed: true, ...keys })).not.toBeNull();
+    expect(
+      chooseOcrProvider({
+        allowed: true,
+        accessKeyId: undefined,
+        secretAccessKey: keys.secretAccessKey,
+      }),
+    ).toBeNull();
+  });
+
+  it("an extraction with no explicit engine makes no provider call while the flag is off", async () => {
+    const { a } = await academy("ocrgate2");
+    const file = await cleanFile(a);
+    await textractFlag(true);
+    const j = await submit(a, file);
+    await textractFlag(null); // switched off after it was queued
+    await runExtraction(queued(a, j.id)); // the gated default engine
+    expect(await ocr.getJob({ id: j.id }, { authData: a })).toMatchObject({
+      status: "failed",
+      failureReason: "not_configured",
+    });
   });
 });

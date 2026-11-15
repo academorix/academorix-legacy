@@ -72,9 +72,15 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   those two is not offered either. The second sample authority is English only.
 - Map tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's
   data region. Place names on the map are the tile provider's and stay in Latin script.
-- The brand is the sample authorities' colour, heading face and initials. There is no logo file,
-  no brand editor (board CcBrandSetup) and no sign-in set-up (board CcSsoSetup); emails and PDF
-  letterheads are not built.
+- The brand is the sample authorities' colour, heading face and initials, edited in Settings with
+  a live preview. There is no logo file (the mark is one to three letters); emails and PDF
+  letterheads are drawn only as previews.
+- Settings is one window over the page (`?settings=<section>`, `components/settings/window.tsx`),
+  opened from the rail foot and the account menu, never a rail section. Officials and roles,
+  approvals and the audit log read the server's answers; sign-in and directory, connections and
+  boundaries run on the fixture: no real directory, other system or file reader exists (a chosen
+  GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The
+  auditor's start page is `/audit`.
 - Sign-in is the sample official's button. Of board CcSignIn's states only "We couldn't sign you
   in" exists; a passkey, an expired invitation, a locked account and a second factor need a
   backend.

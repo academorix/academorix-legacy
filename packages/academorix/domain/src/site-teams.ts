@@ -58,9 +58,13 @@ export interface SiteTeamRowView {
   /** The team is chosen in a Programmes or Timetable section of the published site. */
   chosen: boolean;
   coach: SiteTeamCoachView | null;
-  /** What the site shows now (published): switches with the coach's answer and the under-9 rule applied. */
+  /** The published switches as stored (results: competition's), before the coach's answer and the under-9 rule. */
+  published: SiteTeamSwitches;
+  /** The switches as the toggles show them: the staged ones, else the published ones. */
+  switches: SiteTeamSwitches;
+  /** What visitors see now: the published switches with the coach's answer and the under-9 rule applied. */
   live: SiteTeamSwitches;
-  /** What will show after Publish changes (the staged switches, else the live ones). */
+  /** What visitors will see after Publish changes: `switches` with the same two rules applied. */
   next: SiteTeamSwitches;
   /** Staged and different from live. */
   changed: boolean;

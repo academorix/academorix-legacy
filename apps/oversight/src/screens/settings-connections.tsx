@@ -220,7 +220,7 @@ function DetailBody({ detail, can }: { detail: ConnectionDetail; can: boolean })
               )
             }
           >
-            <ArrowRotateRight aria-hidden className="size-4" />
+            <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("oversight.settings.connections.checkNow")}
           </Button>
         </div>

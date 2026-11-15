@@ -286,7 +286,7 @@ function AddressBlock({ settings }: { settings: BrandSettings }) {
               )
             }
           >
-            <ArrowRotateRight aria-hidden className="size-4" />
+            <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
             {t("oversight.settings.brand.address.check")}
           </Button>
         ) : null}

@@ -48,7 +48,17 @@ import type { SafetyCount } from "./overview";
  */
 export type RegisterLicenceFilter = LicenceStatus | "any_licensed" | "paused_or_suspended";
 
+/**
+ * What the register can be ordered by. Never a number about children: an order by a count would
+ * give away a count the caller may not see.
+ */
+export type RegisterSortKey = "band" | "name" | "licenceExpiry" | "lastInspection";
+
 export interface AcademiesQuery extends PageQuery {
+  /** Absent: `band`, lowest band first, then lowest score. */
+  sort?: RegisterSortKey;
+  /** Absent: `asc`. Rows without the value (no expiry date, never inspected) come last. */
+  order?: "asc" | "desc";
   /** Part of a name or of a licence number. */
   q?: string;
   /** An office id or an area id inside reach. */

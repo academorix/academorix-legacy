@@ -11,6 +11,7 @@ import type {
   LicenceRenewal,
   RegisterFigure,
   RegisterRow,
+  RegisterSortKey,
   RegisterSummary,
   ScorecardPillar,
   ScorecardStandard,
@@ -99,6 +100,13 @@ type PillarKey = PillarScore["key"];
  * filters together are an estimate (each one's share of the area, multiplied).
  */
 const countIn = (leaf: LeafSlot, q: AcademiesQuery): number => filtered(q)[leaf].academies;
+
+const REGISTER_SORTS: readonly RegisterSortKey[] = [
+  "band",
+  "name",
+  "licenceExpiry",
+  "lastInspection",
+];
 
 function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
   const { world, official } = caller;
@@ -899,6 +907,35 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
               (x.score ?? 0) - (y.score ?? 0) ||
               x.name.en.localeCompare(y.name.en),
           );
+        const sortKey = query.sort ?? "band";
+        if (!REGISTER_SORTS.includes(sortKey) || !["asc", "desc"].includes(query.order ?? "asc"))
+          throw new ApiError("invalid_argument", "Unknown sort.", [
+            { field: "sort", message: REGISTER_SORTS.join(", ") },
+          ]);
+        if (sortKey !== "band" || query.order === "desc") {
+          const flip = query.order === "desc" ? -1 : 1;
+          // The value the list is ordered by; a row without one comes last in either direction.
+          const valueOf = (a: (typeof named)[number]): string | number | undefined =>
+            sortKey === "name"
+              ? a.name.en.toLowerCase()
+              : sortKey === "licenceExpiry"
+                ? a.licence.validTo
+                : sortKey === "lastInspection"
+                  ? registerRow(caller, a).lastInspection?.date
+                  : BAND_ORDER.indexOf(a.band) * 1000 + (a.score ?? 0);
+          const keyed = named.map((a) => ({ a, v: valueOf(a) }));
+          // The sort is stable, so equal values keep the default order.
+          keyed.sort((x, y) =>
+            x.v === undefined || y.v === undefined
+              ? Number(x.v === undefined) - Number(y.v === undefined)
+              : x.v < y.v
+                ? -flip
+                : x.v > y.v
+                  ? flip
+                  : 0,
+          );
+          named.splice(0, named.length, ...keyed.map((k) => k.a));
+        }
         const start = cursor ? Number(cursor) : 0;
         if (!Number.isInteger(start) || start < 0 || start > named.length)
           throw new ApiError("invalid_argument", "Unknown cursor.");

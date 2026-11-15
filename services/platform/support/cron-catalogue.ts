@@ -442,6 +442,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-staff-photo-purge",
+    title: "Delete official photos of people who left 30 days ago",
+    schedule: "every 6h",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-staff-transfer-sweep",
     title: "Complete approved staff transfers on their effective date",
     schedule: "every 1h",

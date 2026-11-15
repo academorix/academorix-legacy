@@ -35,7 +35,7 @@ if [[ ${#value} -lt 32 ]]; then
 fi
 
 cd "$root/apps/sites"
-env_args=()
+env_args=(--env "") # "" = the top-level (production) Worker, named so wrangler does not warn
 [[ -n "$wrangler_env" ]] && env_args=(--env "$wrangler_env")
 printf '%s' "$value" | pnpm exec wrangler secret put SITES_FORMS_TOKEN ${env_args[@]+"${env_args[@]}"} >/dev/null
 unset value

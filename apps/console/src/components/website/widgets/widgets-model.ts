@@ -95,8 +95,8 @@ export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly 
  * build pins a new version and this copy was not updated with it.
  */
 export const PINNED_LOADER = {
-  version: "1.0.0",
-  integrity: "sha384-uiaDVhrd+SlEltukC1HP39jYp9BnTynb7XP5CRawRRekvH7WLO4rjythvYzvExZX",
+  version: "1.1.0",
+  integrity: "sha384-c06OLCwF+VugS7nW7L4ZoWZyPEr1CA7oxh1WGu5MLtUCCktojZdRSNBvztvXcWYL",
 } as const;
 
 /** What the person has chosen so far. */

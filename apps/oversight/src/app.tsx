@@ -38,6 +38,42 @@ const AcademyScreen = lazy(async () => ({
 const InspectionsScreen = lazy(async () => ({
   default: (await import("./screens/inspections")).InspectionsScreen,
 }));
+const InspectionRouteScreen = lazy(async () => ({
+  default: (await import("./screens/inspection-route")).InspectionRouteScreen,
+}));
+const VisitChecklistScreen = lazy(async () => ({
+  default: (await import("./screens/visit-checklist")).VisitChecklistScreen,
+}));
+const CorrectiveScreen = lazy(async () => ({
+  default: (await import("./screens/corrective")).CorrectiveScreen,
+}));
+const InspectorLayout = lazy(async () => ({
+  default: (await import("./screens/inspector")).InspectorLayout,
+}));
+const InspectorVisitsScreen = lazy(async () => ({
+  default: (await import("./screens/inspector")).InspectorVisitsScreen,
+}));
+const InspectorFindingsScreen = lazy(async () => ({
+  default: (await import("./screens/inspector")).InspectorFindingsScreen,
+}));
+const InspectorOutboxScreen = lazy(async () => ({
+  default: (await import("./screens/inspector")).InspectorOutboxScreen,
+}));
+const InspectorAccountScreen = lazy(async () => ({
+  default: (await import("./screens/inspector")).InspectorAccountScreen,
+}));
+const InspectorVisitScreen = lazy(async () => ({
+  default: (await import("./screens/inspector-visit")).InspectorVisitScreen,
+}));
+const InspectorFindingScreen = lazy(async () => ({
+  default: (await import("./screens/inspector-visit")).InspectorFindingScreen,
+}));
+const InspectorPhotoScreen = lazy(async () => ({
+  default: (await import("./screens/inspector-visit")).InspectorPhotoScreen,
+}));
+const InspectorSignOffScreen = lazy(async () => ({
+  default: (await import("./screens/inspector-visit")).InspectorSignOffScreen,
+}));
 const CasesScreen = lazy(async () => ({
   default: (await import("./screens/cases")).CasesScreen,
 }));
@@ -203,6 +239,16 @@ function AnyOfficial({ children }: { children: (session: OversightSession) => Re
   return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
 }
 
+/** The inspector app: its own frame and tab bar, outside the officials' shell. */
+function InspectorHost() {
+  const session = useSessionContext();
+  return (
+    <Suspense fallback={<Loading rows={8} />}>
+      <InspectorLayout session={session} />
+    </Suspense>
+  );
+}
+
 const router = createBrowserRouter([
   {
     element: <Links />,
@@ -227,6 +273,20 @@ const router = createBrowserRouter([
           {
             path: "/wall",
             element: <Section section="wall">{(s) => <WallScreen session={s} />}</Section>,
+          },
+          {
+            path: "/inspector",
+            element: <InspectorHost />,
+            children: [
+              { index: true, element: <InspectorVisitsScreen /> },
+              { path: "findings", element: <InspectorFindingsScreen /> },
+              { path: "outbox", element: <InspectorOutboxScreen /> },
+              { path: "account", element: <InspectorAccountScreen /> },
+              { path: "visits/:inspectionId", element: <InspectorVisitScreen /> },
+              { path: "visits/:inspectionId/finding", element: <InspectorFindingScreen /> },
+              { path: "visits/:inspectionId/photo", element: <InspectorPhotoScreen /> },
+              { path: "visits/:inspectionId/signoff", element: <InspectorSignOffScreen /> },
+            ],
           },
           {
             element: <InShell />,
@@ -300,6 +360,34 @@ const router = createBrowserRouter([
                   <Section section="inspections">
                     {(s) => <InspectionsScreen session={s} />}
                   </Section>
+                ),
+              },
+              {
+                path: "/inspections/route",
+                element: (
+                  <Section section="inspections">
+                    {(s) => <InspectionRouteScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/inspections/:inspectionId/checklist",
+                element: (
+                  <Section section="inspections">
+                    {(s) => <VisitChecklistScreen session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/corrective",
+                element: (
+                  <Section section="inspections">{(s) => <CorrectiveScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/corrective/:actionId",
+                element: (
+                  <Section section="inspections">{(s) => <CorrectiveScreen session={s} />}</Section>
                 ),
               },
               {

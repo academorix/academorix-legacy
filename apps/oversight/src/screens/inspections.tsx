@@ -43,6 +43,7 @@ import {
 import { useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { InspectionsTabs } from "@/components/inspections-tabs";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -584,6 +585,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
         }
         title={t("oversight.nav.inspections")}
       />
+      <InspectionsTabs current="calendar" session={session} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex items-center gap-1">

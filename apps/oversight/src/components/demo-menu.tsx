@@ -1,6 +1,6 @@
 import type { DemoShow } from "@academorix/oversight-api";
 import { useDemo, useSession } from "@academorix/oversight-api/react";
-import { ArrowRotateLeft, Briefcase, Magnifier, Sliders } from "@gravity-ui/icons";
+import { ArrowRotateLeft, Briefcase, Magnifier, Sliders, Smartphone } from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -154,6 +154,16 @@ export function DemoMenu() {
             <Magnifier aria-hidden className="size-4" />
             <Label>{t("oversight.demo.openRegister")}</Label>
           </Dropdown.Item>
+          {session.data?.can.conductInspections ? (
+            <Dropdown.Item
+              id="inspector-app"
+              textValue={t("oversight.demo.openInspectorApp")}
+              onAction={() => void navigate("/inspector")}
+            >
+              <Smartphone aria-hidden className="size-4" />
+              <Label>{t("oversight.demo.openInspectorApp")}</Label>
+            </Dropdown.Item>
+          ) : null}
           <Dropdown.Item
             id="academy-portal"
             textValue={t("oversight.demo.openPortal")}

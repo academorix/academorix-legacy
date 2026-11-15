@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { offerStatus, offerTypeOf } from "./site-offers";
+import { endedRecently, offerStatus, offerTypeOf } from "./site-offers";
 
 /*
  * Offers on the website (wave 3g): public terms only, never a code or a name; an offer past its end
@@ -138,6 +138,15 @@ describe("offer terms (pure)", () => {
     expect(offerTypeOf([])).toBe("promotion");
   });
 
+  it("an offer that ended lately is recent for the days asked, and never when none are", () => {
+    expect(endedRecently("2026-11-30", "2026-12-01", 30)).toBe(true);
+    expect(endedRecently("2026-11-30", "2026-12-30", 30)).toBe(true);
+    expect(endedRecently("2026-11-30", "2026-12-31", 30)).toBe(false);
+    expect(endedRecently("2026-11-30", "2026-12-01")).toBe(false);
+    expect(endedRecently("2026-11-30", "2026-12-01", 0)).toBe(false);
+    expect(endedRecently(null, "2026-12-01", 30)).toBe(false);
+  });
+
   it("a day is live from its first to its last day, upcoming before, ended after", () => {
     const o = { active: true, startsOn: "2026-11-16", endsOn: "2026-11-30" };
     expect(offerStatus(o, "2026-11-15")).toBe("upcoming");
@@ -219,6 +228,27 @@ describe("siteOffers (public terms, no caller)", () => {
       today: "2026-12-01",
     });
     expect(after.offers).toEqual([]);
+    // Asked to keep what ended lately (the site's "Recently ended"), it stays, as ended.
+    const recent = await commerce.siteOffers({
+      tenantId: A.tenantId,
+      refs: [A.early.id, A.ended.id],
+      today: "2026-12-01",
+      endedWithinDays: 30,
+    });
+    expect(recent.offers.map((o) => [o.ref, o.state, o.endsOn])).toEqual([
+      [A.early.id, "ended", "2026-11-30"],
+    ]);
+    // A month and more later, it is gone by itself. Switched off never stays.
+    expect(
+      (
+        await commerce.siteOffers({
+          tenantId: A.tenantId,
+          refs: [A.early.id, A.off.id],
+          today: "2027-01-05",
+          endedWithinDays: 30,
+        })
+      ).offers,
+    ).toEqual([]);
   });
 
   it("only camps are camps: a kit or a plan ref is not one; another academy's refs give nothing", async () => {

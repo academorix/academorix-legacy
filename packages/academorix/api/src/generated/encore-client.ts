@@ -55122,7 +55122,10 @@ export namespace src {
      */
     export type SiteOfferScope = "all" | "programmes" | "camps" | "other"
 
-    export type SiteOfferState = "live" | "upcoming"
+    /**
+     * `ended`: past its last day, still shown as "Recently ended" for `SITE_OFFER_RECENT_DAYS`.
+     */
+    export type SiteOfferState = "live" | "upcoming" | "ended"
 
     /**
      * The three kinds of offer a fees section shows (canvas SiteOffers).

@@ -704,7 +704,10 @@ export interface SiteLivePhoto {
 
 /** The three kinds of offer a fees section shows (canvas SiteOffers). */
 export type SiteOfferType = "sibling" | "promotion" | "early_bird";
-export type SiteOfferState = "live" | "upcoming";
+/** `ended`: past its last day, still shown as "Recently ended" for `SITE_OFFER_RECENT_DAYS`. */
+export type SiteOfferState = "live" | "upcoming" | "ended";
+/** How long an offer that has ended stays on the site as "Recently ended" (canvas SiteOffers). */
+export const SITE_OFFER_RECENT_DAYS = 30;
 /** What an offer applies to: every group, named programmes, camps, or other purchases. */
 export type SiteOfferScope = "all" | "programmes" | "camps" | "other";
 

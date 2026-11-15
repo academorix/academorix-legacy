@@ -529,7 +529,7 @@ describe("the public live data and the bar", () => {
     expect(JSON.stringify(r.site)).not.toMatch(/dsc_|offerRef/);
   });
 
-  it("an offer past its end drops out by itself; the bar stays and its link opens the section", async () => {
+  const endEarly = async (lastDay: string) => {
     await commerce.upsertDiscount(
       {
         idempotencyKey: idem(),
@@ -540,8 +540,8 @@ describe("the public live data and the bar", () => {
         value: 6000,
         currency: "AED",
         appliesTo: ["camp"],
-        validFrom: dayFromNow(-30),
-        validUntil: dayFromNow(-1),
+        validFrom: dayFromNow(-60),
+        validUntil: lastDay,
         maxRedemptions: null,
         perPayerLimit: null,
         minSubtotalMinor: 0,
@@ -550,13 +550,29 @@ describe("the public live data and the bar", () => {
       { authData: A.owner },
     );
     await dropSiteData(A.tenantId);
+  };
+
+  it("an offer past its end stays as Recently ended, the bar stays and its link opens the section", async () => {
+    await endEarly(dayFromNow(-1));
     const data = await marketing.siteData({ host: A.host });
     const fees = data.sections.find((s) => s.sectionId === "fees")!;
-    expect(fees.offers?.map((o) => o.offer?.type)).toEqual(["sibling", "promotion"]);
+    expect(fees.offers?.map((o) => [o.offer?.type, o.offer?.state])).toEqual([
+      ["sibling", "live"],
+      ["promotion", "live"],
+      ["early_bird", "ended"],
+    ]);
+    expect(fees.offers![2]!.offer!.endsOn).toBe(dayFromNow(-1));
     const r = await marketing.resolveSite({ host: A.host, accept: "v2" });
     const bar = (r.site as { announcement: Record<string, unknown> | null }).announcement;
     expect(bar).not.toBeNull();
     expect(bar!.offer).toBeUndefined();
+  });
+
+  it("a month after its last day an offer drops out by itself", async () => {
+    await endEarly(dayFromNow(-45));
+    const data = await marketing.siteData({ host: A.host });
+    const fees = data.sections.find((s) => s.sectionId === "fees")!;
+    expect(fees.offers?.map((o) => o.offer?.type)).toEqual(["sibling", "promotion"]);
   });
 
   it("a bar scheduled for later or already ended is not on the site", async () => {

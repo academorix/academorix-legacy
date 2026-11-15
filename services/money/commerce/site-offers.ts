@@ -15,8 +15,9 @@ import { maySiteFees } from "./site-fees-rule";
  * a redemption count or a family's price. The site never works a discount out.
  *
  *   siteOffers        internal, no caller: marketing passes the tenant it resolved from the website
- *                     host and the refs the academy chose. Only offers on the site today or
- *                     starting later; an offer past its end, switched off or used up drops out by
+ *                     host and the refs the academy chose. Offers on the site today or starting
+ *                     later, and ones that ended within `endedWithinDays` (the site's "Recently
+ *                     ended" card); past that, or switched off, or used up, an offer drops out by
  *                     itself. Camps (`prd_…`, kind camp, active) come with their price.
  *   siteOfferChoices  internal, as the signed-in editor: everything the Choose offers drawer lists
  *                     (ended ones too, marked), for the staff who may change fees; nothing for the
@@ -35,7 +36,8 @@ export type SiteOfferStatus = "live" | "upcoming" | "ended" | "off";
 export interface SiteOfferFacts {
   ref: string;
   type: SiteOfferType;
-  state: "live" | "upcoming";
+  /** `ended`: past its last day, but within `endedWithinDays` (the site's "Recently ended"). */
+  state: "live" | "upcoming" | "ended";
   /** `sibling`: basis points off the second child and off every child after. */
   siblings?: { secondChildBps: number; thirdPlusBps: number };
   /** Discounts: a share in basis points, or a fixed amount in minor units. */
@@ -117,6 +119,12 @@ export function offerStatus(
   if (o.startsOn && today < o.startsOn) return "upcoming";
   return "live";
 }
+
+const dayNumber = (d: string): number => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+
+/** Whether an offer whose last day was `endsOn` ended within `days` days before `today` (pure). */
+export const endedRecently = (endsOn: string | null, today: string, days = 0): boolean =>
+  !!endsOn && Number.isInteger(days) && days > 0 && dayNumber(today) - dayNumber(endsOn) <= days;
 
 const todayOf = (v: string | undefined): string =>
   v && DAY.test(v) ? v : new Date().toISOString().slice(0, 10);
@@ -214,6 +222,8 @@ export const siteOffers = api(
     campRefs?: string[];
     /** The academy's today, `YYYY-MM-DD` (marketing reads its zone); default: UTC today. */
     today?: string;
+    /** Keep an offer this many days after its last day, as `ended`; default 0 (drops out at once). */
+    endedWithinDays?: number;
   }): Promise<{ offers: SiteOfferFacts[]; camps: SiteCampFacts[] }> =>
     guard(async () => {
       const today = todayOf(req.today);
@@ -244,14 +254,20 @@ export const siteOffers = api(
           ...(sibling ? [sibling] : []),
           ...rows.flatMap((r) => sqlWire(r, today) ?? []),
         ]
-          // Only what is on the site today or starts later.
-          .flatMap((o): SiteOfferFacts[] =>
-            o.status === "live" || o.status === "upcoming"
+          // What is on the site today or starts later, and what ended only a short while ago.
+          .flatMap((o): SiteOfferFacts[] => {
+            const state =
+              o.status === "live" || o.status === "upcoming"
+                ? o.status
+                : o.status === "ended" && endedRecently(o.endsOn, today, req.endedWithinDays)
+                  ? ("ended" as const)
+                  : null;
+            return state
               ? [
                   {
                     ref: o.ref,
                     type: o.type,
-                    state: o.status,
+                    state,
                     ...(o.siblings ? { siblings: o.siblings } : {}),
                     ...(o.discount ? { discount: o.discount } : {}),
                     startsOn: o.startsOn,
@@ -260,8 +276,8 @@ export const siteOffers = api(
                     scopePaths: o.scopePaths,
                   },
                 ]
-              : [],
-          );
+              : [];
+          });
         return {
           offers: shown,
           camps: camps.flatMap((c) => {

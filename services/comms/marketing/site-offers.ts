@@ -1,4 +1,5 @@
 import {
+  SITE_OFFER_RECENT_DAYS,
   SITE_V2_LIMITS,
   discountAmount,
   isWithin,
@@ -25,7 +26,9 @@ import { me } from "./shared";
  * applies to and the days it runs. Never a code, a redemption count or a family's price.
  *
  *   liveOffers         the offers and camps of each fees section for `GET /sites/data` (pure
- *                      assembly in `offerItems`; the reads are commerce's and tenancy's)
+ *                      assembly in `offerItems`; the reads are commerce's and tenancy's). An offer
+ *                      that ended within `SITE_OFFER_RECENT_DAYS` stays, `ended`, as "Recently
+ *                      ended"; later it drops out by itself
  *   liveOfferKeys      the key of an announcement's offer, only while the offer is on the site
  *   GET /marketing/site/offers   the Choose offers drawer: what finance staff may choose from
  */
@@ -75,7 +78,7 @@ export function scopeOf(targets: readonly string[], scopePaths: readonly string[
 export interface OfferFactsIn {
   ref: string;
   type: "sibling" | "promotion" | "early_bird";
-  state: "live" | "upcoming";
+  state: "live" | "upcoming" | "ended";
   siblings?: { secondChildBps: number; thirdPlusBps: number };
   discount?: { kind: "percent" | "fixed"; value: number; currency: string | null };
   startsOn: string | null;
@@ -206,6 +209,8 @@ export async function liveOffers(
       refs,
       campRefs,
       today: dayIn(zone, now),
+      // An offer that ended lately stays as "Recently ended" (board SiteOffers).
+      endedWithinDays: SITE_OFFER_RECENT_DAYS,
     });
     const needPaths =
       programmeRefs.length > 0 &&
@@ -246,7 +251,10 @@ export async function liveOfferKeys(
       refs: [ref],
       today: dayIn(zone, now),
     });
-    return offers.some((o) => o.ref === ref) ? new Map([[ref, key(ref)]]) : new Map();
+    // Running or starting later: the card is on the site. An ended one is not a link target.
+    return offers.some((o) => o.ref === ref && o.state !== "ended")
+      ? new Map([[ref, key(ref)]])
+      : new Map();
   } catch {
     return new Map();
   }

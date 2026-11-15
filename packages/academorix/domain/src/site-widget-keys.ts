@@ -1,0 +1,278 @@
+/*
+ * Publishable widget keys (study 03-embed-widgets §8 to §10; canvas EmbedKeys, EmbedSnippet,
+ * EmbedUsage, EmbedMap, EmbedFallback). A key lets the academy's widgets open on a site it already
+ * runs: it names the academy (never a person) and carries the list of sites ("allowed sites") that
+ * may frame the widgets. It is public, safe in page source, and can do nothing but show the
+ * academy's public widgets there. The sites Worker opens `frame-ancestors` to the embedding page's
+ * own origin only when that origin is on the key's list (one exact origin, never a wildcard
+ * source); anything else stays unframable and the visitor gets the link to the academy's site.
+ *
+ * Pure: the marketing service (services/comms/marketing/site-widget-keys.ts), the console's widget
+ * screens and the tests share these rules. apps/sites/lib/embed.ts keeps its own import-free copy
+ * of `widgetKeyPattern` and `widgetOriginMatches` (the Worker entry loads that file alone).
+ */
+
+/** Keys an academy may have working at once (rotated keys running out do not count). */
+export const WIDGET_KEY_LIMIT = 5;
+/** Allowed sites per key. */
+export const WIDGET_KEY_SITE_LIMIT = 10;
+/** How long a rotated key keeps working when the person keeps it ("Keep the old key working"). */
+export const WIDGET_KEY_GRACE_DAYS = 7;
+/** How long a stopped key is listed under "Old keys" before it is deleted. */
+export const WIDGET_KEY_KEEP_DAYS = 90;
+/** The regional cell in a key (`ae1`): all academy data stays in the UAE. */
+export const WIDGET_KEY_REGION = "ae1";
+/** The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). */
+export const WIDGET_LOADER_VERSION = "1.0.0";
+/** A name a person gives a key ("Main website"). */
+export const WIDGET_KEY_NAME_MAX = 60;
+
+export type WidgetKeyKind = "live" | "test";
+
+/** `pk_live_ae1_` / `pk_test_ae1_` + 32 base64url characters (24 random bytes). */
+export const WIDGET_KEY_PATTERN = /^pk_(live|test)_([a-z]{2}\d)_([A-Za-z0-9_-]{32})$/;
+
+/** The key's kind, or null when `raw` is not a well-formed publishable key. */
+export function widgetKeyKind(raw: string | null | undefined): WidgetKeyKind | null {
+  const m = WIDGET_KEY_PATTERN.exec(String(raw ?? ""));
+  return m ? (m[1] as WidgetKeyKind) : null;
+}
+
+/** The first characters shown in lists ("pk_live_ae1_7Gq2"), followed by "…" on screen. */
+export const widgetKeyPrefix = (key: string): string => {
+  const m = WIDGET_KEY_PATTERN.exec(key);
+  return m ? `pk_${m[1]}_${m[2]}_${m[3]!.slice(0, 4)}` : key.slice(0, 16);
+};
+
+export type WidgetSiteProblem =
+  /** Nothing typed. */
+  | "empty"
+  /** Not a web address. */
+  | "address"
+  /** `http://` on a live key, or anything that is neither http nor https. */
+  | "https"
+  /** A path, query, fragment or user name: an allowed site is an origin. */
+  | "path"
+  /** An IP address, a one-label name, `localhost` on a live key, or our own domains. */
+  | "host"
+  /** `*` alone, `*.com`, a wildcard deeper than one label or with a port. */
+  | "wildcard";
+
+/** Hosts that are Academorix itself, never an academy's own site. */
+const OWN_DOMAINS = ["academorix.com", "academorix.online", "academorix.site"];
+
+const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+
+const isIpLiteral = (host: string) => /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[");
+
+/** A public DNS name: two labels or more, each a valid label, the last one alphabetic. */
+function publicHost(host: string): boolean {
+  if (host.length > 253 || isIpLiteral(host)) return false;
+  const labels = host.split(".");
+  if (labels.length < 2 || !labels.every((l) => LABEL.test(l))) return false;
+  if (!/^[a-z]{2,63}$/.test(labels.at(-1)!) && !labels.at(-1)!.startsWith("xn--")) return false;
+  return !OWN_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * An allowed site as it is stored and compared: the origin the browser would send
+ * (`https://www.elitesports.example`, lower case, no default port), or a one-level wildcard
+ * (`https://*.elitesports.example`). A bare host gets `https://`. `http://` is refused, except on
+ * a test key for `http://localhost:<port>` and `http://127.0.0.1:<port>`.
+ */
+export function normaliseWidgetSite(
+  raw: string,
+  kind: WidgetKeyKind,
+): { site: string } | { problem: WidgetSiteProblem } {
+  let text = String(raw ?? "").trim();
+  if (!text) return { problem: "empty" };
+  if (text.length > 300) return { problem: "address" };
+  // A bare host is https; a bare local address (a test key's) is the http a dev server uses.
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text))
+    text = `${/^(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(text) ? "http" : "https"}://${text}`;
+  const wild = /^https?:\/\/\*\./i.test(text);
+  if (/\*/.test(wild ? text.replace(/^(https?:\/\/)\*\./i, "$1") : text))
+    return { problem: "wildcard" };
+  let url: URL;
+  try {
+    url = new URL(wild ? text.replace(/^(https?:\/\/)\*\./i, "$1wildcard-x.") : text);
+  } catch {
+    return { problem: "address" };
+  }
+  if (url.username || url.password || url.search || url.hash) return { problem: "path" };
+  // A trailing slash is the browser's own serialisation of no path.
+  const rest = text.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, "");
+  if (rest && rest !== "/") return { problem: "path" };
+  const host = url.hostname;
+  if (url.protocol === "http:") {
+    if (kind === "test" && !wild && LOCAL_HOSTS.has(host)) return { site: url.origin };
+    return { problem: "https" };
+  }
+  if (url.protocol !== "https:") return { problem: "https" };
+  if (wild) {
+    const base = host.slice("wildcard-x.".length);
+    if (url.port || !publicHost(base)) return { problem: "wildcard" };
+    return { site: `https://*.${base}` };
+  }
+  if (kind === "test" && LOCAL_HOSTS.has(host)) return { site: url.origin };
+  if (!publicHost(host)) return { problem: "host" };
+  return { site: url.origin };
+}
+
+/**
+ * True when the embedding page's `origin` (as the browser serialises it) is covered by `site`:
+ * the same origin, or for `https://*.example.com` exactly one more label in front over https on
+ * the default port (`https://blog.example.com`, never `https://example.com` or `https://a.b.example.com`).
+ */
+export function widgetOriginMatches(site: string, origin: string): boolean {
+  if (!site || !origin) return false;
+  if (site === origin) return true;
+  const m = /^https:\/\/\*\.(.+)$/.exec(site);
+  if (!m) return false;
+  const o = /^https:\/\/([a-z0-9-]+)\.(.+)$/.exec(origin);
+  return !!o && o[2] === m[1] && LABEL.test(o[1]!);
+}
+
+/** The host shown for a site (`www.elitesports.example`, `localhost:3000`). */
+export const widgetSiteHost = (site: string): string => site.replace(/^https?:\/\//, "");
+
+/** A count below 10 (and above 0) is said as "under 10" so no family stands out: null here. */
+export const widgetCount = (n: number): number | null => (n > 0 && n < 10 ? null : n);
+
+// --- wire shapes ---------------------------------------------------------------------------------
+
+/** One allowed site of a key, with when a widget last opened there. */
+export interface WidgetKeySiteWire {
+  site: string;
+  /** When a widget last opened on this site; null = not seen yet ("Waiting"). */
+  lastSeenAt: string | null;
+}
+
+/** A site that framed one of the key's widgets without being on its list (last 7 days). */
+export interface WidgetKeySeenWire {
+  host: string;
+  /** Times visitors there got the link instead of the widget; null = under 10. */
+  times: number | null;
+}
+
+/** A working key (Keys tab, allowed sites, code). */
+export interface WidgetKeyWire {
+  /** `wk_…` */
+  id: string;
+  name: string;
+  kind: WidgetKeyKind;
+  /** The whole key: public, shown in full in the code. */
+  key: string;
+  /** "pk_live_ae1_7Gq2" */
+  prefix: string;
+  sites: WidgetKeySiteWire[];
+  /** working (seen in use) | unused (never used) | test (a test key). */
+  status: "working" | "unused" | "test";
+  lastUsedAt: string | null;
+  createdAt: string;
+  createdByName: string;
+  seenElsewhere: WidgetKeySeenWire[];
+}
+
+/** A rotated or revoked key, listed for 90 days (EmbedKeys "Old keys"). */
+export interface WidgetOldKeyWire {
+  id: string;
+  name: string;
+  prefix: string;
+  /** ending: rotated, still working until `endsAt`; stopped: no longer works. */
+  status: "ending" | "stopped";
+  rotatedAt: string | null;
+  revokedAt: string | null;
+  /** Who rotated or revoked it. */
+  byName: string;
+  /** Until when a rotated key keeps working (grace), or when its grace ended. */
+  endsAt: string | null;
+  /** A host a widget with this key was seen on after it stopped, or null. */
+  stillOn: string | null;
+  /** The key that replaced it, or null. */
+  replacedBy: string | null;
+}
+
+export interface WidgetKeysWire {
+  keys: WidgetKeyWire[];
+  old: WidgetOldKeyWire[];
+  limit: number;
+  siteLimit: number;
+  /** The server's answer: may this person create, rotate and revoke keys. */
+  canManage: boolean;
+}
+
+/** What "Check my site" found on one page. */
+export interface WidgetCheckWire {
+  /** The page as checked (no query or fragment). */
+  url: string;
+  /**
+   * found: the code with one of this academy's keys, and the page's site on that key's list;
+   * not_listed: the code with one of this academy's keys, the site not on its list;
+   * not_found: no Academorix code with this academy's key;
+   * unreachable: the page could not be opened from our server.
+   */
+  outcome: "found" | "not_listed" | "not_found" | "unreachable";
+  /** The loader version on the page ("1.0.0", or the pinned one), when found. */
+  version: string | null;
+  /** The kind of the academy's key on the page, when found. */
+  kind: WidgetKeyKind | null;
+  /** The key on the page (its id), when it is one of this academy's. */
+  keyId: string | null;
+  /** The page's site as an allowed site would be written (to add it). */
+  site: string | null;
+  checkedAt: string;
+}
+
+/** A count on the Usage tab: a number, or null for "under 10". */
+export type WidgetUsageCount = number | null;
+
+export interface WidgetUsageWire {
+  days: 7 | 30;
+  from: string;
+  to: string;
+  views: WidgetUsageCount;
+  viewsBefore: WidgetUsageCount;
+  requests: WidgetUsageCount;
+  requestsBefore: WidgetUsageCount;
+  confirmed: WidgetUsageCount;
+  /** Sites where a widget opened in the period, and how many sites the working keys allow. */
+  sitesShowing: number;
+  sitesAllowed: number;
+  bySite: {
+    host: string;
+    widgets: string[];
+    views: WidgetUsageCount;
+    requests: WidgetUsageCount;
+    lastSeenAt: string | null;
+    /** False: not on any key's list; visitors got the link (`linkShown` times). */
+    listed: boolean;
+    linkShown: WidgetUsageCount;
+  }[];
+  byWidget: {
+    widget: string;
+    views: WidgetUsageCount;
+    started: WidgetUsageCount;
+    sent: WidgetUsageCount;
+    filtered: WidgetUsageCount;
+  }[];
+}
+
+/** What the sites Worker reads for a key on a site host (`GET /sites/widget-access`). */
+export interface WidgetAccessWire {
+  /** The allowed sites, exact origins and one-level wildcards. */
+  sites: string[];
+  test: boolean;
+}
+
+/** What a widget frame counts (`POST /sites/widget-seen`; forms count their own steps). */
+export type WidgetEvent = "view" | "filter" | "started" | "sent" | "confirmed";
+export const WIDGET_EVENTS: readonly WidgetEvent[] = [
+  "view",
+  "filter",
+  "started",
+  "sent",
+  "confirmed",
+];

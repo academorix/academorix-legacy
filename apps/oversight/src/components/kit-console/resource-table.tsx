@@ -1,0 +1,509 @@
+// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/crud/resource-table.tsx and apps/console/src/components/dashboard/crud/types.ts)
+import { ArrowDown, ArrowUp, Ellipsis } from "@gravity-ui/icons";
+import {
+  Button,
+  Card,
+  Description,
+  Dropdown,
+  Label,
+  SearchField,
+  Separator,
+  Skeleton,
+  Table,
+} from "@heroui/react";
+import { clsx } from "clsx";
+import { useMemo, type ReactNode } from "react";
+
+import { MenuButton } from "@/components/menu-button";
+import { Picker } from "@/components/picker";
+import { useFmt } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+
+import { ColumnCustomizer } from "./column-customizer";
+import { EmptyState } from "./empty-state";
+import { ErrorState } from "./error-state";
+import { ALL, Filters, type ResourceFilter } from "./filters";
+import { IconButton } from "./icon-button";
+import { InlineHelp, type InlineHelpContent } from "./inline-help";
+import { usePublishListOrder } from "./record-pager";
+import { PAGE_SIZES, useTableMemory, type PageSize, type useListPaging } from "./table-memory";
+import { useIsDesktopTable } from "./use-media-query";
+
+/*
+ * Oversight's list view, after the console's `ResourceTable`: the HeroUI Table from 768 px and
+ * a stacked card list below it, with one toolbar (search, the Filters control with its chips,
+ * the column customizer), sortable headers with `aria-sort`, a row actions menu, the page size
+ * and "Show more" in the foot, and loading, empty, filtered-empty and error states.
+ *
+ * What differs from the console, because every list here is paged, filtered and sorted by the
+ * server (reach and privacy are decided there, never in a screen):
+ *   - the page owns search, filters, sort and the page size, and hands the table its rows;
+ *   - a header sorts only when its column says the server can (`sortable: true`);
+ *   - there is no selection, bulk bar, export, saved view, density switch or column drag.
+ */
+
+export type Direction = "ascending" | "descending";
+export interface SortState {
+  column: string;
+  direction: Direction;
+}
+
+/** A table column. `cell` renders it; the server sorts it when `sortable` is set. */
+export interface ResourceColumn<T> {
+  id: string;
+  header: string;
+  cell: (row: T) => ReactNode;
+  /** The server can order the list by this column. Off unless said. */
+  sortable?: boolean;
+  align?: "start" | "end";
+  minWidth?: number;
+  /** The row header and the card title on small screens. Exactly one column should set it. */
+  isPrimary?: boolean;
+  /** Can the column be hidden from the Columns menu? Defaults to true (never for the primary). */
+  hideable?: boolean;
+  defaultHidden?: boolean;
+  /** Slot in the stacked card view (below md). Defaults: primary is the title, else a field. */
+  card?: "subtitle" | "field" | "status" | false;
+  /** An info icon after the header's words. */
+  help?: InlineHelpContent;
+}
+
+/** A per-row action. */
+export interface RowAction<T> {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  tone?: "danger";
+  onAction: (row: T) => void;
+  /** Hide the action for rows where this returns false. Absent: always shown. */
+  isAvailable?: (row: T) => boolean;
+}
+
+export interface ResourceTableProps<T> {
+  /** The read behind the list and the rows it answered (`undefined` until the first answer). */
+  resource: {
+    query: { isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+    rows: readonly T[] | undefined;
+    /** Rows matching the query on the server, across every page. */
+    total?: number;
+    /** The server has more rows of this list than it sent. */
+    hasMore?: boolean;
+  };
+  columns: readonly ResourceColumn<T>[];
+  getRowId: (row: T) => string;
+  /** Accessible name of the grid. */
+  ariaLabel: string;
+  /** Names a row for its actions menu ("Actions for Ace Tennis Club"). */
+  rowTitle: (row: T) => string;
+  /** The page's search word; absent hides search. */
+  search?: { value: string; onChange: (value: string) => void; label: string };
+  filters?: readonly ResourceFilter[];
+  /** "Clear all" and "Clear filters": every filter and the search back to nothing. */
+  onClearAll?: () => void;
+  rowActions?: readonly RowAction<T>[];
+  /** Shown when the list has no rows at all (not merely no matches). */
+  empty?: { title: string; description?: ReactNode; action?: ReactNode };
+  /** What the filtered-empty state says under its title, in place of the general hint. */
+  noMatchHint?: ReactNode;
+  /** Key of the saved layout (page size, columns) and of the order a record drawer steps through. */
+  tableId: string;
+  sort?: SortState;
+  onSortChange?: (sort: SortState) => void;
+  /** The page's paging (`useListPaging(tableId)`): page size and "Show more". */
+  paging?: ReturnType<typeof useListPaging>;
+  /** The line in the foot, in place of "Showing N of M". */
+  summary?: ReactNode;
+  /** Narrowest the grid gets before it scrolls sideways in its own box. */
+  minWidth?: number;
+}
+
+function RowMenu<T>({
+  row,
+  title,
+  actions,
+}: {
+  row: T;
+  title: string;
+  actions: readonly RowAction<T>[];
+}) {
+  const t = useT();
+  const shown = actions.filter((a) => a.isAvailable?.(row) ?? true);
+  if (shown.length === 0) return null;
+  // Dangerous actions sit in their own section, below a divider.
+  const safe = shown.filter((a) => a.tone !== "danger");
+  const danger = shown.filter((a) => a.tone === "danger");
+  const label = t("oversight.kit.table.actionsFor", { name: title });
+  const item = (a: RowAction<T>) => (
+    <Dropdown.Item
+      key={a.id}
+      id={a.id}
+      textValue={a.label}
+      variant={a.tone === "danger" ? "danger" : undefined}
+    >
+      {a.icon}
+      <Label>{a.label}</Label>
+    </Dropdown.Item>
+  );
+  return (
+    <MenuButton
+      className="min-w-[220px]"
+      label={label}
+      renderTrigger={(open) => (
+        <IconButton label={label} onPress={open}>
+          <Ellipsis aria-hidden className="size-4" />
+        </IconButton>
+      )}
+      onAction={(key) => shown.find((a) => a.id === key)?.onAction(row)}
+    >
+      <Dropdown.Section>{safe.map(item)}</Dropdown.Section>
+      {safe.length && danger.length ? <Separator /> : null}
+      {danger.length ? <Dropdown.Section>{danger.map(item)}</Dropdown.Section> : null}
+    </MenuButton>
+  );
+}
+
+/** Sorting for the card view, where there are no column headers to press. */
+function SortMenu<T>({
+  columns,
+  sort,
+  onSort,
+}: {
+  columns: readonly ResourceColumn<T>[];
+  sort?: SortState;
+  onSort: (sort: SortState) => void;
+}) {
+  const t = useT();
+  const sortable = columns.filter((c) => c.sortable);
+  if (!sortable.length) return null;
+  const current = sortable.find((c) => c.id === sort?.column);
+  const Arrow = sort?.direction === "descending" ? ArrowDown : ArrowUp;
+  return (
+    <MenuButton
+      label={t("oversight.kit.table.sort")}
+      renderTrigger={(open) => (
+        <Button size="sm" variant="ghost" onPress={open}>
+          {current
+            ? t("oversight.kit.table.sortBy", { column: current.header })
+            : t("oversight.kit.table.sort")}
+          {current ? <Arrow aria-hidden className="size-3.5" /> : null}
+        </Button>
+      )}
+      onAction={(key) => {
+        const id = String(key);
+        onSort({
+          column: id,
+          direction:
+            sort?.column === id && sort.direction === "ascending" ? "descending" : "ascending",
+        });
+      }}
+    >
+      {sortable.map((c) => (
+        <Dropdown.Item key={c.id} id={c.id} textValue={c.header}>
+          <Label>{c.header}</Label>
+          {sort?.column === c.id ? (
+            <Description>
+              {sort.direction === "ascending"
+                ? t("oversight.kit.table.ascending")
+                : t("oversight.kit.table.descending")}
+            </Description>
+          ) : null}
+        </Dropdown.Item>
+      ))}
+    </MenuButton>
+  );
+}
+
+function LoadingRows({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} className="space-y-3 p-4" role="status">
+      {Array.from({ length: 8 }, (_, i) => (
+        <Skeleton key={i} className="h-11 w-full rounded-md" />
+      ))}
+    </div>
+  );
+}
+
+export function ResourceTable<T>({
+  resource,
+  columns: declared,
+  getRowId,
+  ariaLabel,
+  rowTitle,
+  search,
+  filters = [],
+  onClearAll,
+  rowActions = [],
+  empty,
+  noMatchHint,
+  tableId,
+  sort,
+  onSortChange,
+  paging,
+  summary,
+  minWidth = 720,
+}: ResourceTableProps<T>) {
+  const t = useT();
+  const { n } = useFmt();
+  const desktop = useIsDesktopTable();
+  const { query, rows, total, hasMore } = resource;
+
+  // Per browser, per table: which columns are hidden (table-memory).
+  const [mem, remember] = useTableMemory(tableId);
+  const hidden = useMemo(
+    () => new Set(mem.hidden ?? declared.filter((c) => c.defaultHidden).map((c) => c.id)),
+    [mem.hidden, declared],
+  );
+  const primary = declared.find((c) => c.isPrimary) ?? declared[0];
+  const visible = declared.filter((c) => c === primary || !hidden.has(c.id));
+
+  // The order a record drawer opened from this list steps through.
+  const ids = useMemo(() => (rows ?? []).map(getRowId), [rows, getRowId]);
+  usePublishListOrder(tableId, ids);
+
+  const isFiltered = Boolean(search?.value) || filters.some((f) => f.value !== ALL);
+  const hasMenu = rowActions.length > 0;
+
+  const emptyNode =
+    isFiltered || !empty ? (
+      <EmptyState
+        action={
+          isFiltered && onClearAll ? (
+            <Button size="sm" variant="secondary" onPress={onClearAll}>
+              {t("oversight.kit.table.clearFilters")}
+            </Button>
+          ) : undefined
+        }
+        title={
+          search?.value
+            ? t("oversight.kit.table.noMatchFor", { query: search.value })
+            : isFiltered
+              ? t("oversight.kit.table.noMatch")
+              : t("oversight.kit.table.emptyTitle")
+        }
+        why={isFiltered ? (noMatchHint ?? t("oversight.kit.table.noMatchHint")) : undefined}
+      />
+    ) : (
+      <EmptyState action={empty.action} title={empty.title} why={empty.description} />
+    );
+
+  let body: ReactNode;
+  if (query.isError && !rows) {
+    body = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  } else if (!rows) {
+    body = <LoadingRows label={t("oversight.state.loading")} />;
+  } else if (rows.length === 0) {
+    body = emptyNode;
+  } else if (desktop) {
+    body = (
+      <Table
+        className={clsx(query.isFetching && "opacity-70 transition-opacity")}
+        variant="secondary"
+      >
+        <Table.ScrollContainer>
+          <Table.Content
+            aria-label={ariaLabel}
+            className="text-sm"
+            sortDescriptor={sort}
+            style={{ minWidth }}
+            onSortChange={
+              onSortChange
+                ? (d) => onSortChange({ column: String(d.column), direction: d.direction })
+                : undefined
+            }
+          >
+            <Table.Header>
+              {visible.map((c) => (
+                <Table.Column
+                  key={c.id}
+                  allowsSorting={Boolean(c.sortable && onSortChange)}
+                  className={c.align === "end" ? "text-end" : "text-start"}
+                  id={c.id}
+                  isRowHeader={c === primary}
+                  minWidth={c.minWidth}
+                >
+                  {({ sortDirection }) => {
+                    const words =
+                      c.sortable && onSortChange ? (
+                        <Table.SortableColumnHeader sortDirection={sortDirection}>
+                          {c.header}
+                        </Table.SortableColumnHeader>
+                      ) : (
+                        c.header
+                      );
+                    return c.help ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {words}
+                        <InlineHelp label={c.header} {...c.help} />
+                      </span>
+                    ) : (
+                      words
+                    );
+                  }}
+                </Table.Column>
+              ))}
+              {hasMenu ? (
+                <Table.Column className="w-12 text-end" id="__actions">
+                  <span className="sr-only">{t("oversight.kit.table.actions")}</span>
+                </Table.Column>
+              ) : null}
+            </Table.Header>
+            <Table.Body>
+              {rows.map((row) => {
+                const id = getRowId(row);
+                return (
+                  <Table.Row key={id} id={id}>
+                    {visible.map((c) => (
+                      <Table.Cell
+                        key={c.id}
+                        className={
+                          c.align === "end"
+                            ? "text-end whitespace-nowrap"
+                            : c === primary
+                              ? "font-medium"
+                              : undefined
+                        }
+                      >
+                        {c.cell(row)}
+                      </Table.Cell>
+                    ))}
+                    {hasMenu ? (
+                      <Table.Cell className="text-end">
+                        <RowMenu actions={rowActions} row={row} title={rowTitle(row)} />
+                      </Table.Cell>
+                    ) : null}
+                  </Table.Row>
+                );
+              })}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+    );
+  } else {
+    const fields = visible.filter((c) => c !== primary && c.card !== false);
+    body = (
+      <div className={clsx(query.isFetching && "opacity-70 transition-opacity")}>
+        {onSortChange ? (
+          <div className="flex justify-end px-4 pb-2">
+            <SortMenu columns={declared} sort={sort} onSort={onSortChange} />
+          </div>
+        ) : null}
+        <ul aria-label={ariaLabel} className="divide-y divide-separator border-t border-separator">
+          {rows.map((row) => (
+            <li key={getRowId(row)} className="space-y-3 px-4 py-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 font-medium">{primary?.cell(row)}</div>
+                {hasMenu ? <RowMenu actions={rowActions} row={row} title={rowTitle(row)} /> : null}
+              </div>
+              {fields.length ? (
+                <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2">
+                  {fields.map((c) => (
+                    <div key={c.id} className="contents">
+                      <dt className="text-xs text-muted">{c.header}</dt>
+                      <dd className="min-w-0">{c.cell(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  const showFoot = Boolean(rows && rows.length > 0);
+
+  return (
+    <Card className="min-w-0 gap-0 p-0" data-slot="resource-table">
+      <div className="flex flex-wrap items-center gap-2 p-4" role="search">
+        {search ? (
+          <SearchField
+            aria-label={search.label}
+            className="w-full sm:w-72"
+            value={search.value}
+            variant="secondary"
+            onChange={search.onChange}
+          >
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input className="text-base sm:text-sm" placeholder={search.label} />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+        ) : null}
+        {filters.length && onClearAll ? (
+          <Filters filters={filters} onClearAll={onClearAll} />
+        ) : null}
+        <div className="ms-auto flex items-center gap-1">
+          {desktop ? (
+            <ColumnCustomizer
+              columns={declared.map((c) => ({
+                id: c.id,
+                label: c.header,
+                visible: c === primary || !hidden.has(c.id),
+                locked: c === primary || c.hideable === false,
+              }))}
+              isCustomized={Boolean(mem.hidden)}
+              onReset={() => remember({ hidden: undefined })}
+              onToggle={(id) => {
+                const next = new Set(hidden);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                remember({ hidden: [...next] });
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+      {query.isError && rows ? (
+        <div
+          className="flex flex-wrap items-center gap-2 px-4 pb-2 text-sm text-danger"
+          role="alert"
+        >
+          {t("oversight.kit.table.staleData")}
+          <Button size="sm" variant="secondary" onPress={() => void query.refetch()}>
+            {t("oversight.state.error.retry")}
+          </Button>
+        </div>
+      ) : null}
+      <div aria-busy={query.isFetching || undefined}>{body}</div>
+      {showFoot ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-sm text-muted tabular-nums">
+              {summary ??
+                t("oversight.kit.table.showing", {
+                  shown: n(rows?.length ?? 0),
+                  total: n(total ?? rows?.length ?? 0),
+                })}
+            </p>
+            {paging ? (
+              <Picker
+                chip
+                className="w-40"
+                label={t("oversight.kit.table.rowsPerPage")}
+                options={PAGE_SIZES.map((size) => ({
+                  id: String(size),
+                  label: t("oversight.kit.table.perPage", { count: n(size) }),
+                }))}
+                value={String(paging.pageSize)}
+                onChange={(id) => id && paging.setPageSize(Number(id) as PageSize)}
+              />
+            ) : null}
+          </div>
+          {paging && hasMore && paging.canShowMore ? (
+            <Button
+              isPending={query.isFetching}
+              size="sm"
+              variant="secondary"
+              onPress={paging.showMore}
+            >
+              {t("oversight.kit.table.showMore")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
+  );
+}

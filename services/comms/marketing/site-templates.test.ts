@@ -1,5 +1,6 @@
 import {
   STARTER_WORD_NAMES,
+  buildStarterDocument,
   errorCodeOf,
   siteV2Problems,
   type StarterInput,
@@ -109,6 +110,87 @@ describe("the seeded templates", () => {
     expect(many.templates.find((t) => t.key === "branches")!.offered).toBe(true);
     const coach = authAs({ tenantID: A.tenantId, grants: [] });
     expect(await code(marketing.siteTemplates({}, { authData: coach }))).toBe("missing_permission");
+  });
+});
+
+describe("a template's words and the preview", () => {
+  it("each choice carries its words and its pages, so the wizard can build its live document", async () => {
+    const l = await marketing.siteTemplates({ branches: 3, sports: 3 }, { authData: A.owner });
+    for (const c of l.templates.filter((t) =>
+      ["one", "branches", "sports", "full"].includes(t.key),
+    )) {
+      expect(Object.keys(c.words).sort(), c.key).toEqual([...STARTER_WORD_NAMES].sort());
+      expect(c.words.home.en, c.key).toBeTruthy();
+      expect(c.words.home.ar, c.key).toBeTruthy();
+      expect(c.pages[0]).toMatchObject({ path: "/" });
+      expect(c.pages.map((p) => p.sections[0])).toContain("hero");
+      // What the wizard builds from the choice is what the server builds.
+      const mine = buildStarterDocument(
+        c.layout,
+        c.words,
+        input({ locales: ["en", "ar"], branchRefs: ["scp_abcdef"], fees: true }),
+      );
+      const theirs = await marketing.previewSiteTemplate(
+        {
+          key: c.key,
+          defaultLocale: "en",
+          locales: "en,ar",
+          preset: "clean",
+          mode: "system",
+          headline: "Where every child plays",
+          branches: "scp_abcdef",
+          fees: true,
+        },
+        { authData: A.owner },
+      );
+      expect(theirs.template).toEqual({ key: c.key, version: c.version });
+      expect(siteV2Problems(theirs.document, { complete: false }), c.key).toEqual([]);
+      expect(mine.pages.map((p) => p.path)).toEqual(theirs.document.pages.map((p) => p.path));
+    }
+  });
+
+  it("a preview records no use and no audit, and refuses what a use refuses", async () => {
+    const before = await opsList();
+    const academiesBefore = before.templates.find((t) => t.key === "one")!.academies;
+    await marketing.previewSiteTemplate(
+      { key: "one", defaultLocale: "en", locales: "en" },
+      { authData: A.owner },
+    );
+    const after = await opsList();
+    expect(after.templates.find((t) => t.key === "one")!.academies).toBe(academiesBefore);
+    expect(
+      await code(
+        marketing.previewSiteTemplate(
+          { key: "no-such", defaultLocale: "en", locales: "en" },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_template_not_found");
+    expect(
+      await code(
+        marketing.previewSiteTemplate(
+          { key: "one", defaultLocale: "ar", locales: "en" },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_template_invalid");
+    expect(
+      await code(
+        marketing.previewSiteTemplate(
+          { key: "one", defaultLocale: "en", locales: "en", preset: "loud" },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const coach = authAs({ tenantID: A.tenantId, grants: [] });
+    expect(
+      await code(
+        marketing.previewSiteTemplate(
+          { key: "one", defaultLocale: "en", locales: "en" },
+          { authData: coach },
+        ),
+      ),
+    ).toBe("missing_permission");
   });
 });
 

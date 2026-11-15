@@ -10,6 +10,7 @@ import {
   buildStarterDocument,
   isSiteTemplateColour,
   parseTemplateExport,
+  starterPages,
   starterReadiness,
   starterSectionKinds,
   suggestLayout,
@@ -27,6 +28,7 @@ import {
   type StarterInput,
   type StarterLayout,
   type StarterNeeds,
+  type StarterPage,
   type StarterReadiness,
   type StarterWordName,
   type StarterWords,
@@ -66,7 +68,10 @@ import { tid } from "./tenant-sql";
  *   POST /marketing/ops/site-templates/discard     drop the draft
  * Console (`site.content.edit`, tenant from the session):
  *   GET  /marketing/site/v2/templates              the live templates and the suggested one
- *   POST /marketing/site/v2/templates/use          the starting document of a template
+ *   GET  /marketing/site/v2/templates/preview      the starting document of a template, built
+ *                                                  and returned only (no use recorded, no audit)
+ *   POST /marketing/site/v2/templates/use          the starting document of a template, and the
+ *                                                  record that this academy started from it
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -983,6 +988,13 @@ export interface SiteTemplateChoice {
   needs: StarterNeeds | null;
   /** The section kinds it creates, hero first. */
   sections: string[];
+  /**
+   * The words the template carries, in every language (`STARTER_WORD_NAMES`): the Start step builds
+   * its live document with `buildStarterDocument(layout, words, input)`; nothing else is needed.
+   */
+  words: StarterWords;
+  /** The pages it creates, with their titles in every language the words have. */
+  pages: StarterPage[];
   /** False when the academy's own shape does not fit ("Not offered: needs 2 branches"). */
   offered: boolean;
 }
@@ -1023,6 +1035,8 @@ export const siteTemplates = api(
         suits: v.suits,
         needs: v.needs,
         sections: starterSectionKinds(v.layout),
+        words: wordsOf(v.words),
+        pages: starterPages(v.layout, wordsOf(v.words)),
         offered: !v.needs || shape[v.needs.what] >= v.needs.min,
       }));
       const want = suggestLayout(shape);
@@ -1045,59 +1059,65 @@ export interface UsedTemplate {
 
 const REF_LIST = 40;
 
+const wordsOf = (words: Partial<Record<StarterWordName, SiteText>>): StarterWords =>
+  Object.fromEntries(STARTER_WORD_NAMES.map((n) => [n, words[n] ?? {}])) as StarterWords;
+
+/** The wizard's answers, checked and cleaned; `invalid_argument` for languages or branches that do not fit. */
+function cleanStarterInput(i: StarterInput | undefined): StarterInput {
+  if (
+    !i ||
+    !(ALL as readonly string[]).includes(i.defaultLocale) ||
+    !Array.isArray(i.locales) ||
+    !i.locales.length ||
+    i.locales.some((l) => !(ALL as readonly string[]).includes(l)) ||
+    !i.locales.includes(i.defaultLocale) ||
+    !Array.isArray(i.branchRefs) ||
+    i.branchRefs.length > REF_LIST ||
+    !["bold", "clean", "night"].includes(i.preset) ||
+    !["system", "light", "dark"].includes(i.mode)
+  )
+    throw coded.invalidArgument("marketing_template_invalid", "check the languages and branches");
+  return {
+    defaultLocale: i.defaultLocale,
+    locales: i.locales,
+    preset: i.preset,
+    mode: i.mode,
+    headline: typeof i.headline === "string" ? i.headline.slice(0, 200) : "",
+    eyebrow: cleanText(i.eyebrow, 120) ?? {},
+    branchRefs: i.branchRefs.filter((r) => typeof r === "string"),
+    email: typeof i.email === "string" ? i.email.slice(0, 254) : null,
+    phone: typeof i.phone === "string" ? i.phone.slice(0, 40) : null,
+    fees: i.fees === true,
+  };
+}
+
+/** The live version of a template an academy may start from (`not_found`, `failed_precondition` when retired). */
+async function liveVersion(key: string) {
+  const { t, v } = await withGlobal(await getOrm(), async (em) => {
+    const all = await loadAll(em);
+    return {
+      t: all.templates.find((x) => x.key === key),
+      v: all.versions.find((x) => x.key === key && x.state === "published"),
+    };
+  });
+  if (!t || !v) throw coded.notFound("marketing_template_not_found", "no such template");
+  if (t.status === "retired")
+    throw coded.failedPrecondition("marketing_template_retired", "this template is retired");
+  return v;
+}
+
 export const useSiteTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/templates/use" },
   async (req: UseTemplateRequest): Promise<UsedTemplate> =>
     guard(async () => {
       const a = editor();
-      const i = req.input;
-      if (
-        !i ||
-        !(ALL as readonly string[]).includes(i.defaultLocale) ||
-        !Array.isArray(i.locales) ||
-        !i.locales.length ||
-        i.locales.some((l) => !(ALL as readonly string[]).includes(l)) ||
-        !i.locales.includes(i.defaultLocale) ||
-        !Array.isArray(i.branchRefs) ||
-        i.branchRefs.length > REF_LIST
-      )
-        throw coded.invalidArgument(
-          "marketing_template_invalid",
-          "check the languages and branches",
-        );
+      const input = cleanStarterInput(req.input);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "useSiteTemplate", key: req.idempotencyKey },
         async () => {
-          const { t, v } = await withGlobal(await getOrm(), async (em) => {
-            const all = await loadAll(em);
-            return {
-              t: all.templates.find((x) => x.key === req.key),
-              v: all.versions.find((x) => x.key === req.key && x.state === "published"),
-            };
-          });
-          if (!t || !v) throw coded.notFound("marketing_template_not_found", "no such template");
-          if (t.status === "retired")
-            throw coded.failedPrecondition(
-              "marketing_template_retired",
-              "this template is retired",
-            );
-          const input: StarterInput = {
-            defaultLocale: i.defaultLocale,
-            locales: i.locales,
-            preset: i.preset,
-            mode: i.mode,
-            headline: typeof i.headline === "string" ? i.headline.slice(0, 200) : "",
-            eyebrow: cleanText(i.eyebrow, 120) ?? {},
-            branchRefs: i.branchRefs.filter((r) => typeof r === "string"),
-            email: typeof i.email === "string" ? i.email.slice(0, 254) : null,
-            phone: typeof i.phone === "string" ? i.phone.slice(0, 40) : null,
-            fees: i.fees === true,
-          };
-          const words = Object.fromEntries(
-            STARTER_WORD_NAMES.map((n) => [n, v.words[n] ?? {}]),
-          ) as StarterWords;
-          const document = buildStarterDocument(v.layout, words, input);
+          const v = await liveVersion(req.key);
+          const document = buildStarterDocument(v.layout, wordsOf(v.words), input);
           await inTenant(a, async (em) => {
             await em.execute(
               `INSERT INTO site_template_uses (tenant_id, key, version, used_at)
@@ -1115,6 +1135,66 @@ export const useSiteTemplate = api(
           return { document, template: { key: v.key, version: v.version } };
         },
       );
+    }),
+);
+
+export interface PreviewTemplateRequest {
+  key: Query<string>;
+  defaultLocale: Query<"en" | "ar" | "ru">;
+  /** The site's languages, comma separated (`en,ar`); includes the default. */
+  locales: Query<string>;
+  preset?: Query<"bold" | "clean" | "night">;
+  mode?: Query<"system" | "light" | "dark">;
+  headline?: Query<string>;
+  eyebrowEn?: Query<string>;
+  eyebrowAr?: Query<string>;
+  eyebrowRu?: Query<string>;
+  /** The branches (`scp_…`), comma separated. */
+  branches?: Query<string>;
+  email?: Query<string>;
+  phone?: Query<string>;
+  fees?: Query<boolean>;
+}
+
+/**
+ * The starting document of a template for the given answers, built and returned: no use is recorded
+ * and nothing is audited (`useSiteTemplate` does both), so a live preview can ask on every change.
+ * The same live version `use` would start from, the same builder, the same checks.
+ */
+export const previewSiteTemplate = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/templates/preview" },
+  async (req: PreviewTemplateRequest): Promise<UsedTemplate> =>
+    guard(async () => {
+      editor();
+      const list = (v: string | undefined) =>
+        (v ?? "")
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean);
+      const eyebrow: SiteText = {};
+      for (const [l, v] of [
+        ["en", req.eyebrowEn],
+        ["ar", req.eyebrowAr],
+        ["ru", req.eyebrowRu],
+      ] as const)
+        if (v) eyebrow[l] = v;
+      const input = cleanStarterInput({
+        defaultLocale: req.defaultLocale as SiteLocale,
+        locales: list(req.locales) as SiteLocale[],
+        preset: (req.preset ?? "clean") as StarterInput["preset"],
+        mode: (req.mode ?? "system") as StarterInput["mode"],
+        headline: req.headline ?? "",
+        eyebrow,
+        branchRefs: list(req.branches),
+        email: req.email ?? null,
+        phone: req.phone ?? null,
+        fees: req.fees === true,
+      });
+      const v = await liveVersion(req.key);
+      return {
+        document: buildStarterDocument(v.layout, wordsOf(v.words), input),
+        template: { key: v.key, version: v.version },
+      };
     }),
 );
 

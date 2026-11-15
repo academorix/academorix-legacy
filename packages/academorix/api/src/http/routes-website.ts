@@ -326,6 +326,39 @@ export const WEBSITE_ROUTES: HttpRoutes = {
     impl: (c) => (key, width) =>
       wire(c.enc.marketing.siteImagePreviewUrl(key, { w: String(width) })),
   },
+  copySiteLinkPicture: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/link-picture",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.copyLinkPicture({
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          url: i.url,
+          people: i.people,
+          ...(i.athletes?.length ? { athletes: [...i.athletes] } : {}),
+        }),
+      ),
+  },
+
+  // --- the site's PDFs ----------------------------------------------------------------------------
+  listSiteDownloads: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/downloads",
+    impl: (c) => () => wire(c.enc.marketing.listSiteDownloads()),
+  },
+  registerSiteDownload: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/downloads",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.registerSiteDownload({
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+          name: i.name,
+        }),
+      ),
+  },
 
   // --- coaches' own answers, unsaved previews -----------------------------------------------------
   siteCoachAnswers: {

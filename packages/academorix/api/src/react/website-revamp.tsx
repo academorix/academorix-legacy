@@ -20,7 +20,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
-import type { SiteImageDeclarationInput, SiteImageView, TeamSiteView } from "../website";
+import type {
+  SiteDownloadView,
+  SiteImageDeclarationInput,
+  SiteImageView,
+  SiteLinkPictureView,
+  TeamSiteView,
+} from "../website";
 import { useApi } from "./api-context";
 
 /*
@@ -40,7 +46,9 @@ import { useApi } from "./api-context";
  *                     useDismissWidgetHost, useRotateWidgetKey, useRevokeWidgetKey,
  *                     revokeAttemptKey, useCheckWidgetPage
  *   saved widgets     useSavedWidgets, useCreateSavedWidget, useSaveSavedWidget, useDeleteSavedWidget
- *   pictures          useSiteImages, useRegisterSiteImage, useUpdateSiteImage, useSiteImagePreviewUrl
+ *   pictures          useSiteImages, useRegisterSiteImage, useUpdateSiteImage, useSiteImagePreviewUrl,
+ *                     useCopySiteLinkPicture (a video's or post's picture, copied by the server)
+ *   downloads         useSiteDownloads, useRegisterSiteDownload
  *   coaches           useSiteCoachAnswers
  *   previews          useMintSitePreviewDocument (a frame handle for a document not saved)
  *   results           useSiteResultTeams, useTeamSite, useSaveTeamSite
@@ -75,6 +83,8 @@ export const siteImageKeys = {
   list: ["marketing", "site-images"] as const,
   url: (key: string, width: number) => ["marketing", "site-image-url", key, width] as const,
 };
+
+export const siteDownloadKeys = { list: ["marketing", "site-downloads"] as const };
 
 export const coachAnswerKeys = {
   answers: (refs: readonly string[]) =>
@@ -479,6 +489,46 @@ export const useRegisterSiteImage = () => {
 export const useUpdateSiteImage = () => {
   const api = useApi();
   return useImageWrite<SiteImageDeclarationInput & { key: string }>((i) => api.updateSiteImage(i));
+};
+
+/**
+ * Copy the picture of a video or post link into the site's pictures (the server fetches it once,
+ * under its guard), with who is in it. The answer's `image.key` goes in the section's `image`.
+ */
+export const useCopySiteLinkPicture = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: SiteImageDeclarationInput & { kind: "video" | "social"; url: string },
+    ): Promise<SiteLinkPictureView> => api.copySiteLinkPicture(withIdempotencyKey(input)),
+    onSettled: () => qc.invalidateQueries({ queryKey: siteImageKeys.list }),
+  });
+};
+
+// --- downloads -------------------------------------------------------------------------------------
+
+/** The site's PDFs, newest first (removed ones too). */
+export function useSiteDownloads(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: siteDownloadKeys.list,
+    queryFn: () => api.listSiteDownloads(),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Register the caller's uploaded `site_download` PDF with the name visitors save. */
+export const useRegisterSiteDownload = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { fileId: string; name: string }): Promise<SiteDownloadView> =>
+      api.registerSiteDownload(withIdempotencyKey(input)),
+    onSettled: () => qc.invalidateQueries({ queryKey: siteDownloadKeys.list }),
+  });
 };
 
 /** A 5-minute link to one width of a picture, for the editor's thumbnail. */

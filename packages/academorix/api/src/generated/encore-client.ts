@@ -20630,6 +20630,23 @@ export namespace marketing {
      */
     export type LeadLocale = "en" | "ar" | "ru"
 
+    export interface LinkPictureWire {
+        /**
+         * The copied picture, registered on the site (put its key in the section's `image`).
+         */
+        image: SiteImageWire
+
+        /**
+         * The service the link belongs to ("youtube", "instagram" …).
+         */
+        service: src.SiteVideoService | src.SiteSocialService
+
+        /**
+         * The video's title as its service gives it (a suggestion for the block's title), or null.
+         */
+        title: string | null
+    }
+
     export interface ListReferralsRequest {
         /**
          * pending · qualified · owed (a reward still to give)
@@ -20655,6 +20672,39 @@ export namespace marketing {
             en: string
             ar: string
         }
+    }
+
+    /**
+     * The guardian's own view of an ask.
+     */
+    export interface MyQuoteAskWire {
+        id: string
+        quote: string
+        source: string | null
+        status: QuoteAskStatus
+        nameAs: QuoteNameAs | null
+        /**
+         * The three ways to be named, as the guardian sees them before choosing.
+         */
+        names: {
+            firstName: string
+            surname: string
+            team: string | null
+        }
+
+        askedAt: string
+        answeredAt: string | null
+        withdrawnAt: string | null
+        /**
+         * First yes: "since 14 Nov 2026".
+         */
+        since: string | null
+
+        history: QuoteAskEvent[]
+        /**
+         * The website's address; null when none.
+         */
+        host: string | null
     }
 
     export interface MyReferralWire {
@@ -20774,6 +20824,24 @@ export namespace marketing {
          * When it goes live (ISO, in the future, within a year); absent or null = now.
          */
         at?: string | null
+    }
+
+    export interface QuoteAskEvent {
+        event: "asked" | "yes" | "no" | "withdrawn"
+        at: string
+        nameAs?: QuoteNameAs
+    }
+
+    export type QuoteAskStatus = "asked" | "yes" | "no" | "withdrawn"
+
+    export type QuoteNameAs = "full" | "short" | "role"
+
+    /**
+     * The permission record a yes gives the quote (what the editor copies onto it).
+     */
+    export interface QuotePermissionWire {
+        recordedBy: string
+        recordedAt: string
     }
 
     /**
@@ -21034,6 +21102,28 @@ export namespace marketing {
         scans: number
     }
 
+    /**
+     * A branch on the live site with the key its live items carry (`publicKey` under the published
+     * version's salt): the widget set-up's step 3 narrows a widget to one branch with it
+     * (`data-branch`), and the widget frame filters by it.
+     */
+    export interface SiteBranchKeyWire {
+        /**
+         * `scp_…`, for the editor to match its own records.
+         */
+        ref: string
+
+        /**
+         * The opaque public key (the same as the branch's item in `/sites/data`).
+         */
+        key: string
+
+        /**
+         * The branch's public name, as the site's branches section shows it.
+         */
+        label: src.SiteText
+    }
+
     export interface SiteCoachAnswerWire {
         /**
          * The `stf_…` ref the editor chose.
@@ -21046,6 +21136,36 @@ export namespace marketing {
         shows: boolean | null
 
         answeredAt: string | null
+    }
+
+    export interface SiteCoachAskWire {
+        /**
+         * The `stf_…` ref asked.
+         */
+        ref: string
+
+        askedAt: string
+    }
+
+    export type SiteDownloadState = "checking" | "ready" | "failed"
+
+    export interface SiteDownloadWire {
+        key: string
+        /**
+         * The file name the visitor saves.
+         */
+        name: string
+
+        /**
+         * The PDF's size once scanned clean; null before.
+         */
+        bytes: number | null
+
+        state: SiteDownloadState
+        /**
+         * Set when the file was deleted (unused for 30 days).
+         */
+        removed: boolean
     }
 
     export interface SiteEditorV2Wire {
@@ -21091,6 +21211,18 @@ export namespace marketing {
          * can, or when unknown.
          */
         brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
     }
 
     export interface SiteEditorWire {
@@ -21318,6 +21450,40 @@ export namespace marketing {
          * can, or when unknown.
          */
         brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
+    }
+
+    /**
+     * The editor's view of an ask: never the guardian's name unless they chose to be named.
+     */
+    export interface SiteQuoteAskWire {
+        id: string
+        quote: string
+        source: string | null
+        status: QuoteAskStatus
+        askedAt: string
+        answeredAt: string | null
+        withdrawnAt: string | null
+        /**
+         * How the guardian chose to be named, in each language; null until a yes.
+         */
+        attribution: SiteText | null
+
+        /**
+         * Set while the answer is yes: copy it onto the quote.
+         */
+        permission: QuotePermissionWire | null
     }
 
     export interface SiteReferencePlace {
@@ -21392,6 +21558,24 @@ export namespace marketing {
          * can, or when unknown.
          */
         brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
+    }
+
+    export interface SiteText {
+        en?: string
+        ar?: string
+        ru?: string
     }
 
     export interface SiteVersionListWire {
@@ -21610,6 +21794,47 @@ export namespace marketing {
         delivered: boolean
     }
 
+    export interface WebsiteProfileWire {
+        /**
+         * Their `stf_…` record.
+         */
+        ref: string
+
+        firstName: string
+        surname: string
+        /**
+         * The role title on their staff record ("Head football coach").
+         */
+        title: string
+
+        /**
+         * Their own answer: true shown, false said no, null never answered.
+         */
+        shows: boolean | null
+
+        /**
+         * When they gave it.
+         */
+        since: string | null
+
+        /**
+         * When the academy last asked them; null when never.
+         */
+        askedAt: string | null
+
+        showSurname: boolean
+        bio: string
+        /**
+         * Whether they have an APPROVED official photo (the one the website shows).
+         */
+        hasOfficialPhoto: boolean
+
+        /**
+         * The website's address families see ("elitesports.sites.academorix.com"); null when none.
+         */
+        host: string | null
+    }
+
     export interface WidgetKeyCreateRequest {
         idempotencyKey: string
         name: string
@@ -21625,9 +21850,12 @@ export namespace marketing {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.answerQuoteAsk = this.answerQuoteAsk.bind(this)
             this.applyReferralReward = this.applyReferralReward.bind(this)
             this.approveCampaign = this.approveCampaign.bind(this)
             this.approveSiteDraft = this.approveSiteDraft.bind(this)
+            this.askSiteCoaches = this.askSiteCoaches.bind(this)
+            this.askSiteQuote = this.askSiteQuote.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
             this.automations = this.automations.bind(this)
@@ -21639,6 +21867,7 @@ export namespace marketing {
             this.changeWidgetKeySites = this.changeWidgetKeySites.bind(this)
             this.checkWidgetPage = this.checkWidgetPage.bind(this)
             this.confirmSiteForm = this.confirmSiteForm.bind(this)
+            this.copyLinkPicture = this.copyLinkPicture.bind(this)
             this.createAudience = this.createAudience.bind(this)
             this.createAutomation = this.createAutomation.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
@@ -21656,6 +21885,7 @@ export namespace marketing {
             this.endSitePreview = this.endSitePreview.bind(this)
             this.includeInSiteSchedule = this.includeInSiteSchedule.bind(this)
             this.listSavedWidgets = this.listSavedWidgets.bind(this)
+            this.listSiteDownloads = this.listSiteDownloads.bind(this)
             this.listSiteImages = this.listSiteImages.bind(this)
             this.listSiteNews = this.listSiteNews.bind(this)
             this.listWidgetKeys = this.listWidgetKeys.bind(this)
@@ -21668,7 +21898,10 @@ export namespace marketing {
             this.mintPreviewView = this.mintPreviewView.bind(this)
             this.mintSitePreview = this.mintSitePreview.bind(this)
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
+            this.myQuoteAsk = this.myQuoteAsk.bind(this)
+            this.myQuoteAsks = this.myQuoteAsks.bind(this)
             this.myReferral = this.myReferral.bind(this)
+            this.myWebsiteProfile = this.myWebsiteProfile.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.placeSiteDraft = this.placeSiteDraft.bind(this)
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
@@ -21680,6 +21913,7 @@ export namespace marketing {
             this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
+            this.registerSiteDownload = this.registerSiteDownload.bind(this)
             this.registerSiteImage = this.registerSiteImage.bind(this)
             this.resendSiteForm = this.resendSiteForm.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
@@ -21692,6 +21926,7 @@ export namespace marketing {
             this.revokeShortLink = this.revokeShortLink.bind(this)
             this.revokeWidgetKey = this.revokeWidgetKey.bind(this)
             this.rotateWidgetKey = this.rotateWidgetKey.bind(this)
+            this.saveMyWebsiteProfile = this.saveMyWebsiteProfile.bind(this)
             this.saveSavedWidget = this.saveSavedWidget.bind(this)
             this.saveSite = this.saveSite.bind(this)
             this.saveSiteFormSettings = this.saveSiteFormSettings.bind(this)
@@ -21705,7 +21940,9 @@ export namespace marketing {
             this.shortLinks = this.shortLinks.bind(this)
             this.siteAssistantDrafts = this.siteAssistantDrafts.bind(this)
             this.siteCoachAnswers = this.siteCoachAnswers.bind(this)
+            this.siteCoachAsks = this.siteCoachAsks.bind(this)
             this.siteData = this.siteData.bind(this)
+            this.siteDownload = this.siteDownload.bind(this)
             this.siteEditor = this.siteEditor.bind(this)
             this.siteEditorV2 = this.siteEditorV2.bind(this)
             this.siteFormSettings = this.siteFormSettings.bind(this)
@@ -21714,6 +21951,7 @@ export namespace marketing {
             this.siteImagePreviewUrl = this.siteImagePreviewUrl.bind(this)
             this.siteNewsPost = this.siteNewsPost.bind(this)
             this.sitePreview = this.sitePreview.bind(this)
+            this.siteQuoteAsks = this.siteQuoteAsks.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
             this.siteSchedule = this.siteSchedule.bind(this)
             this.siteVersion = this.siteVersion.bind(this)
@@ -21736,6 +21974,34 @@ export namespace marketing {
             this.widgetAccess = this.widgetAccess.bind(this)
             this.widgetSeen = this.widgetSeen.bind(this)
             this.widgetUsage = this.widgetUsage.bind(this)
+            this.withdrawQuoteAsk = this.withdrawQuoteAsk.bind(this)
+        }
+
+        /**
+         * `POST /marketing/me/quote-asks/:id/answer` — the guardian's yes (with how to be named) or no.
+         * A yes may follow a no or a withdrawal (they changed their mind) and may change the name; a no
+         * only answers an open ask (taking a yes back is `withdraw`). The first yes is the permission's
+         * date and stays it.
+         */
+        public async answerQuoteAsk(id: string, params: {
+    idempotencyKey: string
+    answer: "yes" | "no"
+    nameAs?: QuoteNameAs
+}): Promise<MyQuoteAskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                answer: params.answer,
+                nameAs: params.nameAs,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/me/quote-asks/${encodeURIComponent(id)}/answer`, JSON.stringify(body), {headers})
+            return await resp.json() as MyQuoteAskWire
         }
 
         /**
@@ -21795,6 +22061,68 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/drafts/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteAssistantDraftWire
+        }
+
+        /**
+         * `POST /marketing/site/v2/coaches/ask` — ask staff to say whether they may be shown on the
+         * website. Only people who haven't answered (yes or no is theirs; nobody is asked twice about an
+         * answer they gave) and weren't asked in the last day; the editor's chosen refs when given, else
+         * every active staff member with an account. Answers how many were asked now and how many are
+         * still waiting from an earlier ask.
+         */
+        public async askSiteCoaches(params: {
+    idempotencyKey: string
+    refs?: string[]
+}): Promise<{
+    asked: number
+    waiting: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                refs: params.refs,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/coaches/ask`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    asked: number
+    waiting: number
+}
+        }
+
+        /**
+         * `POST /marketing/site/v2/quotes/asks` — ask one guardian of this academy whether their words
+         * may be quoted. `athleteId` (one of their children) picks the team named in the role-only
+         * attribution; the child is never named. A guardian is asked at most once a day.
+         */
+        public async askSiteQuote(params: {
+    idempotencyKey: string
+    guardianId: string
+    quote: string
+    source?: string
+    athleteId?: string
+}): Promise<SiteQuoteAskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                guardianId: params.guardianId,
+                quote:      params.quote,
+                source:     params.source,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/quotes/asks`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteQuoteAskWire
         }
 
         /**
@@ -21965,6 +22293,39 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/confirm`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteFormStepResult
+        }
+
+        /**
+         * `POST /marketing/site/v2/link-picture` — copy the picture of a video or post link into the
+         * site's pictures, under the editor's declaration of who is in it (audited). The same link again
+         * reuses the copy (its declaration updated).
+         */
+        public async copyLinkPicture(params: {
+    idempotencyKey: string
+    kind: "video" | "social"
+    url: string
+    people: src.SiteImagePeople
+    /**
+     * Every athlete in the picture when `people` is "athletes" (at most 40).
+     */
+    athletes?: string[]
+}): Promise<LinkPictureWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athletes: params.athletes,
+                kind:     params.kind,
+                people:   params.people,
+                url:      params.url,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/link-picture`, JSON.stringify(body), {headers})
+            return await resp.json() as LinkPictureWire
         }
 
         /**
@@ -22294,6 +22655,19 @@ export namespace marketing {
         }
 
         /**
+         * The site's PDFs, newest first (removed ones too, so the editor can say why).
+         */
+        public async listSiteDownloads(): Promise<{
+    downloads: SiteDownloadWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/downloads`)
+            return await resp.json() as {
+    downloads: SiteDownloadWire[]
+}
+        }
+
+        /**
          * The site's pictures, newest first (removed ones too, so the editor can say why).
          */
         public async listSiteImages(): Promise<{
@@ -22478,12 +22852,43 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/me/quote-asks/:id` — one of the caller's own asks.
+         */
+        public async myQuoteAsk(id: string): Promise<MyQuoteAskWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/me/quote-asks/${encodeURIComponent(id)}`)
+            return await resp.json() as MyQuoteAskWire
+        }
+
+        /**
+         * `GET /marketing/me/quote-asks` — the caller's own asks in this academy, newest first.
+         */
+        public async myQuoteAsks(): Promise<{
+    asks: MyQuoteAskWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/me/quote-asks`)
+            return await resp.json() as {
+    asks: MyQuoteAskWire[]
+}
+        }
+
+        /**
          * The caller's invite: code (made on first ask, only while the programme is on) and counts.
          */
         public async myReferral(): Promise<MyReferralWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/me/referral`)
             return await resp.json() as MyReferralWire
+        }
+
+        /**
+         * `GET /marketing/me/website-profile` — the caller's own Website profile (staff only).
+         */
+        public async myWebsiteProfile(): Promise<WebsiteProfileWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/me/website-profile`)
+            return await resp.json() as WebsiteProfileWire
         }
 
         /**
@@ -22684,6 +23089,32 @@ export namespace marketing {
         }
 
         /**
+         * Register an uploaded PDF for the website (the editor then puts its key and name in a download
+         * section). The file must be the caller's own clean or still-scanning `site_download` upload; it
+         * is attached to the site for good. `name` is what the visitor saves (ends `.pdf`).
+         */
+        public async registerSiteDownload(params: {
+    idempotencyKey: string
+    fileId: string
+    name: string
+}): Promise<SiteDownloadWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+                name:   params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/downloads`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteDownloadWire
+        }
+
+        /**
          * Register an uploaded picture for the website (the editor then puts its key in the draft). The
          * file must be the caller's own clean or still-scanning `site_image` upload; it is attached to
          * the site for good. Who is in it is the editor's declaration, audited.
@@ -22840,7 +23271,9 @@ export namespace marketing {
         }
 
         /**
-         * `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft.
+         * `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft. Needs a
+         * second factor proved in the last 10 minutes (`step_up_required` otherwise; the console's
+         * Confirm-it's-you dialog), like revoking a widget key: it replaces what every visitor sees.
          */
         public async revertSite(params: Idem): Promise<SiteEditorV2Wire> {
             // Convert our params into the objects we need for the request
@@ -22907,6 +23340,35 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-keys/${encodeURIComponent(id)}/rotate`, JSON.stringify(body), {headers})
             return await resp.json() as src.WidgetKeyWire
+        }
+
+        /**
+         * `PUT /marketing/me/website-profile` — the staff member's own answer and what they show besides
+         * their first name, role and official photo. Only the member can write it (it is their own
+         * setting); the academy is told by the coaches' chips. Audited with the switches only, never the
+         * bio's words.
+         */
+        public async saveMyWebsiteProfile(params: {
+    idempotencyKey: string
+    shows: boolean
+    showSurname?: boolean
+    bio?: string
+}): Promise<WebsiteProfileWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                bio:         params.bio,
+                showSurname: params.showSurname,
+                shows:       params.shows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/me/website-profile`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteProfileWire
         }
 
         /**
@@ -23150,6 +23612,19 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/site/v2/coaches/asks` — when each staff member was last asked.
+         */
+        public async siteCoachAsks(): Promise<{
+    asks: SiteCoachAskWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/coaches/asks`)
+            return await resp.json() as {
+    asks: SiteCoachAskWire[]
+}
+        }
+
+        /**
          * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
          * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
          * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
@@ -23166,6 +23641,16 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {query})
             return await resp.json() as src.SiteLiveData
+        }
+
+        /**
+         * `GET /sites/download/:key?host=` — PUBLIC on purpose: a PDF the academy put on its live
+         * website. 302 to a signed URL that lives a few minutes, `Cache-Control: private, max-age=60`,
+         * and `X-Site-Download-Name` (the file name, URI-encoded) for the Worker's
+         * `Content-Disposition`. Rate-limited per IP and per academy; never sets or reads a cookie.
+         */
+        public async siteDownload(method: "GET", key: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/sites/download/${encodeURIComponent(key)}`, body, options)
         }
 
         /**
@@ -23280,6 +23765,19 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/preview`, undefined, {headers, query})
             return await resp.json() as SitePreviewWire
+        }
+
+        /**
+         * `GET /marketing/site/v2/quotes/asks` — the academy's asks, newest first.
+         */
+        public async siteQuoteAsks(): Promise<{
+    asks: SiteQuoteAskWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/quotes/asks`)
+            return await resp.json() as {
+    asks: SiteQuoteAskWire[]
+}
         }
 
         /**
@@ -23424,6 +23922,8 @@ export namespace marketing {
          * `PUT /marketing/site/unpublish` — take the website offline now: visitors get the same
          * `not_found` as for a site that never existed. The draft and the classic copies stay.
          * Works for either editor (no `sites.builder` needed: taking a site down must always be possible).
+         * Needs a second factor proved in the last 10 minutes (`step_up_required` otherwise), checked after
+         * the permission so a member without it learns nothing about the rule.
          */
         public async unpublishSite(params: Idem): Promise<{
     unpublished: boolean
@@ -23692,6 +24192,24 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/widget-usage`, undefined, {query})
             return await resp.json() as src.WidgetUsageWire
+        }
+
+        /**
+         * `POST /marketing/me/quote-asks/:id/withdraw` — take a yes back: the quote leaves what visitors
+         * get at once (the next read of the live site drops it, the cache is purged now), and the member
+         * who asked is told; nobody is asked why.
+         */
+        public async withdrawQuoteAsk(id: string, params: {
+    idempotencyKey: string
+}): Promise<MyQuoteAskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/me/quote-asks/${encodeURIComponent(id)}/withdraw`, undefined, {headers})
+            return await resp.json() as MyQuoteAskWire
         }
     }
 }
@@ -42540,6 +43058,17 @@ export namespace support {
  * `provision-scope-node` workflow run (workflows.ts, BL 14.15).
  */
 export namespace tenancy {
+    export interface AcademyAddOnWire {
+        id: src.AddOnId
+        active: boolean
+        /**
+         * Start of the running stretch (ISO); null when not running.
+         */
+        since: string | null
+
+        source: AddOnSource | null
+    }
+
     export interface AcademyBillingWire {
         /**
          * Whether this environment can take subscription payments (false: Stripe isn't configured).
@@ -42788,6 +43317,8 @@ export namespace tenancy {
         periodMinor: number
         allowed: boolean
     }
+
+    export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
 
     export interface AdminSeasonRowWire {
         season: SeasonWire
@@ -43413,9 +43944,11 @@ export namespace tenancy {
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
 
     /**
-     * What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021).
+     * What a domain serves: the academy's console (ADR-0014), its public website (ADR-0021) or its
+     * organisation's hub page (`hub`, sites revamp; managed by org-site-hub-domains.ts, never by the
+     * academy's own Settings → Domains).
      */
-    export type DomainPurpose = "console" | "website"
+    export type DomainPurpose = "console" | "website" | "hub"
 
     /**
      * One DNS record the academy adds, with what the last check found for it.
@@ -43437,6 +43970,24 @@ export namespace tenancy {
 
     export interface EntityVerificationRequest {
         idempotencyKey: string
+    }
+
+    export interface HubDomainList {
+        domains: CustomDomainView[]
+        /**
+         * The CNAME target a hub domain points at ("" = not offered here).
+         */
+        siteTarget: string
+
+        certificatesConfigured: boolean
+        canManage: boolean
+        /**
+         * The own-domain add-on on one of the organisation's academies (the earliest start).
+         */
+        addOn: {
+            active: boolean
+            since: string | null
+        }
     }
 
     export interface ImportTeamsRequest {
@@ -44450,11 +45001,13 @@ export namespace tenancy {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
+            this.addOrgHubDomain = this.addOrgHubDomain.bind(this)
             this.addOrganizationMember = this.addOrganizationMember.bind(this)
             this.adminRegions = this.adminRegions.bind(this)
             this.adminRolloverPreview = this.adminRolloverPreview.bind(this)
@@ -44508,6 +45061,7 @@ export namespace tenancy {
             this.myOrganizations = this.myOrganizations.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
+            this.orgHubDomains = this.orgHubDomains.bind(this)
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
@@ -44516,6 +45070,7 @@ export namespace tenancy {
             this.policyVersions = this.policyVersions.bind(this)
             this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
+            this.removeOrgHubDomain = this.removeOrgHubDomain.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
@@ -44571,10 +45126,24 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.verifyOrgHubDomain = this.verifyOrgHubDomain.bind(this)
             this.workflowRun = this.workflowRun.bind(this)
             this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
             this.workspaceSlugMove = this.workspaceSlugMove.bind(this)
+        }
+
+        /**
+         * `GET /tenancy/add-ons` — the caller's academy's add-ons.
+         */
+        public async academyAddOns(): Promise<{
+    addOns: AcademyAddOnWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-ons`)
+            return await resp.json() as {
+    addOns: AcademyAddOnWire[]
+}
         }
 
         /**
@@ -44641,6 +45210,28 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `POST /organizations/:id/website-hub/domains` — add a hostname for the hub (pending).
+         */
+        public async addOrgHubDomain(id: string, params: {
+    idempotencyKey: string
+    hostname: string
+}): Promise<CustomDomainView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                hostname: params.hostname,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/website-hub/domains`, JSON.stringify(body), {headers})
             return await resp.json() as CustomDomainView
         }
 
@@ -45898,6 +46489,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /organizations/:id/website-hub/domains`
+         */
+        public async orgHubDomains(id: string): Promise<HubDomainList> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/website-hub/domains`)
+            return await resp.json() as HubDomainList
+        }
+
+        /**
          * `GET /organizations/:id/website-hub` — the organisation website panel: the hub's address and
          * switch, and every academy in the caller's reach with whether its website is published.
          */
@@ -45996,6 +46596,26 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/domains/${encodeURIComponent(domainId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        /**
+         * `DELETE /organizations/:id/website-hub/domains/:domainId` — the hub goes back to its address.
+         */
+        public async removeOrgHubDomain(id: string, domainId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/organizations/${encodeURIComponent(id)}/website-hub/domains/${encodeURIComponent(domainId)}`, undefined, {headers})
             return await resp.json() as {
     removed: boolean
 }
@@ -47194,6 +47814,22 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
+            return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `PUT /organizations/:id/website-hub/domains/:domainId/verify` — check its records now.
+         */
+        public async verifyOrgHubDomain(id: string, domainId: string, params: {
+    idempotencyKey: string
+}): Promise<CustomDomainView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/website-hub/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
         }
 
@@ -50328,6 +50964,8 @@ export namespace src {
      */
     export type AccountModel = "managed" | "byo"
 
+    export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
+
     /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
      * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
@@ -50678,6 +51316,12 @@ export namespace src {
         generated?: SiteGenerated
 
         /**
+         * The app the site promotes and where (the `app` section, the phones banner, the done pages,
+         * `/app`): present when the service passed it (`sitePromotedApp`), never the add-on's billing.
+         */
+        app?: PublicSiteApp
+
+        /**
          * A hub's public document: no pages of its own; the hub page is generated at `/`.
          */
         orgHub: PublicOrgHub
@@ -50779,6 +51423,28 @@ export namespace src {
         anchor?: string | null
     }
 
+    export interface PublicDownloadSection {
+        kind: "download"
+        title: SiteText
+        body?: SiteText
+        /**
+         * Null when the file is not ready (still being checked) or was removed.
+         */
+        file: PublicSiteDownload | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface PublicFeesSection {
         kind: "fees"
         title?: SiteText
@@ -50838,6 +51504,27 @@ export namespace src {
         layout?: SiteHeroLayout
         cta?: SiteLink | null
         secondary?: SiteLink | null
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicMapSection {
+        kind: "map"
+        title?: SiteText
+        body?: SiteText
+        place?: SiteText
+        label?: SiteText
+        url: string
+        service: SiteMapService
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
@@ -51028,6 +51715,31 @@ export namespace src {
         trialPath: string | null
     }
 
+    export interface PublicPartnerItem {
+        name: SiteText
+        logo?: PublicSiteImage | null
+        href?: string | null
+        group?: SitePartnerGroup
+    }
+
+    export interface PublicPartnersSection {
+        kind: "partners"
+        title?: SiteText
+        intro?: SiteText
+        items: PublicPartnerItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     /**
      * A programmes section as the public sees it (the academy's choice of teams removed).
      */
@@ -51128,6 +51840,26 @@ export namespace src {
     }
 
     /**
+     * The app a public site promotes (in `PublicSiteDocument.app`): the academy's own app once it is
+     * live in both stores, else the Academorix app with the academy chosen (`academy` = the site's
+     * slug, for `academorix.com/app?academy=<slug>`). The switches are resolved (defaults applied).
+     */
+    export interface PublicSiteApp {
+        which: "own" | "academorix"
+        name: string
+        appStoreId: string
+        playPackage: string
+        /**
+         * The academy's slug when the Academorix app is promoted; null for the academy's own app.
+         */
+        academy: string | null
+
+        phones: boolean
+        done: boolean
+        page: boolean
+    }
+
+    /**
      * What leaves the API for a v2 site: `publicSiteView`.
      */
     export interface PublicSiteDocument {
@@ -51150,6 +51882,21 @@ export namespace src {
          * Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`).
          */
         generated?: SiteGenerated
+
+        /**
+         * The app the site promotes and where (the `app` section, the phones banner, the done pages,
+         * `/app`): present when the service passed it (`sitePromotedApp`), never the add-on's billing.
+         */
+        app?: PublicSiteApp
+    }
+
+    /**
+     * A download as the public sees it: the key for `/sites/download/<key>`, its name and size.
+     */
+    export interface PublicSiteDownload {
+        key: string
+        name: string
+        bytes: number
     }
 
     /**
@@ -51174,7 +51921,27 @@ export namespace src {
     /**
      * A section as the public sees it: choices of records, people tags and permissions removed.
      */
-    export type PublicSiteSection = PublicHeroSection | PublicTextSection | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicGallerySection | PublicQuotesSection | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection | PublicCoachesSection | SiteNewsSection | PublicResultsSection
+    export type PublicSiteSection = PublicHeroSection | PublicTextSection | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicGallerySection | PublicQuotesSection | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection | PublicCoachesSection | SiteNewsSection | PublicResultsSection | PublicVideoSection | PublicDownloadSection | PublicMapSection | PublicSocialSection | SiteOpenDaySection | PublicPartnersSection | SiteFormSection | SiteAppSection
+
+    export interface PublicSocialSection {
+        kind: "social"
+        title?: SiteText
+        caption?: SiteText
+        url: string
+        service: SiteSocialService
+        image?: PublicSiteImage | null
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
 
     export interface PublicTextSection {
         image?: PublicSiteImage | null
@@ -51207,6 +51974,29 @@ export namespace src {
          */
         booking?: SiteLink | null
 
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicVideoSection {
+        kind: "video"
+        title?: SiteText
+        url: string
+        /**
+         * Read from the link, for "Plays on YouTube".
+         */
+        service: SiteVideoService
+
+        image?: PublicSiteImage | null
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
@@ -51290,6 +52080,38 @@ export namespace src {
         text: SiteText
         link: SiteLink | null
         hidden?: boolean
+    }
+
+    /**
+     * Where the site offers the app (canvas EditorApp "App"), each on unless switched off:
+     * phones  the app banner on phones (Safari shows Apple's own; elsewhere the site's)
+     * done    "Your next step, get the app" on the done pages and in the email
+     * page    the app page at /app
+     */
+    export interface SiteAppBanner {
+        phones?: boolean
+        done?: boolean
+        page?: boolean
+    }
+
+    /**
+     * App download (canvas SiteGetApp): the store badges, and a QR code on computers.
+     */
+    export interface SiteAppSection {
+        kind: "app"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     /**
@@ -51411,6 +52233,37 @@ export namespace src {
          */
         anchor?: string | null
     }
+
+    /**
+     * What the editor's App settings show of the branded store app add-on.
+     */
+    export interface SiteBrandedApp {
+        status: SiteBrandedAppStatus
+        /**
+         * The app's name in the stores ("Elite Sports"); null when not taken.
+         */
+        name: string | null
+
+        /**
+         * Apple's numeric app id (`6740112358`); null until approved.
+         */
+        appStoreId: string | null
+
+        /**
+         * Google Play package (`com.elitesports.family`); null until approved.
+         */
+        playPackage: string | null
+
+        /**
+         * When the add-on became active (ISO instant); null when not taken.
+         */
+        since: string | null
+    }
+
+    /**
+     * The branded app add-on's state (canvas EditorApp): not taken, in the stores' review, or live.
+     */
+    export type SiteBrandedAppStatus = "none" | "in_review" | "live"
 
     export type SiteCadence = "monthly" | "termly" | "annual"
 
@@ -51614,6 +52467,51 @@ export namespace src {
          * Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`).
          */
         generated?: SiteGenerated
+
+        /**
+         * Where the site offers the app (canvas EditorApp); absent or a missing switch = on.
+         */
+        appBanner?: SiteAppBanner
+    }
+
+    /**
+     * A PDF the academy chose from its files for a download section.
+     */
+    export interface SiteDownloadFile {
+        /**
+         * Opaque per site (`dl_…`): names the stored file; the public sees only this key.
+         */
+        key: string
+
+        /**
+         * The file name the visitor saves ("winter-camp-timetable.pdf").
+         */
+        name: string
+    }
+
+    /**
+     * Download (canvas EditorEmbedBlocks): "A PDF from your files, like a camp timetable."
+     */
+    export interface SiteDownloadSection {
+        kind: "download"
+        /**
+         * The link's words ("Winter camp timetable").
+         */
+        title: SiteText
+
+        body?: SiteText
+        file?: SiteDownloadFile | null
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     /**
@@ -51877,6 +52775,29 @@ export namespace src {
     }
 
     /**
+     * A public form placed as a section (canvas EditorLibrary "Get in touch"): the free trial form
+     * (requests land in Enrolment), the academy's registration form, or the enquiry form. The form
+     * itself is the one the trial / register pages and the widgets use (site-forms.ts).
+     */
+    export interface SiteFormSection {
+        kind: "form"
+        variant: SiteFormKind
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
      * The academy's form settings (EditorForms; stored per academy by marketing).
      */
     export interface SiteFormSettings {
@@ -52136,6 +53057,24 @@ export namespace src {
         href: string
     }
 
+    /**
+     * A trial's coach in the live payload: the words the public sees and the official photo.
+     */
+    export interface SiteLiveCoach {
+        key: string
+        /**
+         * The coaches section's label for them, else their first name.
+         */
+        label: SiteText
+
+        /**
+         * The coaches section's role line ("Head football coach"), else null.
+         */
+        description: SiteText | null
+
+        photo: SiteLivePhoto | null
+    }
+
     export interface SiteLiveData {
         /**
          * IANA zone the times are in.
@@ -52230,6 +53169,14 @@ export namespace src {
          * (the site draws the staff default character).
          */
         photo?: SiteLivePhoto | null
+
+        /**
+         * Trials: the session's coach (canvas SiteTrialInstant "Your coach: Omar"), only while that
+         * coach's own "Show me on the academy website" answer is yes; null otherwise. `key` is the
+         * coach's public key (the same as their item in this site's coaches sections), the photo an
+         * approved official photo served through `/sites/image` by its `stf_…` key.
+         */
+        coach?: SiteLiveCoach | null
     }
 
     /**
@@ -52328,6 +53275,46 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type SiteLocale = "en" | "ar" | "ru"
+
+    /**
+     * Map link (canvas EditorEmbedBlocks): a button that opens the place in the visitor's maps app.
+     */
+    export interface SiteMapSection {
+        kind: "map"
+        title?: SiteText
+        body?: SiteText
+        /**
+         * The place, in the academy's words ("Downtown Sports Park, north gate").
+         */
+        place?: SiteText
+
+        /**
+         * The button's words; none = the site's own "Open in maps".
+         */
+        label?: SiteText
+
+        /**
+         * A Google Maps, Apple Maps or OpenStreetMap link, https only.
+         */
+        url: string
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The maps services a map button opens.
+     */
+    export type SiteMapService = "google" | "apple" | "osm"
 
     export type SiteMatchOutcome = "won" | "drew" | "lost"
 
@@ -52532,6 +53519,49 @@ export namespace src {
         anchor?: string | null
     }
 
+    /**
+     * Open day banner (canvas EditorLibrary, SiteEvents): the next open day with its buttons.
+     */
+    export interface SiteOpenDaySection {
+        kind: "openday"
+        /**
+         * The day, `YYYY-MM-DD` in the academy's zone: the eyebrow says it; the day after, it is gone.
+         */
+        date: string
+
+        /**
+         * "Try every sport in one morning"
+         */
+        title: SiteText
+
+        /**
+         * "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups."
+         */
+        body?: SiteText
+
+        /**
+         * The main button ("Get directions", "Book a place").
+         */
+        cta?: SiteLink | null
+
+        /**
+         * A second, quieter button ("See the plan for the day").
+         */
+        secondary?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SitePage {
         /**
          * `/` for home, else lowercase segments: `/programs`, `/about/coaches`.
@@ -52550,6 +53580,53 @@ export namespace src {
         hidden?: boolean
         sections: SiteSectionV2[]
         seo?: SiteSeo
+    }
+
+    /**
+     * Which column a partner sits in on the page (SiteAbout: "Accredited by" and "Partners").
+     */
+    export type SitePartnerGroup = "accreditation" | "partner"
+
+    /**
+     * One organisation: its name (also the logo's alt text), its logo and an optional link.
+     */
+    export interface SitePartnerItem {
+        name: SiteText
+        /**
+         * The logo, uploaded as a site picture that declares no people. None: the name in a frame.
+         */
+        logo?: SiteImage | null
+
+        /**
+         * The organisation's own site, https only.
+         */
+        href?: string | null
+
+        /**
+         * Default "partner".
+         */
+        group?: SitePartnerGroup
+    }
+
+    /**
+     * Partners and accreditations (canvas SiteSectionsText, SiteAbout): at most 12.
+     */
+    export interface SitePartnersSection {
+        kind: "partners"
+        title?: SiteText
+        intro?: SiteText
+        items: SitePartnerItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     /**
@@ -52777,7 +53854,7 @@ export namespace src {
 
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
-    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection | SiteNewsSection | SiteResultsSection
+    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection | SiteNewsSection | SiteResultsSection | SiteVideoSection | SiteDownloadSection | SiteMapSection | SiteSocialSection | SiteOpenDaySection | SitePartnersSection | SiteFormSection | SiteAppSection
 
     export interface SiteSeo {
         title?: SiteText
@@ -52796,7 +53873,46 @@ export namespace src {
     /**
      * The site-wide parts of a document, in the order the Publish dialog lists them.
      */
-    export type SiteSettingKey = "defaultLocale" | "locales" | "design" | "announcement" | "header" | "footer" | "seo" | "generated"
+    export type SiteSettingKey = "defaultLocale" | "locales" | "design" | "announcement" | "header" | "footer" | "seo" | "generated" | "appBanner"
+
+    /**
+     * Social post (canvas EditorEmbedBlocks): a link card to one post.
+     */
+    export interface SiteSocialSection {
+        kind: "social"
+        title?: SiteText
+        /**
+         * The academy's own words under the card (≤ `SITE_BLOCK_LIMITS.caption`).
+         */
+        caption?: SiteText
+
+        /**
+         * The link to one post (Instagram, Facebook, X, TikTok, LinkedIn), https only.
+         */
+        url: string
+
+        /**
+         * The post's picture, copied like a video's.
+         */
+        image?: SiteImage | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The social services a post card accepts.
+     */
+    export type SiteSocialService = "instagram" | "facebook" | "x" | "tiktok" | "linkedin"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
@@ -52905,6 +54021,46 @@ export namespace src {
      * Spelled out for Encore. sport: slanted capitals; clean: upright headings; plain: Barlow only; modern: Geist headings.
      */
     export type SiteTypePairing = "sport" | "clean" | "plain" | "modern"
+
+    /**
+     * Video (canvas EditorEmbedBlocks): the video's own link and the picture copied from it.
+     */
+    export interface SiteVideoSection {
+        kind: "video"
+        /**
+         * "Winter camp 2025 in two minutes" (≤ `SITE_BLOCK_LIMITS.blockTitle`).
+         */
+        title?: SiteText
+
+        /**
+         * The YouTube or Vimeo link, https only; never embed code.
+         */
+        url: string
+
+        /**
+         * The video's picture, copied by marketing into this site's pictures (`img_…`), with its
+         * description and who is in it (the editor's declaration). None: the site draws the brand
+         * illustration with the play mark.
+         */
+        image?: SiteImage | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The video services a video block accepts (spelled out for Encore).
+     */
+    export type SiteVideoService = "youtube" | "vimeo"
 
     export type SiteWeekStart = "sat" | "sun" | "mon"
 

@@ -27,6 +27,8 @@ import type {
   SiteNewsPostInput,
   SiteNewsPostWire,
   SiteScheduleViewWire,
+  SiteSocialService,
+  SiteVideoService,
   WidgetCheckWire,
   WidgetKeyKind,
   WidgetKeysWire,
@@ -61,6 +63,33 @@ export interface SiteImageDeclarationInput {
   people: SiteImagePeople;
   /** Every athlete in the picture when `people` is "athletes" (at most 40). */
   athletes?: readonly string[];
+}
+
+// ───────────────────────────── link blocks and downloads (wave 3f) ─────────────────────────────
+
+/**
+ * The picture of a video or post block, copied by the server into the site's pictures
+ * (`site-links.ts`): put `image.key` in the section's `image` with its description.
+ */
+export interface SiteLinkPictureView {
+  image: SiteImageView;
+  /** The link's service: "youtube" | "vimeo" | "instagram" | "facebook" | "x" | "tiktok" | "linkedin". */
+  service: SiteVideoService | SiteSocialService;
+  /** The video's title as its service gives it (a suggestion for the block's title), or null. */
+  title: string | null;
+}
+
+/** A website PDF (a download section's file, `site-downloads.ts`). */
+export interface SiteDownloadView {
+  /** `dl_…`: what the draft names. */
+  key: string;
+  /** The file name the visitor saves. */
+  name: string;
+  /** The size once scanned clean; null before. */
+  bytes: number | null;
+  state: "checking" | "ready" | "failed";
+  /** Deleted after 30 days unused. */
+  removed: boolean;
 }
 
 // ───────────────────────────── booking forms ─────────────────────────────
@@ -210,6 +239,21 @@ export interface WebsiteApi {
   ): Promise<SiteImageView>;
   /** A 5-minute link to one width of a picture, for the editor's own thumbnails. */
   siteImagePreviewUrl(key: string, width: number): Promise<{ url: string; expiresAt: Iso }>;
+  /**
+   * Copy the picture of a video (YouTube, Vimeo) or social post link into the site's pictures,
+   * with who is in it; the same link again reuses the copy (`failed_precondition` when the
+   * service gives no picture: upload one instead).
+   */
+  copySiteLinkPicture(
+    input: Idempotent & SiteImageDeclarationInput & { kind: "video" | "social"; url: string },
+  ): Promise<SiteLinkPictureView>;
+
+  // the site's PDFs (download sections, `site-downloads.ts`)
+  listSiteDownloads(): Promise<{ downloads: readonly SiteDownloadView[] }>;
+  /** Register an uploaded `site_download` PDF (the caller's own upload) with the name visitors save. */
+  registerSiteDownload(
+    input: Idempotent & { fileId: string; name: string },
+  ): Promise<SiteDownloadView>;
 
   // the chosen coaches' own answers (the CoachConsent chips)
   siteCoachAnswers(refs: readonly string[]): Promise<{ answers: readonly SiteCoachAnswer[] }>;

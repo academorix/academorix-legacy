@@ -30,9 +30,11 @@ import type {
   ReferralRewardState,
   ReferralStatus,
   ShortLinkStatus,
+  SiteBrandedApp,
   SiteChanges,
   SiteDocument,
   SiteDocumentV2,
+  SiteText,
   SmsProviderId,
   UtmParams,
 } from "@academorix/domain";
@@ -532,6 +534,13 @@ export interface SiteEditorV2View {
   editedBy: readonly { name: string | null; you: boolean }[];
   /** For an editor who can't publish the brand: up to three names who can ("Ask Khalid …"). */
   brandPublishers: readonly string[];
+  /**
+   * The LIVE site's branches with their public keys (the widget set-up's branch radios,
+   * `data-branch`); empty before the first publish.
+   */
+  branchKeys: readonly { ref: string; key: string; label: SiteText }[];
+  /** The branded app add-on as the App settings show it (canvas EditorApp). */
+  brandedApp: SiteBrandedApp;
 }
 
 export interface SaveSiteV2Input extends Idempotent {

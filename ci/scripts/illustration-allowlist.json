@@ -44,6 +44,7 @@
   "apps/oversight/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/oversight/src/components/map/thumbs.tsx": "thumbnails of what a map view or layer draws (picture choices in docs/standards/ui.md), drawn from theme tokens",
   "apps/oversight/src/components/powered-by.tsx": "the Academorix mark in the Powered by line",
+  "apps/oversight/src/components/verified-mark.tsx": "the Academorix verified mark (the slanted brand shield with a check, a brand mark, not an illustration)",
   "apps/operator/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",

@@ -1,12 +1,6 @@
 import type { PortalHome, PortalRequirement } from "@academorix/oversight-api";
 import { usePortalHome } from "@academorix/oversight-api/react";
-import {
-  CircleCheck,
-  CircleInfo,
-  Clock,
-  ShieldCheck,
-  TriangleExclamation,
-} from "@gravity-ui/icons";
+import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import type { ComponentType, SVGProps } from "react";
 import { useNavigate } from "react-router";
@@ -27,6 +21,7 @@ import {
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ActionLink } from "@/components/pressable";
 import { Ltr } from "@/components/public-layout";
+import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -246,7 +241,7 @@ function Home({ home }: { home: PortalHome }) {
           <BandChip band={academy.band} score={academy.score} />
           {home.owner.verified ? (
             <span className="inline-flex items-center gap-1.5 text-sm text-muted">
-              <ShieldCheck aria-hidden className="size-4" />
+              <VerifiedMark size="md" />
               {t("oversight.portal.ownerVerified")}
             </span>
           ) : null}

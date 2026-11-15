@@ -203,6 +203,18 @@
   --brand-mark: var(--volt);
 }
 
+/* The verified mark (components/verified-mark.tsx): the brand shield, lime on dark and grass
+   green on light, with the ink that reads on each. Never the authority's colour. */
+:root {
+  --verified-mark: var(--volt-700);
+  --verified-mark-ink: var(--white);
+}
+.dark,
+[data-theme="dark"] {
+  --verified-mark: var(--volt);
+  --verified-mark-ink: var(--ink);
+}
+
 /* Self-hosted faces (main.tsx, public/fonts/kit-arabic.css) behind the brand's font variables.
    Body type is always Barlow with Tajawal; the heading face comes from the authority's brand
    (lib/brand.tsx sets --font-display). */

@@ -25,7 +25,6 @@ import {
   EyeSlash,
   FileText,
   OctagonXmark,
-  SealCheck,
   TriangleExclamation,
   ArrowUpRight,
   Xmark,
@@ -36,6 +35,7 @@ import { clsx } from "clsx";
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 import { KpiTile } from "@/components/kpi";
+import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -404,19 +404,14 @@ export function PersonAvatar({
         <Avatar.Fallback aria-hidden />
       </Avatar>
       {verified ? (
-        <span
-          aria-label={t("oversight.people.photoVerified")}
+        <VerifiedMark
           className={clsx(
-            "absolute -end-0.5 -bottom-0.5 grid place-items-center rounded-full bg-background text-success",
-            size === "sm" && "size-3",
-            size === "md" && "size-3.5",
-            size === "lg" && "size-5",
+            "absolute",
+            size === "lg" ? "-end-px -bottom-px" : "-end-0.5 -bottom-0.5",
           )}
-          role="img"
-          title={t("oversight.people.photoVerified")}
-        >
-          <SealCheck aria-hidden className="size-full" />
-        </span>
+          label={t("oversight.people.photoVerified")}
+          size={size === "lg" ? "md" : "sm"}
+        />
       ) : null}
     </span>
   );

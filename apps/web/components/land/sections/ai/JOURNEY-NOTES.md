@@ -282,3 +282,10 @@ cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
   scroll (`/ai#vision`), older anchors still land; a rail of six chapter links shows scroll progress.
 - **Reduced motion:** pictures change at once at each step, no streams, no fades, no scan.
 - The cases player (`case-player.tsx`, `stage.tsx`) is removed; the hero carousel stays.
+- **The map (owner, 15 Nov):** step 6.1 ("Where data lives") draws a dot map of the world from the
+  bars: land from Natural Earth 1:110m (public domain) on a 7.5° grid (`WORLD` in `formations.ts`),
+  no borders. The UAE is lit lime with a pin to "Stored in the UAE"; two streams run to the EU and
+  the US (requests out, drafts back). It is the only map on the page, it shows no cities, sites,
+  academies or people, and it says no more than the residency sentence. Geography does not mirror:
+  in Arabic the canvas map is drawn pre-mirrored (`FormationInput.mirror`) and its labels sit at
+  physical positions (`rtl-physical`).

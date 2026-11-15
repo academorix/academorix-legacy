@@ -1152,13 +1152,30 @@
   }
 
   /* safety */
+  .aj-map {
+    inset: 0;
+    color: var(--illustration-shade-2);
+  }
+  .aj-map svg {
+    width: 100%;
+    height: 100%;
+    /* The map stops at 62°N: fade that edge rather than cut it. */
+    mask-image: linear-gradient(transparent 29%, #000 36%);
+  }
+  .aj-map path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    opacity: 0.6;
+  }
   .aj-away {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.3em;
-    padding: 0.6em;
+    width: max-content;
+    padding: 0.6em 0.9em;
     border: 1.5px dashed var(--muted);
     border-radius: 12px;
     background: var(--surface);
@@ -1442,7 +1459,7 @@
   :root:has(.sj) .ld-header {
     transition: translate var(--motion-sweep, 420ms) var(--ease-burst);
   }
-  :root[data-aj-cinema] .ld-header {
+  :root[data-aj-cinema]:has(.sj) .ld-header:not(:focus-within) {
     translate: 0 -100%;
   }
   .sj {
@@ -1656,9 +1673,15 @@
       font-size: 15px;
       line-height: 1.5;
     }
+    /* No room on a phone's pinned screen; still read by screen readers. */
     .sj-step .aj-specs-h,
     .sj-step .aj-specs-list {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .sj-rail {
       grid-row: 3;
@@ -1670,7 +1693,7 @@
     .sj-rail-link {
       grid-template-columns: minmax(0, 1fr);
       padding: 4px;
-      min-height: 32px;
+      min-height: 44px;
     }
     .sj-rail-name {
       display: none;
@@ -1715,6 +1738,55 @@
       position: relative;
       inset: auto;
       width: auto;
+    }
+  }
+
+  /* ── short screens and high zoom: a plain article ─────────────────────────────────────────── */
+  /* When the pinned screen cannot hold a step's words (a short phone, landscape, 400% zoom), the
+     journey lets go: every block in order, no stage, no rail (the scroll code stands down when the
+     pin is not sticky). */
+  @media (max-width: 1099px) and (max-height: 600px), (max-height: 420px) {
+    .sj {
+      height: auto;
+    }
+    .sj-anchor,
+    .sj-stage-wrap,
+    .sj-rail {
+      display: none;
+    }
+    .sj-pin {
+      position: static;
+      display: block;
+      height: auto;
+      padding-block: 32px;
+      overflow: visible;
+    }
+    .sj-words {
+      display: block;
+      overflow: visible;
+    }
+    .sj-chapter {
+      display: block;
+    }
+    /* A chapter's address lands on its heading, clear of the site header. */
+    .sj-chapter-title {
+      scroll-margin-top: calc(var(--ld-header-h) + 72px);
+    }
+    .sj-block {
+      margin-block-end: 32px;
+      opacity: 1;
+      translate: none;
+      pointer-events: auto;
+      transition: none;
+    }
+    .sj-step .aj-specs-h,
+    .sj-step .aj-specs-list {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
     }
   }
 

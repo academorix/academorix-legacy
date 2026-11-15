@@ -5,6 +5,7 @@
  */
 import { ILLUSTRATION_ART, type BrandIllustrationName } from "@academorix/brand/illustrations";
 
+import { LOCALE_META } from "@/lib/i18n/locale";
 import type { AiJourneySection } from "@/lib/marketing/content/schema/land/ai";
 
 import type { SectionProps } from "../types";
@@ -69,6 +70,7 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
         }}
         photoSrc={MATCH_PHOTO}
         railLabel={section.railLabel}
+        rtl={LOCALE_META[site.locale].dir === "rtl"}
         shapes={shapes}
         specsLabel={section.specsLabel}
         stageText={stageText}

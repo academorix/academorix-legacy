@@ -318,14 +318,20 @@ export function ScrollJourney({
 
   // Older links (`/ai#principles`) land on their chapter.
   useEffect(() => {
-    let hash = "";
-    try {
-      hash = decodeURIComponent(window.location.hash.slice(1));
-    } catch {
-      return;
-    }
-    const target = LEGACY[hash];
-    if (target && !document.getElementById(hash)) document.getElementById(target)?.scrollIntoView();
+    const land = () => {
+      let hash = "";
+      try {
+        hash = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return;
+      }
+      const target = LEGACY[hash];
+      if (target && !document.getElementById(hash))
+        document.getElementById(target)?.scrollIntoView();
+    };
+    land();
+    window.addEventListener("hashchange", land);
+    return () => window.removeEventListener("hashchange", land);
   }, []);
 
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;

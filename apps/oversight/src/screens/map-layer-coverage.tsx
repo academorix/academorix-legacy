@@ -24,10 +24,13 @@ import { Block } from "./map-parts";
 function Chosen({
   data,
   chosen,
+  drawn,
   onClear,
 }: {
   data: Coverage;
   chosen: readonly string[];
+  /** The places are the ones inside a line drawn by hand: its size is the line's own. */
+  drawn: { km2: number } | null;
   onClear: () => void;
 }) {
   const { t, td, inSentence } = useI18n();
@@ -42,7 +45,11 @@ function Chosen({
           {t("oversight.coverage.clear")}
         </Button>
       }
-      title={t("oversight.coverage.chosen.title", { count: chosen.length })}
+      title={
+        drawn
+          ? t("oversight.coverage.drawn.title", { count: chosen.length })
+          : t("oversight.coverage.chosen.title", { count: chosen.length })
+      }
     >
       <QueryState query={area} rows={3}>
         {(a) => (
@@ -73,7 +80,9 @@ function Chosen({
               })}
             </p>
             <p className="mt-1 text-xs text-muted">
-              {t("oversight.coverage.chosen.size", { km2: n(a.km2) })}
+              {drawn
+                ? t("oversight.coverage.drawn.size", { km2: n(drawn.km2) })
+                : t("oversight.coverage.chosen.size", { km2: n(a.km2) })}
             </p>
           </>
         )}
@@ -239,11 +248,14 @@ export function CoverageLegend({ data }: { data: Coverage }) {
 export function CoverageFigures({
   data,
   chosen,
+  drawn,
   onToggle,
   onClear,
 }: {
   data: Coverage;
   chosen: readonly string[];
+  /** A line was drawn by hand: its size, whether or not it held a place. */
+  drawn: { km2: number } | null;
   onToggle: (id: string) => void;
   onClear: () => void;
 }) {
@@ -270,7 +282,23 @@ export function CoverageFigures({
           value={n(data.outside.children)}
         />
       </KpiTiles>
-      {chosen.length ? <Chosen chosen={chosen} data={data} onClear={onClear} /> : null}
+      {chosen.length ? (
+        <Chosen chosen={chosen} data={data} drawn={drawn} onClear={onClear} />
+      ) : drawn ? (
+        <Block
+          aside={
+            <Button size="sm" variant="ghost" onPress={onClear}>
+              {t("oversight.coverage.clear")}
+            </Button>
+          }
+          title={t("oversight.coverage.drawn.title", { count: 0 })}
+        >
+          <Notice
+            kind="info"
+            title={t("oversight.coverage.draw.none", { minutes: data.minutes })}
+          />
+        </Block>
+      ) : null}
       <Block title={t("oversight.coverage.gaps.title")}>
         {data.gaps.length ? (
           <>

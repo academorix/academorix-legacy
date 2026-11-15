@@ -845,7 +845,7 @@ const circle = (at: LngLat, km: number): LngLat[] =>
 
 const gapId = (i: number) => `gap_${i + 1}`;
 
-function coverage(
+export function coverage(
   rt: FixtureRuntime,
   caller: Caller,
   leaves: readonly LeafSlot[],
@@ -905,7 +905,7 @@ function coverage(
   };
 }
 
-const SPORTS_KEYS = Object.keys(SPORTS) as SportKey[];
+export const SPORTS_KEYS = Object.keys(SPORTS) as SportKey[];
 
 export function mapFixture(rt: FixtureRuntime): MapApi {
   const checkSport = (sport: SportKey | undefined) => {

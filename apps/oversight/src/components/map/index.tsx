@@ -3,9 +3,16 @@ import { Component, lazy, Suspense, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import type { MapBounds, MapCluster, MapPin, MapShape, OversightMapProps } from "./oversight-map";
+import type {
+  MapBounds,
+  MapCluster,
+  MapDraw,
+  MapPin,
+  MapShape,
+  OversightMapProps,
+} from "./oversight-map";
 
-export type { MapBounds, MapCluster, MapPin, MapShape, OversightMapProps };
+export type { MapBounds, MapCluster, MapDraw, MapPin, MapShape, OversightMapProps };
 export { heatStrength } from "./heat-scale";
 
 const MapChunk = lazy(async () => ({ default: (await import("./oversight-map")).OversightMap }));

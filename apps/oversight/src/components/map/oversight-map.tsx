@@ -84,6 +84,20 @@ export interface MapShape {
 /** West, south, east, north. */
 export type MapBounds = readonly [number, number, number, number];
 
+/**
+ * Drawing a free line on the map (the coverage layer's "Draw an area"). While `active`, a press
+ * and drag anywhere on the map draws a line (the map does not pan); letting go closes it and
+ * hands it to `onDrawn`. Escape stops. `shape` is the finished line, kept on the map until the
+ * screen clears it. It is drawn with a pointer: the screen has a list to tick places in for
+ * anyone who cannot.
+ */
+export interface MapDraw {
+  active: boolean;
+  shape: readonly LngLat[] | null;
+  onDrawn: (polygon: readonly LngLat[]) => void;
+  onCancel: () => void;
+}
+
 export interface OversightMapProps {
   view: { centre: LngLat; zoom: number };
   /** Clusters by office: shown while the map is too far out to tell the areas apart. */
@@ -113,6 +127,8 @@ export interface OversightMapProps {
   onBounds?: (bounds: MapBounds) => void;
   /** Zoom buttons at the bottom instead of the top (panels float over the top). */
   controls?: "top" | "bottom";
+  /** A line the person draws by hand, and the area it leaves behind. */
+  draw?: MapDraw;
   /** No rounded corners: the map fills its region edge to edge. */
   flush?: boolean;
   className?: string;
@@ -411,6 +427,158 @@ function Shapes({
 }
 
 /** The band mix as a ring around the count: cumulative stops in the locked status colours. */
+/** The most points a drawn line keeps: a long stroke is thinned to this many. */
+const DRAW_POINTS = 120;
+/** Pixels the pointer must move before the line takes another point. */
+const DRAW_STEP = 4;
+
+/** A stroke thinned to `DRAW_POINTS` at most, and closed. */
+function closeStroke(points: readonly LngLat[]): LngLat[] {
+  const step = Math.max(1, Math.ceil(points.length / DRAW_POINTS));
+  const kept = points.filter((_, i) => i % step === 0);
+  return [...kept, kept[0]!];
+}
+
+/**
+ * The line being drawn (dashed) and the area it leaves (filled and outlined) as one MapLibre
+ * source, and the pointer capture over the map while a line is being drawn.
+ */
+function DrawLayer({ draw }: { draw: MapDraw }) {
+  const { map, isLoaded } = useMap();
+  const { mode } = useMode();
+  const id = `oversight-draw-${useId().replace(/:/g, "")}`;
+  const pad = useRef<HTMLDivElement>(null);
+  const [path, setPath] = useState<readonly LngLat[]>([]);
+  const latest = useRef(draw);
+  useEffect(() => {
+    latest.current = draw;
+  }, [draw]);
+  const { active, shape } = draw;
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    const line = tokenColour("--foreground", 1);
+    const features: GeoJSON.Feature[] = [];
+    if (shape && shape.length > 2)
+      features.push({
+        type: "Feature",
+        properties: { kind: "area", fill: tokenColour("--brand-mark", 0.18), line },
+        geometry: { type: "Polygon", coordinates: [shape.map((p) => [p[0], p[1]])] },
+      });
+    if (path.length > 1)
+      features.push({
+        type: "Feature",
+        properties: { kind: "line", fill: "transparent", line },
+        geometry: { type: "LineString", coordinates: path.map((p) => [p[0], p[1]]) },
+      });
+    const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features };
+    const source = map.getSource(id) as GeoJSONSource | undefined;
+    if (source) source.setData(data);
+    else {
+      map.addSource(id, { type: "geojson", data });
+      map.addLayer({
+        id: `${id}-fill`,
+        type: "fill",
+        source: id,
+        filter: ["==", ["get", "kind"], "area"],
+        paint: { "fill-color": ["get", "fill"] },
+      });
+      map.addLayer({
+        id: `${id}-area`,
+        type: "line",
+        source: id,
+        filter: ["==", ["get", "kind"], "area"],
+        paint: { "line-color": ["get", "line"], "line-width": 2.5 },
+      });
+      map.addLayer({
+        id: `${id}-line`,
+        type: "line",
+        source: id,
+        filter: ["==", ["get", "kind"], "line"],
+        paint: { "line-color": ["get", "line"], "line-width": 2.5, "line-dasharray": [2, 2] },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mode` is not read here, but the tokens resolve to other colours in the other theme, so the line is painted again when it changes
+  }, [map, isLoaded, id, shape, path, mode]);
+
+  useEffect(() => {
+    const el = pad.current;
+    if (!map || !isLoaded || !el || !active) return;
+    map.dragPan.disable();
+    map.doubleClickZoom.disable();
+    let points: LngLat[] = [];
+    let last: readonly [number, number] | null = null;
+    const at = (e: PointerEvent): LngLat => {
+      const box = el.getBoundingClientRect();
+      const p = map.unproject([e.clientX - box.left, e.clientY - box.top]);
+      return [p.lng, p.lat];
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      last = [e.clientX, e.clientY];
+      points = [at(e)];
+      setPath(points);
+    };
+    const move = (e: PointerEvent) => {
+      if (!last || Math.hypot(e.clientX - last[0], e.clientY - last[1]) < DRAW_STEP) return;
+      last = [e.clientX, e.clientY];
+      points = [...points, at(e)];
+      setPath(points);
+    };
+    const up = (e: PointerEvent) => {
+      if (!last) return;
+      last = null;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      const done = points;
+      points = [];
+      setPath([]);
+      // A tap or a very short stroke draws nothing.
+      if (done.length >= 4) latest.current.onDrawn(closeStroke(done));
+    };
+    const stop = () => {
+      last = null;
+      points = [];
+      setPath([]);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      stop();
+      latest.current.onCancel();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", stop);
+    window.addEventListener("keydown", key);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", stop);
+      window.removeEventListener("keydown", key);
+      map.dragPan.enable();
+      map.doubleClickZoom.enable();
+      setPath([]);
+    };
+  }, [map, isLoaded, active]);
+
+  useEffect(
+    () => () => {
+      if (!map || !map.getStyle()) return;
+      for (const layer of [`${id}-fill`, `${id}-area`, `${id}-line`])
+        if (map.getLayer(layer)) map.removeLayer(layer);
+      if (map.getSource(id)) map.removeSource(id);
+    },
+    [map, id],
+  );
+
+  // The capture sits over the marks while a line is drawn, so a press that starts on one draws.
+  return active ? (
+    <div ref={pad} aria-hidden className="absolute inset-0 z-20 cursor-crosshair touch-none" />
+  ) : null;
+}
+
 function ringOf(b: BandMix): string {
   const total = Math.max(1, b.meets + b.improving + b.below + b.provisional);
   const a = (b.meets / total) * 100;
@@ -669,6 +837,7 @@ export function OversightMap({
   focus,
   onBounds,
   controls = "top",
+  draw,
   flush = false,
   className,
   children,
@@ -763,6 +932,7 @@ export function OversightMap({
             onSelect={onSelect ? (id) => onSelect("shape", id) : undefined}
           />
         ) : null}
+        {draw ? <DrawLayer draw={draw} /> : null}
         {names.map(pinMarker)}
         {shown.map((c) => (
           <Map.Marker key={`${grouped ? "w" : "a"}-${c.id}`} latitude={c.at[1]} longitude={c.at[0]}>

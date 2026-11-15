@@ -1,4 +1,5 @@
 import type {
+  LngLat,
   MapAcademiesView,
   MapAreaCluster,
   MapBranchPin,
@@ -8,6 +9,7 @@ import type {
 import {
   useAcademies,
   useCoverage,
+  useDrawnArea,
   usePlanningZones,
   useHeatmap,
   useMapAcademies,
@@ -18,6 +20,7 @@ import {
   Layers3Diagonal,
   ListCheck,
   ListUl,
+  Pencil,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
@@ -48,6 +51,7 @@ import {
   type MapView,
 } from "@/lib/map-view";
 import { useNames } from "@/lib/names";
+import { notify } from "@/lib/notify";
 
 import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
 import { HeatFigures, useHeatMarks } from "./map-layer-heat";
@@ -176,6 +180,10 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const [focus, setFocus] = useState<{ key: string; at: readonly [number, number] } | null>(null);
   const [cellId, setCellId] = useState<string | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
+  // The line drawn by hand on the coverage layer, once the server has said what it holds.
+  const [drawing, setDrawing] = useState(false);
+  const [drawn, setDrawn] = useState<{ polygon: readonly LngLat[]; km2: number } | null>(null);
+  const drawnArea = useDrawnArea();
 
   const scope = view.scope ? { scope: view.scope } : {};
   const filters = {
@@ -220,8 +228,28 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const data = academies.data;
   // A gap that left the view (a longer drive time, another office) is no longer chosen.
   const liveChosen = chosen.filter((id) => coverage?.gaps.some((g) => g.id === id));
-  const toggleGap = (id: string) =>
+  const toggleGap = (id: string) => {
+    // A place ticked or unticked by hand is no longer what the drawn line held.
+    setDrawn(null);
     setChosen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+  const clearChosen = () => {
+    setDrawn(null);
+    setChosen([]);
+  };
+  const drawingNow = drawing && view.figures === "coverage";
+  const onDrawn = (polygon: readonly LngLat[]) =>
+    drawnArea.mutate(
+      { sport: coverageSport, minutes: view.minutes, polygon, ...scope },
+      {
+        onSuccess: (area) => {
+          setDrawing(false);
+          setChosen(area.gapIds);
+          setDrawn({ polygon, km2: area.km2 });
+        },
+        onError: () => notify.error(t("oversight.coverage.draw.failed")),
+      },
+    );
 
   const figureName =
     view.figures === null
@@ -407,6 +435,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const setMode = (mode: MapMode) => {
     if (mode === modeOf(view.figures)) return;
     setCellId(null);
+    setDrawing(false);
     change({
       figures: mode === "pins" ? null : mode === "heat" ? "participation" : "coverage",
       month: null,
@@ -446,7 +475,8 @@ export function MapScreen({ session }: { session: OversightSession }) {
           <CoverageFigures
             chosen={liveChosen}
             data={coverage}
-            onClear={() => setChosen([])}
+            drawn={drawn ? { km2: drawn.km2 } : null}
+            onClear={clearChosen}
             onToggle={toggleGap}
           />
         </Block>
@@ -514,6 +544,16 @@ export function MapScreen({ session }: { session: OversightSession }) {
         className="isolate"
         clusters={marks.clusters}
         controls="bottom"
+        draw={
+          view.figures === "coverage"
+            ? {
+                active: drawingNow,
+                shape: drawn?.polygon ?? null,
+                onDrawn,
+                onCancel: () => setDrawing(false),
+              }
+            : undefined
+        }
         fallback={<MapFailed />}
         fitKey={`${session.authority.id}|${data ? data.areas.map((a) => a.areaId).join() : ""}`}
         focus={focus}
@@ -580,6 +620,29 @@ export function MapScreen({ session }: { session: OversightSession }) {
                 <ArrowUpFromLine aria-hidden className="size-4" />
                 {narrow ? null : t("oversight.map.import")}
               </Button>
+              {view.figures === "coverage" ? (
+                <Button
+                  aria-label={
+                    narrow
+                      ? t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")
+                      : undefined
+                  }
+                  aria-pressed={drawingNow}
+                  isDisabled={!coverage}
+                  isIconOnly={narrow}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    setSheet(null);
+                    setDrawing((on) => !on);
+                  }}
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  {narrow
+                    ? null
+                    : t(drawingNow ? "oversight.coverage.draw.stop" : "oversight.coverage.draw")}
+                </Button>
+              ) : null}
               {narrow ? null : (
                 <Button
                   aria-pressed={layersOpen}
@@ -593,6 +656,11 @@ export function MapScreen({ session }: { session: OversightSession }) {
               )}
             </div>
           </div>
+          {drawingNow ? (
+            <p className="text-xs" role="status">
+              {t("oversight.coverage.draw.hint")}
+            </p>
+          ) : null}
           {narrow ? (
             <>
               {search}

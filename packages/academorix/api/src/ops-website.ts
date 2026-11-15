@@ -8,7 +8,13 @@
  * second factor. A words publish needs a SECOND operator: the author cannot approve their own
  * change. Every write carries an idempotency key.
  */
-import type { Iso } from "@academorix/domain";
+import type {
+  Iso,
+  SiteTemplateColour,
+  TemplateChange,
+  TemplateCheck,
+  TemplateExportFile,
+} from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
 
@@ -76,8 +82,51 @@ export interface OpsWordsDraftView {
   changes: number;
   /** The caller sent it, so cannot approve it. */
   sentByYou: boolean;
-  /** It waits, and the caller is not who sent it. */
+  /** It waits, and the caller is not who sent it (and, when an approver was asked, is that one). */
   canApprove: boolean;
+  /** The operator asked to approve it (`usr_…`), or null when any other operator may. */
+  approverId: string | null;
+  /** Who is asked ("Waiting for Omar Saleh"), or null. */
+  approverName: string | null;
+}
+
+/** An operator who can approve a words change: on the roster with `website_content`, not the caller. */
+export interface OpsWordApproverView {
+  userId: string;
+  name: string;
+}
+
+/** An academy that rewords a phrase ("3 academies override this: See which"). */
+export interface OpsWordOverrider {
+  /** `ten_…` */
+  id: string;
+  name: string;
+  /** The languages in which it has its own words. */
+  locales: readonly Locale[];
+}
+
+export interface OpsWordOverridersView {
+  key: string;
+  /** All academies that reword it; `academies` lists at most 100 of them, by name. */
+  total: number;
+  academies: readonly OpsWordOverrider[];
+}
+
+/**
+ * What putting the code's seed over the catalogue would do (`opsSiteWordsReseed` GET): phrases the
+ * seed has and the catalogue lacks (`add`), phrases whose live words are still the seed's earlier
+ * words and the seed has changed (`update`), and phrases an operator has reworded and so are kept
+ * (`keep`: the seed differs, the operators' words stay).
+ */
+export interface OpsReseedPreview {
+  add: number;
+  update: number;
+  keep: number;
+}
+
+/** What `opsReseedSiteWords` did: `version` is the published version it made, or null when nothing changed. */
+export interface OpsReseedResult extends OpsReseedPreview {
+  version: number | null;
 }
 
 export interface OpsWordCountsView {
@@ -167,6 +216,8 @@ export interface OpsTemplateCardView {
   /** Sport keys it suits, or `any`. */
   suits: readonly string[];
   needs: OpsTemplateNeedsView | null;
+  /** The card's colour (a fact of the version: frozen when published). */
+  colour: SiteTemplateColour;
   /** The section kinds it includes, hero first. */
   sections: readonly string[];
   shown: { version: number; state: "draft" | "published"; at: Iso };
@@ -198,6 +249,16 @@ export interface OpsTemplateVersionView {
 export interface OpsTemplateDetailView {
   card: OpsTemplateCardView;
   versions: readonly OpsTemplateVersionView[];
+  /** The draft against the live version ("What changes": Changed / Added / Updated); empty without both. */
+  changes: readonly TemplateChange[];
+  /**
+   * The publish checks the server makes (every language ready, every text within its limit), for the
+   * version shown: the draft when there is one, else the live one. The picture and preview checks
+   * on the board have no server check and are not listed.
+   */
+  checks: readonly TemplateCheck[];
+  /** Every check passes: Publish is open. */
+  ready: boolean;
   /** The draft's texts when there is one, else the live version's. */
   texts: {
     version: number;
@@ -213,6 +274,7 @@ export interface OpsTemplateEditInput {
   suits?: readonly string[];
   layout?: OpsStarterLayout;
   needs?: OpsTemplateNeedsView | null;
+  colour?: SiteTemplateColour;
   /** Words to set by name; a language may be "" to clear it. */
   words?: Partial<Record<string, Text>>;
 }
@@ -221,6 +283,11 @@ export interface OpsTemplatesQuery {
   status?: string;
   sport?: string;
   q?: string;
+}
+
+/** A roster administrator, named so the no-permission screen can say "Ask <name> for access". */
+export interface OpsRosterAdminView {
+  name: string;
 }
 
 export interface OpsWebsiteApi {
@@ -235,7 +302,17 @@ export interface OpsWebsiteApi {
     input: Idempotent & { key: string },
   ): Promise<{ draft: OpsWordsDraftView | null }>;
   opsDiscardSiteWords(input: Idempotent): Promise<{ discarded: boolean }>;
-  opsSubmitSiteWords(input: Idempotent & { note?: string }): Promise<{ draft: OpsWordsDraftView }>;
+  opsSubmitSiteWords(
+    input: Idempotent & { note?: string; approverId?: string },
+  ): Promise<{ draft: OpsWordsDraftView }>;
+  /** Operators who can approve the draft: roster `website_content`, the caller left out. */
+  opsSiteWordApprovers(): Promise<{ operators: readonly OpsWordApproverView[] }>;
+  /** The academies that reword a phrase. */
+  opsSiteWordOverriders(key: string): Promise<OpsWordOverridersView>;
+  /** What the code's seed would add, change or leave over the catalogue. */
+  opsSiteWordsReseed(): Promise<OpsReseedPreview>;
+  /** Apply the seed to phrases no operator has reworded (one published version; a second run changes nothing; asks for a fresh second factor). */
+  opsReseedSiteWords(input: Idempotent): Promise<OpsReseedResult>;
   opsWithdrawSiteWords(input: Idempotent): Promise<{ draft: OpsWordsDraftView }>;
   opsApproveSiteWords(input: Idempotent): Promise<{ version: number; phrases: number }>;
   opsRejectSiteWords(input: Idempotent & { reason: string }): Promise<{ draft: OpsWordsDraftView }>;
@@ -269,4 +346,11 @@ export interface OpsWebsiteApi {
     input: Idempotent & { key: string; reason: string },
   ): Promise<{ retired: boolean }>;
   opsBringBackSiteTemplate(input: Idempotent & { key: string }): Promise<{ status: "live" }>;
+  /** One template's newest version as a file (never an academy's data). */
+  opsExportSiteTemplate(key: string): Promise<TemplateExportFile>;
+  /** A template from a file: a draft with no academies (a copy of nothing); `key` is its new key. */
+  opsImportSiteTemplate(input: Idempotent & { file: TemplateExportFile }): Promise<{ key: string }>;
+
+  /** The operators who administer the roster, by name, for "Ask <name> for access". Any operator may read it. */
+  opsRosterAdmins(): Promise<{ admins: readonly OpsRosterAdminView[] }>;
 }

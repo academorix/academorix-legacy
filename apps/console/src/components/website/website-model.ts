@@ -22,8 +22,19 @@ import type {
 
 // --- kinds -----------------------------------------------------------------------------------
 
-/** The sections filled from the academy's records at render time (each item chosen by hand). */
-export const LIVE_KINDS = ["programmes", "schedule", "trials", "fees", "branches"] as const;
+/**
+ * The sections filled from the academy's records at render time (each item chosen by hand): the
+ * domain's live kinds (coaches included) and the results of the teams chosen (competition).
+ */
+export const LIVE_KINDS = [
+  "programmes",
+  "schedule",
+  "trials",
+  "fees",
+  "branches",
+  "coaches",
+  "results",
+] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 export const isLiveKind = (k: SiteSectionKindV2): k is LiveKind =>
   (LIVE_KINDS as readonly string[]).includes(k);
@@ -32,7 +43,19 @@ export const isLiveKind = (k: SiteSectionKindV2): k is LiveKind =>
 export const LIBRARY_GROUPS: readonly { id: "content" | "live"; kinds: SiteSectionKindV2[] }[] = [
   {
     id: "content",
-    kinds: ["hero", "text", "features", "numbers", "faq", "cta", "contact", "events"],
+    kinds: [
+      "hero",
+      "text",
+      "features",
+      "numbers",
+      "faq",
+      "cta",
+      "contact",
+      "events",
+      "gallery",
+      "quotes",
+      "news",
+    ],
   },
   { id: "live", kinds: [...LIVE_KINDS] },
 ];
@@ -159,6 +182,8 @@ export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
       return { id, kind, items: [] };
     case "news":
       return { id, kind, show: "latest" };
+    case "results":
+      return { id, kind, items: [] };
   }
 }
 

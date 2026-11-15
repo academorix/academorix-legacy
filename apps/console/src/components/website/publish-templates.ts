@@ -282,7 +282,7 @@ export function startDocument(input: StartInput): SiteDocumentV2 {
         { id: "events", kind: "events", title: word("events", L), items: [] },
       ]),
       page("news-page", "/news", "news", [
-        { id: "news", kind: "text", title: word("news", L), body: {} },
+        { id: "news", kind: "news", title: word("news", L), show: "all" },
       ]),
       page("about-page", "/about", "about", [
         { id: "about", kind: "text", title: word("about", L), body: {} },

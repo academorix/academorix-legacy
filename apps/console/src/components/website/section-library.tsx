@@ -15,8 +15,9 @@ import { useT } from "@/lib/i18n";
  * Media), each a brand pictogram, the name, "Live data" where the records fill it, and one line of
  * what it shows. A search narrows the cards. Choosing one adds it after the selected section (or
  * at the end of the page) and selects it; the announcement bar card opens the bar's settings
- * (every page has one bar). A page at its limit says so and every section card is off. Cards for
- * sections that are not built yet show "Coming" and can't be chosen.
+ * (every page has one bar), and the booking form's card opens the form's settings (the form is
+ * the built-in /trial page). A page at its limit says so and every section card is off. Cards for
+ * sections that have no section kind yet show "Coming" and can't be chosen.
  */
 
 /** The brand pictogram each kind wears (decorative; the name says what it is). */
@@ -38,23 +39,22 @@ export const KIND_PICTOGRAM: Partial<Record<SiteSectionKindV2, PictogramName>> =
   quotes: "guardian",
   coaches: "coach",
   results: "exam",
+  news: "report",
 };
 
 /** A card that is not a section kind yet (shown as "Coming"). */
-type ComingId =
-  | "openDay"
-  | "assistant"
-  | "partners"
-  | "results"
-  | "trialForm"
-  | "register"
-  | "enquiry"
-  | "appDownload"
-  | "news";
+type ComingId = "openDay" | "partners" | "register" | "enquiry" | "appDownload";
+
+/**
+ * A card that opens settings instead of adding a section: the booking form is the built-in
+ * `/trial` page (generated, decision G), so its card opens the form's settings.
+ */
+export type LibraryAction = "trialForm";
 
 type Card =
   | { type: "kind"; kind: SiteSectionKindV2; live?: boolean }
   | { type: "announcement" }
+  | { type: "action"; id: LibraryAction; pictogram: PictogramName }
   | { type: "coming"; id: ComingId; pictogram: PictogramName; live?: boolean };
 
 type GroupId = "start" | "about" | "live" | "touch" | "media";
@@ -68,7 +68,6 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
       { type: "kind", kind: "cta" },
       { type: "announcement" },
       { type: "coming", id: "openDay", pictogram: "session" },
-      { type: "coming", id: "assistant", pictogram: "symbol" },
     ],
   },
   {
@@ -91,13 +90,13 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
       { type: "kind", kind: "fees", live: true },
       { type: "kind", kind: "branches", live: true },
       { type: "kind", kind: "events", live: true },
-      { type: "coming", id: "results", pictogram: "exam", live: true },
+      { type: "kind", kind: "results", live: true },
     ],
   },
   {
     id: "touch",
     cards: [
-      { type: "coming", id: "trialForm", pictogram: "athlete" },
+      { type: "action", id: "trialForm", pictogram: "athlete" },
       { type: "coming", id: "register", pictogram: "guardian" },
       { type: "coming", id: "enquiry", pictogram: "message" },
       { type: "kind", kind: "contact" },
@@ -109,7 +108,7 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
     id: "media",
     cards: [
       { type: "kind", kind: "gallery" },
-      { type: "coming", id: "news", pictogram: "report" },
+      { type: "kind", kind: "news" },
     ],
   },
 ];
@@ -119,6 +118,7 @@ export function SectionLibrary({
   onOpenChange,
   onChoose,
   onChooseAnnouncement,
+  onChooseAction,
   isFull,
   pageName,
   afterName,
@@ -130,6 +130,8 @@ export function SectionLibrary({
   onChoose: (kind: SiteSectionKindV2) => void;
   /** The announcement bar card: open the bar's settings. */
   onChooseAnnouncement: () => void;
+  /** A card that opens settings (the booking form). */
+  onChooseAction: (id: LibraryAction) => void;
   /** The page has the most sections it may have. */
   isFull: boolean;
   /** The page the section goes on. */
@@ -153,6 +155,7 @@ export function SectionLibrary({
         name: t("console.website.frame.announcement"),
         help: t("console.website.library.announcementHelp"),
       };
+    // An action card keeps the words it had as a "coming" card (the board's name and line).
     return {
       name: t.dynamic(`console.website.library.coming.${c.id}`, c.id),
       help: t.dynamic(`console.website.library.comingHelp.${c.id}`, ""),
@@ -236,11 +239,15 @@ export function SectionLibrary({
                   {g.cards.map((c) => {
                     const w = words(c);
                     const key =
-                      c.type === "kind" ? c.kind : c.type === "coming" ? c.id : "announcement";
+                      c.type === "kind"
+                        ? c.kind
+                        : c.type === "coming" || c.type === "action"
+                          ? c.id
+                          : "announcement";
                     const pictogram =
                       c.type === "kind"
                         ? (KIND_PICTOGRAM[c.kind] ?? "report")
-                        : c.type === "coming"
+                        : c.type === "coming" || c.type === "action"
                           ? c.pictogram
                           : "message";
                     const off = c.type === "coming" || (c.type === "kind" && isFull);
@@ -256,6 +263,7 @@ export function SectionLibrary({
                           onPress={() => {
                             if (c.type === "kind") onChoose(c.kind);
                             else if (c.type === "announcement") onChooseAnnouncement();
+                            else if (c.type === "action") onChooseAction(c.id);
                             close();
                           }}
                         />

@@ -41,6 +41,7 @@ import {
   SchedulePublishDialog,
   ScheduleTopBarItems,
 } from "./editor-extras-schedule";
+import { FormsSettingsDrawer } from "./forms-settings";
 import { AnnouncementForm, FooterForm, HeaderForm, PageForm } from "./frame-forms";
 import { WebsiteHistory } from "./history";
 import { PagesTab, type PageAction, type Selection } from "./pages-tab";
@@ -204,6 +205,7 @@ function EditorBody({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
+  const [formsOpen, setFormsOpen] = useState(false);
   const preview = useSitePreview(!!siteOrigin);
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
@@ -625,6 +627,7 @@ function EditorBody({
           max={SITE_LIMITS.sectionsPerPage}
           pageName={pageName}
           onChoose={onAddSection}
+          onChooseAction={() => setFormsOpen(true)}
           onChooseAnnouncement={() => {
             setTab("pages");
             setSelection({ type: "frame", part: "announcement" });
@@ -651,6 +654,7 @@ function EditorBody({
           version={draft.version}
           view={view}
           onConflict={onConflict}
+          onGoToSection={onPreviewSelect}
           onOpenChange={setPublishOpen}
           onPublished={preview.renew}
         />
@@ -668,6 +672,11 @@ function EditorBody({
           open={historyOpen}
           onClose={() => setHistoryOpen(false)}
           onRestored={onReverted}
+        />
+        <FormsSettingsDrawer
+          academyName={academyName}
+          isOpen={formsOpen}
+          onOpenChange={setFormsOpen}
         />
         <WebsiteStart
           beforeCreate={draft.pauseSaves}

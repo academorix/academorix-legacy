@@ -48,6 +48,7 @@ import {
   TonePreview,
 } from "./panel-previews";
 import { QuotesFields } from "./panel-quotes";
+import { ResultsFields } from "./results-panel";
 import type { EditorLanguage, LiveSection, WebsiteEditorSlots } from "./slot-types";
 import { newLink } from "./website-model";
 
@@ -539,6 +540,15 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
           {intro(s)}
           <NewsFields {...lp} locales={p.locales} section={s} onChange={onChange} />
         </div>
+      );
+    case "results":
+      return (
+        <ResultsFields
+          {...lp}
+          locales={p.locales}
+          section={s}
+          onChange={(next) => onChange(next)}
+        />
       );
     case "programmes":
     case "schedule":

@@ -1,6 +1,7 @@
 import type {
   AcademiesApi,
   AcademiesQuery,
+  AddAcademyInput,
   AcademyActivity,
   AcademyBranch,
   AcademyLicence,
@@ -48,11 +49,28 @@ import {
   type PackStandard,
   type StaffSeed,
 } from "./academies-data";
+import {
+  ADD_NAME_LENGTH,
+  ADD_ROUTES,
+  ADD_SPORTS,
+  addedById,
+  addedIn,
+  addedNumberOf,
+  addedPage,
+  addedRegisterRow,
+  isAdded,
+  leafOfArea,
+  nextAddedSerial,
+  withAdded,
+  type StoredAddedAcademy,
+} from "./academies-added";
+import { recordAudit } from "./admin-state";
 import { requirementsWithEvidence } from "./evidence-data";
 import {
   ACADEMY_STANDING,
   LEAF_OFFICE,
   LEAVES,
+  LOCAL_NOW,
   LOCAL_TODAY,
   PILLAR_POINTS,
   PILLARS,
@@ -113,6 +131,8 @@ const REGISTER_SORTS: readonly RegisterSortKey[] = [
 ];
 
 function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
+  // An academy added in the demo has no place in the sample tables below.
+  if (isAdded(a)) return addedRegisterRow(caller, a);
   const { world, official } = caller;
   const p = privacyFor(world.profile);
   const standing = ACADEMY_STANDING[a.key];
@@ -142,7 +162,11 @@ function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
   };
 }
 
-function registerSummary(world: World, leaves: readonly LeafSlot[]): RegisterSummary {
+function registerSummary(
+  world: World,
+  leaves: readonly LeafSlot[],
+  canAdd: boolean,
+): RegisterSummary {
   const f = figuresOf(leaves);
   const through = (route: "academorix" | "portal" | "import") => {
     const part = filtered({ reportsThrough: route });
@@ -183,6 +207,7 @@ function registerSummary(world: World, leaves: readonly LeafSlot[]): RegisterSum
       import: through("import"),
     },
     figures,
+    canAdd,
   };
 }
 
@@ -894,6 +919,11 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
             { field: "limit", message: "1 to 100" },
           ]);
         const q = query.q?.trim().toLowerCase();
+        const added = addedIn(caller.world, rt.state, leaves).filter(
+          (a) =>
+            (!query.sport || a.sports.includes(query.sport)) &&
+            (!query.reportsThrough || a.reportsThrough === query.reportsThrough),
+        );
         const named = [
           ...new Map(
             leaves
@@ -905,6 +935,7 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
               )
               .map((a) => [a.id, a]),
           ).values(),
+          ...added,
         ]
           .filter(
             (a) =>
@@ -952,6 +983,8 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
         const start = cursor ? Number(cursor) : 0;
         if (!Number.isInteger(start) || start < 0 || start > named.length)
           throw new ApiError("invalid_argument", "Unknown cursor.");
+        // The academies added in the demo are counted once, whatever the filters keep of them.
+        const kept = named.filter(isAdded).length;
         return {
           items: named.slice(start, start + limit).map((a) => registerRow(caller, a)),
           nextCursor: start + limit < named.length ? String(start + limit) : undefined,
@@ -960,22 +993,98 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
           total: q
             ? named.length
             : Math.max(
-                named.length,
+                named.length - kept,
                 leaves.reduce((n, l) => n + countIn(l, query), 0),
-              ),
+              ) + kept,
         };
       }),
 
     getRegisterSummary: ({ scope } = {}) =>
       rt.read("getRegisterSummary", () => {
         const caller = rt.caller("academies");
-        return registerSummary(caller.world, rt.leavesFor(caller, scope));
+        const leaves = rt.leavesFor(caller, scope);
+        return withAdded(
+          registerSummary(caller.world, leaves, caller.official.can.planLicences),
+          addedIn(caller.world, rt.state, leaves),
+        );
       }),
 
     getAcademy: ({ academyId }) =>
       rt.read("getAcademy", () => {
         const caller = rt.caller("academies");
+        const added = addedById(caller, rt.state, academyId);
+        if (added) return addedPage(caller, added);
         return page(caller, academyInReach(caller, academyId), rt.state);
+      }),
+
+    getAddAcademyOptions: () =>
+      rt.read("getAddAcademyOptions", () => {
+        const { world, official } = rt.caller("academies");
+        if (!official.can.planLicences)
+          throw new ApiError("permission_denied", "Your role cannot add an academy.");
+        return {
+          areas: official.leaves.map((l) => ({
+            areaId: world.areaOf[l].id,
+            officeId: world.officeOf[LEAF_OFFICE[l]].id,
+          })),
+          sports: ADD_SPORTS,
+          routes: ADD_ROUTES,
+          nameLength: ADD_NAME_LENGTH,
+          nextApplicationNumber: `${world.def.applicationPrefix}-${nextAddedSerial(rt.state)}`,
+        };
+      }),
+
+    addAcademy: (input: AddAcademyInput) =>
+      rt.write("addAcademy", input.idempotencyKey, () => {
+        const caller = rt.caller("academies");
+        const { world, official } = caller;
+        if (!official.can.planLicences)
+          throw new ApiError("permission_denied", "Your role cannot add an academy.");
+        const name = (input.name ?? "").replace(/\s+/g, " ").trim();
+        const leaf = leafOfArea(world, input.areaId);
+        const problems: { field: string; message: string }[] = [];
+        if (name.length < ADD_NAME_LENGTH.min || name.length > ADD_NAME_LENGTH.max)
+          problems.push({ field: "name", message: "Write 3 to 80 characters." });
+        if (!leaf || !official.leaves.includes(leaf))
+          problems.push({ field: "areaId", message: "Choose an area." });
+        const sports = [...new Set(input.sports ?? [])];
+        if (!sports.length || sports.some((s) => !ADD_SPORTS.includes(s)))
+          problems.push({ field: "sports", message: "Choose at least one sport." });
+        if (!ADD_ROUTES.includes(input.reportsThrough))
+          problems.push({ field: "reportsThrough", message: "Choose how it reports." });
+        if (problems.length)
+          throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+        const same = name.toLowerCase();
+        const taken =
+          world.academies.some((a) => a.name.en.toLowerCase() === same) ||
+          (rt.state.addedAcademies ?? []).some((a) => a.name.toLowerCase() === same);
+        if (taken)
+          throw new ApiError(
+            "failed_precondition",
+            "The register already has an academy of this name.",
+            [],
+            "academy_exists",
+          );
+        const stored: StoredAddedAcademy = {
+          serial: nextAddedSerial(rt.state),
+          name,
+          areaId: input.areaId,
+          sports,
+          reportsThrough: input.reportsThrough,
+          on: LOCAL_TODAY,
+          by: official.key,
+        };
+        rt.state.addedAcademies = [...(rt.state.addedAcademies ?? []), stored];
+        const number = addedNumberOf(world, stored);
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "decision",
+          what: { key: "academy_added" },
+          reference: number,
+        });
+        const [added] = addedIn(world, rt.state, official.leaves).filter(
+          (a) => a.licence.number === number,
+        );
+        return { row: addedRegisterRow(caller, added!), applicationNumber: number };
       }),
 
     getScorecard: ({ academyId }) =>

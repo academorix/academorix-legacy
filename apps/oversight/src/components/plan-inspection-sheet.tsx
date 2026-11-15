@@ -322,10 +322,19 @@ function Form({
 export function PlanInspectionSheet({
   academyId: preset,
   onClose,
+  onFinished,
+  finishNote,
 }: {
   /** The academy the sheet was opened from, or `null` to choose one here. */
   academyId: string | null;
   onClose: () => void;
+  /**
+   * What Finish does when a visit was planned, in place of closing: a run of academies chosen in
+   * the register goes on to the next one.
+   */
+  onFinished?: () => void;
+  /** A line under the last step: what Finish opens next. */
+  finishNote?: string;
 }) {
   const { t, text } = useI18n();
   const [picked, setPicked] = useState<string | null>(null);
@@ -344,7 +353,7 @@ export function PlanInspectionSheet({
       dirty={done === null && (formDirty || picked !== null)}
       footer={
         done !== null ? (
-          <Button size="sm" variant="primary" onPress={onClose}>
+          <Button size="sm" variant="primary" onPress={onFinished ?? onClose}>
             {t("oversight.success.finish")}
           </Button>
         ) : (
@@ -368,7 +377,15 @@ export function PlanInspectionSheet({
       onClose={onClose}
     >
       {done !== null ? (
-        <SuccessState next={t("oversight.plan.doneNext")} title={done} onFinish={onClose} />
+        <SuccessState
+          next={
+            finishNote
+              ? `${t("oversight.plan.doneNext")} ${finishNote}`
+              : t("oversight.plan.doneNext")
+          }
+          title={done}
+          onFinish={onFinished ?? onClose}
+        />
       ) : (
         <>
           {preset ? null : (

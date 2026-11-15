@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Ellipsis } from "@gravity-ui/icons";
 import {
   Button,
   Card,
+  Checkbox,
   Description,
   Dropdown,
   Label,
@@ -39,7 +40,8 @@ import { useIsDesktopTable } from "./use-media-query";
  * server (reach and privacy are decided there, never in a screen):
  *   - the page owns search, filters, sort and the page size, and hands the table its rows;
  *   - a header sorts only when its column says the server can (`sortable: true`);
- *   - there is no selection, bulk bar, export, saved view, density switch or column drag.
+ *   - selection is optional (`selection`): the page keeps the chosen ids (across pages) and draws
+ *     its own bulk bar; there is no export, saved view, density switch or column drag here.
  */
 
 export type Direction = "ascending" | "descending";
@@ -115,6 +117,11 @@ export interface ResourceTableProps<T> {
   summary?: ReactNode;
   /** Narrowest the grid gets before it scrolls sideways in its own box. */
   minWidth?: number;
+  /**
+   * Row selection for a list with bulk actions: the ids chosen, kept by the page across pages.
+   * A checkbox column (and a checkbox on each card below 768 px) turns on.
+   */
+  selection?: { selected: ReadonlySet<string>; onChange: (next: Set<string>) => void };
 }
 
 function RowMenu<T>({
@@ -241,6 +248,7 @@ export function ResourceTable<T>({
   paging,
   summary,
   minWidth = 720,
+  selection,
 }: ResourceTableProps<T>) {
   const t = useT();
   const { n } = useFmt();
@@ -303,8 +311,24 @@ export function ResourceTable<T>({
           <Table.Content
             aria-label={ariaLabel}
             className="text-sm"
+            selectedKeys={
+              selection ? new Set(ids.filter((id) => selection.selected.has(id))) : undefined
+            }
+            selectionMode={selection ? "multiple" : "none"}
             sortDescriptor={sort}
             style={{ minWidth }}
+            onSelectionChange={
+              selection
+                ? (keys) => {
+                    // Only this page's rows change: what was chosen on other pages stays chosen.
+                    const next = new Set(selection.selected);
+                    for (const id of ids) next.delete(id);
+                    if (keys === "all") for (const id of ids) next.add(id);
+                    else for (const k of keys) next.add(String(k));
+                    selection.onChange(next);
+                  }
+                : undefined
+            }
             onSortChange={
               onSortChange
                 ? (d) => onSortChange({ column: String(d.column), direction: d.direction })
@@ -312,6 +336,19 @@ export function ResourceTable<T>({
             }
           >
             <Table.Header>
+              {selection ? (
+                <Table.Column className="w-10" id="__select">
+                  <Checkbox
+                    aria-label={t("oversight.kit.table.selectPage")}
+                    slot="selection"
+                    variant="secondary"
+                  >
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                  </Checkbox>
+                </Table.Column>
+              ) : null}
               {visible.map((c) => (
                 <Table.Column
                   key={c.id}
@@ -352,6 +389,19 @@ export function ResourceTable<T>({
                 const id = getRowId(row);
                 return (
                   <Table.Row key={id} id={id}>
+                    {selection ? (
+                      <Table.Cell>
+                        <Checkbox
+                          aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                          slot="selection"
+                          variant="secondary"
+                        >
+                          <Checkbox.Control>
+                            <Checkbox.Indicator />
+                          </Checkbox.Control>
+                        </Checkbox>
+                      </Table.Cell>
+                    ) : null}
                     {visible.map((c) => (
                       <Table.Cell
                         key={c.id}
@@ -392,6 +442,24 @@ export function ResourceTable<T>({
           {rows.map((row) => (
             <li key={getRowId(row)} className="space-y-3 px-4 py-3 text-sm">
               <div className="flex items-start justify-between gap-2">
+                {selection ? (
+                  <Checkbox
+                    aria-label={t("oversight.kit.table.select", { name: rowTitle(row) })}
+                    className="mt-0.5 min-h-6 min-w-6"
+                    isSelected={selection.selected.has(getRowId(row))}
+                    variant="secondary"
+                    onChange={(on) => {
+                      const next = new Set(selection.selected);
+                      if (on) next.add(getRowId(row));
+                      else next.delete(getRowId(row));
+                      selection.onChange(next);
+                    }}
+                  >
+                    <Checkbox.Control>
+                      <Checkbox.Indicator />
+                    </Checkbox.Control>
+                  </Checkbox>
+                ) : null}
                 <div className="min-w-0 flex-1 font-medium">{primary?.cell(row)}</div>
                 {hasMenu ? <RowMenu actions={rowActions} row={row} title={rowTitle(row)} /> : null}
               </div>

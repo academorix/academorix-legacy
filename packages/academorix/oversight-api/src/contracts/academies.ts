@@ -4,6 +4,7 @@ import type {
   ClockTime,
   Count,
   FindingSeverity,
+  Idempotent,
   InspectionKind,
   IsoDate,
   IsoDateTime,
@@ -140,6 +141,38 @@ export interface RegisterSummary {
   reportsThrough: Record<ReportsThrough, number>;
   /** The same numbers in the order of the register's head, each with the filter it applies. */
   figures: readonly RegisterFigure[];
+  /** Whether the caller may add an academy to the register (`can.planLicences`). */
+  canAdd: boolean;
+}
+
+/** What the "Add an academy" sheet needs. */
+export interface AddAcademyOptions {
+  /** The smallest areas inside the caller's reach, each with the office that covers it. */
+  areas: readonly { areaId: string; officeId: string }[];
+  sports: readonly SportKey[];
+  routes: readonly ReportsThrough[];
+  /** The length the academy's name must have, in characters. */
+  nameLength: { min: number; max: number };
+  /** The application number the next academy takes. */
+  nextApplicationNumber: string;
+}
+
+export interface AddAcademyInput extends Idempotent {
+  /** The academy's name as it will stand on the register. Never a person's name. */
+  name: string;
+  /** A smallest area inside reach: where its main branch will be. */
+  areaId: string;
+  /** At least one. */
+  sports: readonly SportKey[];
+  /** How the academy will send its figures. */
+  reportsThrough: ReportsThrough;
+}
+
+/** An academy added to the register as an applicant: licence pending, no score, no figures yet. */
+export interface AddedAcademy {
+  row: RegisterRow;
+  /** The application number the academy was given; its licence number once issued is another. */
+  applicationNumber: string;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -320,6 +353,12 @@ export interface AcademyPage {
   /** Newest first. */
   activity: readonly AcademyActivity[];
   can: { planInspection: boolean; requestRecords: boolean; openCase: boolean };
+  /**
+   * True for an academy added to the register in the demo: only its head, licence and activity
+   * exist until the academy links and sends documents. Its scorecard, people, facilities and
+   * shared records answer `not_found`.
+   */
+  addedHere?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -521,6 +560,15 @@ export interface AcademiesApi {
   getRegisterSummary(query?: { scope?: string }): Promise<RegisterSummary>;
   /** One academy's page. Outside reach: `not_found`. */
   getAcademy(query: { academyId: string }): Promise<AcademyPage>;
+  /** What the "Add an academy" sheet needs. Needs `can.planLicences`. */
+  getAddAcademyOptions(): Promise<AddAcademyOptions>;
+  /**
+   * Adds an academy to the register as an applicant (licence pending, no score). Needs
+   * `can.planLicences`; `invalid_argument` with field details (`name`, `areaId`, `sports`,
+   * `reportsThrough`); `failed_precondition` with reason `academy_exists` (the register already
+   * has an academy of this name). Answers the new register row. Audited.
+   */
+  addAcademy(input: AddAcademyInput): Promise<AddedAcademy>;
   getScorecard(query: { academyId: string }): Promise<ScorecardView>;
   /** The staff an academy named for the coach register. Adults only. */
   listAcademyStaff(query: { academyId: string }): Promise<AcademyStaffView>;

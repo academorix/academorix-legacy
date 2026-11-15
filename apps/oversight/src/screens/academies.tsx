@@ -9,15 +9,19 @@ import type {
   RegisterSummary,
   ReportsThrough,
 } from "@academorix/oversight-api";
+import { COMPARE_MAX } from "@academorix/oversight-api";
 import { useAcademies, useRegisterSummary } from "@academorix/oversight-api/react";
-import { CircleInfo, Clock } from "@gravity-ui/icons";
+import { CircleInfo, Clock, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
+import { AcademyAddSheet } from "@/components/academy-add-sheet";
+import { BulkBar } from "@/components/bulk-bar";
 import { GateChip, Ltr } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu, type ExportTable } from "@/components/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
@@ -36,6 +40,7 @@ import {
   LicenceChip,
   QueryState,
   ToneChip,
+  usePrivacyText,
   useFindingsText,
   useLicenceLine,
 } from "@/components/kit";
@@ -273,6 +278,49 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
   ];
 }
 
+/** The register as a file: the rows on the screen, a figure about children as the screen words it. */
+function useRegisterExport(rows: readonly RegisterRow[] | undefined): (() => ExportTable) | null {
+  const { t, td, text, band: bandWord } = useI18n();
+  const { date } = useFmt();
+  const names = useNames();
+  const privacy = usePrivacyText();
+  const licenceLine = useLicenceLine();
+  const findings = useFindingsText();
+  if (!rows) return null;
+  return () => ({
+    head: [
+      t("oversight.drawer.academy.label"),
+      t("oversight.export.col.office"),
+      t("oversight.drawer.sports"),
+      t("oversight.overview.kpi.athletes"),
+      t("oversight.export.col.licenceNumber"),
+      t("oversight.register.col.licence"),
+      t("oversight.export.col.licenceDate"),
+      t("oversight.register.col.band"),
+      t("oversight.export.col.score"),
+      t("oversight.drawer.lastInspection"),
+      t("oversight.export.col.openFindings"),
+      t("oversight.export.col.overdue"),
+      t("oversight.drawer.reportsThrough"),
+    ],
+    rows: rows.map((row) => [
+      text(row.academy.name),
+      names.office(row.officeId),
+      row.sports.map((s) => td(`oversight.sport.${s}`, s)).join("; "),
+      row.athletes ? privacy.count(row.athletes) : t("oversight.drawer.noneYet"),
+      row.licence.number,
+      td(`oversight.licence.status.${row.licence.status}`, row.licence.status),
+      licenceLine(row.licence),
+      bandWord(row.band),
+      String(row.score ?? ""),
+      row.lastInspection ? date(row.lastInspection.date) : t("oversight.register.neverVisited"),
+      findings(row.openFindingsBySeverity),
+      String(row.correctiveOverdue),
+      td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
+    ]),
+  });
+}
+
 export function AcademiesScreen({ session }: { session: OversightSession }) {
   const { t, td, text, band: bandWord } = useI18n();
   const { n } = useFmt();
@@ -282,6 +330,7 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   // The sheet is in the address, opened from a row's menu.
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
+  const adding = routeSheet.sheet?.name === "add-academy";
   const offices = useOffices(session);
   // A link may arrive with an area as its scope: it shows as a chip and can be removed.
   const scopeIsArea = Boolean(filters.scope && !offices.some((o) => o.id === filters.scope));
@@ -319,6 +368,25 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   };
   const summary = useRegisterSummary(filters.scope ? { scope: filters.scope } : {});
   const list = useAcademies(query);
+
+  // The rows chosen for the bulk bar, kept across pages and filters (with what the bar needs of
+  // them), and the run of visits being planned for them one academy after another.
+  const [picked, setPicked] = useState<ReadonlyMap<string, RegisterRow>>(new Map());
+  const [run, setRun] = useState<readonly string[] | null>(null);
+  const pickedRows = [...picked.values()];
+  const plannable = pickedRows.filter((r) => r.canPlanInspection);
+  const onPick = (next: Set<string>) =>
+    setPicked((prev) => {
+      const kept = new Map<string, RegisterRow>();
+      for (const id of next) {
+        const row = list.data?.items.find((r) => r.academy.id === id) ?? prev.get(id);
+        if (row) kept.set(id, row);
+      }
+      return kept;
+    });
+  const nextOfRun = run?.[0];
+  const nextRow = nextOfRun ? picked.get(nextOfRun) : undefined;
+  const exportRegister = useRegisterExport(list.data?.items);
 
   const pick = (key: string) => (value: string) => set({ [key]: value === ALL ? null : value });
   const tableFilters: ResourceFilter[] = [
@@ -392,7 +460,10 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
       id: "plan",
       label: t("oversight.plan.action"),
       isAvailable: (row) => row.canPlanInspection,
-      onAction: (row) => routeSheet.open("plan-inspection", row.academy.id),
+      onAction: (row) => {
+        setRun(null);
+        routeSheet.open("plan-inspection", row.academy.id);
+      },
     },
     {
       id: "compare",
@@ -421,6 +492,18 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
             >
               {t("oversight.compare.action")}
             </Button>
+            <ExportMenu
+              build={exportRegister}
+              fileName="academies-register"
+              session={session}
+              surface="register"
+            />
+            {summary.data?.canAdd ? (
+              <Button size="sm" variant="primary" onPress={() => routeSheet.open("add-academy")}>
+                <Plus aria-hidden className="size-4" />
+                {t("oversight.addAcademy.action")}
+              </Button>
+            ) : null}
             <AcademiesSwitch current="register" session={session} />
           </>
         }
@@ -476,6 +559,7 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         rowActions={rowActions}
         rowTitle={(row) => text(row.academy.name)}
         search={{ value: typed, onChange: setTyped, label: t("oversight.register.search") }}
+        selection={{ selected: new Set(picked.keys()), onChange: onPick }}
         sort={sort}
         summary={
           !sort && list.data
@@ -495,9 +579,77 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         }
       />
 
+      <BulkBar
+        count={picked.size}
+        label={t("oversight.bulk.label")}
+        onClear={() => setPicked(new Map())}
+      >
+        <Button
+          isDisabled={picked.size > COMPARE_MAX}
+          size="sm"
+          variant="secondary"
+          onPress={() =>
+            void navigate(
+              `/academies/compare?ids=${[...picked.keys()].map(encodeURIComponent).join(",")}`,
+            )
+          }
+        >
+          {t("oversight.bulk.compare", { count: n(picked.size) })}
+        </Button>
+        {picked.size > COMPARE_MAX ? (
+          <span className="text-xs">{t("oversight.bulk.compareMax", { max: n(COMPARE_MAX) })}</span>
+        ) : null}
+        {session.can.planInspections ? (
+          <Button
+            isDisabled={plannable.length === 0}
+            size="sm"
+            variant="ghost"
+            onPress={() => {
+              const [first, ...rest] = plannable;
+              if (!first) return;
+              setRun(rest.map((r) => r.academy.id));
+              routeSheet.open("plan-inspection", first.academy.id);
+            }}
+          >
+            {t("oversight.bulk.plan")}
+          </Button>
+        ) : null}
+        {session.can.planInspections && plannable.length === 0 ? (
+          <span className="text-xs">{t("oversight.bulk.planNone")}</span>
+        ) : null}
+      </BulkBar>
+
       {planning && session.can.planInspections ? (
-        <PlanInspectionSheet academyId={planning.academyId} onClose={routeSheet.close} />
+        <PlanInspectionSheet
+          key={planning.academyId ?? "none"}
+          academyId={planning.academyId}
+          finishNote={
+            run && nextRow
+              ? t("oversight.bulk.planNext", { academy: text(nextRow.academy.name) })
+              : undefined
+          }
+          onClose={() => {
+            setRun(null);
+            routeSheet.close();
+          }}
+          onFinished={
+            run
+              ? () => {
+                  const [next, ...rest] = run;
+                  if (next) {
+                    setRun(rest);
+                    routeSheet.replace("plan-inspection", next);
+                  } else {
+                    setRun(null);
+                    setPicked(new Map());
+                    routeSheet.close();
+                  }
+                }
+              : undefined
+          }
+        />
       ) : null}
+      {adding && summary.data?.canAdd ? <AcademyAddSheet onClose={routeSheet.close} /> : null}
     </PageShell>
   );
 }

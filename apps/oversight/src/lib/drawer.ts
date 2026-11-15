@@ -116,6 +116,7 @@ export const ROUTE_SHEETS = [
   "change-standard",
   "record-appeal",
   "open-case",
+  "add-academy",
 ] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
 export type RouteSheet = { name: RouteSheetName; academyId: string | null };
@@ -160,6 +161,15 @@ export function useRouteSheet() {
       (name: RouteSheetName, academyId?: string | null) =>
         setParams((prev) => withSheet(prev, name, academyId), { state: { sheet: true } }),
       [setParams],
+    ),
+    /** Swaps the sheet for another in place (a queue of sheets): Back still closes the whole run. */
+    replace: useCallback(
+      (name: RouteSheetName, academyId?: string | null) =>
+        setParams((prev) => withSheet(prev, name, academyId), {
+          replace: true,
+          state: { sheet: openedHere },
+        }),
+      [setParams, openedHere],
     ),
     close: useCallback(() => {
       if (openedHere) void navigate(-1);

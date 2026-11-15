@@ -8,6 +8,7 @@ import type {
   InspectionEntity,
   PlaceEntity,
 } from "../contracts/entities";
+import { addedById, addedEntity } from "./academies-added";
 import { pillarsOf } from "./academies";
 import { alertEntity } from "./alerts";
 import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
@@ -70,6 +71,9 @@ function academyOf(caller: Caller, id: string): WorldAcademy {
 }
 
 function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity {
+  // An academy added to the register in the demo has no place in the sample tables below.
+  const added = addedById(caller, state, id);
+  if (added) return addedEntity(caller, added);
   const { world, official } = caller;
   const a = academyOf(caller, id);
   const p = privacyFor(world.profile);

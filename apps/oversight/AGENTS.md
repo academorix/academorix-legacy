@@ -110,6 +110,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   in" exists; a passkey, an expired invitation, a locked account and a second factor need a
   backend.
 - The wall is drawn for 1920 × 1080. Under 1280 px wide it becomes a page that scrolls.
+- The register's rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view do not count it.
 - Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`), Participation with its
   pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call
   centre's desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands
@@ -127,6 +128,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   map's layers and Settings, Boundaries) is the server's rules as a reference: its exchange links are samples
   with a placeholder key, and the tiles still come from the public style service named in
   `src/lib/map-config.ts`.
+- "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only) opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name. In the demo nothing is sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at …" until Reset demo data.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),

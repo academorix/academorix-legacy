@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -9,6 +9,18 @@ import { getOrm } from "./orm";
  * and the SMS number hash on their deliveries is cleared, in every academy; the delivery rows,
  * the inbox and other users' rows stay; a redelivery changes nothing.
  */
+// The audit each academy's erasure publishes is captured (and still published).
+const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
+vi.mock("./audit-publish", async (orig) => {
+  const m = await orig<typeof import("./audit-publish")>();
+  return {
+    ...m,
+    recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
+      audits.push(args[2]);
+      await m.recordSystemAudit(...args);
+    }),
+  };
+});
 const tA = newPublicId("tenant");
 const tB = newPublicId("tenant");
 const erased = newPublicId("user");
@@ -114,5 +126,21 @@ describe("notifications: account erased", () => {
   it("a redelivery changes nothing", async () => {
     const out = await onAccountErased({ version: 1, userId: erased });
     expect(out.devices + out.consents + out.hashes).toBe(0);
+  });
+
+  it("one audit event per academy: the user id and counts, never a token or hash", () => {
+    const mine = audits.filter((a) => a.action === "notifications_member.erased");
+    expect(mine.map((a) => a.dedupeKey).sort()).toEqual(
+      [`notifications.erased:${tA}:${erased}`, `notifications.erased:${tB}:${erased}`].sort(),
+    );
+    for (const a of mine) {
+      expect(a.target).toEqual({ type: "user", id: erased, label: null });
+      expect(a.changes).toEqual([
+        { field: "pushDevicesDeleted", after: 1, class: "internal" },
+        { field: "marketingConsentCopiesDeleted", after: 1, class: "internal" },
+        { field: "deliveryHashesCleared", after: 1, class: "internal" },
+      ]);
+      expect(JSON.stringify(a)).not.toMatch(/sentinel|Exponent|a1b2c3/);
+    }
   });
 });

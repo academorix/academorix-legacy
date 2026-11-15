@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ERASED_NAME, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -9,6 +9,18 @@ import { getOrm } from "./orm";
  * academy; the membership stays, other members (same threads and other academies) and the
  * messages are untouched; a redelivery changes nothing.
  */
+// The audit each academy's erasure publishes is captured (and still published).
+const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
+vi.mock("./audit-publish", async (orig) => {
+  const m = await orig<typeof import("./audit-publish")>();
+  return {
+    ...m,
+    recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
+      audits.push(args[2]);
+      await m.recordSystemAudit(...args);
+    }),
+  };
+});
 const tA = newPublicId("tenant");
 const tB = newPublicId("tenant");
 const erased = newPublicId("user");
@@ -88,5 +100,17 @@ describe("messaging: account erased", () => {
     const before = await names(tA);
     expect((await onAccountErased({ version: 1, userId: erased })).rows).toBe(0);
     expect(await names(tA)).toEqual(before);
+  });
+
+  it("one audit event per academy: the user id and a count, never a name", () => {
+    const mine = audits.filter((a) => a.action === "messaging_member.erased");
+    expect(mine.map((a) => a.dedupeKey).sort()).toEqual(
+      [`messaging.erased:${tA}:${erased}`, `messaging.erased:${tB}:${erased}`].sort(),
+    );
+    for (const a of mine) {
+      expect(a.target).toEqual({ type: "user", id: erased, label: null });
+      expect(a.changes).toEqual([{ field: "threadNamesCleared", after: 1, class: "internal" }]);
+      expect(JSON.stringify(a)).not.toContain("Mona");
+    }
   });
 });

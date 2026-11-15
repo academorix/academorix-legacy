@@ -3,6 +3,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
+import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 
 /*
@@ -11,7 +12,10 @@ import { getOrm } from "./orm";
  * The membership itself stays (the thread's history still shows who was in it), and so do the
  * messages: a body is safeguarding evidence with its own retention (7 years a minor's thread,
  * 2 otherwise) and `messages.sender_name` cannot change (`messages_guard` refuses an UPDATE).
- * Idempotent: a redelivery changes nothing.
+ * Idempotent: a redelivery changes nothing. Where something changed, one audit event (ids and
+ * counts only, `messaging_member.erased`) is published inside the academy's transaction, before
+ * it commits, with a stable dedupeKey: a failed publish rolls the change back so the redelivery
+ * redoes both, and a failed commit republishes the same event (deduplicated).
  */
 export const ERASED_NAME = "Deleted user";
 
@@ -36,7 +40,16 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
            SELECT count(*)::int AS n FROM d`,
           [ERASED_NAME, t.tenant_id, u, ERASED_NAME],
         );
-        return r[0]?.n ?? 0;
+        const n = r[0]?.n ?? 0;
+        if (n > 0)
+          await recordSystemAudit(tenantID, "Account erasure", {
+            action: "messaging_member.erased",
+            scopePath: "",
+            target: { type: "user", id: msg.userId, label: null },
+            changes: [{ field: "threadNamesCleared", after: n, class: "internal" }],
+            dedupeKey: `messaging.erased:${tenantID}:${msg.userId}`,
+          });
+        return n;
       });
     } catch (e) {
       logError("messaging member erasure failed for a tenant", {

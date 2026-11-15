@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { files } from "~encore/clients";
 
 import { ERASED_NAME, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -9,6 +10,18 @@ import { getOrm } from "./orm";
  * are the erased guardian themself are cleared in every academy. Pickup people a guardian entered
  * about OTHER people, other members and the cases stay; a redelivery changes nothing.
  */
+// The audit each academy's erasure publishes is captured (and still published).
+const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
+vi.mock("./audit-publish", async (orig) => {
+  const m = await orig<typeof import("./audit-publish")>();
+  return {
+    ...m,
+    recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
+      audits.push(args[2]);
+      await m.recordSystemAudit(...args);
+    }),
+  };
+});
 const tA = newPublicId("tenant");
 const tB = newPublicId("tenant");
 const erased = newPublicId("user");
@@ -102,5 +115,98 @@ describe("safety: account erased", () => {
     const before = await state(tA);
     expect((await onAccountErased({ version: 1, userId: erased })).rows).toBe(0);
     expect(await state(tA)).toEqual(before);
+  });
+});
+
+describe("safety: account erased, the member's own pickup photo", () => {
+  const tC = newPublicId("tenant");
+  const erasedP = newPublicId("user");
+  const photo = newPublicId("file");
+  const rowId = newPublicId("pickupAuthorisation");
+  const otherRowId = newPublicId("pickupAuthorisation");
+  const otherPhoto = newPublicId("file");
+  const row = (id: string) =>
+    q<{ name: string; photo_ref: string | null; revoked_at: string | null }>(
+      tC,
+      `SELECT name, photo_ref, revoked_at::text AS revoked_at FROM pickup_authorisations WHERE id = ?::uuid`,
+      [fromPublicId("pickupAuthorisation", id)],
+    ).then((r) => r[0]!);
+
+  beforeAll(async () => {
+    const orm = await getOrm();
+    await orm.em
+      .fork()
+      .getConnection()
+      .execute(
+        `INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?::uuid, now()) ON CONFLICT DO NOTHING`,
+        [fromPublicId("tenant", tC)],
+      );
+    const athlete = fromPublicId("athlete", newPublicId("athlete"));
+    for (const [id, name, ref, guardian] of [
+      [rowId, "Pia Nasser", photo, erasedP],
+      [otherRowId, "Uncle Faisal", otherPhoto, null], // entered by the erased guardian: stays
+    ] as const)
+      await q(
+        tC,
+        `INSERT INTO pickup_authorisations (id, tenant_id, athlete_id, name, relationship, phone, photo_ref, is_guardian, guardian_user_id, valid_from, added_by, added_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'mother', '+971 50 000 1111', ?, ?, ?::uuid, '2026-01-01', ?::uuid, now())`,
+        [
+          fromPublicId("pickupAuthorisation", id),
+          fromPublicId("tenant", tC),
+          athlete,
+          name,
+          ref,
+          guardian !== null,
+          guardian ? u(guardian) : null,
+          u(erasedP),
+        ],
+      );
+  });
+
+  it("a failing file removal throws and changes nothing; the re-run removes the photo", async () => {
+    const spy = vi
+      .spyOn(files, "removeOwnedFiles")
+      .mockRejectedValueOnce(new Error("files unavailable"));
+    await expect(onAccountErased({ version: 1, userId: erasedP })).rejects.toThrow(
+      "files unavailable",
+    );
+    expect(await row(rowId)).toMatchObject({ name: "Pia Nasser", photo_ref: photo });
+
+    spy.mockRestore();
+    const removed = vi.spyOn(files, "removeOwnedFiles");
+    const r = await onAccountErased({ version: 1, userId: erasedP });
+    expect(r.rows).toBe(1);
+    expect(removed).toHaveBeenCalledTimes(1);
+    expect(removed.mock.calls[0]![0]).toEqual({
+      ownerId: rowId,
+      purpose: "pickup_photo",
+      fileIds: [photo],
+    });
+    removed.mockRestore();
+    // The erased person's row: name and photo reference gone, not revoked (owner decision pending).
+    expect(await row(rowId)).toEqual({ name: ERASED_NAME, photo_ref: null, revoked_at: null });
+    // A pickup person the guardian entered keeps their photo.
+    expect(await row(otherRowId)).toMatchObject({ name: "Uncle Faisal", photo_ref: otherPhoto });
+  });
+
+  it("a redelivery removes nothing more", async () => {
+    const removed = vi.spyOn(files, "removeOwnedFiles");
+    expect((await onAccountErased({ version: 1, userId: erasedP })).rows).toBe(0);
+    expect(removed).not.toHaveBeenCalled();
+    removed.mockRestore();
+  });
+
+  it("publishes one audit event with counts only", () => {
+    const mine = audits.filter((a) => a.action === "safety_member.erased");
+    expect(mine.map((a) => a.dedupeKey)).toContain(`safety.erased:${tC}:${erasedP}`);
+    const a = mine.find((x) => x.dedupeKey === `safety.erased:${tC}:${erasedP}`)!;
+    expect(a.target).toEqual({ type: "user", id: erasedP, label: null });
+    expect(a.changes).toEqual([
+      { field: "directoryNamesCleared", after: 0, class: "internal" },
+      { field: "athleteLoginsUnlinked", after: 0, class: "internal" },
+      { field: "pickupRowsCleared", after: 1, class: "internal" },
+      { field: "pickupPhotosRemoved", after: 1, class: "internal" },
+    ]);
+    expect(JSON.stringify(a)).not.toMatch(/Pia|Nasser|\+971/);
   });
 });

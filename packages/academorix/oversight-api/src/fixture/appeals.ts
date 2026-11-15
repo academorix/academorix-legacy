@@ -21,6 +21,7 @@ import {
   caseLeaf,
   caseStanding,
   licenceAfterAppeal,
+  seedsOf,
   type CaseStanding,
 } from "./cases-data";
 import { addDays, notFound } from "./reach";
@@ -59,7 +60,7 @@ interface Found {
 /** The case with its appeal, for the official who may see it: reach and section, or a seat. */
 function findAppeal(caller: Caller, caseId: string, state: FixtureState): Found {
   const { world, official } = caller;
-  const seed = CASE_SEEDS.find((s) => caseIdOf(world, s) === caseId);
+  const seed = seedsOf(state).find((s) => caseIdOf(world, s) === caseId);
   if (!seed) throw notFound();
   const c = caseStanding(state, seed);
   if (!c.appeal) throw notFound();
@@ -282,7 +283,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
         const { world, official } = caller;
         if (!official.can.issueCaseSteps)
           throw new ApiError("permission_denied", "Your role cannot record an appeal.");
-        const seed = CASE_SEEDS.find((s) => caseIdOf(world, s) === input.caseId);
+        const seed = seedsOf(rt.state).find((s) => caseIdOf(world, s) === input.caseId);
         if (!seed || !official.leaves.includes(caseLeaf(seed))) throw notFound();
         const c = caseStanding(rt.state, seed);
         const grounds = (input.grounds ?? "").trim();

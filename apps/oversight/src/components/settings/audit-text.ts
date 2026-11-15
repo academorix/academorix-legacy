@@ -24,8 +24,6 @@ export function useAdminText(prefix: "oversight.audit.text." | "oversight.settin
       if (typeof p.role === "string") extra.role = roleName(p.role);
       if (typeof p.kind === "string")
         extra.kind = td(`oversight.settings.connections.kind.${p.kind}`, p.kind);
-      if (typeof p.report === "string")
-        extra.report = td(`oversight.report.${p.report}.title`, p.report);
       if (typeof p.officeId === "string") extra.office = names.office(p.officeId);
       if (typeof p.areaId === "string") extra.area = names.area(p.areaId);
       return textRef(prefix, ref, extra);

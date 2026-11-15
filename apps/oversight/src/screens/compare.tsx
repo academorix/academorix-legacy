@@ -6,7 +6,6 @@ import { useSearchParams } from "react-router";
 
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -23,7 +22,6 @@ import {
   RateValue,
   ToneChip,
   useFindingsText,
-  usePrivacyText,
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
@@ -408,63 +406,11 @@ function Comparison({ view, remove }: { view: CompareView; remove: (id: string) 
   );
 }
 
-export function CompareScreen({ session }: { session: OversightSession }) {
-  const { t, td, text, band } = useI18n();
-  const { n, date } = useFmt();
-  const privacy = usePrivacyText();
+export function CompareScreen(_props: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const { n } = useFmt();
   const [ids, setIds] = useIds();
   const compare = useCompare(ids);
-  // The measures of the table as a file: one row each, one column per academy, a figure about
-  // children as the screen words it.
-  const exportCompare = compare.data
-    ? () => {
-        const cols = compare.data!.columns;
-        const row = (label: string, cell: (c: CompareColumn) => string) => [
-          label,
-          ...cols.map(cell),
-        ];
-        const dash = t("oversight.compare.noData");
-        return {
-          head: [t("oversight.compare.col.measure"), ...cols.map((c) => text(c.academy.name))],
-          rows: [
-            row(t("oversight.drawer.sports"), (c) =>
-              c.sports.map((s) => td(`oversight.sport.${s}`, s)).join("; "),
-            ),
-            row(t("oversight.overview.kpi.athletes"), (c) =>
-              c.athletes ? privacy.count(c.athletes) : dash,
-            ),
-            row(t("oversight.register.col.band"), (c) => band(c.band)),
-            row(t("oversight.compare.score"), (c) => (c.score === null ? dash : n(c.score))),
-            row(t("oversight.compare.licence"), (c) =>
-              [
-                td(`oversight.licence.status.${c.licence.status}`, c.licence.status),
-                c.licence.validTo ? date(c.licence.validTo) : "",
-              ]
-                .filter(Boolean)
-                .join(" "),
-            ),
-            row(t("oversight.compare.staff"), (c) =>
-              c.staff
-                ? `${n(c.staff.verified)} / ${n(c.staff.of)} (${privacy.rate(c.staff.rate)})`
-                : dash,
-            ),
-            row(t("oversight.compare.ratio"), (c) =>
-              c.safety.ratio
-                ? privacy.rate(c.safety.ratio.rate)
-                : t("oversight.compare.notReported"),
-            ),
-            row(t("oversight.compare.signedOff"), (c) => privacy.rate(c.safety.signedOff)),
-            row(t("oversight.export.col.openFindings"), (c) =>
-              n(Object.values(c.findings.open).reduce((a, b) => a + b, 0)),
-            ),
-            row(t("oversight.export.col.overdue"), (c) => n(c.findings.correctiveOverdue)),
-            row(t("oversight.compare.last"), (c) =>
-              c.lastInspection ? date(c.lastInspection.date) : t("oversight.compare.never"),
-            ),
-          ],
-        };
-      }
-    : null;
   const options = useAcademies({ limit: 100 });
 
   const choices = (options.data?.items ?? [])
@@ -491,16 +437,6 @@ export function CompareScreen({ session }: { session: OversightSession }) {
     <PageShell variant="list">
       <SubPageHeader fallback="/academies" title={t("oversight.compare.title")} />
       <PageHeader
-        actions={
-          ids.length ? (
-            <ExportMenu
-              build={exportCompare}
-              fileName="academies-compared"
-              session={session}
-              surface="compare"
-            />
-          ) : null
-        }
         description={
           compare.data ? (
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

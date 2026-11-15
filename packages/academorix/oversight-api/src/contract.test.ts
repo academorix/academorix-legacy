@@ -1839,6 +1839,7 @@ for (const adapter of ADAPTERS) {
           measuresInForce: 2,
           measureKinds: { pause_new_members: 1, suspension: 1 },
           lateAppeals: 1,
+          notStarted: 0,
           closedThisYear: 31,
         });
         expect(list.total).toBe(14);
@@ -2536,8 +2537,8 @@ for (const adapter of ADAPTERS) {
           (o) => o.role === "chairman",
         )!;
         expect(monthly.recipients.map((r) => r.id)).toEqual([chairman.id]);
-        expect(monthly.lastSend.retried?.reasonKey).toBe("mail_service_no_answer");
-        expect(monthly.lastSend.at.slice(11, 16)).toBe("06:10");
+        expect(monthly.lastSend!.retried?.reasonKey).toBe("mail_service_no_answer");
+        expect(monthly.lastSend!.at.slice(11, 16)).toBe("06:10");
         // One report is another role's: listed, locked, and it says whose.
         const locked = all.filter((r) => r.locked);
         expect(locked.map((r) => r.id)).toEqual(["safeguarding_timeliness"]);

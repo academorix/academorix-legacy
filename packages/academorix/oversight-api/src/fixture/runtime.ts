@@ -7,7 +7,7 @@ import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
 import { freshCallsState, type CallsState } from "./calls-data";
-import type { StoredCaseStep } from "./cases-data";
+import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredQuickNote } from "./quicknote-data";
@@ -15,7 +15,7 @@ import type { StoredInspection } from "./inspections-data";
 import { freshAcademySideState, type AcademySideState } from "./academy-side-data";
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
 import type { StoredPortalReport } from "./portal";
-import type { StoredReportExport } from "./reports";
+import type { StoredReportExport, StoredReportSchedule } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
@@ -57,6 +57,8 @@ export interface FixtureState {
   plannedInspections: StoredInspection[];
   /** Steps issued in the demo, by case serial (cases domain). Appended, never edited. */
   caseSteps: Record<string, StoredCaseStep[]>;
+  /** Cases opened in the demo, oldest first (cases domain). They join the sample world's cases. */
+  openedCases: StoredOpenedCase[];
   /** What was done about appeals in the demo, by the serial of the case (appeals domain). */
   appeals: StoredAppeals;
   /** Complaints, unlicensed operators and safety calls the call centre logged (calls domain). */
@@ -67,6 +69,10 @@ export interface FixtureState {
   reportStars: Record<string, Record<string, boolean>>;
   /** Exports recorded in the demo, oldest first. */
   reportExports: StoredReportExport[];
+  /** Report schedules made in the demo (REPORTS domain), oldest first. */
+  reportSchedules: StoredReportSchedule[];
+  /** Ids of the sample schedules the demo removed. */
+  reportSchedulesRemoved: string[];
   /** Named record requests made in the demo. They join the sample world's requests. */
   requests: StoredRequest[];
   /** The second official's decision on a request, by request serial. */
@@ -119,6 +125,8 @@ export interface FixtureState {
   registryChecks: Record<string, { by: string; on: string }>;
   /** Invitations sent again to an academy that has not accepted the link, by academy key. */
   linkReminders: Record<string, { by: string; on: string }>;
+  /** Academies reminded of a requirement, by requirement id (`<academy id>~<standard key>`). */
+  requirementReminders: Record<string, { by: string; on: string }>;
   /** Beta access, the invitation, the pilot set-up, hosting and the quote (ONBOARDING). */
   onboarding: OnboardingState;
   /** The academy's side: who is signed in, requirements sent, links answered, requests answered. */
@@ -133,11 +141,14 @@ const freshState = (authorityId?: string): FixtureState => ({
   licencePlans: {},
   plannedInspections: [],
   caseSteps: {},
+  openedCases: [],
   appeals: {},
   calls: freshCallsState(),
   safeguardingLeadAsks: {},
   reportStars: {},
   reportExports: [],
+  reportSchedules: [],
+  reportSchedulesRemoved: [],
   requests: [],
   requestDecisions: {},
   requestClosures: {},
@@ -168,6 +179,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   documentOpenings: [],
   registryChecks: {},
   linkReminders: {},
+  requirementReminders: {},
   onboarding: freshOnboardingState(),
   academySide: freshAcademySideState(),
 });

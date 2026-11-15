@@ -13,7 +13,6 @@ import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
-import { ExportMenu } from "@/components/export-menu";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -300,19 +299,6 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     },
   ];
 
-  const exportApprovals = (v: ApprovalsView) => ({
-    head: [
-      t("oversight.access.chain.action"),
-      t("oversight.access.chain.steps"),
-      t("oversight.access.chain.rule"),
-    ],
-    rows: v.chains.map((c) => [
-      t(`oversight.access.chain.${c.action}`),
-      c.steps.map(stepName).join(" > "),
-      t("oversight.access.chain.people", { count: c.differentPeople, n: n(c.differentPeople) }),
-    ]),
-  });
-
   const delegationWhat = (d: Delegation) =>
     d.what.kind === "approvals"
       ? d.what.scopes.map((s) => t(`oversight.access.scope.${s}`)).join(" · ")
@@ -369,25 +355,17 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
         <SettingsPage
           wide
           actions={
-            <div className="flex flex-wrap items-center gap-3">
-              <ExportMenu
-                build={() => exportApprovals(view)}
-                fileName="approval-chains"
-                session={session}
-                surface="approvals"
-              />
-              {view.delegate ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onPress={() =>
-                    stack.show(<DelegateSheet options={view.delegate!} session={session} />)
-                  }
-                >
-                  {t("oversight.access.delegate.title")}
-                </Button>
-              ) : null}
-            </div>
+            view.delegate ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() =>
+                  stack.show(<DelegateSheet options={view.delegate!} session={session} />)
+                }
+              >
+                {t("oversight.access.delegate.title")}
+              </Button>
+            ) : null
           }
           description={t("oversight.access.approvals.description", {
             authority: text(session.authority.name),

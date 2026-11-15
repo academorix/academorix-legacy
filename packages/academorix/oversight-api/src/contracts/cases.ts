@@ -105,6 +105,8 @@ export interface CasesSummary {
   measureKinds: { pause_new_members: number; suspension: number };
   /** Appeals filed after their window that wait for the committee chair to accept or decline. */
   lateAppeals: number;
+  /** Open cases opened here that no step has been issued on yet (they count in `open`). */
+  notStarted: number;
   closedThisYear: number;
 }
 
@@ -259,6 +261,59 @@ export interface IssueCaseStepInput extends Idempotent {
   measure?: CaseMeasure;
 }
 
+/** The standard a new case is opened on, as the pack in force names it. */
+export interface OpenCaseStandard {
+  key: StandardKey;
+  pillar: PillarScore["key"];
+  /** True when the standard is a gate. */
+  gate: boolean;
+}
+
+/** What the academy's own record offers as grounds for a case: an open requirement or a gate. */
+export interface OpenCaseSuggestion {
+  standardKey: StandardKey;
+  origin: CaseOrigin;
+  detail?: TextRef;
+  /** True when a case is already open on this academy and standard (opening it again is refused). */
+  hasOpenCase: boolean;
+}
+
+export interface OpenCaseOptions {
+  /** Academies in reach that can have a case (not an applicant). */
+  academies: readonly {
+    academy: AcademyRef;
+    areaId: string;
+    officeId: string;
+    place?: LocalizedText;
+  }[];
+  /** The standards of the pack in force. */
+  standards: readonly OpenCaseStandard[];
+  origins: readonly CaseOrigin[];
+  /** Grounds the chosen academy's record offers, open requirements and the failed gate first. */
+  suggestions: readonly OpenCaseSuggestion[];
+  /** Officials who may own the case: the caller first, then the others in reach who may issue steps. */
+  owners: readonly OfficialRef[];
+  /** The approval chain the case will follow, as the authority's law has it. */
+  chain: {
+    /** The ladder steps that need a second approver, and who is never that approver. */
+    secondApproverFor: readonly CaseLadderStep[];
+    /** How many different people a step with a second approver needs. */
+    differentPeople: number;
+  };
+  /** The length the grounds must have, in characters. */
+  groundsLength: { min: number; max: number };
+}
+
+export interface OpenCaseInput extends Idempotent {
+  academyId: string;
+  standardKey: StandardKey;
+  origin: CaseOrigin;
+  /** 20 to 500 characters, in the official's words. Never a child's name. */
+  grounds: string;
+  /** The official who will own the case. Absent: the official opening it. */
+  ownerId?: string;
+}
+
 export interface CasesApi {
   /** Cases in reach, in the order they were opened, with the figures of the head. */
   listCases(query?: CasesQuery): Promise<CasesPage>;
@@ -270,4 +325,15 @@ export interface CasesApi {
    * `case_closed`.
    */
   issueCaseStep(input: IssueCaseStepInput): Promise<CaseView>;
+  /** What the "Open a case" sheet needs. `academyId` adds the grounds that academy's record offers. */
+  getOpenCaseOptions(query?: { academyId?: string }): Promise<OpenCaseOptions>;
+  /**
+   * Opens a case with no step issued yet (the ladder starts from the owner's first step). Needs
+   * `can.issueCaseSteps`; `not_found` for an academy outside reach; `invalid_argument` with field
+   * details for the standard, the origin, the grounds or the owner; `failed_precondition` with
+   * reason `no_licence_yet` (an applicant has no case), `case_exists` (an open case on this
+   * standard) or `owner_not_allowed` (the owner cannot issue steps in this academy's area).
+   * Answers the case as it stands. Audited; the academy sees it the moment it is opened.
+   */
+  openCase(input: OpenCaseInput): Promise<CaseView>;
 }

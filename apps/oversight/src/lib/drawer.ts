@@ -19,6 +19,7 @@ const KINDS: readonly EntityKind[] = [
   "inspection",
   "case",
   "request",
+  "requirement",
 ];
 
 export function parseDrawers(values: readonly string[]): EntityRef[] {
@@ -114,6 +115,7 @@ export const ROUTE_SHEETS = [
   "issue-step",
   "change-standard",
   "record-appeal",
+  "open-case",
 ] as const;
 export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
 export type RouteSheet = { name: RouteSheetName; academyId: string | null };

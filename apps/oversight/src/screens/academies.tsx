@@ -18,7 +18,6 @@ import { useNavigate, useSearchParams } from "react-router";
 import { AcademiesSwitch } from "@/components/academies-switch";
 import { GateChip, Ltr } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, type ExportTable } from "@/components/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
@@ -37,7 +36,6 @@ import {
   LicenceChip,
   QueryState,
   ToneChip,
-  usePrivacyText,
   useFindingsText,
   useLicenceLine,
 } from "@/components/kit";
@@ -275,49 +273,6 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
   ];
 }
 
-/** The register as a file: the rows on the screen, a figure about children as the screen words it. */
-function useRegisterExport(rows: readonly RegisterRow[] | undefined): (() => ExportTable) | null {
-  const { t, td, text, band: bandWord } = useI18n();
-  const { date } = useFmt();
-  const names = useNames();
-  const privacy = usePrivacyText();
-  const licenceLine = useLicenceLine();
-  const findings = useFindingsText();
-  if (!rows) return null;
-  return () => ({
-    head: [
-      t("oversight.drawer.academy.label"),
-      t("oversight.export.col.office"),
-      t("oversight.drawer.sports"),
-      t("oversight.overview.kpi.athletes"),
-      t("oversight.export.col.licenceNumber"),
-      t("oversight.register.col.licence"),
-      t("oversight.export.col.licenceDate"),
-      t("oversight.register.col.band"),
-      t("oversight.export.col.score"),
-      t("oversight.drawer.lastInspection"),
-      t("oversight.export.col.openFindings"),
-      t("oversight.export.col.overdue"),
-      t("oversight.drawer.reportsThrough"),
-    ],
-    rows: rows.map((row) => [
-      text(row.academy.name),
-      names.office(row.officeId),
-      row.sports.map((s) => td(`oversight.sport.${s}`, s)).join("; "),
-      row.athletes ? privacy.count(row.athletes) : t("oversight.drawer.noneYet"),
-      row.licence.number,
-      td(`oversight.licence.status.${row.licence.status}`, row.licence.status),
-      licenceLine(row.licence),
-      bandWord(row.band),
-      String(row.score ?? ""),
-      row.lastInspection ? date(row.lastInspection.date) : t("oversight.register.neverVisited"),
-      findings(row.openFindingsBySeverity),
-      String(row.correctiveOverdue),
-      td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
-    ]),
-  });
-}
-
 export function AcademiesScreen({ session }: { session: OversightSession }) {
   const { t, td, text, band: bandWord } = useI18n();
   const { n } = useFmt();
@@ -364,7 +319,6 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   };
   const summary = useRegisterSummary(filters.scope ? { scope: filters.scope } : {});
   const list = useAcademies(query);
-  const exportRegister = useRegisterExport(list.data?.items);
 
   const pick = (key: string) => (value: string) => set({ [key]: value === ALL ? null : value });
   const tableFilters: ResourceFilter[] = [
@@ -467,12 +421,6 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
             >
               {t("oversight.compare.action")}
             </Button>
-            <ExportMenu
-              build={exportRegister}
-              fileName="academies-register"
-              session={session}
-              surface="register"
-            />
             <AcademiesSwitch current="register" session={session} />
           </>
         }

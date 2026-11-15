@@ -1,5 +1,6 @@
 import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-api";
 import { useCases, useRecordReportExport } from "@academorix/oversight-api/react";
+import { Plus } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -11,6 +12,7 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { CaseOpenSheet } from "@/components/case-open-sheet";
 import { EntityLink } from "@/components/entity-link";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -23,7 +25,7 @@ import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ActionLink } from "@/components/pressable";
 import { useOffices } from "@/components/map-filters";
-import { RECORD_LISTS } from "@/lib/drawer";
+import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -154,6 +156,8 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const scope = params.get("scope") ?? undefined;
   const ownerId = params.get("owner") ?? undefined;
   const record = useRecordReportExport();
+  const routeSheet = useRouteSheet();
+  const opening = routeSheet.sheet?.name === "open-case";
   const columns = useColumns();
   const offices = useOffices(session);
   // "Show more" asks for a longer first page of the same list; a changed filter starts over.
@@ -248,6 +252,12 @@ export function CasesScreen({ session }: { session: OversightSession }) {
                 {t("oversight.cases.export")}
               </Button>
             ) : null}
+            {cases.data?.canIssueSteps ? (
+              <Button size="sm" variant="primary" onPress={() => routeSheet.open("open-case")}>
+                <Plus aria-hidden className="size-4" />
+                {t("oversight.openCase.action")}
+              </Button>
+            ) : null}
           </div>
         }
         description={t("oversight.cases.subtitle")}
@@ -257,11 +267,12 @@ export function CasesScreen({ session }: { session: OversightSession }) {
       {s ? (
         <KpiTiles label={t("oversight.cases.figures")}>
           <KpiTile
-            hint={t("oversight.cases.byStep", {
+            hint={t(s.notStarted ? "oversight.cases.byStepOpened" : "oversight.cases.byStep", {
               notice: n(s.byStep.notice),
               warningCount: n(s.byStep.warning),
               fine: n(s.byStep.fine_reference),
               measure: n(s.byStep.measure),
+              notStarted: n(s.notStarted),
             })}
             label={t("oversight.cases.kpi.open")}
             value={n(s.open)}
@@ -356,6 +367,13 @@ export function CasesScreen({ session }: { session: OversightSession }) {
         onClearAll={() => set({ step: null, scope: null, owner: null })}
       />
       <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
+      {opening && cases.data?.canIssueSteps ? (
+        <CaseOpenSheet
+          academyId={routeSheet.sheet?.academyId ?? null}
+          session={session}
+          onClose={routeSheet.close}
+        />
+      ) : null}
     </PageShell>
   );
 }

@@ -15,6 +15,7 @@ export {
   useOpenAcademyDocument,
   useRemindAcademyLink,
 } from "./academy-record";
+export { useAlertRules } from "./alertrules";
 export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export {
@@ -35,9 +36,11 @@ export {
   useLogSafetyCall,
   useLogUnlicensedOperator,
 } from "./calls";
-export { useCase, useCases, useIssueCaseStep } from "./cases";
+export { useCase, useCases, useIssueCaseStep, useOpenCase, useOpenCaseOptions } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
-export { useEntity } from "./entities";
+export { useEntity, useRemindRequirement } from "./entities";
+export { useGisRules } from "./gis-rules";
+export { useGlobalSearch } from "./search";
 export {
   useDecideEvidence,
   useEvidence,
@@ -136,8 +139,12 @@ export { useRegisterContext, useRegisterEntry, useRegisterSearch } from "./regis
 export {
   useMinisterReport,
   useRecordReportExport,
+  useRemoveReportSchedule,
+  useReport,
   useReportExports,
+  useReportScheduleOptions,
   useReports,
+  useScheduleReport,
   useSetReportStarred,
 } from "./reports";
 export {

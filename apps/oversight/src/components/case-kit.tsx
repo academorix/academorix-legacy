@@ -89,7 +89,11 @@ export function useCaseWords() {
   const { t, td } = useI18n();
   const { date } = useFmt();
   return {
-    title: (titleKey: string) => td(`oversight.caseTitle.${titleKey}`, titleKey),
+    // A case opened here is titled by its standard (`people.first_aid`); the sample cases by a title.
+    title: (titleKey: string) =>
+      titleKey.includes(".")
+        ? td(`oversight.standard.${titleKey}`, titleKey)
+        : td(`oversight.caseTitle.${titleKey}`, titleKey),
     standard: (key: string) => td(`oversight.standard.${key}`, key),
     origin: (origin: CaseRow["origin"]) => t(`oversight.case.origin.${origin}`),
     measure: (m: CaseMeasure) =>

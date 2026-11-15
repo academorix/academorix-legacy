@@ -115,7 +115,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   invented address, and the call centre has no telephony: its open call is always open. A committee
   member opens an appeal without the cases section; no inbox leads them there yet.
 - Sign-in has no digit code: the only code field is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what an SSO or sign-in code will use.
-- Not built: opening a case, scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), and Alert rules.
+- Not built: scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), and Alert rules.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),

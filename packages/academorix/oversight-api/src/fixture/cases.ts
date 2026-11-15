@@ -3,34 +3,50 @@ import type {
   CaseEntry,
   CaseFine,
   CaseLadderStep,
+  CaseOrigin,
   CaseRow,
   CasesApi,
   CaseStep,
   CaseView,
   IssueCaseStepInput,
   IssueCaseStepKind,
+  OpenCaseInput,
+  OpenCaseOptions,
+  OpenCaseSuggestion,
 } from "../contracts/cases";
 import type { CaseEntity } from "../contracts/entities";
 import { ApiError, type ApiFieldError } from "../core/errors";
-import { standardOf } from "./academies-data";
+import { REQUIREMENTS, standardOf, standardPoints, STANDARDS } from "./academies-data";
+import { recordAudit } from "./admin-state";
 import { appealPending, type AppealStanding } from "./appeals-data";
 import { appealEntries } from "./appeals-parts";
-import { LOCAL_NOW, LOCAL_TODAY, PILLAR_POINTS, PILLARS, type LeafSlot } from "./base";
 import {
-  CASE_SEEDS,
+  LOCAL_NOW,
+  LOCAL_TODAY,
+  PILLAR_POINTS,
+  PILLARS,
+  type AcademyKey,
+  type LeafSlot,
+  type OfficialKey,
+} from "./base";
+import {
   caseFigures,
   caseLeaf,
   caseStanding,
+  FIRST_OPENED_SERIAL,
   licenceAfterAppeal,
+  seedsOf,
   type CaseEntrySeed,
   type CaseSeed,
   type CaseStanding,
   type StoredCaseStep,
+  type StoredOpenedCase,
 } from "./cases-data";
+import { requirementsWithEvidence } from "./evidence-data";
 import { allInspections, hiddenUntilArrival } from "./inspections-data";
-import { addDays, gateFailed, notFound } from "./reach";
+import { academyInReach, addDays, gateFailed, notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
-import type { World } from "./world";
+import type { World, WorldOfficial } from "./world";
 
 /*
  * CASES domain on sample data. A case belongs to the area of its academy's main branch; outside
@@ -64,7 +80,8 @@ const DEFAULT_PERIOD: Partial<Record<IssueCaseStepKind, number>> = { notice: 7, 
 /** The cases of named academies the caller may see, in the areas asked for. */
 function casesIn(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState): CaseStanding[] {
   if (!caller.official.can.sections.includes("cases")) return [];
-  return CASE_SEEDS.filter((c) => leaves.includes(caseLeaf(c)))
+  return seedsOf(state)
+    .filter((c) => leaves.includes(caseLeaf(c)))
     .map((c) => caseStanding(state, c))
     .sort((x, y) => x.seed.serial.localeCompare(y.seed.serial));
 }
@@ -166,6 +183,7 @@ function seedEntry(
     at: world.at(e.at),
     isStep: STEP_KINDS.includes(e.kind),
     text: e.text,
+    reason: e.reason,
     by:
       e.by === "academy" || e.by === "system"
         ? { kind: e.by }
@@ -409,9 +427,9 @@ function validate(input: IssueCaseStepInput): ApiFieldError[] {
 /** The figures of the head of the list (and of the ladder page): one place builds them. */
 export function casesSummary(state: FixtureState, leaves: readonly LeafSlot[]) {
   const f = caseFigures(state, leaves);
-  const named = CASE_SEEDS.filter((s) => leaves.includes(caseLeaf(s))).map((s) =>
-    caseStanding(state, s),
-  );
+  const named = seedsOf(state)
+    .filter((s) => leaves.includes(caseLeaf(s)))
+    .map((s) => caseStanding(state, s));
   const pauses = named.filter((c) => !c.closed && c.measure?.kind === "pause_new_members").length;
   return {
     open: f.open,
@@ -429,8 +447,81 @@ export function casesSummary(state: FixtureState, leaves: readonly LeafSlot[]) {
       suspension: Math.max(0, f.measure - pauses),
     },
     lateAppeals: named.filter((c) => !c.closed && c.appeal?.status === "late_waiting").length,
+    notStarted: f.notStarted,
     closedThisYear: f.closedThisYear,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Opening a case
+// ---------------------------------------------------------------------------------------------
+
+const ORIGINS: readonly CaseOrigin[] = ["finding", "alert", "requirement", "complaint"];
+const GROUNDS = { min: 20, max: 500 } as const;
+
+const invalid = (details: ApiFieldError[]) =>
+  new ApiError("invalid_argument", "Some fields need another look.", details);
+
+/** Officials who may own a case of an academy's area: they issue steps and see the cases section. */
+const mayOwn = (o: WorldOfficial, leaf?: LeafSlot) =>
+  o.can.issueCaseSteps && o.can.sections.includes("cases") && (!leaf || o.leaves.includes(leaf));
+
+/** The grounds an academy's own record offers: what it still owes, and a failed gate. */
+function suggestionsOf(caller: Caller, key: AcademyKey, state: FixtureState): OpenCaseSuggestion[] {
+  const open = casesOfAcademy(caller, key, state).filter((c) => !c.closed);
+  const taken = (standard: string) => open.some((c) => c.seed.standard === standard);
+  const out: OpenCaseSuggestion[] = [];
+  const gate = PILLAR_POINTS[key]?.gate;
+  if (gate) {
+    const points = standardPoints(key, gate) ?? [];
+    STANDARDS.filter((x) => x.pillar === gate).forEach((x, n) => {
+      if (x.gate && points[n] === 0)
+        out.push({ standardKey: x.key, origin: "finding", hasOpenCase: taken(x.key) });
+    });
+  }
+  const req = requirementsWithEvidence(state, key, REQUIREMENTS[key]);
+  for (const o of req.open)
+    if (o.status === "needs_academy" && !out.some((x) => x.standardKey === o.standard))
+      out.push({
+        standardKey: o.standard,
+        origin: "requirement",
+        detail: o.detail,
+        hasOpenCase: taken(o.standard),
+      });
+  return out;
+}
+
+function openOptions(caller: Caller, academyId: string | undefined, state: FixtureState) {
+  const { world, official } = caller;
+  const academies = world.academies.filter(
+    (a) => a.licence.status !== "applicant" && official.leaves.some((l) => l === a.leaf),
+  );
+  const chosen = academyId === undefined ? null : academyInReach(caller, academyId);
+  const owners = [
+    official,
+    ...world.officials.filter(
+      (o) =>
+        o.id !== official.id &&
+        mayOwn(o, chosen?.leaf) &&
+        (chosen || o.leaves.some((l) => official.leaves.includes(l))),
+    ),
+  ];
+  const second = world.def.secondApproverFor.filter((k): k is CaseLadderStep => k !== "close");
+  const options: OpenCaseOptions = {
+    academies: academies.map((a) => ({
+      academy: { id: a.id, name: a.name },
+      areaId: a.areaId,
+      officeId: a.officeId,
+      place: a.place,
+    })),
+    standards: STANDARDS.map((x) => ({ key: x.key, pillar: x.pillar, gate: x.gate })),
+    origins: ORIGINS,
+    suggestions: chosen ? suggestionsOf(caller, chosen.key, state) : [],
+    owners: owners.map((o) => world.officialRef(o.key)),
+    chain: { secondApproverFor: second, differentPeople: 2 },
+    groundsLength: GROUNDS,
+  };
+  return options;
 }
 
 export function casesFixture(rt: FixtureRuntime): CasesApi {
@@ -468,7 +559,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
               : step === "appeal"
                 ? f.appeals
                 : step === "opened"
-                  ? 0
+                  ? f.notStarted
                   : f[BUCKET[step]];
         return {
           items: named.slice(start, start + limit),
@@ -560,6 +651,82 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           [c.seed.serial]: [...(rt.state.caseSteps[c.seed.serial] ?? []), step],
         };
         return view(caller, caseStanding(rt.state, c.seed), rt.state);
+      }),
+    getOpenCaseOptions: ({ academyId } = {}) =>
+      rt.read("getOpenCaseOptions", () => {
+        const caller = rt.caller("cases");
+        if (!caller.official.can.issueCaseSteps)
+          throw new ApiError("permission_denied", "Your role cannot open a case.");
+        return openOptions(caller, academyId, rt.state);
+      }),
+
+    openCase: (input: OpenCaseInput) =>
+      rt.write("openCase", input.idempotencyKey, () => {
+        const caller = rt.caller("cases");
+        const { world, official } = caller;
+        if (!official.can.issueCaseSteps)
+          throw new ApiError("permission_denied", "Your role cannot open a case.");
+        const academy = academyInReach(caller, input.academyId);
+        if (academy.licence.status === "applicant")
+          throw new ApiError(
+            "failed_precondition",
+            "An applicant has no licence to open a case on.",
+            [],
+            "no_licence_yet",
+          );
+        const problems: ApiFieldError[] = [];
+        if (!STANDARDS.some((x) => x.key === input.standardKey))
+          problems.push({ field: "standardKey", message: "Choose a standard." });
+        if (!ORIGINS.includes(input.origin))
+          problems.push({ field: "origin", message: "Choose where it comes from." });
+        const grounds = (input.grounds ?? "").trim();
+        if (grounds.length < GROUNDS.min || grounds.length > GROUNDS.max)
+          problems.push({ field: "grounds", message: "Write 20 to 500 characters." });
+        const owner =
+          input.ownerId === undefined
+            ? official
+            : world.officials.find((o) => o.id === input.ownerId);
+        if (!owner) problems.push({ field: "ownerId", message: "Choose an owner." });
+        if (problems.length) throw invalid(problems);
+        // The chain's rule: whoever owns the case proposes its steps, so they must be able to
+        // issue steps for this academy's area (a second approver is then someone else).
+        if (!owner || !mayOwn(owner, academy.leaf))
+          throw new ApiError(
+            "failed_precondition",
+            "This official cannot own a case of this academy.",
+            [],
+            "owner_not_allowed",
+          );
+        const clash = casesOfAcademy(caller, academy.key, rt.state).find(
+          (c) => !c.closed && c.seed.standard === input.standardKey,
+        );
+        if (clash)
+          throw new ApiError(
+            "failed_precondition",
+            "A case is already open on this standard.",
+            [],
+            "case_exists",
+          );
+        const taken = (rt.state.openedCases ?? []).length;
+        const stored: StoredOpenedCase = {
+          serial: `2026-${String(FIRST_OPENED_SERIAL + taken).padStart(3, "0")}`,
+          academy: academy.key,
+          standard: input.standardKey,
+          origin: input.origin,
+          grounds,
+          opener: official.key as OfficialKey,
+          owner: owner.key as OfficialKey,
+          at: LOCAL_NOW,
+        };
+        rt.state.openedCases = [...(rt.state.openedCases ?? []), stored];
+        const seed = seedsOf(rt.state).find((x) => x.serial === stored.serial)!;
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "enforcement",
+          what: { key: "case_opened" },
+          academy: academy.key,
+          reference: caseIdOf(world, seed),
+        });
+        return view(caller, caseStanding(rt.state, seed), rt.state);
       }),
   };
 }

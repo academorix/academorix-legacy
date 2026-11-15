@@ -52,6 +52,8 @@ export interface CaseEntrySeed {
   members?: readonly OfficialKey[];
   documents?: readonly CaseDocumentSeed[];
   note?: TextRef;
+  /** What an official wrote when they opened the case in the demo (the academy reads it). */
+  reason?: string;
   /** Index of the academy's branch the entry is about. */
   branch?: number;
   inspectionId?: string;
@@ -470,10 +472,70 @@ export interface StoredCaseStep {
   measure?: CaseMeasure;
 }
 
+/** A case opened in the demo: no step yet; the sample world's own cases are never edited. */
+export interface StoredOpenedCase {
+  /** The case's serial in the year (`2026-045`); the authority's prefix is added. */
+  serial: string;
+  academy: AcademyKey;
+  standard: StandardKey;
+  origin: CaseOrigin;
+  /** The official's own words. Never a child's name. */
+  grounds: string;
+  opener: OfficialKey;
+  owner: OfficialKey;
+  /** Local time of the sample world. */
+  at: string;
+}
+
 type Stored = {
   caseSteps: Record<string, readonly StoredCaseStep[]>;
   appeals?: StoredAppeals;
+  /** Cases opened in the demo, oldest first (absent in a demo stored before they existed). */
+  openedCases?: readonly StoredOpenedCase[];
 };
+
+/** The first serial the demo gives a case it opens: the sample world's own go up to 044. */
+export const FIRST_OPENED_SERIAL = 45;
+
+const OPENED_TEXT = {
+  finding: "opened.from_finding",
+  alert: "opened.from_alert",
+  requirement: "opened.from_requirement",
+  complaint: "opened.from_complaint",
+} as const;
+
+/** A case opened in the demo, as a seed: its title is its standard, its one entry the opening. */
+function openedSeed(o: StoredOpenedCase): CaseSeed {
+  return {
+    serial: o.serial,
+    academy: o.academy,
+    standard: o.standard,
+    origin: o.origin,
+    titleKey: o.standard,
+    opener: o.opener,
+    owner: o.owner,
+    ladder: null,
+    entries: [
+      {
+        kind: "opened",
+        at: o.at,
+        text: { key: OPENED_TEXT[o.origin] },
+        by: o.opener,
+        reason: o.grounds,
+      },
+    ],
+  };
+}
+
+/** The sample world's cases followed by the ones opened in the demo. */
+export function seedsOf(state: Stored): readonly CaseSeed[] {
+  const opened = state.openedCases ?? [];
+  return opened.length ? [...CASE_SEEDS, ...opened.map(openedSeed)] : CASE_SEEDS;
+}
+
+/** Whether a case was opened in the demo (the sample figures do not count it). */
+export const wasOpenedHere = (state: Stored, serial: string) =>
+  (state.openedCases ?? []).some((o) => o.serial === serial);
 
 /** The steps the ladder allows after each standing (steps need not run in order, but never back). */
 const NEXT: Record<"opened" | CaseLadderStep, readonly IssueCaseStepKind[]> = {
@@ -600,7 +662,8 @@ export const caseLeaf = (seed: CaseSeed): LeafSlot => BASE_ACADEMIES[seed.academ
 
 /** The open cases of one academy. */
 export function openCasesOf(state: Stored, academy: AcademyKey): CaseStanding[] {
-  return CASE_SEEDS.filter((c) => c.academy === academy)
+  return seedsOf(state)
+    .filter((c) => c.academy === academy)
     .map((c) => caseStanding(state, c))
     .filter((c) => !c.closed);
 }
@@ -614,6 +677,8 @@ const BUCKET = {
 
 export interface CaseFigures {
   open: number;
+  /** Cases opened in the demo with no step yet (they are part of `open`). */
+  notStarted: number;
   notice: number;
   warning: number;
   fineReference: number;
@@ -628,6 +693,16 @@ export interface CaseFigures {
  */
 export function caseFigures(state: Stored, leaves: readonly LeafSlot[]): CaseFigures {
   const out = { ...figuresOf(leaves).cases };
+  let notStarted = 0;
+  // A case opened in the demo is not in the sample figures: it counts where it stands now.
+  for (const o of state.openedCases ?? []) {
+    const seed = seedsOf(state).find((s) => s.serial === o.serial)!;
+    if (!leaves.includes(caseLeaf(seed))) continue;
+    const now = caseStanding(state, seed);
+    if (now.closed) out.closedThisYear += 1;
+    else if (now.ladder) out[BUCKET[now.ladder]] += 1;
+    else notStarted += 1;
+  }
   for (const seed of CASE_SEEDS) {
     if (!state.caseSteps[seed.serial]?.length || !leaves.includes(caseLeaf(seed))) continue;
     const now = caseStanding(state, seed);
@@ -650,6 +725,7 @@ export function caseFigures(state: Stored, leaves: readonly LeafSlot[]): CaseFig
   }
   return {
     ...out,
-    open: out.notice + out.warning + out.fineReference + out.measure,
+    notStarted,
+    open: out.notice + out.warning + out.fineReference + out.measure + notStarted,
   };
 }

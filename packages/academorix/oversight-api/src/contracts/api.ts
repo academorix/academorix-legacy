@@ -3,6 +3,7 @@ import type { AcademyRecordApi } from "./academy-record";
 import type { AccessApi } from "./access";
 import type { AcademySideApi } from "./academy-side";
 import type { AppealsApi } from "./appeals";
+import type { AlertRulesApi } from "./alertrules";
 import type { AlertsApi } from "./alerts";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
@@ -11,6 +12,7 @@ import type { CasesApi } from "./cases";
 import type { CompareApi } from "./compare";
 import type { EntitiesApi } from "./entities";
 import type { FieldApi } from "./field";
+import type { GisRulesApi } from "./gis-rules";
 import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
@@ -25,6 +27,7 @@ import type { ReportsApi } from "./reports";
 import type { RequestsApi } from "./requests";
 import type { SafeguardingApi } from "./safeguarding";
 import type { ScoreGuideApi } from "./score-guide";
+import type { SearchApi } from "./search";
 import type { OversightDemoApi, SessionApi } from "./session";
 import type { SettingsApi } from "./settings";
 import type { SetupApi } from "./setup";
@@ -89,9 +92,12 @@ export interface OversightCalls
     StandardsApi,
     EvidenceApi,
     AlertsApi,
+    AlertRulesApi,
     AcademyRecordApi,
     NationalApi,
     ScoreGuideApi,
+    SearchApi,
+    GisRulesApi,
     CompareApi,
     OnboardingApi,
     AcademySideApi {}
@@ -117,6 +123,9 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getCoverageArea: "map",
   saveLicencePlan: "map",
   getEntity: "entities",
+  remindRequirement: "entities",
+  searchAcademies: "academies",
+  getGisRules: "map",
   listAcademies: "academies",
   getRegisterSummary: "academies",
   getAcademy: "academies",
@@ -145,6 +154,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listCases: "cases",
   getCase: "cases",
   issueCaseStep: "cases",
+  getOpenCaseOptions: "cases",
+  openCase: "cases",
   getAppeal: "cases",
   getAppealEffect: "cases",
   fileAppeal: "cases",
@@ -165,6 +176,10 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getReferralHandoff: "safeguarding",
   requestSafeguardingLead: "safeguarding",
   listReports: "reports",
+  getReport: "reports",
+  getReportScheduleOptions: "reports",
+  scheduleReport: "reports",
+  removeReportSchedule: "reports",
   getMinisterReport: "reports",
   recordReportExport: "reports",
   listReportExports: "reports",
@@ -238,6 +253,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   decideEvidence: "evidence",
   returnEvidenceUnread: "evidence",
   listAlerts: "alerts",
+  getAlertRules: "alerts",
   acknowledgeAlert: "alerts",
   assignAlert: "alerts",
   dismissAlert: "alerts",
@@ -309,6 +325,7 @@ export const OVERSIGHT_WRITES = [
   "decideCorrectiveAction",
   "addCorrectiveActionToCase",
   "issueCaseStep",
+  "openCase",
   "fileAppeal",
   "scheduleAppealHearing",
   "decideLateAppeal",
@@ -319,6 +336,8 @@ export const OVERSIGHT_WRITES = [
   "logSafetyCall",
   "requestSafeguardingLead",
   "recordReportExport",
+  "scheduleReport",
+  "removeReportSchedule",
   "setReportStarred",
   "createRequest",
   "approveRequest",
@@ -361,6 +380,7 @@ export const OVERSIGHT_WRITES = [
   "openAcademyDocument",
   "checkLicenceRegistry",
   "remindAcademyLink",
+  "remindRequirement",
   "redeemBetaCode",
   "requestBetaAccess",
   "answerBetaInvitation",

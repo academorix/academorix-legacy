@@ -22,3 +22,26 @@ export const useIssueCaseStep = () =>
     "entities",
     "map",
   ]);
+
+/**
+ * What the "Open a case" sheet needs: the academies that can have a case, the pack's standards,
+ * the owners and the approval chain, and (with an academy) the grounds its own record offers.
+ */
+export const useOpenCaseOptions = (academyId: string | null, enabled = true) =>
+  useOversightRead("cases", "getOpenCaseOptions", academyId ? { academyId } : {}, { enabled });
+
+/**
+ * Opens a case with no step issued yet. The list, the rail's badge, the overview, the wall and
+ * the academy's page count cases, and the audit log has a line for it, so all of them are asked
+ * again.
+ */
+export const useOpenCase = () =>
+  useOversightWrite("openCase", [
+    "cases",
+    "session",
+    "overview",
+    "academies",
+    "entities",
+    "map",
+    "audit",
+  ]);

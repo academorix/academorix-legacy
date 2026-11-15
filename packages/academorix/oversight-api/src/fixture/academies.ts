@@ -59,7 +59,8 @@ import {
   type LeafSlot,
 } from "./base";
 import { caseIdOf, casesOfAcademy } from "./cases";
-import { openCasesOf } from "./cases-data";
+import { appealPending } from "./appeals-data";
+import { licenceAfterAppeal, openCasesOf } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { inspectionNumber, visibleInspections } from "./inspections";
@@ -211,19 +212,20 @@ function licenceOf(caller: Caller, a: WorldAcademy, state: FixtureState): Academ
     }
   }
   const withMeasure = casesOfAcademy(caller, a.key, state).find((c) => !c.closed && c.measure);
-  const paused = a.licence.status === "paused" || a.licence.status === "suspended";
+  const after = licenceAfterAppeal(state, a.key);
+  const licence = { ...a.licence, ...(after?.status ? { status: after.status } : {}) };
+  if (after?.date) licence.date = after.date;
+  const paused = licence.status === "paused" || licence.status === "suspended";
   return {
-    ...a.licence,
+    ...licence,
     validFrom: history[0]?.on,
     validTo: a.licence.validTo ?? (paused ? history[0]?.validTo : undefined),
     conditions: LICENCE_CONDITIONS[a.key] ?? [],
     measure: paused
       ? {
-          kind: a.licence.status === "paused" ? "pause_new_members" : "suspension",
-          until: a.licence.date ?? LOCAL_TODAY,
-          appealInProgress: openCasesOf(state, a.key).some(
-            (c) => c.seed.appeal?.status === "in_progress",
-          ),
+          kind: licence.status === "paused" ? "pause_new_members" : "suspension",
+          until: licence.date ?? LOCAL_TODAY,
+          appealInProgress: openCasesOf(state, a.key).some((c) => appealPending(c.appeal)),
           caseId: withMeasure ? caseIdOf(world, withMeasure.seed) : undefined,
         }
       : undefined,

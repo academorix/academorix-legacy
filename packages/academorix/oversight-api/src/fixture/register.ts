@@ -8,9 +8,9 @@ import type {
 import { ApiError } from "../core/errors";
 import { BRANCHES, LICENCE_CONDITIONS, LICENCE_FIRST } from "./academies-data";
 import { BASE_ACADEMIES, LEAVES, type AcademyKey } from "./base";
-import { CASE_SEEDS, caseStanding } from "./cases-data";
+import { CASE_SEEDS, caseStanding, licenceAfterAppeal } from "./cases-data";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
-import { notFound } from "./reach";
+import { addDays, notFound } from "./reach";
 import type { FixtureRuntime, FixtureState } from "./runtime";
 import { hasNamedLead } from "./safeguarding";
 import { standardsResultsShown } from "./shows";
@@ -105,10 +105,22 @@ const slugOf = (a: WorldAcademy) =>
 const listed = (world: World) => world.academies.filter((a) => a.licence.status !== "applicant");
 
 /** The appeal an academy has in progress against a measure, from its case. */
-function appealOf(state: FixtureState, academy: AcademyKey) {
-  const c = CASE_SEEDS.find((x) => x.academy === academy && x.appeal?.status === "in_progress");
-  if (!c || caseStanding(state, c).closed) return null;
-  return c.appeal!;
+function appealOf(world: World, state: FixtureState, academy: AcademyKey) {
+  for (const seed of CASE_SEEDS) {
+    if (seed.academy !== academy) continue;
+    const c = caseStanding(state, seed);
+    const a = c.appeal;
+    // Only an appeal heard (not one waiting as late, not one decided) shows beside a measure.
+    if (!c.closed && a && (a.status === "in_progress" || a.status === "decision_proposed"))
+      return { decisionDue: addDays(a.filedOn, world.profile.appealDecisionDays) };
+  }
+  return null;
+}
+
+/** The licence as the register shows it: a decided appeal may have varied or lifted the measure. */
+function licenceOf(state: FixtureState, a: WorldAcademy) {
+  const after = licenceAfterAppeal(state, a.key);
+  return { status: after?.status ?? a.licence.status, date: after?.date ?? a.licence.date };
 }
 
 /** The day standards results join the register when the demo shows it before its first cycle. */
@@ -131,10 +143,10 @@ function card(world: World, a: WorldAcademy, state: FixtureState): PublicRegiste
     },
     licence: {
       number: a.licence.number,
-      status: a.licence.status,
+      status: licenceOf(state, a).status,
       validTo: a.licence.validTo,
-      pausedUntil: a.licence.status === "paused" ? a.licence.date : undefined,
-      appealInProgress: appealOf(state, a.key) !== null,
+      pausedUntil: licenceOf(state, a).status === "paused" ? licenceOf(state, a).date : undefined,
+      appealInProgress: appealOf(world, state, a.key) !== null,
     },
     // Decided here, by "the server": before the first cycle no band word leaves this function.
     band: standardsShown(state) ? a.band : null,
@@ -147,7 +159,8 @@ function card(world: World, a: WorldAcademy, state: FixtureState): PublicRegiste
 
 function entry(world: World, a: WorldAcademy, state: FixtureState): PublicRegisterEntry {
   const seed = PUBLIC[a.key as keyof typeof PUBLIC];
-  const appeal = appealOf(state, a.key);
+  const appeal = appealOf(world, state, a.key);
+  const licence = licenceOf(state, a);
   const provisional = a.band === "provisional";
   return {
     ...card(world, a, state),
@@ -167,10 +180,10 @@ function entry(world: World, a: WorldAcademy, state: FixtureState): PublicRegist
             : undefined,
         },
     measure:
-      a.licence.status === "paused" && a.licence.date
+      licence.status === "paused" && licence.date
         ? {
             kind: "pause_new_members",
-            until: a.licence.date,
+            until: licence.date,
             standardKey: "people.background_check",
             notMetOn: seed.inspections[0]![0],
             appeal: { inProgress: appeal !== null, decisionBy: appeal?.decisionDue },
@@ -179,7 +192,7 @@ function entry(world: World, a: WorldAcademy, state: FixtureState): PublicRegist
     conditions: LICENCE_CONDITIONS[a.key] ?? [],
     people: {
       safeguardingLeadNamed: hasNamedLead(a.key),
-      backgroundChecks: a.licence.status === "paused" ? "not_met" : "valid_for_all",
+      backgroundChecks: licence.status === "paused" ? "not_met" : "valid_for_all",
       credentials: seed.credentials ?? "valid",
     },
     branchList: a.branches.map((b, i) => {

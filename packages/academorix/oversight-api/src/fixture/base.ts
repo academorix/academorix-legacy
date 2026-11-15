@@ -195,6 +195,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     reviewCorrectiveActions: true,
     issueCaseSteps: true,
     manageAlerts: true,
+    sitOnAppeals: true,
   },
   safeguarding_lead: {
     ...NOTHING,
@@ -212,6 +213,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     exportReports: true,
     useAssistant: true,
     manageAlerts: true,
+    sitOnAppeals: true,
   },
   analyst: {
     ...NOTHING,
@@ -228,13 +230,14 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     planLicences: true,
     exportReports: true,
     useAssistant: true,
+    sitOnAppeals: true,
   },
   technical_director: {
     ...NOTHING,
     sections: sections("overview", "academies", "participation", "reports"),
     exportReports: true,
   },
-  call_centre: { ...NOTHING, sections: sections("academies", "alerts") },
+  call_centre: { ...NOTHING, sections: sections("calls", "academies", "alerts"), logCalls: true },
   // Board CcAuditor: read only, for a window of days. Cases, inspections and reports with no
   // capability to change anything; the approval chains and the audit log in Settings.
   auditor: {

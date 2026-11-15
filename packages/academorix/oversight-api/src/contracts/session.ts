@@ -89,6 +89,29 @@ export interface JurisdictionProfile {
   timeZone: string;
   /** ISO 4217 code for fine references. */
   fineCurrency: string;
+  /**
+   * Days an academy has to appeal a step of a case, counted from the day the step is issued. Read
+   * wherever a deadline to appeal is worked out or printed; never a literal in a screen or a
+   * message. A fine reference and a warning are contested within `fine` and `warning`, a measure
+   * within `measure`.
+   */
+  appealWindowDays: { warning: number; fine: number; measure: number };
+  /** Days the appeal committee has to decide, counted from the day the appeal is filed. */
+  appealDecisionDays: number;
+  /** The authority's own limits on what a case can impose (its standards pack, in numbers). */
+  enforcement: {
+    /** The longest a measure may run, in months, by kind. */
+    measureMaxMonths: { pause: number; suspension: number; ban: number };
+    /** The schedule of the government fines system, `null` when the authority publishes none. */
+    fineSchedule: {
+      minMinor: number;
+      maxMinor: number;
+      /** What a repeat of the same breach within `repeatWithinMonths` costs, as a multiple. */
+      repeatMultiplier: number;
+      repeatWithinMonths: number;
+      capMinor: number;
+    } | null;
+  };
   /** Where the authority's data is kept. */
   dataRegion: { key: string; label: LocalizedText };
   map: { centre: LngLat; zoom: number };
@@ -152,6 +175,8 @@ export type OversightSection =
   | "reports"
   | "assistant"
   | "settings"
+  /** The call centre's caller lookup and complaint log (CALLS domain). */
+  | "calls"
   /** The internal auditor's workspace (AUDIT domain). */
   | "audit";
 
@@ -194,6 +219,14 @@ export interface Capabilities {
   reviewEvidence: boolean;
   /** Decide on evidence a reviewer escalated. */
   resolveEscalatedEvidence: boolean;
+  /** Open the pilot set-up: its six steps, the hosting choice, the pack and the invitations. */
+  setUpOversight: boolean;
+  /** Read the plan and the quote, choose hosting and accept the quote (ONBOARDING domain). */
+  managePlan: boolean;
+  /** Sit on an appeal committee, when the case allows it (nobody who acted in the case). */
+  sitOnAppeals: boolean;
+  /** Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain). */
+  logCalls: boolean;
 }
 
 export interface SessionOfficial {
@@ -219,14 +252,6 @@ export interface OversightSession {
    * figure about children exists yet.
    */
   setup: { done: number; of: number; firstFiguresAt: IsoDateTime } | null;
-  /** Open the pilot set-up: its six steps, the hosting choice, the pack and the invitations. */
-  setUpOversight: boolean;
-  /** Read the plan and the quote, choose hosting and accept the quote (ONBOARDING domain). */
-  managePlan: boolean;
-  /** Sit on an appeal committee, when the case allows it (nobody who acted in the case). */
-  sitOnAppeals: boolean;
-  /** Log a call: a complaint, an unlicensed operator or a safety concern (CALLS domain). */
-  logCalls: boolean;
   /** The server's clock, so "updated 2 min ago" never depends on the device. */
   now: IsoDateTime;
   /** Open counts for the rail's badges. `null` where the official may not see the queue. */

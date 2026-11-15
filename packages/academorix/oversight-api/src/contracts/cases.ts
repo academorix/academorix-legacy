@@ -13,6 +13,7 @@ import type {
   TextRef,
 } from "./common";
 import type { StandardKey } from "./academies";
+import type { AppealStatus } from "./appeals";
 import type { PillarScore } from "./entities";
 
 /*
@@ -198,7 +199,9 @@ export interface CaseView {
   ladderStep: CaseLadderStep | null;
   measure?: CaseMeasure;
   appeal?: {
-    status: "in_progress" | "late";
+    /** The appeal's own reference (`AP-2026-004`), also the page `/cases/:caseId/appeal`. */
+    id: string;
+    status: AppealStatus;
     filedOn: IsoDate;
     decisionDue?: IsoDate;
     hearing?: { date: IsoDate; time: ClockTime };

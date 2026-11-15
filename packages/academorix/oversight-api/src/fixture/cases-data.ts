@@ -7,7 +7,15 @@ import type {
   CaseOrigin,
   IssueCaseStepKind,
 } from "../contracts/cases";
-import type { TextRef } from "../contracts/common";
+import type { AppealAgainst } from "../contracts/appeals";
+import type { LicenceStatus, TextRef } from "../contracts/common";
+import {
+  appealOf,
+  appealPending,
+  type AppealDocumentSeed,
+  type AppealStanding,
+  type StoredAppeals,
+} from "./appeals-data";
 import {
   BASE_ACADEMIES,
   LOCAL_TODAY,
@@ -66,10 +74,18 @@ export interface CaseSeed {
   /** When the measure went on the public register. */
   shownSince?: string;
   appeal?: {
+    /** The appeal's serial; the authority's prefix is added. */
+    serial: string;
+    /** The step appealed. */
+    against: AppealAgainst;
     status: "in_progress" | "late";
     filedOn: string;
+    filedAt: string;
     decisionDue?: string;
     hearing?: { date: string; time: string };
+    /** The academy's grounds, as a sentence of the catalogue. */
+    grounds: TextRef;
+    documents: readonly AppealDocumentSeed[];
   };
   deadline?: { kind: CaseDeadlineKind; date: string };
   /** Further dates the case runs to. */
@@ -95,10 +111,24 @@ export const CASE_SEEDS: readonly CaseSeed[] = [
     measure: { kind: "pause_new_members", until: "2027-02-14" },
     shownSince: "2026-11-04T10:16:00",
     appeal: {
+      serial: "2026-004",
+      against: "measure",
       status: "in_progress",
       filedOn: "2026-11-06",
+      filedAt: "13:02",
       decisionDue: "2026-12-06",
       hearing: { date: "2026-12-02", time: "10:00" },
+      grounds: { key: "karate_renewed_check" },
+      documents: [
+        { kind: "appeal_grounds", pages: 3, on: "2026-11-06" },
+        {
+          kind: "credential_renewal",
+          maskedReference: "4QX9",
+          on: "2026-11-06",
+          note: { key: "waiting_in_queue", params: { days: 7 } },
+        },
+        { kind: "coach_checks", on: "2026-11-07", note: { key: "no_child_named" } },
+      ],
     },
     deadline: { kind: "appeal_decision", date: "2026-12-06" },
     otherDeadlines: [
@@ -205,7 +235,18 @@ export const CASE_SEEDS: readonly CaseSeed[] = [
     opener: LICENSING,
     owner: LICENSING,
     ladder: "warning",
-    appeal: { status: "late", filedOn: "2026-11-13" },
+    appeal: {
+      serial: "2026-005",
+      against: "warning",
+      status: "late",
+      filedOn: "2026-11-13",
+      filedAt: "19:48",
+      grounds: { key: "falcons_assistant_coach" },
+      documents: [
+        { kind: "appeal_grounds", pages: 2, on: "2026-11-13" },
+        { kind: "session_counts", on: "2026-11-13", note: { key: "tuesday_counts" } },
+      ],
+    },
     deadline: { kind: "corrective_ends", date: "2026-11-11" },
     note: { key: "actions_overdue", params: { count: 2 } },
     entries: [
@@ -429,7 +470,10 @@ export interface StoredCaseStep {
   measure?: CaseMeasure;
 }
 
-type Stored = { caseSteps: Record<string, readonly StoredCaseStep[]> };
+type Stored = {
+  caseSteps: Record<string, readonly StoredCaseStep[]>;
+  appeals?: StoredAppeals;
+};
 
 /** The steps the ladder allows after each standing (steps need not run in order, but never back). */
 const NEXT: Record<"opened" | CaseLadderStep, readonly IssueCaseStepKind[]> = {
@@ -450,6 +494,24 @@ export interface CaseStanding {
   note?: TextRef;
   issued: readonly StoredCaseStep[];
   nextSteps: readonly IssueCaseStepKind[];
+  /** The appeal as it stands: the sample world's, or one filed in the demo. */
+  appeal?: AppealStanding;
+}
+
+const RANK: Record<CaseLadderStep, number> = {
+  notice: 1,
+  warning: 2,
+  fine_reference: 3,
+  measure: 4,
+};
+
+/** The highest step still standing once a step is set aside: the others, in the seed and issued. */
+function highestWithout(seed: CaseSeed, issued: readonly StoredCaseStep[], gone: CaseLadderStep) {
+  const kinds = [
+    ...seed.entries.map((e) => e.kind),
+    ...issued.map((s) => (s.kind === "close" ? "closed" : s.kind)),
+  ].filter((k): k is CaseLadderStep => k in RANK && k !== gone);
+  return kinds.sort((a, b) => RANK[b] - RANK[a])[0] ?? null;
 }
 
 /** A case as it stands now: the sample world's, moved by the steps issued in the demo. */
@@ -479,6 +541,27 @@ export function caseStanding(state: Stored, seed: CaseSeed): CaseStanding {
         date: step.correctiveBy,
       };
   }
+  const appeal = appealOf(state, seed);
+  // A decision that stands moves the case: a varied measure ends on its new day, a step set aside
+  // no longer stands (the case goes back to the highest step that does).
+  const decision = appeal?.status === "decided" ? appeal.decision : undefined;
+  if (decision && appeal) {
+    note = undefined;
+    if (decision.outcome === "vary" && measure && decision.newEnd) {
+      measure = { kind: measure.kind, until: decision.newEnd };
+      deadline = { kind: "measure_ends", date: decision.newEnd };
+    } else if (decision.outcome === "set_aside") {
+      if (appeal.against === "measure") {
+        measure = undefined;
+        ladder = highestWithout(seed, issued, "measure");
+        deadline = seed.otherDeadlines?.find((d) => d.kind === "fine_due");
+      } else {
+        ladder = highestWithout(seed, issued, "warning");
+        deadline = undefined;
+      }
+    } else if (measure) deadline = { kind: "measure_ends", date: measure.until };
+    else deadline = undefined;
+  }
   const closed = closedOn !== undefined;
   return {
     seed,
@@ -489,8 +572,28 @@ export function caseStanding(state: Stored, seed: CaseSeed): CaseStanding {
     deadline,
     note,
     issued,
+    appeal,
     nextSteps: closed ? [] : NEXT[ladder ?? "opened"],
   };
+}
+
+/**
+ * What an academy's licence shows once an appeal's decision stands (the public register and the
+ * academy's page read it): a varied measure ends on its new day, a set-aside one is gone.
+ */
+export function licenceAfterAppeal(
+  state: Stored,
+  academy: AcademyKey,
+): { status?: LicenceStatus; date?: string } | null {
+  for (const seed of CASE_SEEDS) {
+    if (seed.academy !== academy) continue;
+    const c = caseStanding(state, seed);
+    const d = c.appeal?.status === "decided" ? c.appeal.decision : undefined;
+    if (!d || c.appeal?.against !== "measure") continue;
+    if (d.outcome === "set_aside") return { status: "licensed" };
+    if (d.outcome === "vary" && d.newEnd) return { date: d.newEnd };
+  }
+  return null;
 }
 
 export const caseLeaf = (seed: CaseSeed): LeafSlot => BASE_ACADEMIES[seed.academy].leaf;
@@ -534,6 +637,16 @@ export function caseFigures(state: Stored, leaves: readonly LeafSlot[]): CaseFig
       out.closedThisYear += 1;
       if (seed.appeal?.status === "in_progress") out.appeals = Math.max(0, out.appeals - 1);
     } else if (now.ladder) out[BUCKET[now.ladder]] += 1;
+  }
+  // Appeals: a decided one leaves the count; one accepted, or filed in time, in the demo joins it.
+  for (const seed of CASE_SEEDS) {
+    if (!leaves.includes(caseLeaf(seed)) || caseStanding(state, seed).closed) continue;
+    const a = caseStanding(state, seed).appeal;
+    if (!a) continue;
+    const counted = appealPending(a);
+    const was = seed.appeal ? seed.appeal.status === "in_progress" : false;
+    if (was && !counted) out.appeals = Math.max(0, out.appeals - 1);
+    if (!was && counted) out.appeals += 1;
   }
   return {
     ...out,

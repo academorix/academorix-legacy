@@ -3,6 +3,7 @@ export * from "./academies";
 export * from "./access";
 export * from "./alerts";
 export * from "./api";
+export * from "./appeals";
 export * from "./assistant";
 export * from "./audit";
 export * from "./cases";

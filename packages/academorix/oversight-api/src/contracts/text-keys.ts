@@ -106,6 +106,11 @@ export const OVERSIGHT_TEXT_KEYS = {
     "fine.recorded",
     "appeal.filed",
     "appeal.filed_late",
+    "appeal.late_accepted",
+    "appeal.late_declined",
+    "appeal.decided.uphold",
+    "appeal.decided.vary",
+    "appeal.decided.set_aside",
     "evidence.background_check_sent",
     "committee.formed",
     "deadline.corrective_actions_passed",
@@ -126,7 +131,12 @@ export const OVERSIGHT_TEXT_KEYS = {
     "note.not_shown_until_arrival",
     "note.premises_overdue_since",
     "note.opened_no_reply",
+    "note.decision_on_register",
   ],
+  /** `AppealView.grounds.ref`: the sample academies' grounds, in the catalogue's words. */
+  appealGrounds: ["karate_renewed_check", "falcons_assistant_coach"],
+  /** `AppealDocument.note`. */
+  appealNote: ["waiting_in_queue", "no_child_named", "tuesday_counts"],
   /** `CaseRow.note` (the line under a case's deadline). */
   caseNote: [
     "hearing_on",

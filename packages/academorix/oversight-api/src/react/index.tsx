@@ -7,6 +7,16 @@ export {
 } from "./academies";
 export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
+export {
+  useAppeal,
+  useAppealEffect,
+  useConfirmAppealDecision,
+  useDecideLateAppeal,
+  useEnforcementLadder,
+  useFileAppeal,
+  useProposeAppealDecision,
+  useScheduleAppealHearing,
+} from "./appeals";
 export { useCase, useCases, useIssueCaseStep } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
 export { useEntity } from "./entities";

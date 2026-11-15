@@ -98,6 +98,9 @@ the academy product reads sport wording from `sport(key)`.
 | `signInMethods[]` | `{ key, kind: national_id / saml / oidc / passkey, label }`, by key only |
 | `languages[]`, `calendars[]`, `timeZone` | languages offered, calendars (`gregory`, optionally a second), the authority's clock |
 | `fineCurrency` | ISO 4217, for fine references |
+| `appealWindowDays` | `{ warning, fine, measure }`: days an academy has to appeal a step, counted from the day the step is issued (NYSA: 14, 14, 30; owner decision of 15 Nov 2026: a fine is appealed within 14 days). Read wherever a deadline to appeal is worked out or printed; never a literal in a screen or a message |
+| `appealDecisionDays` | days the appeal committee has to decide, counted from the filing (30) |
+| `enforcement` | `{ measureMaxMonths { pause, suspension, ban }, fineSchedule { minMinor, maxMinor, repeatMultiplier, repeatWithinMonths, capMinor } or null }`: the authority's own limits, shown on the ladder page |
 | `dataRegion` | where the authority's data is kept |
 | `map` | default centre and zoom |
 | `sports`, `ages` | the jurisdiction's sports and age range |
@@ -381,8 +384,25 @@ academy's main branch.
 | `getCase({ caseId })` | `GET /oversight/cases/:caseId` | B | `cases` section | no | the head, every deadline, the standard and its pillar, the legal reference in the authority's own words, the timeline oldest first, what the public register shows because of the case, the steps the ladder allows next, which of them need a second approver, who may be it, `can { issueStep, approve }` |
 | `issueCaseStep({ caseId, kind, reason, correctivePeriodDays?, secondApproverId?, fineReference?, measure? })` | `POST /oversight/cases/:caseId/steps` | B | `can.issueCaseSteps` | yes | `kind`: `notice`, `warning`, `fine_reference`, `measure`, `close`. Answers the case as it stands after the step. Audited; the academy sees the step the moment it is issued |
 
+| `getAppeal({ caseId })` | `GET /oversight/cases/:caseId/appeal` | B | `cases` section and reach, or a seat on the committee | no | the appeal's reference, status (`late_waiting`, `in_progress`, `decision_proposed`, `decided`, `declined_late`), when and by whom it was filed, the step appealed with its entry, the window (days from the profile, the day it ends, on time or days late), the academy's grounds, its documents by name, the committee and who the rule keeps out, the hearing, the day a decision is due, the chair's ruling on a late filing, the recorded decision with each member's confirmation, the fine reference that is not part of it, the register now and after the decision, `can { decideLate, recordDecision, confirm, scheduleHearing }`. `not_found` for a case with no appeal, outside reach and for a role with neither the section nor a seat |
+| `getAppealEffect({ caseId, outcome, newEnd? })` | `GET /oversight/cases/:caseId/appeal/effect` | B | as `getAppeal` | no | what `uphold`, `vary` or `set_aside` would change on the public register, the day a shown measure leaves it, the latest end the committee may set, and field problems for the date (`required`, `not_future`, `not_shorter`). Asking changes nothing |
+| `fileAppeal({ caseId, grounds, documents? })` | `POST /oversight/cases/:caseId/appeal` | B | `can.issueCaseSteps` | yes | the demo's stand-in for the academy's portal. `grounds` 20 to 1000 characters; `failed_precondition` `case_closed`, `appeal_exists`, `step_not_appealable`. A filing after `appealWindowDays` is `late_waiting`; in time it forms the committee and sets a hearing |
+| `scheduleAppealHearing({ caseId, date, time })` | `POST /oversight/cases/:caseId/appeal/hearing` | B | the committee chair | yes | a day after today and not after the day a decision is due |
+| `decideLateAppeal({ caseId, outcome, reason })` | `POST /oversight/cases/:caseId/appeal/late` | B | the committee chair | yes | `accepted` or `declined`; `reason` 20 to 500 characters, read by the academy word for word; `failed_precondition` `not_late` |
+| `proposeAppealDecision({ caseId, outcome, newEnd?, reasons })` | `POST /oversight/cases/:caseId/appeal/decision` | B | a committee member | yes | `uphold`, `vary` (a new end before the end appealed and after today) or `set_aside`; `reasons` 20 to 700 characters. The recorder's agreement counts; `failed_precondition` `not_in_progress`, `already_recorded` |
+| `confirmAppealDecision({ caseId, method })` | `POST /oversight/cases/:caseId/appeal/confirm` | B | a committee member | yes | `method`: `passkey` or `sign_in`. Two of three make the decision final: the case, its timeline, the counts, the public register and the academy's Activity follow at once. `failed_precondition` `nothing_to_confirm`, `already_confirmed` |
+| `getEnforcementLadder()` | `GET /oversight/cases/ladder` | B | `cases` section | no | the ladder's ten rows with this authority's windows, maximums and who needs a second approver, the settings (appeal windows, decision days, measure maximums, the fine schedule in minor units, the steps with four eyes), a live example of a measure that went on the register before its window ended, and the case counts by step |
+
 Details the server must honour:
 
+- **An appeal** is against one step: a measure, else a warning. A fine reference is contested in
+  the government's fines system and is never part of an appeal here. The committee is three
+  officials, the chair first; nobody who issued, approved or inspected in the case may sit
+  (`left`). Two of three agree for a decision to stand; it is final. A late filing waits for the
+  chair, who accepts it or declines it with a reason the academy reads. A decision is an entry
+  after the others in the case's timeline and moves the public register: a varied measure
+  leaves it on its new day, a set-aside one at once. Never shortened past today and never made
+  longer.
 - **A case never names a child** and never holds a record about one: those are reached only
   through a named record request (level D). A document of a case is a name and a reference;
   opening it is the evidence domain's signed link.
@@ -998,10 +1018,23 @@ VAT rate and the dedicated cell's price are the fixture's for each authority (th
 the first, invented for the second). Accepting the quote and asking for a briefing are kept in
 the demo state: no contract exists and nobody is told.
 
+### Appeals and the ladder (boards CcAppeal, CcEnforcementMap)
+
+| The demo shows | The backend needs |
+| --- | --- |
+| An appeal "filed by the academy's owner" (two sample appeals, and `fileAppeal` for a demo flow) | the academy's portal and console filing it, with its documents as file slots; the demo keeps the grounds as typed and the number of documents, never a file |
+| The window to appeal | `appealWindowDays` in the authority's profile (owner decision of 15 Nov: 14 days for a fine, 14 for a warning, 30 for a measure); the sample cases' dates agree with it, and the contract suite checks them |
+| The committee chosen by a rule | the roles matrix choosing who may sit and the case's own record of who acted. The demo seats the safeguarding lead as chair, the first eligible inspector and an analyst; a seat lets its holder open the appeal outside their reach and without the cases section |
+| A hearing set three weeks out on the next working day | the committee's calendar and the room. The demo lets the committee record a decision before the hearing's day; the hearing is "held" when its day has passed. "The owner attended" is only said after that |
+| A confirmation "with a passkey" or "with your sign-in" | a real second factor on each member's agreement. The demo records the method chosen and the time |
+| A decision moves the case and the licence on the case, its register line and the academy's page | the register and the academy's Activity reading the decision event. Figures that count licences by status (the overview, the wall, the map) do not move in the demo |
+| The ladder's example | read from the sample case that has a measure on the register; the "correction" entry the board draws to show append-only is explained in words, no sample case holds one |
+| The fine schedule and measure maximums | the authority's pack settings; invented for the second sample authority |
+
 ## 6. Later milestones
 
-Domains still to be specified here as their screens are built: ALERTS, PARTICIPATION; and the
-entity kinds that come with them.
+Domains still to be specified here as their screens are built: PARTICIPATION; and the entity kinds
+that come with them.
 
 Not yet in STANDARDS and EVIDENCE: comparing two pack versions as a page, adding or exporting a
 rule, rule templates, a rule's full text, editing a standard's weight, measure or renewal,
@@ -1020,5 +1053,4 @@ and turning the Assistant on in settings.
 Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and facilities detail
 (board "licence and documents"), officials' notes, comparing academies, exports, moving or
 cancelling a visit, routes of the day, corrective actions as rows, the inspector's tablet,
-opening a case, appeals as their own flow (committee, hearing, decision), and corrections to a
-timeline entry.
+opening a case, and corrections to a timeline entry.

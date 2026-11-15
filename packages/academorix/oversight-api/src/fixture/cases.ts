@@ -13,12 +13,15 @@ import type {
 import type { CaseEntity } from "../contracts/entities";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { standardOf } from "./academies-data";
+import { appealPending, type AppealStanding } from "./appeals-data";
+import { appealEntries } from "./appeals-parts";
 import { LOCAL_NOW, LOCAL_TODAY, PILLAR_POINTS, PILLARS, type LeafSlot } from "./base";
 import {
   CASE_SEEDS,
   caseFigures,
   caseLeaf,
   caseStanding,
+  licenceAfterAppeal,
   type CaseEntrySeed,
   type CaseSeed,
   type CaseStanding,
@@ -82,12 +85,23 @@ export function casesOfAcademy(caller: Caller, academyKey: string, state: Fixtur
   );
 }
 
+/** An appeal is pending while it waits for a ruling or a decision (a late one included). */
+const pendingAppeal = (c: CaseStanding) =>
+  c.appeal !== undefined &&
+  (c.appeal.status === "late_waiting" ||
+    c.appeal.status === "in_progress" ||
+    c.appeal.status === "decision_proposed");
+
 function stepOf(c: CaseStanding): CaseStep {
   if (c.closed) return "closed";
   // An appeal is the latest thing until a further step is issued.
-  if (c.seed.appeal && c.issued.length === 0) return "appeal";
+  if (pendingAppeal(c) && c.issued.length === 0) return "appeal";
   return c.ladder ?? "opened";
 }
+
+/** The day the committee must decide by: the filing's day plus the profile's days. */
+const dueOf = (world: World, a: AppealStanding) =>
+  addDays(a.filedOn, world.profile.appealDecisionDays);
 
 const deadline = (d: { kind: CaseDeadline["kind"]; date: string }): CaseDeadline => ({
   kind: d.kind,
@@ -114,8 +128,11 @@ function row(caller: Caller, c: CaseStanding): CaseRow {
     ladderStep: c.ladder,
     measure: c.measure,
     appeal:
-      c.seed.appeal && !c.closed
-        ? { status: c.seed.appeal.status, decisionDue: c.seed.appeal.decisionDue }
+      c.appeal && pendingAppeal(c) && !c.closed
+        ? {
+            status: c.appeal.status === "late_waiting" ? "late" : "in_progress",
+            decisionDue: dueOf(world, c.appeal),
+          }
         : undefined,
     nextDeadline: c.deadline && !c.closed ? deadline(c.deadline) : null,
     note: c.closed ? undefined : c.note,
@@ -208,21 +225,25 @@ function issuedEntry(caller: Caller, c: CaseStanding, s: StoredCaseStep, n: numb
   };
 }
 
-function timeline(caller: Caller, c: CaseStanding, state: FixtureState): CaseEntry[] {
-  return [
+export function caseTimeline(caller: Caller, c: CaseStanding, state: FixtureState): CaseEntry[] {
+  const own = [
     ...c.seed.entries.map((e, n) => seedEntry(caller, c, e, n, state)),
     ...c.issued.map((s, n) => issuedEntry(caller, c, s, n)),
   ];
+  const appeal = appealEntries(caller.world, c, state.appeals[c.seed.serial] ?? null);
+  // What the appeal adds comes in its place in time; the entries before it keep their order.
+  return appeal.length ? [...own, ...appeal].sort((x, y) => x.at.localeCompare(y.at)) : own;
 }
+const timeline = caseTimeline;
 
-function standing(world: World, c: CaseStanding) {
+function standing(world: World, c: CaseStanding, state: FixtureState) {
   const a = world.academy(c.seed.academy);
   return {
     band: a.band,
     score: a.score,
     gateFailed: gateFailed(a),
     licenceNumber: a.licence.number,
-    licenceStatus: a.licence.status,
+    licenceStatus: licenceAfterAppeal(state, c.seed.academy)?.status ?? a.licence.status,
   };
 }
 
@@ -241,7 +262,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
   const articles = [
     ...(std.article ? [std.article] : []),
     ...(c.measure ? (["measures"] as const) : []),
-    ...(c.seed.appeal ? (["appeals"] as const) : []),
+    ...(c.appeal ? (["appeals"] as const) : []),
   ];
   const needed = world.def.secondApproverFor;
   return {
@@ -251,7 +272,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
     areaId: base.areaId,
     officeId: base.officeId,
     place: base.place,
-    academyStanding: standing(world, c),
+    academyStanding: standing(world, c, state),
     origin: base.origin,
     openedFromInspection: from
       ? { id: from.id, number: `${world.def.refs.inspection}-${from.serial}` }
@@ -262,7 +283,16 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
     step: base.step,
     ladderStep: base.ladderStep,
     measure: base.measure,
-    appeal: c.seed.appeal && !c.closed ? c.seed.appeal : undefined,
+    appeal:
+      c.appeal && !c.closed
+        ? {
+            id: `${world.def.refs.appeal}-${c.appeal.serial}`,
+            status: c.appeal.status,
+            filedOn: c.appeal.filedOn,
+            decisionDue: pendingAppeal(c) ? dueOf(world, c.appeal) : undefined,
+            hearing: c.appeal.hearing,
+          }
+        : undefined,
     fine,
     nextDeadline: base.nextDeadline,
     deadlines: c.closed
@@ -293,10 +323,10 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
           ? measureStep.measure.kind === "suspension"
             ? "suspended"
             : "paused"
-          : a.licence.status,
+          : (licenceAfterAppeal(state, c.seed.academy)?.status ?? a.licence.status),
       band: a.band,
       measure: c.measure,
-      appealInProgress: c.seed.appeal?.status === "in_progress" && !c.closed,
+      appealInProgress: appealPending(c.appeal) && !c.closed,
       shownSince: measureStep
         ? world.at(measureStep.at)
         : c.seed.shownSince && !c.closed
@@ -331,7 +361,7 @@ export function caseEntity(caller: Caller, id: string, state: FixtureState): Cas
     kind: "case",
     ...base,
     pillar: std.pillar,
-    academyStanding: standing(caller.world, c),
+    academyStanding: standing(caller.world, c, state),
     latest: timeline(caller, c, state).slice(-3),
     nextSteps: c.nextSteps,
     related: [

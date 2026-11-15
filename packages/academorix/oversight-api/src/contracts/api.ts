@@ -1,5 +1,6 @@
 import type { AcademiesApi } from "./academies";
 import type { AccessApi } from "./access";
+import type { AppealsApi } from "./appeals";
 import type { AlertsApi } from "./alerts";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
@@ -59,6 +60,7 @@ export interface OversightCalls
     InspectionsApi,
     FieldApi,
     CasesApi,
+    AppealsApi,
     SafeguardingApi,
     ReportsApi,
     RequestsApi,
@@ -120,6 +122,14 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listCases: "cases",
   getCase: "cases",
   issueCaseStep: "cases",
+  getAppeal: "cases",
+  getAppealEffect: "cases",
+  fileAppeal: "cases",
+  scheduleAppealHearing: "cases",
+  decideLateAppeal: "cases",
+  proposeAppealDecision: "cases",
+  confirmAppealDecision: "cases",
+  getEnforcementLadder: "cases",
   getSafeguarding: "safeguarding",
   requestSafeguardingLead: "safeguarding",
   listReports: "reports",
@@ -230,6 +240,11 @@ export const OVERSIGHT_WRITES = [
   "decideCorrectiveAction",
   "addCorrectiveActionToCase",
   "issueCaseStep",
+  "fileAppeal",
+  "scheduleAppealHearing",
+  "decideLateAppeal",
+  "proposeAppealDecision",
+  "confirmAppealDecision",
   "requestSafeguardingLead",
   "recordReportExport",
   "setReportStarred",

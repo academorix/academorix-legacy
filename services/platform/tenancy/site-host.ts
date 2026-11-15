@@ -44,9 +44,11 @@ export function parseSiteHost(
   raw: string,
   apex: string,
   formerApexes: readonly string[] = [],
+  localApex = "",
 ): SiteHost | null {
   const host = raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  for (const a of [apex, ...formerApexes]) {
+  // A developer's machine: `<slug>.localhost` is a slug host too (env-config `sites.localApex`).
+  for (const a of [apex, ...formerApexes, ...(localApex ? [localApex] : [])]) {
     if (!a || !host.endsWith(`.${a}`)) continue;
     const slug = host.slice(0, -a.length - 1);
     return !slug.includes(".") && isSlugLabel(slug) ? { slug } : null;
@@ -73,8 +75,8 @@ export async function websiteDomainTenant(hostname: string): Promise<string | nu
 export async function siteHostQuery(
   raw: string,
 ): Promise<{ slug: string } | { tenantId: string } | null> {
-  const { apex, formerApexes } = envConfig().sites;
-  const parsed = parseSiteHost(raw, apex, formerApexes);
+  const { apex, formerApexes, localApex } = envConfig().sites;
+  const parsed = parseSiteHost(raw, apex, formerApexes, localApex);
   if (!parsed) return null;
   if ("slug" in parsed) return parsed;
   const tenantId = await websiteDomainTenant(parsed.hostname);

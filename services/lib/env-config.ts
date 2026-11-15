@@ -155,6 +155,13 @@ export interface EnvConfig {
     readonly formerApexes: readonly string[];
     readonly domainTarget: string;
     readonly purgeOrigin: string;
+    /**
+     * A second apex for a developer's own machine only (`local`): `<slug>.localhost` (any port)
+     * reads Encore directly, so the sites app on `http://elite.localhost:3160` needs no stand-in
+     * API. Empty everywhere else. It is NOT in `ALL_SITE_APEXES`: the console itself runs on
+     * `localhost`, which must stay a trusted sign-in origin.
+     */
+    readonly localApex: string;
   };
   /**
    * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
@@ -378,6 +385,7 @@ const SITES = {
     formerApexes: [],
     domainTarget: "sites.academorix.test",
     purgeOrigin: "http://localhost:3010",
+    localApex: "localhost",
   },
   // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
@@ -388,6 +396,7 @@ const SITES = {
     formerApexes: [],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites
   // env.staging-aws route; a second-level wildcard needs its own certificate, review-loop.md §4.1).
@@ -396,16 +405,18 @@ const SITES = {
     formerApexes: [],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   production: {
     apex: "sites.academorix.com",
     formerApexes: [],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   // workers.dev can't carry `<slug>.` hosts: no slug hosts on dev or previews.
-  dev: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
-  preview: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
+  dev: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "", localApex: "" },
+  preview: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "", localApex: "" },
 } as const;
 
 /**

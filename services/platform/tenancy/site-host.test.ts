@@ -46,6 +46,22 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("falcons.sites.academorix.com", now)).toBeNull();
   });
 
+  it("a developer's machine: <slug>.localhost (any port) is a slug host only when the local apex is set", () => {
+    const apex = "sites.academorix.test";
+    expect(parseSiteHost("elite.localhost:3160", apex, [], "localhost")).toEqual({ slug: "elite" });
+    expect(parseSiteHost("Dunes.localhost", apex, [], "localhost")).toEqual({ slug: "dunes" });
+    // Reserved words, two labels and the bare host are no academy.
+    expect(parseSiteHost("www.localhost:3160", apex, [], "localhost")).toBeNull();
+    expect(parseSiteHost("a.b.localhost", apex, [], "localhost")).toBeNull();
+    expect(parseSiteHost("localhost:5174", apex, [], "localhost")).toBeNull();
+    // Without the local apex (every deployed environment) it is no slug host: at most a custom
+    // domain name that nobody has verified, which the lookup never finds.
+    expect(parseSiteHost("elite.localhost:3160", apex)).toEqual({ hostname: "elite.localhost" });
+    expect(parseSiteHost("elite.localhost:3160", apex, [], "")).toEqual({
+      hostname: "elite.localhost",
+    });
+  });
+
   it("the interim apexes under academorix.com parse as slug hosts (owner decision 2026-11-11)", () => {
     expect(parseSiteHost("falcons.sites.academorix.com", "sites.academorix.com")).toEqual({
       slug: "falcons",

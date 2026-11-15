@@ -95,7 +95,9 @@ export function Picker({
       </Autocomplete.Trigger>
       {description ? <Description>{description}</Description> : null}
       {errorMessage ? <FieldError>{errorMessage}</FieldError> : null}
-      <Autocomplete.Popover className="min-w-64">
+      {/* A select opens 4 px below its field, lined up with the field's start edge (ui.md "Where
+          a menu opens"). */}
+      <Autocomplete.Popover className="min-w-64" offset={4} placement="bottom start">
         <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
           <SearchField
             autoFocus

@@ -196,7 +196,10 @@ function TopBar({
       ? t("oversight.shell.collapseSidebar")
       : t("oversight.shell.expandSidebar");
   return (
-    <div ref={barRef} className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <div
+      ref={barRef}
+      className="shell-bar bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur"
+    >
       {session.environment === "beta" ? <BetaStrip /> : null}
       <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
         <Button

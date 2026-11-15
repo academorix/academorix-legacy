@@ -152,9 +152,82 @@ body {
   text-transform: none;
 }
 
-/* The active page carries the authority's colour as a bar on its start edge (design canvas, board
-   CcBrandSystem: "band, app name, active page"). `--mark` is the brand colour as a mark, already
-   through the theme engine's contrast gate in both modes. */
+/* Stacked items never touch (docs/standards/ui.md "Stacked items never touch", "Every interactive
+   element has every state"). One place for every menu, dropdown, picker list and the rail: 4 px
+   between two items, 6 px between the panel's edge and its items, so the selected item and the
+   one under the pointer are always two shapes. Selected carries the accent tint, its mark (the
+   tick, or the rail's bar) and the strong weight; hovered only the lighter surface. */
+.menu,
+.dropdown__menu {
+  gap: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 1.5);
+}
+.menu-section {
+  width: 100%;
+  gap: calc(var(--spacing) * 1);
+}
+.list-box {
+  padding: calc(var(--spacing) * 1.5);
+}
+.menu-item:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"]),
+.list-box-item:is([aria-selected="true"], [data-selected="true"]) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .menu-item:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"]):is(
+      :hover,
+      [data-hovered="true"]
+    ),
+  .list-box-item:is([aria-selected="true"], [data-selected="true"]):is(
+      :hover,
+      [data-hovered="true"]
+    ) {
+    background-color: var(--accent-soft-hover);
+  }
+}
+.menu-item,
+.list-box-item {
+  transition:
+    color var(--motion-quick, 140ms),
+    background-color var(--motion-quick, 140ms);
+}
+
+/* The rail. The gap sits on the menu itself (HeroUI Pro sets 2 px there); the doubled class
+   outranks Pro's own rule. The open page carries the authority's colour as a tint and as a bar
+   on its start edge (design canvas, board CcBrandSystem: "band, app name, active page"), with
+   the strong weight; `--mark` and `--accent-soft` are the brand colour through the theme
+   engine's contrast gate in both modes. */
+.sidebar .sidebar__menu.sidebar__menu {
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1);
+  gap: var(--sidebar-menu-row-gap);
+}
+.sidebar:not([data-state="collapsed"]) .sidebar__content,
+.sidebar__mobile > .sidebar__content {
+  padding-inline: calc(var(--spacing) * 1.5);
+}
+.sidebar__menu-item-content {
+  transition:
+    color var(--motion-quick, 140ms),
+    background-color var(--motion-quick, 140ms);
+}
+.sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .sidebar__menu-item[data-current="true"]:is(:hover, [data-hovered="true"])
+    .sidebar__menu-item-content {
+    background-color: var(--accent-soft-hover);
+  }
+}
+.sidebar__menu-item[data-pressed="true"]:not([data-current="true"]) .sidebar__menu-item-content {
+  background-color: var(--default-hover);
+}
 .sidebar__menu-item[data-current="true"]::before {
   content: "";
   position: absolute;
@@ -163,6 +236,16 @@ body {
   width: 3px;
   border-radius: 9999px;
   background: var(--mark);
+}
+
+/* The sticky top bar is glass (one of the three places); solid where the person asked for less
+   transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .shell-bar {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Wall mode (the command centre on a large screen): read from four metres, nothing under 18px. */

@@ -52,7 +52,7 @@ export function DayField({
       </DateField.Group>
       {description ? <Description>{description}</Description> : null}
       {errorMessage ? <FieldError>{errorMessage}</FieldError> : null}
-      <DatePicker.Popover>
+      <DatePicker.Popover offset={4} placement="bottom start">
         <Calendar aria-label={label}>
           <Calendar.Header>
             <Calendar.YearPickerTrigger>

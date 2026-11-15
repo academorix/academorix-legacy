@@ -33,7 +33,7 @@
 | `guest_visits.*` (consent version, photo / medical / terms flags, visit end)          | PII (decisions)             | staff with `athletes.create` registered it; scheduling / commerce read only "is a guest until <day>"; the child's name stays in `athletes` |
 | `leads.contact`, `leads.child`                                             | PII                         | staff with `leads.manage`                                                            |
 | `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian                                                   |
-| `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family                                                  |
+| `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family; `guardian_name` → "Deleted user" on account erasure (both rows carry `guardian_user_id`) |
 | `trial_bookings.child_name`                                                | PII                         | `leads.manage` staff                                                                 |
 | `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
 | `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
@@ -46,15 +46,20 @@ RLS bypass: application code never sets `app.bypass_rls`. The only exceptions ar
 that set the bypass transaction-local, return tenant ids only (no athlete or contact data) and turn it
 off before they return; the caller then visits each tenant under its own RLS context:
 `athletes_owing_facts_tenants()` (migration 18, `people-facts-sweep` cron) and
-`people_tenants_of_user(uuid, text)` (migration 19, member erasure below).
+`people_tenants_of_user(uuid, text)` (migration 19, member erasure below; it also pins its
+`search_path`, and sees guardians, links, athlete logins, invites, registrations, waitlist entries and
+offers).
 
 Member erasure (`member-erasure.ts`, subscription `people-account-erased` on identity's
 `account-erased`, DPIA C8): in every academy the user appears in (guardian, guardian link, athlete
 login, invite, registration), clears the guardian's phone, email and name copy, the same copy in
-`registrations.guardian`, the invite address (unused invites are revoked) and `athletes.user_id`, and
+`registrations.guardian`, the invite address (unused invites are revoked), `athletes.user_id` and the
+`guardian_name` of the user's `waitlist_entries` and `offers` (both carry `guardian_user_id`), and
 deletes the user's `family_invite_inbox` rows. Kept, because they are the academy's record: the
 guardian ↔ child link, relationship, `consents` / `consent_log` (who decided is the anonymised user
 id), `custody_note`, the athlete, documents, enrollments, attendance, `payer_user_id` and every
-`created_by` / `by_user_id`. One `people_member.erased` audit event per academy, counts only.
+`created_by` / `by_user_id`. One `people_member.erased` audit event per academy, counts only,
+published inside the academy's transaction before it commits (stable dedupeKey), so a failed publish
+rolls the erasure back for the redelivery.
 Idempotent. Not covered (they carry no user id; see the report): `leads.contact`,
-`trial_candidates.guardian`, `waitlist_entries.guardian_name`, `athlete_status_changes.by_name`.
+`trial_candidates.guardian`, `athlete_status_changes.by_name`.

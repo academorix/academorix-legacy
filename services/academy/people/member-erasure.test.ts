@@ -1,9 +1,12 @@
+import { randomUUID } from "node:crypto";
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
 import {
   erasureAudit,
+  ERASED_NAME,
   ERASED_FIRST_NAME,
   ERASED_LAST_NAME,
   erasedEmail,
@@ -11,6 +14,23 @@ import {
 } from "./member-erasure";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, type TestWorld } from "./testing";
+
+// Every audit this handler publishes is recorded (key + attempt); a test can make the next
+// publish throw to stand in for an outage between two academies.
+const published: string[] = [];
+const publishPlan: { failAt: number | null; calls: number } = { failAt: null, calls: 0 };
+vi.mock("./audit-publish", async (orig) => {
+  const m = await orig<typeof import("./audit-publish")>();
+  return {
+    ...m,
+    recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
+      const n = publishPlan.calls++;
+      if (publishPlan.failAt === n) throw new Error("audit topic unavailable");
+      await m.recordSystemAudit(...args);
+      published.push(args[2].dedupeKey ?? "");
+    }),
+  };
+});
 
 /*
  * A member's account erasure reaches the academies' records: the guardian's phone, email and
@@ -34,6 +54,24 @@ let otherChildA = "";
 let loginAthlete = "";
 let otherChildB = "";
 let otherGuardianB = "";
+let regOnly = "";
+let waitOnly = "";
+let pfUser = "";
+const pfEmail = `pf.${Math.random().toString(36).slice(2, 8)}@example.com`;
+const inviteStatesBefore: string[] = [];
+const ids = {
+  waitA: randomUUID(),
+  offerA: randomUUID(),
+  waitB: randomUUID(),
+  waitOtherA: randomUUID(),
+  offerOtherA: randomUUID(),
+  waitOtherB: randomUUID(),
+  regA: randomUUID(),
+  regCoA: randomUUID(),
+  regOnlyB: randomUUID(),
+  waitOnlyA: randomUUID(),
+  offerOnlyA: randomUUID(),
+};
 
 const guardianInput = (e: string, first: string, phone: string) => ({
   firstName: first,
@@ -71,6 +109,89 @@ const invites = (w: TestWorld, userId: string) =>
     `SELECT status, guardian_email FROM family_invites WHERE guardian_user_id = ?::uuid`,
     [fromPublicId("user", userId)],
   );
+const guardianJson = (userId: string, e: string, first: string, phone: string) =>
+  JSON.stringify({ userId, firstName: first, lastName: "Nasser", email: e, phone });
+const insertRegistration = (w: TestWorld, id: string, guardian: string) =>
+  q(
+    w,
+    `INSERT INTO registrations (id, tenant_id, scope_id, scope_path, channel, status, submitted_at,
+                                child, guardian, sport_key, marketing_consent)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, 'public_link', 'submitted', now(),
+             '{"firstName":"Kid"}'::jsonb, ?::jsonb, 'football', false)`,
+    [
+      id,
+      fromPublicId("tenant", w.tenantId),
+      fromPublicId("scope", w.rootScopeId),
+      w.rootPath,
+      guardian,
+    ],
+  );
+const insertWaitlist = (w: TestWorld, id: string, userId: string, name: string) =>
+  q(
+    w,
+    `INSERT INTO waitlist_entries (id, tenant_id, scope_id, scope_path, team_id, child,
+                                   guardian_user_id, guardian_name, priority, status, joined_at,
+                                   updated_at)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, ?::uuid, '{"firstName":"Kid"}'::jsonb, ?::uuid, ?,
+             'standard', 'waiting', now(), now())`,
+    [
+      id,
+      fromPublicId("tenant", w.tenantId),
+      fromPublicId("scope", w.teams.u10.scopeId),
+      w.teams.u10.scopePath,
+      fromPublicId("team", w.teams.u10.id),
+      fromPublicId("user", userId),
+      name,
+    ],
+  );
+const insertOffer = (w: TestWorld, id: string, userId: string, name: string) =>
+  q(
+    w,
+    `INSERT INTO offers (id, tenant_id, scope_id, scope_path, team_id, child, guardian_user_id,
+                         guardian_name, origin, status, sent_at, expires_at)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?::ltree, ?::uuid, '{"firstName":"Kid"}'::jsonb, ?::uuid, ?,
+             'manual', 'sent', now(), now() + interval '3 days')`,
+    [
+      id,
+      fromPublicId("tenant", w.tenantId),
+      fromPublicId("scope", w.teams.u10.scopeId),
+      w.teams.u10.scopePath,
+      fromPublicId("team", w.teams.u10.id),
+      fromPublicId("user", userId),
+      name,
+    ],
+  );
+const insertInvite = (w: TestWorld, userId: string, e: string, status: "sent" | "held") =>
+  q(
+    w,
+    `INSERT INTO family_invites (id, tenant_id, kind, athlete_ids, guardian_user_id, guardian_email,
+                                 channel, token_hash, expires_at, status, resend_count, created_at,
+                                 updated_at)
+     VALUES (?::uuid, ?::uuid, 'guardian', ARRAY[]::uuid[], ?::uuid, ?, 'email', ?,
+             now() + interval '7 days', ?, 0, now(), now())`,
+    [
+      randomUUID(),
+      fromPublicId("tenant", w.tenantId),
+      fromPublicId("user", userId),
+      e,
+      `sentinel-invite-${randomUUID()}-never-printed`,
+      status,
+    ],
+  );
+const waitRow = (w: TestWorld, id: string) =>
+  q<{ guardian_name: string }>(w, `SELECT guardian_name FROM waitlist_entries WHERE id = ?::uuid`, [
+    id,
+  ]).then((r) => r[0]!.guardian_name);
+const offerRow = (w: TestWorld, id: string) =>
+  q<{ guardian_name: string }>(w, `SELECT guardian_name FROM offers WHERE id = ?::uuid`, [id]).then(
+    (r) => r[0]!.guardian_name,
+  );
+const regRow = (w: TestWorld, id: string) =>
+  q<{ guardian: Record<string, unknown> }>(
+    w,
+    `SELECT guardian FROM registrations WHERE id = ?::uuid`,
+    [id],
+  ).then((r) => r[0]!.guardian);
 const born = (yearsAgo: number) => `${new Date().getUTCFullYear() - yearsAgo}-01-01`;
 
 beforeAll(async () => {
@@ -136,6 +257,48 @@ beforeAll(async () => {
       [fromPublicId("athlete", childA), fromPublicId("user", erased)],
     ),
   );
+  // Invites nobody used: a sent one and a held one for the erased member, one for a co-guardian.
+  await insertInvite(A, erased, email, "sent");
+  await insertInvite(A, erased, email, "held");
+  await insertInvite(A, coGuardian, coEmail, "sent");
+  // Registrations, a waitlist entry and an offer in their own name (A and B), and the same of
+  // other guardians (untouched).
+  await insertRegistration(A, ids.regA, guardianJson(erased, email, "Mona", "+971 50 111 2222"));
+  await insertRegistration(
+    A,
+    ids.regCoA,
+    guardianJson(coGuardian, coEmail, "Huda", "+971 50 333 4444"),
+  );
+  await insertWaitlist(A, ids.waitA, erased, "Mona Nasser");
+  await insertOffer(A, ids.offerA, erased, "Mona Nasser");
+  await insertWaitlist(B, ids.waitB, erased, "Mona Nasser");
+  await insertWaitlist(A, ids.waitOtherA, otherGuardian, "Sara Nasser");
+  await insertOffer(A, ids.offerOtherA, otherGuardian, "Sara Nasser");
+  await insertWaitlist(B, ids.waitOtherB, otherGuardian, "Sara Nasser");
+  // Users the academies know only through a registration / only through a waitlist entry + offer.
+  regOnly = newPublicId("user");
+  await insertRegistration(
+    B,
+    ids.regOnlyB,
+    guardianJson(regOnly, "ro@example.com", "Rita", "+971 50 000 1"),
+  );
+  waitOnly = newPublicId("user");
+  await insertWaitlist(A, ids.waitOnlyA, waitOnly, "Wanda Nasser");
+  await insertOffer(A, ids.offerOnlyA, waitOnly, "Wanda Nasser");
+  // A member in both academies for the partial-failure test.
+  const pfA = await people.createAthlete(
+    draft(A.teams.u10.id, {
+      guardians: [guardianInput(pfEmail, "Pia", "+971 50 777 8888")],
+    }) as never,
+    { authData: A.frontDesk },
+  );
+  pfUser = pfA.guardians[0]!.user.id;
+  await people.createAthlete(
+    draft(B.teams.u10.id, {
+      guardians: [guardianInput(pfEmail, "Pia", "+971 50 777 8888")],
+    }) as never,
+    { authData: B.frontDesk },
+  );
 });
 
 describe("people: account erased", () => {
@@ -155,8 +318,42 @@ describe("people: account erased", () => {
       otherChildB: await athleteRow(B, otherChildB),
     };
 
+    inviteStatesBefore.push(...(await invites(A, erased)).map((i) => i.status));
+    expect(inviteStatesBefore).toEqual(expect.arrayContaining(["sent", "held"]));
+    const untouched = {
+      regCo: await regRow(A, ids.regCoA),
+      waitOther: await waitRow(A, ids.waitOtherA),
+      waitOtherB: await waitRow(B, ids.waitOtherB),
+      offerOther: await offerRow(A, ids.offerOtherA),
+      coInvites: await invites(A, coGuardian),
+    };
+    expect(await regRow(A, ids.regA)).toMatchObject({ phone: "+971 50 111 2222" });
+
     const r = await onAccountErased({ version: 1, userId: erased });
     expect(r.tenants).toBe(2);
+
+    // registrations.guardian: contact copy rewritten, the user id stays.
+    expect(await regRow(A, ids.regA)).toEqual({
+      userId: erased,
+      firstName: ERASED_FIRST_NAME,
+      lastName: ERASED_LAST_NAME,
+      email: erasedEmail(erased),
+      phone: null,
+    });
+    // waitlist entries and offers: the name copy goes, in both academies.
+    expect(await waitRow(A, ids.waitA)).toBe(ERASED_NAME);
+    expect(await offerRow(A, ids.offerA)).toBe(ERASED_NAME);
+    expect(await waitRow(B, ids.waitB)).toBe(ERASED_NAME);
+    // Other guardians' registration, waitlist, offer and invites: untouched (A and B).
+    expect(await regRow(A, ids.regCoA)).toEqual(untouched.regCo);
+    expect(await waitRow(A, ids.waitOtherA)).toBe(untouched.waitOther);
+    expect(await waitRow(B, ids.waitOtherB)).toBe(untouched.waitOtherB);
+    expect(await offerRow(A, ids.offerOtherA)).toBe(untouched.offerOther);
+    expect(await invites(A, coGuardian)).toEqual(untouched.coInvites);
+    // The sole primary guardian of a child keeps the primary flag and the first contact slot.
+    const solo = (await links(B, childB)).find((l) => l.user_id === fromPublicId("user", erased))!;
+    expect(solo.is_primary).toBe(true);
+    expect(solo.contact_order).toBe(1);
 
     for (const w of [A, B]) {
       expect(await guardianRow(w, erased)).toEqual({
@@ -185,11 +382,16 @@ describe("people: account erased", () => {
   });
 
   it("keeps no copy of the address on an invite and revokes unused ones", async () => {
+    // The erased member did have unused invites; now none is open and none keeps the address.
+    expect(inviteStatesBefore).toEqual(expect.arrayContaining(["sent", "held"]));
+    const after = await invites(A, erased);
+    expect(after.length).toBeGreaterThanOrEqual(2);
     for (const w of [A, B])
       for (const i of await invites(w, erased)) {
         expect(i.guardian_email).toBe(erasedEmail(erased));
         expect(["revoked", "accepted", "expired"]).toContain(i.status);
       }
+    expect(after.filter((i) => i.status === "revoked").length).toBeGreaterThanOrEqual(2);
     // The co-guardian's invites still name their address.
     expect((await invites(A, coGuardian)).every((i) => i.guardian_email === coEmail)).toBe(true);
     const inbox = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
@@ -239,14 +441,73 @@ describe("people: account erased", () => {
       invites: 3,
       invitesRevoked: 1,
       athleteLogins: 1,
+      waitlistEntries: 1,
+      offers: 1,
       root: "root",
     });
     expect(ev.action).toBe("people_member.erased");
     expect(ev.target).toEqual({ type: "user", id: erased, label: null });
     expect(ev.changes!.map((c) => typeof (c as { after?: unknown }).after)).toEqual(
-      Array(5).fill("number"),
+      Array(7).fill("number"),
     );
     const text = JSON.stringify(ev);
-    for (const v of [email, "Mona", "+971", "pickup by mother"]) expect(text).not.toContain(v);
+    for (const v of [email, "Mona", "Nasser", "+971", "pickup by mother"])
+      expect(text).not.toContain(v);
+  });
+
+  it("finds an academy that holds only a registration", async () => {
+    const r = await onAccountErased({ version: 1, userId: regOnly });
+    expect(r).toEqual({ tenants: 1, rows: 1 });
+    expect(await regRow(B, ids.regOnlyB)).toEqual({
+      userId: regOnly,
+      firstName: ERASED_FIRST_NAME,
+      lastName: ERASED_LAST_NAME,
+      email: erasedEmail(regOnly),
+      phone: null,
+    });
+  });
+
+  it("finds an academy that holds only a waitlist entry and an offer", async () => {
+    const r = await onAccountErased({ version: 1, userId: waitOnly });
+    expect(r).toEqual({ tenants: 1, rows: 2 });
+    expect(await waitRow(A, ids.waitOnlyA)).toBe(ERASED_NAME);
+    expect(await offerRow(A, ids.offerOnlyA)).toBe(ERASED_NAME);
+    expect(await onAccountErased({ version: 1, userId: waitOnly })).toEqual({
+      tenants: 0,
+      rows: 0,
+    });
+  });
+
+  it("a message with another version changes nothing", async () => {
+    const before = await guardianRow(A, pfUser);
+    expect(before!.phone).toBe("+971 50 777 8888");
+    const r = await onAccountErased({ version: 2, userId: pfUser } as never);
+    expect(r).toEqual({ tenants: 0, rows: 0 });
+    expect(await guardianRow(A, pfUser)).toEqual(before);
+  });
+
+  it("a failure in the second academy throws, rolls it back, and a re-run completes it", async () => {
+    published.length = 0;
+    publishPlan.calls = 0;
+    publishPlan.failAt = 1; // the second academy's audit publish
+    await expect(onAccountErased({ version: 1, userId: pfUser })).rejects.toThrow(
+      "audit topic unavailable",
+    );
+    publishPlan.failAt = null;
+    const keys = published.filter((k) => k.endsWith(`:${pfUser}`));
+    expect(keys).toHaveLength(1); // the first academy's audit went out once
+    const doneTenant = keys[0]!.split(":")[1]!;
+    const [first, second] = doneTenant === A.tenantId ? [A, B] : [B, A];
+    expect((await guardianRow(first, pfUser))!.phone).toBeNull();
+    // The second academy's change rolled back with the failed publish.
+    expect((await guardianRow(second, pfUser))!.phone).toBe("+971 50 777 8888");
+
+    const again = await onAccountErased({ version: 1, userId: pfUser });
+    expect(again.tenants).toBe(1); // only the academy still holding the details
+    expect((await guardianRow(second, pfUser))!.phone).toBeNull();
+    const all = published.filter((k) => k.endsWith(`:${pfUser}`));
+    expect(all.sort()).toEqual(
+      [`people.erased:${A.tenantId}:${pfUser}`, `people.erased:${B.tenantId}:${pfUser}`].sort(),
+    );
   });
 });

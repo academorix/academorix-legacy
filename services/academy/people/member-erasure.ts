@@ -18,7 +18,8 @@ import { getOrm } from "./orm";
  *             person); registrations.guardian (name, email, phone copy; the user id stays);
  *             family_invites: the invited address (and a held / sent invite is revoked);
  *             athletes.user_id (an athlete's own login link);
- *             family_invite_inbox rows of the user (global, ids only).
+ *             family_invite_inbox rows of the user (global, ids only);
+ *             waitlist_entries / offers `guardian_name` (→ "Deleted user", by `guardian_user_id`).
  *   KEPT      the guardian ↔ child link, relationship, consents + consent_log (who decided is the
  *             anonymised user id, when, what), custody_note (the academy's note), the athlete
  *             record, attendance, documents, enrollments, `athletes.payer_user_id` and every
@@ -31,10 +32,13 @@ import { getOrm } from "./orm";
  * Academies are found by `people_tenants_of_user()` (migration 19: tenant ids only, bypass
  * transaction-local, as migration 18's function); each is then entered with `withTenant`. A
  * redelivery finds nothing to change (every statement is guarded by "not erased yet"). One audit
- * event per academy with counts only, written the first time something changed there.
+ * event per academy with counts only, published inside the academy's transaction (before its
+ * commit) the first time something changed there.
  */
 export const ERASED_FIRST_NAME = "Deleted";
 export const ERASED_LAST_NAME = "user";
+/** identity's one string, written to `guardian_name` on a waitlist entry and an offer. */
+export const ERASED_NAME = `${ERASED_FIRST_NAME} ${ERASED_LAST_NAME}`;
 export const erasedEmail = (userId: string): string => `deleted+${userId}@invalid.academorix.com`;
 
 export interface PeopleErasureCounts {
@@ -43,8 +47,19 @@ export interface PeopleErasureCounts {
   invites: number;
   invitesRevoked: number;
   athleteLogins: number;
+  waitlistEntries: number;
+  offers: number;
   root: string;
 }
+
+const totalOf = (c: PeopleErasureCounts): number =>
+  c.guardians +
+  c.registrations +
+  c.invites +
+  c.invitesRevoked +
+  c.athleteLogins +
+  c.waitlistEntries +
+  c.offers;
 
 async function count(em: EntityManager, sql: string, params: unknown[]): Promise<number> {
   const r = await em.execute<{ n: number }[]>(
@@ -66,6 +81,8 @@ export function erasureAudit(tenantID: string, userId: string, c: PeopleErasureC
       { field: "inviteAddressesCleared", after: c.invites, class: "internal" },
       { field: "invitesRevoked", after: c.invitesRevoked, class: "internal" },
       { field: "athleteLoginsUnlinked", after: c.athleteLogins, class: "internal" },
+      { field: "waitlistNamesCleared", after: c.waitlistEntries, class: "internal" },
+      { field: "offerNamesCleared", after: c.offers, class: "internal" },
     ],
     dedupeKey: `people.erased:${tenantID}:${userId}`,
   };
@@ -153,19 +170,46 @@ export async function onAccountErased(
               AND user_id = ?::uuid`,
           [u],
         );
+        const waitlistEntries = await count(
+          em,
+          `UPDATE waitlist_entries SET guardian_name = ?
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND guardian_user_id = ?::uuid AND guardian_name <> ?`,
+          [ERASED_NAME, u, ERASED_NAME],
+        );
+        const offers = await count(
+          em,
+          `UPDATE offers SET guardian_name = ?
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+              AND guardian_user_id = ?::uuid AND guardian_name <> ?`,
+          [ERASED_NAME, u, ERASED_NAME],
+        );
         const root = (
           await em.execute<{ path: string | null }[]>(
             `SELECT path::text AS path FROM tenant_roots LIMIT 1`,
           )
         )[0]?.path;
-        return {
+        const done: PeopleErasureCounts = {
           guardians,
           registrations,
           invites,
           invitesRevoked,
           athleteLogins,
+          waitlistEntries,
+          offers,
           root: root ?? "",
         };
+        // The audit goes out BEFORE the commit, with its stable dedupeKey: if the publish throws
+        // the change rolls back and the redelivery redoes both; if the commit fails after a
+        // publish, the redelivery publishes the same event again (deduplicated by key). Publishing
+        // after the commit would leave a redelivery with zero counts and no audit, ever.
+        if (totalOf(done) > 0)
+          await recordSystemAudit(
+            tenantID,
+            "Account erasure",
+            erasureAudit(tenantID, msg.userId, done),
+          );
+        return done;
       });
     } catch (e) {
       logError("people member erasure failed for a tenant", {
@@ -174,11 +218,10 @@ export async function onAccountErased(
       });
       throw e; // at-least-once: redeliver rather than keep the member's contact details
     }
-    const total = c.guardians + c.registrations + c.invites + c.invitesRevoked + c.athleteLogins;
+    const total = totalOf(c);
     if (total === 0) continue;
     tenants++;
     rows += total;
-    await recordSystemAudit(tenantID, "Account erasure", erasureAudit(tenantID, msg.userId, c));
   }
 
   // The invite inbox is global (ids only): which academy holds an invite for which user.

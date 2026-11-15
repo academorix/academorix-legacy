@@ -399,6 +399,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // A member's account erased: their contact details cleared from the academy's people records
   // (services/academy/people/member-erasure.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
+  // Same account erasure in the other services: ids and counts only, never a value.
+  "messaging_member.erased": a(
+    "Member's name on message threads erased",
+    "communication",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "safety_member.erased": a(
+    "Member's safety directory details erased",
+    "safety",
+    "user",
+    "delete",
+    "safeguarding",
+  ),
+  "notifications_member.erased": a(
+    "Member's devices and delivery hashes erased",
+    "communication",
+    "user",
+    "delete",
+  ),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),

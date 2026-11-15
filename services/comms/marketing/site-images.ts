@@ -6,7 +6,7 @@ import {
   SITE_IMAGE_PURGE_DAYS,
   isSiteImageKey,
   isSiteImageWidth,
-  isSiteV2,
+  safePublicSiteView,
   siteImageAthleteConsent,
   siteImageDeclarationProblems,
   siteImageDeclarations,
@@ -40,6 +40,7 @@ import { idempotencyStore, sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { liveDocument } from "./site";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -592,27 +593,49 @@ export type ServeResult = { status: "redirect"; url: string } | { status: "not_f
 
 const NOT_FOUND: ServeResult = { status: "not_found" };
 
-/** The published v2 document of the academy a host resolves to, or null. */
+/**
+ * The live site of the academy a host resolves to, as `/sites/resolve` projects it for the v2
+ * renderer, or null. `shown` is the set of picture keys that projection would show: the same
+ * renderer gate (`liveDocument`: a classic site live means no v2 picture is served) and the same
+ * safety re-check (`safePublicSiteView`: a page or section that fails today's rules is dropped,
+ * and its pictures with it), so this path is never wider than the public document. `doc` is the
+ * whole published document, kept only for who is in each picture (the strictest declaration).
+ */
 async function publishedFor(
   host: string,
-): Promise<{ tenantId: string; doc: SiteDocumentV2 } | null> {
+): Promise<{ tenantId: string; doc: SiteDocumentV2; shown: Set<string> } | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
   const [row] = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
-    em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
-      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
+    em.execute<Parameters<typeof liveDocument>[0][]>(
+      `SELECT published, published_at, published_renderer, classic_published
+         FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     ),
   );
-  const p = row?.published;
-  if (!p || !isSiteV2(p)) return null;
-  return { tenantId: academy.id, doc: upgradeSite(p) };
+  if (!row?.published || !liveDocument(row, true)?.v2) return null;
+  const doc = upgradeSite(row.published);
+  return { tenantId: academy.id, doc, shown: shownImageKeys(doc) };
+}
+
+/**
+ * The keys of the pictures the public projection would show (pure; exported for tests): the
+ * projection asks its lookup for exactly those, so a lookup that admits all of them names them.
+ */
+export function shownImageKeys(doc: SiteDocumentV2): Set<string> {
+  const keys = new Set<string>();
+  safePublicSiteView(doc, (image) => {
+    keys.add(image.key);
+    return { width: 1, height: 1 };
+  });
+  return keys;
 }
 
 /**
  * What `GET /sites/image` answers (exported for tests): a signed URL of the asked width, or the
- * same `not_found` for every miss — a malformed key or width, an unknown host, a site not live,
- * a picture the visitor cannot see on it (hidden page or section, not on the site at all), a
+ * same `not_found` for every miss — a malformed key or width, an unknown host, a site not live
+ * or live on the classic renderer, a picture the visitor cannot see on it (hidden page or
+ * section, a part the safety re-check drops, not on the site at all), a
  * picture removed, not scanned clean, its widths not made, or failing the photo rule now.
  * `budget` counts the academy's allowance once the host resolved (false: over it).
  */
@@ -630,8 +653,7 @@ export async function serveSiteImage(
   const live = await publishedFor(host);
   if (!live) return NOT_FOUND;
   if (!(await budget(live.tenantId))) return { status: "limited" };
-  const shown = siteImagesOf(live.doc, { shown: true }).some((i) => i.key === q.key);
-  if (!shown) return NOT_FOUND;
+  if (!live.shown.has(q.key)) return NOT_FOUND;
   const [row] = await withTenant(await getOrm(), { tenantID: live.tenantId }, (em) =>
     rowsByKey(em, [q.key]),
   );

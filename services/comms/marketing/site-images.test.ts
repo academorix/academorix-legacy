@@ -17,6 +17,7 @@ import {
   onSiteConsentChanged,
   recheckAthlete,
   serveSiteImage,
+  shownImageKeys,
   siteImageLookup,
   sweepSiteImages,
   unregisteredSiteImages,
@@ -344,6 +345,41 @@ describe("the public picture path", () => {
     ];
     for (const q of misses)
       expect(await serveSiteImage(q), JSON.stringify(q)).toEqual({ status: "not_found" });
+  });
+
+  it("never wider than the public document: a picture in a dropped section is not_found", async () => {
+    const droppedKey = (await register(B, "none")).key;
+    const keptKey = (await register(B, "none")).key;
+    const about = {
+      id: "about",
+      kind: "text",
+      body: { en: "About the academy" },
+      image: picture(droppedKey, "none"),
+    } as SiteSectionV2;
+    await publish(B, doc([about, gallery([picture(keptKey, "none")])]));
+    expect(await serveSiteImage({ host: B.host, key: droppedKey, w: "960" })).toMatchObject({
+      status: "redirect",
+    });
+    // The stored copy no longer passes today's safety rules (F4): /sites/resolve drops the
+    // section, and the picture path follows the same projection.
+    const unsafe = doc([
+      { ...about, body: "not text per language" } as unknown as SiteSectionV2,
+      gallery([picture(keptKey, "none")]),
+    ]);
+    expect(safePublicSiteView(unsafe)!.dropped).toEqual(["section 0.0"]);
+    await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+      em.execute(`UPDATE site_documents SET published = ?::jsonb WHERE tenant_id = ?::uuid`, [
+        JSON.stringify(unsafe),
+        fromPublicId("tenant", B.tenantId),
+      ]),
+    );
+    expect([...shownImageKeys(unsafe)]).toEqual([keptKey]);
+    expect(await serveSiteImage({ host: B.host, key: droppedKey, w: "960" })).toEqual({
+      status: "not_found",
+    });
+    expect(await serveSiteImage({ host: B.host, key: keptKey, w: "960" })).toMatchObject({
+      status: "redirect",
+    });
   });
 
   it("a withdrawal hides the picture at once and deletes it", async () => {

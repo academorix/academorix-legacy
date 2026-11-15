@@ -173,6 +173,8 @@ export interface WidgetKeyWire {
   lastUsedAt: string | null;
   createdAt: string;
   createdByName: string;
+  /** Who made it (`usr_…`), for their official photo beside the name. */
+  createdById: string | null;
   seenElsewhere: WidgetKeySeenWire[];
 }
 
@@ -187,6 +189,7 @@ export interface WidgetOldKeyWire {
   revokedAt: string | null;
   /** Who rotated or revoked it. */
   byName: string;
+  byId: string | null;
   /** Until when a rotated key keeps working (grace), or when its grace ended. */
   endsAt: string | null;
   /** A host a widget with this key was seen on after it stopped, or null. */

@@ -272,6 +272,7 @@ export function keysView(
         lastUsedAt: iso(r.last_used_at),
         createdAt: iso(r.created_at)!,
         createdByName: name(r.created_by),
+        createdById: userRef(r.created_by),
         seenElsewhere: [...elsewhere]
           .sort((x, y) => y[1] - x[1])
           .slice(0, 3)
@@ -300,6 +301,7 @@ export function keysView(
         rotatedAt: iso(r.rotated_at),
         revokedAt: iso(r.revoked_at),
         byName: name(r.revoked_by ?? r.rotated_by),
+        byId: userRef(r.revoked_by ?? r.rotated_by),
         endsAt: iso(r.grace_until),
         stillOn: after ? widgetSiteHost(after.origin) : null,
         replacedBy: r.rotated_to,

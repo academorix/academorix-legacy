@@ -807,8 +807,6 @@ html.ax{scroll-padding-top: 16px;}
 .ax .st-sec-brand{--st-card: color-mix(in oklab, var(--st-on-brand) 10%, var(--st-brand)); --st-line: color-mix(in oklab, var(--st-on-brand) 30%, transparent); --st-elev: none;}
 .ax.dark .st-sec-ink,.ax.dark .st-foot{background: color-mix(in oklab, var(--st-brand) 16%, var(--ink));}
 @media (prefers-color-scheme: dark){.ax.st-auto .st-sec-ink,.ax.st-auto .st-foot{background: color-mix(in oklab, var(--st-brand) 16%, var(--ink));}}
-.ax .st-feat-art{display: grid; place-items: center; height: 136px; margin: calc(-1 * var(--st-card-pad)) calc(-1 * var(--st-card-pad)) 4px; overflow: hidden; border-radius: calc(var(--st-radius) - 1px) calc(var(--st-radius) - 1px) 0 0; background: var(--illustration-panel);}
-.ax .st-feat-art .st-illo{width: auto; height: 100%;}
 .ax .st-site{overflow-wrap: break-word;}
 .ax .st-hero-t,.ax .st-h1,.ax .st-h2,.ax .st-h3,.ax .st-h4{hyphens: auto;}
 .ax .st-num-v,.ax .st-slot,.ax .st-facts,.ax .st-trial .st-meta,.ax .st-answer dd{font-variant-numeric: tabular-nums;}

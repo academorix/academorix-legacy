@@ -1,28 +1,18 @@
-import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import type { SiteFeaturesSectionV2 } from "@academorix/domain";
 
 import { gridCols, Head } from "../authored/head";
 import { Body, FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Section, type SectionTone } from "../kit";
-import { Illustration } from "../media";
 
 /*
- * Features (canvas SiteSectionsText "Features", SiteAbout "What we believe"): a head, then the
- * academy's points as cards in a grid of two, three or four. Tone plain (the page's planned
- * ground, raised by preference), dark (the ink band) or brand (the academy's colour). Each point
- * is a title and a short line; a pictogram per point is not in the document yet (backend gap), so
- * each card opens with a brand illustration chosen by its position from a fixed calm set (never
- * a person, never a sport the academy may not teach).
+ * Features (canvas SiteSectionsText "Features, with pictograms", SiteAbout "What we believe"): a
+ * head, then the academy's points as cards (st-card st-feat) in a grid of two, three or four. Tone
+ * plain (the page's planned ground, raised by preference), dark (the ink band) or brand (the
+ * academy's colour). Each point is a title and a short line. The board opens each point on a brand
+ * pictogram (st-pict); the document has no pictogram per point yet (backend gap:
+ * features.items[].icon from the brand pictogram set), so none is drawn until it does.
  */
-const ART: readonly BrandIllustrationName[] = [
-  "staff",
-  "team-pennant",
-  "welcome-progress",
-  "welcome-safety",
-  "attendance",
-  "welcome-family",
-];
 const TONE: Record<NonNullable<SiteFeaturesSectionV2["tone"]>, SectionTone> = {
   plain: "plain",
   dark: "ink",
@@ -48,9 +38,6 @@ export function FeaturesSection({
       <ul className={`st-grid ${gridCols(items.length)} st-feats`}>
         {items.map((it, i) => (
           <li className="st-card st-feat" key={i}>
-            <div className="st-feat-art">
-              <Illustration name={ART[i % ART.length]!} />
-            </div>
             {t(ctx, it.title) ? (
               <H className="st-h3">
                 <W ctx={ctx} v={it.title} />

@@ -46,21 +46,6 @@
   background: color-mix(in oklab, var(--st-brand) 16%, var(--ink));
 }
 
-/* features: each point a card opening on a brand illustration (no pictogram in the document yet) */
-.ax .st-feat-art {
-  display: grid;
-  place-items: center;
-  height: 136px;
-  margin: calc(-1 * var(--st-card-pad)) calc(-1 * var(--st-card-pad)) 4px;
-  overflow: hidden;
-  border-radius: calc(var(--st-radius) - 1px) calc(var(--st-radius) - 1px) 0 0;
-  background: var(--illustration-panel);
-}
-.ax .st-feat-art .st-illo {
-  width: auto;
-  height: 100%;
-}
-
 /* content handling: long words wrap (Russian, German, an address), titles hyphenate in their language,
    figures line up, prices sit on one line across a row of cards, pictures keep their shape */
 .ax .st-site {

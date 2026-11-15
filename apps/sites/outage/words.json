@@ -1,0 +1,18 @@
+{
+  "note": "The one place words live in this app: the page a visitor gets when the API can not be reached and no copy of the catalogue is held yet (cold cache). Once the catalogue has been read, lib/outage.ts uses its frame.outageTitle, frame.outageBody and frame.outageRetry instead.",
+  "title": {
+    "en": "This site is taking a short break",
+    "ar": "الموقع متوقف لحظات",
+    "ru": "Сайт ненадолго недоступен"
+  },
+  "body": {
+    "en": "We can't load this page right now. Nothing was lost. Please try again in a minute.",
+    "ar": "تعذّر تحميل هذه الصفحة الآن. لم يضع شيء. يُرجى المحاولة بعد دقيقة.",
+    "ru": "Сейчас не удаётся загрузить эту страницу. Ничего не потеряно. Попробуйте ещё раз через минуту."
+  },
+  "retry": {
+    "en": "Try again",
+    "ar": "حاول مرة أخرى",
+    "ru": "Повторить"
+  }
+}

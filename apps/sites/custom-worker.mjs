@@ -4,6 +4,8 @@
 //   out  no Set-Cookie; CSP, HSTS, nosniff on every answer; X-Robots-Tag: noindex outside
 //        production (security-headers.mjs); the form paths' CSP also allows the security
 //        check's script and frame (challenges.cloudflare.com), every other path keeps the policy
+//   503  a page the app could not draw (the API is unreachable and no copy is held) is answered with
+//        the outage page (lib/outage.ts), never an empty 500
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
@@ -39,6 +41,7 @@ import {
   reportEmbedView,
   withEmbedHeaders,
 } from "./lib/embed.ts";
+import { isPageRequest, outageResponse } from "./lib/outage.ts";
 import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
@@ -55,8 +58,15 @@ const accessFor = (env, host, key) => {
 export default {
   async fetch(request, env, ctx) {
     // One fetch for every path, always through the credential-stripping wrapper.
-    let res = await openNext.fetch(withoutCredentials(request), env, ctx);
     const path = new URL(request.url).pathname;
+    let res = await openNext
+      .fetch(withoutCredentials(request), env, ctx)
+      .catch(() => new Response(null, { status: 500 }));
+    // The API can not be reached and nothing is held to draw the site with (cold cache): a page a
+    // person asked for gets the outage page, a 503 with the catalogue's last good words or the
+    // minimal copy shipped in the build (lib/outage.ts), never an empty 500.
+    if (res.status >= 500 && isPageRequest(request) && !isPreviewPath(path) && !isEmbedPath(path))
+      res = outageResponse(request);
     // The editor's preview (R1): no not-found view (that would draw the published site; an unknown
     // or ended token is a plain 404), then the exception headers on a 200 only (lib/preview.ts).
     // The token is in the path only; nothing here logs it.

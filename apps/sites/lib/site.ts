@@ -11,7 +11,8 @@ import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { siteTag } from "./revalidate";
+import { rememberOutageWords } from "./outage";
+import { siteTag, WORDS_TAG } from "./revalidate";
 import { indexableEnv } from "./seo";
 import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
@@ -138,7 +139,7 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
       return (await res.json()) as ResolvedSite;
     },
     ["sites-resolve", origin, host],
-    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
+    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host), WORDS_TAG] },
   );
   let raw: ResolvedSite;
   try {
@@ -157,6 +158,9 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   const words = hasWords(raw.words) ? raw.words : lastWords;
   if (!words) throw new Error("sites/resolve answered without the word catalogue");
   lastWords = words;
+  // The edge copy of the outage page's phrases (lib/outage.ts): the Worker reads it when a visit
+  // can not be drawn at all.
+  rememberOutageWords(words.words);
   const v2 = raw.renderer === "v2" ? (raw.site as PublicSiteDocument) : undefined;
   const { renderer: _renderer, ...found } = raw;
   // An answer without a usable primary host (an older API) falls back to the asked host.

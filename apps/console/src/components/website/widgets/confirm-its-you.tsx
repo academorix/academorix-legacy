@@ -5,6 +5,7 @@ import { CircleInfo, Fingerprint, Key, Smartphone, TriangleExclamation } from "@
 import { Button, InputOTP, Modal, REGEXP_ONLY_DIGITS, Spinner } from "@heroui/react";
 import { useEffect, useState } from "react";
 
+import { Notice } from "@/components/platform";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
 
@@ -257,20 +258,12 @@ export function ConfirmItsYou({
             ) : view === "code" ? (
               <div className="flex flex-col gap-3">
                 {locked ? (
-                  <div
-                    className="flex items-start gap-2 rounded-lg bg-danger-soft p-3 text-danger"
-                    role="alert"
-                  >
-                    <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    <span className="flex flex-col gap-0.5">
-                      <b className="type-small font-semibold">
-                        {t("console.website.stepUp.lockedTitle")}
-                      </b>
-                      <span className="type-small">
-                        {t("console.website.stepUp.lockedBody", { minutes: locked })}
-                      </span>
+                  <Notice kind="danger">
+                    <span className="grid gap-0.5">
+                      <b className="font-semibold">{t("console.website.stepUp.lockedTitle")}</b>
+                      <span>{t("console.website.stepUp.lockedBody", { minutes: locked })}</span>
                     </span>
-                  </div>
+                  </Notice>
                 ) : (
                   <p className="type-small">{t("console.website.stepUp.codeIntro")}</p>
                 )}

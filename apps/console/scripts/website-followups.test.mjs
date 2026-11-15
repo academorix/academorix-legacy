@@ -63,7 +63,8 @@ test("Publish: Confirm is disabled with 'Saving brand…' while the staged brand
 
 test("Back to classic: saving is paused before the revert, resumed if it is refused", () => {
   const draft = src("use-website-draft.ts");
-  const drawer = src("settings-drawer.tsx");
+  // Take offline / Back to the classic site live in going-back.tsx (Publish menu and Settings).
+  const drawer = src("going-back.tsx");
   const editor = src("editor.tsx");
   assert.match(draft, /pauseSaves/);
   // Paused: the autosave effect, the leave-the-editor save and Try again all send nothing.

@@ -257,9 +257,11 @@ test("the screens follow the rules the boards pin", () => {
     assert.match(f, /formatMoney\(|useOwnDomainPrice/);
     assert.doesNotMatch(f, /29\.00|2_?900/);
   }
-  // Danger actions ask first.
-  assert.match(settings, /offlineConfirmTitle/);
-  assert.match(settings, /classicConfirmTitle/);
+  // Danger actions ask first (going-back.tsx: confirm it's you, then the question).
+  const back = src("going-back.tsx");
+  assert.match(back, /offlineConfirmTitle/);
+  assert.match(back, /classicConfirmTitle/);
+  assert.match(settings, /useGoingBack\(/);
   const history = src("history.tsx");
   assert.match(history, /export function WebsiteHistory\(/);
   assert.match(history, /replaceTitle/, "a draft with changes asks before it is replaced");

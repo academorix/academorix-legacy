@@ -1,4 +1,4 @@
-import { newIdempotencyKey, type CustomDomainStage, type CustomDomainView } from "@academorix/api";
+import type { CustomDomainStage, CustomDomainView } from "@academorix/api";
 import {
   useAddOrgHubDomain,
   useOrgHubDomains,
@@ -47,6 +47,8 @@ import { useOwnDomainLine } from "./publish-words";
  * adds it (`canManage`, the server's answer) and the Own domain add-on must run for it.
  */
 
+// The hub domain hooks add the idempotency key themselves (`withIdempotencyKey`); their input type
+// asks for one by mistake, so the three calls below say what the hook takes (reported to the lead).
 const STAGES: readonly CustomDomainStage[] = [
   "added",
   "dns_verified",
@@ -206,19 +208,16 @@ function AddHubDomainDrawer({
   const submit = () => {
     if (!looksLikeHost(clean)) return setProblem(t("console.website.hubDomain.hostShape"));
     setProblem(null);
-    add.mutate(
-      { organizationId, hostname: clean, idempotencyKey: newIdempotencyKey() },
-      {
-        onSuccess: () => {
-          notify.success(t("console.website.hubDomain.added"));
-          close(false);
-        },
-        onError: (e) =>
-          setProblem(
-            e instanceof Error && e.message ? e.message : t("console.website.hubDomain.addFailed"),
-          ),
+    add.mutate({ organizationId, hostname: clean } as Parameters<typeof add.mutate>[0], {
+      onSuccess: () => {
+        notify.success(t("console.website.hubDomain.added"));
+        close(false);
       },
-    );
+      onError: (e) =>
+        setProblem(
+          e instanceof Error && e.message ? e.message : t("console.website.hubDomain.addFailed"),
+        ),
+    });
   };
   return (
     <OverlaySheet
@@ -329,10 +328,9 @@ function HubDomainCard({
     standing === "failed" ? (d.stage === "added" ? "dns_verified" : "certificate_issued") : null;
 
   const check = () =>
-    verify.mutate(
-      { organizationId, domainId: d.id, idempotencyKey: newIdempotencyKey() },
-      { onError: (e) => notify.apiError(e) },
-    );
+    verify.mutate({ organizationId, domainId: d.id } as Parameters<typeof verify.mutate>[0], {
+      onError: (e) => notify.apiError(e),
+    });
 
   const sub = (s: CustomDomainStage): string => {
     const when = at[s];
@@ -410,21 +408,17 @@ function HubDomainCard({
       </header>
 
       {standing === "attention" || standing === "failed" ? (
-        <div
-          className="grid gap-2 rounded-lg bg-danger-soft p-3 text-danger-soft-foreground"
-          role="alert"
-        >
-          <span className="flex items-start gap-2">
-            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span className="type-small">{reason.what}</span>
+        <Notice kind="danger">
+          <span className="grid gap-2">
+            <span>{reason.what}</span>
+            <b className="font-semibold">{t("console.website.hubDomain.howToFix")}</b>
+            <ol className="grid list-decimal gap-1 ps-5">
+              {reason.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
           </span>
-          <b className="type-small font-semibold">{t("console.website.hubDomain.howToFix")}</b>
-          <ol className="type-small grid list-decimal gap-1 ps-5">
-            {reason.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-        </div>
+        </Notice>
       ) : null}
 
       <ol className="grid gap-3">
@@ -572,11 +566,9 @@ function HubDomainCard({
         }}
         onConfirm={async () => {
           try {
-            await remove.mutateAsync({
-              organizationId,
-              domainId: d.id,
-              idempotencyKey: newIdempotencyKey(),
-            });
+            await remove.mutateAsync({ organizationId, domainId: d.id } as Parameters<
+              typeof remove.mutateAsync
+            >[0]);
             notify.success(t("console.website.hubDomain.removed"));
           } catch (e) {
             notify.apiError(e);

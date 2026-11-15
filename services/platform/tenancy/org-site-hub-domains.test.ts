@@ -252,6 +252,52 @@ describe("organisation hub on its own domain", () => {
         ),
       ),
     ).toBe("not_found");
+    // Once the domain is live, the free address forwards to it only while it is the main address.
+    const target = "console.academorix.test";
+    const cf = {
+      create: async () => ({
+        id: "cf_hub",
+        status: "active",
+        sslStatus: "active",
+        error: null,
+        validUntil: "2027-02-10T00:00:00.000Z",
+      }),
+      get: async (id: string) => ({
+        id,
+        status: "active",
+        sslStatus: "active",
+        error: null,
+        validUntil: "2027-02-10T00:00:00.000Z",
+      }),
+      remove: async () => {},
+    };
+    const dns = fake({
+      txt: { [`_academorix.${host}`]: [`academorix-verify=${token}`] },
+      cname: { [host]: ["sites.academorix.test"] },
+    });
+    const liveRow = await refreshDomain({ tenantID: stored }, domainUuid(d.id), {
+      resolver: dns,
+      cloudflare: cf,
+      target,
+    });
+    expect(liveRow?.after.live_at).not.toBeNull();
+    expect((await tenancy.orgHubForHost({ host })).hub?.host).toBe(host);
+    await tenancy.setOrgHubDomainMain(
+      { id: orgId, domainId: d.id, idempotencyKey: idem(), main: false },
+      { authData: owner.auth },
+    );
+    expect((await tenancy.orgHubForHost({ host })).hub?.host).not.toBe(host);
+    await tenancy.setOrgHubDomainMain(
+      { id: orgId, domainId: d.id, idempotencyKey: idem(), main: true },
+      { authData: owner.auth },
+    );
+    expect((await tenancy.orgHubForHost({ host })).hub?.host).toBe(host);
+    // No Cloudflare in tests: forget the fake hostname so the removal below needs none.
+    await withTenant(await getOrm(), { tenantID: stored }, (em) =>
+      em.execute(`UPDATE custom_domains SET cf_hostname_id = NULL WHERE id = ?`, [
+        domainUuid(d.id),
+      ]),
+    );
     // An own domain never resolves as an academy's website.
     expect((await tenancy.academyProfile({ siteHost: host })).academy).toBeNull();
     expect(

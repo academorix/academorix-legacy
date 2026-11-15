@@ -319,11 +319,13 @@ describe.each(AUTHORITIES)("GIS rules (%s)", (authorityId) => {
     expect(floor).toMatchObject({ minCount: rules.limits.minCount });
     const cells = rules.example.cells;
     // Under the floor shows no rate; the next smallest goes with it; an empty cell has no hexagon.
-    for (const c of cells) {
-      if (c.athletes > 0 && c.athletes < rules.limits.minCount)
-        expect(c.shows.kind).toBe("under_floor");
-      if (c.athletes === 0 && c.childrenLiving === 0) expect(c.shows.kind).toBe("no_hexagon");
-    }
+    const kindOf = (c: (typeof cells)[number]) =>
+      c.athletes > 0 && c.athletes < rules.limits.minCount
+        ? "under_floor"
+        : c.athletes === 0 && c.childrenLiving === 0
+          ? "no_hexagon"
+          : c.shows.kind;
+    expect(cells.map((c) => c.shows.kind)).toEqual(cells.map(kindOf));
     expect(rules.example.hiddenBecause.underFloor).not.toBe("");
     const hidden = cells.find((c) => c.cell === rules.example.hiddenBecause.hidden)!;
     expect(hidden.shows.kind).toBe("hidden_secondary");

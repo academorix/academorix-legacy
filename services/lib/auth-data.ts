@@ -8,8 +8,12 @@
 
 export type AuthMethod = "session_cookie" | "bearer" | "jwt" | "api_key";
 
-/** The second factor a sign-in completed (spec 044): a TOTP code, a backup code or a passkey. */
-export type SecondFactor = "totp" | "backup_code" | "passkey";
+/**
+ * The second factor a sign-in completed (spec 044): a TOTP code, a backup code or a passkey; or a
+ * code emailed to the member's own address (step-up only, `POST /identity/me/step-up/code`), which
+ * confirms a destructive action but never opens an operator surface and is not an enrolled factor.
+ */
+export type SecondFactor = "totp" | "backup_code" | "passkey" | "email_code";
 
 export interface GrantData {
   /** `grt_…`-style public id of the grant row. */

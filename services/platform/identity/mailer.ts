@@ -41,7 +41,8 @@ export type AuthEmailKind =
   | "password_breached"
   | "password_changed"
   | "factor_added"
-  | "factor_removed";
+  | "factor_removed"
+  | "step_up_code";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -83,6 +84,15 @@ export type AuthEmail =
       at: Date;
       firstName?: string | null;
       /** Dedupes provider retries (user id + time). */
+      dedupe: string;
+    }
+  | {
+      /** The code that confirms a destructive action (step-up.ts): a credential, never logged. */
+      kind: "step_up_code";
+      to: string;
+      code: string;
+      expiresInMinutes: number;
+      /** Dedupes provider retries of this one send (the code's issue time). */
       dedupe: string;
     }
   | {
@@ -355,6 +365,12 @@ export function renderAuthEmail(
         at: formatAt(input.at, locale),
         reviewUrl: consolePage("/me/security"),
         resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "step_up_code":
+      return renderEmail("one-time-code", {
+        code: input.code,
+        expiresInMinutes: input.expiresInMinutes,
         locale,
       });
     case "factor_added":

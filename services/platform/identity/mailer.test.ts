@@ -124,3 +124,23 @@ describe("password_changed email", () => {
     );
   });
 });
+
+describe("step_up_code email", () => {
+  for (const locale of ["en", "ar", "ru"] as const)
+    it(`carries the code in the subject and the text in ${locale}`, async () => {
+      const out = await renderAuthEmail(
+        {
+          kind: "step_up_code",
+          to: "test@example.test",
+          code: "482913",
+          expiresInMinutes: 10,
+          dedupe: "x",
+        },
+        locale,
+      );
+      expect(out.subject).toContain("482913");
+      expect(out.text).toContain("482913");
+      expect(out.text).not.toContain("test@example.test");
+      if (locale === "ar") expect(out.html).toContain('dir="rtl"');
+    });
+});

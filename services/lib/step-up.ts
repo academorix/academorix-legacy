@@ -11,7 +11,7 @@ export const STEP_UP_MAX_AGE_MS = 10 * 60_000;
 
 /** The refusal apps show when a fresh factor is missing (the console asks for a code). */
 export const STEP_UP_REQUIRED =
-  "confirm with a code from your authenticator app, or sign in again with your passkey";
+  "confirm with a code from your authenticator app or by email, or sign in again with your passkey";
 
 export function hasFreshSecondFactor(
   a: Pick<AuthData, "secondFactorAt" | "actingFor">,
@@ -73,7 +73,8 @@ export async function requireEnrolledSecondFactor(
   ask: SecondFactorEnrolledCall,
 ): Promise<void> {
   if (!secondFactorRuleApplies(a)) return;
-  if (a.secondFactor || a.secondFactorAt) return;
+  // A code emailed for a step-up confirms an action; it is not an enrolled factor.
+  if (a.secondFactor ? a.secondFactor !== "email_code" : a.secondFactorAt) return;
   if ((await ask()).enrolled) return;
   throw coded.permissionDenied(
     "second_factor_enrolment_required",

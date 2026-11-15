@@ -38,6 +38,18 @@ export const previewPhoneCodes = new StructKeyspace<
 });
 
 /**
+ * The code emailed for a step-up (step-up.ts): the SHA-256 of user + code (never the code), the
+ * wrong guesses so far and when it was sent. One live code per member; sending another replaces it.
+ */
+export const stepUpCodes = new StructKeyspace<
+  { user: string },
+  { codeHash: string; attempts: number; sentAt: number }
+>(cluster, {
+  keyPattern: "identity/step-up-code/:user",
+  defaultExpiry: expireInMinutes(10),
+});
+
+/**
  * The operator session policy's per-session activity mark (operator-session.ts): when the session
  * last made a request while unlocked. Kept a little longer than the longest operator session
  * (24 h); a lost entry leaves only the factor and creation times, so the session locks.

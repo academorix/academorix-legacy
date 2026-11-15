@@ -4,12 +4,17 @@ import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hasFreshSecondFactor } from "../../lib/step-up";
+import {
+  hasFreshSecondFactor,
+  requireEnrolledSecondFactor,
+  SECOND_FACTOR_ENROLMENT_REQUIRED,
+} from "../../lib/step-up";
 import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
+import { stepUpCodes } from "./cache";
 import { db } from "./db";
-import { STEP_UP_NO_FACTOR } from "./step-up";
+import { STEP_UP_NO_FACTOR, devStepUpCode, maskEmail } from "./step-up";
 
 /*
  * Step-up (row 7.10): a signed-in member proves a second factor again and the session's
@@ -112,5 +117,140 @@ describe("POST /identity/me/step-up", () => {
         ),
       ),
     ).toBe("permission_denied");
+  });
+});
+
+describe("the code emailed for a step-up", () => {
+  let token = "";
+  let userId = "";
+  let email = "";
+
+  beforeAll(async () => {
+    email = `${testSlug("sc")}@example.test`;
+    const user = await identity.createUser({
+      email,
+      name: "Sami Owner",
+      password,
+      givenName: "Sami",
+      familyName: "Owner",
+    });
+    userId = user.userId;
+    token = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  });
+
+  const auth = () => resolveAuth({ authorization: `Bearer ${token}` });
+
+  it("sends a code to the member's own address, hidden in the answer", async () => {
+    const a = await auth();
+    const sent = await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    expect(sent).toEqual({
+      sentTo: maskEmail(email),
+      expiresInMinutes: 10,
+      resendAfterSeconds: 30,
+    });
+    expect(sent.sentTo).not.toContain(email);
+    expect(devStepUpCode(userId)).toMatch(/^\d{6}$/);
+  });
+
+  it("asking again at once sends nothing new", async () => {
+    const a = await auth();
+    const first = devStepUpCode(userId);
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    expect(devStepUpCode(userId)).toBe(first);
+  });
+
+  it("a wrong code is refused, the right one stamps the session once and works for a member with no factor", async () => {
+    const a = await auth();
+    const real = devStepUpCode(userId)!;
+    const wrong = real === "000000" ? "000001" : "000000";
+    expect(
+      await code(identity.stepUp({ idempotencyKey: idem(), code: wrong }, { authData: a })),
+    ).toBe("permission_denied");
+    expect(hasFreshSecondFactor(await auth())).toBe(false);
+    const ok = await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });
+    const after = await auth();
+    expect(after.secondFactorAt).toBe(ok.confirmedAt);
+    expect(hasFreshSecondFactor(after)).toBe(true);
+    expect(after.secondFactor).toBe("email_code");
+    // single use
+    expect(
+      await code(identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a })),
+    ).toBe("failed_precondition");
+  });
+
+  it("five wrong guesses burn the code", async () => {
+    const mail = `${testSlug("sb")}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Burn Test",
+      password,
+      givenName: "Burn",
+      familyName: "Test",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    expect(await stepUpCodes.get({ user: u.userId })).toBeDefined();
+    const real = devStepUpCode(u.userId)!;
+    const wrong = real === "999999" ? "999998" : "999999";
+    for (let i = 0; i < 5; i++)
+      await code(identity.stepUp({ idempotencyKey: idem(), code: wrong }, { authData: a }));
+    expect(await stepUpCodes.get({ user: u.userId })).toBeUndefined();
+  });
+
+  it("is refused for an operator and inside a support session", async () => {
+    const a = await auth();
+    expect(
+      await code(
+        identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: { ...a, operator: true } }),
+      ),
+    ).toBe("permission_denied");
+    const actingFor = {
+      operatorUserID: "usr_op",
+      operatorName: "Operator",
+      grantID: "sag_x",
+      grantScope: "account",
+      sessionID: "ims_x",
+      special: false,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    };
+    expect(
+      await code(
+        identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: { ...a, actingFor } }),
+      ),
+    ).toBe("permission_denied");
+  });
+});
+
+describe("maskEmail", () => {
+  it("keeps the first letter and the domain", () => {
+    expect(maskEmail("sami@example.test")).toBe("s•••@example.test");
+    expect(maskEmail("nope")).toBe("••••");
+  });
+});
+
+describe("an emailed code is not an enrolled second factor", () => {
+  const session = { method: "bearer", sessionID: "ses_x", actingFor: null } as const;
+  const notEnrolled = async () => ({ enrolled: false });
+
+  it("the money-moment rule still asks for an enrolled factor", async () => {
+    await expect(
+      requireEnrolledSecondFactor(
+        { ...session, secondFactor: "email_code", secondFactorAt: new Date().toISOString() },
+        notEnrolled,
+      ),
+    ).rejects.toMatchObject({ message: SECOND_FACTOR_ENROLMENT_REQUIRED });
+    await expect(
+      requireEnrolledSecondFactor(
+        { ...session, secondFactor: "totp", secondFactorAt: new Date().toISOString() },
+        notEnrolled,
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it("but it is a fresh factor for a destructive action", () => {
+    expect(
+      hasFreshSecondFactor({ secondFactorAt: new Date().toISOString(), actingFor: null }),
+    ).toBe(true);
   });
 });

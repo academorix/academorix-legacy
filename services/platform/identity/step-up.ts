@@ -1,3 +1,5 @@
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
@@ -6,16 +8,22 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
-import { idempotencyStore, signupAttempts } from "./cache";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
 import { db } from "./db";
+import { sendAuthEmail } from "./mailer";
 import { lockOperatorSession } from "./operator-session";
+import { isLocal } from "./secrets";
 
 /*
  * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
  * again, and the session row's `secondFactorAt` is stamped. lib/step-up.ts then lets a
  * destructive action (closing the academy) through for a few minutes.
  *
- *   POST /identity/me/step-up   { code }   a 6-digit authenticator code, or a backup code
+ *   POST /identity/me/step-up        { code }   a 6-digit authenticator code, a backup code, or the
+ *                                                code emailed by the next endpoint
+ *   POST /identity/me/step-up/code                  email a 6-digit code to the member's own address
+ *                                                   (board EditorStepUp: "passkey or code by email")
  *
  * Better Auth checks the code against the session (its signed-in verify mode, which has no
  * per-account lockout), so the attempts are limited here, per user. Refused inside an
@@ -27,6 +35,15 @@ import { lockOperatorSession } from "./operator-session";
  * never touched on a refusal. A passkey is proved by signing in with it (a sign-in with a factor
  * counts; Better Auth verifies the assertion and the session hook stamps the factor).
  *
+ * The emailed code: 6 digits, valid 10 minutes, one live code per member (a new one replaces it),
+ * single use, 5 wrong guesses burn it, at most 3 sent per 15 minutes. Only the SHA-256 of user +
+ * code is kept (cache), never the code; it is never logged. The address is the member's own, read
+ * from the session's user row (the request carries none), and the answer is the same whether or not
+ * the mail was delivered (a delivery problem is logged by the mailer, never thrown). A member without
+ * two-step verification can confirm this way. It stamps `secondFactor = email_code` only when the
+ * session has no factor yet (a factor the sign-in used stays), which no operator surface accepts: an
+ * operator never confirms with an emailed code. Audited (ids only) in the active academy's log.
+ *
  * shortcut: the mobile app's JWT carries no secondFactorAt (auth.ts), so a step-up only helps
  * cookie / bearer sessions; add a claim when a mobile flow needs it.
  */
@@ -37,10 +54,58 @@ export const STEP_UP_LIMIT = {
   windowMs: 15 * 60_000,
 } as const satisfies RateLimitRule;
 
-export const STEP_UP_NO_FACTOR = "turn on two-step verification in Settings → Security first";
+/** The emailed code: how long it works, how many may be sent, how many wrong guesses it survives. */
+export const STEP_UP_CODE_TTL_MINUTES = 10;
+export const STEP_UP_CODE_ATTEMPTS = 5;
+/** Asking again within this many seconds sends nothing new (the first mail is on its way). */
+export const STEP_UP_CODE_RESEND_SECONDS = 30;
+export const STEP_UP_CODE_SEND_LIMIT = {
+  bucket: "step-up-code-send",
+  max: 3,
+  windowMs: 15 * 60_000,
+} as const satisfies RateLimitRule;
+
+export const STEP_UP_NO_FACTOR =
+  "ask for a code by email, or turn on two-step verification in Settings → Security first";
 export const STEP_UP_BAD_CODE = "that code didn't work; try again";
 
 const TOTP = /^\d{6}$/;
+
+const sha = (s: string) => createHash("sha256").update(s).digest();
+const codeHash = (userId: string, code: string) => sha(`step-up:${userId}:${code}`).toString("hex");
+const sameHash = (a: string, b: string) =>
+  a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** `s•••@example.com`: enough to recognise the address, not to learn it. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return "••••";
+  return `${email[0]}•••${email.slice(at)}`;
+}
+
+/** LOCAL / TEST ONLY: the last code issued per member (read by tests; absent elsewhere). */
+const devCodes = new Map<string, string>();
+export function devStepUpCode(userId: string): string | null {
+  return isLocal() ? (devCodes.get(userId) ?? null) : null;
+}
+
+const rootOf = (a: { grantedPaths: string[] }) => a.grantedPaths[0]?.split(".")[0] ?? "root";
+
+/** The audit entry (ids and the way only), in the active academy's log; none without an academy. */
+async function audit(
+  a: ReturnType<typeof caller>,
+  action: "step_up.code_sent" | "step_up.confirmed",
+  way: string,
+  dedupe: string,
+) {
+  if (!a.tenantID) return;
+  await recordAudit(a, a.tenantID, {
+    action,
+    scopePath: rootOf(a),
+    target: { type: "member", id: a.userID, label: way },
+    dedupeKey: `${action}:${dedupe}`,
+  }).catch(() => undefined);
+}
 
 interface StepUpRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -81,6 +146,23 @@ export const stepUp = api(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
+          // The code emailed to the member's own address (never for an operator, never a factor
+          // that opens an operator surface).
+          const pending =
+            TOTP.test(code) && !a.operator ? await stepUpCodes.get({ user: a.userID }) : null;
+          if (pending) {
+            if (sameHash(pending.codeHash, codeHash(a.userID, code))) {
+              await stepUpCodes.delete({ user: a.userID });
+              const at = await stamp(a.sessionID!, uid, "email_code", true);
+              await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
+              return { confirmedAt: at };
+            }
+            const attempts = pending.attempts + 1;
+            if (attempts >= STEP_UP_CODE_ATTEMPTS) await stepUpCodes.delete({ user: a.userID });
+            else await stepUpCodes.set({ user: a.userID }, { ...pending, attempts });
+            if (!row.totp)
+              throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
+          }
           if (!row.totp)
             throw coded.failedPrecondition("identity_step_up_no_factor", STEP_UP_NO_FACTOR);
           const headers = new Headers({ authorization: `Bearer ${row.token}` });
@@ -91,16 +173,113 @@ export const stepUp = api(
           } catch {
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          const stamped = await db.queryRow<{ at: Date }>`
-            UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
-            WHERE id = ${a.sessionID} AND "userId" = ${uid}
-            RETURNING "secondFactorAt" AS at`;
-          if (!stamped)
+          return { confirmedAt: await stamp(a.sessionID!, uid, factor, false) };
+        },
+      );
+    }),
+);
+
+/** Stamp the session as having proved a factor now; `keep` leaves a factor the sign-in used. */
+async function stamp(
+  sessionId: string,
+  uid: string,
+  factor: "totp" | "backup_code" | "email_code",
+  keep: boolean,
+): Promise<string> {
+  const stamped = keep
+    ? await db.queryRow<{ at: Date }>`
+        UPDATE session SET "secondFactorAt" = now(), "secondFactor" = COALESCE("secondFactor", ${factor})
+        WHERE id = ${sessionId} AND "userId" = ${uid}
+        RETURNING "secondFactorAt" AS at`
+    : await db.queryRow<{ at: Date }>`
+        UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
+        WHERE id = ${sessionId} AND "userId" = ${uid}
+        RETURNING "secondFactorAt" AS at`;
+  if (!stamped)
+    throw coded.unauthenticated(
+      "identity_session_has_ended_sign_in_again",
+      "the session has ended; sign in again",
+    );
+  return new Date(stamped.at).toISOString();
+}
+
+interface SendStepUpCodeRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+}
+
+export interface SendStepUpCodeResponse {
+  /** The member's own address with the middle hidden ("s•••@example.com"). */
+  sentTo: string;
+  /** How long the code works. */
+  expiresInMinutes: number;
+  /** Asking again sooner than this sends nothing new. */
+  resendAfterSeconds: number;
+}
+
+/**
+ * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
+ * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+ * refused (permission_denied: an operator confirms with the authenticator or a passkey).
+ */
+export const sendStepUpCode = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up/code" },
+  async (req: SendStepUpCodeRequest): Promise<SendStepUpCodeResponse> =>
+    guard(async () => {
+      const a = caller();
+      if (a.actingFor)
+        throw coded.permissionDenied(
+          "identity_not_available_in_support_session",
+          "not available in a support session",
+        );
+      if (a.operator)
+        throw coded.permissionDenied(
+          "identity_step_up_code_not_for_operators",
+          "an operator confirms with the authenticator app or a passkey",
+        );
+      if (!a.sessionID)
+        throw coded.failedPrecondition(
+          "identity_sign_in_again_to_confirm",
+          "sign in again to confirm",
+        );
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `stepUpCode:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          const uid = fromPublicId("user", a.userID);
+          const user = await db.queryRow<{ email: string; locale: string | null }>`
+            SELECT u.email, u.locale
+            FROM session s JOIN "user" u ON u.id = s."userId"
+            WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
+          if (!user)
             throw coded.unauthenticated(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
-          return { confirmedAt: new Date(stamped.at).toISOString() };
+          const answer: SendStepUpCodeResponse = {
+            sentTo: maskEmail(user.email),
+            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
+            resendAfterSeconds: STEP_UP_CODE_RESEND_SECONDS,
+          };
+          const live = await stepUpCodes.get({ user: a.userID });
+          if (live && Date.now() - live.sentAt < STEP_UP_CODE_RESEND_SECONDS * 1000) return answer;
+          await hit(signupAttempts, STEP_UP_CODE_SEND_LIMIT, a.userID);
+          const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+          const sentAt = Date.now();
+          await stepUpCodes.set(
+            { user: a.userID },
+            { codeHash: codeHash(a.userID, code), attempts: 0, sentAt },
+          );
+          if (isLocal()) devCodes.set(a.userID, code);
+          await sendAuthEmail({
+            kind: "step_up_code",
+            to: user.email,
+            code,
+            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
+            dedupe: `${a.userID}:${sentAt}`,
+            locale: user.locale,
+          });
+          await audit(a, "step_up.code_sent", "email", `${a.userID}:${sentAt}`);
+          return answer;
         },
       );
     }),

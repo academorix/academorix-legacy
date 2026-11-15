@@ -7561,6 +7561,238 @@
     "limit": 110
   },
   {
+    "key": "widgets.loader.close",
+    "en": "Close",
+    "ar": "إغلاق",
+    "ru": "Закрыть",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.down",
+    "en": "This can't be shown here right now.",
+    "ar": "لا يمكن عرض هذا هنا الآن.",
+    "ru": "Сейчас это нельзя показать здесь.",
+    "where": ["embed/loader"],
+    "limit": 60
+  },
+  {
+    "key": "widgets.loader.fail.downAsk",
+    "en": "This question form can't load here.",
+    "ar": "لا يمكن تحميل نموذج الأسئلة هنا.",
+    "ru": "Форму вопросов сейчас нельзя загрузить здесь.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.fail.downReg",
+    "en": "This registration form can't load here.",
+    "ar": "لا يمكن تحميل نموذج التسجيل هنا.",
+    "ru": "Регистрационную форму сейчас нельзя загрузить здесь.",
+    "where": ["embed/loader"],
+    "limit": 90
+  },
+  {
+    "key": "widgets.loader.fail.downTrial",
+    "en": "Online booking isn't available here right now.",
+    "ar": "الحجز عبر الإنترنت غير متاح هنا الآن.",
+    "ru": "Онлайн-запись здесь сейчас недоступна.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.fail.stillAsk",
+    "en": "You can still ask on the academy's own website.",
+    "ar": "ما زال بإمكانكم السؤال في موقع الأكاديمية نفسها.",
+    "ru": "Задать вопрос можно на сайте самой академии.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.fail.stillReg",
+    "en": "You can still register on the academy's own website.",
+    "ar": "ما زال بإمكانكم التسجيل في موقع الأكاديمية نفسها.",
+    "ru": "Зарегистрироваться можно на сайте самой академии.",
+    "where": ["embed/loader"],
+    "limit": 90
+  },
+  {
+    "key": "widgets.loader.fail.stillTrial",
+    "en": "You can still book on the academy's own website.",
+    "ar": "ما زال بإمكانكم الحجز في موقع الأكاديمية نفسها.",
+    "ru": "Записаться можно на сайте самой академии.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.fail.wrong",
+    "en": "This widget isn't set up for this site.",
+    "ar": "هذه الأداة غير مُعدّة لهذا الموقع.",
+    "ru": "Этот виджет не настроен для этого сайта.",
+    "where": ["embed/loader"],
+    "limit": 70
+  },
+  {
+    "key": "widgets.loader.fail.wrongAsk",
+    "en": "This question form isn't set up for this site.",
+    "ar": "نموذج الأسئلة هذا غير مُعدّ لهذا الموقع.",
+    "ru": "Эта форма вопросов не настроена для этого сайта.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.fail.wrongReg",
+    "en": "This registration form isn't set up for this site.",
+    "ar": "نموذج التسجيل هذا غير مُعدّ لهذا الموقع.",
+    "ru": "Эта регистрационная форма не настроена для этого сайта.",
+    "where": ["embed/loader"],
+    "limit": 90
+  },
+  {
+    "key": "widgets.loader.fail.wrongTrial",
+    "en": "This booking form isn't set up for this site.",
+    "ar": "نموذج الحجز هذا غير مُعدّ لهذا الموقع.",
+    "ru": "Эта форма записи не настроена для этого сайта.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.open.branches",
+    "en": "See our branches",
+    "ar": "تعرّف على فروعنا",
+    "ru": "Наши филиалы",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.enquiry",
+    "en": "Ask us a question",
+    "ar": "اسألنا",
+    "ru": "Задать вопрос",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.openDay",
+    "en": "Next trial session",
+    "ar": "أقرب حصة تجريبية",
+    "ru": "Ближайшее пробное занятие",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.programmes",
+    "en": "See our programmes",
+    "ar": "تعرّف على برامجنا",
+    "ru": "Наши программы",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.register",
+    "en": "Register",
+    "ar": "سجّل الآن",
+    "ru": "Записаться",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.results",
+    "en": "See fixtures and results",
+    "ar": "المباريات والنتائج",
+    "ru": "Матчи и результаты",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.timetable",
+    "en": "See training times",
+    "ar": "مواعيد التدريب",
+    "ru": "Расписание тренировок",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.open.trial",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.still",
+    "en": "You can still see it on the academy's own website.",
+    "ar": "يمكنكم الاطلاع عليه في موقع الأكاديمية نفسها.",
+    "ru": "Посмотреть можно на сайте академии.",
+    "where": ["embed/loader"],
+    "limit": 80
+  },
+  {
+    "key": "widgets.loader.title.branches",
+    "en": "Our branches",
+    "ar": "فروعنا",
+    "ru": "Наши филиалы",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.enquiry",
+    "en": "Ask us a question",
+    "ar": "اسألنا",
+    "ru": "Задайте нам вопрос",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.openDay",
+    "en": "Next trial session",
+    "ar": "أقرب حصة تجريبية",
+    "ru": "Ближайшее пробное занятие",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.programmes",
+    "en": "Programmes",
+    "ar": "البرامج",
+    "ru": "Программы",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.register",
+    "en": "Register",
+    "ar": "التسجيل",
+    "ru": "Запись",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.results",
+    "en": "Fixtures and results",
+    "ar": "المباريات والنتائج",
+    "ru": "Матчи и результаты",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.timetable",
+    "en": "Training times",
+    "ar": "مواعيد التدريب",
+    "ru": "Расписание тренировок",
+    "where": ["embed/loader"],
+    "limit": 40
+  },
+  {
+    "key": "widgets.loader.title.trial",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное занятие",
+    "where": ["embed/loader"],
+    "limit": 50
+  },
+  {
     "key": "widgets.nothing",
     "en": "Nothing to show here yet.",
     "ar": "لا يوجد ما يُعرض هنا بعد.",
@@ -7593,7 +7825,7 @@
     "limit": 50
   },
   {
-    "key": "widgets.seeAll.open-day",
+    "key": "widgets.seeAll.openDay",
     "en": "All trial dates on our website",
     "ar": "كل مواعيد الحصص التجريبية على موقعنا",
     "ru": "Все даты пробных занятий на нашем сайте",
@@ -7673,7 +7905,7 @@
     "limit": 40
   },
   {
-    "key": "widgets.title.open-day",
+    "key": "widgets.title.openDay",
     "en": "Next trial session",
     "ar": "أقرب حصة تجريبية",
     "ru": "Ближайшее пробное занятие",

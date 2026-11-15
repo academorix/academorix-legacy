@@ -55,7 +55,7 @@ function TeamsWebsitePage() {
               {t("console.website.teams.back")}
             </Button>
             <Button size="sm" variant="secondary" onPress={() => void navigate("/website")}>
-              <ArrowUpRightFromSquare aria-hidden className="size-4" />
+              <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
               {t("console.website.teams.preview")}
             </Button>
           </>

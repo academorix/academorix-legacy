@@ -261,6 +261,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | competition/match-live       | /competition/match-live                | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | competition/match-reports    | /competition/match-reports             | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | community/story-drafts       | /community/story-drafts                | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| route    | teams/website                | /teams/website                         | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | reports/term-review          | /reports/term-review                   | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | route    | marketing                    | /marketing                             | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | marketing/campaigns/new      | /marketing/campaigns/new               | ✓     | ✓     | ·          | ·     | ·       | ·       |

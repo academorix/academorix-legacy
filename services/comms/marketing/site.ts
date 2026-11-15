@@ -4,6 +4,7 @@ import {
   safePublicSiteView,
   upgradeSite,
   validateSite,
+  type OrgHubDocument,
   type PublicSiteDocument,
   type SiteDocument,
   type SiteDocumentV2,
@@ -26,6 +27,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { publicHub } from "./site-hub";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -282,8 +284,12 @@ export interface PublicSiteWire {
     country: string | null;
     theme: TenantThemeInputWire | null;
   };
-  /** The classic (v1) document, or the v2 public view when `renderer` is `v2`. */
-  site: SiteDocument | PublicSiteDocument;
+  /**
+   * The classic (v1) document, or the v2 public view when `renderer` is `v2` (an organisation's
+   * hub page is a v2 view with no pages and an `orgHub` part, site-hub.ts). The hub document is
+   * listed first: the response is encoded by the first member that fits, so a hub keeps `orgHub`.
+   */
+  site: OrgHubDocument | SiteDocument | PublicSiteDocument;
   /**
    * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
    * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
@@ -417,7 +423,9 @@ export const resolveSite = api(
     guard(async () => {
       await hitIp(sendLimits, RESOLVE_IP);
       const host = (req.host ?? "").slice(0, 253);
-      const site = host ? await publicSite(host, req.accept === "v2") : null;
+      const v2 = req.accept === "v2";
+      // A host that is no academy site may be an organisation's hub page (site-hub.ts).
+      const site = host ? ((await publicSite(host, v2)) ?? (await publicHub(host, v2))) : null;
       if (!site) throw coded.notFound("marketing_site_not_found", "site not found");
       return site;
     }),

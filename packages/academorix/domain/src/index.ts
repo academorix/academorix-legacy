@@ -95,6 +95,7 @@ export * from "./site-assistant";
 export * from "./site-extras";
 export * from "./site-org";
 export * from "./site-news";
+export * from "./site-results";
 export * from "./coach-insights";
 export * from "./referrals";
 export * from "./walkthroughs";

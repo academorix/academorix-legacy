@@ -36,6 +36,12 @@ import {
   type SiteImage,
 } from "./site-image";
 import { SITE_NEWS_SHOW, type SiteNewsSection } from "./site-news";
+import {
+  siteResultsProblems,
+  type PublicResultsSection,
+  type SiteLiveResults,
+  type SiteResultsSection,
+} from "./site-results";
 
 // --- types ----------------------------------------------------------------------------------
 
@@ -306,7 +312,8 @@ export type SiteSectionV2 =
   | SiteFeesSection
   | SiteBranchesSection
   | SiteCoachesSection
-  | SiteNewsSection;
+  | SiteNewsSection
+  | SiteResultsSection;
 
 export type SiteSectionKindV2 = SiteSectionV2["kind"];
 export const SITE_V2_SECTION_KINDS = [
@@ -327,6 +334,7 @@ export const SITE_V2_SECTION_KINDS = [
   "branches",
   "coaches",
   "news",
+  "results",
 ] as const satisfies readonly SiteSectionKindV2[];
 
 /** The sections whose content is read from the academy's records at render time. */
@@ -538,6 +546,8 @@ export interface SiteLiveData {
   /** IANA zone the times are in. */
   timeZone: string;
   sections: SiteLiveSection[];
+  /** Fixtures and results, one entry per `results` section a visitor can see (site-results.ts). */
+  results?: SiteLiveResults[];
 }
 
 // --- upgrade ----------------------------------------------------------------------------------
@@ -1064,6 +1074,14 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
         oneOf(`${where}.show`, s.show, SITE_NEWS_SHOW);
         return;
+      case "results":
+        out.push(
+          ...siteResultsProblems(s, where, {
+            complete: opts.complete,
+            defaultLocale: doc.defaultLocale,
+          }),
+        );
+        return;
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
     }
@@ -1154,7 +1172,8 @@ export type PublicSiteSection =
   | PublicFeesSection
   | PublicBranchesSection
   | PublicCoachesSection
-  | SiteNewsSection;
+  | SiteNewsSection
+  | PublicResultsSection;
 
 export interface PublicSitePage {
   id: string;
@@ -1199,6 +1218,7 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   quotes: [...COMMON, "title", "items"],
   coaches: [...COMMON, "title", "intro"],
   news: [...COMMON, "title", "intro", "show"],
+  results: [...COMMON, "title", "intro", "show", "weeks"],
   features: [...COMMON, "title", "intro", "items", "tone"],
   numbers: [...COMMON, "items"],
   faq: [...COMMON, "title", "items"],

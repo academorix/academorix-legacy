@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Globe } from "@gravity-ui/icons";
+import { Check, ChevronDown } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,8 +10,8 @@ import { LOCALES, LOCALE_META, localeOfPath, switchLocalePath } from "@/lib/i18n
 import { useSiteCopy } from "../util/site-copy";
 
 /**
- * The header's language menu: a globe, the current language in its own script, and the other
- * languages as plain links to this page in that language (a full load: each locale is its own
+ * The header's language menu (LandNavMega, 15 Nov): the current language as a word in its own
+ * script with a chevron, a quiet button; the other languages as plain links to this page in that language (a full load: each locale is its own
  * document with its own `lang` and `dir`). A language is never shown as a flag.
  */
 export function LanguageMenu({ className }: { className?: string }) {
@@ -50,10 +50,7 @@ export function LanguageMenu({ className }: { className?: string }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
       >
-        <Globe aria-hidden="true" className="size-4" />
-        <span className="max-[1535px]:hidden" lang={LOCALE_META[locale].htmlLang}>
-          {LOCALE_META[locale].label}
-        </span>
+        <span lang={LOCALE_META[locale].htmlLang}>{LOCALE_META[locale].label}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn("size-3.5 text-muted transition-transform", open && "rotate-180")}

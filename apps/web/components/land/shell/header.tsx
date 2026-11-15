@@ -36,10 +36,12 @@ function menuActive(pathname: string, menu: NavMenu) {
   return menu.groups?.some((g) => g.items.some((i) => isActiveHref(pathname, i.href))) ?? false;
 }
 
-/** The header's lime action steps down while a menu is open or the page's own lime is in view. */
-function useHeaderVolt(pathname: string, menuOpen: boolean) {
-  const others = useOtherVolt(pathname);
-  return !menuOpen && !others;
+/**
+ * The header's one lime action (LandNavMega: it stays lime while a menu is open) steps down to an
+ * outline button while the page body's own lime action is on screen.
+ */
+function useHeaderVolt(pathname: string) {
+  return !useOtherVolt(pathname);
 }
 
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
@@ -88,7 +90,7 @@ export function LandHeader({
   const panelRef = useRef<HTMLDivElement>(null);
   const base = useId();
   const { chrome, land } = useSiteCopy().settings;
-  const volt = useHeaderVolt(pathname, open !== null);
+  const volt = useHeaderVolt(pathname);
   const href = (path: string) => localePath(path, locale);
   const page = pages.find((p) => p.href === pathname.replace(/(.)\/+$/, "$1"));
   const demo = page?.cta ?? nav.ctas.demo;
@@ -122,6 +124,18 @@ export function LandHeader({
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open, close]);
+
+  // The open panel lights the link of the page being read (LandNavMega: "the current page's link
+  // is lit"); the panels are rendered on the server, so the mark is set here.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    const here = pathname.replace(/(.)\/+$/, "$1");
+    for (const a of panel.querySelectorAll<HTMLAnchorElement>("a.ld-mlink[href]")) {
+      if (a.getAttribute("href") === here) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+  }, [open, pathname]);
 
   const tops = () => Array.from(navRef.current?.querySelectorAll<HTMLElement>("[data-top]") ?? []);
   const firstInPanel = () => panelRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? null;

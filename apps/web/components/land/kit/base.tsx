@@ -9,7 +9,7 @@
  *
  * Buttons are `Cta` (./cta), shots `Shot` (./shot), photos `Photo` (./photo), questions `Faq` (./faq).
  */
-import { ArrowRight, CircleCheck, Clock, Flask, Lock, Play } from "@gravity-ui/icons";
+import { ArrowRight, CircleCheck, CircleXmark, Clock, Flask, Lock, Play } from "@gravity-ui/icons";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { cn } from "@heroui/styles";
 import type { ComponentType, ReactNode, SVGProps } from "react";
@@ -278,7 +278,15 @@ export function Picto({
 }
 
 /** What a status chip says about a part of the product. Always an icon and a word. */
-export type StatusKind = "coming" | "beta" | "invitation" | "new" | "ok" | "module" | "sample";
+export type StatusKind =
+  | "coming"
+  | "beta"
+  | "invitation"
+  | "new"
+  | "ok"
+  | "bad"
+  | "module"
+  | "sample";
 
 const STATUS_ICON: Record<StatusKind, ComponentType<SVGProps<SVGSVGElement>>> = {
   coming: Clock,
@@ -286,6 +294,7 @@ const STATUS_ICON: Record<StatusKind, ComponentType<SVGProps<SVGSVGElement>>> = 
   invitation: Lock,
   new: CircleCheck,
   ok: CircleCheck,
+  bad: CircleXmark,
   module: Play,
   sample: CircleCheck,
 };
@@ -295,6 +304,7 @@ const STATUS_TONE: Record<StatusKind, string> = {
   invitation: "new",
   new: "new",
   ok: "ok",
+  bad: "bad",
   module: "",
   sample: "",
 };

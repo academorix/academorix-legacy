@@ -1,14 +1,20 @@
 /**
- * The product bar (PAGE-TYPES section 3; board LandProductBar, canvas-v21-2): for every page that has
+ * The product bar (PAGE-TYPES section 3; board LandProductBar, canvas-v21-4): for every page that has
  * one, its name, its sibling group, the topics (anchors on the same page) and the Help Centre article.
  *
- * GENERATED from the design kit's `kit/pages.json` (canvas-v21-2, 15 Nov 2026); edit the kit and
+ * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late); edit the kit and
  * regenerate rather than editing by hand. Kept from the kit: `topicsProposed` (PAGE-TYPES has no
  * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip).
  *
  * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/docs` that
  * answers the page; a page whose subject has no article there gets no Help link
- * (dropped: /product/finance (finance), /product/messaging (messaging), /product/websites (websites), /product/marketing (marketing), /product/reports (reports), /product/coaching (coaching), /product/coach-studio (coach-studio), /product/apps (apps), /pricing (billing)).
+ * (dropped: /product/finance, /product/messaging, /product/websites, /product/marketing,
+ * /product/reports, /product/coaching, /product/coach-studio, /product/apps, /product/shop, /pricing).
+ * A topic that is the Help Centre itself (Resources) becomes the bar's one Help link (`help: ""`, the
+ * Help Centre's home), so no page shows two Helps.
+ *
+ * Lime (owner, 15 Nov): "Start free trial" is never lime, so the kit's stuck-bar action for /pricing
+ * (the trial) is left out and the default "Book a demo" stands.
  *
  * English only: the shell translates the strings with the locale's dictionary
  * (`lib/marketing/content/{ar,ru}/land/shell.ts`).
@@ -59,12 +65,14 @@ export interface ProductBarPage {
   topics: ProductBarTopic[];
   /** The header menu lit on this page (the kit's menu names). */
   active: string;
-  /** Help Centre article path (`help.academorix.com/<locale>/<help>`). */
+  /** Help Centre article path (`help.academorix.com/<help>`); `""` is the Help Centre's home. */
   help?: string;
   /** The one-line job, for the previous / next cards. */
   brief?: string;
   /** Status chip words beside the name ("Beta · by invitation"). */
   status?: string;
+  /** The whole page is not on sale yet (Shop): its name carries the Coming chip. */
+  coming?: boolean;
   /** A page on night (Enterprise, Data residency, Oversight). */
   dark?: boolean;
   topicsProposed?: boolean;
@@ -148,6 +156,11 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
       {
         name: "Reports and dashboards",
         address: "/product/reports",
+      },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
       },
     ],
   },
@@ -745,6 +758,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         name: "Reports and dashboards",
         address: "/product/reports",
       },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
+      },
     ],
     seeAll: {
       name: "Platform overview",
@@ -804,6 +822,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         name: "Reports and dashboards",
         address: "/product/reports",
       },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
+      },
     ],
     seeAll: {
       name: "Platform overview",
@@ -861,6 +884,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Reports and dashboards",
         address: "/product/reports",
+      },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
       },
     ],
     seeAll: {
@@ -924,6 +952,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         name: "Reports and dashboards",
         address: "/product/reports",
       },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
+      },
     ],
     seeAll: {
       name: "Platform overview",
@@ -985,6 +1018,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Reports and dashboards",
         address: "/product/reports",
+      },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
       },
     ],
     seeAll: {
@@ -1048,6 +1086,11 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         name: "Reports and dashboards",
         address: "/product/reports",
+      },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
       },
     ],
     seeAll: {
@@ -1164,7 +1207,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         id: "session-plans",
       },
       {
-        label: "Live on the pitch",
+        label: "Live on the touchline",
         id: "live-on-the-pitch",
       },
       {
@@ -2691,10 +2734,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Pricing",
-    pbarCta: {
-      label: "Start 15-day free trial",
-      href: "/start",
-    },
   },
   {
     board: "LandResources",
@@ -2755,13 +2794,426 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         label: "What's new",
         id: "whats-new",
       },
-      {
-        label: "Help",
-        href: "https://help.academorix.com",
-        external: true,
-      },
     ],
     active: "Resources",
+    help: "",
+  },
+  {
+    board: "LandSportTennis",
+    address: "/sports/tennis",
+    name: "Tennis",
+    type: "sport",
+    group: "sports",
+    groupLabel: "Sports",
+    siblings: [
+      {
+        name: "Football",
+        address: "/sports/football",
+      },
+      {
+        name: "Swimming",
+        address: "/sports/swimming",
+      },
+      {
+        name: "Tennis",
+        address: "/sports/tennis",
+      },
+      {
+        name: "Basketball",
+        address: "/sports/basketball",
+      },
+      {
+        name: "Karate and martial arts",
+        address: "/sports/karate",
+      },
+      {
+        name: "Volleyball",
+        address: "/sports/volleyball",
+      },
+      {
+        name: "Handball",
+        address: "/sports/handball",
+      },
+      {
+        name: "Padel",
+        address: "/sports/padel",
+      },
+      {
+        name: "Athletics",
+        address: "/sports/athletics",
+      },
+      {
+        name: "Gymnastics",
+        address: "/sports/gymnastics",
+      },
+      {
+        name: "Any other sport",
+        address: "/sports/other",
+      },
+    ],
+    seeAll: {
+      name: "All sports",
+      address: "/sports",
+    },
+    topics: [
+      {
+        label: "For coaches",
+        id: "for-coaches",
+      },
+      {
+        label: "For the academy",
+        id: "for-the-academy",
+      },
+      {
+        label: "For families",
+        id: "for-families",
+      },
+      {
+        label: "For athletes",
+        id: "for-athletes",
+      },
+      {
+        label: "Coach Studio",
+        id: "coach-studio",
+      },
+      {
+        label: "AI and analysis",
+        id: "ai-and-analysis",
+        coming: true,
+      },
+    ],
+    active: "Sports",
+  },
+  {
+    board: "LandSportBasketball",
+    address: "/sports/basketball",
+    name: "Basketball",
+    type: "sport",
+    group: "sports",
+    groupLabel: "Sports",
+    siblings: [
+      {
+        name: "Football",
+        address: "/sports/football",
+      },
+      {
+        name: "Swimming",
+        address: "/sports/swimming",
+      },
+      {
+        name: "Tennis",
+        address: "/sports/tennis",
+      },
+      {
+        name: "Basketball",
+        address: "/sports/basketball",
+      },
+      {
+        name: "Karate and martial arts",
+        address: "/sports/karate",
+      },
+      {
+        name: "Volleyball",
+        address: "/sports/volleyball",
+      },
+      {
+        name: "Handball",
+        address: "/sports/handball",
+      },
+      {
+        name: "Padel",
+        address: "/sports/padel",
+      },
+      {
+        name: "Athletics",
+        address: "/sports/athletics",
+      },
+      {
+        name: "Gymnastics",
+        address: "/sports/gymnastics",
+      },
+      {
+        name: "Any other sport",
+        address: "/sports/other",
+      },
+    ],
+    seeAll: {
+      name: "All sports",
+      address: "/sports",
+    },
+    topics: [
+      {
+        label: "For coaches",
+        id: "for-coaches",
+      },
+      {
+        label: "For the academy",
+        id: "for-the-academy",
+      },
+      {
+        label: "For families",
+        id: "for-families",
+      },
+      {
+        label: "For athletes",
+        id: "for-athletes",
+      },
+      {
+        label: "Coach Studio",
+        id: "coach-studio",
+      },
+      {
+        label: "AI and analysis",
+        id: "ai-and-analysis",
+        coming: true,
+      },
+    ],
+    active: "Sports",
+  },
+  {
+    board: "LandSportAthletics",
+    address: "/sports/athletics",
+    name: "Athletics",
+    type: "sport",
+    group: "sports",
+    groupLabel: "Sports",
+    siblings: [
+      {
+        name: "Football",
+        address: "/sports/football",
+      },
+      {
+        name: "Swimming",
+        address: "/sports/swimming",
+      },
+      {
+        name: "Tennis",
+        address: "/sports/tennis",
+      },
+      {
+        name: "Basketball",
+        address: "/sports/basketball",
+      },
+      {
+        name: "Karate and martial arts",
+        address: "/sports/karate",
+      },
+      {
+        name: "Volleyball",
+        address: "/sports/volleyball",
+      },
+      {
+        name: "Handball",
+        address: "/sports/handball",
+      },
+      {
+        name: "Padel",
+        address: "/sports/padel",
+      },
+      {
+        name: "Athletics",
+        address: "/sports/athletics",
+      },
+      {
+        name: "Gymnastics",
+        address: "/sports/gymnastics",
+      },
+      {
+        name: "Any other sport",
+        address: "/sports/other",
+      },
+    ],
+    seeAll: {
+      name: "All sports",
+      address: "/sports",
+    },
+    topics: [
+      {
+        label: "For coaches",
+        id: "for-coaches",
+      },
+      {
+        label: "For the academy",
+        id: "for-the-academy",
+      },
+      {
+        label: "For families",
+        id: "for-families",
+      },
+      {
+        label: "For athletes",
+        id: "for-athletes",
+      },
+      {
+        label: "Coach Studio",
+        id: "coach-studio",
+      },
+      {
+        label: "AI and analysis",
+        id: "ai-and-analysis",
+        coming: true,
+      },
+    ],
+    active: "Sports",
+  },
+  {
+    board: "LandSportGymnastics",
+    address: "/sports/gymnastics",
+    name: "Gymnastics",
+    type: "sport",
+    group: "sports",
+    groupLabel: "Sports",
+    siblings: [
+      {
+        name: "Football",
+        address: "/sports/football",
+      },
+      {
+        name: "Swimming",
+        address: "/sports/swimming",
+      },
+      {
+        name: "Tennis",
+        address: "/sports/tennis",
+      },
+      {
+        name: "Basketball",
+        address: "/sports/basketball",
+      },
+      {
+        name: "Karate and martial arts",
+        address: "/sports/karate",
+      },
+      {
+        name: "Volleyball",
+        address: "/sports/volleyball",
+      },
+      {
+        name: "Handball",
+        address: "/sports/handball",
+      },
+      {
+        name: "Padel",
+        address: "/sports/padel",
+      },
+      {
+        name: "Athletics",
+        address: "/sports/athletics",
+      },
+      {
+        name: "Gymnastics",
+        address: "/sports/gymnastics",
+      },
+      {
+        name: "Any other sport",
+        address: "/sports/other",
+      },
+    ],
+    seeAll: {
+      name: "All sports",
+      address: "/sports",
+    },
+    topics: [
+      {
+        label: "For coaches",
+        id: "for-coaches",
+      },
+      {
+        label: "For the academy",
+        id: "for-the-academy",
+      },
+      {
+        label: "For families",
+        id: "for-families",
+      },
+      {
+        label: "For athletes",
+        id: "for-athletes",
+      },
+      {
+        label: "Coach Studio",
+        id: "coach-studio",
+      },
+      {
+        label: "AI and analysis",
+        id: "ai-and-analysis",
+        coming: true,
+      },
+    ],
+    active: "Sports",
+  },
+  {
+    board: "LandModuleShop",
+    address: "/product/shop",
+    name: "Shop",
+    type: "capability",
+    group: "money-and-growth",
+    groupLabel: "Money and growth",
+    siblings: [
+      {
+        name: "Academorix Pay",
+        address: "/product/payments",
+      },
+      {
+        name: "Finance",
+        address: "/product/finance",
+      },
+      {
+        name: "Messages and community",
+        address: "/product/messaging",
+      },
+      {
+        name: "Academy websites",
+        address: "/product/websites",
+      },
+      {
+        name: "Marketing",
+        address: "/product/marketing",
+      },
+      {
+        name: "Reports and dashboards",
+        address: "/product/reports",
+      },
+      {
+        name: "Shop",
+        address: "/product/shop",
+        coming: true,
+      },
+    ],
+    seeAll: {
+      name: "Platform overview",
+      address: "/product",
+    },
+    topics: [
+      {
+        label: "Catalogue",
+        id: "catalogue",
+      },
+      {
+        label: "Prices and collections",
+        id: "prices-and-collections",
+      },
+      {
+        label: "Stock",
+        id: "stock",
+      },
+      {
+        label: "Orders and pick-up",
+        id: "orders-and-pick-up",
+      },
+      {
+        label: "Kit order windows",
+        id: "kit-order-windows",
+      },
+      {
+        label: "In the app and on your site",
+        id: "in-the-app-and-on-your-site",
+      },
+    ],
+    active: "Product",
+    brief:
+      "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
+    coming: true,
   },
 ];
 

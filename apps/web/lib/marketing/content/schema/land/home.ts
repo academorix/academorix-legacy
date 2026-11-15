@@ -44,17 +44,205 @@ export interface HomePricingSection extends SectionBase {
   notes?: { text: string; icon?: IconKey }[];
 }
 
+/** One person of the app section: their words, the zoomed phone and the one part lifted out. */
+export interface HomeAppRole {
+  title: string;
+  body: string;
+  icon?: IconKey;
+  /** The role's page ("For coaches"). */
+  link: LinkRef;
+  /** The app screen (a phone, shown zoomed and cut by the card). */
+  shot: ProductShot;
+  /** The one part of the screen lifted out in front at full size. */
+  lift?: ProductShot;
+}
+
 /**
- * `homeApps` — where Academorix runs: the app, the console and the desktop app beside two app
- * screens, with a link to the downloads page.
+ * `homeApps` — the academy in their pocket (board LandHome): one card per person with the zoomed
+ * phone cut by the card and one part lifted out, a row of the other people at the academy, and
+ * the way to the downloads page (the page's secondary action, never lime).
  */
 export interface HomeAppsSection extends SectionBase {
   _type: "homeApps";
-  platforms: { title: string; body: string; icon?: IconKey; status?: ShipStatus }[];
-  /** The app screens beside the words (phones), each with its caption. */
-  shots: ProductShot[];
+  roles: HomeAppRole[];
+  /** "Also at the academy". */
+  alsoTitle?: string;
+  also?: { title: string; line: string; icon?: IconKey; href: string }[];
   /** "Download the apps". */
   link?: LinkRef;
+  /** Beside the link: "For iPhone and Android. The store listings open with the first release." */
+  linkNote?: string;
+}
+
+/* ----------------------------------------------------------------------- the 15 Nov boards */
+
+/**
+ * `homeHero` — the home's hero, direction C (board LandHomeHeroC): the owner's three five
+ * o'clock questions as a very large headline, the two actions on the far side of the sentence,
+ * and one light product moment (the owner's home at 17:00) cut by the hero's bottom edge, with
+ * three small parts lifted out in front. No carousel, no slanted panel.
+ */
+export interface HomeHeroSection extends SectionBase {
+  _type: "homeHero";
+  title: string;
+  /** Book a demo: the page's one lime action. */
+  primary: LinkRef;
+  /** Start free trial: always the secondary (outline). */
+  secondary?: LinkRef;
+  /** Under the actions: "15 days free. No card needed." */
+  note?: string;
+  /** The owner's home at 17:00 (a light console page, captured without its sidebar). */
+  shot: ProductShot;
+  /** Parts lifted out in front of the screen, at full size: start side, above, end side. */
+  lifts?: { place: "start" | "top" | "end"; shot: ProductShot }[];
+}
+
+/** One capability card of the platform rail: a light cropped moment and the words under it. */
+export interface HomePlatformCard {
+  title: string;
+  body: string;
+  icon?: IconKey;
+  /** The capability's one home page. */
+  href: string;
+  /** Who uses it, as small chips ("Owners", "Coaches"). */
+  who: string[];
+  /** The moment: a part of a console page, cut by the card. */
+  shot: ProductShot;
+  /** A part lifted out in front (the player card beside the court board). */
+  lift?: ProductShot;
+}
+
+/**
+ * `homePlatform` — "Everything an academy runs" (board LandHome): the head with the way to the
+ * whole platform and the previous / next buttons, and a rail of capability cards.
+ */
+export interface HomePlatformSection extends SectionBase {
+  _type: "homePlatform";
+  /** "See the whole platform". */
+  link?: LinkRef;
+  cards: HomePlatformCard[];
+  labels: {
+    /** The rail's name: "Capabilities". */
+    list: string;
+    previous: string;
+    next: string;
+    /** The chips' name: "Used by". */
+    usedBy: string;
+  };
+}
+
+/** A time on the day's scene ("17:02", "Register"). */
+export interface HomeTimeChip {
+  time: string;
+  label: string;
+}
+
+/** One stop of the day's thread. */
+export interface HomeDayStop {
+  key: string;
+  time: string;
+  title: string;
+  /** "Coach · offline". */
+  who: string;
+  body: string;
+}
+
+/**
+ * `homeDay` — a day at the academy (boards LandHomeHeroA, as a section, and the day thread of
+ * LandHome): the busiest hour as one scene (the console's register at 17:02, the kiosk at 16:58,
+ * the family's pickup at 18:05 with the code lifted out), then the day as one thread of stops a
+ * visitor can step through.
+ */
+export interface HomeDaySection extends SectionBase {
+  _type: "homeDay";
+  scene: {
+    /** What the whole scene shows, for assistive technology. */
+    alt: string;
+    caption?: string;
+    console: { shot: ProductShot; chip: HomeTimeChip };
+    kiosk: { shot: ProductShot; chip: HomeTimeChip };
+    phone: { shot: ProductShot; chip: HomeTimeChip; lift?: ProductShot };
+  };
+  stops: HomeDayStop[];
+  /** The stop open at first (index), the board's 17:05 attendance. */
+  open?: number;
+  labels: {
+    /** The list's name: "The day, stop by stop". */
+    list: string;
+    previous: string;
+    next: string;
+    /** "{n} of {total}". */
+    count: string;
+    /** "Previous stop: {name}". */
+    previousStop: string;
+    /** "Next stop: {name}". */
+    nextStop: string;
+  };
+}
+
+/**
+ * `homeSports` — every sport (board LandHomeHeroB, as a section): the headline, the sentence and
+ * five player cards from five sports fanned over their surfaces, each with where it trains today.
+ */
+export interface HomeSportsSection extends SectionBase {
+  _type: "homeSports";
+  /** The five cards on their surfaces, with today's venue tags. */
+  shot: ProductShot;
+  /** "Explore every sport". */
+  link?: LinkRef;
+}
+
+/** `homeSafety` — guardian safety on night: `safetyHighlight` with the zoomed phone and its lift. */
+export interface HomeSafetySection extends Omit<
+  import("../safety").SafetyHighlightSection,
+  "_type"
+> {
+  _type: "homeSafety";
+  /** The one-time code lifted out in front of the phone. */
+  lift?: ProductShot;
+}
+
+/**
+ * `homeFacts` — Academorix at a glance: product facts counted from code, then the line about who
+ * it is built with and where personal data is stored.
+ */
+export interface HomeFactsSection extends SectionBase {
+  _type: "homeFacts";
+  items: { value: string; label: string }[];
+  /** "Built with academies in the UAE". */
+  built?: string;
+  /** "Personal data stored in the UAE". */
+  residency?: string;
+  /** "Piloting with an academy in the UAE". */
+  pilot?: string;
+}
+
+/**
+ * `homeFeature` — words beside one screen (board LandHome's academy websites): a check list whose
+ * lines may carry a status chip, the way to the page, and the screen in its frame.
+ */
+export interface HomeFeatureSection extends SectionBase {
+  _type: "homeFeature";
+  body?: string;
+  checks?: { text: string; status?: ShipStatus }[];
+  link?: LinkRef;
+  shot: ProductShot;
+  /** The screen on the reading-start side. */
+  flip?: boolean;
+}
+
+/**
+ * `homeDataBand` — where your data lives (board LandHomeDataBand): one sentence, two keys and the
+ * way to the Trust centre map, beside the map.
+ */
+export interface HomeDataBandSection extends SectionBase {
+  _type: "homeDataBand";
+  /** The sentence, set large: "Your academy's data stays in the UAE. …". */
+  line: string;
+  keys: { stored: string; ai: string };
+  link?: LinkRef;
+  /** The map: stored in the UAE, AI requests to the US and the EU. */
+  shot: ProductShot;
 }
 
 /* --------------------------------------------------------------------------- the holo card */
@@ -313,4 +501,12 @@ export type LandHomeSection =
   | HomeAppsSection
   | PlayerCardHoloSection
   | PersonaCardsSection
-  | HomeCapabilitiesSection;
+  | HomeCapabilitiesSection
+  | HomeHeroSection
+  | HomePlatformSection
+  | HomeDaySection
+  | HomeSportsSection
+  | HomeSafetySection
+  | HomeFactsSection
+  | HomeFeatureSection
+  | HomeDataBandSection;

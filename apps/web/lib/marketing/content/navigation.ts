@@ -1,13 +1,13 @@
 /**
  * `siteSettings.navigation`: the one content model for the header's menus, the phone menu and the
  * footer (boards LandNavMega, LandNavMegaPhone, LandFooterMega, LandOversightIdentity; the kit of
- * canvas-v21-2). Menus and footer follow CONTENT-MAP.md section (d), with the header order the UI
- * standard fixes (docs/standards/ui.md: Product · AI · Solutions (by role, organisation, sport) ·
- * Pricing · Resources · Company; language · Sign in · Book a demo): the board's Sports menu is the
- * Solutions menu's "By sport" column and Company keeps its menu.
+ * canvas-v21-4). Menus and footer follow CONTENT-MAP.md section (d) and LandNavMega (15 Nov, late):
+ * the top level is Product · Solutions · Sports · Pricing · Resources; AI sits in the Product menu and
+ * Company in the footer; on the right the language, Sign in and the one lime action.
  *
  * Owner rules of 15 Nov: no case studies or webinars, the Help Centre is the separate docs app (an
- * outside link), System status carries Coming, Oversight is "Beta · by invitation", no figures.
+ * outside link), System status carries Coming, Oversight is "Beta · by invitation" (the footer's
+ * short chip says "Beta"), Shop carries Coming, no figures.
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
@@ -95,6 +95,13 @@ const MONEY_AND_GROWTH: NavItem[] = [
     description: "Dashboards for every role",
     href: "/product/reports",
     glyph: "chartLine",
+  },
+  {
+    title: "Shop",
+    description: "Kit and equipment, one stock",
+    href: "/product/shop",
+    glyph: "receipt",
+    badge: "Coming",
   },
 ];
 
@@ -283,11 +290,11 @@ const SCALE_HREFS: ReadonlySet<string> = new Set([
   "/trust/data-residency",
 ]);
 
-/** The header menu each product-bar page lights (the kit names menus; Sports sits in Solutions). */
+/** The header menu each product-bar page lights (the kit's menu names). */
 const BAR_MENU: Record<string, string> = {
   Product: "product",
   Solutions: "solutions",
-  Sports: "solutions",
+  Sports: "sports",
   Pricing: "pricing",
   Resources: "resources",
 };
@@ -303,9 +310,13 @@ function bar(p: ProductBarPage): NavProductBar {
     seeAll: { name: p.seeAll.name, href: p.seeAll.address },
     topics: p.topics.map((t) => ({ ...t })),
     menu: BAR_MENU[p.active] ?? "product",
-    help: p.help ? { href: `${HELP_CENTRE_URL}/${p.help}` } : undefined,
+    help:
+      p.help === undefined
+        ? undefined
+        : { href: p.help ? `${HELP_CENTRE_URL}/${p.help}` : HELP_CENTRE_URL },
     brief: p.brief,
     status: p.status,
+    coming: p.coming,
     dark: p.dark,
     topicsProposed: p.topicsProposed,
     headerCta: p.headerCta,
@@ -382,7 +393,6 @@ export const NAVIGATION: NavigationDoc = {
         },
       ],
     },
-    { key: "ai", title: "AI", href: "/ai" },
     {
       key: "solutions",
       title: "Solutions",
@@ -390,20 +400,28 @@ export const NAVIGATION: NavigationDoc = {
       groups: [
         { key: "roles", title: "By role", layout: "list", items: ROLES },
         { key: "organisations", title: "By organisation", layout: "list", items: ORGANISATIONS },
-        {
-          key: "sports",
-          title: "By sport",
-          layout: "list",
-          columns: 2,
-          items: SPORTS,
-          link: { label: "All sports", href: "/sports" },
-        },
+        // Under both columns, across the panel: the Oversight card on night.
         {
           key: "authorities",
           title: "For authorities",
           layout: "list",
           items: [OVERSIGHT_ITEM],
-          link: { label: "All solutions", href: "/solutions" },
+          below: true,
+        },
+      ],
+    },
+    {
+      key: "sports",
+      title: "Sports",
+      plain: true,
+      groups: [
+        {
+          key: "sports",
+          title: "Ten sports built in, and any other",
+          layout: "list",
+          columns: 2,
+          items: SPORTS,
+          link: { label: "All sports", href: "/sports" },
         },
       ],
     },
@@ -411,16 +429,7 @@ export const NAVIGATION: NavigationDoc = {
     {
       key: "resources",
       title: "Resources",
-      groups: [{ key: "resources", layout: "list", columns: 2, items: RESOURCES }],
-    },
-    {
-      key: "company",
-      title: "Company",
-      plain: true,
-      groups: [
-        { key: "company", title: "Company", layout: "list", items: COMPANY },
-        { key: "trust", title: "Trust", layout: "list", items: TRUST },
-      ],
+      groups: [{ key: "resources", layout: "list", items: RESOURCES }],
     },
   ],
   footer: [
@@ -435,7 +444,10 @@ export const NAVIGATION: NavigationDoc = {
         ...links(COACHING_AND_THE_APP.slice(2, 3)),
         ...links(MONEY_AND_GROWTH.slice(2)),
         ...links(COACHING_AND_THE_APP.slice(3)),
-        ...links(PLATFORM_AND_SCALE.filter((i) => !SCALE_HREFS.has(i.href))),
+        ...links(PLATFORM_AND_SCALE.filter((i) => !SCALE_HREFS.has(i.href))).flatMap((i) =>
+          // The integrations directory follows the Apps page it belongs to.
+          i.href === "/product/apps" ? [i, { title: "Integrations", href: "/integrations" }] : [i],
+        ),
       ],
       extra: [
         { title: "Pricing", href: "/pricing" },
@@ -455,7 +467,7 @@ export const NAVIGATION: NavigationDoc = {
       items: [
         ...links(ROLES),
         ...links(ORGANISATIONS.filter((i) => i.href !== "/enterprise")),
-        { title: "Oversight", href: "/oversight", badge: "Beta · by invitation" },
+        { title: "Oversight", href: "/oversight", badge: "Beta" },
       ],
     },
     {

@@ -2,14 +2,15 @@
  * New section types of the "tours-run" area of the 2026-11 redesign: what five capability pages
  * draw that the capability template (`schema/land/modules.ts`) cannot express. The pages are
  * `/product/payments`, `/product/finance`, `/product/coaching`, `/product/app` and
- * `/product/messaging` (boards canvas-v21-3 LandModule{Payments,Finance,Coaching,App,Messaging}),
+ * `/product/messaging` (boards canvas-v21-4 LandModule{Payments,Finance,Coaching,App,Messaging}),
  * built with the template's types first. Each type is `{ _type, _key, ...fields }` extending
  * `SectionBase` (`anchor` is the product bar's topic id and is drawn as the section's id); mirrored
  * in `apps/studio/schemaTypes/sections/land/tours-run.ts` and drawn by
  * `apps/web/components/land/sections/tours-run/`.
  *
- * - `runHero`  the template's `moduleHero` with what these boards add under the actions: a row of
- *              chips naming what the page covers (`chips`), or the store tiles (`stores`), and the
+ * - `runHero`  the template's `moduleHero` with what these boards add: the product's "by
+ *              Academorix" lockup in place of the label (`lockup`, Pay), and under the actions a row
+ *              of chips naming what the page covers (`chips`), or the store tiles (`stores`), and the
  *              shorter lead the phone board uses (`phoneBody`).
  * - `runSplit` the template's `moduleSplit` with a chip under the label (`status`), a titled
  *              problem box (`quoteTitle`), a fine note with its own chip under the points
@@ -19,11 +20,17 @@
  *              figures are written in the document from the price book (`payFeeBps`).
  * - `runList`  label, title and lede, then full-width rows under hairlines, each a tick (or a clock
  *              with the Coming chip); optional store tiles between the head and the rows.
+ * - `runClosing` the template's `moduleClosing` whose actions keep their own `variant`, so a page
+ *              whose one lime action is not "Book a demo" (the app: "Download the app", PAGE-TYPES
+ *              section 10) steps the closing band's demo down to a secondary button.
  */
 import type { SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ShipStatus } from "../land";
-import type { ModuleHeroSection, ModuleSplitSection } from "./modules";
+import type { ModuleClosingSection, ModuleHeroSection, ModuleSplitSection } from "./modules";
+
+/** A product of the "by Academorix" family with its own lockup (brand-family, owner 15 Nov). */
+export type RunLockup = "pay";
 
 /** A store the app is listed on: "iPhone" + "App Store", with a link once it is live. */
 export interface RunStore {
@@ -41,6 +48,10 @@ export interface RunStore {
 
 export interface RunHeroSection extends Omit<ModuleHeroSection, "_type"> {
   _type: "runHero";
+  /** The product's "by Academorix" lockup, drawn above the title in place of the label. */
+  lockup?: RunLockup;
+  /** The lockup's accessible name: "Pay by Academorix". */
+  lockupLabel?: string;
   /** Small chips under the actions naming what the page covers. */
   chips?: string[];
   /** Store tiles under the actions. */
@@ -92,8 +103,14 @@ export interface RunListSection extends SectionBase {
   items: { text: string; status?: ShipStatus }[];
 }
 
+/** `moduleClosing` with the actions' own variants (`primary` lime, `secondary` outline). */
+export interface RunClosingSection extends Omit<ModuleClosingSection, "_type"> {
+  _type: "runClosing";
+}
+
 export type LandToursRunSection =
   | RunHeroSection
   | RunSplitSection
   | RunFeesSection
-  | RunListSection;
+  | RunListSection
+  | RunClosingSection;

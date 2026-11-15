@@ -1,6 +1,6 @@
 /**
  * New section types of the "oversight" area of the 2026-11 redesign: the Academorix Oversight page
- * (`/oversight`, boards LandOversightP1–P3 and LandOversightPhoneP1–P4), a dark page for sports
+ * (`/oversight`, boards LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), a dark page for sports
  * authorities and federations, in beta by invitation. Each is `{ _type, _key, ...fields }`
  * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/oversight.ts` and
  * drawn by `apps/web/components/land/sections/oversight/`.
@@ -13,16 +13,7 @@ import type { Cta, SectionBase } from "../core";
 import type { ProductShot, ShipStatus } from "../land";
 
 /** The page's own small icon set (UI icons from @gravity-ui, mapped in the area's components). */
-export type OvsIconKey =
-  | "grid"
-  | "layers"
-  | "checklist"
-  | "folder"
-  | "search"
-  | "building"
-  | "persons"
-  | "shield"
-  | "lock";
+export type OvsIconKey = "layers" | "checklist" | "building" | "persons" | "shield" | "lock";
 
 /** The small label over a title: a slanted mark, the strong words, then muted words. */
 export interface OvsLabel {
@@ -40,24 +31,18 @@ export interface OvsStatement {
 }
 
 /**
- * `ovsHero` — the national picture: label, the page title with its last words in the mark
- * colour, a sentence, "Request a briefing" (lime) and a quiet action, the strip of Oversight's
- * parts with this one lit, who it is for, and the command centre cut by the section's edge.
+ * `ovsHero` — the national picture: the Oversight lockup (the kit's, named by the site copy) with
+ * its "Beta · by invitation" chip, the page title with its `titleMark` words in the mark colour, a
+ * sentence, "Request a briefing" (lime) and a quiet action, who it is for, and the command centre
+ * (bare, in its tray, cut by the section's bottom edge).
  */
 export interface OvsHeroSection extends SectionBase {
   _type: "ovsHero";
-  label: OvsLabel;
   title: string;
   body: string;
   ctas: Cta[];
   /** Accessible name of the phone's sticky bar that repeats the lime action. */
   stickyLabel: string;
-  /** Accessible name of the parts strip, e.g. "Parts of Oversight". */
-  partsLabel: string;
-  /** The parts of Oversight; the `current` one is lit and its label shown beside the strip. */
-  parts: { label: string; icon: OvsIconKey; current?: boolean }[];
-  /** Words added to the current part's accessible name, e.g. "this page". */
-  currentLabel: string;
   /** Accessible name of the audience list. */
   audienceLabel: string;
   audience: { icon: OvsIconKey; title: string; text: string }[];
@@ -78,8 +63,6 @@ export interface OvsPainSection extends SectionBase {
 
 /** One card of an `ovsCards` row: a part of a screen in its tray, then words. */
 export interface OvsCard {
-  /** In-page id of this card (a product bar topic that points inside a row). */
-  anchor?: string;
   title: string;
   body: string;
   shot: ProductShot;
@@ -91,6 +74,18 @@ export interface OvsCardsSection extends SectionBase {
   label: OvsLabel;
   title: string;
   cards: OvsCard[];
+}
+
+/**
+ * `ovsCases` — findings become cases: the eyebrow, title and sentence beside a short list of
+ * checks (the board's compare row).
+ */
+export interface OvsCasesSection extends SectionBase {
+  _type: "ovsCases";
+  eyebrow: string;
+  title: string;
+  lede: string;
+  items: string[];
 }
 
 /** `ovsPrivacy` — privacy by levels: the worry, the promise and its rules beside the screen, then what is never shown. */
@@ -187,12 +182,22 @@ export interface OvsBriefingSection extends SectionBase {
   };
 }
 
+/**
+ * `ovsNext` — the previous / next cards of the page's sibling group ("For authorities"), from the
+ * product bar's data, on the page's night. No words of its own.
+ */
+export interface OvsNextSection extends SectionBase {
+  _type: "ovsNext";
+}
+
 export type LandOversightSection =
   | OvsHeroSection
   | OvsPainSection
   | OvsCardsSection
+  | OvsCasesSection
   | OvsPrivacySection
   | OvsBuiltSection
   | OvsCaseSection
   | OvsStartSection
-  | OvsBriefingSection;
+  | OvsBriefingSection
+  | OvsNextSection;

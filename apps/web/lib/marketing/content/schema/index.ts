@@ -218,6 +218,11 @@ export interface NavGroup {
   icon?: PictogramName;
   /** A module card under the items (Coach Studio). */
   module?: NavModule;
+  /**
+   * Drawn under the other groups across the panel's full width instead of as a column (the
+   * Solutions menu's "For authorities" row with the Oversight card, LandNavMega C).
+   */
+  below?: boolean;
 }
 
 /** The right-hand "Explore / featured" rail of a menu. */
@@ -297,6 +302,8 @@ export interface NavProductBar {
   brief?: string;
   /** Status chip words beside the name ("Beta · by invitation"). */
   status?: string;
+  /** The page is not on sale yet (Shop): the name carries the Coming chip. */
+  coming?: boolean;
   /** A page on night. */
   dark?: boolean;
   /** PAGE-TYPES has no row for the page yet: the topics' words are proposals. */

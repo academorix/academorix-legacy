@@ -523,6 +523,15 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     },
     next: { heading: "Keep exploring {group}", previous: "Previous", next: "Next" },
     oversight: { word: "Oversight", label: "Academorix Oversight" },
+    family: {
+      pay: "Pay by Academorix",
+      studio: "Studio by Academorix",
+      sites: "Sites by Academorix",
+      oversight: "Oversight by Academorix",
+      shop: "Shop by Academorix",
+      showcase: "Showcase by Academorix",
+      signature: "by Academorix",
+    },
     footer: {
       tagline:
         "The operating system for sports academies. Schedules, registers, families, safety and payments, for every sport and every branch.",

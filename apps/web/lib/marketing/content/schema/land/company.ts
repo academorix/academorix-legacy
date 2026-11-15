@@ -18,10 +18,100 @@ export type CompanyFlag = "AE" | "SA";
 
 /**
  * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a
- * screen, a list). Drawn by `components/land/sections/company/parts.tsx` `CompanyIcon`.
+ * screen, a list, a person for accessibility, a download arrow). Drawn by `components/land/sections/company/parts.tsx` `CompanyIcon`.
  */
-export const COMPANY_ICON_KEYS = ["question", "pencil", "picture", "display", "list"] as const;
+export const COMPANY_ICON_KEYS = [
+  "question",
+  "pencil",
+  "picture",
+  "display",
+  "list",
+  "accessible",
+  "download",
+] as const;
 export type CompanyIconKey = IconKey | (typeof COMPANY_ICON_KEYS)[number];
+
+/**
+ * A hero action: a button (`primary` lime, `secondary`, `tertiary` quiet) with an optional icon,
+ * or `link`, the quiet action link with its arrow ("Our story →").
+ */
+export interface CompanyHeroAction extends LinkRef {
+  variant?: "primary" | "secondary" | "tertiary" | "link";
+  icon?: CompanyIconKey;
+  /** True when `href` is a file to save (the download attribute). */
+  download?: boolean;
+}
+
+/** The contact form's words (common words such as server messages come from `siteSettings.forms.common`). */
+export interface ContactFormCopy {
+  title: string;
+  /** Beside the title ("We reply within one working day"). */
+  reply: string;
+  name: string;
+  namePlaceholder: string;
+  email: string;
+  emailPlaceholder: string;
+  topic: string;
+  /** `id` is the value the form endpoint accepts. */
+  topics: { id: string; label: string }[];
+  message: string;
+  messagePlaceholder: string;
+  submit: string;
+  /** Beside the button; `{email}` becomes the address as a mail link ("Or write to {email}"). */
+  alternative: string;
+  alternativeEmail: string;
+  successTitle: string;
+  /** `{email}` is the sender's address. */
+  successBody: string;
+  errors: { topic: string; message: string };
+}
+
+/**
+ * `companyHero` — the hero of a company page (boards LandAboutP1, LandContact, LandCareers,
+ * LandPressKitP1): the words on the start side and the page's own card on the end side. One of:
+ * `mission` (About: the line and the team by role), `values` (Careers: what we value), `contact`
+ * (Contact: the form and where we are), `kit` (Press: the kit's preview).
+ */
+export interface CompanyHeroSection extends SectionBase {
+  _type: "companyHero";
+  title: string;
+  body: string;
+  actions?: CompanyHeroAction[];
+  /** A fine line under the actions ("ZIP · 1.7 MB · updated 15 Nov 2026"). */
+  note?: string;
+  /** Hero bottom padding as the board draws it: `tight` (Contact) or `short` (48 px). */
+  bottom?: "tight" | "short";
+  mission?: {
+    /** What the card shows, for people who cannot see it. */
+    label: string;
+    eyebrow: string;
+    quote: string;
+    /**
+     * The team by role. A portrait (`photo`, a library id) only once the person has agreed and an
+     * official photo exists; until then the role's icon tile (never a sample academy's person).
+     */
+    people: { role: string; icon?: CompanyIconKey; photo?: string }[];
+    tags: string[];
+  };
+  values?: {
+    label: string;
+    eyebrow: string;
+    items: { title: string; body: string; icon?: CompanyIconKey }[];
+  };
+  contact?: {
+    form: ContactFormCopy;
+    place: { title: string; body: string };
+  };
+  kit?: {
+    label: string;
+    title: string;
+    /** The chip beside the title ("Updated 15 Nov 2026"). */
+    updated: string;
+    /** The grounds the brand allows the wordmark on (LOGO.md: paper and night). */
+    grounds: ("light" | "dark")[];
+    files: { label: string; format: string; icon?: CompanyIconKey; status?: ShipStatus }[];
+  };
+}
 
 /**
  * `companyFacts` — short facts about the company: where it works, its languages, its prices,
@@ -212,7 +302,8 @@ export interface PressLogoFile {
  */
 export interface PressLogosSection extends SectionBase {
   _type: "pressLogos";
-  grounds: { ground: "light" | "dark"; caption: string; files: PressLogoFile[] }[];
+  /** `files` (optional): the files for that ground, as links under its caption. */
+  grounds: { ground: "light" | "dark"; caption: string; files?: PressLogoFile[] }[];
   dos: { title: string; items: string[] };
   donts: { title: string; items: string[] };
 }
@@ -241,6 +332,7 @@ export interface PressFactsSection extends SectionBase {
 }
 
 export type LandCompanySection =
+  | CompanyHeroSection
   | CompanyFactsSection
   | AboutTeamSection
   | CareersBandSection

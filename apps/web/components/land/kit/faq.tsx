@@ -9,16 +9,19 @@ export function Faq({
   items,
   className,
   group,
+  openFirst,
 }: {
   items: readonly { q: string; a: string }[];
   className?: string;
   /** Shared `name` of the group; leave out to let several stay open. */
   group?: string;
+  /** The first question starts open (rendered open on the server: nothing moves after load). */
+  openFirst?: boolean;
 }) {
   return (
     <div className={cn("ld-faq", className)}>
-      {items.map((item) => (
-        <details key={item.q} name={group}>
+      {items.map((item, i) => (
+        <details key={item.q} name={group} open={openFirst && i === 0 ? true : undefined}>
           <summary className="ld-faq-q">
             <span>{item.q}</span>
             <ChevronDown aria-hidden="true" />

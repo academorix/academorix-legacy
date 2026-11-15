@@ -1,18 +1,21 @@
 /**
- * New section types of the "sports" area of the 2026-11 redesign: the sports index (`/sports`) and
- * the sport pages (`/sports/[slug]`). Each is `{ _type, _key, ...fields }` extending `SectionBase`;
- * mirrored in `apps/studio/schemaTypes/sections/land/sports.ts`, drawn by
+ * Section types of the "sports" area of the 2026-11 redesign (canvas v43, batch v21-4): the sports
+ * index (`/sports`, board LandSports v2) and the sport pages (`/sports/[slug]`, one board per
+ * sport, every page on the same anatomy). Each is `{ _type, _key, ...fields }` extending
+ * `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/sports.ts`, drawn by
  * `apps/web/components/land/sections/sports/`.
  *
+ * A sport page reads, top to bottom: `sportPageHero`, six `sportTopic` rows (the product bar's
+ * topics: for coaches, for the academy, for families, for athletes, Coach Studio, AI and analysis)
+ * and one more (the sport's own feature), `sportTerminology` (the sport's words, from the
+ * registry), `sportAttributes` (what is measured), `sportFaq`, `sportNext` and the closing `cta`.
+ *
  * Everything that describes a sport itself (its words, card, attributes, boards, competition
- * formats, the sports in each kind of board) comes from the sport registry in
- * `@academorix/domain` at render time; these sections hold only the marketing words.
+ * formats) comes from the sport registry in `@academorix/domain`; these sections hold only the
+ * marketing words and the screens captured from the boards.
  */
-import type { PictogramName } from "@academorix/brand/pictograms";
-
-import type { LinkRef, SectionBase } from "../core";
-import type { IconKey } from "../icons";
-import type { Media, ProductShot, ShipStatus } from "../land";
+import type { Cta, LinkRef, SectionBase } from "../core";
+import type { ProductShot, ShipStatus } from "../land";
 
 /** A short point; a part that is not shipped carries its status (a chip, never typed in the words). */
 export interface SportPoint {
@@ -20,29 +23,65 @@ export interface SportPoint {
   status?: ShipStatus;
 }
 
-/** A card of a sport page: a pictogram or icon, a title, one or two sentences, a status. */
-export interface SportFeature {
+/**
+ * `sportPageHero` — the top of a sport page and of the index: eyebrow, the title with its marked
+ * words on the lime marker, a lead, the actions (the page's one lime action, then the secondary),
+ * and the board's composition under them, full width (`stage`), with its own phone-width
+ * composition (`stagePhone`). Centred, no slanted panel.
+ */
+export interface SportPageHeroSection extends SectionBase {
+  _type: "sportPageHero";
   title: string;
   body: string;
-  pictogram?: PictogramName;
-  icon?: IconKey;
-  status?: ShipStatus;
+  ctas: Cta[];
+  stage?: ProductShot;
+  stagePhone?: ProductShot;
 }
 
-/** `sportsHero` — the sports index's hero: the words, one quiet link, and a wide console shot under them. */
-export interface SportsHeroSection extends SectionBase {
-  _type: "sportsHero";
-  title: string;
-  body: string;
-  /** A quiet link under the words, e.g. "Your sport isn't listed?" to `#any-sport`. */
-  link?: LinkRef;
-  shot?: ProductShot;
+/** A provider on a "Works with" line: its key in the provider marks and its written name. */
+export interface SportProvider {
+  key: string;
+  name: string;
 }
 
 /**
- * `sportDirectory` — every registry sport as a tile: its words, its card and what it can do come
- * from the registry; the tile's card line and link words come from here. The universal profile
- * closes the grid (`other`).
+ * `sportTopic` — one row of a sport page: the slashed label (with its status), a title, a lead,
+ * the points, an optional "Works with" line, and the picture on the other side (`flip`: the words
+ * on the inline end). The picture is the board's cropped screen (`shot`, with `shotPhone` for
+ * phone widths), or, with `lift`, a phone screen in the zoomed phone cut by its card with one
+ * element lifted out in front. `tone: "night"` draws the row as the page's one dark band.
+ */
+export interface SportTopicSection extends SectionBase {
+  _type: "sportTopic";
+  label: string;
+  labelStatus?: ShipStatus;
+  title: string;
+  body: string;
+  points?: SportPoint[];
+  worksWith?: { label: string; providers: SportProvider[] };
+  flip?: boolean;
+  shot: ProductShot;
+  shotPhone?: ProductShot;
+  /** The element lifted out in front of the zoomed phone: a lead, its bold value and a note. */
+  lift?: { lead: string; value: string; note?: string };
+}
+
+/** `sportFaq` — the head on the reading-start side, the questions beside it (FAQPage data). */
+export interface SportFaqSection extends SectionBase {
+  _type: "sportFaq";
+  items: { q: string; a: string }[];
+  structuredData?: boolean;
+}
+
+/** `sportNext` — the previous and next sport cards, from the product bar's data. */
+export interface SportNextSection extends SectionBase {
+  _type: "sportNext";
+}
+
+/**
+ * `sportDirectory` — every registry sport as a link card: its surface drawing, its name and four
+ * main words (from the registry), the line about its card, its chips and the link words. The
+ * universal profile closes the grid (`other`).
  */
 export interface SportDirectorySection extends SectionBase {
   _type: "sportDirectory";
@@ -53,119 +92,39 @@ export interface SportDirectorySection extends SectionBase {
     card: string;
     /** The link's words, e.g. "See football". */
     linkLabel: string;
-    /**
-     * The registry capabilities to show as chips, in order (only those the sport has); unset: its
-     * first three that have words in `capabilities`.
-     */
-    show?: string[];
+    /** The chips, e.g. "Formations", "Line-ups", "League tables". */
+    tags: string[];
+    /** The sport's surface drawing. */
+    shot?: ProductShot;
   }[];
-  /** Words for the registry's capabilities (`key` = the registry's capability, e.g. `LEAGUE_TABLE`). */
-  capabilities: { key: string; label: string }[];
-  /** The last tile: any other sport on the universal profile. */
-  other?: { title: string; body: string; link: LinkRef };
+  /** The last card: any other sport on the universal profile. */
+  other?: { title: string; body: string; tags: string[]; link: LinkRef };
 }
 
 /**
- * `sportFacts` — a sport's facts at a glance with a visible head (eyebrow and title) and each fact
- * on its own card (LandSportVolleyball, LandSportHandball). The values are registry counts.
+ * `sportCardRow` — the cards of several sports side by side under a head, then short points. Drawn
+ * on the dark band (`tone: "night"`).
  */
-export interface SportFactsSection extends SectionBase {
-  _type: "sportFacts";
-  items: { value: string; label: string }[];
+export interface SportCardRowSection extends SectionBase {
+  _type: "sportCardRow";
+  shot: ProductShot;
+  shotPhone?: ProductShot;
+  points: string[];
 }
 
-/** `sportStudioModes` — Coach Studio's three kinds of board; the sports under each come from the registry. */
-export interface SportStudioModesSection extends SectionBase {
-  _type: "sportStudioModes";
-  items: {
-    /** The registry's studio mode. */
-    mode: "field" | "sets" | "sequence";
-    title: string;
-    body: string;
-    pictogram?: PictogramName;
-    icon?: IconKey;
-  }[];
-}
-
-/** `sportRegistry` — one registry for every academy, beside a card for a sport that is not built in. */
-export interface SportRegistrySection extends SectionBase {
-  _type: "sportRegistry";
+/** `sportSplit` — the label and title on one side; a lead, chips and one quiet link on the other. */
+export interface SportSplitSection extends SectionBase {
+  _type: "sportSplit";
   body: string;
-  points?: string[];
-  aside: { eyebrow?: string; title: string; points: string[]; link?: LinkRef };
-}
-
-/** `sportGroups` — how a sport's groups are run (squads, classes): words beside a shot or a photo. */
-export interface SportGroupsSection extends SectionBase, Media {
-  _type: "sportGroups";
-  title: string;
-  body: string;
-  points?: SportPoint[];
-  /** Put the picture on the reading-start side. */
-  flip?: boolean;
-}
-
-/**
- * `sportCompetition` — how a sport competes or grades: a lede, optionally numbered steps, up to
- * two shots (the second may carry a short text under it), and cards.
- */
-export interface SportCompetitionSection extends SectionBase {
-  _type: "sportCompetition";
-  /** Registry key. */
-  sport: string;
-  /**
-   * Draw the sport's belt order from the registry under the head; the words under each belt:
-   * `stripes` (`{count}` is the registry's stripes per belt) and `top` for the last belt.
-   */
-  belts?: { stripes: string; top: string };
-  /** Numbered steps; `title` is the bold lead-in. */
-  steps?: { title: string; body: string }[];
-  /** Short points beside a single shot (the words and the shot side by side, no cards). */
-  points?: SportPoint[];
-  shots?: ProductShot[];
-  /** Words under the last shot, e.g. the formats and tie-breaks. */
-  aside?: { title: string; body: string };
-  items?: SportFeature[];
-}
-
-/** `sportStudio` — the sport's Coach Studio board: words beside the board's shot. */
-export interface SportStudioSection extends SectionBase, Media {
-  _type: "sportStudio";
-  title: string;
-  body: string;
-  points?: SportPoint[];
-  flip?: boolean;
-}
-
-/** `sportFeatures` — cards with a status each (apps for a sport, tournaments). */
-export interface SportFeaturesSection extends SectionBase {
-  _type: "sportFeatures";
-  items: SportFeature[];
-  columns?: 2 | 3 | 4;
-}
-
-/** `sportLinks` — the solution pages for this sport, as wide link cards. */
-export interface SportLinksSection extends SectionBase {
-  _type: "sportLinks";
-  items: {
-    eyebrow?: string;
-    title: string;
-    body: string;
-    href: string;
-    linkLabel: string;
-    pictogram?: PictogramName;
-    icon?: IconKey;
-  }[];
+  chips?: string[];
+  link?: LinkRef;
 }
 
 export type LandSportsSection =
-  | SportsHeroSection
-  | SportFactsSection
+  | SportPageHeroSection
+  | SportTopicSection
+  | SportFaqSection
+  | SportNextSection
   | SportDirectorySection
-  | SportStudioModesSection
-  | SportRegistrySection
-  | SportGroupsSection
-  | SportCompetitionSection
-  | SportStudioSection
-  | SportFeaturesSection
-  | SportLinksSection;
+  | SportCardRowSection
+  | SportSplitSection;

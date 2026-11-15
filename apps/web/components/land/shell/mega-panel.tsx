@@ -1,4 +1,5 @@
 import { cn } from "@heroui/styles";
+import Image from "next/image";
 import Link from "next/link";
 
 import type { Locale } from "@/lib/i18n/locale";
@@ -17,6 +18,7 @@ import { AiMark } from "../brand/ai-mark";
 import { Icon } from "../brand/icon";
 import { Pictogram } from "../brand/pictogram";
 import { More, MoreLabel, Picto, Status, type StatusKind } from "../kit/base";
+import { hasLiveShot, LiveShot } from "../kit/live-shot";
 import { OversightCard, OversightPictogram } from "../kit/oversight";
 import { Photo } from "../kit/photo";
 import { SmartLink } from "../util/smart-link";
@@ -68,7 +70,7 @@ export function MenuLink({
     );
   }
   const tile = isOversight(item.href) ? (
-    <OversightPictogram size={36} />
+    <OversightPictogram size={24} />
   ) : isAi(item.href) ? (
     <Picto className="lk-ai-tile">
       <AiMark className="size-5 text-(--ai-ink)" />
@@ -150,6 +152,17 @@ export function MenuFoot({ foot, latest }: { foot: NavFootLink[]; latest?: Lates
   );
 }
 
+/** The command centre's small sample wall in the Oversight band (LandNavMega B): drawn live once
+ * built, its picture until then. Decorative: the band's words carry the meaning. */
+const OVERSIGHT_WALL = "shell/oversight-wall";
+function OversightWall() {
+  return hasLiveShot(OVERSIGHT_WALL) ? (
+    <LiveShot name={OVERSIGHT_WALL} />
+  ) : (
+    <Image alt="" height={109} src={`/shots/${OVERSIGHT_WALL}.webp`} width={341} />
+  );
+}
+
 /** A banner: the Oversight band (second product), or a picture card (earlier menus). */
 export function MenuBanner({
   banner,
@@ -166,6 +179,7 @@ export function MenuBanner({
     return (
       <OversightCard
         action={banner.link.label}
+        aside={placement === "band" ? <OversightWall /> : undefined}
         badge={banner.badge}
         body={banner.body}
         href={banner.link.href}
@@ -239,7 +253,8 @@ export function MegaPanel({
   settings: SiteSettingsDoc;
   latest?: LatestChange;
 }) {
-  const groups = menu.groups ?? [];
+  const groups = (menu.groups ?? []).filter((g) => !g.below);
+  const below = (menu.groups ?? []).filter((g) => g.below);
   const span = groups.reduce((n, g) => n + (g.columns ?? 1), 0);
   const bands = (menu.banners ?? []).filter((b) => b.visual === "oversight");
   const pictures = (menu.banners ?? []).filter((b) => b.visual !== "oversight");
@@ -249,9 +264,11 @@ export function MegaPanel({
       <div
         className="lk-mgrid"
         style={{
+          // A menu without a far-side card keeps its columns at reading width (LandNavMega C):
+          // the panel stays docked across the page, the links do not spread over it.
           gridTemplateColumns: aside
             ? `repeat(${span}, minmax(0, 1fr)) minmax(0, 1.05fr)`
-            : `repeat(${span}, minmax(0, 1fr))`,
+            : `repeat(${span}, minmax(0, 300px))`,
         }}
       >
         {groups.map((g) => (
@@ -272,6 +289,11 @@ export function MegaPanel({
           </div>
         ) : null}
       </div>
+      {below.map((g) => (
+        <div key={g.key} className="lk-mbelow">
+          <GroupColumn group={g} plain={menu.plain} settings={settings} />
+        </div>
+      ))}
       {menu.foot?.length ? <MenuFoot foot={menu.foot} latest={latest} /> : null}
       {bands.map((b) => (
         <MenuBanner key={b.key} banner={b} locale={locale} settings={settings} />

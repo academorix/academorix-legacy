@@ -136,10 +136,16 @@ function Bar({
     let frame = 0;
     const read = () => {
       frame = 0;
-      const line = (navRef.current?.getBoundingClientRect().bottom ?? 56) + 8;
+      // A topic's section lands `scroll-margin-top` (the header's height plus the bar's) under the
+      // top of the window: the line sits just below that, so the topic pressed lights at once.
+      const main = document.getElementById("main");
+      const headerH =
+        parseFloat(
+          getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
+        ) || 72;
+      const line = (navRef.current?.getBoundingClientRect().bottom ?? 56) + headerH + 8;
       // A section that already starts under the bar at the top of the page (the hero) never
       // lights: Overview is current there.
-      const main = document.getElementById("main");
       const floor = (main ? main.getBoundingClientRect().top + window.scrollY : 0) + 64;
       let hit: string | null = null;
       for (const a of anchorKey.split(" ")) {
@@ -161,7 +167,8 @@ function Bar({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [anchorKey]);
+    // Read again when the bar pins or lets go: its own position moves the line.
+  }, [anchorKey, stuck]);
 
   // More: topics that wrapped onto the (hidden) second line of the desktop list.
   useClientLayoutEffect(() => {
@@ -278,7 +285,7 @@ function Bar({
               onClick={toggleSiblings}
             >
               {bar.lockup === "oversight" ? (
-                <OversightPictogram size={22} />
+                <OversightPictogram size={24} />
               ) : (
                 <span aria-hidden="true" className="lk-pbar-slash" />
               )}
@@ -288,6 +295,10 @@ function Bar({
             {bar.status ? (
               <Status className="lk-pbar-st" kind="invitation">
                 {bar.status}
+              </Status>
+            ) : bar.coming ? (
+              <Status className="lk-pbar-st" kind="coming">
+                {copy.coming}
               </Status>
             ) : null}
             <div className="lk-pbar-menu" hidden={open !== "siblings"} id={menuId}>

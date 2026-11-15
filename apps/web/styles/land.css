@@ -665,8 +665,9 @@
     border-block-end: 1px solid var(--separator);
     flex: none;
   }
+  /* no traffic-light dots in any product frame (PAGE-TYPES 7.4; land.css .fr-dots) */
   .ld-windots {
-    display: inline-flex;
+    display: none;
     gap: 7px;
     padding-inline: 4px 10px;
   }
@@ -1831,6 +1832,14 @@
   .ld-mcol > .lk-mlabel {
     padding: 2px 10px 8px;
   }
+  /* a group drawn under the columns, across the panel (Solutions: For authorities) */
+  .lk-mbelow {
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .lk-mbelow .ld-mcol {
+    max-width: 640px;
+  }
   .lk-mlist {
     display: flex;
     flex-direction: column;
@@ -1904,7 +1913,7 @@
   }
   /* Oversight in a menu column: one row on the night surface */
   .ld-mlink.lk-ovs-row {
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     align-items: center;
     margin-block-start: 4px;
     background: var(--background);
@@ -2058,82 +2067,51 @@
     font-family: var(--font-arabic);
   }
 
-  /* Academorix Oversight (LandOversightIdentity): the pictogram, the lockup, the banner card.
-     Lime and night only; never an authority's emblem. */
-  .lk-ovs-pic {
-    --s: var(--ovs-size, 36px);
-    display: inline-grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: calc(var(--s) * 0.06);
-    width: var(--s);
-    height: var(--s);
-    padding: calc(var(--s) * 0.215) calc(var(--s) * 0.1775);
-    border-radius: 22.5%;
-    background: var(--night);
+  /* The "by Academorix" product family (kit/family.tsx; brand-family/README.md): each part is the
+     brand's own file, drawn twice (paper and night) and the theme shows one. The box is reserved
+     from the file's size (inline width and height), so nothing moves when it loads. */
+  .lk-fam {
+    position: relative;
+    display: inline-block;
     flex: none;
+    line-height: 0;
+    vertical-align: middle;
   }
-  .dark .lk-ovs-pic {
-    box-shadow: 0 0 0 1px var(--separator);
-  }
-  .lk-ovs-pic > i {
+  .lk-fam > img {
     display: block;
-    background: var(--volt);
-    transform: skewX(var(--lean));
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    user-select: none;
   }
-  .lk-ovs-lockup {
-    --f: 22px;
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--f) * 0.55);
-    color: var(--foreground);
-    white-space: nowrap;
-    flex: none;
-  }
-  .lk-ovs-lockup.sm {
-    --f: 17px;
-  }
-  .lk-ovs-lockup.lg {
-    --f: 32px;
-  }
-  .lk-ovs-name {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(var(--f) * 0.45);
-    direction: ltr;
-  }
-  .lk-ovs-wm {
-    width: auto;
-    height: calc(var(--f) * 1.14);
-    flex: none;
-  }
-  .lk-ovs-rule {
-    width: 1px;
-    height: calc(var(--f) * 0.95);
-    background: var(--border);
-    flex: none;
-  }
-  .lk-ovs-word {
-    font: italic 800 var(--f) / 0.82 var(--font-display);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    font-family: var(--font-display);
-  }
-  .lk-ovs-lockup.stacked {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--f) * 0.3);
-  }
-  .lk-ovs-lockup.stacked .lk-ovs-name {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(var(--f) * 0.3);
-  }
-  .lk-ovs-lockup.stacked .lk-ovs-rule {
+  .lk-fam > .ink-night,
+  .dark .lk-fam:not(.is-paper) > .ink-paper,
+  .dark .light .lk-fam:not(.is-night) > .ink-night {
     display: none;
   }
-  .lk-ovs-lockup.stacked .lk-ovs-word {
-    font-size: calc(var(--f) * 1.6);
+  .dark .lk-fam:not(.is-paper) > .ink-night,
+  .lk-fam.is-night > .ink-night,
+  .dark .light .lk-fam:not(.is-night) > .ink-paper {
+    display: block;
+  }
+
+  /* a provider's official file in its tile (kit/provider.tsx: Encore, Unifonic, Footbar) */
+  .ig-logo.has-file img {
+    display: block;
+    width: 78%;
+    height: auto;
+    max-height: 60%;
+    object-fit: contain;
+  }
+  /* an official file is shown unaltered, so on night its tile stays paper */
+  .dark .ig-logo.has-file {
+    background: var(--paper);
+  }
+
+  /* Academorix Oversight (LandOversightIdentity, 15 Nov late): the glyph, the lockup (glyph,
+     OVERSIGHT, by Academorix; kit/family) and the banner card. Never an authority's emblem. */
+  .lk-ovs-pic {
+    flex: none;
   }
   .lk-ovs-card {
     position: relative;
@@ -2153,23 +2131,44 @@
   .lk-ovs-chip {
     flex: none;
   }
-  /* band: the Product menu's second-product band, full width under the columns */
+  /* band: the Product menu's second-product band, full width under the columns, on night
+     (LandNavMega B): bars in the corner, the lockup with one line and the chip, the sample wall, the
+     action as an outline button with a note under it */
   .lk-ovs-card.band {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 8px 32px;
-    padding: 18px 24px;
+    gap: 16px 32px;
+    padding: 22px 24px;
     background: var(--background);
     overflow: hidden;
   }
-  .lk-ovs-card.band > .lk-ovs-b {
-    grid-column: 1;
+  .lk-ovs-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+  }
+  .lk-ovs-main > .lk-ovs-b {
     max-width: 58ch;
   }
-  .lk-ovs-card.band > .lk-ovs-end {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .lk-ovs-bars {
+    position: absolute;
+    top: 14px;
+    inset-inline-end: 24px;
+  }
+  .lk-ovs-wall {
+    display: block;
+    width: 340px;
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .lk-ovs-wall img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
   .lk-ovs-end {
     display: flex;
@@ -2177,12 +2176,24 @@
     align-items: flex-end;
     gap: 8px;
   }
+  .lk-ovs-card.band .lk-ovs-end {
+    padding-block-start: 22px;
+  }
   .lk-ovs-card.band .ld-more {
-    min-height: 40px;
+    min-height: 44px;
     padding-inline: 16px;
     border-radius: var(--radius);
     box-shadow: inset 0 0 0 1px var(--border);
-    font-size: 14px;
+    color: var(--foreground);
+    font-size: 15px;
+  }
+  @media (max-width: 1279px) {
+    .lk-ovs-wall {
+      display: none;
+    }
+    .lk-ovs-card.band {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
   .lk-ovs-note {
     font-size: 12.5px;
@@ -2263,10 +2274,9 @@
       gap: 16px;
       padding: 20px;
     }
-    .lk-ovs-card.band > .lk-ovs-end {
-      grid-column: 1;
-      grid-row: auto;
+    .lk-ovs-card.band .lk-ovs-end {
       align-items: stretch;
+      padding-block-start: 0;
     }
     .lk-ovs-card.band .ld-more {
       justify-content: center;
@@ -2403,7 +2413,9 @@
     height: var(--lk-pbar-h);
     flex: none;
   }
-  .lk-pbar-help-in {
+  /* the Help link inside the topics is the phone's (one scrolling row); on wider screens Help sits
+     apart after the separator, so the list's copy is hidden (one Help per bar, never two) */
+  .lk-pbar-topics > li.lk-pbar-help-in {
     display: none;
   }
   .lk-pbar-t {
@@ -2689,7 +2701,7 @@
     .lk-pbar-topics > li {
       height: 100%;
     }
-    .lk-pbar-help-in {
+    .lk-pbar-topics > li.lk-pbar-help-in {
       display: flex;
     }
     .lk-pbar-t {
@@ -2721,9 +2733,18 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  /* an anchored section lands under the header and the bar */
+  /* an anchored section lands under the header (every page), and on a page with a product bar
+     under the header plus the bar (56px; 48px on a phone). The bar's scroll-spy reads the same. */
+  #main [id] {
+    scroll-margin-top: var(--ld-header-h);
+  }
   .ld-page:has([data-pbar]) #main [id] {
-    scroll-margin-top: calc(56px + 16px);
+    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+  }
+  @media (max-width: 767px) {
+    .ld-page:has([data-pbar]) #main [id] {
+      scroll-margin-top: calc(var(--ld-header-h) + 48px);
+    }
   }
 
   /* lk-cta: the closing band, the last section before the footer (LandCtaBand). Light by default
@@ -2790,6 +2811,12 @@
   .lk-cta-act .ld-fine {
     margin: 0;
     text-align: center;
+  }
+  /* the quiet link in place of the outline button (LandCtaBand B: "How Oversight handles data") */
+  .lk-cta-act > .ld-more {
+    align-self: center;
+    min-height: 44px;
+    font-size: 15px;
   }
   @media (max-width: 767px) {
     .lk-cta {

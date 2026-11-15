@@ -4,12 +4,12 @@
  * `apps/studio/schemaTypes/sections/land/white-label.ts` and drawn by
  * `apps/web/components/land/sections/white-label/`.
  *
- * The page draws a fictional academy's website, email, invoice and app in the academy's colour
- * (`WlMock`): the words are content, the colours are tokens (`--programme-*` stand in for the
- * academy's own colour). Prices and plan names come from the price book, never typed.
+ * Product screens are captured from the board (`ProductShot`, drawn live by the kit's `<Shot>`); the
+ * colour preview draws a fictional academy's website (`WlMock`): the words are content, the colours
+ * are tokens (`--programme-*` stand in for the academy's own colour). Prices and plan names come
+ * from the price book, never typed.
  */
-import type { IconKey } from "../icons";
-import type { ShipStatus } from "../land";
+import type { ProductShot, ShipStatus } from "../land";
 import type { LinkRef, SectionBase } from "../core";
 
 /** The academy colours the page offers: the brand's programme colour families (tokens). */
@@ -56,111 +56,113 @@ export interface WlMockSite {
   powered: string;
 }
 
-/** An email to a family, before and after the academy's own sender. */
-export interface WlMockEmail {
-  /** "Elite Sports Academy via Academorix". */
-  sharedFrom: string;
-  /** `notifications@academorix.com`. */
-  sharedAddress: string;
-  /** "Elite Sports Academy". */
-  from: string;
-  /** `news@mail.elitesports.example`. */
-  address: string;
-  subject: string;
-  body: string;
-  action: string;
-  /** Footer on the academy's own sender: "Elite Sports Academy · Downtown Sports Park". */
-  footer: string;
-}
-
-/** An invoice PDF, before and after white label. */
-export interface WlMockInvoice {
-  title: string;
-  number: string;
-  due: string;
-  lines: { label: string; amount: string }[];
-  totalLabel: string;
-  total: string;
-  /** Footer on the academy's own brand: "Elite Sports Academy · TRN on file". */
-  footer: string;
-}
-
-/** The family app: the shared app's "find your academy" step, then the academy's own home. */
-export interface WlMockApp {
-  findTitle: string;
-  findBody: string;
-  fieldLabel: string;
-  /** What the family typed, e.g. `elite.academorix.com`. */
-  fieldValue: string;
-  findAction: string;
-  /** "Downtown Sports Park" under the academy's name. */
-  place: string;
-  greeting: string;
-  nextLabel: string;
-  session: string;
-  where: string;
-  going: string;
-  payLabel: string;
-  bill: string;
-  amount: string;
-  billNote: string;
-  payAction: string;
-}
-
-/** The fictional academy every picture on the page shows. Each section carries what it draws. */
+/** The fictional academy the colour preview shows. */
 export interface WlMock {
   site?: WlMockSite;
-  email?: WlMockEmail;
-  invoice?: WlMockInvoice;
-  app?: WlMockApp;
 }
-
-/** Words of a pause control on a loop longer than five seconds. */
-export interface WlPause {
-  /** Accessible name of the control, e.g. "Pause the brand switch". */
-  label: string;
-  pause: string;
-  play: string;
-}
-
-export type WlSurface = "website" | "app" | "email" | "invoice";
 
 /**
- * `wlHero` — the page's hero: the promise, a way to try a colour, the state of each part, and the
- * brand switch: the website, the app, an email and an invoice turning from the standard look into
- * the academy's own, one after another.
+ * `wlHero` — the page's hero (board LandWhiteLabelP1): the promise, the prices button and a quiet
+ * link, the state of the parts still to come, then one family app in three academies' brands
+ * (three windows cut by the section's bottom edge) with one caption.
  */
 export interface WlHeroSection extends SectionBase {
   _type: "wlHero";
   title: string;
   body: string;
-  /** "Try your colour" (to the colour section on the page). */
+  /** "See the prices" (the outline button). */
   action: LinkRef;
-  /** "See the prices" (a quiet link). */
+  /** "Compare plans" (a quiet link). */
   link?: LinkRef;
   /** Status of the parts not on sale yet ("coming"). */
   status?: ShipStatus;
   /** One line beside the status chip. */
   statusNote?: string;
-  /** Accessible name of the step chips, e.g. "Where the brand changes, in order". */
-  stepsLabel: string;
-  steps: { key: WlSurface; label: string; alt: string }[];
-  pause: WlPause;
-  mock: WlMock;
+  /** The same family app in three academies' brands (window frames, captured from the board). */
+  shots: ProductShot[];
+  /** One line under the three windows. */
+  caption?: string;
 }
 
-/** `wlLooks` — the three looks of the academy website in the academy's colour. */
-export interface WlLooksSection extends SectionBase {
-  _type: "wlLooks";
+/** One place families meet the brand: words and points beside one screen. */
+export interface WlPlaceRow {
+  /** Anchor of the row (a product bar topic, e.g. `own-email-sender`). */
+  anchor?: string;
+  eyebrow: string;
   title: string;
+  body: string;
   checks?: string[];
-  /** Accessible name of the look buttons, e.g. "Look". */
-  looksLabel: string;
-  looks: { key: "bold" | "clean" | "night"; label: string; note: string }[];
-  pause: WlPause;
-  /** What the browser shows, for people who cannot see it. */
-  alt: string;
-  mock: WlMock;
+  /** A chip under the points ("coming"). */
+  status?: ShipStatus;
+  shot: ProductShot;
+  /** A small card under the points (the branded store app, still to come). */
+  card?: { title: string; status?: ShipStatus; body: string };
+  /** The one element lifted in front of a cropped phone: the academy that was found. */
+  lift?: { name: string; initial: string; note: string; alt: string };
+}
+
+/** `wlPlaces` — the browser, the inbox and the phone: one row each, the screen on alternating sides. */
+export interface WlPlacesSection extends SectionBase {
+  _type: "wlPlaces";
+  title: string;
+  rows: WlPlaceRow[];
+}
+
+/** `wlKit` — the brand kit: the head on the start side, its points on the end side. */
+export interface WlKitSection extends SectionBase {
+  _type: "wlKit";
+  title: string;
+  items: string[];
+}
+
+/** `wlRemove` — what white label takes away: words and price beside a table, place by place. */
+export interface WlRemoveSection extends SectionBase {
+  _type: "wlRemove";
+  title: string;
+  status?: ShipStatus;
+  /** The price line, from the price book. */
+  price?: string;
+  table: {
+    caption: string;
+    /** The first column's heading ("Where"). */
+    corner: string;
+    /** "Every plan". */
+    every: string;
+    /** "With white label". */
+    with: string;
+    /** What each place shows on every plan ("Powered by Academorix"). */
+    everyCell: string;
+    /** What each place shows with white label ("Your name only"). */
+    withCell: string;
+    /** The places. */
+    rows: string[];
+  };
+}
+
+/** How a brand add-on stands on one plan: included or free (a tick), not sold (a dash), a price. */
+export interface WlCell {
+  text: string;
+  kind?: "yes" | "no" | "price";
+}
+
+/** `wlApps` — the brand add-ons by plan, prices from the price book. */
+export interface WlAppsSection extends SectionBase {
+  _type: "wlApps";
+  title: string;
+  table: {
+    caption: string;
+    /** Plan names, from the price book. */
+    columns: string[];
+    rows: { feature: string; status?: ShipStatus; cells: WlCell[] }[];
+  };
+  note?: string;
+  /** "See every add-on", at the end of the head. */
+  link?: LinkRef;
+}
+
+/** `wlNext` — the previous / next cards of the page's sibling group, above the closing band. */
+export interface WlNextSection extends SectionBase {
+  _type: "wlNext";
 }
 
 /** `wlTry` — pick a colour and see the site take it on, with the contrast check as you go. */
@@ -195,50 +197,11 @@ export interface WlTrySection extends SectionBase {
   mock: WlMock;
 }
 
-/** `wlSurfaces` — the brand in the browser, the app, the inbox and on invoices. */
-export interface WlSurfacesSection extends SectionBase {
-  _type: "wlSurfaces";
-  title: string;
-  tiles: { key: WlSurface; caption: string; alt: string }[];
-  mock: WlMock;
-}
-
-/** One brand app (add-on) as a card: what it does, its state, and its terms from the price book. */
-export interface WlAppItem {
-  /** Price book id (`own_domain`, `white_label`, `email_sender`, `branded_app`). */
-  key: string;
-  icon: IconKey;
-  status?: ShipStatus;
-  /** Words of the green chip on a part that works today ("Available"). */
-  available?: string;
-  title: string;
-  body: string;
-  /** The first, larger line of its terms (a price once on sale, else "Coming soon"). */
-  lead: string;
-  /** Further lines: where it is included, the plan it needs. */
-  facts: string[];
-}
-
-/** `wlApps` — the brand apps with their terms, then the same by plan in a table. */
-export interface WlAppsSection extends SectionBase {
-  _type: "wlApps";
-  title: string;
-  items: WlAppItem[];
-  table: {
-    caption: string;
-    /** The corner cell, e.g. "By plan". */
-    corner: string;
-    /** Plan names, from the price book. */
-    columns: string[];
-    rows: { feature: string; cells: { text: string; muted?: boolean }[] }[];
-  };
-  note?: string;
-  link?: LinkRef;
-}
-
 export type LandWhiteLabelSection =
   | WlHeroSection
-  | WlLooksSection
+  | WlPlacesSection
+  | WlKitSection
+  | WlRemoveSection
   | WlTrySection
-  | WlSurfacesSection
-  | WlAppsSection;
+  | WlAppsSection
+  | WlNextSection;

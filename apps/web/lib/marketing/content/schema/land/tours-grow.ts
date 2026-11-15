@@ -1,14 +1,14 @@
 /**
- * New section types of the "tours-grow" area of the 2026-11 redesign: the parts of five capability
- * pages (/product/websites, /product/marketing, /product/reports, /product/apps, /product/setup;
- * boards canvas-v21-3 LandModule<Name>P1..Pn) that the capability template's types
+ * New section types of the "tours-grow" area of the 2026-11 redesign: the parts of six capability
+ * pages (/product/websites, /product/marketing, /product/reports, /product/apps, /product/setup,
+ * /product/shop; boards canvas-v21-4 LandModule<Name>P1..Pn) that the capability template's types
  * (`schema/land/modules.ts`) cannot draw. Everything else on those pages uses the template's types.
  * Each extends `SectionBase` (eyebrow = the slashed label, title + titleMark, lede, anchor, tone);
  * mirrored in `apps/studio/schemaTypes/sections/land/tours-grow.ts`, drawn by
  * `apps/web/components/land/sections/tours-grow/`.
  *
  * - `growHero`      the page's own hero, words on the start side and the scene beside them: label
- *                   (+ note), h1, lead, actions, a fine line (optionally behind a status chip),
+ *                   (+ note) or the product's "by Academorix" lockup (+ a chip), h1, lead, actions, a fine line (optionally behind a status chip),
  *                   "works with" tile rows, anchor chips, and an optional wide screen under the
  *                   words that the hero's bottom edge cuts (Apps).
  * - `growSplit`     words beside a scene (bleeding off the band, or in a tray): the pain and what
@@ -23,6 +23,10 @@
  * - `growSteps`     numbered steps in a row under the head.
  * - `growPrices`    the add-on price book table (rows per group, a cell per plan, a status).
  * - `growProviders` rows of apps, each with the services it works with.
+ * - `growPlans`     a plan-by-plan row (a cell per plan: a value, its unit, a quiet line) and notes
+ *                   with an icon under it (Shop's "An add-on, priced plainly").
+ * - `growNext`      the previous / next cards of the page's sibling group (from the product bar's
+ *                   data, PAGE-TYPES section 3), placed above the closing band.
  * - `growCards`     cards: a screen on top (`shots`), a pictogram tile (`features`), a developer
  *                   box with code or checks (`dev`), or a hairline grid of points (`grid`).
  *
@@ -43,9 +47,18 @@ export interface GrowTile {
   coming?: boolean;
 }
 
+/** A product of the "by Academorix" family whose lockup a hero may carry (brand-family README). */
+export type GrowLockup = "sites" | "shop";
+
 export interface GrowHeroSection extends SectionBase {
   _type: "growHero";
   title: string;
+  /** The product's lockup in place of the label ("Sites by Academorix"). */
+  lockup?: GrowLockup;
+  /** The lockup's accessible name ("Sites by Academorix"). */
+  lockupLabel?: string;
+  /** A chip after the lockup ("Coming"). */
+  lockupStatus?: ShipStatus;
   /** Words after the label, behind a dot ("One store, one bill"). */
   eyebrowNote?: string;
   markStyle?: GrowMarkStyle;
@@ -53,6 +66,10 @@ export interface GrowHeroSection extends SectionBase {
   ctas?: Cta[];
   /** A fine line under the actions. */
   note?: string;
+  /** Strong words that open the fine line ("An add-on after launch."). */
+  noteLead?: string;
+  /** An icon before the fine line. */
+  noteIcon?: IconKey;
   /** A status chip before the fine line. */
   noteStatus?: ShipStatus;
   /** Rows of provider tiles under the actions ("Works with", "Coming"). */
@@ -191,6 +208,26 @@ export interface GrowCardsSection extends SectionBase {
   items: GrowCard[];
 }
 
+export interface GrowPlansSection extends SectionBase {
+  _type: "growPlans";
+  /** One cell per plan, in plan order. */
+  plans: {
+    name: string;
+    /** The figure or word ("Included"), written from the price book. */
+    value: string;
+    /** Small words after the value ("a month"). */
+    unit?: string;
+    /** A quiet line under it ("Add-on", "No extra charge"). */
+    sub?: string;
+  }[];
+  /** Notes in a row under the plans. */
+  notes?: { icon?: IconKey; title: string; body: string }[];
+}
+
+export interface GrowNextSection extends SectionBase {
+  _type: "growNext";
+}
+
 export type LandToursGrowSection =
   | GrowHeroSection
   | GrowSplitSection
@@ -200,4 +237,6 @@ export type LandToursGrowSection =
   | GrowStepsSection
   | GrowPricesSection
   | GrowProvidersSection
-  | GrowCardsSection;
+  | GrowCardsSection
+  | GrowPlansSection
+  | GrowNextSection;

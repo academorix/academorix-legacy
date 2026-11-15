@@ -19,10 +19,36 @@ export interface TrustLine {
   text: string;
 }
 
+/** One card of the trust centre's hero scene: who reads the data, or who helps run the service. */
+export interface TrustSceneCard {
+  icon?: IconKey;
+  /** ISO code of the flag before the title (`US`, `EU`); the hub's comes from the registry. */
+  flag?: string;
+  title: string;
+  body: string;
+  /** Provider names, drawn as their tiles (only providers the product's code uses). */
+  providers?: string[];
+}
+
 /**
- * `trustHero` — the top of the trust centre, on night: eyebrow, the page title, a lead, a quiet
- * button and a link, and on the far side a card that says where the data is stored (the flag is the
- * live data region's, from the registry).
+ * The trust centre's hero scene (board LandSecurity, 15 Nov): who reads the academy's data on the
+ * start side, the data itself in the middle (stored in the live data region), and who helps run the
+ * service on the end side, joined by lines.
+ */
+export interface TrustScene {
+  /** Accessible description of the whole scene. */
+  label: string;
+  readersLabel: string;
+  helpersLabel: string;
+  readers: TrustSceneCard[];
+  hub: { label: string; title: string; body: string; chips: string[] };
+  helpers: TrustSceneCard[];
+}
+
+/**
+ * `trustHero` — the top of the trust centre (light): eyebrow, the page title, a lead, a button and
+ * a link, two chips, and the scene of who reads the data and who helps run the service. `card` is
+ * the earlier night hero's residency card, kept for documents that still carry it.
  */
 export interface TrustHeroSection extends SectionBase {
   _type: "trustHero";
@@ -30,7 +56,108 @@ export interface TrustHeroSection extends SectionBase {
   body: string;
   /** The first is a button (never the lime one: the page's lime action is lower down), the second a quiet link. */
   ctas?: Cta[];
-  card: { title: string; body: string; lines: TrustLine[] };
+  /** Chips under the actions; `flag` puts the live data region's flag before the words. */
+  chips?: { text: string; flag?: boolean }[];
+  scene?: TrustScene;
+  card?: { title: string; body: string; lines: TrustLine[] };
+}
+
+/** One layer of `securityHero`: a numbered card with its chips. */
+export interface SecurityLayer {
+  title: string;
+  body: string;
+  chips?: { text: string; tone?: "ok" | "warn" }[];
+}
+
+/**
+ * `securityHero` — the top of `/security` (board LandSecurityPage): a label with its audience, the
+ * title with its marked words, a lead and the actions, then the layers a request passes through
+ * (stepped cards) beside a cropped screen (the access log) with one lifted line, and a caption.
+ */
+export interface SecurityHeroSection extends SectionBase {
+  _type: "securityHero";
+  /** "For IT, procurement and data protection officers", after the eyebrow. */
+  audience?: string;
+  title: string;
+  body: string;
+  /** The page's own lime action first, then the second (outline). */
+  ctas?: Cta[];
+  /** Accessible name of the layers. */
+  layersLabel: string;
+  layers: SecurityLayer[];
+  shot: ProductShot;
+  /** The line lifted out in front of the screen. */
+  lift?: { title: string; body: string };
+  caption?: string;
+}
+
+/**
+ * One place on the data residency hero's map. Where it sits comes from code by `key`
+ * (`components/land/sections/trust/residency-hero.tsx`); a data region of the registry (`uae`,
+ * `ksa`) takes live or coming from it.
+ */
+export interface ResidencyPin {
+  key: string;
+  name: string;
+  body: string;
+  /** The chip's word ("Live", "Coming"); none for a processing-only place. */
+  chip?: string;
+  /** ISO code of the flag (`AE`, `SA`, `US`, `EU`); a registry region gives its own. */
+  flag?: string;
+}
+
+/**
+ * `residencyHero` — the top of `/trust/data-residency` (board LandDataResidency): a label with its
+ * audience, the question and its answer, a lead and the actions, then a dotted map with the places
+ * labelled, the academy's own region lifted out, and on a phone a legend instead of the labels.
+ */
+export interface ResidencyHeroSection extends SectionBase {
+  _type: "residencyHero";
+  audience?: string;
+  title: string;
+  body: string;
+  ctas?: Cta[];
+  map: {
+    /** Accessible description of the map. */
+    label: string;
+    pins: ResidencyPin[];
+    lift: { label: string; title: string; body: string };
+    /** The phone's legend: one line per place group. */
+    legend: { name: string; flag?: string; chip?: string; body?: string; key?: string }[];
+  };
+}
+
+/** `trustChecks` — the head on the start side, a list of checks on the end side ("Who can see it"). */
+export interface TrustChecksSection extends SectionBase {
+  _type: "trustChecks";
+  checks: string[];
+}
+
+/** `trustQa` — questions with their answers, all open, side by side ("What procurement teams ask first"). */
+export interface TrustQaSection extends SectionBase {
+  _type: "trustQa";
+  items: { q: string; a: string }[];
+}
+
+/**
+ * `trustClosing` — the closing band of `/security` and `/trust/data-residency`: an optional
+ * eyebrow, the title and lede, two actions and the fine print. Unlike the shared band, each action
+ * keeps its own variant, so the page's one lime action can be the hero's (owner, 15 Nov).
+ */
+export interface TrustClosingSection extends SectionBase {
+  _type: "trustClosing";
+  title: string;
+  primary: Cta;
+  secondary?: Cta;
+  fine?: string;
+}
+
+/**
+ * `trustNext` — the previous / next cards of the page's sibling group ("Keep exploring Platform
+ * and scale"), from the product bar's data, above the closing band. No fields of its own.
+ */
+export interface TrustNextSection extends SectionBase {
+  _type: "trustNext";
 }
 
 /** One row of `trustAccess`: words beside a shot. */
@@ -249,6 +376,12 @@ export interface RegionCellsSection extends SectionBase {
 
 export type LandTrustSection =
   | TrustHeroSection
+  | SecurityHeroSection
+  | ResidencyHeroSection
+  | TrustChecksSection
+  | TrustQaSection
+  | TrustClosingSection
+  | TrustNextSection
   | TrustAccessSection
   | SubProcessorTableSection
   | TrustSaysSection

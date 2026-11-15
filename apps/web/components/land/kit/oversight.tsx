@@ -1,87 +1,73 @@
 /**
- * Academorix Oversight's identity (board LandOversightIdentityP1..P2): the second product keeps the
- * Academorix wordmark and adds one fixed pictogram, nine equal lime tiles in a 3 by 3 grid leaning
- * 12° on a night square ("every academy, read the same way, as a picture of counts"). Lime and
- * night only; never an authority's emblem, flag, crest or seal; the word "Oversight" never stands
- * alone as a logo. The Beta chip sits beside the lockup, outside its clear space.
+ * Academorix Oversight's identity (boards LandOversightIdentityP1..P2, 15 Nov late; the product
+ * family's rules in the canvas's brand-family/README.md): Oversight is "signed by Academorix". It
+ * carries its glyph (a sight held over the three speed bars: reading the numbers, not the people),
+ * the word OVERSIGHT and the signature "by Academorix". The nine-tile square and the
+ * "Academorix | Oversight" lockup are retired. Never an authority's emblem, flag, crest or seal;
+ * the Beta chip sits outside the lockup's clear space.
  *
- * - `OversightPictogram`  the square alone (a menu row, a card, a favicon-sized mark)
- * - `OversightLockup`     pictogram · wordmark · hairline · OVERSIGHT (inline or stacked)
+ * - `OversightPictogram`  the glyph alone (a menu row, a card, the product bar); one ink, no tile
+ * - `OversightLockup`     glyph · OVERSIGHT · by Academorix (one line, or stacked on its sign-in)
  * - `OversightCard`       the banner card in each placement: `band` (the Product menu's
  *                         second-product band), `row` (the phone menu), `tile` (the home product
  *                         band), `card` (the solutions index), `link` (the footer: words only)
  *
- * Words come from the caller (site copy or the section): this file holds none. Drawn from tokens
- * with plain elements (styles/land.css, "Oversight identity"): no artwork of its own.
+ * Words come from the caller (site copy or the section): this file holds none. The artwork is the
+ * brand family's own files (./family), drawn on paper or night by the theme.
  */
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Wordmark } from "../brand/wordmark";
 import { MoreLabel, Status } from "./base";
+import { FamilyGlyph, FamilyLockup } from "./family";
 
-/** The pictogram: nine lime tiles on the night square. Decorative (the words carry the name). */
+/** The glyph alone, one ink (graphite on paper, chalk on night). Decorative: words carry the name. */
 export function OversightPictogram({
-  size = 36,
+  size = 24,
   className,
 }: {
-  /** Side of the square in px (16 to 72 on the board). */
+  /** Side in px (16 to 72 on the board; exactly 16 and 32 use the 16-grid drawing). */
   size?: number;
   className?: string;
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("lk-ovs-pic", className)}
-      style={{ ["--ovs-size" as string]: `${size}px` }}
-    >
-      {Array.from({ length: 9 }, (_, i) => (
-        <i key={i} />
-      ))}
-    </span>
-  );
+  return <FamilyGlyph className={cn("lk-ovs-pic", className)} product="oversight" size={size} />;
 }
 
 export type OversightLockupSize = "sm" | "md" | "lg";
 
+/** The product word's cap height in px for each lockup size (one line smallest 16, stacked 20). */
+const CAP: Record<OversightLockupSize, number> = { sm: 16, md: 20, lg: 28 };
+
 /**
- * The lockup: pictogram, the Academorix wordmark, a hairline, then the product word in the display
- * face at the wordmark's size. `label` is its accessible name ("Academorix Oversight").
+ * The lockup: glyph, OVERSIGHT, then the signature "by Academorix" (the brand family's artwork,
+ * Latin in every language). `label` is its accessible name ("Academorix Oversight").
  */
 export function OversightLockup({
-  word,
   label,
   size = "md",
   stacked,
-  pictogram = true,
   className,
 }: {
-  /** The product word, "Oversight" (site copy `land.oversight.word`). */
-  word: string;
+  /** Kept for callers of the retired lockup: the word is part of the artwork now. */
+  word?: string;
   /** Accessible name of the whole lockup (site copy `land.oversight.label`). */
   label: string;
   size?: OversightLockupSize;
-  /** Pictogram above, wordmark, then the word under it (square spaces). */
+  /** The stacked form (its sign-in): the signature under the word. */
   stacked?: boolean;
+  /** Kept for callers of the retired lockup: the glyph is always part of the lockup. */
   pictogram?: boolean;
   className?: string;
 }) {
-  const pic = size === "lg" ? 44 : size === "sm" ? 22 : 32;
   return (
-    <span
-      aria-label={label}
-      className={cn("lk-ovs-lockup", size, stacked && "stacked", className)}
-      role="img"
-    >
-      {pictogram ? <OversightPictogram size={pic} /> : null}
-      <span aria-hidden="true" className="lk-ovs-name">
-        {/* The lockup is Latin artwork in every language (LandOversightIdentity). */}
-        <Wordmark className="lk-ovs-wm" />
-        <span className="lk-ovs-rule" />
-        <span className="lk-ovs-word">{word}</span>
-      </span>
-    </span>
+    <FamilyLockup
+      className={cn("lk-ovs-lockup", className)}
+      form={stacked ? "stacked" : "horizontal"}
+      label={label}
+      product="oversight"
+      size={stacked ? Math.max(CAP[size], 20) : CAP[size]}
+    />
   );
 }
 
@@ -121,7 +107,10 @@ export function OversightCard({
   action?: string;
   /** A short line beside the action (`band`). */
   note?: string;
-  /** The picture on the far side of a `tile` (the anonymous region grid), from the caller. */
+  /**
+   * The picture on the far side: the anonymous region grid of a `tile`, or the command centre's
+   * small sample wall in the `band` (LandNavMega B), from the caller.
+   */
   aside?: ReactNode;
   /** The element of `title` (an `h3` inside a section). */
   headingLevel?: "p" | "h2" | "h3";
@@ -147,7 +136,7 @@ export function OversightCard({
   if (placement === "row") {
     return (
       <Link className={cn("lk-ovs-card row", className)} href={href}>
-        <OversightPictogram size={36} />
+        <OversightPictogram size={24} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Heading className="lk-ovs-t">{title ?? label}</Heading>
           {body ? <span className="lk-ovs-b">{body}</span> : null}
@@ -160,7 +149,7 @@ export function OversightCard({
   if (placement === "card") {
     return (
       <Link className={cn("lk-ovs-card card dark", className)} href={href}>
-        <OversightPictogram size={28} />
+        <OversightPictogram size={32} />
         <span className="flex flex-wrap items-center gap-2">
           <Heading className="lk-ovs-t">{title ?? label}</Heading>
           {chip}
@@ -192,16 +181,28 @@ export function OversightCard({
     );
   }
 
-  // band: the Product menu's second-product band, full width under the columns.
+  // band: the Product menu's second-product band, full width under the columns, on night
+  // (LandNavMega B): speed bars in the corner; the lockup, one line and the chip; the sample wall;
+  // the action as an outline button's words with a note under it.
   return (
     <Link className={cn("lk-ovs-card band dark", className)} href={href}>
-      <span className="flex flex-wrap items-center gap-3">
+      <span aria-hidden="true" className="ld-bars ld-bars-sm lk-ovs-bars">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="lk-ovs-main">
         <OversightLockup label={label} size="sm" word={word} />
+        {body ? <span className="lk-ovs-b">{body}</span> : null}
         {chip}
       </span>
-      {body ? <span className="lk-ovs-b">{body}</span> : null}
+      {aside ? (
+        <span aria-hidden="true" className="lk-ovs-wall">
+          {aside}
+        </span>
+      ) : null}
       <span className="lk-ovs-end">
-        {action ? <MoreLabel>{action}</MoreLabel> : null}
+        {action ? <MoreLabel className="lk-ovs-btn">{action}</MoreLabel> : null}
         {note ? <span className="lk-ovs-note">{note}</span> : null}
       </span>
     </Link>

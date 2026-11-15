@@ -8,9 +8,9 @@
  * Numbers never live here: prices, allowances and counts come from the price book and the pricing
  * catalogue in `@academorix/domain`. These fields hold the words around them.
  */
-import type { LinkRef, SectionBase } from "../core";
+import type { Cta, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
-import type { ShipStatus } from "../land";
+import type { ProductShot, ShipStatus } from "../land";
 import type { PriceTable, PricingCurrency } from "../pricing";
 
 /* ---------------------------------------------------------- fields on the existing sections */
@@ -124,6 +124,8 @@ export interface PricingEstimatorLand {
     /** Shown instead of the switches in a currency the catalogue has no prices in. */
     unavailable: string;
   };
+  /** Add-ons switched on when the page opens (ids of `addOns.items`). */
+  initialAddOns?: string[];
   /** The result's rows: "Extra athletes", "VAT", "None charged", "A month, no VAT charged". */
   extraAthletes?: string;
   vat?: string;
@@ -158,6 +160,10 @@ export interface PricingComparePriceGroup {
   caption: string;
   /** Rows of the document's groups that carry a status chip beside their name ("White label" · coming). */
   statuses?: { feature: string; status: ShipStatus }[];
+  /** Cells drawn with a check before their words ("Never counted", "Included for 25"), exact texts. */
+  checkCells?: string[];
+  /** Cells drawn with a dash before their words ("Needs Pro"), exact texts. */
+  dashCells?: string[];
   /** A line under each group's name in the phone view ("Monthly and yearly"), by group name. */
   groupNotes?: { module: string; note: string }[];
   /** After the caption on phones: "Open a group to see its rows." */
@@ -182,8 +188,15 @@ export interface PricingAddOnsLand {
   }[];
   /** The disclosure that shows the other add-ons ("See every add-on"). */
   more?: string;
-  /** A link beside the head ("Compare every plan" → `#compare`). */
+  /** A link beside the head ("See every add-on and compare plans" → `/pricing/add-ons`). */
   link?: LinkRef;
+  /**
+   * The teaser on `/pricing` (LandPricing board): only the featured cards, each a link to this
+   * address, with its price line and one sentence; no disclosure. Unset: every card with its facts.
+   */
+  href?: string;
+  /** The section's accessible name when it has no visible head ("Add-ons"). */
+  label?: string;
 }
 
 /** `pricingEnterprise.card` — the Enterprise card beside the words. */
@@ -278,7 +291,103 @@ export interface PricingFaqSection extends SectionBase {
   structuredData?: boolean;
 }
 
+/**
+ * `pricingHero` — a pricing page's own hero (LandPricing, LandPricingAddOns boards): the words on
+ * the reading-start side (breadcrumb, eyebrow, the h1 with its marked words, a lead, actions and
+ * small chips) and the page's own subject beside them: the plan picker with the bill preview on
+ * `/pricing` (`picker`, live: prices from the page's plans section), the Apps shelf on
+ * `/pricing/add-ons` (`shot`). `toast` is the one element lifted in front of it. No slanted panel.
+ * "Start free trial" is never the lime action (owner, 15 Nov): an action without a variant is
+ * drawn as the outline button.
+ */
+export interface PricingHeroSection extends SectionBase {
+  _type: "pricingHero";
+  title: string;
+  body: string;
+  /** "Pricing" › "Add-ons and plans compared"; the last crumb is this page. */
+  breadcrumb?: { label: string; href?: string }[];
+  /** The breadcrumb's accessible name ("Breadcrumb"). */
+  breadcrumbLabel?: string;
+  ctas?: Cta[];
+  /** Small chips under the actions ("No card needed"), and their list's accessible name. */
+  chips?: string[];
+  chipsLabel?: string;
+  picker?: PricingHeroPicker;
+  shot?: ProductShot;
+  /** The note lifted in front of the picture ("Over a limit? You are told, never blocked"). */
+  toast?: { title: string; body: string };
+}
+
+/** The hero's plan picker and bill preview (a client island; numbers from the plans section). */
+export interface PricingHeroPicker {
+  /** "Plan picker". */
+  title: string;
+  /** The picker's accessible name (what it does). */
+  label?: string;
+  /** Over the slider: "Athletes on your busiest day". */
+  athletesLabel: string;
+  athletes: { min: number; max: number; step: number; initial: number };
+  /** Fixed rows under the slider: branches and staff logins of the example academy. */
+  branches: { label: string; value: number };
+  staff: { label: string; value: number };
+  /** Accessible name of the plan chips ("Plans"). */
+  plansLabel: string;
+  /** The fitting plan's chip: "{plan} fits". */
+  fits: string;
+  bill: {
+    /** "Bill preview". */
+    title: string;
+    /** "{billing}, {currency}, no VAT charged". */
+    sub: string;
+    /** "{plan} plan". */
+    planLine: string;
+    /** "Athletes, {athletes} of {included}". */
+    athletesLine: string;
+    /** "Total a month". */
+    total: string;
+    /** "Fits {plan}". */
+    fit: string;
+    /** When no self-serve plan fits: "Enterprise, priced with you". */
+    over: string;
+  };
+  /** One add-on on the bill (own domain) with its monthly price from the pricing catalogue. */
+  addOn?: { label: string; price: PriceTable };
+}
+
+/**
+ * `pricingFounding` — the founding offer on `/pricing` (LandPricing board, `#founding-offer`): the
+ * words and points on the start side, the offer's plan card beside them. Every figure is filled
+ * from the offer and the price book in the document; drawn only while the offer is open.
+ */
+export interface PricingFoundingSection extends SectionBase {
+  _type: "pricingFounding";
+  title: string;
+  body: string;
+  points?: string[];
+  apply: LinkRef;
+  terms?: LinkRef;
+  card: {
+    plan: string;
+    /** "Founding price". */
+    chip: string;
+    /** "AED 249.00". */
+    price: string;
+    perMonth: string;
+    /** "List price AED 449.00. Locked for 12 months, no VAT charged." */
+    note: string;
+    rows: { label: string; value: string }[];
+  };
+}
+
+/** `pricingNext` — the previous / next cards of the Pricing group, above the closing band. */
+export interface PricingNextSection extends SectionBase {
+  _type: "pricingNext";
+}
+
 export type LandPricingSection =
+  | PricingHeroSection
+  | PricingFoundingSection
+  | PricingNextSection
   | PricingIncludedSection
   | PricingBandSection
   | PricingCurrenciesSection

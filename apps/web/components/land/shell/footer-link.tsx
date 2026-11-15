@@ -29,7 +29,14 @@ export function FooterLink({
   return (
     // states: styled by `.ld-fcol a` / `.lk-foot a` in land.css (hover, pressed, focus, current)
     <SmartLink
-      aria-current={isActiveHref(pathname, href) ? "page" : undefined}
+      // Only the page itself is current (not its parents: Platform overview is not lit on a
+      // capability page under it).
+      aria-current={
+        isActiveHref(pathname, href) &&
+        pathname.replace(/(.)\/+$/, "$1") === href.split(/[?#]/)[0]?.replace(/(.)\/+$/, "$1")
+          ? "page"
+          : undefined
+      }
       aria-label={ariaLabel}
       href={href}
       icon={false}

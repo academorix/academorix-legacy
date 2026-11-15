@@ -1,6 +1,6 @@
 /**
- * New section types of the "apps" area of the 2026-11 redesign: the page `/download` (boards
- * LandDownload, LandDownloadStates and LandAppSection). Each is `{ _type, _key, ...fields }`
+ * New section types of the "apps" area of the 2026-11 redesign: the page `/download` (canvas
+ * v43 boards LandDownload and LandDownloadStates). Each is `{ _type, _key, ...fields }`
  * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/apps.ts` and drawn by
  * `apps/web/components/land/sections/apps/`.
  *
@@ -11,7 +11,7 @@
  * words in `siteSettings.forms.beta`.
  */
 import type { LinkRef, SectionBase } from "../core";
-import type { ProductShot, ShipStatus } from "../land";
+import type { ProductShot } from "../land";
 
 /** The places Academorix installs. Linux shows only once a release carries a Linux file. */
 export type DownloadPlatformId = "mac" | "windows" | "linux" | "ios" | "android";
@@ -108,6 +108,11 @@ export interface DownloadHubSection extends SectionBase {
     /** Opens the console (`console:/`). */
     cta: LinkRef;
   };
+  /**
+   * The hero's picture (board LandDownload): the console fragment in its window and the app on
+   * the phone, cut by the hero's edge, with the store buttons under them.
+   */
+  art?: { console: ProductShot; phone: ProductShot };
 }
 
 /**
@@ -168,96 +173,8 @@ export interface DownloadTourSection extends SectionBase {
   shots: ProductShot[];
 }
 
-/** One way to get the app: the shared Academorix app, or the academy's own app in the stores. */
-export interface AppOption {
-  _key?: string;
-  /** Which app the card is about: picks the home-screen drawing (icon and colour). */
-  key: "shared" | "own";
-  /** The name under the highlighted icon on the drawn home screen ("Academorix", "Elite Sports"). */
-  appName: string;
-  /** What the drawn home screen shows, for people who cannot see it. */
-  homeAlt: string;
-  /** Chips over the title: `plan` a plan fact ("Every plan"), `addon` an add-on ("Add-on"). */
-  chips?: { _key?: string; kind: "plan" | "addon"; label: string }[];
-  /** `coming` or `beta` adds that chip (words from `siteSettings.land.status`). */
-  status?: ShipStatus;
-  title: string;
-  body: string;
-  checks: string[];
-  /** The terms line: a bold lead ("Included") and a note ("on every plan, free for families"). */
-  priceLead: string;
-  priceNote: string;
-}
-
-/**
- * `appOptions` — two ways families get the app: the free Academorix app every academy has, and
- * the academy's own app in the stores (an add-on). Each card opens on a drawn phone home screen.
- */
-export interface AppOptionsSection extends SectionBase {
-  _type: "appOptions";
-  title: string;
-  /** The three neighbouring apps on the drawn home screens ("Calendar", "Mail", "Camera"). */
-  homeApps: string[];
-  options: AppOption[];
-}
-
-/**
- * A card that floats beside the phone while its step is shown (decorative: the step's own words
- * say the same). `place`: beside the phone's start edge, or at the top or bottom of its end edge.
- */
-export interface AppFindCallout {
-  _key?: string;
-  icon: "search" | "palette" | "globe";
-  title: string;
-  detail: string;
-  place: "start" | "end-top" | "end-bottom";
-}
-
-/** One step from download to the academy, with the phone screen it shows. */
-export interface AppFindStep {
-  _key?: string;
-  title: string;
-  body: string;
-  shot: ProductShot;
-  /** Cards beside the phone while this step is shown (wide screens only). */
-  callouts?: AppFindCallout[];
-}
-
-/**
- * `appFind` — from download to your academy: numbered steps beside a phone that shows each step's
- * screen. The steps advance on their own (not under reduced motion) until the visitor picks one.
- */
-export interface AppFindSection extends SectionBase {
-  _type: "appFind";
-  title: string;
-  steps: AppFindStep[];
-  /** The control that stops and starts the steps advancing on their own. */
-  pauseLabel: string;
-  playLabel: string;
-}
-
-/**
- * `appGet` — "Get the Academorix app": the store buttons beside a card with the QR code to `/app`
- * (which sends a phone to the App Store or Google Play). Links from the site config.
- */
-export interface AppGetSection extends SectionBase {
-  _type: "appGet";
-  title: string;
-  body: string;
-  qr: {
-    title: string;
-    body: string;
-    /** The address the code opens, printed under it ("academorix.com/app"). */
-    url: string;
-    alt: string;
-  };
-}
-
 export type LandAppsSection =
   | DownloadHubSection
-  | AppGetSection
   | DownloadFilesSection
   | DownloadStartSection
-  | DownloadTourSection
-  | AppOptionsSection
-  | AppFindSection;
+  | DownloadTourSection;

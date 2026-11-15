@@ -41,6 +41,24 @@ export interface ProductShot {
   /** The address in a browser frame's bar, e.g. `elitesports.academorix.com`. */
   url?: string;
   status?: ShipStatus;
+  /**
+   * How the frame sits on the page (PAGE-TYPES section 7, land.css "product frames"); each one
+   * can also be set by the component drawing the shot (the document wins when both say).
+   */
+  /** Browser and window frames: a screen that stands alone sits in the pale tray. */
+  tray?: boolean;
+  /** Browser and window frames: edges the section or card cuts (straight, no shadow there). */
+  flush?: ("b" | "r" | "l")[];
+  /**
+   * Phone frames: the zoomed phone cut by its card's bottom edge; `true` shows the top 58% of
+   * the phone, a number from 0.3 to 1 sets that share.
+   */
+  crop?: boolean | number;
+  /**
+   * Browser frames: `address` draws the bar with the address (an academy's own site, where the
+   * address matters); `none` keeps the frame bare. Unset: the bar only for an academy-site `url`.
+   */
+  bar?: "address" | "none";
 }
 
 /** A photograph from the site's library (`lib/marketing/photos.ts`); an `image` uploaded in Sanity replaces it. */

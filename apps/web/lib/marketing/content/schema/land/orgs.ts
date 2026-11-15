@@ -1,6 +1,6 @@
 /**
  * New section types of the "orgs" area of the 2026-11 redesign: the Enterprise page
- * (`/enterprise`, boards LandEnterpriseP1–P3 and LandEnterprisePhoneP1–P4), a dark page for academy
+ * (`/enterprise`, boards LandEnterprise v2 P1–P3 and PhoneP1–P4, canvas v43), a dark page for academy
  * groups, federations and authorities. Each is `{ _type, _key, ...fields }` extending `SectionBase`;
  * mirrored in `apps/studio/schemaTypes/sections/land/orgs.ts` and drawn by
  * `apps/web/components/land/sections/orgs/`.
@@ -27,21 +27,68 @@ export interface EntAudience {
   text: string;
 }
 
-/** A pill pinned to the hero scene that names one of its screens ("Organization home"). */
-export interface EntPin {
-  label: string;
-}
-
-/** One of the three statements under the hero (words in place of figures). */
+/** One of the three statements in the band under the hero (words in place of figures). */
 export interface EntSay {
   title: string;
   text: string;
 }
 
+/** A figure on the roll-up's organization card ("616", "Active athletes"). */
+export interface EntRollFigure {
+  value: string;
+  label: string;
+}
+
+/** One academy under the organization in the hero's roll-up (sample data). */
+export interface EntRollAcademy {
+  name: string;
+  /** "live" draws the green chip, "setup" the set-up chip and a quieter card. */
+  status: "live" | "setup";
+  statusLabel: string;
+  /** ISO country of the flag beside `place` (decorative: `place` names it). */
+  country: string;
+  /** "UAE · 3 branches". */
+  place: string;
+  athletes: string;
+  /** The money chip: the base currency, its own currency (outlined in the mark colour), or none. */
+  currency: { code: string; kind: "base" | "own" | "none" };
+  /** The amount beside the chip; with no currency yet, the quiet words in its place (wide only). */
+  money?: string;
+  /** Wide screens: the line under the money ("Collected, last 30 days"). */
+  note: string;
+  /** Phones: the shorter words beside the money ("collected"). */
+  notePhone?: string;
+}
+
+/**
+ * The hero's roll-up: the organization card on top (two figures and the second currency on its
+ * own line), wires down to its academies side by side (wide) or in a tree (phones), then a caption.
+ * A drawing of sample data, described as one picture for assistive technology.
+ */
+export interface EntRollup {
+  /** What the drawing shows, for people who cannot see it. */
+  label: string;
+  group: {
+    name: string;
+    meta: string;
+    /** Phones: shorter meta ("Organization · 3 academies"). */
+    metaPhone?: string;
+    /** The time it was worked out ("16:32"). */
+    asOf: string;
+    figures: EntRollFigure[];
+    own: { currency: string; value: string; text: string; textPhone?: string };
+  };
+  /** The unit after each academy's count ("athletes"). */
+  athletesWord: string;
+  academies: EntRollAcademy[];
+  caption: string;
+  captionPhone?: string;
+}
+
 /**
  * `entHero` — the top of the page: label, the page title (its `titleMark` words in the mark
- * colour), a sentence, two actions, who the page is for, the tilted scene of two screens (desktop)
- * or two stacked screens (phone), the scene's caption and three statements.
+ * colour), a sentence, the lime "Talk to us" and a quiet action, the roll-up on the right (no
+ * screens in the hero), then who the page is for as a row of three cards.
  */
 export interface EntHeroSection extends SectionBase {
   _type: "entHero";
@@ -50,24 +97,49 @@ export interface EntHeroSection extends SectionBase {
   body: string;
   /** The first is the page's lime action (to the contact block), the second a quiet one. */
   ctas: Cta[];
+  rollup: EntRollup;
   audienceLabel: string;
   audience: EntAudience[];
-  /** The scene on wide screens: the organization home behind, the command centre in front. */
-  scene: { back: ProductShot; front: ProductShot; backPin?: string; frontPin?: string };
-  /** The same two screens as the phone board crops them. */
-  phoneScene: { back: ProductShot; front: ProductShot };
-  caption: string;
-  /** Accessible name of the band under the hero (caption, statements). */
-  saysLabel: string;
+}
+
+/** A product screen in the statements band: its caption above, the frame cut by the band. */
+export interface EntScreen {
+  label: string;
+  status?: "beta";
+  shot: ProductShot;
+}
+
+/**
+ * `entSays` — the raised band under the hero: three statements, a sample-data caption, then two
+ * product screens cut by the band's bottom edge (one on phones).
+ */
+export interface EntSaysSection extends SectionBase {
+  _type: "entSays";
+  /** Accessible name of the band. */
+  label: string;
   says: EntSay[];
+  caption: string;
+  /** Phones: the caption for the one screen they show. */
+  captionPhone: string;
+  /** Wide screens: the organization home, then the command centre. */
+  screens: EntScreen[];
+  /** Phones: one screen, wider than the column and cut on two edges. */
+  phoneScreen: EntScreen;
+}
+
+/** `entNext` — the previous / next cards of the page's group (from the product bar's data). */
+export interface EntNextSection extends SectionBase {
+  _type: "entNext";
 }
 
 /** One step of the set-up path: where its bar starts and how long it is, in % of the track. */
 export interface EntTimelineStep {
   icon: IconKey;
   label: string;
-  /** What the product does at this step. */
+  /** What the product does at this step; `{provider}` marks where the provider's mark and name go. */
   note: string;
+  /** The provider named in the note (its one-colour mark, then its name). */
+  provider?: { key: string; name: string };
   /** With Academorix, in set-up mode. */
   withStart: number;
   withWidth: number;
@@ -78,11 +150,23 @@ export interface EntTimelineStep {
   apartNote?: string;
 }
 
+/** A phase over the track: its name at its place, on the upper or the lower line. */
+export interface EntPhase {
+  label: string;
+  /** % of the track. */
+  at: number;
+  /** On the lower line (so neighbouring names never touch). */
+  low?: boolean;
+  /** The phase the product works in (named in the foreground colour). */
+  current?: boolean;
+}
+
 /**
- * `entTimeline` — "From sign-up to live": the set-up steps as the product runs them in set-up
- * mode (solid bars that overlap) beside the same steps with separate tools (dotted lines, one after
- * another), then the readiness check that opens the academy. Illustrative, with no time scale,
- * and labelled so.
+ * `entTimeline` — "From sign-up to live", one chart in one panel: the set-up steps as the product
+ * runs them in set-up mode (solid bars that overlap) beside the same steps with separate tools
+ * (dotted lines, one after another), then the readiness check that opens the academy. The phases
+ * sit over a coloured strip; the set-up mode phase is tinted down the tracks. Phones show the same
+ * chart with each step's words folded under it. Illustrative, with no time scale, and labelled so.
  */
 export interface EntTimelineSection extends SectionBase {
   _type: "entTimeline";
@@ -92,8 +176,8 @@ export interface EntTimelineSection extends SectionBase {
   legend: { with: string; apart: string; label: string };
   /** Column heads: the step, the phases over the track, what the product does. */
   columns: { step: string; does: string };
-  /** The phases over the track, each at its place (% of the track). */
-  phases: { label: string; at: number }[];
+  /** The phases over the track, each at its place; the second and third bound the tinted band. */
+  phases: EntPhase[];
   steps: EntTimelineStep[];
   /** The last row: the readiness check pill, then "Live". */
   goLive: {
@@ -101,6 +185,8 @@ export interface EntTimelineSection extends SectionBase {
     label: string;
     note: string;
     check: string;
+    /** Phones: the shorter pill ("Readiness check"). */
+    checkPhone?: string;
     checkAt: number;
     live: string;
     liveAt: number;
@@ -112,13 +198,23 @@ export interface EntTimelineSection extends SectionBase {
   footnote: string;
 }
 
-/** One card of the organization level: a fragment of the product on the stage, then words. */
+/**
+ * Where a cut screen sits on its card's top: its width at real size and its start inset (px). The
+ * card's edges cut it; nothing scales.
+ */
+export interface EntCrop {
+  width?: number;
+  start?: number;
+}
+
+/** One card of the organization level: a part of a screen cut by the card, then words. */
 export interface EntLevelCard {
   title: string;
   body: string;
   /** A chip beside the title. */
   status?: "coming" | "beta";
   shot: ProductShot;
+  crop?: EntCrop;
 }
 
 /** `entLevel` — "What groups get": the organization level and the rules under it, in cards. */
@@ -152,12 +248,16 @@ export interface EntSecuritySection extends SectionBase {
   checks: string[];
   links: LinkRef[];
   ledgerLabel: string;
+  /** The ledger's anchor (the product bar's "Data residency"). */
+  ledgerAnchor?: string;
+  /** The ledger's column heads. */
+  ledgerHead: { what: string; where: string };
   ledger: EntLedgerRow[];
   never: { title: string; note?: string; items: string[] };
   cert: { title: string; chip: string; paragraphs: string[] };
 }
 
-/** One sample story: a fragment of the product, then who it is about and what happens. */
+/** One sample story: a part of a screen cut by the card, then who it is about and what happens. */
 export interface EntCase {
   /** "Elite Sports Group · organization". */
   kicker: string;
@@ -226,8 +326,10 @@ export interface EntContactSection extends SectionBase {
 
 export type LandOrgsSection =
   | EntHeroSection
+  | EntSaysSection
   | EntTimelineSection
   | EntLevelSection
   | EntSecuritySection
   | EntCasesSection
-  | EntContactSection;
+  | EntContactSection
+  | EntNextSection;

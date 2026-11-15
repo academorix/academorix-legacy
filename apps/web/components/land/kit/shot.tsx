@@ -88,28 +88,33 @@ export function Shot({
     />
   );
   const theme = shot.theme ?? SHOT_THEMES[shot.src];
+  // The document's frame settings win over the component's (the board decides per shot).
+  const inTray = shot.tray ?? tray;
+  const cut: FrameFlush | undefined = shot.flush?.length ? shot.flush : flush;
+  const zoom = shot.crop ?? crop;
+  const bar = shot.bar;
   const corner = <StatusCorner status={shot.status} words={words} />;
   return (
     <figure className={cn("ld-shot", className)}>
       {shot.frame === "browser" ? (
         <div className="relative">
-          <BrowserFrame flush={flush} theme={theme} tray={tray} url={shot.url}>
+          <BrowserFrame bar={bar} flush={cut} theme={theme} tray={inTray} url={shot.url}>
             {img}
           </BrowserFrame>
           {corner}
         </div>
       ) : shot.frame === "window" ? (
         <div className="relative">
-          <WindowFrame flush={flush} theme={theme} title={shot.url} tray={tray}>
+          <WindowFrame flush={cut} theme={theme} title={shot.url} tray={inTray}>
             {img}
           </WindowFrame>
           {corner}
         </div>
-      ) : (shot.frame === "phone" || shot.frame === "android") && crop ? (
+      ) : (shot.frame === "phone" || shot.frame === "android") && zoom ? (
         <div className="relative">
           <PhoneCrop
             platform={shot.frame === "android" ? "android" : "ios"}
-            show={typeof crop === "number" ? crop : undefined}
+            show={typeof zoom === "number" ? zoom : undefined}
             theme={theme}
           >
             {img}

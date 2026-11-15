@@ -1,6 +1,6 @@
 /**
  * New section types of the "integrations" area of the 2026-11 redesign: the directory
- * `/integrations` (board LandIntegrations, canvas v21-3) and one page per provider at
+ * `/integrations` (board LandIntegrations, canvas v21-4) and one page per provider at
  * `/integrations/<slug>` (board LandIntegrationDetail, worked on QuickBooks). Mirror:
  * `apps/studio/schemaTypes/sections/land/integrations.ts`; drawn by
  * `apps/web/components/land/sections/integrations/`.
@@ -45,7 +45,11 @@ export interface IntegrationsWordsSection extends SectionBase {
   cardLabel: string;
 }
 
-/** `integrationsHero` — the directory's hero: words beside the mosaic of every provider. */
+/**
+ * `integrationsHero` — the directory's hero: words beside the hub of real logos (every provider
+ * with a mark joined to Academorix by a line, solid when live and dashed when coming; on a phone
+ * the same groups as a list down one line).
+ */
 export interface IntegrationsHeroSection extends SectionBase {
   _type: "integrationsHero";
   title: string;
@@ -54,9 +58,15 @@ export interface IntegrationsHeroSection extends SectionBase {
   body: string;
   primary: LinkRef;
   secondary?: LinkRef;
-  /** Accessible name of the mosaic. */
-  mosaicLabel: string;
-  /** Under the mosaic: "Live today: {count}", "Coming: {count}", "Works with, not endorsed by". */
+  /** Accessible name of the hub. */
+  hubLabel: string;
+  /**
+   * The hub's groups, in the phone's order: a label ("Payments") and its providers (catalogue
+   * slugs). Status, name and logo come from the catalogue; a group is Coming when all of its
+   * providers are.
+   */
+  groups: { label: string; providers: string[] }[];
+  /** Under the hub: "Live today: {count}", "Coming: {count}", "Works with, not endorsed by". */
   liveKey: string;
   comingKey: string;
   worksWith: string;
@@ -139,6 +149,11 @@ export interface IntegrationsCloseSection extends SectionBase {
   primary: LinkRef;
   secondary?: LinkRef;
   fine?: string;
+  /**
+   * Every action here is the outline button: the page's one lime action (Book a demo) is in its
+   * hero. Without it, Book a demo is lime here; the trial never is.
+   */
+  quiet?: boolean;
 }
 
 /** A row of a provider's sync log, as the hero's phone card lists it. */

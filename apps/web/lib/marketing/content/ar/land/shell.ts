@@ -240,6 +240,27 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, registers, families, safety and payments, for every sport and every branch.":
     "نظام تشغيل الأكاديميات الرياضية: الجداول وسجلات الحضور والعائلات والسلامة والمدفوعات، لكل رياضة ولكل فرع.",
   "opens {host}": "يفتح {host}",
+  // 15 Nov, late (canvas v43): Shop in the Product menu, the Sports menu, the product bar's new topics
+  Shop: "المتجر",
+  "Kit and equipment, one stock": "الأطقم والمعدات بمخزون واحد",
+  "Ten sports built in, and any other": "عشر رياضات جاهزة، وأي رياضة أخرى",
+  "Live on the touchline": "مباشرة عند خط الملعب",
+  Catalogue: "الكتالوج",
+  "Prices and collections": "الأسعار والمجموعات",
+  Stock: "المخزون",
+  "Orders and pick-up": "الطلبات والاستلام",
+  "Kit order windows": "فترات طلب الأطقم",
+  "In the app and on your site": "في التطبيق وعلى موقعك",
+  "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.":
+    "بِع الأطقم والمعدات في التطبيق وعلى موقعك وعند الاستقبال، من كتالوج واحد ومخزون واحد.",
+  // The "by Academorix" lockups' accessible names: Arabic keeps the Latin product words; only "by" is translated (brand-family README, for the Arabic reviewer)
+  "Pay by Academorix": "Pay من أكاديموريكس",
+  "Studio by Academorix": "Studio من أكاديموريكس",
+  "Sites by Academorix": "Sites من أكاديموريكس",
+  "Oversight by Academorix": "Oversight من أكاديموريكس",
+  "Shop by Academorix": "Shop من أكاديموريكس",
+  "Showcase by Academorix": "Showcase من أكاديموريكس",
+  "by Academorix": "من أكاديموريكس",
 };
 
 export const MARKS: Record<string, string> = {};

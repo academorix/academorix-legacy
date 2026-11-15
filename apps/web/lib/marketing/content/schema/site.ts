@@ -610,6 +610,20 @@ export interface LandCopy {
     /** The lockup's accessible name. */
     label: string;
   };
+  /**
+   * The "by Academorix" product family's lockups (kit/family.tsx): each lockup's accessible name,
+   * "Pay by Academorix". The product words stay Latin in every language; only "by" is translated.
+   */
+  family: {
+    pay: string;
+    studio: string;
+    sites: string;
+    oversight: string;
+    shop: string;
+    showcase: string;
+    /** The signature alone: "by Academorix". */
+    signature: string;
+  };
   /** The mega footer (LandFooterMega). */
   footer: {
     /** What Academorix is, under the wordmark. */

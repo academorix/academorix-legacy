@@ -134,6 +134,22 @@ The demo extension (`api.demo`: list sample authorities and officials, sign in a
 authority, reset) exists only on the fixture adapter. It is not part of this contract and must
 never exist on the server.
 
+States of an authority the session and the sign-in context carry (design canvas, version 11):
+
+- `session.setup` is `{ done, of, firstFiguresAt }` while the authority's set-up is not finished
+  (its first days), else `null`. While it is set, no figure about children exists: the rail's open
+  counts are 0, the overview is asked through the SETUP domain, `listInspections` holds only what
+  was planned since and `getRiskList` is empty.
+- `authority.brand.published` is `false` until the authority publishes its brand. The colour and
+  heading face are then a draft: the app applies none of it and officials, academies and the
+  public see the Academorix look. It is on every answer that carries the authority (the sign-in
+  context, the session, the register's and the portal's context).
+
+The demo extension also holds `getDemoShows()` and `setDemoShow({ show, on })`: four states of
+the sample world the demo menu can switch on (`firstRun`, `safeguardingWithoutTriage`,
+`registerBeforeFirstCycle`, `brandNotPublished`), kept until the demo is reset. On the server each
+is a fact of the authority's configuration, never a switch a client can set.
+
 Going live: the real session and the real data arrive together.
 A fixture domain answers for the fixture's own sample official, so it cannot sit behind a real
 session; `composeOversightApi` refuses `session=http` unless every other domain is `http` too.
@@ -379,6 +395,13 @@ Details the server must honour:
   change the count: an academy counts as having a lead when it names one.
 - `requestSafeguardingLead` answers `permission_denied` without the capability, `not_found` outside
   reach, `failed_precondition` with reason `lead_already_named` or `already_asked`.
+- **Triage times are shared only once the authority's signed privacy assessment covers them.**
+  `triageTimes` is `shared` or `not_shared`. Where it is `not_shared` the server sends no triage
+  time at all: `kpis.triage`, `kpis.triageOverdueNow` and `kpis.referralsAllWithinTime` are
+  `null`, as are each office's and each academy's triage fields; `overdue` and `bySeverity` are
+  empty. The same holds outside this call: `triagedOnTime` and `referrals.allWithinTime` are
+  `null` on the wall, the overview and the minister's report, the Assistant's safeguarding answer
+  has no triage row, and no alert is raised from a triage time (its id answers `not_found`).
 - Severity (`immediate`, `high`, `medium`, `low`) is set by the academy's lead at triage and sets
   the time allowed; it is the only thing about a concern that is ever sent, and only in totals.
 
@@ -464,6 +487,12 @@ The public register. **No session**: these three calls work for anyone. Level A 
 | `getRegisterEntry({ slug })` | `GET /register/academies/:slug` | A | anyone | no | the card plus the standards result (the band as a word, the quarter it is for, a change with its reason), a measure in force in public words, the licence's conditions, statements about people, branches as places, final inspections, sports and ages, the academy's own website, whether it may show the badge. An academy without a licence (an applicant) is `not_found` |
 | `getRegisterContext()` | `GET /register/context` | A | anyone | no | the authority, the public parts of the profile, the emergency numbers ("report a child in danger": numbers first), how to reach the authority, how many academies the register holds |
 
+**Before the first full cycle.** `getRegisterContext().standardsResults` is `{ shown: true }`, or
+`{ shown: false, from }` until the authority has finished its first full cycle of reviews and
+appeals. While it is not shown no band word leaves the server: `band` is `null` on every card,
+`standards` is `null` and `badge` is `false` on every entry. Licences, measures and final
+inspections are public as always.
+
 Never on the register, at any time: the score (the band is a word), any number about children or
 staff, a person's name (a safeguarding lead is "named: yes or no", never who), a notice, a
 finding's words, a fine, an inspection whose report is not final. A pause is said with its end
@@ -518,6 +547,17 @@ Rules the server must honour:
 - **Never an enforcement decision** (`enforcement_decision`), and **drafts only**: a draft is
   marked `reviewRequired` and is visible to its author until a person sends it.
 - A question it cannot answer from the figures is `unknown`. It does not guess.
+
+### SETUP (`VITE_OVERSIGHT_DATA_SETUP`)
+
+An authority's first days: what the overview shows before the first night of figures.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getFirstRun()` | `GET /oversight/setup/first-run` | B | `overview` section | no | the guide's steps done, when the first figures are worked out, academies invited / linked / on the portal / waiting (cut to reach), the standards pack in force (version, published on, number of standards), what the linked academies were asked for, and the invited academies that have not accepted by name with the reminder sent since and `canRemind`. `failed_precondition` with reason `setup_finished` once set-up is over. Holds no figure about children |
+| `remindWaitingAcademies()` | `POST /oversight/setup/reminders` | B | `can.planLicences` | yes | sends the invitation again to every invited academy inside reach that has not accepted; answers the new `SetupWaiting`. `permission_denied` without the capability; `failed_precondition` with reason `setup_finished`, `nothing_waiting` or `already_reminded` (one a day) |
+
+An academy outside the caller's reach is neither named nor counted.
 
 ### Small safety counts
 
@@ -612,6 +652,14 @@ in 12 months and last inspection; the pillar points of every scored academy but 
 adds up to the academy's score); the Arabic names of academies and officials; which borrowed drawn character each sample adult
 without a file of their own is shown as; every figure of the
 heat map cells; the places and figures the second sample authority shows.
+
+The states of canvas version 11 on sample data: the first run reuses the twelve named academies
+as the ones invited (five linked, three on the portal, four waiting: the board's numbers and
+names), with the board's "4 of 6 steps", pack version 1 of 28 standards published on 12 Nov and
+requirements due from 1 Dec; the first figures are worked out at 02:00 the night after the sample
+world's today; the reminder is the fixture's own write. The day standards results join the
+register (30 Jun 2027) is the board's. The safeguarding totals without triage times are the same
+sample figures with the triage fields left out.
 
 ## 6. Later milestones
 

@@ -2,6 +2,7 @@ import type { AcademiesApi } from "./academies";
 import type { AssistantApi } from "./assistant";
 import type { CasesApi } from "./cases";
 import type { EntitiesApi } from "./entities";
+import type { FieldApi } from "./field";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
 import type { OverviewApi } from "./overview";
@@ -42,6 +43,7 @@ export interface OversightCalls
     EntitiesApi,
     AcademiesApi,
     InspectionsApi,
+    FieldApi,
     CasesApi,
     SafeguardingApi,
     ReportsApi,
@@ -80,6 +82,20 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getInspectionPlanOptions: "inspections",
   planInspection: "inspections",
   getRiskList: "inspections",
+  getInspectionRoute: "inspections",
+  sendRouteToPhone: "inspections",
+  getInspectorHome: "inspections",
+  getVisitChecklist: "inspections",
+  startVisit: "inspections",
+  answerChecklistItem: "inspections",
+  checkVisitPhoto: "inspections",
+  recordFinding: "inspections",
+  closeVisit: "inspections",
+  setInspectorDeviceOffline: "inspections",
+  listCorrectiveActions: "inspections",
+  getCorrectiveAction: "inspections",
+  decideCorrectiveAction: "inspections",
+  addCorrectiveActionToCase: "inspections",
   listCases: "cases",
   getCase: "cases",
   issueCaseStep: "cases",
@@ -116,6 +132,15 @@ export const OVERSIGHT_WRITES = [
   "signOut",
   "saveLicencePlan",
   "planInspection",
+  "sendRouteToPhone",
+  "startVisit",
+  "answerChecklistItem",
+  "checkVisitPhoto",
+  "recordFinding",
+  "closeVisit",
+  "setInspectorDeviceOffline",
+  "decideCorrectiveAction",
+  "addCorrectiveActionToCase",
   "issueCaseStep",
   "requestSafeguardingLead",
   "recordReportExport",

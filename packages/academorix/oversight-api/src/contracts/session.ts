@@ -159,6 +159,10 @@ export interface Capabilities {
   sections: readonly OversightSection[];
   viewSafeguardingByAcademy: boolean;
   planInspections: boolean;
+  /** Carry out a visit: start it, answer its checklist, record findings and close it. */
+  conductInspections: boolean;
+  /** Accept an academy's reply to a finding, ask again or reopen it. */
+  reviewCorrectiveActions: boolean;
   /** Choose the places the authority wants new licences in (coverage analysis). */
   planLicences: boolean;
   issueCaseSteps: boolean;

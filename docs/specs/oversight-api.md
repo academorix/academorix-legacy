@@ -328,6 +328,48 @@ Details the server must honour:
 - The tablet copy of a checklist holds facilities, staff statuses and documents. Nothing about
   children.
 
+#### In the field: routes, the checklist, findings, corrective actions
+
+Boards CcInspectionRoute, CcTabletChecklist, CcTabletFinding, CcInspectorPhone, CcInspectorApp and
+CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INSPECTIONS.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getInspectionRoute({ date, scope?, inspectorId? })` | `GET /oversight/inspections/routes` | A, B | `inspections` section | no | a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule |
+| `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | `not_found` for an inspector with no visit in reach that day. Audited |
+| `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | the caller's own day: today's stops, the next visits, the device (`offline`, `pending`, what it holds), the outbox (answers, photos, findings, reports kept on the device), what was sent today, the findings recorded today |
+| `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:id/checklist` | B | `inspections` section, visit in reach | no | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photos` as file names, `recheck` for an open finding with the academy's reply, `findingId`, `pending`), totals, the findings recorded in the visit, the severity rules, the device, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
+| `startVisit({ inspectionId })` | `POST /oversight/inspections/:id/start` | B | `can.conductInspections`, the visit's own inspector | yes | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started` |
+| `answerChecklistItem({ inspectionId, itemId, answer, note?, photos? })` | `PUT /oversight/inspections/:id/checklist/:itemId` | B | the visit's own inspector | yes | `met`, `not_met`, `not_seen`, `not_applicable`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
+| `checkVisitPhoto({ inspectionId, fileName })` | on the device | B | the visit's own inspector | yes | `kept` or `person_possible` (deleted on the device, nothing leaves it) |
+| `recordFinding({ inspectionId, itemId, severity, what, photos? })` | `POST /oversight/inspections/:id/findings` | B | the visit's own inspector | yes | one finding per item; answers the item `not_met`; `replyBy` from the pack's severity rule. A photo that may show a person is refused (`invalid_argument`) |
+| `closeVisit({ inspectionId, signature, representativeNote? })` | `POST /oversight/inspections/:id/close` | B | the visit's own inspector | yes | `failed_precondition` `items_unanswered`. Once the report has left the device: the visit is done with its findings by severity, it is the academy's last inspection, each finding is a corrective action waiting for a reply, and each open finding the visit found met is closed. Audited |
+| `setInspectorDeviceOffline({ offline })` | on the device | B | `can.conductInspections` | yes | demo stand-in for the device losing and finding its connection; back online answers how many kept entries were sent |
+| `listCorrectiveActions({ scope?, severity?, inspectorId?, status?, q?, cursor?, limit? })` | `GET /oversight/corrective-actions` | B | `inspections` section | no | `summary { open, bySeverity, waiting, replied, overdue, acceptedThisMonth }` over the scope, before the other filters; rows overdue first, then replies to decide, then waiting, the most severe first, newest first; `total` counts named academies or not; open actions unless `status: "accepted"`; `canExport` |
+| `getCorrectiveAction({ actionId })` | `GET /oversight/corrective-actions/:id` | B | `inspections` section, academy in reach | no | the row, where it comes from (a visit or a case step), the standard, a `headline`, `figures` (counts from the academy's records, already suppressed), the history (raised, reply with attachments `kept` or `blocked`, asked again, overdue alert, a figure, a visit planned, accepted, reopened, added to a case), `caseToAdd`, `addedToCase`, `canAddToCase` |
+| `decideCorrectiveAction({ actionId, decision, message? })` | `POST /oversight/corrective-actions/:id/decision` | B | `can.reviewCorrectiveActions` | yes | `accept` closes it with the evidence sent, `ask_again` needs a message, `reopen` takes an accepted one back. `failed_precondition` `wrong_status`. Audited |
+| `addCorrectiveActionToCase({ actionId })` | `POST /oversight/corrective-actions/:id/case` | B | `can.issueCaseSteps` | yes | adds the action to the academy's open case; `failed_precondition` `no_case` |
+
+Details the server must honour:
+
+- Two capabilities are new in the session: `can.conductInspections` (inspectors) and
+  `can.reviewCorrectiveActions` (inspectors, the head of licensing).
+- A write to a visit answers, in this order: `permission_denied` without the section;
+  `not_found` for a visit outside reach or one the caller may not know of; `permission_denied`
+  for anyone but the visit's own inspector; `invalid_argument`; `failed_precondition`.
+- **Offline.** While the device is offline every answer, finding and report is kept on it
+  (`pending`), and nothing of the visit reaches the calendar, the academy's record or the
+  corrective actions. The real app keeps them in encrypted storage on the device and sends them
+  itself; the server only ever sees them arrive.
+- **Photos are of places.** A photo is kept only when the device's check finds no person in it;
+  otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
+  attachment names children is `blocked`: not opened, not kept, and the academy is told to send a
+  count.
+- A count made on site ("2 coaches, 14 athletes") is a `TextRef` value the server suppressed:
+  under the authority's floor the sentence without the number is sent.
+- An overdue action raises an alert; an unannounced re-check planned for it is marked
+  `hiddenFromAcademy` and is named only to officials who may know of the visit.
+
 ### CASES (`VITE_OVERSIGHT_DATA_CASES`)
 
 Every suspected breach from the first notice to closure. A case belongs to the area of its
@@ -669,6 +711,29 @@ requirements due from 1 Dec; the first figures are worked out at 02:00 the night
 world's today; the reminder is the fixture's own write. The day standards results join the
 register (30 Jun 2027) is the board's. The safeguarding totals without triage times are the same
 sample figures with the triage fields left out.
+
+Inspections in the field on sample data. There is no device: `setInspectorDeviceOffline` is a
+switch in the inspector's own menu, the "encrypted copy on the tablet" is the demo's state in
+`localStorage`, and "sends when online" is the switch going back. There is no camera and no file
+upload: a photo is a file name the person picks (the file never leaves the browser), and the
+"check for a person" is a test of that name (a name with person, people, face, child, kid,
+selfie, team, group or player in it is taken for a photo with a person). There is no signature
+pad and no biometric sign-off: the representative "signed" or "declined" is a choice. Travel
+times of the sample day are the board's; for any other day they are a plain estimate from the
+distance between two branches (the backend takes them from a traffic source), and the stop with
+"address only" is fixed in the fixture. The checklist: the 32 items and which 18 are answered
+from records are the fixture's (the board gives the two totals and the follow-up's fifteen item
+titles, which the fixture words for any sport); a visit made before the demo shows every item
+met but one on-site item per finding it recorded. The follow-up's two open findings carry the
+tablet board's dates (raised 29 Sep), not the date of an earlier visit in the calendar. The
+owners' phone numbers are invented, with each authority's own prefix. Corrective actions: the
+board's eight rows and the follow-up's two are the only rows (ten of 61); numbers but the
+board's `-0188`, the split of waiting / replied / accepted by office (38 / 15 / 24 in all, the
+board's), the generic history of the nine actions the board does not open, and every sentence
+of a reply are the fixture's. "Add to case" records the link on the action only: no step is
+added to the case's timeline. Search matches an academy's name and an action's number, not the
+finding's words (the server holds no wording). The score does not move when a visit closes: the
+boards do not say it does, and the nightly figures job owns it.
 
 ## 6. Later milestones
 

@@ -4,6 +4,7 @@ import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredCaseStep } from "./cases-data";
+import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredInspection } from "./inspections-data";
 import type { StoredPortalReport } from "./portal";
 import type { StoredReportExport } from "./reports";
@@ -70,6 +71,14 @@ export interface FixtureState {
    * Nothing is sent anywhere.
    */
   assistantDraftsSent: Record<string, Record<string, string>>;
+  /** Visits carried out in the demo, by visit id: answers, findings and the report (field). */
+  fieldVisits: Record<string, StoredFieldVisit>;
+  /** Inspectors whose device the demo switched offline, by official id. */
+  fieldOffline: Record<string, boolean>;
+  /** A day's route sent to an inspector's phone, by `<official id>:<date>`: when. */
+  routesSent: Record<string, string>;
+  /** Decisions on corrective actions made in the demo, by action id, oldest first. */
+  correctiveEvents: Record<string, StoredCorrectiveEvent[]>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -95,6 +104,10 @@ const freshState = (authorityId?: string): FixtureState => ({
   },
   setupReminder: null,
   assistantDraftsSent: {},
+  fieldVisits: {},
+  fieldOffline: {},
+  routesSent: {},
+  correctiveEvents: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */

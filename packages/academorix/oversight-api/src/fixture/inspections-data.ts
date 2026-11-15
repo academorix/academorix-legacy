@@ -7,6 +7,7 @@ import {
   type LeafSlot,
   type OfficialKey,
 } from "./base";
+import { reportSent, type StoredFieldVisit } from "./field-data";
 import { figuresOf } from "./figures";
 
 /*
@@ -326,11 +327,26 @@ export function allInspections(state: {
   plannedInspections: readonly StoredInspection[];
   /** On an authority's first day there is no visit yet but the ones planned since. */
   shows?: { firstRun: boolean };
+  /** Visits carried out in the demo (./field-data.ts): started, and closed with a report. */
+  fieldVisits?: Record<string, StoredFieldVisit>;
 }): InspectionRecord[] {
   return [
     ...(state.shows?.firstRun ? [] : INSPECTION_SEEDS),
     ...state.plannedInspections.map((p) => ({ ...p, status: "planned" as const })),
-  ].sort(byWhen);
+  ]
+    .map((i) => carriedOut(i, state.fieldVisits?.[i.id]))
+    .sort(byWhen);
+}
+
+/** A visit started in the demo is on site; once its report has left the device it is done. */
+function carriedOut(i: InspectionRecord, visit: StoredFieldVisit | undefined): InspectionRecord {
+  if (!visit || i.status === "done" || i.status === "cancelled") return i;
+  if (reportSent(visit)) {
+    const findings: Findings = {};
+    for (const f of visit.findings) findings[f.severity] = (findings[f.severity] ?? 0) + 1;
+    return { ...i, status: "done", findings };
+  }
+  return visit.startedAt ? { ...i, status: "on_site" } : i;
 }
 
 export const nextInspectionSerial = (state: { plannedInspections: readonly unknown[] }) =>

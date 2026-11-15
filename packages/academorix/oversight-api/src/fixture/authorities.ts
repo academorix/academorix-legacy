@@ -56,7 +56,11 @@ export interface AuthorityDefinition {
     request: string;
     complaint: string;
     portalReport: string;
+    /** Corrective actions after a finding. */
+    corrective: string;
   };
+  /** The start of an academy owner's mobile number on an inspector's device (invented). */
+  ownerPhonePrefix: string;
   /** The legal bases a named record request can cite, in the authority's own words. */
   recordBases: readonly { id: string; label: LocalizedText }[];
   /** How the public reaches the authority about an academy (the number is masked: invented). */
@@ -238,7 +242,9 @@ const NYSA: AuthorityDefinition = {
     request: "REQ",
     complaint: "CMP",
     portalReport: "QR",
+    corrective: "CA",
   },
+  ownerPhonePrefix: "+971 50 000 00",
   recordBases: [
     {
       id: "records",
@@ -672,7 +678,9 @@ const CRYSO: AuthorityDefinition = {
     request: "RR",
     complaint: "CP",
     portalReport: "QR",
+    corrective: "AC",
   },
+  ownerPhonePrefix: "+351 910 000 0",
   recordBases: [
     { id: "records", label: { en: "Youth sport provider code, version 3 · § 15 Records" } },
     { id: "licence_condition", label: { en: "Registration condition 7 · Report to the office" } },

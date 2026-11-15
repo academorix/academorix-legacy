@@ -5,6 +5,7 @@ export * from "./assistant";
 export * from "./cases";
 export * from "./common";
 export * from "./entities";
+export * from "./field";
 export * from "./inspections";
 export * from "./map";
 export * from "./overview";

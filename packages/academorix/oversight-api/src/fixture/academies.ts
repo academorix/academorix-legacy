@@ -59,6 +59,7 @@ import {
 } from "./base";
 import { caseIdOf, casesOfAcademy } from "./cases";
 import { openCasesOf } from "./cases-data";
+import { lastInspectionNow, standingNow } from "./field-standing";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { inspectionNumber, visibleInspections } from "./inspections";
 import {
@@ -440,10 +441,10 @@ export function pillarsOf(a: WorldAcademy): PillarScore[] | null {
 function page(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
-  const standing = ACADEMY_STANDING[a.key];
+  const standing = standingNow(state, a.key);
   const req = REQUIREMENTS[a.key];
   const members = staffMembers(world, a);
-  const last = lastInspectionOf(a.key);
+  const last = lastInspectionNow(state, a.key);
   const next = nextInspectionOf(state, a.key, official.can.planInspections);
   const visits = visibleInspections(caller, LEAVES, state).filter((i) => i.academy === a.key);
   const seesCases = official.can.sections.includes("cases");

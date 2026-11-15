@@ -3,6 +3,7 @@ import { academiesFixture } from "./academies";
 import { assistantFixture } from "./assistant";
 import { casesFixture } from "./cases";
 import { entitiesFixture } from "./entities";
+import { fieldFixture } from "./field";
 import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { overviewFixture } from "./overview";
@@ -32,6 +33,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...entitiesFixture(rt),
     ...academiesFixture(rt),
     ...inspectionsFixture(rt),
+    ...fieldFixture(rt),
     ...casesFixture(rt),
     ...safeguardingFixture(rt),
     ...reportsFixture(rt),

@@ -1,0 +1,54 @@
+import type { CorrectiveActionsQuery, RouteQuery } from "../contracts/field";
+import { useOversightRead, useOversightWrite } from "./hooks";
+
+/*
+ * Inspections in the field. A visit's writes change the calendar, the academy's page and drawer,
+ * the map and the overview once its report is sent, so all of them are asked again.
+ */
+const VISIT_REFRESHES = ["inspections", "academies", "entities", "overview", "map"] as const;
+
+/** A day's visits as each inspector's route. */
+export const useInspectionRoute = (query: RouteQuery) =>
+  useOversightRead("inspections", "getInspectionRoute", query, { keepPrevious: true });
+
+export const useSendRouteToPhone = () => useOversightWrite("sendRouteToPhone", ["inspections"]);
+
+/** The inspector app's home: the caller's own day. Off for an official who makes no visits. */
+export const useInspectorHome = (enabled = true) =>
+  useOversightRead("inspections", "getInspectorHome", undefined, { enabled });
+
+/** A visit's checklist. */
+export const useVisitChecklist = (inspectionId: string | null) =>
+  useOversightRead(
+    "inspections",
+    "getVisitChecklist",
+    { inspectionId: inspectionId ?? "" },
+    { enabled: inspectionId !== null },
+  );
+
+export const useStartVisit = () => useOversightWrite("startVisit", VISIT_REFRESHES);
+export const useAnswerChecklistItem = () =>
+  useOversightWrite("answerChecklistItem", ["inspections"]);
+export const useCheckVisitPhoto = () => useOversightWrite("checkVisitPhoto", []);
+export const useRecordFinding = () => useOversightWrite("recordFinding", ["inspections"]);
+export const useCloseVisit = () => useOversightWrite("closeVisit", VISIT_REFRESHES);
+/** The device going offline or online again: online sends what it kept. */
+export const useSetInspectorDeviceOffline = () =>
+  useOversightWrite("setInspectorDeviceOffline", VISIT_REFRESHES);
+
+/** Corrective actions across the academies in reach. */
+export const useCorrectiveActions = (query: CorrectiveActionsQuery = {}) =>
+  useOversightRead("inspections", "listCorrectiveActions", query, { keepPrevious: true });
+
+export const useCorrectiveAction = (actionId: string | null) =>
+  useOversightRead(
+    "inspections",
+    "getCorrectiveAction",
+    { actionId: actionId ?? "" },
+    { enabled: actionId !== null },
+  );
+
+export const useDecideCorrectiveAction = () =>
+  useOversightWrite("decideCorrectiveAction", ["inspections", "academies", "entities", "overview"]);
+export const useAddCorrectiveActionToCase = () =>
+  useOversightWrite("addCorrectiveActionToCase", ["inspections", "cases"]);

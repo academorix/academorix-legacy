@@ -13,6 +13,7 @@ import { pillarsOf } from "./academies";
 import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
 import { caseFigures } from "./cases-data";
+import { lastInspectionNow, standingNow } from "./field-standing";
 import { figuresOf } from "./figures";
 import { inspectionNumber, visibleInspections } from "./inspections";
 import {
@@ -70,13 +71,13 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
   const { world, official } = caller;
   const a = academyOf(caller, id);
   const p = privacyFor(world.profile);
-  const standing = ACADEMY_STANDING[a.key];
+  const standing = standingNow(state, a.key);
   // Today's visits and the ones still to come, as far as this official may know of them.
   const visits = visibleInspections(caller, official.leaves, state).filter(
     (i) => i.academy === a.key && i.date >= LOCAL_TODAY,
   );
   const next = nextInspectionOf(state, a.key, official.can.planInspections);
-  const last = lastInspectionOf(a.key);
+  const last = lastInspectionNow(state, a.key);
   const cases = casesOfAcademy(caller, a.key, state).filter((c) => !c.closed);
   // The same three tests the alert entity makes: the section, reach (the academy's), the role.
   const alerts = has(caller, "alerts")

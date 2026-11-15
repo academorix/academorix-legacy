@@ -21,7 +21,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller, toIamGrants } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
@@ -389,7 +389,12 @@ export const createLadder = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createLadder", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createLadder",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -479,7 +484,12 @@ export const updateLadder = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateLadder", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateLadder",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -549,7 +559,12 @@ export const archiveLadder = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveLadder", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveLadder",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -604,7 +619,12 @@ export const addLadderPlayer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addLadderPlayer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addLadderPlayer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -694,7 +714,12 @@ export const removeLadderPlayer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeLadderPlayer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeLadderPlayer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -763,7 +788,12 @@ export const reorderLadder = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reorderLadder", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reorderLadder",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const reason = req.reason.trim();
@@ -839,7 +869,12 @@ export const challengeLadderPlayer = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "challengeLadderPlayer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "challengeLadderPlayer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -1003,7 +1038,12 @@ export const enterLadderResult = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "enterLadderResult", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "enterLadderResult",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -1077,7 +1117,12 @@ export const forfeitLadderChallenge = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "forfeitLadderChallenge", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "forfeitLadderChallenge",
+          key: req.idempotencyKey,
+        },
         async () => {
           if (req.by !== "challenger" && req.by !== "defender")
             throw coded.invalidArgument(
@@ -1143,7 +1188,12 @@ export const withdrawLadderChallenge = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "withdrawLadderChallenge", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "withdrawLadderChallenge",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

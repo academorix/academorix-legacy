@@ -31,7 +31,7 @@ import { files, notifications, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -568,7 +568,12 @@ export const updateMedicalCard = api(
       const c = cleanCard(req);
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateMedicalCard", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateMedicalCard",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             await lockRecord(em, a, x.id);
@@ -739,7 +744,12 @@ export const updateMedicalProfile = api(
         );
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateMedicalProfile", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateMedicalProfile",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             await lockRecord(em, a, x.id);
@@ -842,7 +852,12 @@ export const recordClearance = api(
       let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordClearance", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordClearance",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             const open = await em.find(InjuryRow, { athleteId: x.id as never, status: "open" });
@@ -920,7 +935,12 @@ export const recordInjury = api(
       let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordInjury", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordInjury",
+          key: req.idempotencyKey,
+        },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
             const i = em.create(InjuryRow, {
@@ -992,7 +1012,12 @@ export const addInjuryEntry = api(
         throw coded.permissionDenied("medical_missing_permission", `missing permission ${perm}`);
       await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addInjuryEntry", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addInjuryEntry",
+          key: req.idempotencyKey,
+        },
         async () => {
           const entryId = newPublicId("injuryEntry");
           if (req.fileId) {

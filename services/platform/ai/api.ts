@@ -43,7 +43,7 @@ import { getAuthData } from "~encore/auth";
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { callCounter, idempotencyStore, modelStatusStore } from "./cache";
@@ -1256,7 +1256,12 @@ export const updateAiSettings = api(
         throw coded.invalidArgument("ai_enabled_is_required", "enabled is required");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateAiSettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           let accepted: string | null = null;
           const legacy = await withTenant(await getOrm(), a, async (em) =>
@@ -1438,7 +1443,12 @@ export const checkAiProvider = api(
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkAiProvider", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkAiProvider",
+          key: req.idempotencyKey,
+        },
         async () => {
           await hit(callCounter, PROVIDER_CHECK_RULE, a.tenantID);
           const legacy = await withTenant(await getOrm(), a, async (em) =>

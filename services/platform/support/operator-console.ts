@@ -9,7 +9,7 @@ import { commerce, config, iam, identity, notifications, tenancy } from "~encore
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -296,7 +296,12 @@ export const addOperatorNote = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `operatorNote:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `operatorNote:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = newPublicId("event");
           const at = new Date();
@@ -337,7 +342,12 @@ export const extendTrial = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `extendTrial:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `extendTrial:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsExtendTrial({ id: req.id, days: req.days });
           await recordAction(a, req.id, "plan.trial_extended", reason, req.idempotencyKey, {
@@ -366,7 +376,12 @@ export const markAcademyLive = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `markLive:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `markLive:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsMarkLive({ id: req.id });
           if (r.changed)
@@ -390,7 +405,12 @@ export const changeTenantPlan = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `changePlan:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `changePlan:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsChangePlan({ id: req.id, plan: req.plan });
           await recordAction(a, req.id, "plan.changed", reason, req.idempotencyKey, {
@@ -433,7 +453,12 @@ export const setTenantFoundingOffer = api(
       const t = await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `foundingOffer:${a.userID}:${t.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `foundingOffer:${a.userID}:${t.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           // L13 review: the operator trail records the request BEFORE tenancy commits, so a failed
           // audit followed by a retry (which tenancy answers `changed: false`) never leaves a price
@@ -484,7 +509,12 @@ export const applyTenantCredit = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `applyCredit:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `applyCredit:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsApplyCredit({
             id: req.id,
@@ -516,7 +546,12 @@ export const resendOwnerEmail = api(
         throw coded.notFound("support_owner_not_found", "owner not found");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `ownerEmail:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `ownerEmail:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await identity.opsResendVerification({ userId: req.userId });
           if (r.sent)
@@ -567,7 +602,12 @@ export const requestSupportAccess = api(
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `accessRequest:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `accessRequest:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { userIds } = await iam.rootOwners({
             authData: authAs({ tenantID: req.id, name: "Academorix support" }),

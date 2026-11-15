@@ -10,7 +10,7 @@ import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NOT_FOUND, runnerValue } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -70,7 +70,7 @@ async function caller(): Promise<Caller> {
 }
 
 const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+  idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key }, fn);
 
 /** The challenge and its team, when the caller has a relation to the team (else not_found). */
 async function challengeFor(a: Caller, id: string) {

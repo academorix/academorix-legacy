@@ -20,7 +20,7 @@ import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   contentKey,
   queueJob,
@@ -283,7 +283,12 @@ export const exportReport = api(
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "exportReport", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "exportReport",
+          key: req.idempotencyKey,
+        },
         async () => ({
           jobId: await queueJob({
             jobs,
@@ -466,11 +471,16 @@ export const saveReport = api(
   async (req: SaveReportRequest): Promise<SavedReportViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      needReport(a, req.key);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveReport", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveReport",
+          key: req.idempotencyKey,
+        },
         async () => {
-          needReport(a, req.key);
           const name = req.name.trim();
           if (!name)
             throw coded.invalidArgument("reports_give_report_name", "Give the report a name");
@@ -535,11 +545,16 @@ export const removeSavedReport = api(
   }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      needView(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeSavedReport", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeSavedReport",
+          key: req.idempotencyKey,
+        },
         async () => {
-          needView(a);
           const orm = await getOrm();
           const name = await withTenant(orm, a, async (em) => {
             const x = await savedOr404(em, a, req.id);
@@ -690,15 +705,20 @@ export const saveReportSchedule = api(
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!can(a, "reports.export", null))
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_schedule_reports",
+          "Your role can't schedule reports",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveReportSchedule", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveReportSchedule",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!can(a, "reports.export", null))
-            throw coded.permissionDenied(
-              "reports_your_role_cannot_schedule_reports",
-              "Your role can't schedule reports",
-            );
           if (req.cadence !== "weekly" && req.cadence !== "monthly")
             throw coded.invalidArgument(
               "reports_cadence_is_weekly_monthly",

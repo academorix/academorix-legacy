@@ -13,7 +13,7 @@ import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
@@ -206,7 +206,12 @@ export const savePlayerCardSettings = api(
       const next = req.settings.hideNumbersUnderAge;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "savePlayerCardSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "savePlayerCardSettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const before = (await withTenant(orm, a, (em) => devSettings(em))).hideNumbersUnderAge;
@@ -265,7 +270,12 @@ export const awardSpecialCard = api(
         throw coded.invalidArgument("development_api_player_card_invalid_input", errors[0][1]);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "awardSpecialCard", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "awardSpecialCard",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -355,7 +365,12 @@ export const setCardPhoto = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setCardPhoto", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setCardPhoto",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

@@ -218,8 +218,13 @@ GiST index there; `$1::ltree[] @> scope_path` seq-scans.
 3. Migration: plain SQL; end each tenant-owned table with the `tenantTableSql({ table,
 ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
 4. Handlers: `const a = tenantCaller()` → `requirePermission(a, "<perm>", path)` →
-   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, op, key }, …)`
-   (writes) → `recordAudit(a, a.tenantID, …)`. Wire types field-for-field with the
-   `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, actor:
+   idempotencyActor(a), op, key }, …)` (writes) → `recordAudit(a, a.tenantID, …)`. Wire types
+   field-for-field with the `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+   Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` (a
+   replay answers from the store without running the callback, so a check inside it is skipped);
+   the key is per caller (`actor` is required, so two members reusing one key never share an
+   answer); never store a signed or expiring link in the result — return a stable outcome and sign
+   the link after the helper returns (`tenancy/staff-photos.ts`, `files` `requestUpload`).
 5. Rules stay in `@academorix/domain`; the service maps them onto rows.
 6. Subscribe to `scope-changed` if the service stores `scope_path`.

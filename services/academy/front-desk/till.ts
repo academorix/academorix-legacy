@@ -17,7 +17,7 @@ import { commerce, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -205,7 +205,7 @@ export const openTill = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "openTill", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "openTill", key: req.idempotencyKey },
         async () => {
           const { tenant } = await tenancy.context();
           const orm = await getOrm();
@@ -286,7 +286,12 @@ export const recordTillMovement = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "recordTillMovement", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordTillMovement",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -361,7 +366,12 @@ export const takeTillPayment = api(
       fromPublicId("order", req.orderId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "takeTillPayment", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "takeTillPayment",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const till = await withTenant(orm, a, (em) => openTillOf(em, a));
@@ -456,7 +466,12 @@ export const closeTill = api(
       requireDesk(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "closeTill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "closeTill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const threshold = await tillReviewThreshold(a.tenantID);
           const orm = await getOrm();
@@ -526,7 +541,12 @@ export const reviewTill = api(
         throw coded.invalidArgument("front_desk_add_short_note", "Add a short note for the record");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reviewTill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "reviewTill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const s = await withTenant(orm, a, async (em) => {

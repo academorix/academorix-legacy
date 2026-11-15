@@ -3,7 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   cancelAudit,
   cancelWorkflowRunIn,
@@ -174,7 +174,7 @@ export const cancelWorkflowRun = api(
       const tenant = scope === "system" ? null : scope.tenantID;
       return idempotent(
         idempotencyStore,
-        { tenant, op: "cancelWorkflowRun", key: req.idempotencyKey },
+        { tenant, actor: idempotencyActor(a), op: "cancelWorkflowRun", key: req.idempotencyKey },
         async () => {
           const out = await cancelWorkflowRunIn(SERVICE, await workflows(), scope, req.id, a);
           if (tenant) await recordAudit(a, tenant, cancelAudit(a, req.id, out, req.idempotencyKey));

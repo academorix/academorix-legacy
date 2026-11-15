@@ -12,7 +12,7 @@ import { files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { StudioPropRow, type StudioPropEntity } from "./entities";
@@ -112,7 +112,12 @@ export const createStudioProp = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createStudioProp", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createStudioProp",
+          key: req.idempotencyKey,
+        },
         async () => {
           // Only a prop reference image, never a file uploaded for another purpose (a card
           // photo, a document): a prop is not made from a person's photo.
@@ -232,7 +237,12 @@ export const archiveStudioProp = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveStudioProp", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveStudioProp",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const row = await withTenant(orm, a, async (em) => {

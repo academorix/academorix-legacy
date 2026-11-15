@@ -12,7 +12,7 @@ import { warn } from "encore.dev/log";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -185,7 +185,12 @@ export const connectFootbar = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "connectFootbar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "connectFootbar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const cfg = footbarConfig();
           if (!cfg.clientId || !cfg.redirectUri)
@@ -516,7 +521,12 @@ export const disconnectFootbar = api(
       fromPublicId("athlete", req.athleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "disconnectFootbar", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "disconnectFootbar",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();

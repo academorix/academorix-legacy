@@ -10,7 +10,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -121,7 +121,12 @@ export const addDocument = api(
       if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
@@ -191,7 +196,12 @@ export const updateDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, before } = await withTenant(orm, a, async (em) => {
@@ -268,7 +278,12 @@ export const verifyDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "verifyDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "verifyDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
@@ -330,7 +345,12 @@ export const rejectDocument = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rejectDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
@@ -380,7 +400,12 @@ export const archiveDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
@@ -442,7 +467,12 @@ export const replaceDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "replaceDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "replaceDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, old, next, athlete } = await withTenant(orm, a, async (em) => {
@@ -531,7 +561,12 @@ export const deleteDocument = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "deleteDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { d, athlete } = await withTenant(orm, a, async (em) => {

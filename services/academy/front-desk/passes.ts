@@ -12,7 +12,7 @@ import { commerce, tenancy } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -101,7 +101,12 @@ export const saveDayPassVenue = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveDayPassVenue", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveDayPassVenue",
+          key: req.idempotencyKey,
+        },
         async () => {
           const branch = await tenancy.resolveScope({ scopeId: req.branchScopeId });
           requirePermission(a, "visitors.manage", branch.path);
@@ -253,7 +258,12 @@ export const sellDayPass = api(
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sellDayPass", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sellDayPass",
+          key: req.idempotencyKey,
+        },
         async () => {
           const day = await deskDay(req.validOn);
           const orm = await getOrm();
@@ -352,7 +362,12 @@ export const redeemDayPass = api(
       requireDeskOrVisitors(a, "scan day passes");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "redeemDayPass", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "redeemDayPass",
+          key: req.idempotencyKey,
+        },
         async () => {
           const day = await deskDay();
           const orm = await getOrm();

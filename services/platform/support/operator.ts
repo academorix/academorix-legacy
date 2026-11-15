@@ -7,7 +7,7 @@ import { commerce, identity, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -283,6 +283,7 @@ async function changeTenantStatus(
     idempotencyStore,
     {
       tenant: null,
+      actor: idempotencyActor(a),
       op: `${suspend ? "suspendTenant" : "reinstateTenant"}:${a.userID}:${req.id}`,
       key: req.idempotencyKey,
     },
@@ -362,7 +363,12 @@ export const holdDunning = api(
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `dunningHold:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsDunningHold({ id: req.id, until: req.until ?? null, reason });
           await recordAudit(a, req.id, {
@@ -426,6 +432,7 @@ export const resolveCountryReview = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: idempotencyActor(a),
           op: `resolveCountryReview:${a.userID}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -501,7 +508,12 @@ export const enterGrant = api(
       const a = await operatorWith("support", { stepUp: true });
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `enterGrant:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const g = await anyGrantPrivileged(req.id);
           if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");

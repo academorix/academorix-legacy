@@ -26,7 +26,7 @@ import { files, iam, notifications, people, safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { documentChanged, type DocumentChangedV1 } from "../../academy/people/events";
@@ -473,7 +473,12 @@ export const rejectDocument = api(
       if (why) throw coded.invalidArgument("documents_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "rejectDocument",
+          key: req.idempotencyKey,
+        },
         async () => {
           const d0 = await withTenant(await getOrm(), a, (em) =>
             em.findOne(DocRow, { id: req.documentId as never }),
@@ -551,7 +556,12 @@ export const attachDocumentFile = api(
       } | null = null;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "attachDocumentFile", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "attachDocumentFile",
+          key: req.idempotencyKey,
+        },
         async () => {
           const d0 = await withTenant(await getOrm(), a, (em) =>
             em.findOne(DocRow, { id: req.documentId as never }),
@@ -693,7 +703,12 @@ export const runExpiryReminders = api(
       requirePermission(a, "documents.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "runExpiryReminders", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "runExpiryReminders",
+          key: req.idempotencyKey,
+        },
         () => remindTenant(a.tenantID, a),
       );
     }),
@@ -813,7 +828,12 @@ export const saveDocumentTemplate = api(
         throw coded.invalidArgument("documents_unknown_status", "unknown status");
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveDocumentTemplate",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -1021,7 +1041,12 @@ export const sendForSignature = api(
       const notices: ReturnType<typeof recordChange>[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendForSignature", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendForSignature",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -1220,7 +1245,12 @@ export const signDocument = api(
       let notices: NotificationIntent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "signDocument",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
@@ -1336,7 +1366,12 @@ export const declineSignature = api(
         );
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "declineSignature",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
@@ -1394,7 +1429,12 @@ export const cancelSignatureRequest = api(
       requirePermission(a, "documents.signatures.send", null);
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelSignatureRequest", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelSignatureRequest",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);

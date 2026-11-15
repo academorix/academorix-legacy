@@ -5,7 +5,7 @@ import { scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
@@ -114,7 +114,12 @@ export const saveStudioPlan = api(
         throw coded.invalidArgument("studio_two_blocks_share_id", "two blocks share an id");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveStudioPlan", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveStudioPlan",
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && t.sportKey !== req.sportKey)

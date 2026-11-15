@@ -14,7 +14,7 @@ import { people } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { MapEventRow, type MapEventEntity } from "./entities";
 import { getOrm } from "./orm";
@@ -154,7 +154,12 @@ export const tagMapEvent = api(
         throw coded.invalidArgument("studio_unknown_athlete", "unknown athlete");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "tagMapEvent", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "tagMapEvent",
+          key: req.idempotencyKey,
+        },
         async () => {
           const t = await teamOr404(a, req.teamId);
           if (!canEditTeam(a, t))

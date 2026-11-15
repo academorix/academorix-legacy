@@ -18,7 +18,7 @@ import { files, settings } from "~encore/clients";
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import {
   AccountMemberRow,
@@ -244,7 +244,12 @@ export const createBusinessEntity = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createBusinessEntity", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createBusinessEntity",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const e = await withTenant(orm, a, async (em) => {
@@ -330,7 +335,12 @@ export const setEntityVatStatus = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setEntityVatStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setEntityVatStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -448,7 +458,12 @@ export const updateBusinessEntity = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateBusinessEntity",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
@@ -592,7 +607,12 @@ export const requestEntityVerification = api(
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestEntityVerification", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestEntityVerification",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
@@ -636,7 +656,12 @@ export const renameAccount = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "renameAccount", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "renameAccount",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -843,7 +868,12 @@ export const saveScopeSettings = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveScopeSettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           await moveLegacyPages(a);
           const before = await readPage(target);

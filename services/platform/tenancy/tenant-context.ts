@@ -14,7 +14,7 @@ import { resolvePermissions } from "@academorix/iam";
 
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import type { TenantWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -118,7 +118,12 @@ export const archiveStructure = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `archiveStructure:${req.resource}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `archiveStructure:${req.resource}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const archived: string[] = [];
           const failed: { id: string; reason: string }[] = [];

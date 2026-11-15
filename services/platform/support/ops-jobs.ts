@@ -3,7 +3,7 @@ import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CRON_CATALOGUE } from "./cron-catalogue";
@@ -76,7 +76,12 @@ export const operatorRetryDeadLetter = api(
       const reason = validReason(req.reason);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `operatorRetryDeadLetter:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `operatorRetryDeadLetter:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await notifications.opsRetryDeadLetter({ id: req.id });
           await logOperatorAction(a, r.tenantId, "delivery.retried", `${req.id} — ${reason}`);

@@ -4,7 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   trialVideoConsentChanged,
   type TrialVideoConsentChangedV1,
@@ -54,7 +54,7 @@ async function caller(): Promise<Caller> {
 }
 
 const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+  idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key }, fn);
 
 /** A trial session's video page: the session, tracks and each trialist's clips and stats. */
 export const trialVideoSlot = api(

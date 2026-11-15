@@ -13,7 +13,7 @@ import { development } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { needView, rootOf, storeFor, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -194,7 +194,12 @@ export const exportTermReview = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "exportTermReview", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "exportTermReview",
+          key: req.idempotencyKey,
+        },
         async () => {
           const review = await build(a, req, new Date());
           const rows = termReviewTable(review as TermReview).rows.length;

@@ -7,7 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import type { TenancySnapshotWire } from "../../lib/contracts/tenancy";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { envConfig } from "../../lib/env-config";
 import {
@@ -153,7 +153,12 @@ export const switchTenant = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `switchTenant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `switchTenant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           // An academy-scope Impersonation Session stays inside its academy (spec 046).
           if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)

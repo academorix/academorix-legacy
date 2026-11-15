@@ -1,14 +1,30 @@
+import { createHash } from "node:crypto";
+
 import type { StructKeyspace } from "encore.dev/storage/cache";
 
+import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
 
 /*
  * Idempotency for writes. Every write carries an `Idempotency-Key` header; the first
- * successful response is stored for 24h per (tenant, operation, key) and replayed for a
- * repeat. The store is the cache (best-effort under eviction): money movements must also
- * keep their own durable idempotency table.
+ * successful response is stored for 24h per (tenant, operation, CALLER, key) and replayed for a
+ * repeat by the same caller. The store is the cache (best-effort under eviction): money
+ * movements must also keep their own durable idempotency table.
  *
- * Each service declares its keyspace in its own cache.ts:
+ * Rules for callers (issue register C-37):
+ *  1. AUTHORISE BEFORE calling `idempotent()`. A replay returns the stored body without running
+ *     `run()`, so any permission, scope or tenant check inside `run()` is skipped on a replay.
+ *  2. The key is per caller. `scope.actor` is required (use `idempotencyActor(a)` with the
+ *     AuthData; `"-"` only for a genuinely actor-less system call). Two members who send the same
+ *     Idempotency-Key for the same operation never see each other's stored response. The actor and
+ *     the client key are hashed together into the cache key, so a record written before actors
+ *     existed (key = the raw client key) can never match.
+ *  3. Do NOT store a signed or expiring link (upload / download URL) in the result. Return a
+ *     stable outcome (ids, status) and build the link after the helper returns, so a replay
+ *     mints a fresh link for the caller who is asking (see tenancy/staff-photos.ts).
+ *
+ * Each service declares its keyspace in its own cache.ts (the pattern is unchanged; the `key`
+ * field carries the hash of actor + client key):
  *   new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
  *     keyPattern: "idem/:tenant/:op/:key", defaultExpiry: expireInHours(24) })
  */
@@ -21,6 +37,29 @@ export interface IdempotencyKey {
 
 export interface IdempotencyRecord {
   body: string;
+  /** Hash of the caller the body was produced for; a record without it (older format) never matches. */
+  actor?: string;
+}
+
+/**
+ * The caller part of the key, from AuthData. Distinct for: the member's own session (`usr_…`);
+ * an academy API key (the key acts as its creator, but AuthData carries no key id, so the
+ * creator's own calls and the key's calls are kept apart as `usr_…~api_key`); a support
+ * Impersonation Session (`usr_…~support:ims_…`: AuthData.userID is the member being acted as, and
+ * `actingFor.sessionID` tells the operator's session from the member's own calls and from any
+ * other operator session).
+ */
+export function idempotencyActor(
+  a: Pick<AuthData, "userID"> & Partial<Pick<AuthData, "method" | "actingFor">>,
+): string {
+  if (a.actingFor) return `${a.userID}~support:${a.actingFor.sessionID}`;
+  if (a.method === "api_key") return `${a.userID}~api_key`;
+  return a.userID;
+}
+
+/** Cache key field: a hash of the caller and the client's key (fixed length, no separators to clash). */
+function callerKey(actor: string, key: string): string {
+  return createHash("sha256").update(`${actor}\u0000${key}`).digest("hex");
 }
 
 const KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
@@ -68,9 +107,23 @@ export function forgetLocalIdempotency(store: object): void {
   for (const lk of local.keys()) if (lk.startsWith(`${id}\u0000`)) forget(lk);
 }
 
+/** Test hook: drop one stored result (cache entry and in-process copy), as if the cache lost it. */
+export async function forgetIdempotency(
+  store: StructKeyspace<IdempotencyKey, IdempotencyRecord>,
+  scope: { tenant: string | null; op: string; actor: string; key: string },
+): Promise<void> {
+  const k: IdempotencyKey = {
+    tenant: scope.tenant ?? "-",
+    op: scope.op,
+    key: callerKey(scope.actor, scope.key),
+  };
+  await store.delete(k);
+  forget(localKey(store, k));
+}
+
 export async function idempotent<T>(
   store: StructKeyspace<IdempotencyKey, IdempotencyRecord>,
-  scope: { tenant: string | null; op: string; key: string | undefined },
+  scope: { tenant: string | null; op: string; actor: string; key: string | undefined },
   run: () => Promise<T>,
 ): Promise<T> {
   if (!scope.key)
@@ -80,21 +133,27 @@ export async function idempotent<T>(
       "idempotency_key_invalid",
       "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
     );
-  const k: IdempotencyKey = { tenant: scope.tenant ?? "-", op: scope.op, key: scope.key };
+  if (!scope.actor) throw new Error("idempotent(): scope.actor is required (use idempotencyActor)");
+  const actor = callerKey(scope.actor, "actor");
+  const k: IdempotencyKey = {
+    tenant: scope.tenant ?? "-",
+    op: scope.op,
+    key: callerKey(scope.actor, scope.key),
+  };
   let hit: IdempotencyRecord | undefined;
   try {
     hit = await store.get(k);
   } catch {
     hit = undefined; // cache unavailable: run the write (best effort)
   }
-  if (hit) return JSON.parse(hit.body) as T;
+  if (hit && hit.actor === actor) return JSON.parse(hit.body) as T;
   const lk = localKey(store, k);
   const near = local.get(lk);
   if (near && Date.now() - near.at < LOCAL_TTL_MS) return JSON.parse(near.body) as T;
   const result = await run();
   const body = JSON.stringify(result ?? null);
   try {
-    await store.set(k, { body });
+    await store.set(k, { body, actor });
   } catch {
     // best effort
   }

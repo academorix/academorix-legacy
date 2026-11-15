@@ -6,7 +6,7 @@ import { error as logError } from "encore.dev/log";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { idempotencyStore } from "./cache";
 import { checkDraft, type DraftChecks } from "./checks";
@@ -139,7 +139,12 @@ export const assistantDraftFeedback = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assistantDraftFeedback", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assistantDraftFeedback",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOne(AiDraftRow, { id: req.id, askerId: a.userID });

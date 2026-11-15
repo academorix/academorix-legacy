@@ -17,7 +17,7 @@ import { ai, config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { profileOf } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -169,7 +169,12 @@ export const createConnectorGrant = api(
       const scopes = [...new Set(req.scopes as AiConnectorScope[])];
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `connectorGrant:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `connectorGrant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const token = `acn_${randomBytes(32).toString("base64url")}`;
           const now = new Date();

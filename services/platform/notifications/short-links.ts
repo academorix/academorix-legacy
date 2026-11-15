@@ -19,7 +19,7 @@ import { error } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 
@@ -192,7 +192,12 @@ export const createShortLink = api(
       const channel = req.channel;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createShortLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createShortLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           const url = await withTenant(await getOrm(), a, (em) =>
             shorten(em, { target: req.target, channel, expiresAt }),
@@ -214,7 +219,12 @@ export const revokeShortLink = api(
         throw coded.notFound("notifications_short_link_not_found", "short link not found");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeShortLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeShortLink",
+          key: req.idempotencyKey,
+        },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const rows = await em.execute<{ code: string }[]>(

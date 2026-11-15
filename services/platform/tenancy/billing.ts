@@ -26,7 +26,7 @@ import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { systemAuditMessage } from "../../lib/system-audit";
@@ -285,7 +285,12 @@ export const subscribeAcademyPlan = api(
       const p = provider();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "subscribeAcademyPlan",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const {

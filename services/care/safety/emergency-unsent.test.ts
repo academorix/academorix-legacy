@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
@@ -185,12 +185,12 @@ describe("an alert that was stored but not sent", () => {
     const eventId = await soonSession(w, 60);
     const req = alert(eventId, "Gate closed — lost record");
     const b = await sendFailing(req);
-    await idempotencyStore.delete({
+    await forgetIdempotency(idempotencyStore, {
       tenant: w.tenantId,
+      actor: idempotencyActor(w.owner),
       op: "sendEmergencyBroadcast",
       key: req.idempotencyKey,
     });
-    forgetLocalIdempotency(idempotencyStore);
     const again = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
     expect(again.id).toBe(b.id);
     expect(again.notifiedAt).not.toBeNull();

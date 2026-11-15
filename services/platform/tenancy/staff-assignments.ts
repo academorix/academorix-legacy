@@ -17,7 +17,7 @@ import { error, warn } from "encore.dev/log";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, needView, read, type Academy, type Caller, type Idem } from "./console";
@@ -295,7 +295,12 @@ export const assignStaff = api(
       fromPublicId("scope", req.branchScopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assignStaff", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignStaff",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -363,7 +368,12 @@ export const requestStaffTransfer = api(
       fromPublicId("scope", req.toBranchScopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestStaffTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestStaffTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -464,7 +474,12 @@ export const decideStaffTransfer = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideStaffTransfer", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "decideStaffTransfer",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);

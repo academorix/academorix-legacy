@@ -12,7 +12,7 @@ import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   calibrationOn,
   coachedFixture,
@@ -94,7 +94,7 @@ const view = async (a: Caller, id: string) =>
   );
 
 export const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+  idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key }, fn);
 
 /** A coach starts the analysis of one fixture for their team (one per fixture and team). */
 export const createVideoMatch = api(

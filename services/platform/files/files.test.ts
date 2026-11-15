@@ -5,7 +5,7 @@ import { files } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { brandAssets, careFiles } from "./bucket";
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { FileRow } from "./entities";
 import { onFileUploaded } from "./scan";
@@ -56,10 +56,33 @@ describe("files", () => {
       sizeBytes: 10,
     };
     const first = await files.requestUpload(req, { authData: w.guardian });
-    await idempotencyStore.delete({ tenant: w.guardian.tenantID!, op: "requestUpload", key });
-    forgetLocalIdempotency(idempotencyStore);
+    await forgetIdempotency(idempotencyStore, {
+      tenant: w.guardian.tenantID!,
+      actor: idempotencyActor(w.guardian),
+      op: "requestUpload",
+      key,
+    });
     const again = await files.requestUpload(req, { authData: w.guardian });
     expect(again.file.id).toBe(first.file.id);
+    expect(again.uploadUrl).toBeTruthy();
+  });
+
+  it("a second member who reuses the first member's Idempotency-Key gets their own upload, never the first one's answer", async () => {
+    const key = idem();
+    const req = {
+      idempotencyKey: key,
+      purpose: "document",
+      name: "shared-key.pdf",
+      mime: "application/pdf",
+      sizeBytes: 10,
+    };
+    const a = await files.requestUpload(req, { authData: w.guardian });
+    const b = await files.requestUpload(req, { authData: w.owner });
+    expect(b.file.id).not.toBe(a.file.id);
+    expect(b.file.uploadedBy).toBe(w.owner.userID);
+    // The first member's own retry still replays their upload, with a link signed afresh.
+    const again = await files.requestUpload(req, { authData: w.guardian });
+    expect(again.file.id).toBe(a.file.id);
     expect(again.uploadUrl).toBeTruthy();
   });
 

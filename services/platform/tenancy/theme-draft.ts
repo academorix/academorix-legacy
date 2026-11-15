@@ -7,7 +7,7 @@ import { config, files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
 import { brandColorOf } from "./brand-color";
@@ -230,7 +230,12 @@ export const stageThemeDraft = api(
       const staged = toWire(input ?? readTenantTheme(req.theme))!;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "stageThemeDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "stageThemeDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const s = await state(a);
           if (req.baseVersion !== s.version)
@@ -280,7 +285,12 @@ export const discardThemeDraft = api(
       await requireBuilder();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "discardThemeDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardThemeDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const s = await state(a);
           if (s.draft) {
@@ -326,7 +336,12 @@ export const applyThemeDraft = api(
       await requireBuilder();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "applyThemeDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "applyThemeDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const s = await state(a);
           if (!s.draft) return { applied: false };

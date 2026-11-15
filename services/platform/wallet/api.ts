@@ -5,7 +5,7 @@ import { people, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { buildPkpass } from "./apple";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -92,7 +92,12 @@ export const issuePass = api(
         throw coded.failedPrecondition("wallet_no_root_scope", "the academy has no root scope");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `issue:${a.userID}:${req.athleteId}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `issue:${a.userID}:${req.athleteId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           // Only the athlete or their guardian holds the pass; anyone else gets not_found (no leak).
           const rel = await people.relationships();
@@ -205,7 +210,12 @@ export const revokePass = api(
       }
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `revoke:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `revoke:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(WalletPassRow, { id: req.id as never });

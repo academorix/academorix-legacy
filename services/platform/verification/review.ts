@@ -8,7 +8,7 @@ import { support } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireOperatorStepUp } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
@@ -329,7 +329,12 @@ export const decideCase = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `review:${id}:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `review:${id}:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const target = await withPrivileged((em) =>
             em.findOne(VerificationCaseRow, { id: id as never }, NO_TENANT_FILTER),

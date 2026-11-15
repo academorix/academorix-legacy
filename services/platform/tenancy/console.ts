@@ -33,7 +33,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -802,7 +802,12 @@ export const createSeason = api(
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createSeason", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createSeason",
+          key: req.idempotencyKey,
+        },
         () => createSeasonAs(a, req, req.idempotencyKey),
       );
     }),
@@ -818,7 +823,12 @@ export const updateSeasonStatus = api(
       fromPublicId("season", req.seasonId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateSeasonStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateSeasonStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
@@ -953,7 +963,12 @@ export const setSportEnabled = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportEnabled", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportEnabled",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
@@ -1012,7 +1027,12 @@ export const setSportTerminology = api(
       if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportTerminology", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportTerminology",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
@@ -1068,7 +1088,12 @@ export const setSportAttributes = api(
       if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSportAttributes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const current = x.tenantSports.find((o) => o.sportKey === key);
@@ -1246,7 +1271,12 @@ export const upsertBranch = api(
       if (req.scopeId) fromPublicId("scope", req.scopeId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertBranch", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertBranch",
+          key: req.idempotencyKey,
+        },
         () => saveBranchAs(a, req, req.idempotencyKey),
       );
     }),
@@ -1415,7 +1445,12 @@ export const moveBranchToRegion = api(
       if (req.regionId) fromPublicId("scope", req.regionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "moveBranchToRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "moveBranchToRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const moved = await withTenant(await getOrm(), a, async (em) => {
             const nodes = await em.find(ScopeRow, {});
@@ -1507,7 +1542,12 @@ export const updateRegion = api(
         throw coded.invalidArgument("tenancy_nothing_to_change", "Nothing to change");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
@@ -1579,7 +1619,12 @@ export const archiveRegion = api(
       fromPublicId("scope", req.regionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const node = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
@@ -1653,7 +1698,12 @@ export const saveBillingRegion = api(
       };
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveBillingRegion", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveBillingRegion",
+          key: req.idempotencyKey,
+        },
         async () => {
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -1785,7 +1835,12 @@ export const upsertTeam = api(
       checkTeamInput(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "upsertTeam", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "upsertTeam",
+          key: req.idempotencyKey,
+        },
         () => saveTeamAs(a, req, req.idempotencyKey),
       );
     }),
@@ -1995,7 +2050,12 @@ export const applyOnboardingStructure = api(
       requirePermission(a, "structure.edit", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "applyOnboardingStructure", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "applyOnboardingStructure",
+          key: req.idempotencyKey,
+        },
         async () => {
           const key = req.idempotencyKey;
           if (req.branches.length === 0)
@@ -2343,7 +2403,12 @@ export const saveBranchNotes = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveBranchNotes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
@@ -2402,7 +2467,12 @@ export const updateStaff = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateStaff", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateStaff",
+          key: req.idempotencyKey,
+        },
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");

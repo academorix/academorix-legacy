@@ -21,7 +21,7 @@ import type { AuthData } from "../../../lib/auth-data";
 import { can, tenantCaller } from "../../../lib/authz";
 import { COACH_ROLES } from "../../../lib/coach-scope";
 import { guard, coded } from "../../../lib/errors";
-import { idempotent } from "../../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../../lib/idempotency";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
 import { StoryDraftRow, type StoryDraft } from "../entities";
@@ -304,7 +304,12 @@ export const createStoryDraft = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createStoryDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createStoryDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const media: StoryMediaRef[] = (req.media ?? []).map((m) => ({
             fileId: m.fileId,
@@ -473,7 +478,12 @@ export const editStoryDraft = api(
       await openFlag(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "editStoryDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "editStoryDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await loadDecidable(a, req.id);
           const next: Record<string, string> = { ...row.captions };
@@ -558,7 +568,12 @@ export const approveStoryDraft = api(
       await openFlag(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "approveStoryDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "approveStoryDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await loadDecidable(a, req.id);
           return wireOf(await postStory(row.id as string, a.tenantID, a));
@@ -575,7 +590,12 @@ export const discardStoryDraft = api(
       await openFlag(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "discardStoryDraft", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardStoryDraft",
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await loadDecidable(a, req.id);
           const saved = await withTenant(await getOrm(), a, async (em) => {

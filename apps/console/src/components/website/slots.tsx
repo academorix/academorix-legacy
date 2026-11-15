@@ -1,8 +1,9 @@
 import { BrandDraftProvider } from "./brand-draft";
 import { BrandTab, PublishBrandSummary } from "./brand-tab";
 import { EditorCrest } from "./editor-crest";
+import { InvoicePaperSurface } from "./editor-extras-invoice";
 import { LiveItems } from "./live-items";
-import { AppSurface, EmailSurface, InvoiceSurface } from "./samples";
+import { AppSurface, EmailSurface } from "./samples";
 import { SitePresenceAvatars, SitePresenceProvider, SiteSectionMarker } from "./site-presence";
 import type { EditorProviderProps, WebsiteEditorSlots } from "./slot-types";
 
@@ -33,7 +34,8 @@ export const WEBSITE_SLOTS: WebsiteEditorSlots = {
   Crest: EditorCrest,
   SectionMarker: SiteSectionMarker,
   BrandTab,
-  surfaces: { app: AppSurface, email: EmailSurface, invoice: InvoiceSurface },
+  // The invoice as families get it: the A4 paper (canvas EditorTypeInvoice).
+  surfaces: { app: AppSurface, email: EmailSurface, invoice: InvoicePaperSurface },
   LiveItems,
   PublishBrandSummary,
 };

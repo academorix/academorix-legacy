@@ -1,6 +1,12 @@
 import { isApiError, type SiteEditorV2View } from "@academorix/api";
 import { usePublishSiteV2 } from "@academorix/api/react";
-import { siteChanges, type SiteDocumentV2, type SiteLocale } from "@academorix/domain";
+import {
+  siteChanges,
+  siteScheduleInstant,
+  siteScheduleWall,
+  type SiteDocumentV2,
+  type SiteLocale,
+} from "@academorix/domain";
 import { ChevronDown, ChevronUp } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useId, useState, type ComponentType } from "react";
@@ -8,10 +14,19 @@ import { useId, useState, type ComponentType } from "react";
 import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { useCancelSiteSchedule, useSetSiteSchedule, useSiteSchedule } from "./assistant-api";
+import { AssistantPublishNotice } from "./assistant-notices";
 import { useBrandDraft } from "./brand-draft";
+import {
+  defaultScheduleValue,
+  ScheduleWhen,
+  useScheduleProblem,
+  type ScheduleWhenValue,
+} from "./editor-extras-schedule";
 import { brandSettled } from "./brand-model";
+import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
-import { changeLines, missingByPlace, missingTranslations, type ChangeLine } from "./publish-model";
+import { changeLines, missingByPlace, missingTranslations } from "./publish-model";
 import { sectionAt, setPublishHalf } from "./publish-result";
 import { usePlaceName } from "./publish-words";
 import { findSection, publishOutcome, publishRefusal } from "./website-model";
@@ -26,6 +41,10 @@ import { findSection, publishOutcome, publishRefusal } from "./website-model";
  * answer reports the site and the brand separately: a half result (brand applied, website not)
  * stays on screen as the editor's notice (`PublishResultNotice`) with the way to the section it
  * names; a version conflict reloads the latest copy and the editor says so.
+ *
+ * "When: Now / At a set time" (canvas EditorSchedule) sits under the changes: at a set time the
+ * button reads "Schedule publish" and the draft as it is now is published then (Dubai time). Sections
+ * with an AI draft nobody approved are named above the button; publishing leaves them off the site.
  */
 
 export function PublishDialog({
@@ -39,6 +58,7 @@ export function PublishDialog({
   onConflict,
   onPublished,
   siteHost,
+  onGoToSection,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -53,15 +73,53 @@ export function PublishDialog({
   onPublished: () => void;
   /** The site's own host (`<slug>.sites.academorix.com`), shown under the title when known. */
   siteHost?: string | null;
+  /** Close the dialog and open a section (the AI draft notice's "Review it"). */
+  onGoToSection?: (sectionId: string) => void;
 }) {
   const t = useT();
   const publish = usePublishSiteV2();
+  const schedule = useSiteSchedule(isOpen);
+  const setSchedule = useSetSiteSchedule();
+  const cancelSchedule = useCancelSiteSchedule();
+  const waiting = schedule.data?.schedule?.status === "scheduled" ? schedule.data.schedule : null;
+  const [when, setWhen] = useState<ScheduleWhenValue>(() => ({
+    ...defaultScheduleValue(),
+    when: "now",
+  }));
+  const problem = useScheduleProblem(when);
+  const later = when.when === "later";
+  const openChange = (open: boolean) => {
+    // Every opening starts at "Now".
+    if (!open) setWhen({ ...defaultScheduleValue(), when: "now" });
+    onOpenChange(open);
+  };
   const brand = useBrandDraft();
   // The staged brand is still being saved: a Confirm now could apply an older staged copy.
   const savingBrand = !!brand && brand.canEdit && !brandSettled(brand.status);
 
+  const runLater = async () => {
+    const at = siteScheduleInstant(when.date, when.time);
+    if (!at || problem) {
+      notify.warning(problem ?? t("console.website.schedule.problem.choose"));
+      throw new Error("schedule");
+    }
+    try {
+      const v = await setSchedule.mutateAsync({ runAt: at.toISOString(), version });
+      notify.success(
+        t("console.website.schedule.set", {
+          when: v.schedule ? siteScheduleWall(new Date(v.schedule.runAt)).time : when.time,
+        }),
+      );
+    } catch (e) {
+      if (isApiError(e, "aborted")) onConflict();
+      else notify.apiError(e);
+      throw e;
+    }
+  };
+
   const run = async () => {
     if (savingBrand) return;
+    if (later) return runLater();
     try {
       const r = await publish.mutateAsync({ version });
       const o = publishOutcome(r.result, (key, values) => t.dynamic(key, key, values));
@@ -92,6 +150,8 @@ export function PublishDialog({
         brand?.reportPublishError(r.result.brand.error);
         brand?.retry();
       } else brand?.reportPublishError(null);
+      // Publishing now replaces a schedule still waiting (EditorSchedule).
+      if (r.result.site === "ok" && waiting) await cancelSchedule.mutateAsync({}).catch(() => {});
       if (r.result.site === "ok" || r.result.brand === "ok") onPublished();
     } catch (e) {
       // Said in the member's language by error code; the server's text is English, so it is only
@@ -119,25 +179,40 @@ export function PublishDialog({
               title: t("console.website.publish.title"),
               subtitle: siteHost ?? undefined,
               body: (
-                <ChangeSummary
-                  BrandSummary={BrandSummary}
-                  doc={doc}
-                  lang={lang}
-                  newDesign={newDesign}
-                  published={view.published}
-                />
+                <div className="grid gap-4">
+                  <ChangeSummary
+                    BrandSummary={BrandSummary}
+                    doc={doc}
+                    lang={lang}
+                    newDesign={newDesign}
+                    published={view.published}
+                  />
+                  <AssistantPublishNotice
+                    doc={doc}
+                    lang={lang}
+                    onReview={(id) => {
+                      openChange(false);
+                      onGoToSection?.(id);
+                    }}
+                  />
+                  <ScheduleWhen value={when} onChange={setWhen} />
+                </div>
               ),
               footerNote: t("console.website.publish.audited"),
               cancelLabel: t("console.drawer.cancel"),
-              confirmLabel: t("console.website.publish.confirm"),
+              confirmLabel: later
+                ? t("console.website.schedule.schedulePublish")
+                : t("console.website.publish.confirm"),
               tone: "accent",
-              waiting: savingBrand,
-              waitingLabel: t("console.website.publish.savingBrand"),
+              waiting: savingBrand || (later && !!problem),
+              waitingLabel: savingBrand
+                ? t("console.website.publish.savingBrand")
+                : t("console.website.schedule.schedulePublish"),
             }
           : null
       }
       onConfirm={run}
-      onOpenChange={onOpenChange}
+      onOpenChange={openChange}
     />
   );
 }
@@ -175,66 +250,6 @@ function ChangeSummary({
         ))}
       {BrandSummary ? <BrandSummary /> : null}
     </div>
-  );
-}
-
-/** The board's list: "Label: values", one line per kind of change. Shared with History. */
-export function ChangeList({
-  lines,
-  doc,
-  published,
-  lang,
-}: {
-  lines: readonly ChangeLine[];
-  doc: SiteDocumentV2;
-  published: SiteDocumentV2 | null;
-  lang: SiteLocale;
-}) {
-  const t = useT();
-  const list = new Intl.ListFormat(lang, { style: "long", type: "conjunction" });
-  const pageName = (id: string) => {
-    const p = doc.pages.find((x) => x.id === id) ?? published?.pages.find((x) => x.id === id);
-    return p ? p.title[lang] || p.title[doc.defaultLocale] || p.path : id;
-  };
-  const sectionName = (id: string) => {
-    const at = findSection(doc, id) ?? (published ? findSection(published, id) : null);
-    if (!at) return id;
-    return t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind);
-  };
-  return (
-    <ul className="grid gap-1.5">
-      {lines.map((l, i) => {
-        if (l.type === "design")
-          return (
-            <li key="design" className="type-small">
-              {t("console.website.publish.newDesign")}
-            </li>
-          );
-        const label =
-          l.type === "settings"
-            ? t("console.website.publish.settings")
-            : t.dynamic(`console.website.publish.${l.type}.${l.kind}`, l.kind, {
-                count: l.ids.length,
-              });
-        const value =
-          l.type === "settings"
-            ? list.format(l.keys.map((k) => t.dynamic(`console.website.setting.${k}`, k)))
-            : l.type === "page"
-              ? list.format(l.ids.map(pageName))
-              : l.pageId
-                ? t("console.website.publish.onPage", {
-                    names: list.format(l.ids.map(sectionName)),
-                    page: pageName(l.pageId),
-                  })
-                : list.format(l.ids.map(sectionName));
-        return (
-          <li key={`${l.type}-${i}`} className="type-small flex flex-wrap gap-x-1.5">
-            <span className="font-semibold">{label}</span>
-            <span>{value}</span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

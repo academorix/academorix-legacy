@@ -27,7 +27,7 @@ import {
   useSetSiteSchedule,
   useSiteSchedule,
 } from "./assistant-api";
-import { ChangeList } from "./publish-dialog";
+import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";
 import { changeLines } from "./publish-model";
 import { publishOutcome } from "./website-model";

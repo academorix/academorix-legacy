@@ -30,6 +30,7 @@ import {
 } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { ScheduleActivity } from "./editor-extras-schedule";
 import { NATIVE_LANGUAGE } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
 import { compareVersions, type CompareRow, type CompareValue } from "./publish-model";
@@ -373,6 +374,8 @@ function VersionList({
       <p className="type-caption text-muted">
         {t("console.website.history.kept", { count: kept })}
       </p>
+      {/* Scheduled publishing's activity (canvas EditorSchedule "It ran"); nothing when none. */}
+      <ScheduleActivity />
     </nav>
   );
 }

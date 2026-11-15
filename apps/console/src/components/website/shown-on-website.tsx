@@ -2,6 +2,7 @@ import type { SiteReferenceKind, SiteReferences } from "@academorix/api";
 import { useApi, useFlag, websiteKeys } from "@academorix/api/react";
 import { Globe } from "@gravity-ui/icons";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
 
 import { StatusChip } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
@@ -11,7 +12,7 @@ import { useI18n, useT } from "@/lib/i18n";
  * "The team page in the console"): on the team, trial and branch screens, a chip when the
  * academy's PUBLISHED website names that record, so staff know a change here changes the public
  * site. With `where`, the line under it says how and where: As "Boys football, U10" on Home and
- * Programmes. Marketing answers which records (only those this person may read), with the public
+ * Programmes, a link to the Website editor. Marketing answers which records (only those this person may read), with the public
  * label and the pages per record; nothing is asked, and nothing shows, while `sites.builder` is
  * off. The read shares `useSiteReferences`' cache entry (same key), only the selection differs.
  * Its words stay in the main catalogue (this chip shows on screens outside the editor).
@@ -63,7 +64,14 @@ export function ShownOnWebsite({
       data-testid="shown-on-website"
     >
       <StatusChip icon={Globe} label={t("console.website.shownOnWebsite")} tone="accent" />
-      {line ? <span className="type-caption text-muted">{line}</span> : null}
+      {line ? (
+        <Link
+          className="type-caption font-medium text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          to="/website"
+        >
+          {line}
+        </Link>
+      ) : null}
     </span>
   );
 }

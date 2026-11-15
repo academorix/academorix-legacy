@@ -16,9 +16,8 @@ import { useT } from "@/lib/i18n";
  * uses Changa and Tajawal and Russian Roboto, whatever is chosen; the app keeps the Academorix
  * type. A card per pairing, each drawing "Free trial" in its heading face.
  *
- * The choice lives on the document's design (`design.type`, `SiteTypePairing`); until the domain's
- * `SiteDesign` carries the field (see the w3-assistant report), it is read leniently and a design
- * without one shows its preset's pairing.
+ * The choice lives on the document's design (`design.type`, `SiteTypePairing`); a design without
+ * one shows its preset's pairing.
  */
 
 const FACE: Record<SiteTypePairing, CSSProperties> = {
@@ -35,8 +34,7 @@ const FACE: Record<SiteTypePairing, CSSProperties> = {
 
 /** The pairing a design shows: its own, else its preset's. */
 export function typePairingOf(design: SiteDesign): SiteTypePairing {
-  const own = (design as SiteDesign & { type?: unknown }).type;
-  return isSiteTypePairing(own) ? own : defaultTypePairing(design.preset);
+  return isSiteTypePairing(design.type) ? design.type : defaultTypePairing(design.preset);
 }
 
 /** The Design tab's "Type" block: a card per pairing and the note on Arabic and Russian. */
@@ -70,7 +68,7 @@ export function TypePairingPicker({
           ),
         }))}
         value={typePairingOf(design)}
-        onChange={(type) => onChange({ ...design, type } as SiteDesign)}
+        onChange={(type) => onChange({ ...design, type })}
       />
       <p className="type-caption text-muted">{t("console.website.type.scripts")}</p>
     </section>

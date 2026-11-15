@@ -172,7 +172,71 @@ export interface PortalReceipt {
   authoritySees: PortalSuppressedTable;
 }
 
+/** The codes the import API answers with, in the order the guide lists them. */
+export type ImportErrorCode =
+  | "names_not_accepted"
+  | "unknown_field"
+  | "totals_mismatch"
+  | "wrong_academy"
+  | "key_revoked"
+  | "already_reviewed"
+  | "late"
+  | "duplicate";
+
+export interface ImportErrorExample {
+  code: ImportErrorCode;
+  /** The HTTP status the vendor receives. */
+  http: 200 | 202 | 401 | 403 | 409 | 422;
+  /** The numbers, dates and field names the sentence is made of (never a child). */
+  params: Readonly<Record<string, string | number>>;
+}
+
+export interface ImportVendor {
+  name: LocalizedText;
+  /** What kind of software it is. */
+  kind: "academy_software" | "club_management" | "academy_management";
+  how: "built_in" | "import_api";
+  /** Academies linked, from the register. */
+  academies: number;
+}
+
+/**
+ * The import API of other academy software (board PortalApi): public documentation with the
+ * numbers the sample authority has today. Counts and statuses only: a named record never
+ * travels on this API.
+ */
+export interface PortalApiGuide {
+  authority: { shortName: string; name: LocalizedText };
+  /** The schema a vendor writes to (`<authority>.submission/1`). */
+  schema: string;
+  /** How the authority's academies report: through the import API, the portal, Academorix. */
+  doors: { api: number; portal: number; academorix: number; total: number };
+  /** Requests a minute per key, and how long a key lasts and overlaps its successor. */
+  limits: {
+    perMinute: number;
+    keyMonths: number;
+    overlapDays: number;
+    breakingChangeMonths: number;
+  };
+  /** The pack the figures answer, and a pack the next version brings. */
+  pack: { version: string; next: { version: string; from: IsoDate } };
+  /** The scheme the owner confirms the key with. */
+  idScheme: LocalizedText;
+  /** Counts under this show "Fewer than" and rates need this base. */
+  floor: number;
+  rateBase: number;
+  errors: readonly ImportErrorExample[];
+  /** The hard case: a vendor sends a child's name. The field path it names. */
+  hardCase: { academy: AcademyRef; licenceNumber: string; field: string; keyId: string };
+  /** A late report: the academy and how long it is late. */
+  late: { academy: AcademyRef; figuresFrom: IsoDate; daysLate: number };
+  sandbox: { academies: number };
+  vendors: readonly ImportVendor[];
+}
+
 export interface PortalApi {
+  /** Public: how other academy software reports to the authority. */
+  getPortalApiGuide(): Promise<PortalApiGuide>;
   getPortalHome(): Promise<PortalHome>;
   getPortalReportForm(): Promise<PortalReportForm>;
   /**

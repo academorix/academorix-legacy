@@ -593,6 +593,7 @@ academy, and no request carries an academy id.
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
+| `getPortalApiGuide()` | `GET /portal/api` | A | public | no | how other academy software reports (board PortalApi): the schema the vendor writes to, how many academies report through each door (import API, portal, Academorix), the limits (requests a minute, how long a key lasts and overlaps its successor), the pack the figures answer and the next one, the floor and rate base from the profile, every error the API answers with (code, status and the numbers its sentence holds), the hard case of a vendor sending a child's name (the field path, never the name), a late report, the sandbox and the vendors' list with academies linked. Counts, statuses and documents only |
 | `getPortalHome()` | `GET /portal/home` | B | the academy's owner | no | the academy with its own band and score, the next quarterly report and whether it was sent, the last one, requirements with status and what each needs, findings to answer, the licence and its branches, documents sent, `academorixNote` |
 | `getPortalReportForm()` | `GET /portal/reports/current` | B | the academy's owner | no | the steps and the table to fill (athletes by sport, age band and gender; staff and credentials; incidents by kind), opened with the last report's numbers or the one already sent |
 | `submitPortalReport({ athletes { rows, total }, staff, incidents, declaration { confirmed, signedBy } })` | `POST /portal/reports/current` | B | the academy's owner | yes | answers a receipt: reference, time, `status: in_review`, and `authoritySees`, the athletes table as `Count` cells after suppression |
@@ -833,6 +834,45 @@ REQUESTS gets one more write:
 | Call | Proposed route | Level | Who may call | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `closeRequest({ requestId, how, reference?, note? })` | `POST /oversight/requests/:requestId/close` | D | `can.requestRecords` | yes | after an academy refused: `close` (nothing more is asked; the refusal stays on the record of both sides) or `legal_channel` (an order is served outside Oversight and its reference, 3 to 40 characters, is recorded; the academy sees it). The note is for the authority's audit log only. `failed_precondition` `not_refused`; `invalid_argument` for a missing reference; writes an audit line |
+
+### ACADEMY SIDE (`VITE_OVERSIGHT_DATA_ACADEMYSIDE`)
+
+Boards AcRequirements, AcWhatWeShare, AcInspectionVisit, AcFinding, AcRequest, AcBadge and
+AcLinkAccept. In the real product these pages are the academy's own console, which Oversight does
+not own: the academy's session names the academy and the person, and no request carries an
+academy id, a role or a permission. The demo builds them as sample pages signed in as a sample
+academy owner (`api.demo.listAcademyViewers` / `signInAsAcademy`: the demo's, not the contract).
+The academy is an adult organisation: staff are named, athletes are a `Count` the server cuts before
+they leave, and a child is only a reference (`ATH-•••• 2291`) inside a record the academy chose to
+share. A sentence the server chooses is an `AcademyLine { key, params?, names? }` (a key of the
+app's catalogue `oversight.academySide.line.<key>`, numbers and dates as params, adults' names
+as `names`), never wording.
+
+| Call | Proposed route | Level | Who may call | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getAcademySide()` | `GET /academy/side` | B | the academy's owner or admin | no | the academy and its branches, the person and `canManageMoney` (an admin has none), the authority's name and help line, the open count of each page, and the activity: what needs the academy (a visit to confirm, a requirement, a finding to answer, a request waiting, a link asked) and the updates |
+| `getAcademyRequirements()` | `GET /academy/requirements` | B | owner, admin | no | counts (all, needs you, in review, approved, coming) and the groups by who asked (the authority, a federation, the payment provider, Academorix safety, the law and its regulators), each with its rows (state, due, source, the line under the state, the action) and how many approved ones are not listed |
+| `getAcademyRequirement({ requirementId })` | `GET /academy/requirements/{id}` | B | owner, admin | no | what a send needs: for a document that renews, the copy the payment provider already holds (file, pages, cover in minor units, dates, activities, branches, what the authority checks) when the viewer may reuse it, else who can; for a rule that is coming, what changes and the grace days; what was sent. Unknown id `not_found` |
+| `sendAcademyRequirement(input)` | `POST /academy/requirements/{id}/sends` | B | owner, admin | yes | `reuse` needs the money permission (`permission_denied` reason `no_money_permission`; `failed_precondition` `nothing_to_reuse`); `upload` takes a file name chosen on the device (`invalid_argument` field `fileName` reason `file_type`). `failed_precondition` reason `not_asked`. The requirement moves to review |
+| `getAuthorityLinks()` | `GET /academy/links` | B | owner, admin | no | the authority's link and a federation's: state, who asked and who accepted, the legal basis in the authority's words (`null` where the academy chose it), whether the licence requires it, the scope, what crosses (levels A to D), the line to ask, and who may accept; how the owner confirms (passkey) |
+| `acceptAuthorityLink({ linkId })` | `POST /academy/links/{id}/acceptance` | B | owner | yes | `permission_denied` reason `owner_only`; `failed_precondition` reason `already_answered`; unknown id `not_found` |
+| `declineAuthorityLink({ linkId })` | `POST /academy/links/{id}/decline` | B | owner | yes | `failed_precondition` reason `link_required` for the link a licence requires |
+| `getWhatWeShare({ linkId? })` | `GET /academy/links/{id}/shared` | B, C | owner, admin | no | for the link (default: the first linked): the figures shared automatically (counts about children already cut, with the time each was sent), the documents sent, the requests (who asked, who approved, who shared, until when, whether the families were told), the openings by the authority's officials with their reason, and software that reports for the academy. The authority sees the same lists |
+| `stopSharing({ linkId })` | `POST /academy/links/{id}/stop` | B | owner | yes | `failed_precondition` reason `link_required` (the licence requires the authority's link) or `not_linked` |
+| `getAcademyVisits()` | `GET /academy/visits` | B | owner, admin | no | the visits the academy knows of (an unannounced one only once the inspector is on site): number, branch, day, time, who told it and how long before, the inspector and office, who meets them, the checklist split by section (items on file and the academy's to show), tasks for the team, on the day what is being seen, a closure day the visit falls on with the days both are free, and how to check the visit is real |
+| `confirmVisit({ visitId })` | `POST /academy/visits/{id}/confirmation` | B | owner, admin | yes | `failed_precondition` reason `not_confirmable` |
+| `askToMoveVisit({ visitId, date })` | `POST /academy/visits/{id}/move` | B | owner, admin | yes | a day from the days both are free, or none; `failed_precondition` reason `already_asked`. The authority decides |
+| `addVisitTask(input)` / `setVisitTask(input)` | `POST /academy/visits/{id}/tasks` | B | owner, admin | yes | a task of 3 to 200 characters for a person of the team; ticking one off |
+| `getAcademyFindings()` | `GET /academy/findings` | B | owner, admin | no | the academy's corrective actions (needs a reply, overdue, reply sent, closed) with days left, and the last report as counts of items met, not met and not seen |
+| `getAcademyFinding({ findingId })` | `GET /academy/findings/{id}` | B | owner, admin | no | what the inspector saw (a place, never a person), the reply window, the reply sent, the limit (1,000 characters). Another academy's finding is `not_found` |
+| `checkFindingPhoto(input)` | `POST /academy/findings/{id}/photos/check` | B | owner, admin | yes | a photo with a person in it is `accepted: false`, reason `person_in_photo`, and is never added |
+| `replyToFinding(input)` | `POST /academy/findings/{id}/reply` | B | owner | yes | words (1 to 1,000 characters) and the kind of each file. The officials' corrective action moves to `replied` with the words and attachments. `failed_precondition` reason `already_replied`; `invalid_argument` (fields `text`, `files`; reason `person_in_photo`) |
+| `getAcademyRequests()` / `getAcademyRequest({ requestId })` | `GET /academy/requests[/{id}]` | D (references only) | owner, admin | no | the named record requests the authority asked and an approver approved (one the second official has not approved or declined is not the academy's to see): who asked, who approved, the scope and reason as the officials' requests carry them, the legal basis, the records the request names (and the ones it does not, which cannot be chosen) with a preview where the athletes are references |
+| `shareRequest(input)` | `POST /academy/requests/{id}/share` | D | owner | yes | `recordIds` must be among the records the request names (`invalid_argument` reason `not_asked`); the officials' request becomes `shared` with the owner named |
+| `refuseRequest(input)` | `POST /academy/requests/{id}/refusal` | D | owner | yes | a reason of 20 to 500 characters (`invalid_argument` field `reason`) that the officials read; the request becomes `refused` |
+| `askRequestQuestion(input)` | `POST /academy/requests/{id}/questions` | D | owner | yes | the request keeps waiting |
+| `withdrawRequestShare({ requestId })` | `POST /academy/requests/{id}/withdrawal` | D | owner | yes | while it is readable; the officials' request ends |
+| `getAcademyBadge()` / `saveAcademyBadge(input)` | `GET` / `PUT /academy/website/badge` | A | owner, admin | save: yes | whether the badge shows now by the register's band and licence (the band word, never the score), why not, the choice of where it shows (footer, hero, about: `invalid_argument` field `places` when shown nowhere), the site's address, and after the badge came off, why and when |
 
 ### Small safety counts
 
@@ -1121,6 +1161,36 @@ numbers, so Falcons' family feedback is scored (21 answers) and no academy of th
 the "weight spread" note, which the call sends for any academy under 20 answers. The board's
 "Of 38 incidents" is a banded or hidden count here, because an academy's incident count is below
 the rate base.
+
+**The academy's side (boards AcRequirements, AcWhatWeShare, AcInspectionVisit, AcFinding, AcRequest, AcBadge, AcLinkAccept).**
+The pages are the academy's own console in the real product; the demo builds them as sample pages and
+signs them in as one of eight sample owners (the academies that run on Academorix) or, for the
+first academy, its admin, who has no money permission; the choice is the demo extension's, and no
+real sign-in, "Confirm it's you" passkey or role exists (the passkey step is a button). The first
+academy has the boards' own content: 45 requirements in five groups (28 of the authority's pack, the
+federation's 9, the payment provider's 3, Academorix's safety 2 and the law's 2, with one rule coming),
+31 figures shared each night of which eight are listed, nine documents of which three are listed, and
+27 openings of which four are listed; the 32 checklist items split by the pack's own sections, so the
+sections' counts differ from the board's; the visit of 18 Nov, its four tasks (two done) and the
+closure day that appears only when a visit falls on it. Every other academy has what the sample world
+says of it: its requirements from the pack's standing, its visits, corrective actions and requests;
+the figures shared are the first academy's board numbers with the academy's own staff counts.
+Nothing is uploaded: a file chosen on the device is a name (the extension is checked) and a photo with
+a person in it is refused by its name, as on the inspector's tablet; the officials see the reply's
+words and the kinds of its files. Sending a requirement does not reach the authority's evidence queue,
+and an academy's asking to move a visit changes no visit: both are kept for the academy's page only.
+A reply to a finding, a shared, refused or withdrawn record and an accepted link do change the
+officials' screens (corrective actions, requests, the pilot's links). The federation's link starts
+as waiting so the accept flow can be walked; the authority's link is accepted already, except for the
+academies the pilot lists as waiting. The unannounced-visit state of board AcInspectionVisit cannot be
+shown on the sample clock (the inspector arrives after "now"). The badge's site address is built from
+the academy's name and the product's own site host.
+
+**The import API's guide (board PortalApi).** The doors (22 through the import API, 151 through the
+portal, 41 on Academorix, 214 in all), the vendors (two invented, with their academies) and the error
+examples (240 rows against a total of 242, a key stopped on 2 Nov 2026, a duplicate at 02:04) are the
+board's numbers, not worked out from the sample world; the late academy and the licence number in the
+hard case are the sample import academy's. The sandbox, the keys and the endpoints do not exist.
 
 ## 6. Later milestones
 

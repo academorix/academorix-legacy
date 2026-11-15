@@ -1,6 +1,7 @@
 import type { AgeBand } from "../contracts/common";
 import type {
   PortalApi,
+  PortalApiGuide,
   PortalAthleteRow,
   PortalCredentialKey,
   PortalHome,
@@ -351,8 +352,65 @@ function suppressed(world: World, rows: readonly PortalAthleteRow[]): PortalSupp
   };
 }
 
+/** The sample authority's numbers for the import API's guide (board PortalApi). */
+const IMPORT_DOORS = { api: 22, portal: 151, academorix: 41 } as const;
+const IMPORT_VENDORS = [
+  { name: { en: "Academorix" }, kind: "academy_software", how: "built_in", academies: 41 },
+  {
+    name: { en: "Sandline Club Office" },
+    kind: "club_management",
+    how: "import_api",
+    academies: 14,
+  },
+  {
+    name: { en: "Qamar Academy Suite" },
+    kind: "academy_management",
+    how: "import_api",
+    academies: 8,
+  },
+] as const;
+
+function apiGuide(world: World): PortalApiGuide {
+  const volleyball = world.academy("volleyball");
+  const total = IMPORT_DOORS.api + IMPORT_DOORS.portal + IMPORT_DOORS.academorix;
+  return {
+    authority: { shortName: world.authority.shortName, name: world.authority.name },
+    schema: `${world.authority.shortName.toLowerCase()}.submission/1`,
+    doors: { ...IMPORT_DOORS, total },
+    limits: { perMinute: 60, keyMonths: 12, overlapDays: 30, breakingChangeMonths: 12 },
+    pack: { version: PACK.version, next: { version: "4", from: "2027-02-01" } },
+    idScheme: world.def.onboarding.idScheme,
+    floor: world.profile.minCount,
+    rateBase: world.profile.rateBase,
+    errors: [
+      { code: "names_not_accepted", http: 422, params: {} },
+      { code: "unknown_field", http: 422, params: { field: "coach_notes" } },
+      { code: "totals_mismatch", http: 422, params: { rows: 240, total: 242 } },
+      { code: "wrong_academy", http: 403, params: {} },
+      { code: "key_revoked", http: 401, params: { date: "2026-11-02" } },
+      { code: "already_reviewed", http: 409, params: {} },
+      { code: "late", http: 202, params: {} },
+      { code: "duplicate", http: 200, params: { date: LOCAL_TODAY, time: "02:04" } },
+    ],
+    hardCase: {
+      academy: world.academyRef("volleyball"),
+      licenceNumber: volleyball.licence.number,
+      field: "athletes[0].name",
+      keyId: "9F2A",
+    },
+    late: {
+      academy: world.academyRef("volleyball"),
+      figuresFrom: volleyball.figuresFrom ?? "2026-09-30",
+      daysLate: 9,
+    },
+    sandbox: { academies: world.academies.length },
+    vendors: IMPORT_VENDORS.map((v) => ({ ...v })),
+  };
+}
+
 export function portalFixture(rt: FixtureRuntime): PortalApi {
   return {
+    getPortalApiGuide: () => rt.read("getPortalApiGuide", () => apiGuide(rt.world())),
     getPortalHome: () => rt.read("getPortalHome", () => home(rt.world(), rt.state)),
     getPortalReportForm: () => rt.read("getPortalReportForm", () => form(rt.world(), rt.state)),
 

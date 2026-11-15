@@ -6,11 +6,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { files, marketing, people, safety, tenancy } from "~encore/clients";
+import { files, iam, marketing, people, safety, settings, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
+import { coachPhotoKey, SHOW_ME_KEY } from "./site-coaches";
 import {
   answersFrom,
   consentsFor,
@@ -433,5 +434,91 @@ describe("the public picture path", () => {
     // Still on the published site: kept.
     expect(after.find((i) => i.key === staffKey)).toMatchObject({ removed: null });
     expect(after.find((i) => i.key === hiddenKey)).toMatchObject({ removed: null });
+  });
+});
+
+describe("a coach's official photo on the public picture path", () => {
+  const REF = "stf_coachHana0001";
+  let C: World;
+  let salt: string;
+  let shows = true;
+
+  /** tenancy, settings and iam as they answer for one coach with an approved photo. */
+  function coachWorld(): void {
+    vi.spyOn(tenancy, "siteStaffChoicesAllowed").mockResolvedValue({ allowed: [REF] } as never);
+    vi.spyOn(tenancy, "siteStaff").mockResolvedValue({
+      staff: [{ ref: REF, userId: "usr_coachHana0001", firstName: "Hana", sports: ["football"] }],
+    } as never);
+    vi.spyOn(tenancy, "siteStaffPhotos").mockResolvedValue({ staffIds: [REF] } as never);
+    vi.spyOn(tenancy, "siteStaffPhotoUrl").mockImplementation((async (r: { size: string }) => ({
+      url: `https://bucket.test/staff/${r.size}?sig=x`,
+    })) as never);
+    vi.spyOn(settings, "effectiveInternal").mockImplementation((async () => ({
+      entries: [{ key: SHOW_ME_KEY, value: shows }],
+    })) as never);
+    vi.spyOn(iam, "resolve").mockResolvedValue({ grants: [{ role: "coach" }] } as never);
+  }
+
+  beforeAll(async () => {
+    C = await world("simgc");
+    coachWorld();
+    await publish(
+      C,
+      doc([
+        {
+          id: "team",
+          kind: "coaches",
+          title: { en: "Coaches" },
+          items: [{ ref: REF, label: { en: "Coach Hana" } }],
+        } as unknown as SiteSectionV2,
+      ]),
+    );
+    salt = (
+      await withTenant(await getOrm(), { tenantID: C.tenantId }, (em) =>
+        em.execute<{ data_salt: string }[]>(
+          `SELECT data_salt FROM site_documents WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", C.tenantId)],
+        ),
+      )
+    )[0]!.data_salt;
+    vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    shows = true;
+    coachWorld();
+  });
+
+  it("an approved photo of a shown coach redirects to its signed copy", async () => {
+    const key = coachPhotoKey(salt, REF);
+    expect(await serveSiteImage({ host: C.host, key, w: "480" })).toEqual({
+      status: "redirect",
+      url: "https://bucket.test/staff/256?sig=x",
+    });
+    expect(await serveSiteImage({ host: C.host, key, w: "960" })).toEqual({
+      status: "redirect",
+      url: "https://bucket.test/staff/1024?sig=x",
+    });
+  });
+
+  it("not_found once the coach says no, for another salt's key, or on another academy's site", async () => {
+    const key = coachPhotoKey(salt, REF);
+    expect(await serveSiteImage({ host: A.host, key, w: "480" })).toEqual({
+      status: "not_found",
+    });
+    expect(
+      await serveSiteImage({ host: C.host, key: coachPhotoKey("other", REF), w: "480" }),
+    ).toEqual({ status: "not_found" });
+    shows = false;
+    expect(await serveSiteImage({ host: C.host, key, w: "480" })).toEqual({
+      status: "not_found",
+    });
+  });
+
+  it("a failing photo service is a miss, never a broken answer", async () => {
+    vi.spyOn(tenancy, "siteStaffPhotoUrl").mockRejectedValue(new Error("down"));
+    expect(await serveSiteImage({ host: C.host, key: coachPhotoKey(salt, REF), w: "480" })).toEqual(
+      { status: "not_found" },
+    );
   });
 });

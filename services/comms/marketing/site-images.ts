@@ -41,6 +41,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site";
+import { coachPhotoUrl } from "./site-coaches";
 import { liveNewsImages, newsImageDeclarations } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
@@ -602,21 +603,24 @@ const NOT_FOUND: ServeResult = { status: "not_found" };
  * and its pictures with it), so this path is never wider than the public document. `doc` is the
  * whole published document, kept only for who is in each picture (the strictest declaration).
  */
-async function publishedFor(
-  host: string,
-): Promise<{ tenantId: string; doc: SiteDocumentV2; shown: Set<string> } | null> {
+async function publishedFor(host: string): Promise<{
+  tenantId: string;
+  doc: SiteDocumentV2;
+  shown: Set<string>;
+  salt: string | null;
+} | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
   const [row] = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
-    em.execute<Parameters<typeof liveDocument>[0][]>(
-      `SELECT published, published_at, published_renderer, classic_published
+    em.execute<(Parameters<typeof liveDocument>[0] & { data_salt: string | null })[]>(
+      `SELECT published, published_at, published_renderer, classic_published, data_salt
          FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     ),
   );
   if (!row?.published || !liveDocument(row, true)?.v2) return null;
   const doc = upgradeSite(row.published);
-  return { tenantId: academy.id, doc, shown: shownImageKeys(doc) };
+  return { tenantId: academy.id, doc, shown: shownImageKeys(doc), salt: row.data_salt };
 }
 
 /**
@@ -648,12 +652,24 @@ export async function serveSiteImage(
   const w = Number(q.w);
   if (!host || !isSiteImageKey(q.key) || !/^[1-9]\d{2,3}$/.test(q.w) || !isSiteImageWidth(w))
     return NOT_FOUND;
-  // A coach's official photo (`stf_…`, content contract §4) arrives with staff photos; until
-  // then no such key is served.
-  if (!q.key.startsWith("img_")) return NOT_FOUND;
   const live = await publishedFor(host);
   if (!live) return NOT_FOUND;
   if (!(await budget(live.tenantId))) return { status: "limited" };
+  // A coach's official photo (`stf_…`, content contract §4): re-decided from the live published
+  // document and the published version's data salt on every request (site-coaches.ts: a shown
+  // coach of a visible section, their own yes, an approved photo now); null is a miss.
+  if (q.key.startsWith("stf_")) {
+    if (!live.salt) return NOT_FOUND;
+    const url = await coachPhotoUrl({
+      tenantId: live.tenantId,
+      doc: live.doc,
+      salt: live.salt,
+      key: q.key,
+      width: w,
+    }).catch(() => null);
+    return url ? { status: "redirect", url } : NOT_FOUND;
+  }
+  if (!q.key.startsWith("img_")) return NOT_FOUND;
   // A live news post's picture (site-news.ts) is served like one of the document, under the
   // strictest declaration any of them makes.
   const news = await liveNewsImages(live.tenantId);

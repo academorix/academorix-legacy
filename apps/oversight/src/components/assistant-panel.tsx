@@ -1,7 +1,11 @@
 import type {
+  AssistantAction,
   AssistantAnswer,
   AssistantAvailability,
   AssistantBlock,
+  AssistantDraft,
+  AssistantDraftSection,
+  AssistantRecipient,
   AssistantCell,
   AssistantRowLabel,
   AssistantSource,
@@ -11,7 +15,15 @@ import type {
   OversightSession,
 } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
-import { CircleQuestion, FilePlus, ListUl, Xmark } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleQuestion,
+  FilePlus,
+  ListUl,
+  PaperPlane,
+  Pencil,
+  Xmark,
+} from "@gravity-ui/icons";
 import { ChatMessage } from "@heroui-pro/react/chat-message";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
@@ -25,8 +37,10 @@ import { AiMark } from "@/components/ai-mark";
 import { OfficialLine } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
+import { CountedText } from "@/components/fields";
 import { CountValue, Loading, LoadError, RateValue, SafetyValue, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { OverlayConfirm } from "@/components/overlay";
 import {
   ASSISTANT_PANEL_ID,
   useAssistantPanel,
@@ -56,11 +70,16 @@ import { isBuilt, locate } from "@/lib/nav";
 const DOCKED = "(min-width: 1024px)";
 
 /** The server's suggested questions that fit each page, in the order they are offered. */
-const GENERAL = ["first_aid_expired", "licences_expiring", "draft_monthly_brief"] as const;
+const GENERAL = [
+  "first_aid_expired",
+  "licences_expiring",
+  "draft_monthly_brief",
+  "draft_inspection_brief",
+] as const;
 const FITTING: Partial<Record<OversightSection, readonly string[]>> = {
   academies: ["licences_expiring", "first_aid_expired", "athletes_by_sport"],
   map: ["licences_expiring", "athletes_by_sport", "first_aid_expired"],
-  inspections: ["draft_monthly_brief", "first_aid_expired", "licences_expiring"],
+  inspections: ["draft_inspection_brief", "draft_monthly_brief", "first_aid_expired"],
   safeguarding: ["safeguarding_month", "child_in_incident", "draft_monthly_brief"],
   requests: ["child_in_incident", "safeguarding_month"],
   reports: ["draft_monthly_brief", "athletes_by_sport", "safeguarding_month"],
@@ -283,8 +302,232 @@ function listOf(sources: readonly AssistantSource[]): AssistantSource["link"] | 
   return null;
 }
 
+/** The longest text of a draft the server takes. */
+const DRAFT_MAX = 4000;
+
+/** What the Assistant offers to draft under an answer or a refusal: asked as the next question. */
+function Actions({ actions }: { actions: readonly AssistantAction[] | undefined }) {
+  const { td } = useI18n();
+  const { askAction, isAsking } = useAssistantPanel();
+  if (!actions?.length) return null;
+  return (
+    <>
+      {actions.map((action) => (
+        <Button
+          key={action.id}
+          isDisabled={isAsking}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            askAction(action);
+            focusComposer();
+          }}
+        >
+          <FilePlus aria-hidden className="size-4" />
+          {td(`oversight.assistantAction.${action.id}`, action.id)}
+        </Button>
+      ))}
+    </>
+  );
+}
+
+/** A drafted text, section by section, each line with the sources it rests on. */
+function DraftSections({ sections }: { sections: readonly AssistantDraftSection[] }) {
+  const { td } = useI18n();
+  const say = useSay();
+  return (
+    <div className="space-y-3">
+      {sections.map((section) => (
+        <section key={section.headingKey} className="space-y-1">
+          <h4 className="text-xs font-semibold text-muted">
+            {td(`oversight.assistantDraftSection.${section.headingKey}`, section.headingKey)}
+          </h4>
+          {section.style === "list" ? (
+            <ul className="list-disc space-y-1 ps-5">
+              {section.lines.map((line, i) => (
+                <li key={i}>
+                  {say("oversight.assistantText.", line.text, line.names)}
+                  <Marks ids={line.sourceIds} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {section.lines.map((line, i) => (
+                <span key={i}>
+                  {i > 0 ? " " : null}
+                  {say("oversight.assistantText.", line.text, line.names)}
+                  <Marks ids={line.sourceIds} />
+                </span>
+              ))}
+            </p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A draft of the Assistant (board CcAiAssist): marked as not sent, its text in sections with
+ * sources, and for a draft that goes to someone "Edit" and "Review and send". Sending asks
+ * first, over the scrim; the person sends it, never the Assistant.
+ */
+function Draft({
+  answer,
+  caption,
+}: {
+  answer: Extract<AssistantAnswer, { kind: "draft" }>;
+  caption: string;
+}) {
+  const { t, td, text } = useI18n();
+  const { date, list, time } = useFmt();
+  const say = useSay();
+  const { sendDraft, isSending } = useAssistantPanel();
+  const draft: AssistantDraft = answer.draft;
+  // The official's own wording, kept while the panel is open. `null`: the draft as written.
+  const [edited, setEdited] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const title = td(`oversight.assistantDraft.${draft.titleKey}`, draft.titleKey);
+  const nameOf = (r: AssistantRecipient) =>
+    text(r.type === "official" ? r.official.name : r.academy.name);
+  const to = draft.send ? list(draft.send.recipients.map(nameOf)) : "";
+  const sentAt = draft.send?.sentAt ?? null;
+
+  // The draft as plain text, for the editor: a heading, then its lines.
+  const written = () =>
+    (draft.sections ?? [])
+      .map((section) =>
+        [
+          td(`oversight.assistantDraftSection.${section.headingKey}`, section.headingKey),
+          ...section.lines.map((line) => {
+            const sentence = say("oversight.assistantText.", line.text, line.names);
+            return section.style === "list" ? `- ${sentence}` : sentence;
+          }),
+        ].join("\n"),
+      )
+      .join("\n\n");
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+          {sentAt ? (
+            <ToneChip
+              icon={CircleCheck}
+              label={t("oversight.assistant.draft.sent", { to, time: time(sentAt) })}
+              tone="success"
+            />
+          ) : (
+            <>
+              <ToneChip icon={FilePlus} label={t("oversight.assistant.draftTag")} tone="warning" />
+              <span>{t("oversight.assistant.draft.notSent")}</span>
+            </>
+          )}
+        </p>
+        <h3 className="type-section-title">
+          {draft.about
+            ? t("oversight.assistant.draft.titleAbout", { title, academy: text(draft.about.name) })
+            : title}
+        </h3>
+        {draft.visit ? (
+          <p className="text-xs text-muted">
+            {[
+              `${date(draft.visit.date)} ${draft.visit.time}`,
+              text(draft.visit.place),
+              td(`oversight.visit.kind.${draft.visit.kind}`, draft.visit.kind),
+              text(draft.visit.inspector.name),
+            ].join(" · ")}
+          </p>
+        ) : null}
+      </div>
+
+      {editing ? (
+        <div className="space-y-2">
+          <CountedText
+            counter={t("oversight.assistant.draft.editCounter", {
+              count: (edited ?? "").length,
+              max: DRAFT_MAX,
+            })}
+            label={t("oversight.assistant.draft.editLabel")}
+            max={DRAFT_MAX}
+            rows={12}
+            value={edited ?? ""}
+            onChange={setEdited}
+          />
+          <Button
+            isDisabled={!(edited ?? "").trim()}
+            size="sm"
+            variant="secondary"
+            onPress={() => setEditing(false)}
+          >
+            {t("oversight.assistant.draft.editDone")}
+          </Button>
+        </div>
+      ) : edited !== null ? (
+        <p className="whitespace-pre-wrap">{edited}</p>
+      ) : (
+        <>
+          {draft.sections ? <DraftSections sections={draft.sections} /> : null}
+          <Blocks blocks={answer.blocks} caption={caption} />
+        </>
+      )}
+
+      <Sources sources={answer.sources} />
+
+      {draft.send && !sentAt ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              isDisabled={editing || isSending}
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                if (edited === null) setEdited(written());
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden className="size-4" />
+              {t("oversight.assistant.draft.edit")}
+            </Button>
+            <Button
+              isDisabled={editing}
+              size="sm"
+              variant="primary"
+              onPress={() => setConfirming(true)}
+            >
+              <PaperPlane aria-hidden className="size-4" />
+              {t("oversight.assistant.draft.reviewSend")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted">{t("oversight.assistant.draft.goesTo", { to })}</p>
+          <OverlayConfirm
+            body={t("oversight.assistant.draft.confirm.body")}
+            confirmLabel={t("oversight.assistant.draft.confirm.send")}
+            isOpen={confirming}
+            isPending={isSending}
+            title={t("oversight.assistant.draft.confirm.title", { to })}
+            onCancel={() => setConfirming(false)}
+            onConfirm={() => {
+              const draftId = draft.send?.draftId;
+              if (!draftId) return;
+              void sendDraft(draftId, to, edited?.trim() || undefined).then(() =>
+                setConfirming(false),
+              );
+            }}
+          />
+        </div>
+      ) : !draft.send ? (
+        <p className="text-xs text-muted">{t("oversight.assistant.draft.banner")}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function Answer({ answer, session }: { answer: AssistantAnswer; session: OversightSession }) {
-  const { t, td } = useI18n();
+  const { t } = useI18n();
   const say = useSay();
   const navigate = useNavigate();
   const follow = useFollow();
@@ -323,34 +566,32 @@ function Answer({ answer, session }: { answer: AssistantAnswer; session: Oversig
             <Sources sources={answer.canTell.sources} />
           </div>
         ) : null}
+        {answer.actions?.length ? (
+          <div className="flex flex-wrap gap-2">
+            <Actions actions={answer.actions} />
+          </div>
+        ) : null}
       </div>
     );
   }
 
-  const list = answer.kind === "answer" ? listOf(answer.sources) : null;
+  if (answer.kind === "draft") return <Draft answer={answer} caption={caption} />;
+
+  const list = listOf(answer.sources);
   return (
     <div className="space-y-4">
-      {answer.kind === "draft" ? (
-        <div className="space-y-2">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-            <ToneChip icon={FilePlus} label={t("oversight.assistant.draftTag")} tone="warning" />
-            <span>{t("oversight.assistant.draft.notSent")}</span>
-          </p>
-          <h3 className="type-section-title">
-            {td(`oversight.assistantDraft.${answer.draft.titleKey}`, answer.draft.titleKey)}
-          </h3>
-        </div>
-      ) : null}
       <Blocks blocks={answer.blocks} caption={caption} />
       <Sources sources={answer.sources} />
-      {answer.kind === "draft" ? (
-        <p className="text-xs text-muted">{t("oversight.assistant.draft.banner")}</p>
-      ) : null}
-      {list ? (
-        <Button size="sm" variant="secondary" onPress={() => follow(list)}>
-          <ListUl aria-hidden className="size-4" />
-          {t("oversight.assistant.openList")}
-        </Button>
+      {list || answer.actions?.length ? (
+        <div className="flex flex-wrap gap-2">
+          <Actions actions={answer.actions} />
+          {list ? (
+            <Button size="sm" variant="secondary" onPress={() => follow(list)}>
+              <ListUl aria-hidden className="size-4" />
+              {t("oversight.assistant.openList")}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

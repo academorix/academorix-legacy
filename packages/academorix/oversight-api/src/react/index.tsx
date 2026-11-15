@@ -5,7 +5,7 @@ export {
   useRegisterSummary,
   useScorecard,
 } from "./academies";
-export { useAskAssistant, useAssistant } from "./assistant";
+export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export { useCase, useCases, useIssueCaseStep } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
 export { useEntity } from "./entities";

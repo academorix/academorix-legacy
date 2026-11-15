@@ -3341,7 +3341,7 @@ for (const adapter of ADAPTERS) {
         if (profile.assistant.enabled) {
           expect(a.turnedOnBy).toBeNull();
           expect(a.suggestions.map((s) => s.id)).toEqual(OVERSIGHT_TEXT_KEYS.assistantQuestion);
-          expect(a.suggestions.filter((s) => s.kind === "draft")).toHaveLength(1);
+          expect(a.suggestions.filter((s) => s.kind === "draft")).toHaveLength(2);
           return;
         }
         expect(a.suggestions).toEqual([]);

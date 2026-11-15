@@ -2,6 +2,7 @@ import type {
   AcademyRef,
   Count,
   Idempotent,
+  InspectionKind,
   IsoDate,
   IsoDateTime,
   LocalizedText,
@@ -28,7 +29,67 @@ export interface AssistantSuggestion {
   /** `OVERSIGHT_TEXT_KEYS.assistantQuestion` */
   textKey: string;
   params?: Readonly<Record<string, string | number>>;
+  /** Values of the sentence that are names (an academy, an official), in every language held. */
+  names?: Readonly<Record<string, LocalizedText>>;
   kind: "question" | "draft";
+}
+
+/**
+ * Something the Assistant offers to draft under an answer or a refusal. Pressing it asks
+ * `askAssistant({ questionId: id })`; the answer is a draft. It never does anything by itself.
+ */
+export interface AssistantAction {
+  /** `OVERSIGHT_TEXT_KEYS.assistantAction`: the id to ask, and the key of its words. */
+  id: string;
+  kind: "draft";
+}
+
+/** One line of a drafted text, with the sources it rests on. */
+export interface AssistantDraftLine {
+  /** `OVERSIGHT_TEXT_KEYS.assistantText` */
+  text: TextRef;
+  /** Values of the sentence that are names, in every language held. */
+  names?: Readonly<Record<string, LocalizedText>>;
+  sourceIds: readonly number[];
+}
+
+export interface AssistantDraftSection {
+  /** `OVERSIGHT_TEXT_KEYS.assistantDraftSection` */
+  headingKey: string;
+  /** `sentences` run on as one paragraph; `list` is one line per item. */
+  style: "sentences" | "list";
+  lines: readonly AssistantDraftLine[];
+}
+
+/** Who a draft goes to once a person sends it. Adults and organisations only. */
+export type AssistantRecipient =
+  | { type: "official"; official: OfficialRef }
+  | { type: "academy"; academy: AcademyRef };
+
+/** A draft is never sent by the Assistant: a person reviews it, then sends it. */
+export interface AssistantDraft {
+  /** `OVERSIGHT_TEXT_KEYS.assistantDraft` */
+  titleKey: string;
+  reviewRequired: true;
+  visibleTo: "you";
+  /** The academy the draft is about, said beside its title. */
+  about?: AcademyRef;
+  /** For the brief of a visit: the visit it prepares. */
+  visit?: {
+    inspectionId: string;
+    date: IsoDate;
+    time: string;
+    place: LocalizedText;
+    kind: InspectionKind;
+    inspector: OfficialRef;
+  };
+  /** The drafted text, in sections. A draft without sections is its answer's `blocks`. */
+  sections?: readonly AssistantDraftSection[];
+  /**
+   * Present on a draft that can go to someone: the id `sendAssistantDraft` takes, who it goes
+   * to, and when this official sent it (`null` while it waits).
+   */
+  send?: { draftId: string; recipients: readonly AssistantRecipient[]; sentAt: IsoDateTime | null };
 }
 
 export interface AssistantAvailability {
@@ -97,12 +158,13 @@ export type AssistantAnswer =
       questionId: string | null;
       blocks: readonly AssistantBlock[];
       sources: readonly AssistantSource[];
+      /** What it offers to draft from this answer. */
+      actions?: readonly AssistantAction[];
     }
   | {
       kind: "draft";
       questionId: string | null;
-      /** A draft is never sent by the Assistant: a person reviews it, then sends it. */
-      draft: { titleKey: string; reviewRequired: true; visibleTo: "you" };
+      draft: AssistantDraft;
       blocks: readonly AssistantBlock[];
       sources: readonly AssistantSource[];
     }
@@ -115,13 +177,34 @@ export type AssistantAnswer =
       pointer?: { type: "named_record_request"; route: string };
       /** What it may still say on the subject. */
       canTell?: { blocks: readonly AssistantBlock[]; sources: readonly AssistantSource[] };
+      /** For `enforcement_decision`: the facts it can set out, as a draft the official asks for. */
+      actions?: readonly AssistantAction[];
     }
   /** The question matched nothing it can answer from the figures. It does not guess. */
   | { kind: "unknown"; questionId: null; text: TextRef };
 
 export type AskAssistantInput = ({ questionId: string } | { text: string }) & Idempotent;
 
+export interface SendAssistantDraftInput extends Idempotent {
+  /** `AssistantDraft.send.draftId` of a draft this official was given. */
+  draftId: string;
+  /** The text as the official edited it, 1 to 4,000 characters. Absent: the draft as written. */
+  text?: string;
+}
+
+export interface SendAssistantDraftResult {
+  draftId: string;
+  recipients: readonly AssistantRecipient[];
+  sentAt: IsoDateTime;
+}
+
 export interface AssistantApi {
   getAssistant(): Promise<AssistantAvailability>;
   askAssistant(input: AskAssistantInput): Promise<AssistantAnswer>;
+  /**
+   * The official sends a draft the Assistant wrote: the person sends it, never the Assistant.
+   * The server works the draft out again inside the official's role and reach, so a draft they
+   * could not be given is `not_found`. Sending twice answers the first sending.
+   */
+  sendAssistantDraft(input: SendAssistantDraftInput): Promise<SendAssistantDraftResult>;
 }

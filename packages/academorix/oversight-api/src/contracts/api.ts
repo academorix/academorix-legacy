@@ -105,6 +105,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   submitPortalReport: "portal",
   getAssistant: "assistant",
   askAssistant: "assistant",
+  sendAssistantDraft: "assistant",
   getFirstRun: "setup",
   remindWaitingAcademies: "setup",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
@@ -124,5 +125,6 @@ export const OVERSIGHT_WRITES = [
   "declineRequest",
   "submitPortalReport",
   "askAssistant",
+  "sendAssistantDraft",
   "remindWaitingAcademies",
 ] as const satisfies readonly (keyof OversightCalls)[];

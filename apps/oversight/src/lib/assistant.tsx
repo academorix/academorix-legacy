@@ -1,12 +1,18 @@
 import type {
+  AssistantAction,
   AssistantAnswer,
   AssistantAvailability,
   AssistantSuggestion,
+  LocalizedText,
   OversightSession,
   TextRef,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAskAssistant, useAssistant } from "@academorix/oversight-api/react";
+import {
+  useAskAssistant,
+  useAssistant,
+  useSendAssistantDraft,
+} from "@academorix/oversight-api/react";
 import {
   createContext,
   useCallback,
@@ -69,26 +75,42 @@ interface AssistantPanelState {
   offers: (id: string) => boolean;
   /** A suggested question in the reader's words. */
   words: (suggestion: AssistantSuggestion) => string;
+  /** Something the Assistant offered to draft under an answer: asked as the next question. */
+  askAction: (action: AssistantAction) => void;
+  /**
+   * The official sends a draft, after their yes. The draft of the conversation then says when
+   * it was sent. Resolves to whether it was sent; a failure is said in a toast.
+   */
+  sendDraft: (draftId: string, to: string, text?: string) => Promise<boolean>;
+  isSending: boolean;
 }
 
 const Context = createContext<AssistantPanelState | null>(null);
 
 /** A sentence of an answer, with the ids it carries turned into the authority's own names. */
 export function useSay() {
-  const { td } = useI18n();
+  const { td, text, band } = useI18n();
   const { n } = useFmt();
   const names = useNames();
   const sentence = useTextRef();
   return useCallback(
-    (prefix: string, ref: TextRef) => {
+    (
+      prefix: string,
+      ref: TextRef,
+      /** Values of the sentence that are names, as the server sent them in every language. */
+      named?: Readonly<Record<string, LocalizedText>>,
+    ) => {
       const p = ref.params ?? {};
       const extra: Record<string, string | number> = {};
       if (typeof p.officeId === "string") extra.office = names.office(p.officeId);
       if (typeof p.sport === "string") extra.sport = td(`oversight.sport.${p.sport}`, p.sport);
       if (typeof p.athletes === "number") extra.athletes = n(p.athletes);
+      // The band is said in the authority's own set of band words.
+      if (typeof p.band === "string") extra.band = band(p.band);
+      for (const [name, value] of Object.entries(named ?? {})) extra[name] = text(value);
       return sentence(prefix, ref, extra);
     },
-    [td, n, names, sentence],
+    [td, text, band, n, names, sentence],
   );
 }
 
@@ -102,8 +124,9 @@ export function AssistantProvider({
   const available = session.can.sections.includes("assistant");
   const query = useAssistant(available);
   const ask = useAskAssistant();
+  const sendDraftCall = useSendAssistantDraft();
   const say = useSay();
-  const { t } = useI18n();
+  const { t, td } = useI18n();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const inAddress = params.get(ASSISTANT_PARAM) === "1";
@@ -196,11 +219,42 @@ export function AssistantProvider({
     [ask, t],
   );
 
+  const sendDraft = useCallback(
+    (draftId: string, to: string, text?: string) =>
+      sendDraftCall.mutateAsync({ draftId, text }).then(
+        ({ sentAt }) => {
+          setTurns((prev) =>
+            prev.map((turn) =>
+              turn.answer?.kind === "draft" && turn.answer.draft.send?.draftId === draftId
+                ? {
+                    ...turn,
+                    answer: {
+                      ...turn.answer,
+                      draft: {
+                        ...turn.answer.draft,
+                        send: { ...turn.answer.draft.send, sentAt },
+                      },
+                    },
+                  }
+                : turn,
+            ),
+          );
+          notify.success(t("oversight.assistant.draft.sentToast", { to }));
+          return true;
+        },
+        () => {
+          notify.error(t("oversight.assistant.draft.error.send"));
+          return false;
+        },
+      ),
+    [sendDraftCall, t],
+  );
+
   const availability = query.data;
   const value = useMemo<AssistantPanelState>(() => {
     const suggestions = availability?.enabled ? availability.suggestions : [];
     const words = (s: AssistantSuggestion) =>
-      say("oversight.assistantQuestion.", { key: s.textKey, params: s.params });
+      say("oversight.assistantQuestion.", { key: s.textKey, params: s.params }, s.names);
     return {
       available,
       enabled: Boolean(availability?.enabled),
@@ -224,6 +278,10 @@ export function AssistantProvider({
       },
       offers: (id) => suggestions.some((s) => s.id === id),
       words,
+      askAction: (action) =>
+        send(td(`oversight.assistantAction.${action.id}`, action.id), { questionId: action.id }),
+      sendDraft,
+      isSending: sendDraftCall.isPending,
     };
   }, [
     available,
@@ -237,6 +295,9 @@ export function AssistantProvider({
     problem,
     send,
     say,
+    td,
+    sendDraft,
+    sendDraftCall.isPending,
   ]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

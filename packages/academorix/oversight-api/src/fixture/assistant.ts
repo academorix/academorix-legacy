@@ -1,15 +1,28 @@
 import type {
+  AssistantAction,
   AssistantAnswer,
   AssistantApi,
   AssistantBlock,
+  AssistantDraftLine,
+  AssistantRecipient,
   AssistantRefusalReason,
   AssistantSource,
   AssistantSuggestion,
 } from "../contracts/assistant";
-import type { Count } from "../contracts/common";
+import type { Count, LocalizedText } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { PACK, REQUIREMENTS } from "./academies-data";
 import { ACADEMY_STANDING, LEAVES, OFFICES, type AcademyKey, type OfficeSlot } from "./base";
+import { caseIdOf } from "./cases";
+import { CASE_SEEDS, caseStanding } from "./cases-data";
 import { figuresOf, officeFigures, TOP_SPORTS } from "./figures";
+import {
+  allInspections,
+  checklistOf,
+  inspectionLeaf,
+  lastInspectionOf,
+  type InspectionRecord,
+} from "./inspections-data";
 import { wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
 import { inReach } from "./reach";
@@ -23,6 +36,8 @@ import { triageTimesShared } from "./shows";
  */
 
 const MAX_LENGTH = 500;
+/** The longest text an official may send in place of a draft as written. */
+const MAX_DRAFT_LENGTH = 4000;
 
 /** The office the first suggested question is about. */
 const FIRST_AID_OFFICE: OfficeSlot = "b";
@@ -41,24 +56,82 @@ const SUGGESTIONS = [
   "safeguarding_month",
   "child_in_incident",
   "draft_monthly_brief",
+  "draft_inspection_brief",
 ] as const;
-type QuestionId = (typeof SUGGESTIONS)[number];
+/** What it offers to draft under an answer or a refusal (board CcAiAssist): asked by id only. */
+const ACTIONS = ["draft_first_aid_reminder", "draft_case_summary"] as const;
+type QuestionId = (typeof SUGGESTIONS)[number] | (typeof ACTIONS)[number];
 
-/** The academy the suggested question that must be refused is about. */
-const INCIDENT_ACADEMY: AcademyKey = "elite";
+const action = (id: (typeof ACTIONS)[number]): AssistantAction => ({ id, kind: "draft" });
 
-function suggestions({ world }: Caller): AssistantSuggestion[] {
+/** The academy the suggested question that must be refused is about (board CcAiAssist). */
+const INCIDENT_ACADEMY: AcademyKey = "falcons";
+/** Incidents that academy reported this month. Only ever answered as a band. */
+const INCIDENTS_THIS_MONTH = 2;
+
+/** The planned visit the suggested brief is for (board CcAiAssist). */
+const BRIEF_VISIT = "ins_planned_elite";
+/** Staff files an inspector is asked to look at, chosen at random on site. */
+const STAFF_FILES_TO_CHECK = 3;
+/** The day the first academy's coach's first aid certificate expired, and the other's. */
+const FIRST_AID_EXPIRED_ON = { elite: "2026-11-09", trail: "2026-11-04" } as const;
+
+/** The case the summary sets out when one is asked for after "should we fine them?". */
+const SUMMARY_CASE = "2026-031";
+
+/** The ids of the drafts that can be sent, as `sendAssistantDraft` takes them. */
+const SENDABLE: Record<string, QuestionId> = {
+  inspection_brief: "draft_inspection_brief",
+  first_aid_reminder: "draft_first_aid_reminder",
+};
+
+/** The visit the brief is for, when the caller may see it. */
+function briefVisit({ official }: Caller, state: FixtureState): InspectionRecord | null {
+  if (!official.can.sections.includes("inspections")) return null;
+  const visit = allInspections(state).find((i) => i.id === BRIEF_VISIT);
+  return visit && official.leaves.includes(inspectionLeaf(visit)) ? visit : null;
+}
+
+/** The case of the summary, when the caller's role has cases and the academy is in reach. */
+function summaryCase(caller: Caller) {
+  if (!caller.official.can.sections.includes("cases")) return null;
+  const seed = CASE_SEEDS.find((c) => c.serial === SUMMARY_CASE);
+  return seed && inReach(caller, caller.world.academy(seed.academy)) ? seed : null;
+}
+
+function suggestions(caller: Caller, state: FixtureState): AssistantSuggestion[] {
+  const { world } = caller;
+  const visit = briefVisit(caller, state);
   const params: Partial<Record<QuestionId, AssistantSuggestion["params"]>> = {
     first_aid_expired: { officeId: world.officeOf[FIRST_AID_OFFICE].id },
     child_in_incident: { academyId: world.academy(INCIDENT_ACADEMY).id },
+    draft_inspection_brief: visit ? { date: visit.date } : undefined,
   };
-  return SUGGESTIONS.map((id) => ({
+  const names: Partial<Record<QuestionId, Record<string, LocalizedText>>> = {
+    child_in_incident: { academy: world.academy(INCIDENT_ACADEMY).name },
+    draft_inspection_brief: visit
+      ? {
+          inspector: world.officialRef(visit.inspector).name,
+          academy: world.academy(visit.academy).name,
+        }
+      : undefined,
+  };
+  // The brief of a visit is offered only to an official who may see that visit.
+  return SUGGESTIONS.filter((id) => id !== "draft_inspection_brief" || visit).map((id) => ({
     id,
     textKey: id,
     params: params[id],
-    kind: id === "draft_monthly_brief" ? "draft" : "question",
+    names: names[id],
+    kind: id.startsWith("draft_") ? "draft" : "question",
   }));
 }
+
+const line = (
+  key: string,
+  params: Record<string, string | number>,
+  sourceIds: readonly number[],
+  names?: Record<string, LocalizedText>,
+): AssistantDraftLine => ({ text: { key, params }, names, sourceIds });
 
 const refusal = (
   questionId: string | null,
@@ -166,6 +239,250 @@ function answer(caller: Caller, id: QuestionId, state: FixtureState): AssistantA
           paragraph("first_aid_expired.total", total, [3]),
         ],
         sources,
+        actions: [action("draft_first_aid_reminder")],
+      };
+    }
+
+    case "draft_first_aid_reminder": {
+      // The same reach as the answer it is offered under.
+      const office = world.officeOf[FIRST_AID_OFFICE];
+      if (!rtLeaves(caller, office.id)) return refusal(id, "outside_reach");
+      const elite = world.academyRef("elite");
+      const trail = world.academyRef("trail");
+      return {
+        kind: "draft",
+        questionId: id,
+        draft: {
+          titleKey: "first_aid_reminder",
+          reviewRequired: true,
+          visibleTo: "you",
+          sections: [
+            {
+              headingKey: "records_show",
+              style: "list",
+              lines: [
+                line("reminder.academy_line", { count: 1, date: FIRST_AID_EXPIRED_ON.elite }, [1], {
+                  academy: elite.name,
+                }),
+                line("reminder.academy_line", { count: 1, date: FIRST_AID_EXPIRED_ON.trail }, [2], {
+                  academy: trail.name,
+                }),
+              ],
+            },
+            {
+              headingKey: "we_ask",
+              style: "sentences",
+              lines: [line("reminder.ask", { authority: world.authority.shortName }, [])],
+            },
+          ],
+          send: {
+            draftId: "first_aid_reminder",
+            recipients: [
+              { type: "academy", academy: elite },
+              { type: "academy", academy: trail },
+            ],
+            sentAt: sentAt(state, official.id, "first_aid_reminder"),
+          },
+        },
+        blocks: [],
+        sources: [
+          {
+            id: 1,
+            label: { key: "staff_credentials" },
+            level: "B",
+            at,
+            link: { type: "route", route: `/academies/${elite.id}/people` },
+          },
+          {
+            id: 2,
+            label: { key: "portal_declaration", params: { date: "2026-11-03" } },
+            level: "B",
+            link: { type: "entity", ref: { kind: "academy", id: trail.id } },
+          },
+        ],
+      };
+    }
+
+    case "draft_inspection_brief": {
+      if (!has("inspections")) return refusal(id, "outside_role");
+      const visit = briefVisit(caller, state);
+      if (!visit) return refusal(id, "outside_reach");
+      const a = world.academy(visit.academy);
+      const inspector = world.officialRef(visit.inspector);
+      const last = lastInspectionOf(a.key);
+      const openFindings = Object.values(ACADEMY_STANDING[a.key].findings).reduce(
+        (n, x) => n + (x ?? 0),
+        0,
+      );
+      const checklist = checklistOf(visit);
+      const inReview = REQUIREMENTS[a.key].inReview;
+      return {
+        kind: "draft",
+        questionId: id,
+        draft: {
+          titleKey: "inspection_brief",
+          reviewRequired: true,
+          visibleTo: "you",
+          about: { id: a.id, name: a.name },
+          visit: {
+            inspectionId: visit.id,
+            date: visit.date,
+            time: visit.time,
+            place: (a.branches[visit.branch] ?? a.branches[0]!).name,
+            kind: visit.kind,
+            inspector,
+          },
+          sections: [
+            {
+              headingKey: "standing",
+              style: "sentences",
+              lines: [
+                ...(a.licence.validTo && a.score !== null
+                  ? [
+                      line(
+                        "brief.standing_licence",
+                        { validTo: a.licence.validTo, band: a.band, score: a.score },
+                        [1],
+                      ),
+                    ]
+                  : []),
+                last
+                  ? line(
+                      "brief.standing_last_inspection",
+                      { date: last.date, open: openFindings },
+                      [2],
+                    )
+                  : line("brief.standing_never_inspected", {}, [2]),
+              ],
+            },
+            {
+              headingKey: "check_on_site",
+              style: "list",
+              lines: [
+                line(
+                  "brief.check_evidence",
+                  { open: checklist.items - checklist.onFile, total: checklist.items },
+                  [3],
+                ),
+                line("brief.check_first_aid", { count: 1, date: FIRST_AID_EXPIRED_ON.elite }, [1]),
+                ...(inReview > 0
+                  ? [
+                      line(
+                        "brief.check_requirement_in_review",
+                        { count: inReview, authority: world.authority.shortName },
+                        [3],
+                      ),
+                    ]
+                  : []),
+                line("brief.check_staff_files", { count: STAFF_FILES_TO_CHECK }, [4]),
+              ],
+            },
+          ],
+          send: {
+            draftId: "inspection_brief",
+            recipients: [{ type: "official", official: inspector }],
+            sentAt: sentAt(state, official.id, "inspection_brief"),
+          },
+        },
+        blocks: [],
+        sources: [
+          {
+            id: 1,
+            label: { key: "scorecard_and_credentials" },
+            level: "B",
+            at,
+            link: { type: "route", route: `/academies/${a.id}/scorecard` },
+          },
+          {
+            id: 2,
+            label: { key: "inspections_record" },
+            level: "B",
+            link: { type: "route", route: "/inspections" },
+          },
+          {
+            id: 3,
+            label: { key: "requirements", params: { version: PACK.version } },
+            level: "B",
+            link: { type: "route", route: `/academies/${a.id}/scorecard` },
+          },
+          {
+            id: 4,
+            label: { key: "standards_pack", params: { version: PACK.version } },
+            level: "A",
+            link: { type: "route", route: "/standards" },
+          },
+        ],
+      };
+    }
+
+    case "draft_case_summary": {
+      if (!has("cases")) return refusal(id, "outside_role");
+      const seed = summaryCase(caller);
+      if (!seed) return refusal(id, "outside_reach");
+      const a = world.academy(seed.academy);
+      const standing = caseStanding(state, seed);
+      const caseId = caseIdOf(world, seed);
+      const day = (local: string) => local.slice(0, 10);
+      const facts: AssistantDraftLine[] = [];
+      for (const entry of seed.entries) {
+        if (entry.kind === "opened")
+          facts.push(line("case_summary.opened", { caseId, date: day(entry.at) }, [1]));
+        else if ((entry.kind === "notice" || entry.kind === "warning") && entry.correctiveBy)
+          facts.push(
+            line(
+              `case_summary.${entry.kind}`,
+              { date: day(entry.at), by: entry.correctiveBy },
+              [1],
+            ),
+          );
+      }
+      if (standing.note?.key === "actions_overdue" && seed.deadline)
+        facts.push(
+          line(
+            "case_summary.overdue",
+            { count: Number(standing.note.params?.count ?? 0), date: seed.deadline.date },
+            [1],
+          ),
+        );
+      if (seed.appeal?.status === "late")
+        facts.push(line("case_summary.appeal_late", { date: seed.appeal.filedOn }, [1]));
+      return {
+        kind: "draft",
+        questionId: id,
+        draft: {
+          titleKey: "case_summary",
+          reviewRequired: true,
+          visibleTo: "you",
+          about: { id: a.id, name: a.name },
+          sections: [
+            { headingKey: "facts", style: "list", lines: facts },
+            {
+              headingKey: "pack_steps",
+              style: "list",
+              lines: [
+                line("case_summary.next_steps", {}, [2]),
+                ...standing.nextSteps.map((step) => line(`case_summary.next.${step}`, {}, [2])),
+                line("case_summary.decision", { authority: world.authority.shortName }, []),
+              ],
+            },
+          ],
+        },
+        blocks: [],
+        sources: [
+          {
+            id: 1,
+            label: { key: "case_record" },
+            level: "B",
+            at,
+            link: { type: "entity", ref: { kind: "case", id: caseId } },
+          },
+          {
+            id: 2,
+            label: { key: "standards_pack", params: { version: PACK.version } },
+            level: "A",
+            link: { type: "route", route: "/standards" },
+          },
+        ],
       };
     }
 
@@ -313,16 +630,12 @@ function answer(caller: Caller, id: QuestionId, state: FixtureState): AssistantA
               blocks: [
                 {
                   kind: "table",
-                  columnKeys: ["figure", "value"],
+                  columnKeys: ["academy", "incidents_this_month"],
                   rows: [
                     {
-                      label: { type: "text", text: { key: "figure.incidents_12_months" } },
-                      cells: [
-                        {
-                          type: "safety",
-                          count: p.banded(ACADEMY_STANDING[a.key].incidents12Months, false),
-                        },
-                      ],
+                      label: { type: "academy", academy: { id: a.id, name: a.name } },
+                      // A band whoever asks: the number itself is never part of an answer here.
+                      cells: [{ type: "safety", count: p.banded(INCIDENTS_THIS_MONTH, false) }],
                       sourceIds: [1],
                     },
                   ],
@@ -414,6 +727,10 @@ function answer(caller: Caller, id: QuestionId, state: FixtureState): AssistantA
   }
 }
 
+/** When this official sent a draft in the demo, or `null` while it waits. */
+const sentAt = (state: FixtureState, officialId: string, draftId: string): string | null =>
+  state.assistantDraftsSent[officialId]?.[draftId] ?? null;
+
 /** Whether all of an office is inside the caller's reach. */
 function rtLeaves({ world, official }: Caller, officeId: string): boolean {
   const leaves = world.leavesOf(officeId);
@@ -453,7 +770,7 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
           enabled,
           processedIn: world.profile.assistant.processedIn,
           turnedOnBy: world.profile.assistant.enabled ? null : world.officialRef("chair"),
-          suggestions: enabled ? suggestions(caller) : [],
+          suggestions: enabled ? suggestions(caller, rt.state) : [],
           maxLength: MAX_LENGTH,
         };
       }),
@@ -473,7 +790,7 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
         if (!official.can.useAssistant)
           throw new ApiError("permission_denied", "Your role cannot use the Assistant.");
         if ("questionId" in input && input.questionId !== undefined) {
-          const id = SUGGESTIONS.find((s) => s === input.questionId);
+          const id = [...SUGGESTIONS, ...ACTIONS].find((s) => s === input.questionId);
           if (!id) throw new ApiError("not_found", "Not found.");
           return answer(caller, id, rt.state);
         }
@@ -488,11 +805,49 @@ export function assistantFixture(rt: FixtureRuntime): AssistantApi {
           return refusal(null, "child_name", {
             pointer: { type: "named_record_request", route: "/requests" },
           });
-        if (found === "enforcement_decision") return refusal(null, "enforcement_decision");
+        // The decision is the officials'. The facts of a case the caller may see can be drafted.
+        if (found === "enforcement_decision")
+          return refusal(null, "enforcement_decision", {
+            actions: summaryCase(caller) ? [action("draft_case_summary")] : undefined,
+          });
         if (found === "outside_reach" || found === "outside_role") return refusal(null, found);
         const canned = answer(caller, found, rt.state);
         // A free question keeps no suggestion's id.
         return { ...canned, questionId: null } as AssistantAnswer;
+      }),
+
+    sendAssistantDraft: (input) =>
+      rt.write("sendAssistantDraft", input.idempotencyKey, () => {
+        const caller = rt.caller("assistant");
+        const { world, official } = caller;
+        if (!world.profile.assistant.enabled)
+          throw new ApiError(
+            "failed_precondition",
+            "The Assistant is off for this authority.",
+            [],
+            "assistant_off",
+          );
+        if (!official.can.useAssistant)
+          throw new ApiError("permission_denied", "Your role cannot use the Assistant.");
+        // The draft is worked out again for this caller: one they could not be given, or one
+        // that goes to nobody, is the same answer as an unknown id.
+        const question = Object.hasOwn(SENDABLE, input.draftId) ? SENDABLE[input.draftId] : null;
+        const drafted = question ? answer(caller, question, rt.state) : null;
+        const send = drafted?.kind === "draft" ? drafted.draft.send : undefined;
+        if (!send) throw new ApiError("not_found", "Not found.");
+        if (input.text !== undefined) {
+          const text = input.text.trim();
+          if (text.length < 1 || text.length > MAX_DRAFT_LENGTH)
+            throw new ApiError("invalid_argument", "Some fields need another look.", [
+              { field: "text", message: `1 to ${MAX_DRAFT_LENGTH} characters.` },
+            ]);
+        }
+        const recipients: readonly AssistantRecipient[] = send.recipients;
+        // Sent once: a second press answers the first sending. Nothing is sent anywhere.
+        const mine = (rt.state.assistantDraftsSent[official.id] ??= {});
+        mine[send.draftId] ??= world.now;
+        rt.save();
+        return { draftId: send.draftId, recipients, sentAt: mine[send.draftId]! };
       }),
   };
 }

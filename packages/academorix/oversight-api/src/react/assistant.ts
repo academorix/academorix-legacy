@@ -6,3 +6,6 @@ export const useAssistant = (enabled = true) =>
 
 /** Asks a suggested question (`questionId`) or a free one (`text`). Nothing on screen changes. */
 export const useAskAssistant = () => useOversightWrite("askAssistant", []);
+
+/** The official sends a draft the Assistant wrote. Nothing else changes, so nothing is re-read. */
+export const useSendAssistantDraft = () => useOversightWrite("sendAssistantDraft", []);

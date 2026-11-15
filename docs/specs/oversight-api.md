@@ -526,8 +526,9 @@ academy, and no request carries an academy id.
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `getAssistant()` | `GET /oversight/assistant` | A | `assistant` section | no | `enabled` (the authority agreed and the role may use it), `processedIn`, who can turn it on when it is off, the suggested questions (ids and text keys), the length of a free question |
-| `askAssistant({ questionId } or { text })` | `POST /oversight/assistant/questions` | A, B, C | `can.useAssistant` | yes | an `AssistantAnswer`: `answer`, `draft`, `refusal` or `unknown`. Kept in the audit log |
+| `getAssistant()` | `GET /oversight/assistant` | A | `assistant` section | no | `enabled` (the authority agreed and the role may use it), `processedIn`, who can turn it on when it is off, the suggested questions (ids, text keys, and the names a question says: an academy, an official), the length of a free question. The brief of a visit is suggested only to an official whose role has inspections and whose reach holds the visit |
+| `askAssistant({ questionId } or { text })` | `POST /oversight/assistant/questions` | A, B, C | `can.useAssistant` | yes | an `AssistantAnswer`: `answer`, `draft`, `refusal` or `unknown`. An answer or a refusal may carry `actions[]` (`AssistantAction { id, kind: "draft" }`): what it offers to draft, asked with `questionId: id`. A `draft` carries `AssistantDraft { titleKey, about?, visit?, sections[] { headingKey, style, lines[] { text, names?, sourceIds } }, send? { draftId, recipients[], sentAt } }`. Kept in the audit log |
+| `sendAssistantDraft({ draftId, text? })` | `POST /oversight/assistant/drafts/:draftId/send` | B | `can.useAssistant`, and only a draft this official could be given | yes | the official sends a draft: `{ draftId, recipients[], sentAt }`. The server works the draft out again inside the caller's role and reach; a draft they could not be given, one that goes to nobody, and an unknown id are all `not_found`. `text` is the official's own wording, 1 to 4,000 characters (`invalid_argument`). Sent once: a second call answers the first sending. Recipients are adults and organisations only (an official, an academy). Kept in the audit log with who sent it |
 
 Rules the server must honour:
 
@@ -546,6 +547,13 @@ Rules the server must honour:
   request flow. What it may still say is the banded count the academy's page shows.
 - **Never an enforcement decision** (`enforcement_decision`), and **drafts only**: a draft is
   marked `reviewRequired` and is visible to its author until a person sends it.
+- **A person sends, never the Assistant.** A draft that goes to someone has `send`; nothing leaves
+  until the official calls `sendAssistantDraft`, and the answer says who it went to and when. A
+  draft never holds a figure about children. The drafts are: a reminder to the academies an
+  answer named (offered under that answer), the brief of a planned visit for its inspector
+  (Standing, Check on site, sources), and a case summary with the facts and the steps the pack
+  allows (offered under the refused "should we fine them?"; it is for the official and is not
+  sent). The case summary states no recommendation.
 - A question it cannot answer from the figures is `unknown`. It does not guess.
 
 ### SETUP (`VITE_OVERSIGHT_DATA_SETUP`)
@@ -580,7 +588,8 @@ starts and whether incident counts need it.
 | Scores, bands, median trend | the standards pack and scorecard computation |
 | Alerts feed | the rules engine over events and figures |
 | Assistant brief | the authority's written agreement, then the assistant service on authority data |
-| Assistant answers | canned: six suggested questions, and free text matched by a few words. The demo sends nothing anywhere. The backend needs the assistant service working only on the authority's own store, with the caller's reach and suppression applied before any figure reaches a model, the refusal rules as code in front of the model (not as a prompt), and the audit entry of each question and answer. In the demo the Assistant is on for the first sample authority and off for the second |
+| Assistant answers | canned: seven suggested questions, two offered drafts, and free text matched by a few words. The demo sends nothing anywhere. The backend needs the assistant service working only on the authority's own store, with the caller's reach and suppression applied before any figure reaches a model, the refusal rules as code in front of the model (not as a prompt), and the audit entry of each question and answer. In the demo the Assistant is on for the first sample authority and off for the second |
+| Assistant drafts | canned, from the sample world's own records: the brief is for the planned visit of 18 Nov to the first academy (its licence date, band, score, last visit, checklist 14 of 32 not on file, one requirement in review are the fixture's; "3 staff files chosen at random" is the board's); the reminder goes to the two academies of the first aid answer, and its two sentences ("What our records show", "What we ask") are written for the demo, the board draws only its button; the case summary sets out the second academy's open case (opened, notice, warning, 2 corrective actions overdue, a late appeal) and the next steps its ladder allows, and its wording is written for the demo too. "Incidents reported this month" under a refused child's name is 2 for that academy in the fixture and is only ever answered as a band. `sendAssistantDraft` marks the draft sent for that official in the demo state (cleared by the reset) and sends nothing: the backend needs delivery (the inspector's inbox, the academy's portal), the edited text kept with the sent copy, and the audit entry. "Edit" in the demo changes the text in the open panel only |
 | Inspectors and the Assistant | the demo gives the inspector role the Assistant, so that an answer cut to one office can be shown; whether inspectors have it is the authority's roles matrix |
 | Safeguarding by office and by academy | **the count events at triage and at referral (ids, severity, on time; no case id), which need the DPO sign-off of open decision I**, and each academy's "lead named" and training coverage from its requirements. The demo names twelve academies; the rest exist as counts |
 | "Ask for a lead" | a requirement added to the academy's Requirements page with its due date and who asked. The demo keeps who asked and when; nothing reaches an academy. "Ask all" is not in the contract |
@@ -673,8 +682,9 @@ or editing a schedule, the file of an export, a request's question to the academ
 access early, withdrawing a share, closing a refused request or recording a legal order,
 filters on the requests list (office, kind, asker), "report a concern" on the register, the
 register's branch addresses and badge, the portal's sign-in, requirements upload, findings
-reply and CSV upload, the import API, the Assistant's "explain this number", inspection brief
-and case summary drafts, and turning the Assistant on in settings.
+reply and CSV upload, the import API, the Assistant's "explain this number" beyond the
+overview's figures, drafts other than the brief of a visit, the reminder and the case summary,
+and turning the Assistant on in settings.
 
 Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and facilities detail
 (board "licence and documents"), officials' notes, comparing academies, exports, moving or

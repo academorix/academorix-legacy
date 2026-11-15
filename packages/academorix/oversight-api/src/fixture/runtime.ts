@@ -65,6 +65,11 @@ export interface FixtureState {
   shows: DemoShows;
   /** First run: the reminder sent to the academies that have not accepted, or `null`. */
   setupReminder: { by: string; on: string } | null;
+  /**
+   * Drafts of the Assistant an official sent in the demo, by official id then draft id: when.
+   * Nothing is sent anywhere.
+   */
+  assistantDraftsSent: Record<string, Record<string, string>>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -89,6 +94,7 @@ const freshState = (authorityId?: string): FixtureState => ({
     brandNotPublished: false,
   },
   setupReminder: null,
+  assistantDraftsSent: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */

@@ -22,15 +22,20 @@ import type { WidgetCtx } from "./common";
 export async function RegisterWidgetBody({
   ctx,
   query,
+  base = "/~embed/register",
 }: {
   ctx: WidgetCtx;
   query: Readonly<Record<string, string>>;
+  /**
+   * Where the form lives: the widget frame, or a page that places it as a section (the contact
+   * page's question form, the registration page): the post comes back there.
+   */
+  base?: string;
 }) {
   const cfg = await formsConfig("register");
   if (!cfg?.on) return null;
   const s = FORMS[ctx.locale];
   const links = academyLinks(ctx);
-  const base = "/~embed/register";
   const at = (p: string) => localizeHref(p, ctx.locale, ctx.fallback);
   const picks = groupPicks(ctx.doc, ctx.live) ?? [];
   const handle = handleOf(query.h);

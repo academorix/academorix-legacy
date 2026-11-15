@@ -7,34 +7,13 @@ import { localizeHref } from "@/lib/site-url";
 import type { SiteCtx } from "../ctx";
 import { hasPage, telHref, contactWays } from "../booking/model";
 import { Ic } from "../icons";
-import { AcademyShell } from "../page";
 
 /*
- * The frame and the server-drawn parts of the form pages (canvas SiteTrialBook, SiteTrialDone,
- * SiteRegister): the academy's shell around one section, the picked line, the summary list, the
- * done head and "What happens next".
+ * The server-drawn parts of the form pages (canvas SiteTrialBook, SiteTrialDone, SiteRegister):
+ * the picked line, the summary list, the done head and "What happens next" (the academy's shell
+ * around them is `FormsFrame`, ./forms-frame.tsx, so a form placed as a section can use these
+ * without importing the page).
  */
-
-export function FormsFrame({
-  ctx,
-  children,
-  crumbs,
-}: {
-  ctx: SiteCtx;
-  children: ReactNode;
-  crumbs?: ReactNode;
-}) {
-  return (
-    <AcademyShell ctx={ctx} ld={[]}>
-      <section className="st-sec bf" aria-label={ctx.page.title[ctx.locale] ?? undefined}>
-        <div className="st-wrap">
-          {crumbs}
-          {children}
-        </div>
-      </section>
-    </AcademyShell>
-  );
-}
 
 /** The academy's phone, its `tel:` link and its privacy page (only what it published). */
 export function academyLinks(ctx: SiteCtx) {

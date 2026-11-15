@@ -21,6 +21,7 @@ import { Announcement, SiteFooter, SiteHeader, SkipLink } from "./frame";
 import { SiteSection } from "./sections";
 import { takedownId } from "./sections/gallery";
 import { showsSportTiles, tilesId } from "./sections/programmes";
+import { AppBanner } from "./app/banner";
 
 /*
  * One page of a revamped academy site (sites revamp, 14 Nov 2026; replaces the Stage 1 V2Page with
@@ -59,6 +60,7 @@ export function AcademyPage(props: {
     live: props.live,
     now: props.now,
     academy: { name: found.academy.name, logo: props.logo, brand: found.academy.brandColor },
+    origin: siteOrigin(found.primaryHost),
     path: page.path,
     preview: props.preview,
     query: props.query,
@@ -204,6 +206,7 @@ export function AcademyShell({
   return (
     <>
       <SkipLink ctx={ctx} />
+      <AppBanner ctx={ctx} />
       <Announcement ctx={ctx} />
       <SiteHeader ctx={ctx} />
       {/* A string child: React writes it verbatim (only `</script` is neutralised), no HTML. */}
@@ -244,6 +247,7 @@ export function generatedCtx(o: {
       logo: httpsUrl(o.found.academy.logoUrl),
       brand: o.found.academy.brandColor,
     },
+    origin: siteOrigin(o.found.primaryHost),
     path: o.path,
     query: o.query,
   };

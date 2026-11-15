@@ -551,6 +551,6 @@ test("a page with a results section reads the live data (fixtures and results co
   const route = code(read("app", "[locale]", "[[...path]]", "page.tsx"));
   assert.match(
     route,
-    /\["programmes", "schedule", "trials", "fees", "branches", "coaches", "results"\]\.includes\(/,
+    /\[\s*"programmes",\s*"schedule",\s*"trials",\s*"fees",\s*"branches",\s*"coaches",\s*"results",[^\]]*"form",?\s*\]\.includes\(/,
   );
 });

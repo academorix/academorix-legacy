@@ -15,6 +15,7 @@ import { PICTOGRAMS } from "@academorix/brand/pictograms";
 import { defaultAvatar, isSitePictogram } from "@academorix/domain";
 import { createElement, type ReactNode } from "react";
 
+import { qrPath } from "@/lib/qr";
 import { siteImageSrc, siteImageSrcSet } from "@/lib/site-image";
 import { initial } from "@/lib/v2-view";
 
@@ -302,5 +303,60 @@ export function StaffCharacter({
       <g clipPath={`url(#${id}-mask)`}>{avatarNodes(d.body)}</g>
       {avatarNodes(d.frame)}
     </svg>
+  );
+}
+
+/**
+ * A QR code for a link (canvas SiteGetApp, SiteAppDone: "On a computer? Scan with your phone's
+ * camera"), drawn on the server by lib/qr.ts: no script, no outside service, no picture request.
+ * Dark modules in the current colour on the light tile the kit draws around it; the tile carries
+ * the accessible name (the caller's `ap-qr .code` span), so the drawing itself is hidden.
+ */
+export function QrCode({ text }: { text: string }) {
+  const qr = qrPath(text);
+  if (!qr) return null;
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      shapeRendering="crispEdges"
+      viewBox={`0 0 ${qr.size} ${qr.size}`}
+    >
+      <path d={qr.d} />
+    </svg>
+  );
+}
+
+/**
+ * A phone's status bar glyphs (signal, Wi-Fi, battery) for the app on a phone (canvas SiteGetApp
+ * `fr-sbar`), copied from the board. Decorative: the phone picture carries the accessible name.
+ */
+export function PhoneStatus() {
+  return (
+    <span className="r">
+      <svg aria-hidden="true" height="12" viewBox="0 0 18 12" width="18">
+        <rect height="4" rx="1" width="3" x="0" y="8" />
+        <rect height="6.5" rx="1" width="3" x="5" y="5.5" />
+        <rect height="9" rx="1" width="3" x="10" y="3" />
+        <rect height="12" rx="1" width="3" x="15" y="0" />
+      </svg>
+      <svg aria-hidden="true" height="12" viewBox="0 0 16 12" width="16">
+        <path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .7 10.4 10.4 0 0 0 .8 3.6L2 4.9a8.6 8.6 0 0 1 6-2.4zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.6 6.6 0 0 0 8 4.3a6.6 6.6 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3zm0 3.5c.4 0 .8.1 1.1.4L8 11.3 6.9 10c.3-.3.7-.4 1.1-.4z" />
+      </svg>
+      <svg aria-hidden="true" height="13" viewBox="0 0 27 13" width="27">
+        <rect
+          fill="none"
+          height="12"
+          opacity="0.4"
+          rx="3.5"
+          stroke="currentColor"
+          width="23"
+          x="0.5"
+          y="0.5"
+        />
+        <rect height="9" rx="2" width="20" x="2" y="2" />
+        <path d="M25 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" opacity="0.5" />
+      </svg>
+    </span>
   );
 }

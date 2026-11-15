@@ -1,5 +1,4 @@
 import {
-  formatMoney,
   type PublicProgrammesSection,
   type PublicQuotesSection,
   type PublicTrialsSection,
@@ -47,6 +46,7 @@ import { AcademyShell, generatedCtx } from "../page";
 import { CoachCard } from "../sections/coaches";
 import { TrialRow } from "../sections/trials";
 import type { GeneratedInput, GeneratedPage } from "./types";
+import { siteMoney } from "@/lib/intl";
 
 /*
  * The generated programme page (decision G; canvas SiteProgrammeP1, SiteProgrammeP2,
@@ -212,7 +212,7 @@ function FeeCard({ ctx, fee }: { ctx: SiteCtx; fee: SiteLiveItem["fee"] }) {
         <b>
           {fee.amountMinor === 0
             ? w.free
-            : formatMoney({ amountMinor: fee.amountMinor, currency: fee.currency }, ctx.locale)}
+            : siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}
         </b>
         {fee.amountMinor !== 0 && cadence ? <span>{ctx.v2.cadence[cadence]}</span> : null}
       </span>

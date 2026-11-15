@@ -10,6 +10,7 @@ import { hrefIn, sportName } from "../kit";
 import { agesOf, branchName } from "./programme-card";
 import { sportClass } from "./sport";
 import { DAY_PARAMS, dayOf, dayRows, filterHref, wallNow, weekAround } from "./model";
+import { intl } from "@/lib/intl";
 
 /*
  * The timetable (canvas SiteTimetable, SiteTimetablePhone, SiteSectionsLive): the academy's week
@@ -34,13 +35,15 @@ const GROUPS = {
 } as const satisfies Record<Intl.LDMLPluralRule, string>;
 
 const dayDate = (iso: string, locale: SiteCtx["locale"], o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+  new Intl.DateTimeFormat(intl(locale), { ...o, timeZone: "UTC" }).format(
+    new Date(`${iso}T12:00:00Z`),
+  );
 
 /** "14 to 20 November" as the visited language writes a range of dates. */
 export function weekRange(ctx: SiteCtx, week: { date: string }[]): string {
   const a = new Date(`${week[0]!.date}T12:00:00Z`);
   const b = new Date(`${week[week.length - 1]!.date}T12:00:00Z`);
-  return new Intl.DateTimeFormat(ctx.locale, {
+  return new Intl.DateTimeFormat(intl(ctx.locale), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -97,7 +100,7 @@ export function WeekGrid({
     ) : (
       <span />
     );
-  const plural = new Intl.PluralRules(ctx.locale);
+  const plural = new Intl.PluralRules(intl(ctx.locale));
   return (
     <>
       <nav aria-label={w.pickDay} className="st-daypick st-lpick" id={pickId}>

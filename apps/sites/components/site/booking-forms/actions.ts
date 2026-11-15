@@ -44,7 +44,20 @@ export interface CodeState {
   n: number;
 }
 
-const BASES = ["/trial", "/register", "/~embed/trial", "/~embed/register", "/~embed/enquiry"];
+/**
+ * Where a form may come from: the trial and registration pages (steps at `<base>/<step>`), the
+ * widget frames and the contact page's question form placed as a section (steps in the query,
+ * `<base>?step=…&h=…`, drawn in place).
+ */
+const BASES = [
+  "/trial",
+  "/register",
+  "/contact",
+  "/~embed/trial",
+  "/~embed/register",
+  "/~embed/enquiry",
+];
+const IN_PLACE = (base: string) => base.startsWith("/~embed/") || base === "/contact";
 const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
 
 const str = (fd: FormData, k: string): string => {
@@ -68,8 +81,7 @@ function pathOf(fd: FormData, step: "confirm" | "done", handle: string, extra = 
   const base = BASES.find((b) => b === str(fd, "base")) ?? "/trial";
   const locale = localeOf(str(fd, "locale"));
   const fallback = localeOf(str(fd, "fallback"));
-  const embed = base.startsWith("/~embed/");
-  const path = embed ? `${base}?step=${step}&h=${handle}` : `${base}/${step}?h=${handle}`;
+  const path = IN_PLACE(base) ? `${base}?step=${step}&h=${handle}` : `${base}/${step}?h=${handle}`;
   return localizeHref(path, locale, fallback) + extra;
 }
 

@@ -13,6 +13,7 @@ import { tx, CLOCK } from "@/lib/v2-view";
 import { comma, longDate, shortDay, timeRange, trialPicks, type TrialPick } from "../booking/model";
 import { AGE_BANDS, inBand } from "../live/model";
 import { isKnownSport } from "../live/sport";
+import { intl } from "@/lib/intl";
 
 /*
  * The pure model of the website's trial booking (canvas SiteTrialBook): which sports, ages and
@@ -144,13 +145,13 @@ export const hours = (p: TrialPick, locale: SiteLocale) =>
 /** "Mon 23 Nov, 16:30": the short line of a picked date. */
 export function shortWhen(p: TrialPick, locale: SiteLocale): string {
   const d = new Date(`${p.item.startsAt.slice(0, 10)}T12:00:00Z`);
-  const day = new Intl.DateTimeFormat(locale, {
+  const day = new Intl.DateTimeFormat(intl(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
     timeZone: "UTC",
   }).format(d);
-  const time = new Intl.DateTimeFormat(locale, {
+  const time = new Intl.DateTimeFormat(intl(locale), {
     ...CLOCK,
     timeZone: "UTC",
   }).format(new Date(`${p.item.startsAt}:00Z`));
@@ -162,14 +163,14 @@ export function dateParts(wall: string, locale: SiteLocale) {
   const d = new Date(`${wall.slice(0, 10)}T12:00:00Z`);
   return {
     day: shortDay(wall, locale),
-    num: new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).format(d),
-    month: new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(d),
+    num: new Intl.DateTimeFormat(intl(locale), { day: "numeric", timeZone: "UTC" }).format(d),
+    month: new Intl.DateTimeFormat(intl(locale), { month: "short", timeZone: "UTC" }).format(d),
   };
 }
 
 /** A clock time in the visited language ("09:57"). */
 export function clock(iso: string, locale: SiteLocale, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone }).format(new Date(iso));
+  return new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone }).format(new Date(iso));
 }
 
 const icsText = (v: string) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");

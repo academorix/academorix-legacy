@@ -2,7 +2,7 @@
  * The booking and registration hand-off pages (`/trial`, `/register`; sites revamp, canvas
  * SiteTrialBook / SiteRegister): the pure model (components/site/booking/model.ts), the strings in
  * three languages, and source guards: these pages never collect a detail, never post, never run a
- * client script, and `/app` stays off until the store addresses exist as public constants.
+ * client script, and `/app` links the stores only by the app's own ids.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -323,10 +323,16 @@ test("the hand-off pages never collect a detail, post, run a client script or se
   }
 });
 
-test("/app stays off until the store addresses exist as public constants (never guessed)", () => {
+test("/app follows the document's app; store addresses only from the app's own ids (never guessed)", () => {
+  // Wave 3f: the service sends the app the site promotes (`sitePromotedApp`: the academy's own app
+  // once live, else the Academorix app with its listed ids), and the page is on unless switched off.
   const app = read("components", "site", "generated", "app.tsx");
-  assert.match(app, /matches: \(\) => false/);
+  assert.match(app, /matches: \(path, doc\) => path === PATH && on\(doc\)/);
+  assert.match(app, /!!doc\.app && doc\.app\.page !== false/);
   assert.equal(/apps\.apple\.com|play\.google\.com/.test(app), false);
+  const links = read("lib", "app-links.ts");
+  assert.match(links, /`https:\/\/apps\.apple\.com\/app\/id\$\{id\}`/);
+  assert.match(links, /\/\^\\d\{6,12\}\$\/\.test\(id\)/);
 });
 
 test("the booking part of the stylesheet uses logical properties only", () => {

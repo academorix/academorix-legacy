@@ -23,6 +23,7 @@ import { upcomingTrials, wallNow } from "../live/model";
 import { agesOf, ProgrammeCard } from "../live/programme-card";
 import { TrialRow } from "../sections/trials";
 import type { GeneratedPage } from "./types";
+import { intl } from "@/lib/intl";
 
 /*
  * The generated branch page (decision G; canvas SiteBranch P1 and P2, SiteBranchPhone):
@@ -123,7 +124,7 @@ function weekLine(ctx: SiteCtx, items: readonly SiteLiveItem[]): string {
     else if (sp) runs.push({ days: [d], ...sp });
     prevTrained = !!sp;
   }
-  const list = new Intl.ListFormat(ctx.locale, { style: "long", type: "unit" });
+  const list = new Intl.ListFormat(intl(ctx.locale), { style: "long", type: "unit" });
   return list.format(
     runs.map((r) => {
       const first = weekdayName(r.days[0]!, ctx.locale, "long");
@@ -147,7 +148,7 @@ function weekLine(ctx: SiteCtx, items: readonly SiteLiveItem[]): string {
 function answerLine(ctx: SiteCtx, it: SiteLiveItem, groups: Group[], timed: SiteLiveItem[]) {
   const c = CONTENT[ctx.locale];
   const sports = sportNames(it.sports, (k) => sportName(ctx, k));
-  const list = new Intl.ListFormat(ctx.locale, { style: "long", type: "conjunction" });
+  const list = new Intl.ListFormat(intl(ctx.locale), { style: "long", type: "conjunction" });
   const out: string[] = [];
   const mins = groups.map((g) => g.item.minAge).filter((n): n is number => typeof n === "number");
   const maxs = groups.map((g) => g.item.maxAge).filter((n): n is number => typeof n === "number");
@@ -291,7 +292,7 @@ export const branchPage: GeneratedPage = {
           const details = generatedOn(ctx.doc, "programme");
           const nextText = next?.startsAt
             ? fill(c.trialAt, {
-                date: new Intl.DateTimeFormat(ctx.locale, {
+                date: new Intl.DateTimeFormat(intl(ctx.locale), {
                   weekday: "short",
                   day: "numeric",
                   month: "short",
@@ -344,7 +345,7 @@ export const branchPage: GeneratedPage = {
                                 <div>
                                   <dt>{ctx.v2.sports}</dt>
                                   <dd>
-                                    {new Intl.ListFormat(ctx.locale, {
+                                    {new Intl.ListFormat(intl(ctx.locale), {
                                       style: "long",
                                       type: "conjunction",
                                     }).format(sports)}

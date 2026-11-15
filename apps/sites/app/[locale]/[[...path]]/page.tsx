@@ -15,6 +15,7 @@ import { Section, SiteAnchor } from "@/components/sections";
 import { siteQuery } from "@/components/site/ctx";
 import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
+import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
@@ -180,6 +181,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       description: seo.description || undefined,
       images: [image.url],
     },
+    // The academy's own app: Safari on an iPhone shows Apple's banner, opening at this page
+    // (canvas SiteAppBanner; components/site/app/banner.tsx draws the bar everywhere else).
+    ...appleBanner(found.v2?.app, url),
   };
 }
 
@@ -257,9 +261,17 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
       (p) =>
         p.path === page.path &&
         p.sections.some((s) =>
-          ["programmes", "schedule", "trials", "fees", "branches", "coaches", "results"].includes(
-            s.kind,
-          ),
+          [
+            "programmes",
+            "schedule",
+            "trials",
+            "fees",
+            "branches",
+            "coaches",
+            "results",
+            // a trial or registration form placed as a section reads the groups it offers
+            "form",
+          ].includes(s.kind),
         ),
     );
     return (

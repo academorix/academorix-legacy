@@ -19,15 +19,20 @@ import type { WidgetCtx } from "./common";
 export async function EnquiryWidgetBody({
   ctx,
   query,
+  base = "/~embed/enquiry",
 }: {
   ctx: WidgetCtx;
   query: Readonly<Record<string, string>>;
+  /**
+   * Where the form lives: the widget frame, or a page that places it as a section (the contact
+   * page's question form, the registration page): the post comes back there.
+   */
+  base?: string;
 }) {
   const cfg = await formsConfig("enquiry");
   if (!cfg?.on) return null;
   const s = FORMS[ctx.locale];
   const links = academyLinks(ctx);
-  const base = "/~embed/enquiry";
   const handle = handleOf(query.h);
   if (handle && (query.step === "confirm" || query.step === "done")) {
     const res = await viewForm(handle);

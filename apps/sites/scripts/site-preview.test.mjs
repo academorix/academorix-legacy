@@ -395,6 +395,11 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.doesNotMatch(src, /window\.location\.reload\(\)/);
   assert.match(src, /send\("select", id\)/);
   assert.match(src, /send\("ready"\)/);
+  // Co-editing marks (lead decision A3, additive): section ids and letter-only initials, drawn as
+  // text nodes; an empty list clears them.
+  assert.match(src, /else if \(data\.type === "coedit"\) coedit\(data\.marks\);/);
+  assert.match(src, /const INITIALS = \/\^\[\\p\{L\}\]\{1,3\}\$\/u;/);
+  assert.match(src, /const id = m && asId\(m\.sectionId\);/);
   assert.match(src, /message\.sectionId = sectionId/);
   // The editor sends a selection only when it changes, so the outline survives a reload in the
   // page's own history entry (never storage), checked as an id again when read back.

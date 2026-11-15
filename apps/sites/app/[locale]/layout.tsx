@@ -7,7 +7,8 @@ import "@/styles/site.css";
 
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
-import { siteIcon } from "@/lib/seo";
+import { appleBanner } from "@/lib/app-links";
+import { siteIcon, siteOrigin } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
 import { siteTheme } from "@/lib/site-theme";
@@ -40,6 +41,8 @@ export async function generateViewport(): Promise<Viewport> {
 export async function generateMetadata(): Promise<Metadata> {
   const found = await currentSite();
   return {
+    // A page of the site's own sets its address as the app's argument; here the site's home.
+    ...(found ? appleBanner(found.v2?.app, `${siteOrigin(found.primaryHost)}/`) : {}),
     icons: {
       icon: siteIcon(
         httpsUrl(found?.academy.theme?.favicon ?? null),

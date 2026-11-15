@@ -12,6 +12,7 @@ import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { wallNow } from "../live/model";
 import { SportTag } from "../live/sport";
+import { intl } from "@/lib/intl";
 
 /*
  * The parts the results section and the results widget share (canvas SiteResults, EditorResults,
@@ -43,7 +44,7 @@ const day = (wall: string) => new Date(`${wall.slice(0, 10)}T12:00:00Z`);
 
 /** The short weekday of a wall date ("Sat"). */
 const weekday = (wall: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(day(wall));
+  new Intl.DateTimeFormat(intl(locale), { weekday: "short", timeZone: "UTC" }).format(day(wall));
 
 /** "Sat 21 Nov" for a meta line. */
 export function shortDate(ctx: Pick<SiteCtx, "locale">, wall: string): string {
@@ -53,7 +54,7 @@ export function shortDate(ctx: Pick<SiteCtx, "locale">, wall: string): string {
 
 /** "Saturday 21 November" for screen readers. */
 const longDate = (ctx: Pick<SiteCtx, "locale">, wall: string) =>
-  new Intl.DateTimeFormat(ctx.locale, {
+  new Intl.DateTimeFormat(intl(ctx.locale), {
     weekday: "long",
     day: "numeric",
     month: "long",

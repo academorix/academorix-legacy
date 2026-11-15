@@ -19,8 +19,8 @@
  *     public/v3/site.css with a fresh build fails until the sheet is rebuilt;
  *   - comments and blank space are dropped, declarations written tight (`a:b;c:d`).
  *
- *   node scripts/build-css.mjs          write public/v3/site.css
- *   node scripts/build-css.mjs --check  fail when the committed file is not what the sources make
+ *   node scripts/build-css.mjs          write public/v3/site.css and public/v3/generated/<sheet>.css
+ *   node scripts/build-css.mjs --check  fail when a committed sheet is not what the sources make
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -139,7 +139,7 @@ const tightSel = (sel) => squash(sel).replace(/\s*([>+~])\s*(?![^(]*\))/g, "$1")
 
 /** Class names the code builds from a value (`p-${kind}`, `st-btn-${look}`, `s${size}` …). */
 export const DYNAMIC =
-  /^(?:f-|g-|ld-|org-a-|p-|photo-|s-|sc-|st-btn-|st-r-|t-|tile-|trial-)|^s\d+$|^st-n\d+$|^st-(?:sm|lg)$/;
+  /^(?:f-|g-|ld-|org-a-|p-|photo-|s-|sc-|st-btn-|st-r-|st-t-|t-|tile-|trial-)|^s\d+$|^st-n\d+$|^st-(?:sm|lg)$/;
 
 /** Where the site's markup is written: every word there may be a class. */
 const CODE = [
@@ -223,27 +223,50 @@ export function build(sources, words = codeWords()) {
   return `${lines.join("\n")}\n`;
 }
 
-function sourceFiles() {
-  return readdirSync(srcDir)
+function sourceFiles(dir = srcDir) {
+  return readdirSync(dir)
     .filter((f) => f.endsWith(".css"))
     .sort()
-    .map((f) => readFileSync(join(srcDir, f), "utf8"));
+    .map((f) => readFileSync(join(dir, f), "utf8"));
 }
 
+/**
+ * The sheets: the site's one sheet from `styles/v3/*.css`, and one sheet per folder of
+ * `styles/v3` (wave 3f: `app` for the app section, page, done band and phone picture; `blocks` for
+ * the link blocks and partners), each linked only by the parts that draw it, so the site's sheet
+ * keeps its budget. Same rules for all.
+ */
+export const SHEETS = [
+  { name: "site.css", dir: srcDir, out: outFile },
+  ...readdirSync(srcDir)
+    .filter((f) => statSync(join(srcDir, f)).isDirectory())
+    .sort()
+    .map((f) => ({
+      name: `${f}.css`,
+      dir: join(srcDir, f),
+      // under `generated/`, which the formatter leaves alone (.oxfmtrc.json)
+      out: join(root, "public", "v3", "generated", `${f}.css`),
+    })),
+];
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const css = build(sourceFiles());
-  if (process.argv.includes("--check")) {
-    let committed = "";
-    try {
-      committed = readFileSync(outFile, "utf8");
-    } catch {}
-    if (committed !== css) {
-      console.error("public/v3/site.css is out of date: run node apps/sites/scripts/build-css.mjs");
-      process.exit(1);
+  const words = codeWords();
+  let stale = false;
+  for (const sheet of SHEETS) {
+    const css = build(sourceFiles(sheet.dir), words);
+    if (process.argv.includes("--check")) {
+      let committed = "";
+      try {
+        committed = readFileSync(sheet.out, "utf8");
+      } catch {}
+      if (committed !== css) {
+        console.error(`${sheet.name} is out of date: run node apps/sites/scripts/build-css.mjs`);
+        stale = true;
+      } else console.log(`${sheet.name} is current (${css.length} bytes)`);
+    } else {
+      writeFileSync(sheet.out, css);
+      console.log(`wrote ${sheet.name} (${css.length} bytes)`);
     }
-    console.log(`site.css is current (${css.length} bytes)`);
-  } else {
-    writeFileSync(outFile, css);
-    console.log(`wrote public/v3/site.css (${css.length} bytes)`);
   }
+  if (stale) process.exit(1);
 }

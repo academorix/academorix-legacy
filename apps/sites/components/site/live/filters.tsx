@@ -18,6 +18,7 @@ import {
   type LiveFilter,
   weekOrder,
 } from "./model";
+import { intl } from "@/lib/intl";
 
 /*
  * The filter chips of a live list (canvas SiteProgrammes, SiteTimetable, SiteCoaches): one row per
@@ -221,7 +222,7 @@ export function NoMatch({
         : branchName
           ? fill(c.nothingAt, { branch: branchName })
           : c.clearFilters;
-  const and = new Intl.ListFormat(ctx.locale, { type: "conjunction" });
+  const and = new Intl.ListFormat(intl(ctx.locale), { type: "conjunction" });
   const base = baseHref(ctx);
   const anchor = filterAnchor(sectionId);
   const chosen: { param: FilterParam; label: string }[] = [

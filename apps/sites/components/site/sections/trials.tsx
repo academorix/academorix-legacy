@@ -16,6 +16,7 @@ import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } f
 import { isFiltered, matches, readFilter, upcomingTrials, wallNow } from "../live/model";
 import { branchName } from "../live/programme-card";
 import { inSiteOrder, sportsOf } from "../live/sport";
+import { intl } from "@/lib/intl";
 
 /*
  * Trial dates (canvas SiteSectionsLive, SiteHome, SiteBranch): each session still to come with its
@@ -29,7 +30,7 @@ import { inSiteOrder, sportsOf } from "../live/sport";
 const PREVIEW = 3;
 
 const dayOf = (wall: string, locale: SiteCtx["locale"], o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { ...o, timeZone: "UTC" }).format(
+  new Intl.DateTimeFormat(intl(locale), { ...o, timeZone: "UTC" }).format(
     new Date(`${wall.slice(0, 10)}T12:00:00Z`),
   );
 

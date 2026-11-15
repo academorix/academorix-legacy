@@ -28,12 +28,14 @@ export const CONTENT_SECURITY_POLICY = [
 export const CHALLENGE_ORIGIN = "https://challenges.cloudflare.com";
 
 /**
- * The paths that draw a form with the security check: the trial and registration steps, in any
- * language, and the form widgets (the visited `/~embed/<widget>` and the rewritten
- * `/embed/<locale>/<widget>`). Only these load the check's script and frame.
+ * The paths that draw a form with the security check: the trial and registration steps and the
+ * contact page (its question form, placed as a section: canvas SiteContact), in any language, and
+ * the form widgets (the visited `/~embed/<widget>` and the rewritten `/embed/<locale>/<widget>`).
+ * Only these load the check's script and frame; a form section on any other page leads to its
+ * page instead (components/site/sections/form.tsx).
  */
 const FORM_PAGE =
-  /^(?:\/(?:en|ar|ru))?\/(?:trial|register)(?:\/(?:when|details|confirm|done))?\/?$/;
+  /^(?:\/(?:en|ar|ru))?\/(?:(?:trial|register)(?:\/(?:when|details|confirm|done))?|contact)\/?$/;
 const FORM_EMBED = /^(?:\/(?:en|ar|ru))?\/~embed\/(?:trial|register|enquiry)\/?$/;
 const FORM_FRAME = /^\/embed\/(?:en|ar|ru)\/(?:trial|register|enquiry)\/?$/;
 

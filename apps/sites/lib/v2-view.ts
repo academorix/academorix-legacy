@@ -9,6 +9,9 @@ import type {
   SiteWeeklySlot,
 } from "@academorix/domain";
 
+/** English dates in the boards' British order (lead decision A2; as `intl` in lib/intl.ts, kept here so the tests load this file directly). */
+const intl = (locale: string): string => (locale === "en" ? "en-GB" : locale);
+
 /*
  * Pure helpers for the redesigned academy site (plan sites-builder-2026-11-12, Stage 1): what a
  * section shows, worked out from the public document and the public live data. No I/O and
@@ -48,7 +51,7 @@ export function weekdayName(
   style: "long" | "short" = "short",
 ): string {
   // 2026-11-01 is a Sunday.
-  return new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(intl(locale), { weekday: style, timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, 10, 1 + day)),
   );
 }
@@ -81,7 +84,7 @@ export const clockSpan = (a: string, b: string, locale: SiteLocale): string =>
 /** "17:00" → "17:00" in every language (24-hour, Western digits). */
 export function timeText(hhmm: string, locale: SiteLocale): string {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  return new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, 0, 1, h, m)),
   );
 }
@@ -91,7 +94,7 @@ export function daysLine(slots: readonly SiteWeeklySlot[], locale: SiteLocale): 
   if (!slots.length) return "";
   const days = [...new Set(slots.map((s) => s.weekday))].map((d) => weekdayName(d, locale));
   const times = [...new Set(slots.map((s) => s.start))].map((t) => timeText(t, locale));
-  const list = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
+  const list = new Intl.ListFormat(intl(locale), { style: "short", type: "conjunction" });
   return `${list.format(days)} · ${list.format(times)}`;
 }
 
@@ -148,8 +151,8 @@ export function scheduleTable(
 export function dateBlock(wall: string, locale: SiteLocale): { month: string; day: string } {
   const d = new Date(`${wall.slice(0, 10)}T12:00:00Z`);
   return {
-    month: new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(d),
-    day: new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" }).format(d),
+    month: new Intl.DateTimeFormat(intl(locale), { month: "short", timeZone: "UTC" }).format(d),
+    day: new Intl.DateTimeFormat(intl(locale), { day: "numeric", timeZone: "UTC" }).format(d),
   };
 }
 
@@ -157,8 +160,8 @@ export function dateBlock(wall: string, locale: SiteLocale): { month: string; da
 export function whenLine(startsAt: string, endsAt: string, locale: SiteLocale): string {
   const a = new Date(`${startsAt}:00Z`);
   const b = new Date(`${endsAt}:00Z`);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(a);
-  const t = new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: "UTC" });
+  const day = new Intl.DateTimeFormat(intl(locale), { weekday: "long", timeZone: "UTC" }).format(a);
+  const t = new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone: "UTC" });
   return `${day}${locale === "ar" ? "، " : ", "}${clockSpan(t.format(a), t.format(b), locale)}`;
 }
 

@@ -13,6 +13,8 @@ import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
+import { intl } from "@/lib/intl";
+import { FootAppLine } from "./app/banner";
 
 /*
  * The frame of every revamped academy page (canvas SiteHome, SiteMenuPhone; site.css parts 5 to 7):
@@ -216,7 +218,7 @@ function nextTrial(ctx: SiteCtx): { date: string; time: string; at: string } | n
     now.wall,
   )[0];
   if (!next?.startsAt) return null;
-  const date = new Intl.DateTimeFormat(ctx.locale, {
+  const date = new Intl.DateTimeFormat(intl(ctx.locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -322,6 +324,7 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
             </nav>
           ) : null}
         </div>
+        <FootAppLine ctx={ctx} />
         <div className="st-foot-bottom">
           <span>
             {fill(ctx.frame.copyright, { year: ctx.now.getUTCFullYear(), name: ctx.academy.name })}

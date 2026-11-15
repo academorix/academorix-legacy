@@ -9,6 +9,9 @@ import type {
   SiteText,
 } from "@academorix/domain";
 
+/** English dates in the boards' British order (lead decision A2; as `intl` in lib/intl.ts, kept here so the tests load this file directly). */
+const intl = (locale: string): string => (locale === "en" ? "en-GB" : locale);
+
 /*
  * What the booking and registration hand-off pages show (`/trial`, `/register`; canvas
  * SiteTrialBook step 1, SiteRegister), worked out from the published public document and the
@@ -281,7 +284,7 @@ export function bookingLocales(doc: PublicSiteDocument): SiteLocale[] {
 
 /** "Monday 16 November" in the visited language, from a wall time (formatted as UTC: no shift). */
 export function longDate(wall: string, locale: SiteLocale): string {
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(intl(locale), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -294,7 +297,7 @@ export const comma = (locale: SiteLocale): string => (locale === "ar" ? "، " : 
 
 /** The short weekday of a wall time ("Mon"). */
 export function shortDay(wall: string, locale: SiteLocale): string {
-  return new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(intl(locale), { weekday: "short", timeZone: "UTC" }).format(
     new Date(`${wall.slice(0, 10)}T12:00:00Z`),
   );
 }
@@ -307,7 +310,7 @@ export function timeRange(
 ): string {
   // The site's clock (CLOCK and clockSpan in lib/v2-view.ts; this file is loaded by the tests on
   // its own, so it carries its own copy): 24-hour, two-digit hours, Western digits, in words.
-  const f = new Intl.DateTimeFormat(locale, {
+  const f = new Intl.DateTimeFormat(intl(locale), {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

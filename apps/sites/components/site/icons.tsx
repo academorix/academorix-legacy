@@ -157,6 +157,61 @@ const ICONS = {
       <path d="M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8" />
     </>
   ),
+  // Wave 3f, copied from the boards (EditorEmbedBlocks, SiteAbout, SiteGetApp).
+  play: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 8.5l5 3.5-5 3.5z" />
+    </>
+  ),
+  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  fold: <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />,
+  send: <path d="M4 12l16-8-6 16-2-6zM12 14l8-10" />,
+  award: (
+    <>
+      <circle cx="12" cy="9" r="5" />
+      <path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8" />
+    </>
+  ),
+  week: <path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2" />,
+  reply: <path d="M4 12l5-5v3h5a6 6 0 0 1 6 6v2a6 6 0 0 0-6-5H9v3z" />,
+  pay: <path d="M3 6h18v12H3zM3 10h18M7 15h4" />,
+  codes: (
+    <path d="M5 4h4v4H5zM10 4h4v4h-4zM15 4h4v4h-4zM5 10h4v4H5zM10 10h4v4h-4zM15 10h4v4h-4zM10 16h4v4h-4z" />
+  ),
+  sign: <path d="M4 20h16M6 16c2-6 4-9 5-9s0 6 2 6 2-3 3-3 1 2 2 2" />,
+  card: (
+    <>
+      <path d="M3 5h18v14H3z" />
+      <circle cx="9" cy="11" r="2.2" />
+      <path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M14 10h4M14 13.5h4" />
+    </>
+  ),
+  invite: <path d="M3 5h18v14H3zM3 6l9 7 9-7" />,
+  // The stores' marks, filled (a badge draws them in the badge's colour).
+  apple: (
+    <path
+      d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-4.2zM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"
+      fill="currentColor"
+      stroke="none"
+    />
+  ),
+  googlePlay: (
+    <>
+      <path
+        d="M4 2.8v18.4c0 .4.4.6.7.4L15 12 4.7 2.4c-.3-.2-.7 0-.7.4z"
+        fill="currentColor"
+        opacity="0.95"
+        stroke="none"
+      />
+      <path
+        d="M15 12l3.3 3.1 3.1-1.8c.8-.5.8-1.6 0-2.1l-3.1-1.8z"
+        fill="currentColor"
+        opacity="0.75"
+        stroke="none"
+      />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

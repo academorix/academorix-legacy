@@ -11,6 +11,11 @@
 // The shapes are the console's (apps/console/src/components/website/website-model.ts, ToPreview /
 // FromPreview / readPreviewMessage); change both sides together:
 //   editor → preview  { source: "academorix-editor", type: "select", sectionId: string | null }
+//                     { source: "academorix-editor", type: "coedit",
+//                       marks: [{ sectionId: string, initials: string[] }] }
+//   (lead decision A3, additive: the sections other members are editing, each with their display
+//   initials and nothing else; drawn as the dashed frame and tag of canvas EditorCoedit, "DG is
+//   editing this section"; an empty list clears them)
 //   (no "reload": after a save the console loads the frame again from a fresh view handle, since a
 //   handle lives 60 s and reloading this address would ask with an expired one)
 //   preview → editor  { source: "academorix-preview", type: "ready" }
@@ -80,8 +85,64 @@
   const style = document.createElement("style");
   style.textContent =
     "[data-section]{cursor:pointer}" +
-    "[data-preview-selected]{outline:3px solid var(--v2-link,#2563eb);outline-offset:-3px}";
+    "[data-preview-selected]{outline:3px solid var(--v2-link,#2563eb);outline-offset:-3px}" +
+    "[data-preview-coedit]{position:relative}" +
+    "[data-preview-coedit]::after{content:'';position:absolute;inset:0;border:3px dashed var(--foreground,#111);pointer-events:none;z-index:1}" +
+    ".pv-mark{position:absolute;top:0;inset-inline-end:0;z-index:2;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 4px;background:var(--foreground,#111);color:var(--background,#fff);font:600 12px/1 var(--font-sans,system-ui)}" +
+    ".pv-ini{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 2px;border-radius:4px;background:var(--background,#fff);color:var(--foreground,#111);font-size:9px;letter-spacing:.02em}";
   document.head.appendChild(style);
+
+  // Co-editing marks (A3). Initials are letters only (1 to 3), at most 20 sections and 20 people
+  // each; the words are the page's own language. Text only, through textContent.
+  const COEDIT = "data-preview-coedit";
+  const INITIALS = /^[\p{L}]{1,3}$/u;
+  const lang = (document.documentElement.getAttribute("lang") || "en").slice(0, 2);
+  const WORDS = {
+    en: ["{a} is editing this section", "{a} and {n} more are editing this section"],
+    ar: ["{a} يحرّر هذا القسم", "{a} و{n} آخرون يحرّرون هذا القسم"],
+    ru: ["{a} редактирует этот раздел", "{a} и ещё {n} редактируют этот раздел"],
+  };
+  function coedit(marks) {
+    const old = document.querySelectorAll("[data-preview-coedit]");
+    for (let i = 0; i < old.length; i++) {
+      old[i].removeAttribute(COEDIT);
+      const tag = old[i].querySelector(":scope > .pv-mark");
+      if (tag) tag.remove();
+    }
+    if (!Array.isArray(marks)) return;
+    const words = WORDS[lang] || WORDS.en;
+    const all = document.querySelectorAll("[data-section]");
+    marks.slice(0, 20).forEach(function (m) {
+      const id = m && asId(m.sectionId);
+      const people = (m && Array.isArray(m.initials) ? m.initials : [])
+        .filter(function (x) {
+          return typeof x === "string" && INITIALS.test(x);
+        })
+        .slice(0, 20);
+      if (!id || !people.length) return;
+      for (let i = 0; i < all.length; i++) {
+        if (all[i].getAttribute("data-section") !== id) continue;
+        const tag = document.createElement("span");
+        tag.className = "pv-mark";
+        tag.setAttribute("role", "note");
+        const ini = document.createElement("span");
+        ini.className = "pv-ini";
+        ini.setAttribute("aria-hidden", "true");
+        ini.appendChild(document.createTextNode(people[0]));
+        tag.appendChild(ini);
+        tag.appendChild(
+          document.createTextNode(
+            (people.length > 1 ? words[1] : words[0])
+              .replace("{a}", people[0])
+              .replace("{n}", String(people.length - 1)),
+          ),
+        );
+        all[i].setAttribute(COEDIT, "");
+        all[i].insertBefore(tag, all[i].firstChild);
+        break;
+      }
+    });
+  }
 
   window.addEventListener("message", function (event) {
     if (event.source !== editor || event.origin !== consoleOrigin) return;
@@ -93,7 +154,7 @@
       const selected = select(id);
       if (selected) reveal(selected);
       remember(id);
-    }
+    } else if (data.type === "coedit") coedit(data.marks);
   });
 
   // A click picks the section in the editor. Links would leave the draft for the published site

@@ -18,6 +18,7 @@ export function StepHead({
   title,
   lead,
   id,
+  level = "h1",
 }: {
   s: FormsStrings;
   n: number | null;
@@ -26,7 +27,10 @@ export function StepHead({
   title: string;
   lead?: string | null;
   id?: string;
+  /** The page's h1, or an h2 when the form is a section of another page. */
+  level?: "h1" | "h2";
 }) {
+  const H = level;
   return (
     <div className="st-stephead">
       {n ? (
@@ -44,9 +48,9 @@ export function StepHead({
           </div>
         </>
       ) : null}
-      <h1 className="st-h1" id={id}>
+      <H className={level === "h1" ? "st-h1" : "st-h2"} id={id}>
         {title}
-      </h1>
+      </H>
       {lead ? <p className="st-body st-muted">{lead}</p> : null}
     </div>
   );

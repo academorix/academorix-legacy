@@ -1,5 +1,4 @@
 import {
-  formatMoney,
   REGISTRY_SPORTS,
   shareSportName,
   type PublicSiteSection,
@@ -16,6 +15,7 @@ import { anchorHref, anchorId, OUTBOUND_REL } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "./ctx";
 import { Ic, type IconName } from "./icons";
+import { siteMoney } from "@/lib/intl";
 
 /*
  * The section kit of the revamped academy site (canvas SiteSectionsText / SiteSectionsLive;
@@ -267,7 +267,7 @@ export function PlacesOpen({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
-/** A price from integer minor units through the shared formatter; the cadence in words. */
+/** A price from integer minor units, "AED 450.00" in every language (lib/intl.ts); the cadence in words. */
 export function Price({
   ctx,
   fee,
@@ -281,7 +281,9 @@ export function Price({
   const cadence = fee.cadence ? ctx.v2.cadence[fee.cadence as keyof V2Labels["cadence"]] : null;
   return (
     <p className={small ? "st-price st-sm" : "st-price"}>
-      <b>{formatMoney({ amountMinor: fee.amountMinor, currency: fee.currency }, ctx.locale)}</b>
+      <b className={ctx.locale === "ar" ? "st-ltr" : undefined}>
+        {siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}
+      </b>
       {cadence ? <span>{cadence}</span> : null}
     </p>
   );

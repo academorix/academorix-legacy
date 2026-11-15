@@ -166,9 +166,8 @@
 
 /* 1c · presets. Bold is the default face. Clean: upright titles, softer corners, plain hero.
    Night: the page is dark (put .dark beside st-night). */
-.ax .st-clean {
-  --st-d-style: normal;
-  --st-d-weight: 700;
+/* on <html> with `.ax` (lib/site-theme.ts); the type pairing (part 75) sets the heading face */
+.ax.st-clean {
   --st-radius: 10px;
   --st-radius-c: 6px;
 }
@@ -331,7 +330,8 @@
 .ax .st-h2,
 .ax .st-num-v {
   margin: 0;
-  font-family: var(--font-display);
+  /* the academy's type pairing may name another heading face (part 75: plain, modern) */
+  font-family: var(--st-d-font, var(--font-display));
   font-style: var(--st-d-style);
   font-weight: var(--st-d-weight);
   text-transform: var(--st-d-case);
@@ -418,6 +418,7 @@
 }
 /* Arabic: Tajawal and Changa, upright, no capitals. Brand classes inside follow, through the font tokens. */
 .ax [lang="ar"] {
+  --st-d-font: initial;
   --font-sans: "Tajawal", "Barlow", system-ui, sans-serif;
   --font-display: "Changa", "Tajawal", system-ui, sans-serif;
   --font-endorse: "Tajawal", system-ui, sans-serif;
@@ -444,6 +445,7 @@
 }
 /* Russian: the proposed Cyrillic pair (owner decision 06-M), no capitals for long words */
 .ax [lang="ru"] {
+  --st-d-font: initial;
   --font-sans: "Roboto", "Barlow", system-ui, sans-serif;
   --font-display: "Roboto Condensed", "Barlow Condensed", system-ui, sans-serif;
   --st-d-case: none;

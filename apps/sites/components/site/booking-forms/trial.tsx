@@ -1,4 +1,4 @@
-import type { SiteFormView } from "@academorix/domain";
+import type { SiteFormView, SiteLiveItem } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
 import { FORMS } from "@/lib/strings/forms";
@@ -22,7 +22,6 @@ import {
   academyLinks,
   copiesLine,
   DoneHead,
-  FormsFrame,
   NextSteps,
   Picked,
   postFields,
@@ -44,6 +43,14 @@ import {
   type TrialChoice,
   type TrialModel,
 } from "./model";
+import { intl } from "@/lib/intl";
+import { KINDS } from "@/lib/strings/kinds";
+import { fill } from "@/lib/strings/frame";
+
+import { AppBand } from "../app/band";
+import { SiteImg, StaffCharacter } from "../media";
+import { FormsFrame } from "./forms-frame";
+import { TrialStart } from "./trial-start";
 
 /*
  * The trial booking on the academy's own site (canvas SiteTrialBook, SiteTrialCode,
@@ -100,104 +107,8 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
 
   if (!m) return page(<Unavailable ctx={ctx} />);
 
-  if (step === "start") {
-    const sportOpts = m.sports;
-    return page(
-      <div className="bf-main">
-        <StepHead lead={s.trialLead} n={1} name={s.stepWhat} s={s} title={s.trialTitle} />
-        <form
-          action={at(`${TRIAL_BASE}/when`)}
-          aria-label={s.stepWhat}
-          className="st-form"
-          method="get"
-        >
-          {sportOpts.length ? (
-            <fieldset className="st-choice">
-              <legend>{s.sport}</legend>
-              <div className="st-grid st-c2">
-                {sportOpts.map((k) => {
-                  const kind = sportKind(k);
-                  return (
-                    <label className="st-daycard" key={k}>
-                      <input
-                        className="sr"
-                        defaultChecked={choice.sport === k || sportOpts.length === 1}
-                        name="sport"
-                        type="radio"
-                        value={k}
-                      />
-                      <span aria-hidden="true" className="radio" />
-                      <span className={kind ? `st-sport-ic p-${kind}` : "st-sport-ic"}>
-                        <SportGlyph size={16} sportKey={k} />
-                      </span>
-                      <b className="st-h4">{sportName(ctx, k)}</b>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ) : null}
-          {m.ages.length ? (
-            <fieldset className="st-choice">
-              <legend>{s.childAgeQ}</legend>
-              <div className="st-grid st-c3">
-                {m.ages.map((a) => (
-                  <label className="st-daycard" key={a.value}>
-                    <input
-                      className="sr"
-                      defaultChecked={choice.age === a.value || m.ages.length === 1}
-                      name="age"
-                      type="radio"
-                      value={a.value}
-                    />
-                    <span aria-hidden="true" className="radio" />
-                    <b className="st-h4">{a.label}</b>
-                  </label>
-                ))}
-              </div>
-              <span className="st-meta">{s.ageOnDay}</span>
-            </fieldset>
-          ) : null}
-          {m.branches.length ? (
-            <fieldset className="st-choice">
-              <legend>{s.branch}</legend>
-              {m.branches.map((b) => (
-                <label className="st-daycard" key={b.key}>
-                  <input
-                    className="sr"
-                    defaultChecked={choice.branch === b.key || m.branches.length === 1}
-                    name="branch"
-                    type="radio"
-                    value={b.key}
-                  />
-                  <span aria-hidden="true" className="radio" />
-                  <span className="col g2 grow">
-                    <b className="st-h4">{b.label}</b>
-                    {b.meta ? <span className="st-meta">{b.meta}</span> : null}
-                  </span>
-                </label>
-              ))}
-              <span className="st-meta">{s.onlyWithDates}</span>
-            </fieldset>
-          ) : null}
-          <div className="st-stepnav">
-            {links.phone && links.callHref ? (
-              <a className="st-link" href={links.callHref}>
-                <Ic name="phone" size={16} />
-                {s.questions.replace("{phone}", links.phone)}
-              </a>
-            ) : (
-              <span />
-            )}
-            <button className="st-btn" type="submit">
-              {s.continue}
-              <Ic className="dir" name="chevronEnd" size={16} />
-            </button>
-          </div>
-        </form>
-      </div>,
-    );
-  }
+  if (step === "start")
+    return page(<TrialStart choice={choice} ctx={ctx} links={links} m={m} s={s} />);
 
   const fits = fitting(m.picks, choice);
   const back1 = at(`${TRIAL_BASE}${queryOf(choice)}`);
@@ -443,14 +354,14 @@ function TrialDone({
       ? (sameDay ? s.dupToday : s.dupOn)
           .replace(
             "{time}",
-            new Intl.DateTimeFormat(ctx.locale, {
+            new Intl.DateTimeFormat(intl(ctx.locale), {
               ...CLOCK,
               timeZone: zone,
             }).format(sent),
           )
           .replace(
             "{date}",
-            new Intl.DateTimeFormat(ctx.locale, {
+            new Intl.DateTimeFormat(intl(ctx.locale), {
               day: "numeric",
               month: "long",
               timeZone: zone,
@@ -499,6 +410,7 @@ function TrialDone({
           <h1 className="st-h1">{s.bookedTitle}</h1>
           <p className="st-small st-muted">{copiesLine(s, v)}</p>
           <Summary rows={rows} />
+          {p?.item.coach ? <YourCoach coach={p.item.coach} ctx={ctx} /> : null}
           {ics || maps ? (
             <div className="st-actions">
               {ics ? (
@@ -521,6 +433,7 @@ function TrialDone({
             </div>
           ) : null}
           <span className="st-meta">{s.bookedBring}</span>
+          <AppBand ctx={ctx} kind="trial" view={v} />
         </div>
       </div>
     );
@@ -528,7 +441,7 @@ function TrialDone({
   if (v.outcome === "waits") {
     const alt = p && m ? openAlternative(m.picks, p) : null;
     const altDay = alt
-      ? new Intl.DateTimeFormat(ctx.locale, { weekday: "long", timeZone: "UTC" }).format(
+      ? new Intl.DateTimeFormat(intl(ctx.locale), { weekday: "long", timeZone: "UTC" }).format(
           new Date(`${alt.item.startsAt.slice(0, 10)}T12:00:00Z`),
         )
       : "";
@@ -546,7 +459,7 @@ function TrialDone({
                 {s.waitsNotice
                   .replace(
                     "{time}",
-                    new Intl.DateTimeFormat(ctx.locale, {
+                    new Intl.DateTimeFormat(intl(ctx.locale), {
                       ...CLOCK,
                       timeZone: "UTC",
                     }).format(new Date(`${p.item.startsAt}:00Z`)),
@@ -606,6 +519,7 @@ function TrialDone({
   return (
     <div className="bf-main">
       <DoneHead big lead={copiesLine(s, v)} title={s.doneTitle.replace("{name}", name)} />
+      <AppBand ctx={ctx} kind="trial" view={v} />
       <div className="st-split st-top">
         <div className="st-stack">
           <NextSteps steps={[s.next1.replace("{name}", name), s.next2, s.next3]} title={s.next} />
@@ -633,6 +547,39 @@ function TrialDone({
           {links.phone ? s.changedMind.replace("{phone}", links.phone) : s.changedMindNoPhone}
         </span>
       </p>
+    </div>
+  );
+}
+
+/**
+ * "Your coach: Omar, Head football coach" on the booked page (canvas SiteTrialInstant "Booked at
+ * once"): the session's coach as the trials live item carries them, only while their own "show me
+ * on the website" answer is yes; the approved official photo with the verified mark, else the
+ * staff drawn character.
+ */
+function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveItem["coach"]> }) {
+  const k = KINDS[ctx.locale];
+  const name = t(ctx, coach.label);
+  if (!name) return null;
+  const role = t(ctx, coach.description);
+  return (
+    <div className="row g12">
+      <span className="w4-ph">
+        {coach.photo ? (
+          <>
+            <SiteImg alt={fill(k.photoOf, { name })} img={coach.photo} sizes="48px" />
+            <span aria-label={k.verifiedPhoto} className="w4-ver" role="img">
+              <Ic name="check" />
+            </span>
+          </>
+        ) : (
+          <StaffCharacter kitColour={ctx.academy.brand} label={name} seed={coach.key} />
+        )}
+      </span>
+      <span className="col g2">
+        <b className="st-small">{fill(k.yourCoach, { name })}</b>
+        {role ? <span className="st-meta">{role}</span> : null}
+      </span>
     </div>
   );
 }

@@ -47,9 +47,19 @@ test("the security check's origin is allowed on the form paths only", () => {
     "/~embed/register/",
     "/embed/en/enquiry",
     "/embed/ar/trial",
+    "/contact",
+    "/ar/contact",
   ];
   for (const p of forms) assert.equal(isFormPath(p), true, p);
-  for (const p of ["/", "/programmes", "/trial/other", "/ar/news", "/~embed/schedule", "/trials"])
+  for (const p of [
+    "/",
+    "/programmes",
+    "/trial/other",
+    "/ar/news",
+    "/~embed/schedule",
+    "/trials",
+    "/contact/x",
+  ])
     assert.equal(isFormPath(p), false, p);
   const formCsp = contentSecurityPolicy("/trial");
   const plainCsp = contentSecurityPolicy("/");

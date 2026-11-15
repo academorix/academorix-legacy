@@ -33,6 +33,11 @@ export interface SiteCtx {
   now: Date;
   /** `brand`: the academy's colour (a staff drawn character's kit), when known. */
   academy: { name: string; logo: string | null; brand?: string | null };
+  /**
+   * The site's own origin on its primary host (`https://elitesports.sites.academorix.com`), for the
+   * few absolute links a page prints (the app page's QR code); absent in a widget frame.
+   */
+  origin?: string;
   /** The path of the visited page (`/`, `/programmes`), for "current page" marks. */
   path: string;
   /** The not-found view: no link is the current page. */

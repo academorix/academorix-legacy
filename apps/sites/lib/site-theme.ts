@@ -1,4 +1,4 @@
-import type { PublicSiteDocument } from "@academorix/domain";
+import { defaultTypePairing, type PublicSiteDocument } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
 import { brandColors, darkFill } from "./color";
@@ -15,6 +15,9 @@ import { radiusStep } from "./v2-view";
  *   mode "dark"   → `dark`;   the Night preset is always dark (`dark st-night`)
  *   preset Clean  → `st-clean` (upright titles, softer corners); Bold is the default face
  *   theme radius  → `st-r-<step>` on <body>
+ *   type pairing  → `st-t-<pairing>` (sport, clean, plain, modern; canvas EditorTypeInvoice): the
+ *                   heading face, the preset's own when none is chosen; Arabic and Russian keep
+ *                   their faces whatever is chosen (their `[lang]` rules sit on <body>)
  *
  * No second brand colour exists in the academy's branding yet: `--tenant-second` falls back to the
  * brand colour (backend gap, listed in the hand-over).
@@ -56,6 +59,7 @@ export function siteTheme(o: {
   else if (mode === "dark") html.push("dark");
   else if (mode === "system") html.push("st-auto");
   if (preset === "clean") html.push("st-clean");
+  html.push(`st-t-${o.design?.type ?? defaultTypePairing(preset)}`);
   const step = radiusStep(o.radius);
   const body = ["st-site", "st-page", step ? `st-r-${step}` : null].filter(Boolean).join(" ");
   return { htmlClass: html.join(" "), bodyClass: body, style, brand };

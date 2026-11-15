@@ -1,4 +1,4 @@
-import { birthYears, formatMoney, type SiteFormView } from "@academorix/domain";
+import { birthYears, type SiteFormView } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
 import { FORMS } from "@/lib/strings/forms";
@@ -15,17 +15,12 @@ import { isKnownSport } from "../live/sport";
 import { generatedCtx } from "../page";
 import { formsConfig, handleOf, viewForm } from "./api";
 import { CodeForm } from "./code-form";
-import {
-  academyLinks,
-  copiesLine,
-  DoneHead,
-  FormsFrame,
-  NextSteps,
-  postFields,
-  Summary,
-} from "./frame";
+import { academyLinks, copiesLine, DoneHead, NextSteps, postFields, Summary } from "./frame";
 import { formStep } from "./model";
 import { RegisterForm, type RegisterGroup } from "./register-form";
+import { siteMoney } from "@/lib/intl";
+import { AppBand } from "../app/band";
+import { FormsFrame } from "./forms-frame";
 
 /*
  * Registration on the academy's own site (canvas SiteRegisterP1 / P2; plan sites-builder Stage 4):
@@ -65,7 +60,7 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
     const fee = g?.showFee ? g.item.fee : null;
     if (!fee) return null;
     const cadence = fee.cadence ? ctx.v2.cadence[fee.cadence as keyof typeof ctx.v2.cadence] : "";
-    return `${formatMoney({ amountMinor: fee.amountMinor, currency: fee.currency }, ctx.locale)}${cadence ? ` ${cadence}` : ""}`;
+    return `${siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}${cadence ? ` ${cadence}` : ""}`;
   };
 
   if (step === "confirm" || step === "done") {
@@ -256,6 +251,7 @@ function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price:
   return (
     <div className="bf-main">
       <DoneHead lead={copiesLine(s, v)} title={s.doneTitle.replace("{name}", ctx.academy.name)} />
+      <AppBand ctx={ctx} kind="register" view={v} />
       <div className="st-stack">
         <NextSteps
           steps={[

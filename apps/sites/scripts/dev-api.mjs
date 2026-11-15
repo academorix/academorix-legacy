@@ -1101,6 +1101,16 @@ const ELITE_DATA = {
           startsAt: "2026-11-16T17:00",
           endsAt: "2026-11-16T18:00",
           bookable: true,
+          coach: {
+            key: "c1",
+            label: t("Omar", "عمر", "Омар"),
+            description: t(
+              "Head football coach",
+              "مدرب كرة القدم الرئيسي",
+              "Главный тренер по футболу",
+            ),
+            photo: staffPhoto("stf_elitecoach064"),
+          },
         },
         {
           key: "t2",
@@ -1343,6 +1353,22 @@ const DUNES_DOC = {
 
 // Dunes shows the quiet states of the live sections: one place (no map filter), fees not shown on
 // the groups, a full group, no trial dates, a free first session among the fees.
+// Wave 3f: Dunes promotes the Academorix app with the school chosen, from a section on Home.
+{
+  const home = DUNES_DOC.pages.find((p) => p.path === "/");
+  home.sections.splice(home.sections.length - 1, 0, { id: "dapp", kind: "app" });
+  DUNES_DOC.app = {
+    which: "academorix",
+    name: "Academorix",
+    appStoreId: "6818081943",
+    playPackage: "app.academorix.mobile",
+    academy: "dunes",
+    phones: true,
+    done: true,
+    page: true,
+  };
+}
+
 const DUNES_PROGRAMMES = [
   prog(
     "d1",
@@ -1680,6 +1706,139 @@ ELITE_DOC.pages.push(
     label: t("Fixtures and results", "المباريات والنتائج", "Матчи и результаты"),
     href: "/results",
   });
+}
+
+// Wave 3f: the new section kinds on Elite's pages (the open day on /camps; a video, a social
+// post, a download and a map link on /camps; partners on /about; the question form on /contact;
+// the app on Home), Dunes' app section, the apps each site promotes (Elite's own app with the
+// board's fictional ids; Dunes the Academorix app) and the trial's coach. Fictional throughout.
+{
+  const page = (path) => ELITE_DOC.pages.find((p) => p.path === path);
+  const camps = page("/camps");
+  camps.sections.splice(1, 0, {
+    id: "cmod",
+    kind: "openday",
+    date: "2026-12-05",
+    title: t(
+      "Try every sport in one morning",
+      "جرّبوا كل الرياضات في صباح واحد",
+      "Попробуйте все виды спорта за одно утро",
+    ),
+    body: t(
+      "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups. No need to book.",
+      "من 09:00 إلى 13:00 في حديقة داون تاون الرياضية. تعرّفوا على المدربين وشاهدوا المجموعات، دون حجز مسبق.",
+      "С 09:00 до 13:00 в Downtown Sports Park. Познакомьтесь с тренерами и посмотрите группы. Записываться не нужно.",
+    ),
+    cta: {
+      label: t("Get directions", "احصلوا على الاتجاهات", "Как добраться"),
+      href: "https://www.openstreetmap.org/#map=16/25.1972/55.2744",
+    },
+    secondary: {
+      label: t("See the plan for the day", "اطّلعوا على برنامج اليوم", "Программа дня"),
+      href: "/camps#s-cmf",
+    },
+  });
+  camps.sections.push(
+    {
+      id: "cmv",
+      kind: "video",
+      title: t(
+        "Winter camp 2025 in two minutes",
+        "مخيم الشتاء 2025 في دقيقتين",
+        "Зимний лагерь 2025 за две минуты",
+      ),
+      url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      service: "youtube",
+      image: photo(
+        "img_elitegal016",
+        t(
+          "Camp relay race on the Downtown pitch, frame from the video",
+          "سباق تتابع في المخيم على ملعب داون تاون، لقطة من الفيديو",
+          "Эстафета в лагере на поле Downtown, кадр из видео",
+        ),
+      ),
+    },
+    {
+      id: "cmdl",
+      kind: "download",
+      title: t("Winter camp timetable", "جدول مخيم الشتاء", "Расписание зимнего лагеря"),
+      body: t(
+        "Every day of the camp, with times, groups and what to bring.",
+        "كل أيام المخيم مع المواعيد والمجموعات وما يجب إحضاره.",
+        "Все дни лагеря: время, группы и что взять с собой.",
+      ),
+      file: { key: "dl_wintercamp2026", name: "winter-camp-timetable.pdf", bytes: 248_000 },
+    },
+    {
+      id: "cmmap",
+      kind: "map",
+      title: t("Where the camp meets", "مكان تجمّع المخيم", "Где собирается лагерь"),
+      place: t(
+        "Downtown Sports Park, north gate",
+        "حديقة داون تاون الرياضية، البوابة الشمالية",
+        "Downtown Sports Park, северные ворота",
+      ),
+      body: t(
+        "Drop-off from 08:30. Parking is free before 09:00.",
+        "التسليم من 08:30، والمواقف مجانية قبل 09:00.",
+        "Привозите детей с 08:30. Парковка бесплатна до 09:00.",
+      ),
+      url: "https://www.openstreetmap.org/#map=16/25.1972/55.2744",
+      service: "osm",
+    },
+    {
+      id: "cmsoc",
+      kind: "social",
+      title: t("From last week's camp", "من مخيم الأسبوع الماضي", "С лагеря на прошлой неделе"),
+      caption: t(
+        "Day three: the relay final. Thank you to every family who came to cheer.",
+        "اليوم الثالث: نهائي التتابع. شكرًا لكل عائلة جاءت للتشجيع.",
+        "День третий: финал эстафеты. Спасибо всем семьям, которые пришли поболеть.",
+      ),
+      url: "https://www.instagram.com/p/C0campRelay3/",
+      service: "instagram",
+      image: photo(
+        "img_elitegal028",
+        t(
+          "Children cheering at the finish line of the relay",
+          "أطفال يشجّعون عند خط نهاية التتابع",
+          "Дети болеют на финише эстафеты",
+        ),
+      ),
+    },
+  );
+  const about = page("/about");
+  about.sections.push({
+    id: "apart",
+    kind: "partners",
+    title: t("Who checks our work", "من يراجع عملنا", "Кто проверяет нашу работу"),
+    items: [
+      { name: t("Gulf Coaching Standards"), group: "accreditation" },
+      { name: t("Aquatic Teachers Guild"), group: "accreditation" },
+      { name: t("Youth Sport Safety Mark"), group: "accreditation" },
+      { name: t("Marina Community Trust"), group: "partner" },
+      { name: t("Northside Physio Clinic"), group: "partner" },
+    ],
+  });
+  const contact = page("/contact");
+  contact.sections.splice(1, 0, {
+    id: "cform",
+    kind: "form",
+    variant: "enquiry",
+    title: t("Send us a question", "أرسلوا سؤالكم", "Задайте вопрос"),
+  });
+  const home = page("/");
+  home.sections.splice(home.sections.length - 1, 0, { id: "happ", kind: "app" });
+  ELITE_DOC.app = {
+    which: "own",
+    name: "Elite Sports",
+    appStoreId: "6740112358",
+    playPackage: "com.elitesports.family",
+    academy: null,
+    phones: true,
+    done: true,
+    page: true,
+  };
 }
 
 const team = (key, label, extra = {}) => ({
@@ -2073,9 +2232,61 @@ async function upstreamImage(u) {
   }
 }
 
+/** A download section's file (wave 3f): the API's 302 to the "bucket", and the bucket's PDF. */
+const DOWNLOADS = { dl_wintercamp2026: "winter-camp-timetable.pdf" };
+function samplePdf(title) {
+  const text = `BT /F1 18 Tf 72 720 Td (${title}) Tj ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const at = [];
+  objs.forEach((o, i) => {
+    at.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const n of at) out += `${String(n).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+function sampleDownload(u, req, res) {
+  const key = /^\/sites\/download\/(dl_[A-Za-z0-9_-]+)$/.exec(u.pathname)?.[1];
+  if (!key || !siteFor(u.searchParams.get("host")) || !Object.hasOwn(DOWNLOADS, key)) {
+    res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify({ code: "not_found" }));
+    return;
+  }
+  res.writeHead(302, {
+    location: `http://${req.headers.host}/~files/${key}.pdf`,
+    "cache-control": "private, max-age=60",
+    "x-site-download-audience": "public",
+    "x-site-download-name": DOWNLOADS[key],
+  });
+  res.end();
+}
+
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname.startsWith("/~photos/")) return samplePhoto(u, res);
+  if (u.pathname.startsWith("/sites/download/")) return sampleDownload(u, req, res);
+  if (u.pathname.startsWith("/~files/")) {
+    const key = /^\/~files\/(dl_[A-Za-z0-9_-]+)\.pdf$/.exec(u.pathname)?.[1];
+    if (!key || !Object.hasOwn(DOWNLOADS, key)) {
+      res.writeHead(404, { "cache-control": "no-store" });
+      res.end();
+      return;
+    }
+    const bytes = samplePdf("Winter camp timetable");
+    res.writeHead(200, { "content-type": "application/pdf", "content-length": bytes.length });
+    res.end(bytes);
+    return;
+  }
   if (u.pathname === "/sites/image") {
     const real = await upstreamImage(u);
     if (!real) return sampleImage(u, req, res);

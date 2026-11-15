@@ -20,6 +20,14 @@ import { ScheduleSection } from "./schedule";
 import { TextSection } from "./text";
 import { TrialsSection } from "./trials";
 import { Hero } from "./hero";
+import { AppSection } from "./app";
+import { DownloadSection } from "./download";
+import { FormSection } from "./form";
+import { MapSection } from "./map";
+import { OpenDaySection } from "./openday";
+import { PartnersSection } from "./partners";
+import { SocialSection } from "./social";
+import { VideoSection } from "./video";
 
 /*
  * One section of a revamped page, by kind (canvas SiteSectionsText / SiteSectionsLive and the page
@@ -72,5 +80,21 @@ export function SiteSection({
       return <NewsSection ctx={ctx} first={first} s={s} />;
     case "results":
       return <ResultsSection ctx={ctx} first={first} s={s} />;
+    case "video":
+      return <VideoSection ctx={ctx} first={first} s={s} />;
+    case "social":
+      return <SocialSection ctx={ctx} first={first} s={s} />;
+    case "download":
+      return <DownloadSection ctx={ctx} first={first} s={s} />;
+    case "map":
+      return <MapSection ctx={ctx} first={first} s={s} />;
+    case "openday":
+      return <OpenDaySection ctx={ctx} first={first} s={s} />;
+    case "partners":
+      return <PartnersSection ctx={ctx} first={first} s={s} />;
+    case "form":
+      return <FormSection ctx={ctx} first={first} s={s} />;
+    case "app":
+      return <AppSection ctx={ctx} first={first} s={s} />;
   }
 }

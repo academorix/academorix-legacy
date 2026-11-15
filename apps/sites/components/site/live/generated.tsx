@@ -1,4 +1,4 @@
-import { formatMoney, type SiteLiveItem, type SiteText } from "@academorix/domain";
+import { type SiteLiveItem, type SiteText } from "@academorix/domain";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -25,6 +25,7 @@ import { Ic } from "../icons";
 import { hrefIn } from "../kit";
 import { AcademyShell, generatedCtx } from "../page";
 import { words } from "./links";
+import { siteMoney } from "@/lib/intl";
 
 /*
  * What the generated branch and programme pages share (decision G): finding the item by the key
@@ -47,7 +48,7 @@ export function feeText(ctx: SiteCtx, fee: SiteLiveItem["fee"]): string | null {
   if (!fee) return null;
   if (fee.amountMinor === 0) return words(ctx).free;
   const cadence = fee.cadence ? ctx.v2.cadence[fee.cadence as keyof V2Labels["cadence"]] : "";
-  return `${formatMoney({ amountMinor: fee.amountMinor, currency: fee.currency }, ctx.locale)}${cadence ? ` ${cadence}` : ""}`;
+  return `${siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}${cadence ? ` ${cadence}` : ""}`;
 }
 
 interface Trail {

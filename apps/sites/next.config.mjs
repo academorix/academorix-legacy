@@ -45,6 +45,9 @@ const nextConfig = {
         // same reason as the rules above: the catch-all has already turned `/~img/…` into
         // `/_/~img/…`. Pages link it without a language prefix only; the width rides along.
         { source: "/_/~img/:key", destination: "/site-image/:key" },
+        // A download section's PDF (wave 3f): `/~dl/<key>` goes to its own route (app/site-download),
+        // which asks the API and streams the file same-origin, like a picture.
+        { source: "/_/~dl/:key", destination: "/site-download/:key" },
       ],
     };
   },
@@ -63,6 +66,8 @@ const nextConfig = {
         "/:step(trial|register)/:sub(when|details|confirm|done)",
         "/:locale(en|ar|ru)/:step(trial|register)",
         "/:locale(en|ar|ru)/:step(trial|register)/:sub(when|details|confirm|done)",
+        "/contact",
+        "/:locale(en|ar|ru)/contact",
         "/~embed/:widget(trial|register|enquiry)",
         "/:locale(en|ar|ru)/~embed/:widget(trial|register|enquiry)",
       ].map((source) => ({

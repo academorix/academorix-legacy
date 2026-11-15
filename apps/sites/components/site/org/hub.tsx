@@ -18,6 +18,7 @@ import { Ic } from "../icons";
 import { sportName } from "../kit";
 import { SportTag } from "../live/sport";
 import { Crest } from "../media";
+import { intl } from "@/lib/intl";
 
 /*
  * The organisation hub page (canvas SiteOrgHub): the organisation's name in the header with the
@@ -45,7 +46,7 @@ function sportsPhrase(ctx: SiteCtx, keys: readonly string[]): string {
 
 /** "A, B and C" in the visited language (British English: no comma before "and", as the board). */
 const listOf = (ctx: SiteCtx) =>
-  new Intl.ListFormat(ctx.locale === "en" ? "en-GB" : ctx.locale, {
+  new Intl.ListFormat(intl(ctx.locale) === "en" ? "en-GB" : ctx.locale, {
     style: "long",
     type: "conjunction",
   });

@@ -143,5 +143,8 @@ test("the rewrite sends /~img/<key> to the picture route, after every other rule
   assert.equal(rewritten(`/site-image/${KEY}`), `/_/site-image/${KEY}`);
   assert.equal(rewritten("/about"), "/_/about");
   assert.equal(rewritten("/about/~img/x"), "/_/about/~img/x");
-  assert.equal(beforeFiles.at(-1).destination, "/site-image/:key");
+  // A download section's PDF takes the same way, by the rule after it (wave 3f).
+  assert.equal(rewritten("/~dl/dl_camp2026timetable"), "/site-download/dl_camp2026timetable");
+  assert.equal(beforeFiles.at(-2).destination, "/site-image/:key");
+  assert.equal(beforeFiles.at(-1).destination, "/site-download/:key");
 });

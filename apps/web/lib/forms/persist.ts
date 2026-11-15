@@ -34,6 +34,14 @@ export function leadFields(values: Record<string, unknown>): { name: string; val
 /** The lead kinds the backend takes (`services/comms/marketing` `LeadKind`, less the AI waitlist). */
 export type BackendLeadKind = "demo" | "dpa" | "beta";
 
+/**
+ * Forms the backend has no lead kind for: the contact message (free text, often not a sales
+ * lead) and the newsletter sign-up (a marketing opt-in, whose list is the owner's to choose). They
+ * are emailed to the team inbox only; when that email fails, the visitor is told so and nothing is
+ * kept anywhere else.
+ */
+export const EMAIL_ONLY_FORMS: readonly FormKind[] = ["contact", "newsletter"];
+
 const label = (xs: readonly { id: string; label: string }[], id: unknown) =>
   xs.find((x) => x.id === id)?.label ?? String(id ?? "");
 
@@ -52,7 +60,8 @@ const label = (xs: readonly { id: string; label: string }[], id: unknown) =>
 export function backendLead<K extends FormKind>(
   kind: K,
   values: FormValues<K>,
-): { kind: BackendLeadKind; values: Record<string, unknown> } {
+): { kind: BackendLeadKind; values: Record<string, unknown> } | null {
+  if (EMAIL_ONLY_FORMS.includes(kind)) return null;
   if (kind !== "enterprise") return { kind: kind as BackendLeadKind, values };
   const v = values as FormValues<"enterprise">;
   return {
@@ -83,6 +92,11 @@ export async function persistLead<K extends FormKind>(
   emailed = false,
 ): Promise<boolean> {
   const ref = id.slice(0, 8);
+  const lead = backendLead(kind, values);
+  if (!lead) {
+    if (!emailed) console.error(`[forms] ${kind} ${ref}: the backend keeps no ${kind} submissions`);
+    return false;
+  }
   const mode = resolveApiMode(
     process.env.ACADEMORIX_API_URL,
     undefined,
@@ -93,7 +107,6 @@ export async function persistLead<K extends FormKind>(
     if (!emailed) console.error(`[forms] ${kind} ${ref}: no API origin to keep the submission`);
     return false;
   }
-  const lead = backendLead(kind, values);
   try {
     const res = await fetch(`${mode.baseURL}/public/marketing/website-leads`, {
       method: "POST",
@@ -136,8 +149,9 @@ export async function persistLead<K extends FormKind>(
 }
 
 /**
- * The forms whose leads may go to the CRM: sales requests only (never the beta sign-up). An
- * Enterprise enquiry goes as a demo lead (`backendLead`).
+ * The forms whose leads may go to the CRM: sales requests only (never the beta sign-up, the
+ * contact message or the newsletter sign-up). An Enterprise enquiry goes as a demo lead
+ * (`backendLead`).
  */
 export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa", "enterprise"];
 

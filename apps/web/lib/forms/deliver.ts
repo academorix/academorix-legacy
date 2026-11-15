@@ -29,6 +29,8 @@ const SUBJECT: Record<FormKind, string> = {
   dpa: "DPA request",
   beta: "App beta / desktop notify sign-up",
   enterprise: "Enterprise enquiry",
+  contact: "Contact message",
+  newsletter: "Newsletter sign-up",
 };
 
 /** The visitor's fields as label/value rows (honeypot and consent flag dropped). */

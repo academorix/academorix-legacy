@@ -4,7 +4,8 @@ import { defineForm } from "../core/define-form";
 
 /*
  * Landing forms (apps/web): waitlist (/ai), mobile beta (/download), book-a-demo (/demo),
- * Enterprise enquiry (/enterprise) and DPA request (/trust).
+ * Enterprise enquiry (/enterprise), DPA request (/trust), the contact form (/contact) and the
+ * newsletter sign-up (/resources, articles and /resources/changelog).
  * One schema per form, used by the client form AND the route handler that receives it, so
  * the browser and the server agree on every rule and message. Outputs are trimmed.
  *
@@ -341,3 +342,62 @@ export const dpaForm = defineForm({
     { name: "consent", label: "Academorix may email me the DPA.", kind: "switch", required: true },
   ],
 });
+
+// --- contact (/contact) ------------------------------------------------------------------
+
+/** What a contact message is about (ids match the CMS section's `form.topics`). */
+export const CONTACT_TOPICS = [
+  { id: "sales", label: "Sales and demos" },
+  { id: "academy-help", label: "Help for academies" },
+  { id: "family-help", label: "Help for families" },
+  { id: "privacy", label: "Data and privacy" },
+  { id: "press", label: "Press and partners" },
+  { id: "other", label: "Something else" },
+] as const;
+
+/**
+ * The contact form: anyone may write (a family too), so any email address is accepted. The
+ * message is free text: it reaches the team inbox only, never the CRM (AGENTS.md, "Website
+ * leads in the CRM").
+ */
+export const contactSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name."),
+  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  topic: z.enum(ids(CONTACT_TOPICS), { error: "Choose what you are asking about." }),
+  message: z
+    .string()
+    .trim()
+    .min(2, "Write a few words so we know how to help.")
+    .max(2000, "Keep it under 2,000 characters."),
+});
+export type ContactInput = z.input<typeof contactSchema>;
+export type ContactRequest = z.output<typeof contactSchema>;
+
+export const CONTACT_EMPTY = { name: "", email: "", topic: null, message: "" };
+
+export const contactForm = defineForm({
+  id: "landing.contact",
+  schema: contactSchema,
+  fields: [
+    { name: "name", label: "Name", kind: "text", required: true, autoComplete: "name" },
+    { name: "email", label: "Email", kind: "email", required: true, autoComplete: "email" },
+    { name: "topic", label: "Topic", kind: "select", required: true, options: CONTACT_TOPICS },
+    { name: "message", label: "Message", kind: "textarea", required: true },
+  ],
+});
+
+// --- newsletter (/resources, articles, /resources/changelog) -----------------------------
+
+/** The two lists a visitor can join: the monthly academy letter, or an email per release. */
+export const NEWSLETTER_LISTS = ["letter", "releases"] as const;
+
+/**
+ * A newsletter sign-up: the address and the list. Joining is the visitor's own opt-in (they
+ * typed the address into a form that names the list); no other field is taken.
+ */
+export const newsletterSchema = z.object({
+  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  list: z.enum(NEWSLETTER_LISTS, { error: "Choose a list." }),
+});
+export type NewsletterInput = z.input<typeof newsletterSchema>;
+export type NewsletterRequest = z.output<typeof newsletterSchema>;

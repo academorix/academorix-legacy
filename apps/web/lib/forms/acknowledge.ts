@@ -35,12 +35,18 @@ export function pageLocale(header: string | null, referer: string | null): Local
  * template is keyed per kind and translated, en / ar / ru): it uses the demo request's, which
  * promises the same next steps (we read it, we email to find a time, a call). The backend's
  * fallback acknowledges it the same way, since it keeps the enquiry as a demo lead (`persist.ts`).
+ *
+ * The contact message and the newsletter sign-up get no acknowledgement (null): the template has
+ * no copy for either, and none of its kinds says the right thing (a contact may be a family's
+ * question; a sign-up's confirmation belongs to whichever list tool the owner chooses).
  */
-const ACK_COPY: Record<FormKind, LeadAcknowledgedKind> = {
+const ACK_COPY: Record<FormKind, LeadAcknowledgedKind | null> = {
   demo: "demo",
   dpa: "dpa",
   beta: "beta",
   enterprise: "demo",
+  contact: null,
+  newsletter: null,
 };
 
 export interface Acknowledgement {
@@ -51,7 +57,10 @@ export interface Acknowledgement {
   idempotencyKey: string;
 }
 
-/** The acknowledgement for one accepted submission, or null when there is no address. */
+/**
+ * The acknowledgement for one accepted submission, or null when there is no address or the form
+ * is not acknowledged.
+ */
 export function buildAcknowledgement(
   kind: FormKind,
   values: { email?: unknown },
@@ -59,11 +68,12 @@ export function buildAcknowledgement(
   locale: Locale,
 ): Acknowledgement | null {
   const to = typeof values.email === "string" ? values.email.trim() : "";
-  if (!to) return null;
+  const copy = ACK_COPY[kind];
+  if (!to || !copy) return null;
   return {
     to,
     template: "lead-acknowledged",
-    props: { kind: ACK_COPY[kind], reference: ref, locale },
+    props: { kind: copy, reference: ref, locale },
     idempotencyKey: `ack-${kind}-${ref}`,
   };
 }

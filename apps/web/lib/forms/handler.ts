@@ -1,12 +1,14 @@
 /**
- * The one POST handler behind `/api/forms/{demo,dpa,beta,enterprise}`:
+ * The one POST handler behind `/api/forms/{demo,dpa,beta,enterprise,contact,newsletter}`:
  * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
  * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
  *
  * Responses: `200 { ok: true }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production). Before a
  * 502 / 503 the submission is handed to the backend (`./persist.ts`), which keeps it and retries
- * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`.
+ * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`. The contact
+ * message and the newsletter sign-up have no backend kind (`EMAIL_ONLY_FORMS`): for them a failed
+ * email is the 502 / 503 itself.
  * A filled honeypot gets the same `200` as a real submission, so a bot learns nothing.
  *
  * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —

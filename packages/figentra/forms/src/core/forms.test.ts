@@ -4,12 +4,15 @@ import { describe, expect, it } from "vitest";
 import {
   betaSchema,
   branchForm,
+  CONTACT_EMPTY,
+  contactSchema,
   DEMO_EMPTY,
   demoSchema,
   DPA_EMPTY,
   dpaSchema,
   ENTERPRISE_EMPTY,
   enterpriseSchema,
+  newsletterSchema,
   pickupPersonForm,
   toPickupDraft,
   WAITLIST_EMPTY,
@@ -279,6 +282,50 @@ describe("landing schemas (shared with the route handlers)", () => {
       organisation: "Enter your organisation's name.",
       country: "Choose a country.",
       consent: "We need your permission to email you the DPA.",
+    });
+  });
+
+  it("contact: any address, a closed topic list and a message of at least two characters", () => {
+    const e = zodIssuesToFieldErrors(contactSchema.safeParse(CONTACT_EMPTY).error!.issues);
+    expect(e).toEqual({
+      name: "Enter your name.",
+      email: "Enter an email address, like name@example.com.",
+      topic: "Choose what you are asking about.",
+      message: "Write a few words so we know how to help.",
+    });
+    const valid = {
+      name: " Huda Saleh ",
+      email: "huda@gmail.example",
+      topic: "family-help",
+      message: " The pickup code did not arrive. ",
+      website: "",
+    };
+    const ok = contactSchema.parse(valid);
+    expect(ok).toEqual({
+      name: "Huda Saleh",
+      email: "huda@gmail.example",
+      topic: "family-help",
+      message: "The pickup code did not arrive.",
+    });
+    for (const topic of ["sales", "academy-help", "family-help", "privacy", "press", "other"])
+      expect(contactSchema.safeParse({ ...valid, topic }).success).toBe(true);
+    expect(contactSchema.safeParse({ ...valid, topic: "jobs" }).success).toBe(false);
+    expect(contactSchema.safeParse({ ...valid, message: "x".repeat(2001) }).success).toBe(false);
+  });
+
+  it("newsletter: an address and one of the two lists, nothing else kept", () => {
+    expect(
+      newsletterSchema.parse({ email: " a@example.com ", list: "letter", website: "" }),
+    ).toEqual({ email: "a@example.com", list: "letter" });
+    expect(newsletterSchema.safeParse({ email: "a@example.com", list: "releases" }).success).toBe(
+      true,
+    );
+    const e = zodIssuesToFieldErrors(
+      newsletterSchema.safeParse({ email: "nope", list: "weekly" }).error!.issues,
+    );
+    expect(e).toEqual({
+      email: "Enter an email address, like name@example.com.",
+      list: "Choose a list.",
     });
   });
 });

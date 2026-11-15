@@ -10,7 +10,7 @@ import {
   type SiteWordText,
 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { commerce, marketing, support } from "~encore/clients";
+import { commerce, marketing, support, tenancy } from "~encore/clients";
 
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import type { AuthData } from "../../lib/auth-data";
@@ -496,5 +496,67 @@ describe("an academy's own words", () => {
     // B's setting is its own.
     dropWordsExtras(B.tenantId);
     expect((await siteExtrasFor(B.tenantId, new Date())).terms).toEqual({ trial: null, vat: null });
+  });
+});
+
+describe("the served site", () => {
+  it("a published site's resolve and words carry the same words; an edit after the publish waits for the next one", async () => {
+    const W = await opsWorld("wrdsc");
+    const { academy } = await tenancy.academyProfile({ tenantId: W.tenantId });
+    const host = `${academy!.slug}.sites.academorix.test`;
+    const draft = {
+      schema: 2 as const,
+      defaultLocale: "en" as const,
+      locales: ["en" as const],
+      design: { preset: "bold" as const, mode: "system" as const },
+      announcement: null,
+      header: { links: [], button: null },
+      footer: { links: [] },
+      pages: [{ id: "home", path: "/", title: { en: "Home" }, sections: [] }],
+      seo: {},
+    };
+    const publish = async (title = "Home") => {
+      const v = await marketing.siteEditorV2({ authData: W.owner });
+      const saved = await marketing.saveSiteV2(
+        {
+          idempotencyKey: idem(),
+          version: v.version,
+          draft: { ...draft, pages: [{ ...draft.pages[0]!, title: { en: title } }] },
+        },
+        { authData: W.owner },
+      );
+      return marketing.publishSiteV2(
+        { idempotencyKey: idem(), version: saved.version },
+        { authData: W.owner },
+      );
+    };
+    const say = (text: string | null) =>
+      marketing.saveSiteWord(
+        { idempotencyKey: idem(), key: "content.bookTrial", locale: "en", text },
+        { authData: W.owner },
+      );
+    await say("Book a place");
+    await publish();
+    dropWordsExtras(W.tenantId);
+    const resolved = await marketing.resolveSite({ host, accept: "v2" });
+    const words = await marketing.siteWords({ host });
+    expect(resolved.words).toEqual(words.words);
+    expect(words.words.words.en["content.bookTrial"]).toBe("Book a place");
+    expect(words.words.words.ar["content.bookTrial"]).toBeTruthy();
+    expect(words.terms).toEqual({ trial: null, vat: null });
+    expect(words.policies).toEqual({});
+    // A classic answer (no accept=v2) never carries them.
+    // Edited after the publish: visitors still read the old words until the next publish.
+    await new Promise((r) => setTimeout(r, 20));
+    await say("Book now");
+    dropWordsExtras(W.tenantId);
+    expect((await marketing.siteWords({ host })).words.words.en["content.bookTrial"]).toBe(
+      "Book a place",
+    );
+    await publish("Home again");
+    dropWordsExtras(W.tenantId);
+    const next = await marketing.siteWords({ host });
+    expect(next.words.words.en["content.bookTrial"]).toBe("Book now");
+    expect(next.words.version).not.toBe(words.words.version);
   });
 });

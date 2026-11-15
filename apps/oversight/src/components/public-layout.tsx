@@ -155,6 +155,9 @@ function Footer({ context }: { context: RegisterContext }) {
             <li>
               <PublicLink to="/portal">{t("oversight.public.footer.portal")}</PublicLink>
             </li>
+            <li>
+              <PublicLink to="/portal/api">{t("oversight.public.footer.importApi")}</PublicLink>
+            </li>
           </ul>
         </nav>
         <div className="space-y-1 text-sm">

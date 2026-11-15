@@ -97,6 +97,12 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),
   no storage on the device (the offline switch in the app's Account tab is kept by the fixture)
   and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone is not built.
+- The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up (`/pilot/setup/:step`),
+  the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`, sample
+  pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import
+  API guide (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only
+  its name, the passkey step is a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md`
+  section 5). The beta gate is a demo flag, off until the demo menu switches it on.
 - "Simulate a lost connection" is not in the demo menu: the demo adapter has no such switch.
 
 ## PII

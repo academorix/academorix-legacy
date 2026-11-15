@@ -122,6 +122,9 @@ describe("news in the editor", () => {
     expect(p.slug).toBe("winter-camp-four-days");
     expect(p.status).toBe("draft");
     expect(p.publishProblems).toEqual([]);
+    // No picture: no consent chip, nothing to clear.
+    expect(p.coverConsent).toBeNull();
+    expect(p.pictures).toEqual({ total: 0, cleared: 0, blocked: 0 });
     expect(p.editedBy).not.toBeUndefined();
     const list = await marketing.publicNewsList({ host: A.host });
     expect(list.posts.map((x) => x.slug)).not.toContain(p.slug);
@@ -364,6 +367,9 @@ describe("news pictures", () => {
       { idempotencyKey: idem(), post: input("New cones for the pitch", { cover }) },
       as(A.owner),
     );
+    // The cover has no people in it: cleared, and the post says so.
+    expect(p.coverConsent).toEqual({ state: "none", tagged: 0, shown: 0 });
+    expect(p.pictures).toEqual({ total: 1, cleared: 1, blocked: 0 });
     // A draft's picture is not public.
     expect(await serveSiteImage({ host: A.host, key: img.key, w: "960" })).toEqual({
       status: "not_found",

@@ -15,6 +15,7 @@ import {
   type SiteDocumentV2,
   type SiteLiveCoach,
   type SiteLiveData,
+  type SiteLiveForm,
   type SiteLiveItem,
   type SiteLiveKind,
   type SiteLivePhoto,
@@ -286,6 +287,27 @@ const showsProgrammeFees = (doc: SiteDocumentV2): boolean =>
  * `previous` (the stored draft) exempts the refs it already holds. An offer that has ended, is
  * switched off, or a camp no longer sold cannot be saved: remove it first (board EditorSectionFees).
  */
+/** Every section of every page with where it is (`pages[0].sections[2]`). */
+const allSectionsOf = (doc: SiteDocumentV2) =>
+  doc.pages.flatMap((p, i) =>
+    p.sections.map((s, j) => ({ s, where: `pages[${i}].sections[${j}]` })),
+  );
+
+/** The records an open day (its branch) or a form section (its branch, its programmes) chose. */
+function sectionOwnChoices(s: SiteSectionV2): [string, SiteChoice][] {
+  if (s.kind === "openday") return s.branch ? [["branch", s.branch]] : [];
+  if (s.kind === "form")
+    return [
+      ...(s.branch ? ([["branch", s.branch]] as [string, SiteChoice][]) : []),
+      ...(s.programmes ?? []).map((c, k): [string, SiteChoice] => [`programmes[${k}]`, c]),
+    ];
+  return [];
+}
+
+const sectionOwnRefs = (doc: SiteDocumentV2): string[] => [
+  ...new Set(allSectionsOf(doc).flatMap((x) => sectionOwnChoices(x.s).map(([, c]) => c.ref))),
+];
+
 export async function recheckChoices(
   doc: SiteDocumentV2,
   previous?: SiteDocumentV2 | null,
@@ -299,8 +321,14 @@ export async function recheckChoices(
     ),
   ];
   // Results sections choose teams too: tenancy checks them like the programmes' teams.
+  // An open day's place and a form's branch and programmes are chosen records too (boards
+  // EditorSectionOpenDay, EditorSectionForm): tenancy checks them like the programmes' teams.
   const structural = [
-    ...new Set([...refs(["programmes", "schedule", "branches"]), ...resultsRefsOf(doc)]),
+    ...new Set([
+      ...refs(["programmes", "schedule", "branches"]),
+      ...resultsRefsOf(doc),
+      ...sectionOwnRefs(doc),
+    ]),
   ];
   const trials = refs(["trials"]);
   const feeRefs = [...feeRefsOf(doc)];
@@ -329,6 +357,13 @@ export async function recheckChoices(
       "Only staff who price plans or run finance can show fees",
     );
   const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
+  for (const x of allSectionsOf(doc))
+    for (const [field, c] of sectionOwnChoices(x.s))
+      if (!ok.has(c.ref))
+        throw coded.permissionDenied(
+          "marketing_you_cannot_choose_that_record",
+          `${x.where}.${field}: you can't choose that record`,
+        );
   const skip = (ref: string) => !com.fees && kept.has(ref);
   const gone = new Map((com.unavailable ?? []).map((u) => [u.ref, u.why]));
   for (const x of sections) {
@@ -1004,7 +1039,75 @@ export async function liveData(
     };
   });
   const results = await resultsP;
-  return { timeZone, sections: out, ...(results.length ? { results } : {}) };
+  const forms = await formsLive(tenantId, doc, key, timeZone).catch(() => []);
+  return {
+    timeZone,
+    sections: out,
+    ...(forms.length ? { forms } : {}),
+    ...(results.length ? { results } : {}),
+  };
+}
+
+/**
+ * What the visible form sections name (board EditorSectionForm): the branch the form is for and the
+ * programmes a family can pick, as per-site keys, read from their owners (a record no longer
+ * active is left out). A form that names neither carries nothing (all branches, every programme the
+ * site shows). A failed read leaves the forms out, never the whole payload (the caller catches).
+ */
+async function formsLive(
+  tenantId: string,
+  doc: SiteDocumentV2,
+  key: (ref: string) => string,
+  _timeZone: string,
+): Promise<SiteLiveForm[]> {
+  const shown = doc.pages
+    .filter((p) => !p.hidden)
+    .flatMap((p) => p.sections.filter((s) => !s.hidden && s.kind === "form"))
+    .filter((s): s is Extract<SiteSectionV2, { kind: "form" }> => s.kind === "form")
+    .filter((s) => s.branch || (s.programmes && s.programmes.length));
+  if (!shown.length) return [];
+  const branchRefs = [...new Set(shown.flatMap((s) => (s.branch ? [s.branch.ref] : [])))];
+  const teamRefs = [...new Set(shown.flatMap((s) => (s.programmes ?? []).map((c) => c.ref)))];
+  const [branches, teams, places] = await Promise.all([
+    branchRefs.length ? tenancy.siteBranches({ tenantId, refs: branchRefs }) : { branches: [] },
+    teamRefs.length ? tenancy.siteTeams({ tenantId, refs: teamRefs }) : { teams: [] },
+    teamRefs.length ? tenancy.siteTeamPlaces({ tenantId, refs: teamRefs }) : { teams: [] },
+  ]);
+  const branch = new Map(branches.branches.map((b) => [b.ref, b]));
+  const team = new Map(teams.teams.map((t) => [t.ref, t]));
+  const place = new Map(places.teams.map((p) => [p.ref, p]));
+  return shown.map((s): SiteLiveForm => {
+    const b = s.branch ? branch.get(s.branch.ref) : undefined;
+    return {
+      sectionId: s.id,
+      branch:
+        s.branch && b
+          ? {
+              key: key(s.branch.ref),
+              ...words(s.branch),
+              sports: b.sports,
+              location: b.location,
+            }
+          : null,
+      programmes: s.programmes
+        ? s.programmes.flatMap((c): SiteLiveItem[] => {
+            const t = team.get(c.ref);
+            if (!t) return [];
+            const p = place.get(c.ref);
+            return [
+              {
+                key: key(c.ref),
+                ...words(c),
+                minAge: t.minAge,
+                maxAge: t.maxAge,
+                sports: sportKeys(p?.sports),
+                branch: p?.branchRef && branch.has(p.branchRef) ? key(p.branchRef) : null,
+              },
+            ];
+          })
+        : null,
+    };
+  });
 }
 
 /** The published v2 document of the academy a host resolves to, with what keys its cache entry. */

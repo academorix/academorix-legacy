@@ -6,6 +6,7 @@ import {
   SITE_NEWS_LIMITS,
   isSiteNewsTopic,
   newsBodyImageKeys,
+  newsConsentOf,
   newsSlug,
   newsTopicCounts,
   publicNewsPost,
@@ -42,7 +43,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site-live-document";
 import { coachesLive } from "./site-coaches";
-import { siteImageLookup } from "./site-images";
+import { consentsFor, siteImageLookup } from "./site-images";
 import { isoOf, livePosts, NEWS_COLUMNS, type NewsRow } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
@@ -132,11 +133,30 @@ const inputOf = (r: Row): SiteNewsPostInput => ({
   links: Array.isArray(r.links) ? r.links : [],
 });
 
+/** The pictures a post shows the public: its cover and the body pictures it names. */
+function shownPictures(r: Row): SiteImage[] {
+  const used = new Set(newsBodyImageKeys(r.body));
+  return [
+    ...(r.cover ? [r.cover] : []),
+    ...(Array.isArray(r.images) ? r.images : []).filter((i) => used.has(i.key)),
+  ];
+}
+
+/** The athletes' photo answers now for every picture the posts show (one read; fails closed). */
+const consentsOfPosts = (tenantId: string, rows: readonly Row[]) =>
+  consentsFor(
+    tenantId,
+    rows.flatMap((r) =>
+      shownPictures(r).flatMap((i) => (i.people === "athletes" ? (i.athletes ?? []) : [])),
+    ),
+  );
+
 function toWire(
   r: Row,
   names: Map<string, string>,
   defaultLocale: SiteLocale,
   now: Date,
+  consents: ReadonlyMap<string, boolean>,
 ): SiteNewsPostWire {
   const post: SiteNewsPost = {
     ...inputOf(r),
@@ -148,18 +168,51 @@ function toWire(
     version: r.version,
     updatedAt: iso(r.updated_at)!,
   };
+  const states = shownPictures(r).map((i) => newsConsentOf(i, consents)!.state);
+  const blocked = states.filter((s) => s === "blocked").length;
   return {
     ...post,
+    coverConsent: newsConsentOf(r.cover, consents),
+    pictures: { total: states.length, cleared: states.length - blocked, blocked },
     shownStatus: siteNewsShownStatus(post, now),
     editedBy: names.get(toPublicId("user", r.updated_by)) ?? null,
-    publishProblems: siteNewsProblems(inputOf(r), { complete: true, defaultLocale }),
+    publishProblems: [
+      ...siteNewsProblems(inputOf(r), { complete: true, defaultLocale }),
+      ...consentProblems(r, consents),
+    ],
   };
 }
 
-async function wires(rows: Row[], defaultLocale: SiteLocale): Promise<SiteNewsPostWire[]> {
-  const names = await namesOf(rows.map((r) => toPublicId("user", r.updated_by)));
+/**
+ * What photo consent still blocks (empty = fine): a picture that shows an athlete whose family has
+ * not said yes to photos is hidden on the site, so Publish (and Schedule) is refused until it is
+ * replaced (board EditorNewsPost "picture blocked for missing photo consent").
+ */
+function consentProblems(r: Row, consents: ReadonlyMap<string, boolean>): string[] {
+  const out: string[] = [];
+  if (newsConsentOf(r.cover, consents)?.state === "blocked")
+    out.push("cover: a child in this picture has no photo consent. Choose another picture");
+  const used = new Set(newsBodyImageKeys(r.body));
+  (Array.isArray(r.images) ? r.images : []).forEach((i, k) => {
+    if (used.has(i.key) && newsConsentOf(i, consents)?.state === "blocked")
+      out.push(
+        `images[${k}]: a child in this picture has no photo consent. Choose another picture`,
+      );
+  });
+  return out;
+}
+
+async function wires(
+  tenantId: string,
+  rows: Row[],
+  defaultLocale: SiteLocale,
+): Promise<SiteNewsPostWire[]> {
+  const [names, consents] = await Promise.all([
+    namesOf(rows.map((r) => toPublicId("user", r.updated_by))),
+    consentsOfPosts(tenantId, rows),
+  ]);
   const now = new Date();
-  return rows.map((r) => toWire(r, names, defaultLocale, now));
+  return rows.map((r) => toWire(r, names, defaultLocale, now, consents));
 }
 
 async function readRow(em: EntityManager, id: string): Promise<Row> {
@@ -319,7 +372,7 @@ export const listSiteNews = api(
         locale: await siteLocale(em),
       }));
       return {
-        posts: await wires(rows, locale),
+        posts: await wires(a.tenantID, rows, locale),
         defaultLocale: locale,
         timeZone: await timeZoneOf(a.tenantID),
       };
@@ -337,7 +390,7 @@ export const siteNewsPost = api(
         row: await readRow(em, id),
         locale: await siteLocale(em),
       }));
-      return (await wires([row], locale))[0]!;
+      return (await wires(a.tenantID, [row], locale))[0]!;
     }),
 );
 
@@ -397,7 +450,7 @@ export const createSiteNews = api(
             return r!;
           });
           await audit(a, "site.news_created", row.id, req.idempotencyKey);
-          return (await wires([row], locale))[0]!;
+          return (await wires(a.tenantID, [row], locale))[0]!;
         },
       );
     }),
@@ -467,7 +520,7 @@ export const saveSiteNews = api(
             return r;
           });
           if (row.status !== "draft") await purgeSiteCache(a.tenantID);
-          return (await wires([row], locale))[0]!;
+          return (await wires(a.tenantID, [row], locale))[0]!;
         },
       );
     }),
@@ -511,7 +564,8 @@ export const publishSiteNews = api(
               complete: true,
               defaultLocale: siteLang,
             });
-            if (missing.length) throw problem(missing);
+            const blocked = consentProblems(prev, await consentsOfPosts(a.tenantID, [prev]));
+            if (missing.length || blocked.length) throw problem([...missing, ...blocked]);
             if (
               at &&
               siteNewsLive({ status: prev.status, publishAt: iso(prev.publish_at) }, new Date())
@@ -557,7 +611,7 @@ export const publishSiteNews = api(
             at ? [{ field: "publishAt", after: at.toISOString() }] : [],
           );
           await purgeSiteCache(a.tenantID);
-          return (await wires([row], locale))[0]!;
+          return (await wires(a.tenantID, [row], locale))[0]!;
         },
       );
     }),
@@ -598,7 +652,7 @@ export const unpublishSiteNews = api(
           });
           await audit(a, "site.news_unpublished", row.id, req.idempotencyKey);
           await purgeSiteCache(a.tenantID);
-          return (await wires([row], locale))[0]!;
+          return (await wires(a.tenantID, [row], locale))[0]!;
         },
       );
     }),

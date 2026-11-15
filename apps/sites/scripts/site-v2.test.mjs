@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-import { build as buildCss } from "./build-css.mjs";
+import { build as buildCss, tightDecl, unphone } from "./build-css.mjs";
 
 import {
   agesLine,
@@ -256,14 +256,14 @@ test("dark-mode buttons: the revamped stylesheet takes the light fill with ink t
   // `darkFill`, AA-checked) with ink words, for "always dark", Night and "follow the visitor".
   const css = read("public", "v3", "site.css");
   const dark = /\.ax \.st-site\.dark,[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-  assert.match(dark, /--accent: var\(--tenant-fill-dark, var\(--tenant-accent, var\(--volt\)\)\)/);
-  assert.match(dark, /--accent-foreground: var\(--ink\)/);
+  assert.match(dark, /--accent:var\(--tenant-fill-dark,var\(--tenant-accent,var\(--volt\)\)\)/);
+  assert.match(dark, /--accent-foreground:var\(--ink\)/);
   assert.match(
     css,
-    /@media \(prefers-color-scheme: dark\)\{[^{]*\.ax\.st-auto \.st-site[^{]*\{--accent: var\(--tenant-fill-dark/,
+    /@media \(prefers-color-scheme: dark\)\{[^{]*\.ax\.st-auto \.st-site[^{]*\{--accent:var\(--tenant-fill-dark/,
   );
   // Light mode keeps the brand itself as the fill.
-  assert.match(css, /--accent: var\(--tenant-accent, var\(--volt\)\);/);
+  assert.match(css, /--accent:var\(--tenant-accent,var\(--volt\)\);/);
   // The stylesheet is the build of its sources (scripts/build-css.mjs --check in CI terms).
   assert.equal(
     css,
@@ -354,13 +354,13 @@ test("a redesigned academy's miss draws its own frame; a classic one the classic
 });
 
 test("the revamped stylesheet: under budget, logical properties only, 44 px targets", () => {
-  // Budget raised with the revamp (the design canvas's whole kit, 14 Nov 2026): 100 KB raw,
-  // 16 KB gzipped (it was 30 KB raw for the Stage 1 sheet). Raised again on 15 Nov for the
-  // day-1 content (pictures, gallery, coaches, reviews, filters) and the news, results, forms and
-  // organisation parts: 115 KB raw, 18 KB gzipped.
+  // Budget with the revamp (the design canvas's kit, 14 Nov 2026): 100 KB raw, 17 KB gzipped (it
+  // was 30 KB raw for the Stage 1 sheet). It was raised to 115 / 18 KB on 15 Nov for the day-1
+  // parts, then brought back when the build learnt to drop the kit's rules no page draws and to
+  // write declarations tight (integration, 15 Nov).
   const css = read("public", "v3", "site.css");
-  assert.ok(css.length <= 115_000, `${css.length} bytes`);
-  assert.ok(gzipSync(css).length <= 18_000, `${gzipSync(css).length} bytes gzipped`);
+  assert.ok(css.length <= 100_000, `${css.length} bytes`);
+  assert.ok(gzipSync(css).length <= 17_000, `${gzipSync(css).length} bytes gzipped`);
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
   // Physical directions only where marked (the map pin's tail; maps never mirror).
   const physical = body.match(
@@ -368,10 +368,11 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
   );
   assert.ok((physical?.length ?? 0) <= 1, String(physical));
   // Buttons are 48 px; the phone layout raises small links and chips to 44 px.
-  assert.match(css, /--st-btn-h: 48px;/);
+  assert.match(css, /--st-btn-h:48px;/);
+  // Phone copies keep the board's weight: `.ax .st-phone x` becomes `.ax.ax x`.
   assert.match(
     css,
-    /@media \(max-width: 767\.98px\)\{[^{]*\.ax \.st-btn-sm[^{]*\{min-height: 44px;/,
+    /@media \(max-width: 767\.98px\)\{[^{]*\.ax\.ax \.st-btn-sm[^{]*\{min-height:44px/,
   );
   // The version the layout and the Worker smoke ask for moved together.
   const v = /\/v3\/site\.css\?v=(\d+)/.exec(read("app", "[locale]", "layout.tsx"))[1];
@@ -379,5 +380,32 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
   assert.equal(
     (smoke.match(/\/v3\/site\.css\?v=(\d+)/g) ?? []).every((m) => m.endsWith(`=${v}`)),
     true,
+  );
+});
+
+test("the stylesheet build: phone rules keep their weight, unused kit rules go, values stay whole", () => {
+  // A phone copy keeps the board's specificity, so it still beats the base rule it overrides.
+  assert.equal(unphone(".ax .st-phone a.st-link"), ".ax.ax a.st-link");
+  assert.equal(unphone(".ax.st-phone .st-hero"), ".ax.ax .st-hero");
+  assert.equal(unphone(".ax .st-phone>.st-x"), ".ax.ax>.st-x");
+  const words = new Set(["st-used", "ax"]);
+  const out = buildCss(
+    [
+      `.ax .st-used, .ax .st-unused { content: "a, b; c"; color: red ; }
+       .ax .st-phone .st-used > b { gap: 4px }
+       .ax .p-team { color: blue }
+       @media (hover: hover) { .ax .st-used:hover { opacity: 0.9 } .ax .st-gone:hover { opacity: 0 } }`,
+    ],
+    words,
+  );
+  assert.match(out, /^\.ax \.st-used\{content:"a, b; c";color:red\}$/m, "strings kept as written");
+  assert.equal(out.includes("st-unused"), false, "a class no page draws is dropped");
+  assert.equal(out.includes("st-gone"), false, "inside a media block too");
+  assert.match(out, /@media \(max-width: 767\.98px\)\{\.ax\.ax \.st-used>b\{gap:4px\}\}/);
+  assert.match(out, /\.ax \.p-team\{color:blue\}/, "classes the code builds from a value stay");
+  assert.match(out, /@media \(hover: hover\)\{\.ax \.st-used:hover\{opacity:0\.9\}\}/);
+  assert.equal(
+    tightDecl('box-shadow: 0 0 0 1px red, 0 1px 2px blue; grid-template-areas: "a b" "c d";'),
+    'box-shadow:0 0 0 1px red,0 1px 2px blue;grid-template-areas:"a b" "c d"',
   );
 });

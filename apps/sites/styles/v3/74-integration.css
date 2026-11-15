@@ -1,0 +1,21 @@
+/* Integration (w3d-site, 15 Nov 2026): the pieces the waves left between parts.
+   The Test key tag of a frame opened with a `pk_test_` key (canvas SiteStates "Test-key widget";
+   kit 15 States `st-testtag`): warning tint, key glyph and the words, at the end of the head. */
+.ax .st-testtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--warning-soft);
+  color: var(--warning-soft-foreground);
+  font: 600 12px/1 var(--font-sans);
+  white-space: nowrap;
+  flex: none;
+}
+.ax .st-testtag .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.8;
+}

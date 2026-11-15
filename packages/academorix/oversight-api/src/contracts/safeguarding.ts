@@ -2,6 +2,7 @@ import type {
   AcademyRef,
   AsOf,
   Band,
+  ClockTime,
   Count,
   Idempotent,
   IsoDate,
@@ -65,6 +66,8 @@ export interface TriageOverdue {
   raisedAt: IsoDateTime;
   dueAt: IsoDateTime;
   hoursOver: number;
+  /** The academy's lead was contacted about it: when, and by whom. Safeguarding role only. */
+  leadContact?: { at: ClockTime; by: OfficialRef };
 }
 
 export type SafeguardingLeadState = "lead_and_deputy" | "lead_only" | "none";

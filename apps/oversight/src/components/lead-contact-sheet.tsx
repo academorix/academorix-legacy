@@ -1,0 +1,106 @@
+import type { TriageOverdue } from "@academorix/oversight-api";
+import { isApiError } from "@academorix/oversight-api";
+import { useContactSafeguardingLead } from "@academorix/oversight-api/react";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+
+import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { SuccessState } from "@/components/success-state";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
+
+/*
+ * "Contact the academy's lead" (board CcSafeguarding): the message to the safeguarding lead of
+ * an academy whose triage is past its time, drafted from the alert's own figures and shown whole
+ * before it is sent. Counts and times only: it holds no record, category, note or name, and the
+ * sheet has no field to write one. In the demo nothing leaves the page; the server keeps that it
+ * was sent, by whom and when, and the alert says so afterwards.
+ */
+
+export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClose: () => void }) {
+  const { t, text, inSentence } = useI18n();
+  const { time } = useFmt();
+  const send = useContactSafeguardingLead();
+  const [sentAt, setSentAt] = useState<string | null>(null);
+  const academy = item.academy ? text(item.academy.name) : "";
+
+  const submit = () =>
+    send.mutate(
+      { triageId: item.id },
+      {
+        onSuccess: (contact) => setSentAt(contact.at),
+        onError: (error) => {
+          const reason = isApiError(error, "failed_precondition")
+            ? error.reason
+            : isApiError(error, "permission_denied")
+              ? "permission_denied"
+              : undefined;
+          notify.error(
+            reason === "no_lead" || reason === "already_contacted" || reason === "permission_denied"
+              ? t(`oversight.safeguarding.contact.error.${reason}`)
+              : t("oversight.safeguarding.contact.error.generic"),
+          );
+        },
+      },
+    );
+
+  return (
+    <OverlaySheet
+      footer={
+        sentAt ? (
+          <Button size="sm" variant="primary" onPress={onClose}>
+            {t("oversight.success.finish")}
+          </Button>
+        ) : (
+          <>
+            <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
+            <Button isPending={send.isPending} size="sm" variant="primary" onPress={submit}>
+              {t("oversight.safeguarding.contact.send")}
+            </Button>
+          </>
+        )
+      }
+      kicker={academy}
+      title={t("oversight.safeguarding.contact.title")}
+      onClose={onClose}
+    >
+      {sentAt ? (
+        <SuccessState
+          next={t("oversight.safeguarding.contact.doneNext", { time: sentAt })}
+          title={t("oversight.safeguarding.contact.done")}
+          onFinish={onClose}
+        />
+      ) : (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted">{t("oversight.safeguarding.contact.to")}</dt>
+            <dd className="font-medium">
+              {t("oversight.safeguarding.contact.toLead", { academy })}
+            </dd>
+            <dt className="text-muted">{t("oversight.safeguarding.contact.subject")}</dt>
+            <dd>{t("oversight.safeguarding.contact.subjectLine")}</dd>
+          </dl>
+          <section
+            aria-label={t("oversight.safeguarding.contact.message")}
+            className="space-y-3 rounded-surface bg-surface-secondary p-4 text-sm"
+          >
+            <p>
+              {t("oversight.safeguarding.contact.body.1", {
+                raised: time(item.raisedAt),
+                academy,
+                severity: inSentence(t(`oversight.safeguarding.severity.${item.severity}`)),
+                due: time(item.dueAt),
+                hours: item.hoursOver,
+              })}
+            </p>
+            <p>{t("oversight.safeguarding.contact.body.2")}</p>
+            <p className="text-muted">{t("oversight.safeguarding.contact.body.3")}</p>
+          </section>
+          <p className="text-sm">{t("oversight.safeguarding.contact.note")}</p>
+          <p className="text-xs text-muted">{t("oversight.safeguarding.contact.demo")}</p>
+        </div>
+      )}
+    </OverlaySheet>
+  );
+}

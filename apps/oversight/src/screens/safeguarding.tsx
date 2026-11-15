@@ -17,6 +17,8 @@ import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu } from "@/components/export-menu";
+import { LeadContactSheet } from "@/components/lead-contact-sheet";
 import {
   AsOfLine,
   BandChip,
@@ -140,6 +142,7 @@ function Overdue({
 }) {
   const { t, text, inSentence } = useI18n();
   const { time } = useFmt();
+  const [contacting, setContacting] = useState(false);
   const detail = t("oversight.safeguarding.overdue.detail", {
     raised: time(item.raisedAt),
     severity: inSentence(t(`oversight.safeguarding.severity.${item.severity}`)),
@@ -158,6 +161,22 @@ function Overdue({
         }
       >
         <bdi>{detail}</bdi>
+        <span className="mt-2 flex flex-wrap items-center gap-2">
+          {item.leadContact ? (
+            <ToneChip
+              icon={Check}
+              label={t("oversight.safeguarding.contact.contacted", {
+                time: item.leadContact.at,
+              })}
+              tone="success"
+            />
+          ) : (
+            <Button size="sm" variant="secondary" onPress={() => setContacting(true)}>
+              {t("oversight.safeguarding.contact.open")}
+            </Button>
+          )}
+        </span>
+        {contacting ? <LeadContactSheet item={item} onClose={() => setContacting(false)} /> : null}
       </Notice>
     );
   return (
@@ -633,12 +652,66 @@ function BySeverity({ view }: { view: SafeguardingView }) {
 
 export function SafeguardingScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
-  const { date } = useFmt();
+  const { n, pct, date, time } = useFmt();
   const names = useNames();
+  const safety = useSafetyText();
+  const privacyWords = usePrivacyText();
   const [params, setParams] = useSearchParams();
   const scope = params.get("scope") ?? undefined;
   const view = useSafeguarding(scope);
   const officeTable = useRef<HTMLDivElement>(null);
+  // Counts and times only, as the table by office prints them: no academy, no person, no case.
+  const exportSafeguarding = view.data
+    ? () => {
+        const d = view.data!;
+        const shared = d.triageTimes === "shared";
+        const line = (label: string, r: SafeguardingFigures & { academies: number }) => [
+          label,
+          n(r.academies),
+          safety(r.concernsRaised30Days),
+          ...(shared
+            ? [
+                r.triage ? privacyWords.rate(r.triage.rate) : "",
+                r.triage ? safety(r.triage.of) : "",
+                r.triageOverdueNow ? safety(r.triageOverdueNow) : "",
+              ]
+            : []),
+          safety(r.referrals30Days),
+          `${n(r.namedLead.withLead)} / ${n(r.namedLead.of)}`,
+          pct(r.training.pct),
+          `${date(d.asOf.at)} ${time(d.asOf.at)}`,
+        ];
+        return {
+          head: [
+            t("oversight.safeguarding.col.office"),
+            t("oversight.export.col.academies"),
+            t("oversight.safeguarding.col.concerns"),
+            ...(shared
+              ? [
+                  t("oversight.safeguarding.col.triage"),
+                  t("oversight.export.col.triageBase"),
+                  t("oversight.safeguarding.col.overdue"),
+                ]
+              : []),
+            t("oversight.safeguarding.col.referrals"),
+            t("oversight.safeguarding.col.lead"),
+            t("oversight.safeguarding.col.training"),
+            t("oversight.export.col.asOf"),
+          ],
+          rows: [
+            ...d.byOffice.map((r) => line(names.office(r.officeId), r)),
+            ...(d.byOffice.length > 1
+              ? [
+                  line(t("oversight.safeguarding.allOffices"), {
+                    ...d.kpis,
+                    academies: d.kpis.namedLead.of,
+                  }),
+                ]
+              : []),
+          ],
+        };
+      }
+    : null;
 
   const setScope = (next: string) =>
     setParams(
@@ -660,6 +733,12 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
               {t("oversight.referral.link", { authority: session.authority.shortName })}
             </ActionLink>
             <ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />
+            <ExportMenu
+              build={exportSafeguarding}
+              fileName="safeguarding-counts"
+              session={session}
+              surface="safeguarding"
+            />
           </div>
         }
         description={

@@ -16,6 +16,7 @@ import { evidenceFixture } from "./evidence";
 import { fieldFixture } from "./field";
 import { gisRulesFixture } from "./gis-rules";
 import { inspectionsFixture } from "./inspections";
+import { leadContactFixture } from "./lead-contact";
 import { mapFixture } from "./map";
 import { onboardingFixture } from "./onboarding";
 import { nationalFixture } from "./national";
@@ -59,6 +60,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...callsFixture(rt),
     ...appealsFixture(rt),
     ...safeguardingFixture(rt),
+    ...leadContactFixture(rt),
     ...participationFixture(rt),
     ...reportsFixture(rt),
     ...requestsFixture(rt),

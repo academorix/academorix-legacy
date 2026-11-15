@@ -1,0 +1,460 @@
+import type {
+  ApprovalChain,
+  ApprovalsView,
+  Delegation,
+  DelegationScope,
+  OversightSession,
+  RecentApproval,
+} from "@academorix/oversight-api";
+import { isApiError } from "@academorix/oversight-api";
+import { useApprovals, useDelegateApprovals } from "@academorix/oversight-api/react";
+import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
+import { Button, Chip, Label, Switch } from "@heroui/react";
+import { Fragment, useState } from "react";
+
+import { DataTable, type Column } from "@/components/data-table";
+import { CountedText, DayField } from "@/components/fields";
+import { PersonLine, QueryState } from "@/components/kit";
+import { EmptyState } from "@/components/kit-console/empty-state";
+import { Notice } from "@/components/notice";
+import { OverlayCancel } from "@/components/overlay";
+import { Picker } from "@/components/picker";
+import {
+  Block,
+  SettingsPage,
+  StateChip,
+  SubSheet,
+  useFail,
+  useRoleName,
+  useSettingsStack,
+} from "@/components/settings/parts";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
+
+/*
+ * Settings: approvals (design canvas, board CcApprovalChain). Who proposes, reviews and approves
+ * each step, the people who hold more than one role, the last approvals, and who covers for
+ * whom. The chains are the server's: the same rules the cases and the requests enforce.
+ */
+
+function useMoney() {
+  const { format } = useI18n();
+  return (amountMinor: number, currency: string) =>
+    format.number(amountMinor / 100, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+    });
+}
+
+function DelegateSheet({
+  options,
+  session,
+}: {
+  options: NonNullable<ApprovalsView["delegate"]>;
+  session: OversightSession;
+}) {
+  const { t, td, text } = useI18n();
+  const { n, date } = useFmt();
+  const roleName = useRoleName();
+  const { hide } = useSettingsStack();
+  const delegate = useDelegateApprovals();
+  const fail = useFail("oversight.access.error.");
+  const [to, setTo] = useState<string | null>(options.to[0]?.official.id ?? null);
+  const [scopes, setScopes] = useState<readonly DelegationScope[]>([]);
+  const [starts, setStarts] = useState("");
+  const [ends, setEnds] = useState("");
+  const [reason, setReason] = useState("");
+  const [errors, setErrors] = useState<readonly string[]>([]);
+  const chosen = options.to.find((o) => o.official.id === to);
+  const me = text(session.official.name);
+
+  const save = () => {
+    setErrors([]);
+    delegate.mutate(
+      { toOfficialId: to ?? "", scopes, starts, ends, reason },
+      {
+        onSuccess: (made) => {
+          notify.success(
+            t("oversight.access.delegate.done", {
+              name: text(made.delegate.name),
+              from: date(made.starts),
+              to: date(made.ends),
+            }),
+          );
+          hide();
+        },
+        onError: (error) => {
+          if (isApiError(error, "invalid_argument") && error.details.length)
+            setErrors(error.details.map((d) => d.field));
+          else fail(error);
+        },
+      },
+    );
+  };
+
+  return (
+    <SubSheet
+      dirty={scopes.length > 0 || starts !== "" || ends !== "" || reason !== ""}
+      footer={
+        <>
+          <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
+          <Button isPending={delegate.isPending} size="sm" variant="primary" onPress={save}>
+            {t("oversight.access.delegate.save")}
+          </Button>
+        </>
+      }
+      kicker={t("oversight.settings.nav.approvals")}
+      title={t("oversight.access.delegate.title")}
+    >
+      {chosen ? (
+        <Notice
+          title={t("oversight.access.delegate.signsAs", {
+            name: text(chosen.official.name),
+            me,
+          })}
+        >
+          {t("oversight.access.delegate.logged")}
+        </Notice>
+      ) : null}
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="text-xs text-muted">{t("oversight.access.delegate.from")}</dt>
+          <dd className="text-sm">
+            {me} <span className="text-muted">{t("oversight.access.you")}</span>
+          </dd>
+        </div>
+      </dl>
+      <Picker
+        isRequired
+        description={t("oversight.access.delegate.toHint")}
+        errorMessage={
+          errors.includes("toOfficialId") ? t("oversight.access.delegate.toError") : undefined
+        }
+        isInvalid={errors.includes("toOfficialId")}
+        label={t("oversight.access.delegate.to")}
+        options={options.to.map((o) => ({
+          id: o.official.id,
+          label: `${text(o.official.name)} · ${roleName(o.role)}`,
+        }))}
+        value={to}
+        onChange={setTo}
+      />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("oversight.access.delegate.what")}</legend>
+        {options.scopes.map((s) => {
+          const locked = s.state !== "can";
+          return (
+            <Switch
+              key={s.scope}
+              className="w-full"
+              isDisabled={locked}
+              isSelected={!locked && scopes.includes(s.scope as DelegationScope)}
+              onChange={(on: boolean) =>
+                setScopes((prev) =>
+                  on ? [...prev, s.scope as DelegationScope] : prev.filter((x) => x !== s.scope),
+                )
+              }
+            >
+              <Switch.Content className="flex w-full items-center justify-between gap-4">
+                <span className="min-w-0">
+                  <Label className="block text-sm font-medium">
+                    {t(`oversight.access.scope.${s.scope}`)}
+                  </Label>
+                  <span className="flex items-center gap-1 text-xs text-muted">
+                    {locked ? <Lock aria-hidden className="size-3 shrink-0" /> : null}
+                    {td(
+                      `oversight.access.scopeState.${s.state}.${s.scope}`,
+                      td(`oversight.access.scopeState.${s.state}`, ""),
+                    )}
+                  </span>
+                </span>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
+            </Switch>
+          );
+        })}
+        {errors.includes("scopes") ? (
+          <p className="text-xs text-danger" role="alert">
+            {t("oversight.access.delegate.scopesError")}
+          </p>
+        ) : null}
+      </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <DayField
+          isRequired
+          errorMessage={
+            errors.includes("starts") ? t("oversight.access.delegate.startsError") : undefined
+          }
+          label={t("oversight.access.delegate.starts")}
+          onChange={setStarts}
+        />
+        <DayField
+          isRequired
+          description={t("oversight.access.delegate.endsHint", { days: n(options.maxDays) })}
+          errorMessage={
+            errors.includes("ends") ? t("oversight.access.delegate.endsError") : undefined
+          }
+          label={t("oversight.access.delegate.ends")}
+          onChange={setEnds}
+        />
+      </div>
+      <CountedText
+        isRequired
+        counter={t("oversight.access.delegate.reasonCounter", {
+          count: n(reason.length),
+          max: n(200),
+        })}
+        errorMessage={
+          errors.includes("reason") ? t("oversight.access.delegate.reasonError") : undefined
+        }
+        label={t("oversight.access.delegate.reason")}
+        max={200}
+        rows={2}
+        value={reason}
+        onChange={setReason}
+      />
+      <div>
+        <p className="text-xs text-muted">{t("oversight.access.delegate.told")}</p>
+        <ul className="mt-1 space-y-1 text-sm">
+          {chosen ? (
+            <li>
+              <PersonLine detail={roleName(chosen.role)} person={chosen.official} />
+            </li>
+          ) : null}
+          {options.told.map((p) => (
+            <li key={p.official.id}>
+              <PersonLine detail={roleName(p.role)} person={p.official} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </SubSheet>
+  );
+}
+
+export function ApprovalsSection({ session }: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const { n, date, day, time } = useFmt();
+  const roleName = useRoleName();
+  const money = useMoney();
+  const stack = useSettingsStack();
+  const approvals = useApprovals();
+
+  const stepName = (step: ApprovalChain["steps"][number]) =>
+    step === "appeals_committee" || step === "second_approver"
+      ? t(`oversight.access.step.${step}`)
+      : roleName(step);
+
+  const chains: Column<ApprovalChain>[] = [
+    {
+      id: "action",
+      header: t("oversight.access.chain.action"),
+      render: (c) => (
+        <span className="block min-w-44">
+          <span className="block font-medium">{t(`oversight.access.chain.${c.action}`)}</span>
+          <span className="block text-xs text-muted">
+            {c.threshold
+              ? t(`oversight.access.chainNote.${c.action}`, {
+                  amount: money(c.threshold.amountMinor, c.threshold.currency),
+                })
+              : t(`oversight.access.chainNote.${c.action}`, { amount: "" })}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "steps",
+      header: t("oversight.access.chain.steps"),
+      render: (c) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          {c.steps.map((s, i) => (
+            <Fragment key={s}>
+              {i > 0 ? (
+                <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+              ) : null}
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{stepName(s)}</Chip.Label>
+              </Chip>
+            </Fragment>
+          ))}
+        </span>
+      ),
+    },
+    {
+      id: "rule",
+      header: t("oversight.access.chain.rule"),
+      render: (c) => (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <Persons aria-hidden className="size-4 text-muted" />
+          {t("oversight.access.chain.people", {
+            count: c.differentPeople,
+            n: n(c.differentPeople),
+          })}
+        </span>
+      ),
+    },
+  ];
+
+  const delegationWhat = (d: Delegation) =>
+    d.what.kind === "approvals"
+      ? d.what.scopes.map((s) => t(`oversight.access.scope.${s}`)).join(" · ")
+      : t(`oversight.access.covers.${d.what.kind}`);
+
+  const delegations: Column<Delegation>[] = [
+    {
+      id: "delegate",
+      header: t("oversight.access.cover.who"),
+      render: (d) => <PersonLine detail={roleName(d.delegateRole)} person={d.delegate} />,
+    },
+    {
+      id: "from",
+      header: t("oversight.access.cover.for"),
+      render: (d) => <PersonLine detail={roleName(d.fromRole)} person={d.from} />,
+    },
+    { id: "what", header: t("oversight.access.cover.what"), render: delegationWhat },
+    {
+      id: "dates",
+      header: t("oversight.access.cover.dates"),
+      render: (d) => (
+        <span className="whitespace-nowrap">
+          {t("oversight.access.range", { from: day(d.starts), to: date(d.ends) })}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("oversight.access.cover.status"),
+      render: (d) => (
+        <StateChip
+          label={
+            d.status === "upcoming"
+              ? t("oversight.access.cover.upcoming", { date: day(d.starts) })
+              : t(`oversight.access.cover.${d.status}`)
+          }
+          tone={d.status === "active" ? "done" : d.status === "upcoming" ? "waiting" : "off"}
+        />
+      ),
+    },
+  ];
+
+  const recentLine = (a: RecentApproval) =>
+    a.kind === "measure"
+      ? t("oversight.access.recent.measure", {
+          academy: text(a.academy.name),
+          until: a.until ? date(a.until) : "",
+        })
+      : t("oversight.access.recent.reviewed", { academy: text(a.academy.name) });
+
+  return (
+    <QueryState query={approvals} rows={10}>
+      {(view) => (
+        <SettingsPage
+          wide
+          actions={
+            view.delegate ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() =>
+                  stack.show(<DelegateSheet options={view.delegate!} session={session} />)
+                }
+              >
+                {t("oversight.access.delegate.title")}
+              </Button>
+            ) : null
+          }
+          description={t("oversight.access.approvals.description", {
+            authority: text(session.authority.name),
+          })}
+          title={t("oversight.settings.nav.approvals")}
+        >
+          <Block title={t("oversight.access.chain.title")}>
+            <p className="text-sm text-muted">{t("oversight.access.chain.never")}</p>
+            <DataTable
+              caption={t("oversight.access.chain.title")}
+              columns={chains}
+              getRowId={(c) => c.action}
+              minWidth={760}
+              rows={view.chains}
+            />
+          </Block>
+
+          <div className="grid gap-5 xl:grid-cols-2">
+            <Block
+              aside={<span className="text-sm text-muted">{n(view.multiRole.length)}</span>}
+              title={t("oversight.access.multi.title")}
+            >
+              <ul className="space-y-3">
+                {view.multiRole.map((p) => (
+                  <li
+                    key={p.official.id}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <PersonLine person={p.official} size="md" />
+                    <span className="flex flex-wrap gap-1">
+                      {[p.role, ...p.extraRoles].map((r) => (
+                        <Chip key={r} size="sm" variant="soft">
+                          <Chip.Label>{roleName(r)}</Chip.Label>
+                        </Chip>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted">{t("oversight.access.multi.note")}</p>
+            </Block>
+
+            <Block title={t("oversight.access.recent.title")}>
+              {view.recent.length === 0 ? (
+                <EmptyState
+                  className="py-6"
+                  title={t("oversight.access.recent.empty")}
+                  why={t("oversight.access.recent.emptyWhy")}
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {view.recent.map((a) => (
+                    <li key={a.at} className="space-y-0.5 text-sm">
+                      <p className="text-xs text-muted">
+                        {day(a.at)} · {time(a.at)} · {t(`oversight.access.recent.kind.${a.kind}`)}
+                      </p>
+                      <p className="font-medium">{recentLine(a)}</p>
+                      <p className="text-muted">
+                        {a.coveringFor
+                          ? t("oversight.access.recent.covering", {
+                              by: text(a.approvedBy.name),
+                              for: text(a.coveringFor.official.name),
+                              from: day(a.coveringFor.from),
+                              to: day(a.coveringFor.to),
+                            })
+                          : t("oversight.access.recent.by", {
+                              proposed: text(a.proposedBy.name),
+                              approved: text(a.approvedBy.name),
+                            })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Block>
+          </div>
+
+          <Block title={t("oversight.access.cover.title")}>
+            <DataTable
+              caption={t("oversight.access.cover.title")}
+              columns={delegations}
+              getRowId={(d) => d.id}
+              minWidth={860}
+              rows={view.delegations}
+            />
+            <p className="text-xs text-muted">{t("oversight.access.cover.safeguarding")}</p>
+          </Block>
+        </SettingsPage>
+      )}
+    </QueryState>
+  );
+}

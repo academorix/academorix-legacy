@@ -1,20 +1,21 @@
 /**
  * Section components of the "tours-run" area: section `_type` → component. The registry
- * (`../registry.tsx`) spreads this map; a type listed here replaces the earlier component.
+ * (`../registry.tsx`) spreads this map.
  *
- * The product tours of the parts an academy runs every day (`/product/schedule`, `/front-desk`,
- * `/safety`, `/coaching`, `/money`). The pages also use the generic `hero`, `anchorNav`,
- * `featureGrid`, `faq` and `cta`.
+ * Five capability pages from canvas-v21-3: `/product/payments`, `/product/finance`,
+ * `/product/coaching`, `/product/app` and `/product/messaging`. They are built with the capability
+ * template's types (`../modules`) first; these four add what those boards draw beyond it.
  */
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
-import { TourGrid, TourIntro, TourSplit } from "./tour-blocks";
-import { TourRow } from "./tour-row";
+import { RunFees, RunHero, RunList, RunSplit } from "./run";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
-  tourRow: TourRow as ComponentType<SectionProps<never>>,
-  tourIntro: TourIntro as ComponentType<SectionProps<never>>,
-  tourSplit: TourSplit as ComponentType<SectionProps<never>>,
-  tourGrid: TourGrid as ComponentType<SectionProps<never>>,
+type AnyRenderer = ComponentType<SectionProps<never>>;
+
+export const SECTIONS: Record<string, AnyRenderer> = {
+  runHero: RunHero as AnyRenderer,
+  runSplit: RunSplit as AnyRenderer,
+  runFees: RunFees as AnyRenderer,
+  runList: RunList as AnyRenderer,
 };

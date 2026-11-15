@@ -1,0 +1,262 @@
+/**
+ * New section types of the "modules" area of the 2026-11 redesign: the capability page template
+ * (board LandModuleTemplate, section patterns on LandSectionCraft, pages redrawn on canvas-v21-3).
+ * Mirror: apps/studio/schemaTypes/sections/land/modules.ts. Components:
+ * apps/web/components/land/sections/modules/. Every type extends `SectionBase` (eyebrow, title,
+ * titleMark, lede, anchor, tone): `eyebrow` is the small slashed label over a title, `anchor` is the
+ * product bar's topic id (kit/pages.json) and is drawn as the section's id.
+ *
+ * The types, top to bottom of a capability page:
+ *
+ * - `moduleHero`      the page's own hero: label, h1 (`markStyle` ink or slab), lead, actions, a fine
+ *                     note, and the hero scene `shot` (+ `phoneShot`, the phone composition) that
+ *                     bleeds off the bottom of the hero (`layout: "center"`) or sits beside the
+ *                     words (`layout: "split"`).
+ * - `moduleOverview`  two or three framed screens with a caption under each (`figures`; layout
+ *                     `three`, `two` (7 to 5) or `wideTwo` (one wide, then two)); the head puts the
+ *                     title on the start side and the lede on the far side (`headLayout: "split"`)
+ *                     or stacks them; optional `link`, `status` + `statusNote` after the lede, a
+ *                     `footnote` under the figures. A figure may carry its own `anchor`.
+ * - `moduleCards`     three cards, each a title and a list of points (`ModuleCheck`: words, a
+ *                     Coming chip, a plan chip, provider tiles).
+ * - `moduleSplit`     words beside a scene that bleeds off the band's far edge (`scene: "bleed"`)
+ *                     or sits in a tray (`scene: "tray"`): a problem line (`quote`, `quoteStyle`
+ *                     pain or quote), body, points with an icon, checks, a link, or a `card`
+ *                     (pictogram, title, status, body, link) instead of a scene. `guides` draws the
+ *                     hairline column guides; `flip` puts the scene first.
+ * - `moduleSays`      three statements under hairlines (a big display title and a line each), with
+ *                     a sample-data note above.
+ * - `modulePlans`     plan cards (words written from the price book) and an `extra` add-on row.
+ * - `moduleChecklist` the feature checklist: groups in columns (`layout: "columns"`, title column on
+ *                     the start side) or in rows (`layout: "rows"`, group title and note on the
+ *                     start side, its points in three columns); `marker` slash or check.
+ * - `moduleCase`      a sample case: a card with the story (kicker, title, body, steps with an
+ *                     optional time) beside a screen, and a sample-data footnote.
+ * - `moduleFaq`       questions beside their head (native disclosure, no script).
+ * - `moduleRelated`   a row of link cards to related pages.
+ * - `moduleSiblings`  previous / next cards for the sibling pages, with the group's "see all" link.
+ * - `moduleClosing`   the light closing band: label, title, lead, the one lime action, a second
+ *                     action and the fine print.
+ *
+ * Phone words on the body types: `phoneTitle`, `phoneLede` (and `phoneBody` on a split) replace the
+ * words below 768 px where the phone board shortens them; a figure's `phoneHide` leaves it out there.
+ *
+ * Display fields on the body types: `guides` (hairline column guides) and `look` (`standard` or
+ * `bold`, see `ModuleLook`; use the look the page's board draws, the same on every body section).
+ *
+ * Prices, allowances and counts in any of these words are written in the document from the price
+ * book (`@academorix/domain`), never typed.
+ */
+import type { IconKey } from "../icons";
+import type { ProductShot, ShipStatus } from "../land";
+import type { PictogramName } from "@academorix/brand/pictograms";
+import type { Cta, LinkRef, SectionBase } from "../core";
+
+/** How the marked words of a title are painted: mark-coloured letters, or the lime slab. */
+export type ModuleMarkStyle = "ink" | "slab";
+
+/**
+ * How the board draws the template: `standard` (Schedule, Front desk: titles at the h2 size, a 7 to
+ * 5 head) or `bold` (Enrolment, Staff: 52 px titles, a head in halves with the lede kept to 52ch,
+ * 18 px captions, a 260 px checklist title column, a display case title, hairlines between bands).
+ */
+export type ModuleLook = "standard" | "bold";
+
+/** One point in a card or checklist. */
+export interface ModuleCheck {
+  text: string;
+  /** Draws the Coming chip after the words. */
+  status?: "coming";
+  /** A plan chip after the words, e.g. "Pro and up". */
+  plan?: string;
+  /** Providers named on the point, drawn as "works with" tiles (names as the product code lists them). */
+  logos?: string[];
+}
+
+/** A framed screen with its caption. */
+export interface ModuleFigure {
+  /** In-page anchor of this figure (a product bar topic that lands on one figure). */
+  anchor?: string;
+  title?: string;
+  body?: string;
+  status?: ShipStatus;
+  /** A plan chip beside the title, e.g. "Pro and up". */
+  plan?: string;
+  shot: ProductShot;
+  /** Left out at phone width (the phone board shows fewer figures). */
+  phoneHide?: boolean;
+}
+
+/** Shorter words the phone board uses in place of the title and the lede (below 768 px). */
+export interface ModulePhoneWords {
+  phoneTitle?: string;
+  phoneLede?: string;
+}
+
+export interface ModuleHeroSection extends SectionBase {
+  _type: "moduleHero";
+  title: string;
+  /** Words after the label, behind a dot (e.g. "Pro and Business"). */
+  eyebrowNote?: string;
+  markStyle?: ModuleMarkStyle;
+  body: string;
+  ctas?: Cta[];
+  /** A fine line under the actions. */
+  note?: string;
+  layout?: "center" | "split";
+  shot: ProductShot;
+  /**
+   * How much of the scene shows before the hero ends, in board pixels at 1200 wide (the board cuts
+   * the scene with the hero's bottom edge). Unset: the whole scene.
+   */
+  sceneHeight?: number;
+  /** The phone composition of the scene (shown below 768 px). */
+  phoneShot?: ProductShot;
+}
+
+export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleOverview";
+  headLayout?: "split" | "stack";
+  layout?: "three" | "two" | "wideTwo";
+  link?: LinkRef;
+  /** A chip after the lede, with `statusNote` beside it. */
+  status?: ShipStatus;
+  statusNote?: string;
+  figures: ModuleFigure[];
+  footnote?: string;
+  guides?: boolean;
+  look?: ModuleLook;
+}
+
+export interface ModuleCardsSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleCards";
+  cards: { title: string; items: ModuleCheck[] }[];
+  guides?: boolean;
+  look?: ModuleLook;
+}
+
+export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleSplit";
+  quote?: string;
+  quoteStyle?: "pain" | "quote";
+  body?: string;
+  /** The shorter body the phone board uses. */
+  phoneBody?: string;
+  points?: { icon?: IconKey; title: string; body: string }[];
+  checks?: string[];
+  link?: LinkRef;
+  scene?: "bleed" | "tray";
+  /** A tray scene narrower than its column: its width on the board (px), set at the far edge. */
+  sceneWidth?: number;
+  shot?: ProductShot;
+  phoneShot?: ProductShot;
+  card?: {
+    pictogram?: PictogramName;
+    icon?: IconKey;
+    title: string;
+    status?: ShipStatus;
+    body: string;
+    link?: LinkRef;
+  };
+  flip?: boolean;
+  guides?: boolean;
+  look?: ModuleLook;
+}
+
+export interface ModuleSaysSection extends SectionBase {
+  _type: "moduleSays";
+  note?: string;
+  items: { title: string; body: string }[];
+}
+
+export interface ModulePlansSection extends SectionBase {
+  _type: "modulePlans";
+  plans: {
+    name: string;
+    /** "2 branches". */
+    count: string;
+    body: string;
+    /** "AED 449.00 a month · no VAT", written from the price book. */
+    price: string;
+    highlight?: boolean;
+  }[];
+  extra?: {
+    title: string;
+    status?: ShipStatus;
+    body: string;
+    link?: LinkRef;
+    shot?: ProductShot;
+  };
+}
+
+export interface ModuleChecklistSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleChecklist";
+  layout?: "columns" | "rows";
+  marker?: "slash" | "check";
+  groups: { title: string; note?: string; items: ModuleCheck[] }[];
+  guides?: boolean;
+  look?: ModuleLook;
+}
+
+export interface ModuleCaseSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleCase";
+  /** Words after the label, behind a dot ("An invented academy, sample data"). */
+  eyebrowNote?: string;
+  /** The chip on the card: "Sample". */
+  sample: string;
+  kicker: string;
+  /** Words after the kicker, behind a dot. */
+  kickerNote?: string;
+  caseTitle: string;
+  caseStyle?: "plain" | "display";
+  body?: string;
+  steps: { time?: string; lead: string; text: string }[];
+  shot: ProductShot;
+  footnote?: string;
+  guides?: boolean;
+  look?: ModuleLook;
+}
+
+export interface ModuleFaqSection extends SectionBase, ModulePhoneWords {
+  _type: "moduleFaq";
+  items: { q: string; a: string }[];
+}
+
+export interface ModuleRelatedSection extends SectionBase {
+  _type: "moduleRelated";
+  /** The link words on each card: "Open". */
+  linkLabel: string;
+  items: { title: string; body: string; href: string }[];
+}
+
+export interface ModuleSiblingsSection extends SectionBase {
+  _type: "moduleSiblings";
+  title: string;
+  all: LinkRef;
+  prevLabel: string;
+  nextLabel: string;
+  prev: { name: string; href: string; brief: string };
+  next: { name: string; href: string; brief: string };
+}
+
+export interface ModuleClosingSection extends SectionBase {
+  _type: "moduleClosing";
+  title: string;
+  primary: Cta;
+  secondary?: Cta;
+  fine?: string;
+}
+
+export type LandModulesSection =
+  | ModuleHeroSection
+  | ModuleOverviewSection
+  | ModuleCardsSection
+  | ModuleSplitSection
+  | ModuleSaysSection
+  | ModulePlansSection
+  | ModuleChecklistSection
+  | ModuleCaseSection
+  | ModuleFaqSection
+  | ModuleRelatedSection
+  | ModuleSiblingsSection
+  | ModuleClosingSection;

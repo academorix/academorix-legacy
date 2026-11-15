@@ -1,17 +1,17 @@
 /**
- * New section types of the "tours-grow" area (the product tours for families, marketing,
- * academy websites, apps and AI) — mirrors
- * `apps/web/lib/marketing/content/schema/land/tours-grow.ts` field for field.
+ * New section types of the "tours-grow" area (what the Websites, Marketing, Reports, Apps and
+ * Setup capability pages draw beyond the capability template) — mirrors
+ * `apps/web/lib/marketing/content/schema/land/tours-grow.ts` field for field (the field guide is
+ * the comment at the top of that file). Prices, plan names and allowances in the words are written
+ * from the price book when the seed is built: edit them there, not here.
  */
 import {
   bool,
   ctaList,
   defineSection,
   iconField,
-  num,
   obj,
   objList,
-  pictogramField,
   str,
   strList,
   text,
@@ -20,173 +20,298 @@ import {
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
-const status = (description = "Leave empty for a shipped part.") =>
-  str("status", { list: SHIP_STATUSES, description });
+const req = { required: true };
+const status = (name = "status", description = "Leave empty for a shipped part.") =>
+  str(name, { list: SHIP_STATUSES, description });
+const shot = (name = "shot", o: { required?: boolean; description?: string } = {}) =>
+  typed(name, "productShot", o);
 
-const notice = () =>
-  obj(
-    "notice",
+/** A provider tile: its name, and whether the connection is still coming. */
+const tiles = (name: string, required = true) =>
+  objList(
+    name,
+    "growTile",
     [
-      str("label", { required: true, description: 'The warning chip, e.g. "Proposed prices".' }),
-      text("body", { rows: 2, description: "One quiet line beside the chip." }),
+      str("name", { required: true, description: "As the product code lists the provider." }),
+      bool("coming", { description: "Draw the Coming chip." }),
     ],
-    { description: "A caution beside the picture or the actions.", collapsed: true },
+    { required, preview: { select: { title: "name" } } },
   );
-
-const SHOT_SPANS = [
-  { title: "A third", value: "third" },
-  { title: "Half", value: "half" },
-  { title: "Two thirds", value: "twoThirds" },
-  { title: "Full width", value: "full" },
-];
 
 export const growHero = defineSection(
   "growHero",
-  "Tour hero",
+  "Capability hero (words beside the scene)",
   [
-    text("body", { required: true }),
-    str("badge", {
-      description: 'A chip above the title, e.g. "Academorix AI · Beta · On every plan".',
+    str("eyebrowNote", { description: "Words after the label, behind a dot." }),
+    str("markStyle", {
+      list: [
+        { title: "Mark-coloured letters", value: "ink" },
+        { title: "Lime slab", value: "slab" },
+      ],
+      radio: true,
     }),
-    bool("ai", { description: "Draw the brand AI mark in the badge." }),
-    objList("highlights", "growHighlight", [str("text", { required: true }), iconField()], {
-      preview: { select: { title: "text" } },
-    }),
+    text("body", req),
     ctaList("ctas"),
-    typed("link", "linkRef", {
-      description: 'A quiet text link under the actions ("See how it works").',
+    str("note", { description: "A fine line under the actions." }),
+    status("noteStatus", "A chip before the fine line."),
+    objList("works", "growWorksRow", [str("label", req), tiles("tiles")], {
+      description: 'Rows of provider tiles ("Works with", "Coming").',
     }),
-    str("note", { description: "One quiet line under the actions." }),
-    iconField("noteIcon"),
-    notice(),
-    typedList("shots", "productShot", {
-      required: true,
-      max: 2,
-      description: "One shot, or two phones side by side.",
+    objList("chips", "growHeroChip", [str("label", req), str("href", req), iconField()], {
+      description: "Chips naming what the page covers, each a link to its part.",
+      preview: { select: { title: "label" } },
     }),
+    shot("shot", { required: true, description: "The scene beside the words." }),
+    shot("phoneShot", { description: "The phone composition of the scene." }),
+    shot("wide", { description: "A wide screen under the words, cut by the hero's bottom edge." }),
+    status("wideStatus"),
   ],
-  { requireTitle: true, description: "The top of a product tour: words, actions and the shots." },
+  { requireTitle: true, description: "A capability page's own hero." },
 );
 
-export const growGroup = defineSection(
-  "growGroup",
-  "Tour part",
+export const growSplit = defineSection(
+  "growSplit",
+  "Words beside a scene",
   [
-    status("A part that is not shipped: the chip sits above the title."),
+    status("status", "A chip under the title."),
+    obj("pain", [str("label"), str("title"), text("text", { required: true, rows: 2 })], {
+      description: 'The problem: a labelled block ("The pain") or a titled note.',
+    }),
+    obj("provides", [str("label", req), text("text", { required: true, rows: 2 })], {
+      description: "What Academorix does about it, under its own label.",
+    }),
+    text("body", { rows: 3 }),
+    strList("checks", { title: "Points" }),
+    obj("files", [str("label", req), strList("items", { required: true })], {
+      description: 'File-type tiles under a small label ("Start from the files they all export").',
+    }),
+    objList(
+      "steps",
+      "growSplitStep",
+      [str("title", req), text("body", { required: true, rows: 2 })],
+      {
+        description: "Numbered steps (in place of points).",
+        preview: { select: { title: "title" } },
+      },
+    ),
+    typedList("links", "linkRef"),
+    str("layout", {
+      list: [
+        { title: "Words beside the scene", value: "split" },
+        { title: "Words in a row, the scene under them", value: "stack" },
+      ],
+      radio: true,
+    }),
+    str("scene", {
+      list: [
+        { title: "Bleeds off the edge", value: "bleed" },
+        { title: "In a tray", value: "tray" },
+      ],
+      radio: true,
+    }),
+    shot("shot", { required: true }),
+    shot("phoneShot"),
+    bool("flip", { description: "Put the scene on the reading-start side." }),
+    objList(
+      "figures",
+      "growSplitFigure",
+      [
+        str("anchor"),
+        str("title"),
+        text("body", { rows: 2 }),
+        status(),
+        str("plan"),
+        shot("shot", { required: true }),
+        bool("phoneHide"),
+      ],
+      { description: "Stack layout only: framed screens with captions under the wide scene." },
+    ),
+  ],
+  { description: "Words beside a cropped screen, or in a row above a wide one." },
+);
+
+export const growList = defineSection(
+  "growList",
+  "Words beside a list",
+  [
+    status("status", "A chip after the label."),
     objList(
       "rows",
-      "growRow",
+      "growListRow",
       [
-        str("anchor", {
-          description: "In-page anchor (#anchor).",
-          regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
-        }),
-        str("eyebrow"),
-        str("title", { required: true }),
-        str("titleMark", { description: "A substring of the title painted in the mark colour." }),
-        text("body"),
-        strList("checks", { title: "Points" }),
-        typed("shot", "productShot"),
-        typed("photo", "photoRef", { description: "With a shot too, the photo sits behind it." }),
-        bool("flip", { description: "Put the picture on the reading-start side." }),
+        str("title", req),
+        str("body"),
+        str("tag", { description: 'A quiet tag on the far side ("Lead", "Embed").' }),
         status(),
-        notice(),
-        typed("link", "linkRef"),
-      ],
-      { preview: { select: { title: "title", subtitle: "eyebrow" } } },
-    ),
-    objList(
-      "shots",
-      "growShot",
-      [
-        typed("shot", "productShot", { required: true }),
-        str("variant", { list: SHOT_SPANS, description: "How wide the shot sits in the strip." }),
-      ],
-      { preview: { select: { title: "shot.alt", subtitle: "variant" } } },
-    ),
-    text("note", { rows: 2, description: "A footnote under the part." }),
-    typed("link", "linkRef"),
-  ],
-  { description: "One part of a tour: a head, rows of words beside a shot, a strip of shots." },
-);
-
-export const growCards = defineSection(
-  "growCards",
-  "Tour cards",
-  [
-    objList(
-      "items",
-      "growCard",
-      [
-        str("title", { required: true }),
-        text("body", { required: true, rows: 2 }),
         iconField(),
-        pictogramField(),
-        str("step", { description: 'A phase number ("1"), shown instead of the icon tile.' }),
-        str("kicker", { description: "A short label beside the phase number." }),
-        str("tag", { description: 'Who the card is for, e.g. "Coaches".' }),
-        strList("checks", { title: "Points" }),
-        objList(
-          "specs",
-          "growSpec",
-          [
-            str("key", { required: true, description: 'The detail\'s number, e.g. "1.2".' }),
-            str("text", { required: true }),
-          ],
-          { preview: { select: { title: "text", subtitle: "key" } } },
-        ),
-        status(),
-        str("chip", {
-          description: 'A green chip for something that works today ("Connects today").',
-        }),
-        str("note", { description: "A fine line at the foot of the card." }),
-        typed("link", "linkRef"),
+        shot("thumb", { description: "A small preview on the start side." }),
       ],
-      { required: true, preview: { select: { title: "title", subtitle: "tag" } } },
+      { required: true, preview: { select: { title: "title" } } },
     ),
-    num("columns", { list: [2, 3, 4] }),
-    text("note", { rows: 2, description: "A footnote under the cards." }),
-    iconField("noteIcon"),
-    typed("link", "linkRef"),
   ],
-  { description: "A grid of cards: an icon, words, points and a chip; or numbered phases." },
+  {
+    description: "Words on the start side, a list of rows in a tray that bleeds off the far edge.",
+  },
 );
 
-export const growPairs = defineSection(
-  "growPairs",
-  "Today and with Academorix",
+export const growWorks = defineSection("growWorks", "Works-with strip", [tiles("tiles")], {
+  requireTitle: true,
+  description: "A strip of provider tiles under a short head.",
+});
+
+export const growCase = defineSection(
+  "growCase",
+  "Sample case (rows)",
   [
-    str("beforeLabel", { required: true, description: 'e.g. "Today".' }),
-    str("afterLabel", { required: true, description: 'e.g. "With Academorix".' }),
-    objList(
-      "pairs",
-      "growPair",
-      [text("before", { required: true, rows: 2 }), text("after", { required: true, rows: 2 })],
-      { required: true, preview: { select: { title: "after", subtitle: "before" } } },
-    ),
+    str("eyebrowNote", { description: "Words after the label, behind a dot." }),
+    str("sample", { description: 'The chip on the card ("Sample").' }),
+    str("cardLabel", { description: 'A label inside the card ("Sample · Elite Sports Academy").' }),
+    str("caseTitle", req),
+    str("caseStyle", {
+      list: [
+        { title: "Plain", value: "plain" },
+        { title: "Display", value: "display" },
+      ],
+      radio: true,
+    }),
+    text("body", { rows: 3 }),
+    objList("rows", "growCaseRow", [str("term", req), text("text", { required: true, rows: 2 })], {
+      required: true,
+      preview: { select: { title: "term", subtitle: "text" } },
+    }),
+    shot("shot", { required: true }),
   ],
-  { description: "What happens today beside what changes, line by line." },
+  { description: "A card with the story beside a screen." },
 );
 
 export const growSteps = defineSection(
   "growSteps",
-  "Steps",
+  "Numbered steps",
   [
+    objList("items", "growStep", [str("title", req), text("body", { required: true, rows: 2 })], {
+      required: true,
+      preview: { select: { title: "title" } },
+    }),
+  ],
+  { description: "Numbered steps in a row under the head." },
+);
+
+export const growPrices = defineSection(
+  "growPrices",
+  "Add-on price table",
+  [
+    strList("columns", {
+      required: true,
+      description: "The column heads: the add-on, each plan, the status.",
+    }),
     objList(
-      "items",
-      "growStep",
-      [str("title", { required: true }), text("body", { required: true, rows: 2 })],
+      "groups",
+      "growPriceGroup",
+      [
+        str("title", req),
+        objList(
+          "rows",
+          "growPriceRow",
+          [
+            str("name", req),
+            str("note"),
+            objList(
+              "cells",
+              "growPriceCell",
+              [
+                str("text", req),
+                str("sub"),
+                str("kind", {
+                  list: [
+                    { title: "Included", value: "included" },
+                    { title: "Not sold", value: "not_sold" },
+                    { title: "Price", value: "price" },
+                  ],
+                  radio: true,
+                }),
+              ],
+              { required: true, preview: { select: { title: "text", subtitle: "sub" } } },
+            ),
+            obj("status", [
+              str("kind", {
+                required: true,
+                list: [
+                  { title: "Live", value: "live" },
+                  { title: "Coming", value: "coming" },
+                  { title: "Beta", value: "beta" },
+                ],
+                radio: true,
+              }),
+              str("label", req),
+            ]),
+            str("statusNote"),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "note" } } },
+        ),
+      ],
       { required: true, preview: { select: { title: "title" } } },
     ),
-    text("note", { rows: 2 }),
+    strList("notes"),
   ],
-  { description: "Numbered steps to get started." },
+  { description: "The add-on price book: rows per group, a cell per plan, a status." },
+);
+
+export const growProviders = defineSection(
+  "growProviders",
+  "Apps and their services",
+  [
+    objList(
+      "rows",
+      "growProviderRow",
+      [iconField(), str("title", req), str("body", req), tiles("providers")],
+      { required: true, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+    typed("link", "linkRef"),
+  ],
+  { description: "Rows of apps, each with the services it works with." },
+);
+
+export const growCards = defineSection(
+  "growCards",
+  "Capability cards",
+  [
+    str("variant", {
+      required: true,
+      list: [
+        { title: "A screen on top", value: "shots" },
+        { title: "Pictogram cards", value: "features" },
+        { title: "Developer boxes", value: "dev" },
+        { title: "Hairline grid of points", value: "grid" },
+      ],
+      radio: true,
+    }),
+    objList(
+      "items",
+      "growCard",
+      [
+        str("title", req),
+        text("body", { required: true, rows: 2 }),
+        iconField(),
+        status(),
+        shot("shot"),
+        text("code", { rows: 6, description: "A code sample (a signed webhook delivery)." }),
+        str("codeLabel", { description: "What the code sample is, for people who cannot see it." }),
+        strList("checks", { title: "Points" }),
+      ],
+      { required: true, preview: { select: { title: "title" } } },
+    ),
+  ],
+  { description: "Cards: a screen on top, a pictogram, a developer box, or a grid of points." },
 );
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   growHero,
-  growGroup,
-  growCards,
-  growPairs,
+  growSplit,
+  growList,
+  growWorks,
+  growCase,
   growSteps,
+  growPrices,
+  growProviders,
+  growCards,
 ];

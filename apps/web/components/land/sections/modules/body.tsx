@@ -1,0 +1,517 @@
+/**
+ * The body of a capability page (board LandModuleTemplate): overview figures, point cards, the
+ * split with a bleeding scene, statements, plans, the checklist, the sample case, questions and
+ * related pages. Server components; every word comes from the section.
+ */
+import { cn } from "@heroui/styles";
+import type { ReactNode } from "react";
+
+import type {
+  ModuleCardsSection,
+  ModuleCaseSection,
+  ModuleChecklistSection,
+  ModuleFaqSection,
+  ModuleLook,
+  ModuleOverviewSection,
+  ModulePlansSection,
+  ModuleRelatedSection,
+  ModuleSaysSection,
+  ModuleSplitSection,
+  SectionBase,
+} from "@/lib/marketing/content";
+
+import { Icon } from "../../brand/icon";
+import { MoreLabel, More, Picto, Status } from "../../kit/base";
+import { Faq } from "../../kit/faq";
+import { SmartLink } from "../../util/smart-link";
+import type { SectionProps } from "../types";
+import { ANCHOR_CLASS, CheckList, Figure, Guides, Label, MarkTitle, Pic } from "./parts";
+
+const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
+
+/** The frame of a template section: anchor (offset for the header and the product bar), tone, guides. */
+function Band({
+  section,
+  guides,
+  className,
+  wrapClassName,
+  children,
+  label,
+}: {
+  section: SectionBase & { look?: ModuleLook };
+  guides?: boolean;
+  className?: string;
+  wrapClassName?: string;
+  children: ReactNode;
+  /** Accessible name when the section has no title. */
+  label?: string;
+}) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section
+      aria-label={section.title ? undefined : label}
+      aria-labelledby={section.title ? `${id}-heading` : undefined}
+      className={cn(
+        "ld-sec mod-sec",
+        ANCHOR_CLASS,
+        TONE[section.tone ?? "default"],
+        section.look === "bold" && "is-bold",
+        className,
+      )}
+      id={id}
+    >
+      {guides ? <Guides /> : null}
+      <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
+    </section>
+  );
+}
+
+/** Words the phone board shortens: the phone version where the section has one. */
+type PhoneWords = { phoneTitle?: string; phoneLede?: string };
+
+function H2({ section, className }: { section: SectionBase & PhoneWords; className?: string }) {
+  if (!section.title) return null;
+  const id = section.anchor ?? section._key;
+  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
+  return (
+    <h2 className={cn("ld-h2", className)} id={`${id}-heading`}>
+      {section.phoneTitle ? (
+        <>
+          <span className="max-md:hidden">{title}</span>
+          <span className="md:hidden">
+            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
+          </span>
+        </>
+      ) : (
+        title
+      )}
+    </h2>
+  );
+}
+
+/** A lede (or body) with its shorter phone version, when the phone board has one. */
+function Lede({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+  if (!text) return null;
+  if (!phone) return <p className={className}>{text}</p>;
+  return (
+    <>
+      <p className={cn(className, "max-md:hidden")}>{text}</p>
+      <p className={cn(className, "md:hidden")}>{phone}</p>
+    </>
+  );
+}
+
+/** Label, title and lede: side by side (title on the start side) or stacked. */
+function ModHead({
+  section,
+  layout = "split",
+  after,
+}: {
+  section: SectionBase & PhoneWords;
+  layout?: "split" | "stack";
+  /** Lines under the lede (a chip, a link). */
+  after?: ReactNode;
+}) {
+  const label = section.eyebrow ? <Label>{section.eyebrow}</Label> : null;
+  if (layout === "stack")
+    return (
+      <header className="mod-head is-stack">
+        {label}
+        <H2 section={section} />
+        <Lede
+          className="ld-lead text-muted"
+          phone={(section as PhoneWords).phoneLede}
+          text={section.lede}
+        />
+        {after}
+      </header>
+    );
+  return (
+    <header className="mod-head is-split">
+      <div className="flex flex-col gap-4">
+        {label}
+        <H2 section={section} />
+      </div>
+      {section.lede || after ? (
+        <div className="flex flex-col gap-4">
+          <Lede
+            className="mod-lede text-muted"
+            phone={(section as PhoneWords).phoneLede}
+            text={section.lede}
+          />
+          {after}
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/* ----------------------------------------------------------------------------- overview */
+
+export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSection>) {
+  const layout = section.layout ?? (section.figures.length === 2 ? "two" : "three");
+  const st = section.status && section.status !== "shipped" ? section.status : null;
+  const after =
+    st || section.link ? (
+      <>
+        {st ? (
+          <p className="flex flex-wrap items-center gap-2 text-muted">
+            <Status kind={st}>{site.settings.land.status[st]}</Status>
+            {section.statusNote ? <span>{section.statusNote}</span> : null}
+          </p>
+        ) : null}
+        {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+      </>
+    ) : null;
+  return (
+    <Band guides={section.guides} section={section}>
+      <ModHead after={after} layout={section.headLayout} section={section} />
+      <div className={cn("mod-figs", `is-${layout}`)}>
+        {section.figures.map((f, i) => (
+          <Figure
+            key={f.shot.src}
+            figure={f}
+            settings={site.settings}
+            sizes={
+              layout === "wideTwo" && i === 0
+                ? "(max-width: 1279px) 94vw, 1200px"
+                : layout === "two"
+                  ? "(max-width: 767px) 94vw, 700px"
+                  : "(max-width: 767px) 94vw, 400px"
+            }
+          />
+        ))}
+      </div>
+      {section.footnote ? <p className="ld-cap mt-7">{section.footnote}</p> : null}
+    </Band>
+  );
+}
+
+/* -------------------------------------------------------------------------------- cards */
+
+export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>) {
+  return (
+    <Band guides={section.guides} section={section}>
+      <ModHead section={section} />
+      <div className="mod-cards">
+        {section.cards.map((c) => (
+          <div key={c.title} className="mod-card">
+            <h3 className="ld-h4">{c.title}</h3>
+            <CheckList items={c.items} settings={site.settings} />
+          </div>
+        ))}
+      </div>
+    </Band>
+  );
+}
+
+/* -------------------------------------------------------------------------------- split */
+
+export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>) {
+  const id = section.anchor ?? section._key;
+  const bleed = (section.scene ?? "bleed") === "bleed" && !section.card;
+  const words = (
+    <div className="mod-split-t">
+      {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+      <H2 section={section} />
+      {section.quote ? (
+        section.quoteStyle === "quote" ? (
+          <blockquote className="mod-quote">{section.quote}</blockquote>
+        ) : (
+          <p className="mod-pain">{section.quote}</p>
+        )
+      ) : null}
+      <Lede
+        className="ld-lead text-muted"
+        phone={(section as PhoneWords).phoneLede}
+        text={section.lede}
+      />
+      <Lede className="mod-p text-muted" phone={section.phoneBody} text={section.body} />
+      {section.points?.length ? (
+        <ul className="mod-points">
+          {section.points.map((p) => (
+            <li key={p.title}>
+              {p.icon ? <Icon className="mod-point-i" name={p.icon} /> : <span />}
+              <span className="flex flex-col gap-1">
+                <b>{p.title}</b>
+                <span className="text-muted">{p.body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {section.checks?.length ? (
+        <CheckList items={section.checks.map((text) => ({ text }))} settings={site.settings} />
+      ) : null}
+      {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+    </div>
+  );
+  const card = section.card ? (
+    <div className="ld-feat mod-split-card">
+      {section.card.pictogram || section.card.icon ? (
+        <Picto icon={section.card.icon} pictogram={section.card.pictogram} size="sm" />
+      ) : null}
+      <h3 className="ld-h3 flex flex-wrap items-center gap-2.5">
+        {section.card.title}
+        {section.card.status && section.card.status !== "shipped" ? (
+          <Status kind={section.card.status}>
+            {site.settings.land.status[section.card.status]}
+          </Status>
+        ) : null}
+      </h3>
+      <p className="ld-small">{section.card.body}</p>
+      {section.card.link ? (
+        <More href={section.card.link.href}>{section.card.link.label}</More>
+      ) : null}
+    </div>
+  ) : null;
+  const scene = section.shot ? (
+    <div
+      className={cn("mod-split-s", bleed ? "is-bleed" : "is-tray")}
+      style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
+    >
+      <div className={cn(section.phoneShot && "max-md:hidden")}>
+        <Pic shot={section.shot} sizes="(max-width: 767px) 100vw, 820px" />
+      </div>
+      {section.phoneShot ? (
+        <div className="md:hidden">
+          <Pic shot={section.phoneShot} sizes="100vw" />
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+  return (
+    <section
+      aria-label={section.title ? undefined : section.eyebrow}
+      aria-labelledby={section.title ? `${id}-heading` : undefined}
+      className={cn(
+        "ld-sec mod-sec mod-split",
+        ANCHOR_CLASS,
+        TONE[section.tone ?? "default"],
+        section.look === "bold" && "is-bold",
+        bleed && "is-bleed",
+      )}
+      id={id}
+    >
+      {section.guides ? <Guides split /> : null}
+      <div className={cn("ld-wrap mod-split-g relative", section.flip && "is-flip")}>
+        {words}
+        {card ?? scene}
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------------------------- says */
+
+export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
+  return (
+    <Band className="tight" label={section.items.map((i) => i.title).join(", ")} section={section}>
+      {section.note ? <p className="ld-cap mb-8">{section.note}</p> : null}
+      <ul className="mod-says">
+        {section.items.map((it) => (
+          <li key={it.title}>
+            <h2 className="ld-h2">{it.title}</h2>
+            <p className="ld-small text-muted">{it.body}</p>
+          </li>
+        ))}
+      </ul>
+    </Band>
+  );
+}
+
+/* -------------------------------------------------------------------------------- plans */
+
+export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>) {
+  const extra = section.extra;
+  return (
+    <Band section={section}>
+      <ModHead layout="stack" section={section} />
+      <ul className="mod-plans">
+        {section.plans.map((p) => (
+          <li key={p.name} className={cn("mod-plan", p.highlight && "is-on")}>
+            <span className="ld-fine">{p.name}</span>
+            <b className="mod-plan-n">{p.count}</b>
+            <span className="ld-small">{p.body}</span>
+            <span className="ld-fine">{p.price}</span>
+          </li>
+        ))}
+      </ul>
+      {extra ? (
+        <div className="mod-plans-extra">
+          <div className="flex flex-col items-start gap-4">
+            <h3 className="ld-h3 flex flex-wrap items-center gap-2.5">
+              {extra.title}
+              {extra.status && extra.status !== "shipped" ? (
+                <Status kind={extra.status}>{site.settings.land.status[extra.status]}</Status>
+              ) : null}
+            </h3>
+            <p className="mod-lede text-muted">{extra.body}</p>
+            {extra.link ? <More href={extra.link.href}>{extra.link.label}</More> : null}
+          </div>
+          {extra.shot ? (
+            <div className="mod-tray">
+              <Pic shot={extra.shot} sizes="(max-width: 767px) 94vw, 660px" />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </Band>
+  );
+}
+
+/* ---------------------------------------------------------------------------- checklist */
+
+export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistSection>) {
+  const rows = section.layout === "rows";
+  const marker = section.marker ?? "slash";
+  if (rows)
+    return (
+      <Band guides={section.guides} section={section}>
+        <header className="mod-head is-stack">
+          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+          <H2 section={section} />
+          <Lede
+            className="ld-lead text-muted"
+            phone={(section as PhoneWords).phoneLede}
+            text={section.lede}
+          />
+        </header>
+        <div className="mod-ck-rows">
+          {section.groups.map((g) => (
+            <div key={g.title} className="mod-ck-row">
+              <h3>
+                <span className="ld-h4">{g.title}</span>
+                {g.note ? <small className="ld-fine">{g.note}</small> : null}
+              </h3>
+              <CheckList
+                className="is-grid"
+                items={g.items}
+                marker={marker}
+                settings={site.settings}
+              />
+            </div>
+          ))}
+        </div>
+      </Band>
+    );
+  return (
+    <Band guides={section.guides} section={section}>
+      <div className="mod-ck">
+        <div className="flex flex-col gap-4">
+          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+          <H2 section={section} />
+          <Lede
+            className="mod-p text-muted"
+            phone={(section as PhoneWords).phoneLede}
+            text={section.lede}
+          />
+        </div>
+        <div className="mod-ck-cols">
+          {section.groups.map((g) => (
+            <div key={g.title} className="mod-ck-col">
+              <h3 className="ld-label">{g.title}</h3>
+              <CheckList items={g.items} marker={marker} settings={site.settings} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </Band>
+  );
+}
+
+/* --------------------------------------------------------------------------------- case */
+
+export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Band guides={section.guides} section={section} wrapClassName="flex flex-col gap-8">
+      <header className="flex max-w-[720px] flex-col gap-4">
+        {section.eyebrow ? <Label note={section.eyebrowNote}>{section.eyebrow}</Label> : null}
+        <H2 section={section} />
+      </header>
+      <article aria-labelledby={`${id}-case`} className="mod-case">
+        <div className="mod-case-t">
+          <Status className="self-start" kind="sample">
+            {section.sample}
+          </Status>
+          <p className="ld-fine">
+            <b className="font-semibold text-foreground">{section.kicker}</b>
+            {section.kickerNote ? (
+              <>
+                <span aria-hidden="true"> · </span>
+                {section.kickerNote}
+              </>
+            ) : null}
+          </p>
+          <h3
+            className={section.caseStyle === "display" ? "ld-h2" : "mod-case-h"}
+            id={`${id}-case`}
+          >
+            {section.caseTitle}
+          </h3>
+          {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+          <ol className={cn("mod-steps", section.steps.some((s) => s.time) && "is-timed")}>
+            {section.steps.map((s) => (
+              <li key={s.lead}>
+                {s.time ? <span className="mod-step-time">{s.time}</span> : null}
+                <span>
+                  <b>{s.lead}</b> {s.text}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="mod-case-s">
+          <Pic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+        </div>
+      </article>
+      {section.footnote ? <p className="ld-cap">{section.footnote}</p> : null}
+    </Band>
+  );
+}
+
+/* ---------------------------------------------------------------------------------- faq */
+
+export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
+  return (
+    <Band section={section} wrapClassName="mod-faq">
+      <header className="flex flex-col gap-4">
+        {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+        <H2 section={section} />
+        <Lede
+          className="mod-p text-muted"
+          phone={(section as PhoneWords).phoneLede}
+          text={section.lede}
+        />
+      </header>
+      <Faq group={section._key} items={section.items} />
+    </Band>
+  );
+}
+
+/* ------------------------------------------------------------------------------ related */
+
+export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Band className="tight" section={section}>
+      {section.title ? (
+        <h2 className="ld-h4 mb-5" id={`${id}-heading`}>
+          {section.title}
+        </h2>
+      ) : null}
+      <ul className="mod-related">
+        {section.items.map((it) => (
+          <li key={it.href}>
+            <SmartLink className="ld-feat mod-link-card" href={it.href} icon={false}>
+              <b className="ld-small font-semibold">{it.title}</b>
+              <span className="ld-fine">{it.body}</span>
+              <MoreLabel className="mt-auto text-sm">{section.linkLabel}</MoreLabel>
+            </SmartLink>
+          </li>
+        ))}
+      </ul>
+    </Band>
+  );
+}

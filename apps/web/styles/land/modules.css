@@ -1,0 +1,843 @@
+/* Styles of the "modules" area: the capability page template (boards LandModuleTemplate,
+   LandSectionCraft; pages on canvas-v21-3). Tokens only; logical properties; inside @layer components.
+   No motion here: entrances and loops arrive with PAGE-TYPES section 8. */
+@layer components {
+  /* ── anchors land under the header and the 56 px product bar ─────────────────────────────────── */
+  .mod-anchor {
+    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+  }
+
+  /* ── small parts ─────────────────────────────────────────────────────────────────────────────── */
+  .mod-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .mod-label::before {
+    content: "";
+    width: 5px;
+    height: 15px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+    order: -1;
+  }
+  .mod-label b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .mod-h1 {
+    margin: 0;
+    font: italic 900 clamp(44px, 5.56vw, 80px) / 0.9 var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+    max-width: 1000px;
+  }
+  .mod-lede {
+    font: 400 18px/1.55 var(--font-sans);
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .mod-p {
+    font: 400 17px/1.6 var(--font-sans);
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .mod-logo {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 11.5px/1 var(--font-sans);
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  .mod-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mod-checks > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font: 400 15px/1.45 var(--font-sans);
+  }
+  .mod-checks > li::before {
+    content: "";
+    width: 6px;
+    height: 12px;
+    margin-top: 4px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  .mod-checks > li.is-check::before {
+    content: none;
+  }
+  .mod-tick {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--mark);
+    flex: none;
+  }
+  .mod-check-t {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+  .mod-checks .ld-st {
+    height: 20px;
+    font-size: 11.5px;
+    padding-inline: 8px;
+  }
+  .mod-checks.is-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 32px;
+  }
+  [lang="ar"] :is(.mod-label, .mod-checks > li, .mod-lede, .mod-p) {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+  [lang="ar"] .mod-h1 {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    text-transform: none;
+    line-height: 1.25;
+  }
+
+  /* ── hairline column guides (the wrap's edges and its thirds, or a 5 to 7 split) ─────────────── */
+  .mod-guides {
+    position: absolute;
+    z-index: 0;
+    inset-block: 0;
+    inset-inline: calc(max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2) - 24px);
+    pointer-events: none;
+  }
+  .mod-guides i {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--separator);
+  }
+  .mod-guides i:nth-child(1) {
+    inset-inline-start: 0;
+  }
+  .mod-guides i:nth-child(2) {
+    inset-inline-start: 33.333%;
+  }
+  .mod-guides i:nth-child(3) {
+    inset-inline-start: 66.667%;
+  }
+  .mod-guides i:nth-child(4) {
+    inset-inline-end: 0;
+  }
+  .mod-guides.is-split {
+    inset-inline: max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2);
+  }
+  .mod-guides.is-split i:nth-child(2) {
+    inset-inline-start: 41.667%;
+  }
+  .mod-guides.is-split i:nth-child(3) {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+
+  /* ── hero ────────────────────────────────────────────────────────────────────────────────────── */
+  .mod-hero {
+    position: relative;
+    overflow: hidden;
+    /* the product bar (56 px) sits in the top padding, as on the board */
+    padding: calc(56px + 56px) var(--ld-gutter) 0;
+    background: linear-gradient(
+      to bottom,
+      var(--background),
+      color-mix(in oklch, var(--mark) 9%, var(--surface-secondary)) 78%
+    );
+    scroll-margin-top: var(--ld-header-h);
+  }
+  .mod-hero-t {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .mod-hero.is-center .mod-hero-t {
+    align-items: center;
+    text-align: center;
+  }
+  .mod-hero.is-center .ld-lead {
+    max-width: 760px;
+  }
+  .mod-hero-scene {
+    position: relative;
+    margin-top: 56px;
+    overflow: hidden;
+    aspect-ratio: var(--mod-scene-ratio, auto);
+  }
+  .mod-hero.is-split {
+    padding-block-end: var(--ld-sec);
+  }
+  .mod-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .mod-hero.is-split .mod-h1 {
+    font-size: clamp(44px, 4.45vw, 64px);
+  }
+  .mod-hero-scene.is-split {
+    margin-top: 0;
+    aspect-ratio: auto;
+  }
+
+  /* ── section head ────────────────────────────────────────────────────────────────────────────── */
+  .mod-sec {
+    overflow: clip;
+  }
+  .mod-head {
+    position: relative;
+    margin-block-end: 48px;
+  }
+  .mod-head.is-split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 96px;
+    align-items: end;
+  }
+  .mod-head.is-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 720px;
+  }
+  .mod-head .ld-more {
+    align-self: flex-start;
+  }
+
+  /* ── overview figures ────────────────────────────────────────────────────────────────────────── */
+  .mod-figs {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mod-figs.is-two {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .mod-figs.is-wideTwo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mod-figs.is-wideTwo > :first-child {
+    grid-column: 1 / -1;
+  }
+  .mod-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    min-width: 0;
+  }
+  .mod-tray {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .mod-figure figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mod-figure-t {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .mod-figure-t b {
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .mod-figure-b {
+    font: 400 15px/1.5 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  /* ── point cards ─────────────────────────────────────────────────────────────────────────────── */
+  .mod-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .mod-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+
+  /* ── split: words beside a scene that bleeds off the band ────────────────────────────────────── */
+  .mod-split-g {
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+  }
+  .mod-split-t {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    padding-inline-end: 64px;
+  }
+  .mod-split-g.is-flip {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .mod-split-g.is-flip > .mod-split-t {
+    order: 2;
+    padding-inline: 64px 0;
+  }
+  .mod-split-s.is-bleed {
+    margin-inline-end: calc(var(--ld-gutter) * -1);
+    overflow: hidden;
+  }
+  .mod-split-s.is-tray {
+    justify-self: end;
+    width: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--radius-lg) * 1.5);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .mod-pain {
+    margin: 0;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    border-inline-start: 4px solid var(--danger);
+    font: 500 16px/1.5 var(--font-sans);
+  }
+  .mod-quote {
+    margin: 0;
+    padding-inline-start: 16px;
+    border-inline-start: 3px solid var(--mark);
+    font: italic 800 24px/1.05 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .mod-quote {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.4;
+  }
+  .mod-points {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+  }
+  .mod-points > li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--separator);
+    font: 400 14px/1.45 var(--font-sans);
+  }
+  .mod-points b {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .mod-point-i {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    color: var(--mark);
+  }
+  .mod-split-card {
+    gap: 14px;
+  }
+
+  /* ── statements ──────────────────────────────────────────────────────────────────────────────── */
+  .mod-says {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mod-says > li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 24px;
+    border-top: 1px solid var(--separator);
+  }
+
+  /* ── plans ───────────────────────────────────────────────────────────────────────────────────── */
+  .mod-plans {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mod-plan {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .mod-plan.is-on {
+    box-shadow: 0 0 0 1.5px var(--mark);
+  }
+  .mod-plan-n {
+    font: italic 900 32px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .mod-plan-n {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+  }
+  .mod-plans-extra {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: center;
+    margin-top: 48px;
+  }
+
+  /* ── checklist ───────────────────────────────────────────────────────────────────────────────── */
+  .mod-ck {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .mod-ck-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+  .mod-ck-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .mod-ck-col > h3 {
+    margin: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mod-ck-rows {
+    border-bottom: 1px solid var(--separator);
+  }
+  .mod-ck-row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: 32px;
+    padding-block: 28px;
+    border-top: 1px solid var(--separator);
+  }
+  .mod-ck-row > h3 {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+  }
+
+  /* ── sample case ─────────────────────────────────────────────────────────────────────────────── */
+  .mod-case {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    overflow: hidden;
+    border-radius: calc(var(--radius-lg) * 1.5);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 24px 48px -24px color-mix(in oklch, var(--ink) 22%, transparent);
+  }
+  .mod-case-t {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 40px;
+  }
+  .mod-case-h {
+    margin: 0;
+    font: 600 26px/1.25 var(--font-sans);
+    text-wrap: balance;
+  }
+  .mod-case-s {
+    position: relative;
+    min-width: 0;
+    background: var(--surface-secondary);
+  }
+  .mod-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: mod-step;
+  }
+  .mod-steps > li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 12px;
+    font: 400 15px/1.5 var(--font-sans);
+    color: var(--muted);
+  }
+  .mod-steps > li::before {
+    counter-increment: mod-step;
+    content: counter(mod-step);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 20px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    font: italic 800 13px/1 var(--font-display);
+  }
+  .mod-steps b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .mod-steps.is-timed {
+    gap: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .mod-steps.is-timed > li {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding-block: 14px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .mod-steps.is-timed > li::before {
+    content: none;
+  }
+  .mod-steps.is-timed b {
+    display: block;
+  }
+  .mod-step-time {
+    font: italic 800 14px/1.4 var(--font-display);
+    color: var(--foreground);
+  }
+
+  /* ── questions, related pages ────────────────────────────────────────────────────────────────── */
+  .mod-faq {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: start;
+  }
+  .mod-related {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mod-related > li {
+    display: flex;
+  }
+  .mod-link-card {
+    flex: 1;
+    gap: 6px;
+    padding: 16px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+
+  /* ── previous / next ─────────────────────────────────────────────────────────────────────────── */
+  .mod-next {
+    padding: 48px var(--ld-gutter);
+    border-top: 1px solid var(--separator);
+  }
+  .mod-next-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .mod-next-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .mod-next-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 20px 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  .mod-next-card.is-next {
+    align-items: flex-end;
+    text-align: end;
+  }
+  .mod-next-card b {
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .mod-next-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 11px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mod-next-dir svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* ── closing band (light) ────────────────────────────────────────────────────────────────────── */
+  .mod-cta {
+    position: relative;
+    overflow: hidden;
+    padding: var(--ld-sec) var(--ld-gutter);
+    background-color: var(--surface-secondary);
+    background-image: radial-gradient(
+      color-mix(in oklch, var(--foreground) 7%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 6px 6px;
+  }
+  .mod-cta-bars {
+    position: absolute;
+    top: 32px;
+    inset-inline-end: max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2);
+  }
+  .mod-cta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 64px;
+    align-items: end;
+  }
+  .mod-cta-act {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: center;
+  }
+
+  /* ── the bold look (Enrolment, Staff boards) ─────────────────────────────────────────────────── */
+  .mod-sec.is-bold {
+    position: relative;
+  }
+  .mod-sec.is-bold + .mod-sec.is-bold::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    inset-inline: max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2);
+    height: 1px;
+    background: var(--separator);
+  }
+  .mod-sec.is-bold .ld-h2 {
+    font: italic 900 clamp(38px, 3.61vw, 52px) / 0.95 var(--font-display);
+  }
+  [lang="ar"] .mod-sec.is-bold .ld-h2 {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .mod-sec.is-bold .mod-head.is-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mod-sec.is-bold .mod-head.is-split .mod-lede {
+    max-width: 52ch;
+  }
+  .mod-sec.is-bold .mod-head.is-stack {
+    max-width: none;
+    margin-block-end: 40px;
+  }
+  .mod-sec.is-bold .mod-figure {
+    gap: 14px;
+  }
+  .mod-sec.is-bold .mod-figure figcaption {
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .mod-sec.is-bold .mod-figure-t b {
+    font: 700 18px/1.3 var(--font-sans);
+  }
+  .mod-sec.is-bold .mod-figure-b {
+    max-width: 48ch;
+  }
+  .mod-sec.is-bold .mod-ck-row {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 48px;
+  }
+  .mod-sec.is-bold .mod-ck-row .ld-h4 {
+    font: 600 17px/1.35 var(--font-sans);
+  }
+  .mod-sec.is-bold .mod-checks.is-grid {
+    gap: 14px 32px;
+  }
+  .mod-sec.is-bold .mod-case {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    border-radius: 24px;
+  }
+  .mod-sec.is-bold .mod-case-t .ld-h2 {
+    font: italic 800 38px/0.98 var(--font-display);
+  }
+  [lang="ar"] .mod-sec.is-bold .mod-case-t .ld-h2 {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.3;
+  }
+
+  /* ── tablet and phone ────────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .mod-head.is-split {
+      gap: 48px;
+    }
+    .mod-related {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mod-plans {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .mod-guides {
+      display: none;
+    }
+    .mod-hero {
+      padding-top: calc(56px + 32px);
+    }
+    .mod-hero.is-center .mod-hero-t {
+      align-items: flex-start;
+      text-align: start;
+    }
+    .mod-hero.is-center .ld-actions {
+      justify-content: flex-start;
+    }
+    .mod-hero .ld-actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+    .mod-hero-scene {
+      margin-top: 32px;
+      aspect-ratio: auto;
+      overflow: visible;
+    }
+    .mod-hero.is-center {
+      padding-bottom: 40px;
+    }
+    .mod-hero-grid,
+    .mod-head.is-split,
+    .mod-figs,
+    .mod-figs.is-two,
+    .mod-figs.is-wideTwo,
+    .mod-cards,
+    .mod-split-g,
+    .mod-split-g.is-flip,
+    .mod-says,
+    .mod-plans,
+    .mod-plans-extra,
+    .mod-ck,
+    .mod-ck-cols,
+    .mod-ck-row,
+    .mod-case,
+    .mod-faq,
+    .mod-related,
+    .mod-next-grid,
+    .mod-cta-grid,
+    .mod-checks.is-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mod-head.is-split,
+    .mod-ck,
+    .mod-faq,
+    .mod-plans-extra,
+    .mod-cta-grid {
+      gap: 24px;
+    }
+    .mod-head {
+      margin-block-end: 32px;
+    }
+    .mod-figs {
+      gap: 32px;
+    }
+    .mod-split-t,
+    .mod-split-g.is-flip > .mod-split-t {
+      order: 0;
+      padding-inline: 0;
+      margin-bottom: 32px;
+    }
+    .mod-split-s.is-bleed {
+      margin-inline: calc(var(--ld-gutter) * -1);
+    }
+    .mod-case-t {
+      padding: 24px;
+    }
+    .mod-ck-row {
+      gap: 16px;
+    }
+    .mod-checks.is-grid {
+      gap: 12px;
+    }
+    .mod-sec.is-bold .mod-head.is-split,
+    .mod-sec.is-bold .mod-ck-row,
+    .mod-sec.is-bold .mod-case {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mod-sec.is-bold .mod-ck-row {
+      gap: 16px;
+    }
+    .mod-sec.is-bold .mod-head.is-split {
+      gap: 16px;
+    }
+    .mod-sec.is-bold .mod-head {
+      margin-block-end: 28px;
+    }
+    .mod-sec.is-bold .mod-case-t .ld-h2 {
+      font-size: 32px;
+    }
+  }
+}

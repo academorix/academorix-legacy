@@ -1,138 +1,203 @@
 /**
- * New section types of the "tours-grow" area of the 2026-11 redesign: the product tours for
- * families, marketing, academy websites, apps and AI (`/product/<area>`). Each is
- * `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/studio/schemaTypes/sections/land/tours-grow.ts`, drawn by
+ * New section types of the "tours-grow" area of the 2026-11 redesign: the parts of five capability
+ * pages (/product/websites, /product/marketing, /product/reports, /product/apps, /product/setup;
+ * boards canvas-v21-3 LandModule<Name>P1..Pn) that the capability template's types
+ * (`schema/land/modules.ts`) cannot draw. Everything else on those pages uses the template's types.
+ * Each extends `SectionBase` (eyebrow = the slashed label, title + titleMark, lede, anchor, tone);
+ * mirrored in `apps/studio/schemaTypes/sections/land/tours-grow.ts`, drawn by
  * `apps/web/components/land/sections/tours-grow/`.
  *
- * - `growHero` — the top of a tour: words, actions and one or two product shots.
- * - `growGroup` — one part of a tour: a head, then rows of words beside a shot, a strip of shots
- *   and a footnote. A part not shipped yet carries `status: "coming"`.
- * - `growCards` — cards: an icon, words, points, a chip; also numbered phases.
- * - `growPairs` — "today" beside "with Academorix", line by line.
- * - `growSteps` — numbered steps to get started.
+ * - `growHero`      the page's own hero, words on the start side and the scene beside them: label
+ *                   (+ note), h1, lead, actions, a fine line (optionally behind a status chip),
+ *                   "works with" tile rows, anchor chips, and an optional wide screen under the
+ *                   words that the hero's bottom edge cuts (Apps).
+ * - `growSplit`     words beside a scene (bleeding off the band, or in a tray): the pain and what
+ *                   Academorix provides as two labelled blocks, checks, file-type tiles, numbered
+ *                   steps, links. `layout: "stack"` puts the words in a row and the scene under
+ *                   them at full width.
+ * - `growList`      words on the start side, a list of rows in a tray that bleeds off the far edge
+ *                   (a thumbnail, a title, a line, a tag or a status chip).
+ * - `growWorks`     a "works with" strip of provider tiles under a short head.
+ * - `growCase`      a sample case: a card with the story (label, chip, title, body, term / text
+ *                   rows) beside a screen.
+ * - `growSteps`     numbered steps in a row under the head.
+ * - `growPrices`    the add-on price book table (rows per group, a cell per plan, a status).
+ * - `growProviders` rows of apps, each with the services it works with.
+ * - `growCards`     cards: a screen on top (`shots`), a pictogram tile (`features`), a developer
+ *                   box with code or checks (`dev`), or a hairline grid of points (`grid`).
+ *
+ * Prices, plan names and allowances in any of these words are written in the document from the
+ * price book (`@academorix/domain`), never typed.
  */
-import type { PictogramName } from "@academorix/brand/pictograms";
-
 import type { Cta, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
-import type { PhotoRef, ProductShot, ShipStatus } from "../land";
+import type { ProductShot, ShipStatus } from "../land";
+import type { ModuleFigure } from "./modules";
 
-/** A caution beside a picture or an action: a warning chip and an optional quiet line. */
-export interface GrowNotice {
-  label: string;
-  body?: string;
+/** How the marked words of a title are painted: mark-coloured letters, or the lime slab. */
+export type GrowMarkStyle = "ink" | "slab";
+
+/** A provider tile: its name, and whether the connection is still coming. */
+export interface GrowTile {
+  name: string;
+  coming?: boolean;
 }
 
-/** `growHero` — the top of a tour page: eyebrow, the page title, a lead, actions and the shots. */
 export interface GrowHeroSection extends SectionBase {
   _type: "growHero";
   title: string;
+  /** Words after the label, behind a dot ("One store, one bill"). */
+  eyebrowNote?: string;
+  markStyle?: GrowMarkStyle;
   body: string;
-  /** A chip above the title ("Academorix AI · Beta · On every plan"). */
-  badge?: string;
-  /** Draw the brand AI mark in the badge. */
-  ai?: boolean;
-  /** Short points under the lead, each behind an icon. */
-  highlights?: { text: string; icon?: IconKey }[];
   ctas?: Cta[];
-  /** A quiet text link under the actions ("See how it works"). */
-  link?: LinkRef;
-  /** One quiet line under the actions. */
+  /** A fine line under the actions. */
   note?: string;
-  noteIcon?: IconKey;
-  notice?: GrowNotice;
-  /** One shot, or two phones side by side. */
-  shots: ProductShot[];
+  /** A status chip before the fine line. */
+  noteStatus?: ShipStatus;
+  /** Rows of provider tiles under the actions ("Works with", "Coming"). */
+  works?: { label: string; tiles: GrowTile[] }[];
+  /** Small chips naming what the page covers, each a link to its part. */
+  chips?: { label: string; href: string; icon?: IconKey }[];
+  /** The scene beside the words. */
+  shot: ProductShot;
+  /** The phone composition of the scene (shown below 768 px). */
+  phoneShot?: ProductShot;
+  /** A wide screen under the words, cut by the hero's bottom edge. */
+  wide?: ProductShot;
+  wideStatus?: ShipStatus;
 }
 
-/** One row of a `growGroup`: words beside one picture. */
-export interface GrowRow {
-  _key?: string;
-  anchor?: string;
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
+export interface GrowSplitSection extends SectionBase {
+  _type: "growSplit";
+  /** A chip under the title. */
+  status?: ShipStatus;
+  /** The problem: a labelled block ("The pain") or a titled note. */
+  pain?: { label?: string; title?: string; text: string };
+  /** What Academorix does about it, under its own label. */
+  provides?: { label: string; text: string };
   body?: string;
   checks?: string[];
-  shot?: ProductShot;
-  photo?: PhotoRef;
-  /** Put the picture on the reading-start side. */
+  /** File-type tiles under a small label ("Start from the files they all export"). */
+  files?: { label: string; items: string[] };
+  /** Numbered steps (in place of checks). */
+  steps?: { title: string; body: string }[];
+  links?: LinkRef[];
+  /** `split` (default): words beside the scene; `stack`: words in a row, the scene under them. */
+  layout?: "split" | "stack";
+  scene?: "bleed" | "tray";
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  /** Put the scene on the reading-start side. */
   flip?: boolean;
+  /** `stack` only: framed screens with their captions in a row under the wide scene. */
+  figures?: ModuleFigure[];
+}
+
+export interface GrowListRow {
+  title: string;
+  body?: string;
+  /** A quiet tag on the far side ("Lead", "Embed"). */
+  tag?: string;
   status?: ShipStatus;
-  notice?: GrowNotice;
+  icon?: IconKey;
+  /** A small preview on the start side (a template's look). */
+  thumb?: ProductShot;
+}
+
+export interface GrowListSection extends SectionBase {
+  _type: "growList";
+  /** A chip after the label. */
+  status?: ShipStatus;
+  rows: GrowListRow[];
+}
+
+export interface GrowWorksSection extends SectionBase {
+  _type: "growWorks";
+  tiles: GrowTile[];
+}
+
+export interface GrowCaseSection extends SectionBase {
+  _type: "growCase";
+  /** Words after the label, behind a dot. */
+  eyebrowNote?: string;
+  /** The chip on the card ("Sample"); leave empty when the screen carries it. */
+  sample?: string;
+  /** A label inside the card ("Sample · Elite Sports Academy"). */
+  cardLabel?: string;
+  caseTitle: string;
+  caseStyle?: "plain" | "display";
+  body?: string;
+  rows: { term: string; text: string }[];
+  shot: ProductShot;
+}
+
+export interface GrowStepsSection extends SectionBase {
+  _type: "growSteps";
+  items: { title: string; body: string }[];
+}
+
+/** One plan's cell in the price table: the words, a quiet line, and how it reads. */
+export interface GrowPriceCell {
+  text: string;
+  sub?: string;
+  kind?: "included" | "not_sold" | "price";
+}
+
+export interface GrowPricesSection extends SectionBase {
+  _type: "growPrices";
+  /** The column heads: the add-on, each plan, the status. */
+  columns: string[];
+  groups: {
+    title: string;
+    rows: {
+      name: string;
+      note?: string;
+      cells: GrowPriceCell[];
+      status: { kind: "live" | "coming" | "beta"; label: string };
+      statusNote?: string;
+    }[];
+  }[];
+  notes?: string[];
+}
+
+export interface GrowProvidersSection extends SectionBase {
+  _type: "growProviders";
+  rows: {
+    icon?: IconKey;
+    title: string;
+    body: string;
+    providers: GrowTile[];
+  }[];
   link?: LinkRef;
 }
 
-/** How wide a shot sits in a group's strip of shots. */
-export type GrowShotSpan = "third" | "half" | "twoThirds" | "full";
-
-/**
- * `growGroup` — one part of a tour: the head (eyebrow, status chip, title, lede), then rows of
- * words beside a shot, a strip of shots and a footnote.
- */
-export interface GrowGroupSection extends SectionBase {
-  _type: "growGroup";
-  /** A part that is not shipped: the chip sits above the title. */
-  status?: ShipStatus;
-  rows?: GrowRow[];
-  shots?: { _key?: string; shot: ProductShot; variant?: GrowShotSpan }[];
-  /** A footnote under the part, behind an info icon. */
-  note?: string;
-  link?: LinkRef;
-}
-
-/** One card of a `growCards` grid. */
 export interface GrowCard {
-  _key?: string;
   title: string;
   body: string;
   icon?: IconKey;
-  pictogram?: PictogramName;
-  /** A phase number ("1") with a short `kicker` beside it, instead of the icon tile. */
-  step?: string;
-  kicker?: string;
-  /** Who the card is for, a quiet chip on the far side ("Coaches", "Everyone"). */
-  tag?: string;
-  checks?: string[];
-  /** Numbered details under a line ("1.2" → "A fixed list of facts…"). */
-  specs?: { key: string; text: string }[];
   status?: ShipStatus;
-  /** A green chip for something that works today ("Connects today"). */
-  chip?: string;
-  /** A fine line at the foot of the card ("Add-on. Included on Pro, Business and Enterprise."). */
-  note?: string;
-  link?: LinkRef;
+  shot?: ProductShot;
+  /** A code sample (a signed webhook delivery). */
+  code?: string;
+  /** What the code sample is, for people who cannot see it. */
+  codeLabel?: string;
+  checks?: string[];
 }
 
-/** `growCards` — a grid of cards (2, 3 or 4 across), with an optional footnote. */
 export interface GrowCardsSection extends SectionBase {
   _type: "growCards";
+  variant: "shots" | "features" | "dev" | "grid";
   items: GrowCard[];
-  columns?: 2 | 3 | 4;
-  note?: string;
-  noteIcon?: IconKey;
-  link?: LinkRef;
-}
-
-/** `growPairs` — what happens today beside what changes with Academorix, line by line. */
-export interface GrowPairsSection extends SectionBase {
-  _type: "growPairs";
-  beforeLabel: string;
-  afterLabel: string;
-  pairs: { _key?: string; before: string; after: string }[];
-}
-
-/** `growSteps` — numbered steps to get started, with a footnote. */
-export interface GrowStepsSection extends SectionBase {
-  _type: "growSteps";
-  items: { _key?: string; title: string; body: string }[];
-  note?: string;
 }
 
 export type LandToursGrowSection =
   | GrowHeroSection
-  | GrowGroupSection
-  | GrowCardsSection
-  | GrowPairsSection
-  | GrowStepsSection;
+  | GrowSplitSection
+  | GrowListSection
+  | GrowWorksSection
+  | GrowCaseSection
+  | GrowStepsSection
+  | GrowPricesSection
+  | GrowProvidersSection
+  | GrowCardsSection;

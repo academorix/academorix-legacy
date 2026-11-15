@@ -1,4 +1,625 @@
-/* Styles of the "tours-grow" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+/* Styles of the "tours-grow" area: what the Websites, Marketing, Reports, Apps and Setup capability
+   pages (canvas-v21-3) draw beyond the template's classes in styles/land/modules.css (which these
+   sections also use). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
+  /* ── hero: words beside the scene, an optional wide screen under both ─────────────────────── */
+  .tg-hero.has-wide {
+    padding-block-end: 0;
+  }
+  .tg-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .tg-hero-t {
+    align-items: flex-start;
+  }
+  .tg-hero-scene {
+    position: relative;
+    min-width: 0;
+    margin-inline-end: calc(var(--ld-gutter) * -1);
+  }
+  .tg-hero-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    max-width: 60ch;
+    margin: 0;
+  }
+  .tg-hero-works {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tg-hero-works-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .tg-tiles,
+  .tg-hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tg-hero-wide {
+    position: relative;
+    margin-top: 56px;
+    overflow: hidden;
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+  }
+  .tg-corner {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    inset-inline-end: 12px;
+  }
+
+  /* ── provider tiles ──────────────────────────────────────────────────────────────────────── */
+  .tg-tile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding-inline: 5px 12px;
+    border-radius: 9999px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 13.5px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .tg-tile .tg-tile-i {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    font-size: 12px;
+  }
+  .tg-tile .ld-st {
+    height: 20px;
+    font-size: 11px;
+  }
+  .tg-works-tiles .tg-tile {
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    border-radius: var(--radius-lg);
+  }
+
+  /* ── split: the problem and what Academorix provides ─────────────────────────────────────── */
+  .tg-split-t.has-rule {
+    border-inline-end: 1px solid var(--separator);
+  }
+  .tg-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tg-block-k {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 12px/1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .tg-block-k {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .tg-block-k svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .tg-block.is-pain .tg-block-k svg {
+    color: var(--danger);
+  }
+  .tg-block p {
+    margin: 0;
+    font: 400 17px/1.6 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .tg-block.is-pain p {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .tg-pain {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    font: 400 15px/1.5 var(--font-sans);
+  }
+  .tg-pain > svg {
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    flex: none;
+    color: var(--danger);
+  }
+  .tg-pain b {
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+  .tg-pain > span > span {
+    color: var(--muted);
+  }
+  .tg-steps {
+    gap: 0;
+    width: 100%;
+  }
+  .tg-steps > li {
+    padding-block: 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .tg-files {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tg-files-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tg-file {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding-inline: 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 13px/1 var(--font-sans);
+  }
+  .tg-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin: 0;
+  }
+  .tg-split-s {
+    min-width: 0;
+  }
+  .tg-split-s.is-tray {
+    overflow: hidden;
+    border-radius: 24px;
+  }
+  .tg-split-s.is-wide {
+    margin-top: 48px;
+    overflow: hidden;
+    border-radius: 24px;
+  }
+  .tg-stack-head {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  /* ── list: words beside a tray of rows that bleeds off the far edge ──────────────────────── */
+  .tg-list-g {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: center;
+  }
+  .tg-list-tray {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    margin-inline-end: calc(var(--ld-gutter) * -1);
+    padding: 14px;
+    padding-inline-end: calc(var(--ld-gutter) + 14px);
+    list-style: none;
+    border-start-start-radius: var(--radius-lg);
+    border-end-start-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .tg-list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+    font: 400 13px/1.45 var(--font-sans);
+  }
+  .tg-list-row b {
+    font: 600 14px/1.35 var(--font-sans);
+  }
+  .tg-list-thumb {
+    width: 52px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .tg-list-i {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--muted);
+  }
+  .tg-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding-inline: 8px;
+    flex: none;
+    border-radius: 6px;
+    background: var(--default);
+    color: var(--default-foreground);
+    font: 600 11.5px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+
+  /* ── works-with strip ────────────────────────────────────────────────────────────────────── */
+  .tg-works {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .tg-works-h {
+    margin: 0 0 6px;
+    font: 600 22px/1.25 var(--font-sans);
+  }
+  .tg-works-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── sample case rows ────────────────────────────────────────────────────────────────────── */
+  .tg-case-h {
+    margin: 0;
+    font: italic 800 36px/0.98 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  [lang="ar"] .tg-case-h {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.3;
+  }
+  .tg-case-dl {
+    margin: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .tg-case-dl > div {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 16px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--separator);
+    font: 400 14.5px/1.45 var(--font-sans);
+  }
+  .tg-case-dl dt {
+    color: var(--muted);
+  }
+  .tg-case-dl dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  /* ── numbered steps in a row ─────────────────────────────────────────────────────────────── */
+  .tg-flow {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+  .tg-flow > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 24px 20px 8px;
+    border-inline-start: 1px solid var(--separator);
+  }
+  .tg-flow > li:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .tg-flow-n {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 22px;
+    margin-bottom: 8px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    font: italic 800 13px/1 var(--font-display);
+  }
+  .tg-flow-t {
+    margin: 0;
+    font: 600 17px/1.3 var(--font-sans);
+  }
+
+  /* ── add-on price table ──────────────────────────────────────────────────────────────────── */
+  .tg-book {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    transition: box-shadow 140ms ease-out;
+  }
+  .tg-book:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .tg-book table {
+    width: 100%;
+    min-width: 920px;
+    border-collapse: collapse;
+    border-top: 1px solid var(--border);
+    font: 400 14px/1.4 var(--font-sans);
+  }
+  .tg-book th,
+  .tg-book td {
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--separator);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .tg-book thead th {
+    padding-block: 12px;
+    border-bottom-color: var(--border);
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tg-book thead th:first-child {
+    width: 28%;
+  }
+  .tg-book .tg-book-grp th {
+    padding-block: 28px 10px;
+    font: italic 800 19px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .tg-book .tg-book-grp th {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+  }
+  .tg-book-n b {
+    display: block;
+    font: 600 14.5px/1.35 var(--font-sans);
+  }
+  .tg-book small {
+    display: block;
+    margin-top: 3px;
+    font: 400 12.5px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .tg-pc-v {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .tg-pc.is-inc .tg-pc-v {
+    color: var(--success-soft-foreground);
+  }
+  .tg-pc-v svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .tg-pc.is-no .tg-pc-v {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* ── apps and their services ─────────────────────────────────────────────────────────────── */
+  .tg-ww {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+  .tg-ww-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 24px;
+    align-items: center;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .tg-ww-l {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .tg-ww-t {
+    margin: 0;
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .tg-ww-p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── cards ───────────────────────────────────────────────────────────────────────────────── */
+  .tg-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tg-cards.is-features {
+    gap: 24px;
+  }
+  .tg-cards.is-dev {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tg-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 24px 48px -32px color-mix(in oklch, var(--ink) 40%, transparent);
+  }
+  .tg-card-s {
+    position: relative;
+    border-bottom: 1px solid var(--separator);
+    background: var(--surface-secondary);
+  }
+  .tg-card-b {
+    padding: 20px 24px 24px;
+  }
+  .tg-feat {
+    gap: 14px;
+  }
+  .tg-code {
+    margin: 0;
+    padding: 16px;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 400 12.5px/1.6 var(--font-mono);
+    white-space: pre;
+    /* code reads left to right in every language */
+    direction: ltr;
+    text-align: start;
+  }
+  .tg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+    border-inline-start: 1px solid var(--separator);
+  }
+  .tg-grid > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 24px 22px;
+    border-bottom: 1px solid var(--separator);
+    border-inline-end: 1px solid var(--separator);
+  }
+  .tg-grid-t {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .tg-grid-t::before {
+    content: "";
+    width: 6px;
+    height: 12px;
+    flex: none;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+
+  /* ── tablet and phone ────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .tg-hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .tg-works-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tg-flow {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .tg-hero-grid,
+    .tg-stack-head,
+    .tg-list-g,
+    .tg-works,
+    .tg-ww-row,
+    .tg-cards,
+    .tg-cards.is-dev,
+    .tg-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tg-hero-grid,
+    .tg-stack-head,
+    .tg-list-g,
+    .tg-works {
+      gap: 28px;
+    }
+    .tg-hero-scene {
+      margin-inline-end: 0;
+    }
+    .tg-hero-wide {
+      margin-top: 32px;
+    }
+    .tg-split-t.has-rule {
+      border-inline-end: 0;
+    }
+    .tg-works-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tg-flow {
+      grid-template-columns: minmax(0, 1fr);
+      border-top: 0;
+    }
+    .tg-flow > li,
+    .tg-flow > li:first-child {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 12px;
+      padding: 16px 0;
+      border-inline-start: 0;
+      border-top: 1px solid var(--separator);
+    }
+    .tg-flow > li > p {
+      flex-basis: 100%;
+      padding-inline-start: 38px;
+    }
+    .tg-flow-n {
+      margin-bottom: 0;
+    }
+    .tg-case-h {
+      font-size: 30px;
+    }
+    .tg-case-dl > div {
+      grid-template-columns: 96px minmax(0, 1fr);
+    }
+    .tg-ww-row {
+      gap: 10px;
+    }
+  }
 }

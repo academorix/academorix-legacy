@@ -1,4 +1,270 @@
-/* Styles of the "tours-run" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+/* Styles of the "tours-run" area: what the Pay, Finance, Coaching, app and Messaging boards
+   (canvas-v21-3) draw beyond the capability template (styles/land/modules.css, whose classes these
+   sections also use). Tokens only; logical properties; everything inside @layer components. No
+   motion: entrances arrive with PAGE-TYPES section 8. */
 @layer components {
+  /* ── hero: chips and store tiles under the actions ───────────────────────────────────────────── */
+  /* The boards light the top of the hero only; the scene's own ground is the page background, so
+     the scene sits on the page without a visible box. */
+  .run-hero {
+    background:
+      radial-gradient(
+        ellipse 70% 60% at 50% 0,
+        color-mix(in oklch, var(--mark) 9%, transparent),
+        transparent 70%
+      ),
+      var(--background);
+  }
+  .run-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .run-stores {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .run-store {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding-block: 0;
+    padding-inline: 20px 12px;
+    border-radius: calc(var(--radius) * 2);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--border);
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .run-store-p {
+    font: 500 12px/1 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-store-n {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 600 14px/1 var(--font-sans);
+  }
+  .run-stores-list {
+    margin-block: -16px 4px;
+  }
+
+  /* ── split: a titled problem box, a fine note with its chip, a tray of live rows ─────────────── */
+  .run-pain b {
+    font-weight: 600;
+  }
+  .run-body {
+    color: var(--muted);
+  }
+  .run-split.dark .run-body {
+    color: var(--foreground);
+  }
+  .run-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0;
+    font: 400 14px/1.5 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 28px;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .run-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent);
+  }
+  .run-row-i {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--muted);
+  }
+  .run-row-pic {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .run-row-avs {
+    display: flex;
+    flex: none;
+  }
+  .run-row-avs img {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .run-row-avs img + img {
+    margin-inline-start: -8px;
+  }
+  .run-row-t {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .run-row-t b {
+    font: 600 14.5px/1.35 var(--font-sans);
+  }
+  .run-row-t small {
+    font: 400 13px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-row-tag {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 12px/1.2 var(--font-sans);
+  }
+
+  /* ── the card fee by plan ────────────────────────────────────────────────────────────────────── */
+  .run-fees {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .run-fees > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 24px;
+    border-inline-start: 1px solid var(--separator);
+  }
+  .run-fees > div:first-child {
+    border-inline-start: 0;
+  }
+  .run-fees dd {
+    margin: 0;
+  }
+  .run-fee-k {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .run-fee-v {
+    font: italic 800 32px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .run-fee-d {
+    font: 400 13.5px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── rows under hairlines (staff mode, download) ─────────────────────────────────────────────── */
+  .run-list {
+    display: grid;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+  }
+  .run-list > li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--separator);
+    font: 500 16px/1.4 var(--font-sans);
+  }
+  .run-list-i {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--muted);
+  }
+
+  [lang="ar"] :is(.run-row-t b, .run-row-t small, .run-list > li, .run-note) {
+    line-height: 1.7;
+  }
+
+  /* ── phone ───────────────────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 767px) {
+    .run-hero.is-center .mod-hero-t {
+      align-items: center;
+      text-align: center;
+    }
+    .run-hero.is-center .run-chips,
+    .run-hero.is-center .run-stores {
+      justify-content: center;
+    }
+    .run-hero .run-stores {
+      flex-direction: column;
+    }
+    /* the phone boards draw the hero's actions full width */
+    .run-hero .ld-actions {
+      align-self: stretch;
+      align-items: stretch;
+    }
+    .run-hero .ld-actions > * {
+      justify-content: center;
+      width: 100%;
+    }
+    .run-store {
+      height: 48px;
+    }
+    .run-rows {
+      padding: 16px;
+    }
+    .run-fees {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .run-fees > div {
+      padding: 16px;
+      border-top: 1px solid var(--separator);
+    }
+    .run-fees > div:nth-child(-n + 2) {
+      border-top: 0;
+    }
+    .run-fees > div:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    .run-fee-v {
+      font-size: 26px;
+    }
+    .run-stores-list {
+      margin-block: -8px 4px;
+    }
+  }
 }

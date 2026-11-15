@@ -1,705 +1,119 @@
 /**
- * Documents of the "tours-grow" area in the 2026-11 redesign (part of the local snapshot, the seed of
- * the Sanity dataset): the product tours for families, marketing, academy websites, apps and AI,
- * served at `/product/<area>`. A document here with the same type and slug as an earlier one
- * replaces it (none did: these five pages are new).
+ * Documents of the "tours-grow" area in the 2026-11 redesign: five capability pages at
+ * /product/<slug>, one `page` document each (slug `product-<slug>`, served by
+ * app/[locale]/product/[slug]). Boards: canvas-v21-3 LandModuleWebsites, LandModuleMarketing,
+ * LandModuleReports, LandModuleApps and LandModuleSetup (P1..Pn, PhoneP1..Pn).
  *
- * Which plans include an add-on, and whether it is on sale yet, is read from the price book
- * (`@academorix/domain` `ADD_ONS`): a priced add-on that is not on sale shows "Coming" and never a
- * price (D28, review 2026-11-14).
+ * The pages use the capability template's types (`moduleOverview`, `moduleChecklist`,
+ * `moduleSays`, `moduleFaq`, `moduleRelated`, `moduleSiblings`, `moduleClosing`; guide at the top
+ * of docs/land/modules.ts) and this area's own types where the boards draw more
+ * (`schema/land/tours-grow.ts`). `anchor` = the topic id in canvas-v21-2/kit/pages.json.
+ *
+ * The earlier tours this file held are gone: product-families (now /product/messaging, the
+ * messaging page's own area) and product-ai (now the /ai page).
+ *
+ * Prices, plan names, allowances and statuses come from the price book (`@academorix/domain`);
+ * where a board says otherwise the code wins and the difference is reported.
  */
 import {
+  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
-  type AddOnId,
+  METERS,
+  PLAN_CATALOGUE,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
+  formatMoney,
   type AcademyPlanId,
+  type AddOnId,
+  type AddOnOnPlan,
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc, Cta, PageDoc, ProductShot, ShipStatus } from "../../schema";
-import { AI_PLAN_CREDITS_ANSWER } from "../ai";
+import type {
+  AnyDoc,
+  Cta,
+  GrowPriceCell,
+  GrowPricesSection,
+  PageDoc,
+  ProductShot,
+} from "../../schema";
+
+/* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const SALES: Cta = { label: "Talk to sales", href: "/contact" };
-const PRICING: Cta = { label: "See pricing", href: "/pricing" };
+const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
+const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
+const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const PLATFORM = { label: "Platform overview", href: "/product" };
+const PREVIOUS = "Previous";
+const NEXT = "Next";
 
-/* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
+const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
-const plansWhere = (id: AddOnId, kind: "included" | "price"): string[] =>
-  ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === kind).map(
-    (p: AcademyPlanId) => ACADEMY_PLANS[p].name,
-  );
-
+const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+const count = (n: number) => n.toLocaleString("en");
 
-/** "Add-on on Starter. Included on Pro, Business and Enterprise." from the price book. */
-function addOnLine(id: AddOnId): string {
-  const sold = plansWhere(id, "price");
-  const incl = plansWhere(id, "included");
-  return [
-    sold.length ? `Add-on on ${andList(sold)}.` : "",
-    incl.length ? `Included on ${andList(incl)}.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+/** A shot captured from a canvas-v21-3 board (`scripts/land-shot.mjs grab … tours-grow/<name>`). */
+function shot(name: string, width: number, height: number, alt: string): ProductShot {
+  return { frame: "stage", src: `/shots/tours-grow/${name}.webp`, width, height, alt };
 }
 
-/** A priced add-on that cannot be bought yet is "Coming". */
-const addOnStatus = (id: AddOnId): ShipStatus | undefined =>
-  ADD_ONS[id].launchState === "live" ? undefined : "coming";
+/** The closing band of a capability page (kit LandCtaBand, pages.json `ctaDefaults.capability`). */
+function closing(eyebrow: string, title: string, titleMark?: string, lede?: string) {
+  return {
+    _type: "moduleClosing" as const,
+    _key: "closing",
+    eyebrow,
+    title,
+    titleMark,
+    lede,
+    primary: DEMO,
+    secondary: TRIAL_OUTLINE,
+    fine: FINE,
+  };
+}
 
-/* ─── Shots (captured from the boards with scripts/land-shot.mjs) ───────────────────────── */
+/* ------------------------------------------------------------------------- price book reads */
 
-const SHOTS = {
-  familyCard: {
-    frame: "phone",
-    src: "/shots/tours-grow/family-card.webp",
-    width: 602,
-    height: 1336,
-    alt: "The family app: a new football player card from the coach, Gold, 77 against U12, with the child's name and photo hidden here",
-    caption: "A new card from the coach, in the family's app.",
-  },
-  familyThread: {
-    frame: "phone",
-    src: "/shots/tours-grow/family-thread.webp",
-    width: 602,
-    height: 1336,
-    alt: "A staff thread with an athlete under 18: the guardian is copied and a notice says so",
-    caption: "A guardian is copied on every staff thread with a child.",
-  },
-  familyCommunity: {
-    frame: "detail",
-    src: "/shots/tours-grow/family-community.webp",
-    width: 1326,
-    height: 942,
-    alt: "Community feed: a coach's post about the U12 Girls skills block with three photos shown as plain tiles here, and a post by an athlete under 18 held for approval",
-    caption: "Posts by athletes under 18 wait until a moderator approves them.",
-  },
-  coachRegister: {
-    frame: "phone",
-    src: "/shots/tours-grow/coach-register.webp",
-    width: 602,
-    height: 1338,
-    alt: "A coach marks the U12 Girls register on a phone: Present, Late, Absent or Excused for each athlete, saved as they go",
-    caption: "Coaches use the same app to take the register, even with no signal.",
-  },
-  marketingCampaigns: {
-    frame: "browser",
-    src: "/shots/tours-grow/marketing-campaigns.webp",
-    width: 1326,
-    height: 812,
-    url: "elitesports.academorix.com",
-    alt: "The Campaigns page in the console: five campaigns with their state, channels, audience and results, and the month's text message allowance",
-    caption: "Plan a campaign, send it for approval when it is large, and see who it reached.",
-  },
-  marketingConsent: {
-    frame: "detail",
-    src: "/shots/tours-grow/marketing-consent.webp",
-    width: 1326,
-    height: 642,
-    alt: "The consent ledger: opted-in counts per channel and the newest lines, each with when, who, channel, value, source, text version and who recorded it",
-    caption: "Every yes and no is a line in the ledger. Nothing is edited or removed.",
-  },
-  marketingReach: {
-    frame: "detail",
-    src: "/shots/tours-grow/marketing-reach.webp",
-    width: 1326,
-    height: 620,
-    alt: "Reach this month by channel: email, push, text and in-app, with WhatsApp and Ads marked as not available yet",
-    caption: "See who each channel reached, and the registrations that followed a message.",
-  },
-  marketingReputation: {
-    frame: "detail",
-    src: "/shots/tours-grow/marketing-reputation.webp",
-    width: 760,
-    height: 624,
-    alt: "Reputation score of 82 out of 100, Good, from review average, replies and recent reviews",
-    caption: "Reviews from Google and your own surveys, with replies drafted for you to check.",
-    status: "coming",
-  },
-  marketingAiSearch: {
-    frame: "detail",
-    src: "/shots/tours-grow/marketing-ai-search.webp",
-    width: 1592,
-    height: 638,
-    alt: "Seen by AI assistants: three questions a parent asks and whether four assistants name the academy",
-    caption: "Whether AI assistants name your academy when parents ask, measured every week.",
-    status: "coming",
-  },
-  marketingFunnel: {
-    frame: "detail",
-    src: "/shots/tours-grow/marketing-funnel.webp",
-    width: 2400,
-    height: 452,
-    alt: "From first visit to paid member: visits, enquiries, trials booked and attended, registered and paid, as totals",
-    caption:
-      "Website numbers without cookies, from the first visit to the first payment, as totals only.",
-    status: "coming",
-  },
-  websiteSite: {
-    frame: "browser",
-    src: "/shots/tours-grow/website-site.webp",
-    width: 1326,
-    height: 828,
-    url: "elitesports.academorix.site",
-    alt: "Elite Sports Academy's own website: a green hero with the sports and three branches, and programme cards with ages, times, place, fee and availability",
-    caption: "The academy's site, filled from its own programmes, times and branches.",
-  },
-  websiteLooks: {
-    frame: "detail",
-    src: "/shots/tours-grow/website-looks.webp",
-    width: 1326,
-    height: 572,
-    alt: "Three looks for Elite Sports Academy's site: Bold with the colour across the top, Clean with a quiet ground, and Night with a dark ground",
-    caption: "Choose a look; your colours and logo come from your brand settings.",
-  },
-  websiteArabic: {
-    frame: "phone",
-    src: "/shots/tours-grow/website-arabic.webp",
-    width: 602,
-    height: 1338,
-    alt: "Elite Sports Academy's site in Arabic on a phone: the menu, a green hero with a trial button, and an under-10 football programme card",
-    caption: "The same site in Arabic, right to left.",
-  },
-  websiteEditor: {
-    frame: "browser",
-    src: "/shots/tours-grow/website-editor.webp",
-    width: 1326,
-    height: 830,
-    url: "elitesports.academorix.com/website",
-    alt: "The website editor: the page's sections on the left with live data marks and a colleague editing Branches, the real page in the middle, and the Programmes section's settings on the right",
-    caption: "Sections on one side, the real page in the middle, settings on the other.",
-  },
-  websiteTrial: {
-    frame: "phone",
-    src: "/shots/tours-grow/website-trial.webp",
-    width: 602,
-    height: 1338,
-    alt: "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me",
-    caption: "A request your staff confirm, not a booking that fills a place.",
-    status: "coming",
-  },
-  websiteWidget: {
-    frame: "detail",
-    src: "/shots/tours-grow/website-widget.webp",
-    width: 1326,
-    height: 772,
-    alt: "The academy's own website with the Academorix trial booking widget placed in the page, and the one line of code that adds it",
-    caption: "The widget sits in your own page; the code is one line and an element.",
-    status: "coming",
-  },
-  appsCatalogue: {
-    frame: "browser",
-    src: "/shots/tours-grow/apps-catalogue.webp",
-    width: 1326,
-    height: 810,
-    url: "elitesports.academorix.com",
-    alt: "The Apps catalogue in the console: the academy's apps with their providers and status, and the Run the money category with Payments, Accounting and Payroll",
-    caption:
-      "One catalogue: each app is a job, priced once, with the provider you choose inside it.",
-    status: "coming",
-  },
-  appsAccounting: {
-    frame: "detail",
-    src: "/shots/tours-grow/apps-accounting.webp",
-    width: 1326,
-    height: 528,
-    alt: "The Accounting app: installed, free on every plan, works with Xero, Zoho Books, Odoo and QuickBooks, and three cards on what it does",
-    caption: "Each app says what it does, what it costs and which services it works with.",
-    status: "coming",
-  },
-  appsYours: {
-    frame: "detail",
-    src: "/shots/tours-grow/apps-yours.webp",
-    width: 1326,
-    height: 606,
-    alt: "Your apps: Payments with Stripe, Text messages, WhatsApp, Accounting with Xero, Wearables with Footbar and Payroll, each with health, use this month, last activity, who installed it and price",
-    caption: "Health, use and price for every app, in one table.",
-    status: "coming",
-  },
-  appsOutside: {
-    frame: "detail",
-    src: "/shots/tours-grow/apps-outside.webp",
-    width: 1042,
-    height: 960,
-    alt: "An outside accounting connector asks to read invoices and payments; it can never read medical, safeguarding or messages, or move money",
-    caption: "An outside app shows what it reads, and what it can never touch.",
-    status: "coming",
-  },
-  aiPanel: {
-    frame: "browser",
-    src: "/shots/tours-grow/ai-panel.webp",
-    width: 1326,
-    height: 830,
-    url: "elitesports.academorix.com",
-    alt: "The Assistant panel beside the Athletes list: it answers which U12 Girls families have not paid, with their names hidden here, and waits for approval before sending 3 reminders",
-    caption: "Ask beside the page you are on. Anything it would send waits for your yes.",
-  },
-  aiAnswer: {
-    frame: "detail",
-    src: "/shots/tours-grow/ai-answer.webp",
-    width: 1122,
-    height: 1254,
-    alt: "One answer: three athletes owe AED 1,125.00, a table with their names hidden here, a reminder draft that has not been sent, and the five sources it used",
-    caption: "The words, the figures, the draft and the five records it used.",
-  },
-  aiComposer: {
-    frame: "detail",
-    src: "/shots/tours-grow/ai-composer.webp",
-    width: 1326,
-    height: 464,
-    alt: "The Assistant composer on the owner's Home with suggested questions: who has not paid this month, a draft message to U12 parents, filling Saturday's cover",
-    caption: "A composer on Home, with questions suggested for your role.",
-    status: "coming",
-  },
-  aiPrivacy: {
-    frame: "detail",
-    src: "/shots/tours-grow/ai-privacy.webp",
-    width: 1122,
-    height: 1226,
-    alt: "What the Assistant never sees, and where it runs: records stored in the UAE, questions processed in the United States or the European Union and not stored there",
-    caption: "What it never reads, and where each part of it runs.",
-  },
-} satisfies Record<string, ProductShot>;
-
-/* ─── /product/families ─────────────────────────────────────────────────────────────────── */
-
-const FAMILIES: PageDoc = {
-  _type: "page",
-  _id: "page.product-families",
-  slug: "product-families",
-  path: "/product/families",
-  title: "For families",
-  seo: {
-    title: "The family app",
-    description:
-      "One free app for every child: the week ahead, one-tap replies, a pickup code that changes every session, invoices and wallet credit.",
-  },
-  sections: [
-    {
-      _type: "growHero",
-      _key: "hero",
-      tone: "night",
-      eyebrow: "For families",
-      title: "Their whole week, in your pocket",
-      titleMark: "whole week",
-      body: "Training times, match days, gradings and fees for every child, in one app. Tell the coach who's coming in one tap, and see how they're getting on.",
-      highlights: [
-        { icon: "persons", text: "Every child, every sport, one account" },
-        { icon: "key", text: "A pickup code that changes every session" },
-        { icon: "wallet", text: "Invoices, wallet credit and Apple Pay" },
-        { icon: "heartPulse", text: "Medical notes shared only with coaches" },
-      ],
-      ctas: [
-        { label: "Book a demo for your academy", href: DEMO_HREF, variant: "primary" },
-        { label: "How safe pickup works", href: "/safety" },
-      ],
-      note: "Free for families. Your academy sends the invite.",
-      shots: [SHOTS.familyCard, SHOTS.familyThread],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "Parts of this tour",
-      tone: "night",
-      items: [
-        { label: "What changes", href: "#what-changes" },
-        { label: "In the app", href: "#in-the-app" },
-        { label: "Community", href: "#community" },
-        { label: "For coaches", href: "#for-coaches" },
-        { label: "Protecting children", href: "#protects" },
-        { label: "Getting started", href: "#getting-started" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "growPairs",
-      _key: "what-changes",
-      anchor: "what-changes",
-      eyebrow: "What changes",
-      title: "Less chasing, more cheering",
-      titleMark: "cheering",
-      beforeLabel: "Today",
-      afterLabel: "With Academorix",
-      pairs: [
-        {
-          before: "Three children, three group chats, and a timetable on the fridge.",
-          after: "One week view for every child, whatever sport they play and wherever they train.",
-        },
-        {
-          before: "You message the coach to say your child can't make it, and hope they see it.",
-          after: "Reply going or can't make it for each session. The coach sees it straight away.",
-        },
-        {
-          before: "Anyone who says they're family can collect at the gate.",
-          after: "Only guardians you approve can collect, with a code that changes every session.",
-        },
-        {
-          before: "Bank transfers with the child's name in the reference.",
-          after: "Pay by card, Apple Pay or Google Pay, and see every receipt in one place.",
-        },
-      ],
-    },
-    {
-      _type: "growCards",
-      _key: "in-the-app",
-      anchor: "in-the-app",
-      tone: "muted",
-      eyebrow: "Your top three jobs",
-      title: "What families do in the app",
-      items: [
-        {
-          icon: "calendar",
-          title: "Plan the week for every child",
-          body: "Add each of your children once. See their squads, sessions and coaches together, and reply for each child in one tap.",
-          checks: [
-            "A reminder before each session, and news when plans change",
-            "Pinned announcements stay at the top",
-            "Works across academies with one account",
-          ],
-        },
-        {
-          icon: "key",
-          title: "Pick up safely",
-          body: "Choose who may collect each child. Show the day's code at the gate, and get a notification the moment your child is handed over.",
-          checks: [
-            "Add a one-off collector for today only",
-            "The code changes every session and expires after pickup",
-            "Coaches see who is approved, nothing else",
-          ],
-        },
-        {
-          icon: "card",
-          title: "Pay without the chasing",
-          body: "Pay invoices by card, Apple Pay or Google Pay, and pause or cancel memberships yourself. Credit from a cancelled session sits in your family wallet.",
-          checks: [
-            "Wallet credit is used first, automatically",
-            "One paying guardian per membership; the other sees everything read-only",
-            "Receipts for every payment",
-          ],
-        },
-      ],
-    },
-    {
-      _type: "growGroup",
-      _key: "more",
-      anchor: "more",
-      eyebrow: "And more in the same app",
-      title: "Community, and the coach's side",
-      rows: [
-        {
-          anchor: "community",
-          eyebrow: "Community",
-          title: "A members-only space for the academy",
-          body: "Posts from coaches, stories by team, comments and reactions, seen only by the academy's members. Nothing in it is public.",
-          checks: [
-            "Children appear in photos only with photo consent",
-            "A post by an athlete under 18 waits for a moderator",
-            "Moderators review any post that is reported",
-          ],
-          shot: SHOTS.familyCommunity,
-          flip: true,
-        },
-        {
-          anchor: "for-coaches",
-          eyebrow: "For coaches",
-          title: "Coaches use the same app",
-          body: "The coach takes the register on a phone, pre-filled from the families' replies. It works with no signal and syncs when the phone is back online.",
-          checks: [
-            "Going and can't make it, straight from the family's reply",
-            "The medical card one tap away while the coach is on duty",
-            "Player cards updated from the coach's assessments",
-          ],
-          shot: SHOTS.coachRegister,
-        },
-      ],
-    },
-    {
-      _type: "featureGrid",
-      _key: "protects",
-      anchor: "protects",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "Your child's details stay with the right people",
-      columns: 3,
-      items: [
-        {
-          icon: "comments",
-          title: "No private threads with a child",
-          body: "A coach can't open a one-to-one chat with a minor. A guardian is always copied, and staff can't delete messages.",
-        },
-        {
-          icon: "eye",
-          title: "Families see only their own",
-          body: "Families never see other children's details. Guardians can see who opened their child's record.",
-        },
-        {
-          icon: "heartPulse",
-          title: "Medical card for the coach on duty",
-          body: "The coach sees it only around their own session with your child, and every look is logged.",
-        },
-      ],
-    },
-    {
-      _type: "growSteps",
-      _key: "getting-started",
-      anchor: "getting-started",
-      tone: "muted",
-      eyebrow: "Getting started",
-      title: "Three steps to Saturday",
-      items: [
-        {
-          title: "Get the invite",
-          body: "Your academy adds you as a guardian and sends an invite to your email or phone.",
-        },
-        {
-          title: "Download the app",
-          body: "Get Academorix from the App Store or Google Play and sign in with the same email or phone.",
-        },
-        {
-          title: "Reply and relax",
-          body: "Your children, their squads and the week ahead are waiting. Reply to the next session.",
-        },
-      ],
-      note: "Academorix is chosen by academies. If yours doesn't use it yet, share this page with them.",
-    },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Family questions",
-      title: "What families ask",
-      structuredData: true,
-      items: [
-        {
-          q: "Does the app cost anything?",
-          a: "No. The app is free for families. You only pay the fees your academy sets.",
-        },
-        {
-          q: "How do I get access?",
-          a: "Your academy invites you by email or phone. Download the app, sign in with the same email or phone, and your children appear.",
-        },
-        {
-          q: "My children go to different academies. Can I use one account?",
-          a: "Yes. One account works across academies, and each academy only sees what belongs to it.",
-        },
-        {
-          q: "Two of us are guardians. Who pays?",
-          a: "Each membership names one paying guardian. The other guardian sees the schedule, invoices and payments, read-only, so nothing is paid twice.",
-        },
-        {
-          q: "Who can see my child's medical notes?",
-          a: "You and your child's other guardians. A coach sees the medical card only around their own session with your child, and every look is logged. Families never see other children's details.",
-        },
-        {
-          q: "Can my child use the app too?",
-          a: "Yes, if your academy turns on athlete accounts. Athletes see their own schedule, reply for themselves and follow their progress.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "Want it at your academy?",
-      body: "Academorix is chosen by academies. Share this page with yours, or ask them to book a demo.",
-      primary: DEMO,
-      secondary: { label: "Read about safety", href: "/safety" },
-    },
-  ],
+/** The add-on's price on a plan, in minor units (0 when not sold for a flat price). */
+const priceOn = (id: AddOnId, plan: AcademyPlanId): number => {
+  const p = ADD_ONS[id].perPlan[plan];
+  return p.kind === "price" ? p.amount.AED : 0;
 };
 
-/* ─── /product/marketing ────────────────────────────────────────────────────────────────── */
+/** The plans where an add-on is included, sold, or not sold. */
+const plansWhere = (id: AddOnId, kind: AddOnOnPlan["kind"]): string[] =>
+  ACADEMY_PLAN_IDS.filter((p) => ADD_ONS[id].perPlan[p].kind === kind).map(
+    (p) => ACADEMY_PLANS[p].name,
+  );
 
-const MARKETING: PageDoc = {
-  _type: "page",
-  _id: "page.product-marketing",
-  slug: "product-marketing",
-  path: "/product/marketing",
-  title: "Marketing and analytics",
-  seo: {
-    title: "Marketing and analytics",
-    description:
-      "Campaigns by email, push and text to guardians and adult athletes who opted in, a ledger of every yes and no, and results per channel. Never sent to a child.",
-  },
-  sections: [
-    {
-      _type: "growHero",
-      _key: "hero",
-      eyebrow: "Marketing and analytics",
-      title: "Reach the families who said yes",
-      titleMark: "said yes",
-      body: "Promotions go out from a personal phone, to everyone, with no record of who agreed. Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, and keeps every yes and no on record.",
-      ctas: [DEMO, { label: PRICING.label, href: PRICING.href }],
-      note: "Never sent to a child, whatever the filter",
-      noteIcon: "shield",
-      shots: [SHOTS.marketingCampaigns],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "Parts of this tour",
-      tone: "default",
-      items: [
-        { label: "Audiences and consent", href: "#audiences" },
-        { label: "Campaigns and results", href: "#campaigns" },
-        { label: "Coming next", href: "#coming" },
-        { label: "Protecting children", href: "#protects" },
-        { label: "Works with", href: "#works-with" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "growGroup",
-      _key: "what-you-can-do",
-      anchor: "what-you-can-do",
-      eyebrow: "What you can do",
-      title: "Campaigns, audiences, consent and templates",
-      lede: "Everything on this part of the page works today. What comes after launch is marked Coming further down.",
-      rows: [
-        {
-          anchor: "audiences",
-          eyebrow: "Audiences and consent",
-          title: "Send only to adults who said yes",
-          body: "Build an audience from teams, branches, ages and programmes. Academorix keeps only guardians and athletes aged 18 and over, and only the people with a yes on that channel. Every yes and no is a new line in the ledger, with the time, the source and the wording they saw.",
-          checks: [
-            "Every message carries its unsubscribe: a link, a STOP line or an in-app switch",
-            "An imported list never counts as a yes until the person confirms",
-            "The newest line wins, and a no wins a tie",
-            "Export the ledger whenever someone asks",
-          ],
-          shot: SHOTS.marketingConsent,
-          flip: true,
-        },
-        {
-          anchor: "campaigns",
-          eyebrow: "Campaigns and results",
-          title: "See what each campaign brought in",
-          body: "Email, push, in-app and text messages in one campaign, from templates you save. Afterwards you see who it reached on each channel, and the registrations and payments that followed within 14 days.",
-          checks: [
-            "Templates with first name, academy name and team name, never a child's name",
-            "A campaign above 200 recipients waits for a second person to approve it",
-            "Quiet hours from 21:00 to 08:00 and a cap on messages a week",
-          ],
-          shot: SHOTS.marketingReach,
-        },
-      ],
-    },
-    {
-      _type: "growGroup",
-      _key: "coming",
-      anchor: "coming",
-      tone: "muted",
-      status: "coming",
-      title: "Reviews, search and website numbers",
-      lede: "Designed and on the way after launch. Nothing here is in the product today.",
-      shots: [
-        { shot: SHOTS.marketingReputation, variant: "third" },
-        { shot: SHOTS.marketingAiSearch, variant: "twoThirds" },
-        { shot: SHOTS.marketingFunnel, variant: "full" },
-      ],
-      note: "The Ads capability (Meta, Google, Snapchat and TikTok) and WhatsApp promotions are coming too. Social figures and the Reports area follow later.",
-    },
-    {
-      _type: "featureGrid",
-      _key: "protects",
-      anchor: "protects",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "Marketing never reaches a child",
-      columns: 3,
-      items: [
-        {
-          icon: "shield",
-          title: "Adults only",
-          body: "Audiences hold guardians and athletes aged 18 and over. A child, or a child's own login, is never returned, whatever the filters say.",
-        },
-        {
-          icon: "lock",
-          title: "Two checks before sending",
-          body: "Marketing checks the consent ledger, then the delivery system checks its own copy. Without a yes in both, nothing is sent.",
-        },
-        {
-          icon: "mail",
-          title: "No child's name in a message",
-          body: "Templates can use the adult's first name, the academy name and the team name. Safety messages stay in Messages and are never promotions.",
-        },
-      ],
-    },
-    {
-      _type: "growCards",
-      _key: "works-with",
-      anchor: "works-with",
-      eyebrow: "Works with",
-      title: "Send from your own name",
-      columns: 4,
-      items: [
-        {
-          icon: "mail",
-          title: "Email",
-          body: "From Academorix, with a one-click unsubscribe in every message.",
-        },
-        {
-          icon: "comments",
-          title: "Text messages",
-          body: "Through Academorix's account, or your own Unifonic or Twilio account and sender name.",
-        },
-        {
-          icon: "phone",
-          title: "Push and in-app",
-          body: "In the Academorix app, with a switch in the family's own settings.",
-        },
-        {
-          icon: "globe",
-          title: "WhatsApp and Ads",
-          body: "WhatsApp promotions and the Ads capability come after launch.",
-          status: "coming",
-        },
-      ],
-    },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Marketing questions",
-      title: "What academies ask",
-      structuredData: true,
-      items: [
-        {
-          q: "Who can receive a campaign?",
-          a: "Only guardians and athletes aged 18 and over who said yes on that channel. A child, or a child's own login, is never in an audience, whatever the filters say.",
-        },
-        {
-          q: "Can we bring our own mailing list?",
-          a: "Yes, but an imported list never counts as a yes. Each person confirms before they receive a promotion.",
-        },
-        {
-          q: "What happens when someone says no?",
-          a: "Every message carries its unsubscribe: a link, a STOP line or an in-app switch. The no is a new line in the consent ledger, and the newest line wins.",
-        },
-        {
-          q: "Can texts come from our own name?",
-          a: "Yes. Texts go through Academorix's account, or your own Unifonic or Twilio account and sender name.",
-        },
-        {
-          q: "Are safety messages marketing?",
-          a: "No. Safety messages stay in Messages and are never promotions.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "See it with your own academy",
-      body: "We show you the product on a practice academy set up with your sports, then answer your questions.",
-      primary: DEMO,
-      secondary: SALES,
-    },
-  ],
-};
+/** Own domain, read from the price book: "AED 29 a month on Starter, included on Pro, …". */
+const DOMAIN_PRICE = aed(priceOn("own_domain", "starter"));
+const DOMAIN_LINE = [
+  plansWhere("own_domain", "price").length
+    ? `${DOMAIN_PRICE} a month on ${andList(plansWhere("own_domain", "price"))}`
+    : "",
+  plansWhere("own_domain", "included").length
+    ? `included on ${andList(plansWhere("own_domain", "included"))}`
+    : "",
+]
+  .filter(Boolean)
+  .join(", ");
 
-/* ─── /product/websites ─────────────────────────────────────────────────────────────────── */
+/** "Pro+": the plan chip on parts sold from a plan. */
+const PLUS = (plan: AcademyPlanId) => `${ACADEMY_PLANS[plan].name}+`;
+
+/** Developer API requests on a plan, from the plan catalogue. */
+const API_REQUESTS = (plan: AcademyPlanId) =>
+  count(PLAN_CATALOGUE[plan].allowances["api.requests"]);
+const API_FROM = ACADEMY_PLANS[ADD_ONS.developer_api.minimumPlan ?? "business"].name;
+
+/* ===================================================================================== WEBSITES */
 
 const WEBSITES: PageDoc = {
   _type: "page",
@@ -710,224 +124,1230 @@ const WEBSITES: PageDoc = {
   seo: {
     title: "Academy websites",
     description:
-      "A free website for every academy, built from its own programmes, times and branches, in English, Arabic and Russian, with no child named anywhere.",
+      "A public site made from your own teams, times, branches and fees: a change in Academorix reaches the page, and a trial request lands in Enrolment. Free on every plan.",
   },
   sections: [
     {
       _type: "growHero",
       _key: "hero",
       eyebrow: "Academy websites",
-      title: "A website that keeps itself up to date",
-      titleMark: "itself",
-      body: "Your website still shows last term's times. Every academy on Academorix gets a free website built from its own teams, times and branches. Change a time in Academorix and the site follows.",
-      ctas: [DEMO, { label: "See the three looks", href: "#looks" }],
-      note: 'Free on every plan, with "Powered by Academorix" in the footer.',
-      shots: [SHOTS.websiteSite],
+      title: "Last term's times are still on your website",
+      titleMark: "on your website",
+      markStyle: "ink",
+      body: "Enquiries go nowhere and nobody has time to edit the page. Every academy on Academorix gets a public site made from its own teams, times, branches and fees, so a change in Academorix reaches the page, and a trial request lands in Enrolment.",
+      ctas: [DEMO, { label: "See the editor", href: "#editor" }],
+      note: "Free on every plan, with “Powered by Academorix” in the footer. The editor and widgets follow launch.",
+      shot: shot(
+        "websites-hero",
+        1600,
+        1198,
+        "Elite Sports Academy's own website in a browser at elitesports.sites.academorix.com, with the home page's sections open in the editor and a template switch between Classic, Bold and Calm",
+      ),
+      phoneShot: shot(
+        "websites-hero-phone",
+        1050,
+        1701,
+        "Elite Sports Academy's website with its sections in the editor and the template switch",
+      ),
     },
     {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "Parts of this tour",
-      tone: "default",
-      items: [
-        { label: "Looks", href: "#looks" },
-        { label: "Languages", href: "#languages" },
-        { label: "The editor", href: "#editor" },
-        { label: "Coming next", href: "#coming" },
-        { label: "Every plan", href: "#every-plan" },
-        { label: "Protecting children", href: "#protects" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "growGroup",
-      _key: "what-you-can-do",
-      anchor: "what-you-can-do",
-      eyebrow: "What you can do",
-      title: "Your site, your colours, your languages",
-      rows: [
+      _type: "moduleOverview",
+      _key: "overview",
+      eyebrow: "Overview",
+      title: "A site that is never out of date",
+      lede: "Programmes, timetable, branches, fees and coaches are generated from Schedule and Enrolment. Change a time once and the page follows, so the website stops being another job.",
+      figures: [
         {
-          anchor: "looks",
-          eyebrow: "Looks",
-          title: "Three looks, in your colours",
-          body: "Pick Bold, Clean or Night. Your logo and colours come from your academy's brand, checked for contrast, and the site follows each visitor's light or dark setting.",
-          checks: [
-            "Sections for programmes, timetable, trials, fees, branches and questions",
-            "Each item you show is chosen one by one, with a public name",
-            "No child is named anywhere on the site",
-          ],
-          shot: SHOTS.websiteLooks,
-          flip: true,
+          title: "Programme cards from your records",
+          body: "Ages, times, place, fee and places left, read from the teams you already run in Academorix.",
+          shot: shot(
+            "websites-overview-1",
+            1152,
+            1203,
+            "Programme cards from the academy's own records on its website",
+          ),
         },
         {
-          anchor: "languages",
-          eyebrow: "Languages",
-          title: "English, Arabic and Russian",
-          body: "Write each section once per language. Arabic pages read right to left with Arabic type, and a missing line falls back to your main language until you add it.",
-          checks: [
-            "Each language goes live only when you switch it on",
-            "Western digits and 24-hour times, as in the app",
-            "Arabic and Russian site words get a native read before launch",
-          ],
-          shot: SHOTS.websiteArabic,
+          title: "A timetable that is always this term's",
+          body: "Pages for each branch, sport and coach are generated for you, in English, Arabic and Russian.",
+          shot: shot(
+            "websites-overview-2",
+            1152,
+            1203,
+            "The generated timetable page of the academy's website. Coming",
+          ),
         },
         {
-          anchor: "editor",
-          eyebrow: "The editor",
-          title: "Edit with a live preview",
-          body: "Add, move and hide sections and see the real page beside them, on a desktop, tablet or phone. Changes save as a draft, and nothing goes live until you publish.",
-          checks: [
-            "Live sections update from Schedule and Enrolment",
-            "Several staff can edit together and see who is on which section",
-            "Publish shows exactly what changed first",
-          ],
-          shot: SHOTS.websiteEditor,
-          flip: true,
+          title: "Looks that carry your colours",
+          body: "Pick a template and a look. Your crest and colours come from the academy brand, checked for contrast.",
+          shot: shot(
+            "websites-overview-3",
+            1152,
+            1203,
+            "Three looks for the academy's website. Coming",
+          ),
         },
       ],
     },
     {
-      _type: "growGroup",
-      _key: "coming",
-      anchor: "coming",
-      tone: "muted",
+      _type: "moduleOverview",
+      _key: "editor",
+      anchor: "editor",
+      eyebrow: "Overview",
+      title: "Edit like a document, publish when ready",
+      lede: "The editor shows the real page beside its sections. Changes save as a draft and Publish shows what changed first. Put the trial form or the timetable on a site you already have.",
+      figures: [
+        {
+          title: "Edit beside the real page",
+          body: "Sections on one side, the live page in the middle, settings on the other. Colleagues edit together.",
+          shot: shot(
+            "websites-editor-1",
+            1152,
+            1203,
+            "The website editor with the page's sections, the live page and its settings. Coming",
+          ),
+        },
+        {
+          title: "Trial requests that land in Enrolment",
+          body: "A parent picks a sport, an age band and a date. Your staff confirm. It never takes a place on its own.",
+          shot: shot(
+            "websites-editor-2",
+            1152,
+            1203,
+            "Booking a free trial on the academy's site, step 2 of 4: three dates for under-10 football at Downtown Sports Park, and No date suits me. Coming",
+          ),
+        },
+        {
+          title: "One line puts it on any site",
+          body: "Add the trial form or timetable to the website you already have, in your colours.",
+          shot: shot(
+            "websites-editor-3",
+            1152,
+            1203,
+            "The trial widget on the academy's existing website. Coming",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growList",
+      _key: "templates",
+      anchor: "templates",
+      eyebrow: "Templates",
       status: "coming",
-      title: "Bookings, and your widget on any site",
-      lede: "Designed and on the way after launch. Today the site's trial button opens the link you choose.",
+      title: "A look that carries your colours",
+      lede: "Pick a template and your crest and colours carry over. Every look has an Arabic, right-to-left version.",
       rows: [
         {
-          anchor: "trial-booking",
-          eyebrow: "Trial booking",
-          title: "Trial requests land in Enrolment",
-          body: "A parent picks a sport, an age band and a date, leaves their details and confirms with a code. The request appears in Enrolment for your staff to confirm. It never takes a place on its own.",
-          checks: [
-            "Asks the parent, never the child; the child's first name is optional",
-            "An age band, never a date of birth",
-            "Requests from people who never join are deleted after 12 months",
-          ],
-          shot: SHOTS.websiteTrial,
-          flip: true,
+          title: "Classic",
+          body: "Colour hero, programme cards first",
+          thumb: shot("websites-template-classic", 255, 171, "The Classic look"),
         },
         {
-          anchor: "widgets",
-          eyebrow: "Widgets",
-          title: "Put it on the site you already have",
-          body: "Paste one line on your own website and the booking form, the timetable or the next open day appears there, in your colours. It works on WordPress, Shopify and any other site.",
-          checks: [
-            "One script line and a key locked to your own addresses",
-            "No cookies and no outside scripts in the widget",
-            "Plugins for WordPress and Shopify come later",
-          ],
-          shot: SHOTS.websiteWidget,
-        },
-      ],
-      note: "Also coming: a page for each branch and each programme, photos and a gallery with the consent check, coaches with their own yes, and guardian quotes with written permission.",
-    },
-    {
-      _type: "growCards",
-      _key: "every-plan",
-      anchor: "every-plan",
-      eyebrow: "What every plan includes",
-      title: "Free with Academorix, your own name if you want it",
-      items: [
-        {
-          icon: "console",
-          title: "Your website",
-          body: 'On every plan, at your-academy.academorix.site, in three languages, with "Powered by Academorix" in the footer.',
-          checks: [
-            "Every section and look",
-            "Live programmes, times and branches",
-            "Search-ready pages and a sitemap",
-          ],
+          title: "Bold",
+          body: "Large type and the lime accent",
+          thumb: shot("websites-template-bold", 255, 171, "The Bold look"),
         },
         {
-          icon: "globe",
-          title: "Own domain",
-          body: "Your site on your own address, such as www.elitesports.example, with the certificate looked after for you.",
-          note: addOnLine("own_domain"),
-          status: addOnStatus("own_domain"),
+          title: "Calm",
+          body: "Softer colour, more white space",
+          thumb: shot("websites-template-calm", 255, 171, "The Calm look"),
         },
         {
-          icon: "flag",
-          title: "White label",
-          body: 'No "Powered by Academorix" on the site, the widgets or preview links. Pairs with your own email sender and app.',
-          note: addOnLine("white_label"),
-          status: addOnStatus("white_label"),
+          title: "Night preset and Arabic",
+          body: "Dark look on request, English and Arabic from right to left",
+          tag: "Included",
         },
       ],
     },
     {
-      _type: "growCards",
-      _key: "protects",
-      anchor: "protects",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "No child is identifiable on your site",
-      items: [
+      _type: "growList",
+      _key: "forms",
+      anchor: "forms-and-booking",
+      eyebrow: "Forms and booking",
+      status: "coming",
+      title: "Enquiries that land where you work",
+      lede: "A parent books a trial or registers on your site, and the request arrives in Enrolment. Nobody retypes it.",
+      rows: [
         {
-          icon: "person",
-          title: "No names, no head counts",
-          body: "A child's name never appears on a page, in a picture's description or in search data. Numbers are your own statements, never live counts.",
+          title: "Book a free trial",
+          body: "A parent picks a sport, an age band and a date. It lands in Enrolment as a lead with the source on it.",
+          tag: "Lead",
         },
         {
-          icon: "eye",
-          title: "Photos only with consent",
-          body: "When photos arrive, a picture with children can be used only if each child has a photo yes and a marketing yes. Withdrawing removes it.",
+          title: "Registration form",
+          body: "Your own questions, kept against the version the family answered",
+          tag: "Your wording",
+        },
+        {
+          title: "Consent asked in the form",
+          body: "Photos and sharing are never pre-ticked",
+          icon: "check",
+        },
+      ],
+    },
+    {
+      _type: "growList",
+      _key: "widgets",
+      anchor: "widgets",
+      eyebrow: "Widgets",
+      status: "coming",
+      title: "Put the forms on the site you already have",
+      lede: "Add the trial form, the timetable or registration to any page of your own website.",
+      rows: [
+        { title: "Trial form", body: "Book a free trial from your own site", tag: "Embed" },
+        { title: "Timetable", body: "This term's sessions, always current", tag: "Embed" },
+        { title: "Registration", body: "The academy's own form, on any page", tag: "Embed" },
+        {
+          title: "WordPress plugin and Shopify app",
+          body: "For academies that keep their own site",
           status: "coming",
         },
+      ],
+    },
+    {
+      _type: "growSplit",
+      _key: "domain",
+      anchor: "domain",
+      eyebrow: "Your own domain",
+      status: "coming",
+      title: "Families find you at your own name",
+      pain: {
+        title: "A long free address looks like someone else's",
+        text: "Families type your name and land somewhere they do not recognise, or on a link nobody remembers.",
+      },
+      body: `Add your own domain: ${DOMAIN_LINE}. Each step says what happens next, and a stuck domain says which record is wrong and how to fix it.`,
+      checks: [
+        "Own domain for the site and the sign-up page",
+        "Certificate issued and renewed for you",
+        "Both addresses keep working while DNS settles",
+        `${DOMAIN_LINE.charAt(0).toUpperCase()}${DOMAIN_LINE.slice(1)}`,
+      ],
+      scene: "bleed",
+      shot: shot(
+        "websites-domain",
+        1600,
+        1042,
+        "Own domain in the console: added, DNS found, certificate, live, and the academy's site in Arabic on a phone",
+      ),
+      phoneShot: shot(
+        "websites-domain-phone",
+        1050,
+        1263,
+        "Own domain: added, DNS found, certificate, live",
+      ),
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Features",
+      title: "Built for how you work",
+      layout: "rows",
+      marker: "check",
+      groups: [
         {
-          icon: "lock",
-          title: "No cookies, nothing tracked",
-          body: "No tracking scripts on the site. What a parent types into a form is stored only in the UAE.",
+          title: "Made from your records",
+          items: [
+            { text: "Programme cards with ages, times, place and fee" },
+            { text: "Timetable read from Schedule" },
+            { text: "Generated pages for branches and coaches", status: "coming" },
+            { text: "Free public site on every plan" },
+            { text: "Search fields for every page" },
+            { text: "Results and fixtures", status: "coming" },
+          ],
+        },
+        {
+          title: "Looks and languages",
+          items: [
+            { text: "Four starter templates, three looks", status: "coming" },
+            { text: "Your crest and colours, checked for contrast", status: "coming" },
+            { text: "Night preset for a dark ground", status: "coming" },
+            { text: "English, Arabic and Russian, right to left", status: "coming" },
+            { text: "Editing together, with who is where", status: "coming" },
+            { text: "Publish shows what changed first", status: "coming" },
+          ],
+        },
+        {
+          title: "Forms and widgets",
+          items: [
+            { text: "Trial booking form on the site", status: "coming" },
+            { text: "Registration form with your own questions", status: "coming" },
+            { text: "Timetable and programme widgets", status: "coming" },
+            { text: "One line of code, a key locked to your addresses", status: "coming" },
+            { text: "WordPress plugin and Shopify app", status: "coming" },
+            { text: "Requests land in Enrolment", status: "coming" },
+          ],
+        },
+        {
+          title: "Safe for children",
+          items: [
+            { text: "No child identifiable without consent", status: "coming" },
+            { text: "Scores hidden for under-9s", status: "coming" },
+            { text: "Privacy policy template included", status: "coming" },
+            { text: "Asks the parent, never the child", status: "coming" },
+            { text: "An age band, never a date of birth", status: "coming" },
+            {
+              text: "Requests from people who never join are deleted after 12 months",
+              status: "coming",
+            },
+          ],
         },
       ],
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Website questions",
-      title: "What academies ask",
-      structuredData: true,
-      items: [
+      _type: "growCase",
+      _key: "case",
+      eyebrow: "A sample case",
+      eyebrowNote: "Elite Sports Academy",
+      title: "Elite Sports Academy, online in a day",
+      sample: "Sample",
+      caseTitle: "A site that follows the timetable",
+      body: "Elite Sports Academy runs football, swimming, tennis and karate at three branches. Its site shows the real programmes and the real times, and Dalia in the office never retypes a fee.",
+      rows: [
         {
-          q: "Does every academy get a website?",
-          a: 'Yes. Every plan includes a website at your-academy.academorix.site, in English, Arabic and Russian, with "Powered by Academorix" in the footer.',
+          term: "Day 1",
+          text: "Pick a template and a look. The crest and colours come from the academy brand.",
         },
         {
-          q: "Do we type our timetable twice?",
-          a: "No. Programmes, times and branches come from Schedule and Enrolment. Change a time in Academorix and the site follows.",
+          term: "Day 1",
+          text: "Programmes, timetable and branches fill in from Schedule and Enrolment.",
         },
         {
-          q: "Can the site use our own address?",
-          a: `Your own address, such as www.elitesports.example, is coming as an add-on, with the certificate looked after for you. ${addOnLine("own_domain")}`,
+          term: "Day 2",
+          text: "Publish shows what changed. The site goes live at the free address.",
         },
         {
-          q: "Will a child be named on our site?",
-          a: "No. A child's name never appears on a page, in a picture's description or in search data.",
-        },
-        {
-          q: "Can parents book a trial from the site?",
-          a: "Today the site's trial button opens the link you choose. Trial requests that land in Enrolment for your staff to confirm are coming after launch.",
+          term: "Later",
+          text: `Add the own domain elitesports.example: ${DOMAIN_LINE}.`,
         },
       ],
+      shot: shot(
+        "websites-case",
+        1600,
+        1234,
+        "Elite Sports Academy's site at elitesports.sites.academorix.com, and the same site in Arabic on a phone",
+      ),
     },
     {
-      _type: "cta",
-      _key: "cta",
-      title: "See your academy online",
-      body: "We show you your own site, built from a practice academy set up with your sports and branches.",
-      primary: DEMO,
-      secondary: SALES,
+      _type: "moduleSiblings",
+      _key: "siblings",
+      title: "Keep exploring Money and growth",
+      all: PLATFORM,
+      prevLabel: PREVIOUS,
+      nextLabel: NEXT,
+      prev: {
+        name: "Messages and community",
+        href: "/product/messaging",
+        brief: "Guardians copied on threads",
+      },
+      next: { name: "Marketing", href: "/product/marketing", brief: "Campaigns, with consent" },
     },
+    closing(
+      "Academy websites",
+      "See your academy online",
+      undefined,
+      "We show you your own site, built from a practice academy set up with your sports and branches.",
+    ),
   ],
 };
 
-/* ─── /product/apps ─────────────────────────────────────────────────────────────────────── */
+/* ==================================================================================== MARKETING */
 
-const PROPOSED_PRICES = {
-  label: "Proposed prices",
-  body: "Prices in the pictures are the proposed model, not a price list.",
+const MARKETING: PageDoc = {
+  _type: "page",
+  _id: "page.product-marketing",
+  slug: "product-marketing",
+  path: "/product/marketing",
+  title: "Marketing",
+  seo: {
+    title: "Marketing",
+    description:
+      "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.",
+  },
+  sections: [
+    {
+      _type: "growHero",
+      _key: "hero",
+      eyebrow: "Marketing",
+      title: "Stop messaging families who never said yes",
+      titleMark: "never said yes",
+      markStyle: "ink",
+      body: "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.",
+      ctas: [DEMO, { label: "See pricing", href: "/pricing" }],
+      works: [
+        {
+          label: "Works with",
+          tiles: [{ name: "Resend" }, { name: "Unifonic" }, { name: "Twilio" }],
+        },
+        {
+          label: "Coming",
+          tiles: [
+            { name: "WhatsApp", coming: true },
+            { name: "Meta", coming: true },
+            { name: "TikTok", coming: true },
+            { name: "Analytics", coming: true },
+          ],
+        },
+      ],
+      shot: shot(
+        "marketing-hero",
+        1600,
+        1310,
+        "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind",
+      ),
+      phoneShot: shot(
+        "marketing-hero-phone",
+        1050,
+        1680,
+        "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "campaigns",
+      anchor: "campaigns",
+      eyebrow: "Overview",
+      title: "Campaigns that respect a yes",
+      lede: "Build an audience from your own records, write the message once for each channel and send it. Academorix leaves out anyone under 18 and anyone without a yes on that channel, and every message carries its own way out.",
+      figures: [
+        {
+          title: "Audiences from your own records",
+          body: "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.",
+          shot: shot(
+            "marketing-campaigns-1",
+            1152,
+            900,
+            "The audience builder: five saved audiences with their rules, how many people match and which campaign uses each",
+          ),
+        },
+        {
+          title: "Write once for every channel",
+          body: "Email, text and push in one place, with a preview and a test sent only to you.",
+          shot: shot(
+            "marketing-campaigns-2",
+            1152,
+            900,
+            "The campaign composer: an email, a text with its cost in message parts and a push, with a phone preview and a test to yourself",
+          ),
+        },
+        {
+          title: "See what each campaign brought in",
+          body: "Reach by channel, then the registrations and payments that followed within 14 days.",
+          shot: shot(
+            "marketing-campaigns-3",
+            1152,
+            900,
+            "The results of a sent campaign: recipients, delivered, opened, clicked, unsubscribed and registrations that followed within 14 days",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growSplit",
+      _key: "consent",
+      anchor: "audiences-and-consent",
+      eyebrow: "Consent",
+      title: "A promotion nobody agreed to costs you a family",
+      pain: {
+        label: "The pain",
+        text: "A coach texts a promotion from a personal phone to everyone in the group. A parent who never agreed complains, and nobody can show who said yes.",
+      },
+      provides: {
+        label: "What Academorix provides",
+        text: "Academorix keeps one ledger of every yes and no, checks it when you build the audience and again when the message sends, and holds large sends for a second person.",
+      },
+      checks: [
+        "Never sent to a child, whatever the filter",
+        "An imported list is not a yes until the person confirms",
+        "A campaign above 200 recipients waits for a second person",
+        "Quiet hours from 21:00 to 08:00 and a weekly cap",
+      ],
+      scene: "bleed",
+      shot: shot(
+        "marketing-consent",
+        1600,
+        1149,
+        "The consent ledger: opted-in counts per channel and the newest lines, each with when, who, channel, value, source, text version and who recorded it",
+      ),
+      phoneShot: shot(
+        "marketing-consent-phone",
+        1110,
+        903,
+        "The consent ledger with opted-in counts per channel and the newest lines",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "journeys",
+      eyebrow: "Overview",
+      title: "Keep families coming back",
+      lede: "Journeys send the welcome and the trial follow-up on their own, and referrals turn happy families into the next enquiry. Both obey the same consent and quiet hours as a campaign.",
+      layout: "two",
+      figures: [
+        {
+          title: "Automations that send for you",
+          body: "A trigger, a wait and a message: welcome a new family or follow up a trial, with the same checks before every send.",
+          shot: shot(
+            "marketing-journeys-1",
+            1600,
+            982,
+            "Automations: a journey for trials not converted, with a trigger, a wait, the checks before every message and a push and email",
+          ),
+        },
+        {
+          title: "Referrals and rewards",
+          body: "Families invite a friend and you reward both. The service is built; the screen in the app is coming.",
+          shot: shot(
+            "marketing-journeys-2",
+            1600,
+            982,
+            "Referrals and rewards: families who referred a friend and the rewards given. Coming",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "social",
+      anchor: "social",
+      eyebrow: "On the way",
+      title: "Social, ads and website numbers, next to your campaigns",
+      lede: "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.",
+      status: "coming",
+      figures: [
+        {
+          title: "Social posting and numbers",
+          body: "Plan posts and see each channel next to your enquiries.",
+          shot: shot(
+            "marketing-next-1",
+            1152,
+            903,
+            "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming",
+          ),
+        },
+        {
+          title: "Website and sign-up analytics",
+          body: "Cookieless visit counts, from the first visit to a paid member.",
+          shot: shot(
+            "marketing-next-2",
+            1152,
+            903,
+            "Website analytics: visits, trial bookings, registrations and purchases from the academy website. Coming",
+          ),
+        },
+        {
+          title: "The Ads app",
+          body: "Connect your ad accounts and see cost per registration, with only families who said yes to ads in an audience.",
+          shot: shot(
+            "marketing-next-3",
+            1152,
+            903,
+            "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform. Coming",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growWorks",
+      _key: "works",
+      title: "Works with",
+      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.",
+      tiles: [
+        { name: "Meta" },
+        { name: "Instagram" },
+        { name: "TikTok" },
+        { name: "Google Analytics" },
+      ],
+    },
+    {
+      _type: "growList",
+      _key: "ads",
+      anchor: "ads",
+      eyebrow: "Ads",
+      status: "coming",
+      title: "Ad results beside your own numbers",
+      lede: "Connect your ad accounts and see what each platform cost against the trials and registrations it brought, in one place.",
+      rows: [
+        {
+          title: "One view across your ad accounts",
+          body: "Spend, trial bookings, registrations and cost per registration for each ad platform",
+          status: "coming",
+        },
+        {
+          title: "Audiences go out as hashes",
+          body: "Email and mobile are sent as one-way hashes, only for people who said yes, and never for an athlete under 18",
+          icon: "shield",
+        },
+        {
+          title: "Left-out people are counted",
+          body: "You see how many were left out and why before anything leaves Academorix",
+          icon: "check",
+        },
+      ],
+    },
+    {
+      _type: "growList",
+      _key: "analytics",
+      anchor: "website-analytics",
+      eyebrow: "Website analytics",
+      status: "coming",
+      title: "Which campaign filled the trial",
+      lede: "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.",
+      rows: [
+        {
+          title: "Visits, trial bookings and registrations",
+          body: "From your academy website, next to the campaign that brought them",
+          status: "coming",
+        },
+        {
+          title: "Cookieless visit counts",
+          body: "No banner needed for the numbers, and nothing that follows a child around the web",
+          icon: "check",
+        },
+        {
+          title: "Short links and QR codes",
+          body: "Put one on a poster and see how many families scan it",
+          icon: "check",
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Built for how you work",
+      title: "Everything a marketer at an academy needs, nothing a parent did not agree to",
+      layout: "rows",
+      groups: [
+        {
+          title: "Send with consent",
+          items: [
+            { text: "Every yes and no kept on the record" },
+            { text: "Adults and guardians only, never a child" },
+            { text: "Consent checked twice, at audience and at send" },
+            { text: "An unsubscribe in every message" },
+            { text: "Imported lists wait for a confirmed yes" },
+            { text: "Quiet hours and a weekly message cap" },
+          ],
+        },
+        {
+          title: "Reach people where they are",
+          items: [
+            { text: "Email, push and text from one composer" },
+            { text: "Preview and a test sent only to you" },
+            { text: "English, Arabic and Russian wording" },
+            { text: "Text cost shown in message parts" },
+            { text: "In-app messages: inbox card, app banner, website bar", status: "coming" },
+            { text: "WhatsApp promotions", status: "coming" },
+          ],
+        },
+        {
+          title: "Grow and measure",
+          items: [
+            { text: "Saved audiences you reuse" },
+            { text: "Automations: trigger, wait, send" },
+            { text: "Results with registrations and payments within 14 days" },
+            { text: "Short links and QR codes" },
+            { text: "Referrals and rewards in the app", status: "coming" },
+            { text: "Templates and a second approver above 200 people" },
+          ],
+        },
+        {
+          title: "On the way",
+          items: [
+            { text: "Posting to your social channels from Academorix", status: "coming" },
+            { text: "The Ads app and hashed audiences", status: "coming" },
+            { text: "Website and sign-up analytics", status: "coming" },
+            { text: "Reviews inbox and reply drafts", status: "coming" },
+            { text: "Search visibility", status: "coming" },
+            { text: "Showcase studio for match clips", status: "coming" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "growCase",
+      _key: "case",
+      cardLabel: "Sample · Elite Sports Academy",
+      caseTitle: "One offer, sent to the families who said yes",
+      caseStyle: "display",
+      body: "Mariam Saleh, the academy admin, builds an audience of active families and writes the autumn offer once for email, text and push. The audience is above 200 people, so Khalid Al Mansoori, the owner, approves it before it goes.",
+      rows: [
+        {
+          term: "Audience",
+          text: "Active families, all branches, with a yes on at least one channel",
+        },
+        { term: "Checks", text: "Guardians and adult athletes only, quiet hours kept" },
+        {
+          term: "Afterwards",
+          text: "Reach by channel, then registrations and payments within 14 days",
+        },
+        { term: "Never", text: "A child's name in a message, or a send without a yes" },
+      ],
+      shot: shot(
+        "marketing-case",
+        1600,
+        1360,
+        "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations",
+      ),
+    },
+    {
+      _type: "moduleSiblings",
+      _key: "siblings",
+      title: "Keep exploring Money and growth",
+      all: PLATFORM,
+      prevLabel: PREVIOUS,
+      nextLabel: NEXT,
+      prev: {
+        name: "Academy websites",
+        href: "/product/websites",
+        brief: "A free site for your academy",
+      },
+      next: {
+        name: "Reports and dashboards",
+        href: "/product/reports",
+        brief: "Dashboards for every role",
+      },
+    },
+    closing(
+      "Marketing",
+      "See it with your own academy",
+      undefined,
+      "We show you the product on a practice academy set up with your sports, then answer your questions.",
+    ),
+  ],
+};
+
+/* ====================================================================================== REPORTS */
+
+const REPORTS: PageDoc = {
+  _type: "page",
+  _id: "page.product-reports",
+  slug: "product-reports",
+  path: "/product/reports",
+  title: "Reports and dashboards",
+  seo: {
+    title: "Reports and dashboards",
+    description:
+      "Every role opens on a dashboard of live figures, each with the time it was worked out, and a library of reports to read, export and schedule sits behind it.",
+  },
+  sections: [
+    {
+      _type: "growHero",
+      _key: "hero",
+      eyebrow: "Reports and dashboards",
+      title: "Know how the month went before anyone tells you",
+      titleMark: "before",
+      markStyle: "slab",
+      body: "Every role opens on a dashboard of live figures, each with the time it was worked out. A library of reports to read, export and schedule sits behind it, and the same page can run on the reception wall.",
+      ctas: [DEMO, { label: "See pricing", href: "/pricing" }],
+      chips: [
+        { label: "Dashboards by role", href: "#dashboards-by-role", icon: "chart" },
+        { label: "Reports", href: "#reports", icon: "file" },
+        { label: "Exports", href: "#exports", icon: "layers" },
+      ],
+      shot: shot(
+        "reports-hero",
+        1600,
+        1410,
+        "An owner dashboard for the sample Elite Sports Academy with a role switcher for Owner, Finance, Coach and Front desk, a tile for staff cover gaps being dropped into place, an attendance chart and a weekly report sent by email",
+      ),
+      phoneShot: shot(
+        "reports-hero-phone",
+        1050,
+        1977,
+        "The owner dashboard with its figures, the attendance chart and the weekly report sent by email",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "dashboards",
+      anchor: "dashboards-by-role",
+      eyebrow: "Overview",
+      title: "A dashboard for every role",
+      lede: "Owners, finance, coaches and the front desk each open on their own dashboard. Change yours, reset it to the default, or set it for everyone in a role. Each widget says when it was worked out.",
+      figures: [
+        {
+          title: "The owner's overview",
+          body: "Athletes, attendance, money collected against billed and what is overdue, for one branch or all of them.",
+          shot: shot(
+            "reports-dashboards-1",
+            1152,
+            900,
+            "The owner dashboard: an Assistant brief and five figures for the term, with a branch switch",
+          ),
+        },
+        {
+          title: "One dashboard per role",
+          body: "Finance, coach and front desk each open on theirs. Editing never shows anyone more than their role may see.",
+          shot: shot(
+            "reports-dashboards-2",
+            1152,
+            900,
+            "The dashboard for each role: overview, finance, marketing, enrolment, analytics, coach, front desk and medical, with what is on each and what is never on it",
+          ),
+        },
+        {
+          title: "The same page on the wall",
+          body: "Kiosk mode puts a dashboard on the reception screen, with the coaches who are on duty.",
+          shot: shot(
+            "reports-dashboards-3",
+            1152,
+            900,
+            "A reception wall screen in kiosk mode: sessions on now and next, today's attendance and a notice",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growSplit",
+      _key: "month",
+      eyebrow: "The month in one place",
+      title: "Stop reading the month from five tools",
+      pain: {
+        label: "The pain",
+        text: "The register holds the attendance, an invoice tool holds the fees and a chat holds the leads. Nobody adds them up until the end of term, and then the numbers disagree.",
+      },
+      provides: {
+        label: "What Academorix provides",
+        text: "Every figure comes from the live records with the time it was worked out beside it. Money is added up per currency and never converted, and a weekly digest tells each person only what they may see.",
+      },
+      checks: [
+        "A dashboard per role, with defaults you can set",
+        "Figures stamped with when they were worked out",
+        "A weekly digest for families, coaches and owners",
+        "Never a figure outside a person's reach",
+      ],
+      scene: "bleed",
+      shot: shot(
+        "reports-digest",
+        1600,
+        1120,
+        "The weekly digest a family receives: sessions, what to pay, what to sign and notes from the coaches",
+      ),
+      phoneShot: shot(
+        "reports-digest-phone",
+        1110,
+        903,
+        "The weekly digest a family receives, with the week's sessions",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "reports",
+      anchor: "reports",
+      eyebrow: "Overview",
+      title: "Reports you can read, export and schedule",
+      lede: `A report is a saved question with filters, totals and the change from the period before. Full reports come with ${pro.name} and above, and export with ${business.name} and above.`,
+      figures: [
+        {
+          title: "A library of reports",
+          body: "Attendance, money, enrolment and safety counts, each with filters and a view of your own.",
+          shot: shot(
+            "reports-library-1",
+            1152,
+            903,
+            "The reports catalogue: reports grouped by what they answer, with the saved views of the person",
+          ),
+        },
+        {
+          anchor: "exports",
+          title: "Read it, then export it",
+          body: "CSV, Excel or PDF of exactly what you see. The export is recorded with who took it and how many rows.",
+          shot: shot(
+            "reports-library-2",
+            1152,
+            903,
+            "A report: attendance by team and month with filters, an export menu for CSV, Excel and PDF, totals and the change from the period before",
+          ),
+        },
+        {
+          title: "On your inbox on Monday",
+          body: "Schedule a report by email to the people who need it, with the filters you chose.",
+          shot: shot(
+            "reports-library-3",
+            1152,
+            903,
+            "Scheduled reports: reports sent by email on a day and time to the people you choose",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "next",
+      eyebrow: "On the way",
+      title: "Dashboards for enrolment and marketing, and a Studio to build your own",
+      lede: "Designed and on the way, and not in the product today. Dashboard Studio will let you build a dashboard from the widget kit and share it with a role.",
+      status: "coming",
+      layout: "two",
+      figures: [
+        {
+          title: "Enrolment dashboard",
+          body: "Leads, trials, places and the waiting list for whoever runs the front of the funnel.",
+          shot: shot(
+            "reports-next-1",
+            1600,
+            982,
+            "The enrolment dashboard: open leads, the pipeline by stage, trials in the next seven days, places filled and the waiting list. Coming",
+          ),
+        },
+        {
+          title: "Marketing dashboard",
+          body: "New leads, conversion and visits next to your campaign results.",
+          shot: shot(
+            "reports-next-2",
+            1600,
+            982,
+            "The marketing dashboard: new leads, trial bookings, registrations from leads, conversion and site and app visits. Coming",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Built for how you work",
+      title: "One set of figures for the owner, finance, coaches and the desk",
+      layout: "rows",
+      groups: [
+        {
+          title: "Dashboards",
+          items: [
+            { text: "A dashboard for each role, with defaults" },
+            { text: "Owner overview with a branch switch and safety counts" },
+            { text: "Edit mode with a widget kit" },
+            { text: "A new dashboard, shared with a role" },
+            { text: "Reset to the default, or set it for the role" },
+            { text: "Kiosk mode for the reception wall" },
+          ],
+        },
+        {
+          title: "Reports",
+          items: [
+            { text: "A reports index with filters and saved views" },
+            { text: "Full reports", plan: PLUS("pro") },
+            { text: "Export to CSV, Excel or PDF", plan: PLUS("business") },
+            { text: "Scheduled reports by email" },
+            { text: "Every export recorded: who, format, rows" },
+            { text: "Money in two currencies with a frozen rate" },
+          ],
+        },
+        {
+          title: "Read it your way",
+          items: [
+            { text: "A weekly digest for families, coaches and owners" },
+            { text: "A term review for each athlete" },
+            { text: "Figures stamped with when they were worked out" },
+            { text: "An Assistant brief on the owner overview" },
+            { text: "English, Arabic and Russian" },
+            { text: "Money per currency, never converted" },
+          ],
+        },
+        {
+          title: "On the way",
+          items: [
+            { text: "Enrolment dashboard", status: "coming" },
+            { text: "Marketing dashboard", status: "coming" },
+            { text: "Dashboard Studio", status: "coming" },
+            { text: "Budgets against the ledger", status: "coming" },
+            { text: "Where members are, on a dashboard", status: "coming" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "growCase",
+      _key: "case",
+      cardLabel: "Sample · Elite Sports Academy",
+      caseTitle: "The Monday read, before the first coffee",
+      caseStyle: "display",
+      body: "Khalid Al Mansoori, the owner, opens Overview and sees attendance, money collected against billed and what is overdue, each with the time it was worked out. Mariam Saleh, the admin, schedules the attendance report to reach them both on Monday.",
+      rows: [
+        { term: "Opens on", text: "Overview, one branch or all three" },
+        { term: "Reads", text: "Attendance, collected against billed, overdue, with its time" },
+        {
+          term: "Schedules",
+          text: "The attendance report by email, every Monday at 08:00",
+        },
+        { term: "Never sees", text: "A figure outside their role's reach" },
+      ],
+      shot: shot(
+        "reports-case",
+        1600,
+        1323,
+        "The sample scheduled reports for Elite Sports Academy: the Monday attendance report to the owner and admin",
+      ),
+    },
+    {
+      _type: "moduleSiblings",
+      _key: "siblings",
+      title: "Keep exploring Money and growth",
+      all: PLATFORM,
+      prevLabel: PREVIOUS,
+      nextLabel: NEXT,
+      prev: { name: "Marketing", href: "/product/marketing", brief: "Campaigns, with consent" },
+      next: {
+        name: "Academorix Pay",
+        href: "/product/payments",
+        brief: "Memberships and invoices",
+      },
+    },
+    closing(
+      "Reports and dashboards",
+      "See your own month, live",
+      undefined,
+      "We show you the dashboards on a practice academy set up with your sports, then answer your questions.",
+    ),
+  ],
+};
+
+/* ========================================================================================= APPS */
+
+const INCLUDED = "Included";
+const NOT_SOLD = "Not sold";
+
+/** One plan's cell for an add-on, from the price book, with the row's own quiet line. */
+function cell(
+  id: AddOnId,
+  plan: AcademyPlanId,
+  sub?: (on: AddOnOnPlan) => string | undefined,
+): GrowPriceCell {
+  const on = ADD_ONS[id].perPlan[plan];
+  const s = sub?.(on);
+  switch (on.kind) {
+    case "included":
+      return { kind: "included", text: INCLUDED, sub: s };
+    case "price":
+      return {
+        kind: "price",
+        text: aed(on.amount.AED || on.perUnit?.AED || 0),
+        sub: s,
+      };
+    case "contract":
+      return { text: "By contract", sub: s };
+    default:
+      return { kind: "not_sold", text: NOT_SOLD };
+  }
+}
+
+const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined) =>
+  ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
+
+/** The status chip from the price book: on sale today is Live, the rest is Coming. */
+const STATUS = (id: AddOnId) =>
+  ADD_ONS[id].launchState === "live"
+    ? ({ kind: "live", label: "Live" } as const)
+    : ({ kind: "coming", label: "Coming" } as const);
+const LIVE = { kind: "live", label: "Live" } as const;
+
+const row = (
+  id: AddOnId,
+  name: string,
+  note: string | undefined,
+  sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
+  more: { statusNote?: string; status?: GrowPricesSection["groups"][0]["rows"][0]["status"] } = {},
+) => ({
+  name,
+  note,
+  cells: cells(id, sub),
+  status: more.status ?? STATUS(id),
+  statusNote: more.statusNote,
+});
+
+const setupOnce = (id: AddOnId): string | undefined => {
+  const sold = ACADEMY_PLAN_IDS.map((p) => ADD_ONS[id].perPlan[p]).find(
+    (on) => on.kind === "price" && on.setup,
+  );
+  return sold?.kind === "price" && sold.setup ? `Set-up ${aed(sold.setup.AED)} once` : undefined;
+};
+
+const streamUnits = (plan: AcademyPlanId) => {
+  const a = PLAN_CATALOGUE[plan].allowances;
+  return `${count(a["stream.minutes_stored"])} stored, ${count(a["stream.minutes_delivered"])} delivered`;
+};
+const STREAM_ADDON = ADD_ONS.live_streaming.includedUnits ?? {};
+
+const VIDEO = METERS["video.footage_minutes"];
+const videoHours = (plan: AcademyPlanId) =>
+  PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / VIDEO.per;
+const VIDEO_HOUR = VIDEO.overage ? aed(VIDEO.overage.AED) : "";
+
+const PRICE_TABLE: GrowPricesSection = {
+  _type: "growPrices",
+  _key: "add-ons",
+  anchor: "add-ons",
+  eyebrow: "Add-ons and prices",
+  title: "Priced once, in AED, before you switch it on",
+  titleMark: "before you switch it on",
+  lede: "Your plan decides what is included. Everything else is an add-on, and the price here is the price in Apps.",
+  columns: ["Add-on", ...ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name), "Status"],
+  groups: [
+    {
+      title: "Your brand",
+      rows: [
+        row("basic_look", "Basic academy look", "Crest, colours and a readability check"),
+        row("own_domain", "Own domain", "Your site and sign-up on your own address. A month"),
+        row("white_label", "White label", "No Powered by Academorix, your own fonts"),
+        row("email_sender", "Own email sender", "Email from your own address"),
+        row(
+          "branded_app",
+          "Branded store app",
+          "Your own Apple and Google accounts",
+          (on) => (on.kind === "price" ? "a month, billed yearly" : undefined),
+          { statusNote: setupOnce("branded_app") },
+        ),
+      ],
+    },
+    {
+      title: "Reach families",
+      rows: [
+        row(
+          "whatsapp_number",
+          "Own WhatsApp number",
+          "On Academorix's WhatsApp account",
+          undefined,
+          {
+            statusNote: `${setupOnce("whatsapp_number")}. Your own WhatsApp account stays a free connection`,
+          },
+        ),
+        row(
+          "live_streaming",
+          "Live streaming",
+          `${count(STREAM_ADDON["stream.minutes_stored"] ?? 0)} minutes stored, ${count(STREAM_ADDON["stream.minutes_delivered"] ?? 0)} delivered`,
+          (on, p) => (on.kind === "included" ? streamUnits(p) : undefined),
+        ),
+        row("e_signatures", "E-signatures", ADD_ONS.e_signatures.fairUse),
+      ],
+    },
+    {
+      title: "Run the people and the money",
+      rows: [
+        row(
+          "payroll",
+          "Payroll and WPS",
+          "Pay runs, payslips and the WPS file",
+          (on) =>
+            on.kind === "price" && on.includedUnits && on.perUnit
+              ? `${on.includedUnits} employees, then ${aed(on.perUnit.AED)} each`
+              : on.kind === "included" && on.quantity && on.perUnit
+                ? `${on.quantity}, then ${aed(on.perUnit.AED)} each`
+                : undefined,
+          {
+            status: LIVE,
+            statusNote: `Live on ${andList(plansWhere("payroll", "included"))}. Coming on ${andList(plansWhere("payroll", "price"))}`,
+          },
+        ),
+        row("extra_branch", "Extra branch", undefined, (on, p) =>
+          on.kind === "included" && ACADEMY_PLANS[p].limits.branches === null
+            ? "unlimited"
+            : undefined,
+        ),
+        row("extra_academy", "Extra academy", undefined, (on, p) =>
+          on.kind === "contract" ? `${PLAN_CATALOGUE[p].capacity.academies} included` : undefined,
+        ),
+        row("extra_staff_login", "Extra staff login", undefined),
+      ],
+    },
+    {
+      title: "On the pitch",
+      rows: [
+        {
+          ...row("wearables", "Wearables", "Footbar, with guardian consent. Football athletes"),
+          // Owner decision of 15 Nov: Wearables (Footbar) is built, no Coming chip.
+          status: LIVE,
+          cells: ACADEMY_PLAN_IDS.map((p) => {
+            const on = ADD_ONS.wearables.perPlan[p];
+            if (on.kind === "included")
+              return {
+                kind: "included" as const,
+                text: `${count(on.quantity ?? 0)} included`,
+                sub: on.perUnit ? `then ${aed(on.perUnit.AED)}` : undefined,
+              };
+            return cell("wearables", p, () => "a connected athlete");
+          }),
+        },
+        {
+          name: "Video analysis",
+          note: "Match video review, in beta",
+          cells: ACADEMY_PLAN_IDS.map((p) => ({
+            text: `${videoHours(p)} hours`,
+            sub: `then ${VIDEO_HOUR} an hour`,
+          })),
+          status: { kind: "beta", label: "Beta" },
+        },
+        {
+          name: "Showcase studio",
+          note: "Cuts and collages from match video",
+          // Owner decision of 15 Nov: not priced yet.
+          cells: ACADEMY_PLAN_IDS.map(() => ({ text: "Price shown at checkout" })),
+          status: { kind: "coming", label: "Coming" },
+        },
+      ],
+    },
+    {
+      title: "Room and support",
+      rows: [
+        row(
+          "premium_support",
+          "Premium support",
+          "4 hour response, WhatsApp line, quarterly review",
+        ),
+        row(
+          "guided_onboarding",
+          "Guided onboarding",
+          "Data import and two trainings. Priced once",
+          (on, p) =>
+            on.kind === "price"
+              ? ADD_ONS.guided_onboarding.variants?.[p]
+              : on.kind === "included"
+                ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
+                : undefined,
+          { statusNote: `Coming outside ${enterprise.name}` },
+        ),
+        row(
+          "identity_checks",
+          "Identity checks",
+          "Optional, for adults. Checks a safeguarding rule requires are free",
+          () => "a check",
+        ),
+        row(
+          "background_checks",
+          "Background checks",
+          "UAE, adults. Staff can upload their own certificate free",
+          () => "a check",
+        ),
+      ],
+    },
+    {
+      title: "For developers and growth",
+      rows: [
+        row(
+          "developer_api",
+          "Developer API",
+          "API keys and a requests meter",
+          (on, p) => (on.kind === "included" ? `${API_REQUESTS(p)} requests` : undefined),
+          { statusNote: "Live where included" },
+        ),
+        row("ads_connector", "Ads connector", "Accounts, hashed audiences, lead forms"),
+      ],
+    },
+    {
+      title: "Connections",
+      rows: [
+        {
+          name: "Stripe, your own Unifonic or Twilio account, your own WhatsApp account, calendar, accounting, Footbar link",
+          note: "Never metered, never counted against a plan",
+          cells: ACADEMY_PLAN_IDS.map(() => ({ kind: "included" as const, text: "Free" })),
+          status: LIVE,
+          statusNote: "Your provider bills you for its own service",
+        },
+      ],
+    },
+  ],
+  notes: [
+    `Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is ${DOMAIN_LINE}.`,
+    "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.",
+  ],
 };
 
 const APPS: PageDoc = {
@@ -935,496 +1355,829 @@ const APPS: PageDoc = {
   _id: "page.product-apps",
   slug: "product-apps",
   path: "/product/apps",
-  title: "Apps",
+  title: "Apps and integrations",
   seo: {
-    title: "Apps and connections",
+    title: "Apps and integrations",
     description:
-      "Stripe card payments, texts through Academorix or your own account, coach calendars and Footbar wearables connect today. The Apps catalogue is on the way.",
+      "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.",
   },
   sections: [
     {
       _type: "growHero",
       _key: "hero",
-      eyebrow: "Apps",
-      title: "Connect what you already use",
-      titleMark: "already use",
-      body: "Card payments, text messages and calendars each live in a different tool. Academorix takes card payments through Stripe, sends texts through its own account or yours, and puts sessions in your coaches' calendars.",
-      ctas: [DEMO, { label: PRICING.label, href: PRICING.href }],
-      notice: PROPOSED_PRICES,
-      shots: [SHOTS.appsCatalogue],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "Parts of this tour",
-      tone: "default",
-      items: [
-        { label: "The Apps catalogue", href: "#catalogue" },
-        { label: "Protecting children", href: "#protects" },
-        { label: "Connects today", href: "#works-with" },
-        { label: "Questions", href: "#questions" },
+      eyebrow: "Apps and add-ons",
+      eyebrowNote: "One store, one bill",
+      title: "Every extra tool is another login and another bill",
+      titleMark: "and another bill",
+      markStyle: "ink",
+      body: "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.",
+      ctas: [
+        { ...TRIAL, variant: "secondary" },
+        { label: "See every price", href: "#add-ons" },
       ],
-    },
-    {
-      _type: "growGroup",
-      _key: "catalogue",
-      anchor: "catalogue",
-      status: "coming",
-      title: "One catalogue for everything you connect",
-      lede: "The Apps catalogue is designed and on the way. It brings today's connections into one place and adds the ones below.",
-      rows: [
-        {
-          anchor: "one-app-per-job",
-          eyebrow: "One app per job",
-          title: "The provider sits inside the app",
-          body: "Accounting is one app. Inside it you choose Xero, Zoho Books, Odoo or QuickBooks, and you can switch later without losing what was already posted. Searching for a provider finds its app.",
-          checks: [
-            "Invoices, payments and refunds posted as they happen",
-            "The sync line shown on every invoice",
-            "Free apps, paid apps and apps included on your plan, priced once",
-          ],
-          shot: SHOTS.appsAccounting,
-          flip: true,
-        },
-        {
-          anchor: "your-apps",
-          eyebrow: "Your apps",
-          title: "Every connection in one list",
-          body: "See what each app costs, what it used this month and who installed it. An app that needs you says so, like a wearable that two athletes must reconnect.",
-          checks: [
-            "Use against your plan's allowance, with a warning at 80% and 100%",
-            "Nothing stops in the middle of the month",
-            "Each app shows who installed it and when",
-          ],
-          notice: { label: PROPOSED_PRICES.label },
-          shot: SHOTS.appsYours,
-        },
-        {
-          anchor: "outside-apps",
-          eyebrow: "Outside apps",
-          title: "Outside apps ask first",
-          body: "A provider built by someone else lists exactly what it would read and change, why, and where it processes data. You allow it after confirming it's you, and you can take it back at any time.",
-          checks: [
-            "Personal details are off until you switch them on",
-            "Unused for 90 days, it stops and asks again",
-            "Reviewed by Academorix before it is listed",
-          ],
-          shot: SHOTS.appsOutside,
-          flip: true,
-        },
-      ],
-    },
-    {
-      _type: "featureGrid",
-      _key: "protects",
-      anchor: "protects",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "Connections never reach a child's records",
-      columns: 3,
-      items: [
-        {
-          icon: "shield",
-          title: "Medical and safeguarding stay in",
-          body: "No app reads medical records, safeguarding cases or message text. An app never moves money and never changes who can do what.",
-        },
-        {
-          icon: "pulse",
-          title: "A guardian's yes first",
-          body: "A wearable connects only after a guardian records their consent. Disconnecting deletes the provider's access straight away.",
-        },
-        {
-          icon: "lock",
-          title: "Your keys stay hidden",
-          body: "A provider's password or key is written once and never shown again. Staff see who set it and when, not the value.",
-        },
-      ],
+      note: "The store front is coming. Connections to Stripe, your own Unifonic or Twilio account and your own WhatsApp account work today, free.",
+      noteStatus: "coming",
+      shot: shot(
+        "apps-hero",
+        1600,
+        1293,
+        "The Apps shelf: add-ons with a switch and a price each, and the line each one adds to the Academorix invoice",
+      ),
+      phoneShot: shot(
+        "apps-hero-phone",
+        1050,
+        1617,
+        "The Apps shelf with three add-ons and the lines they add to the Academorix invoice",
+      ),
+      wide: shot(
+        "apps-store",
+        1600,
+        849,
+        "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming",
+      ),
+      wideStatus: "coming",
     },
     {
       _type: "growCards",
-      _key: "works-with",
-      anchor: "works-with",
-      eyebrow: "Works with, today",
-      title: "These connect now",
-      columns: 4,
+      _key: "marketplace",
+      anchor: "marketplace",
+      eyebrow: "How Apps works",
+      title: "Find it, choose the service, approve it",
+      titleMark: "approve it",
+      lede: "Buying software for an academy should not mean a new tool for every need. Apps turns every extra into a switch in one place.",
+      variant: "shots",
       items: [
         {
+          title: "Find it by what you need to do",
+          body: "Eight categories, from Grow your academy to Room and support, and a search that knows services by name: type Odoo or Meta and see which app they live in.",
+          status: "coming",
+          shot: shot(
+            "apps-how-1",
+            1170,
+            747,
+            "The Apps store front with its categories and a few apps",
+          ),
+        },
+        {
+          title: "Pick the service, keep the app",
+          body: "Text messages is one app. Send through Academorix's account, or connect your own Unifonic or Twilio account and families see your name as the sender.",
+          status: "coming",
+          shot: shot(
+            "apps-how-2",
+            1170,
+            747,
+            "Text messages shown as one app with three services to choose from",
+          ),
+        },
+        {
+          title: "Staff ask, an owner decides",
+          body: "Anyone on staff can ask for an app. The request waits in Requests with the price and where the data is processed, and nothing is bought until an owner says yes.",
+          status: "coming",
+          shot: shot(
+            "apps-how-3",
+            1170,
+            747,
+            "A request from a finance colleague waiting for the owner",
+          ),
+        },
+      ],
+    },
+    PRICE_TABLE,
+    {
+      _type: "growProviders",
+      _key: "works",
+      eyebrow: "Works with",
+      title: "Choose the service inside each app",
+      titleMark: "each app",
+      lede: "An app is the job. The service is who does it. Connecting your own account is free and never metered, and your provider bills you directly for its own service.",
+      rows: [
+        {
           icon: "card",
-          title: "Card payments",
-          body: "Stripe. Families pay by card, Apple Pay or Google Pay, straight to your academy's Stripe account.",
-          chip: "Connects today",
+          title: "Payments",
+          body: "Families pay by card, you get paid out",
+          providers: [{ name: "Stripe" }],
         },
         {
           icon: "comments",
           title: "Text messages",
-          body: "Through Academorix's account, or your own Unifonic or Twilio account with your sender name.",
-          chip: "Connects today",
+          body: "Free to connect your own account",
+          providers: [{ name: "Academorix" }, { name: "Unifonic" }, { name: "Twilio" }],
+        },
+        {
+          icon: "phone",
+          title: "WhatsApp",
+          body: "Your own account, billed by Meta",
+          providers: [{ name: "WhatsApp" }],
+        },
+        {
+          icon: "receipt",
+          title: "Accounting",
+          body: "Invoices and payments into your books",
+          providers: [
+            { name: "QuickBooks", coming: true },
+            { name: "Xero", coming: true },
+            { name: "Odoo", coming: true },
+          ],
         },
         {
           icon: "calendar",
-          title: "Calendars",
-          body: "Each coach connects Google or Microsoft. Sessions go in, and only busy times come back.",
-          chip: "Connects today",
+          title: "Calendar",
+          body: "Sessions in the calendars people open",
+          providers: [{ name: "Google Calendar", coming: true }],
         },
         {
           icon: "pulse",
           title: "Wearables",
-          body: "Footbar for football athletes, connected only after a guardian gives a recorded yes.",
-          chip: "Connects today",
+          body: "Measured session data, with a guardian's yes",
+          providers: [{ name: "Footbar" }],
+        },
+        {
+          icon: "megaphone",
+          title: "Ads and social",
+          body: "Audiences and lead forms from one place",
+          providers: [
+            { name: "Meta", coming: true },
+            { name: "TikTok", coming: true },
+          ],
+        },
+        {
+          icon: "bolt",
+          title: "Automation",
+          body: "Signed events to the tools you already use",
+          providers: [{ name: "Zapier" }],
+        },
+        {
+          icon: "fingerprint",
+          title: "Sign-in",
+          body: "Adults sign in with their national ID",
+          providers: [{ name: "UAE PASS" }],
+        },
+        {
+          icon: "comments",
+          title: "Help and support",
+          body: "Talk to the Academorix team from the console",
+          providers: [{ name: "Intercom" }],
         },
       ],
-      note: "Developer API keys for your own systems work today. The developer workbench, accounting, WhatsApp and Ads arrive with the Apps catalogue.",
-      noteIcon: "code",
+      link: { label: "Browse all integrations", href: "/integrations" },
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "App questions",
-      title: "What academies ask",
-      structuredData: true,
+      _type: "growSplit",
+      _key: "governance",
+      eyebrow: "Upgrade governance",
+      title: "You stay in charge of every change",
+      titleMark: "every change",
+      steps: [
+        {
+          title: "The price comes first",
+          body: "Every app shows what it costs a month, in AED, before you add it. A paid app joins the invoice you already get on the 1st.",
+        },
+        {
+          title: "Staff ask, an owner decides",
+          body: "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the UAE.",
+        },
+        {
+          title: "Each app says what it reads and changes",
+          body: "Read and change are listed in plain words, with the reason. An app can never read medical, safeguarding or messages, and can never move money.",
+        },
+        {
+          title: "More access means another yes",
+          body: "If an app asks for more later, it keeps today's access until you decide. An app unused for 90 days stops, and you are asked again.",
+        },
+        {
+          title: "Going down a plan shows what changes first",
+          body: "Before a move you see which apps become paid, which end and when, and what you can export. Nothing changes before the date you confirm.",
+        },
+      ],
+      scene: "tray",
+      flip: true,
+      shot: shot(
+        "apps-governance",
+        1600,
+        1547,
+        "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the UAE",
+      ),
+    },
+    {
+      _type: "growCards",
+      _key: "developers",
+      anchor: "developer-api",
+      eyebrow: "For developers",
+      title: "Your own tools can listen, and ask",
+      titleMark: "and ask",
+      lede: `Webhooks are live. The developer API is included from ${API_FROM}, with ${API_REQUESTS("business")} requests, and ${API_REQUESTS("enterprise")} on ${enterprise.name}.`,
+      variant: "dev",
       items: [
         {
-          q: "What connects today?",
-          a: "Card payments through Stripe, text messages through Academorix's account or your own Unifonic or Twilio account, Google and Microsoft calendars for coaches, Footbar wearables for football athletes, and developer API keys for your own systems.",
+          icon: "bolt",
+          title: "Signed outbound webhooks",
+          body: "Events on your academy's records go to your endpoint, signed, with retries and a delivery log you can read. Pause an endpoint any time.",
+          codeLabel: "A signed webhook delivery",
+          code: 'POST https://hooks.example/academorix\nAcademorix-Signature: t=1763188320,v1=9c1f…\n{\n  "type": "invoice.paid",\n  "academy": "acd_…",\n  "data": { "invoice": "INV-2026-0412", "amount": 125000 }\n}',
         },
         {
-          q: "When does the Apps catalogue arrive?",
-          a: "It is designed and on the way. It brings today's connections into one place and adds accounting, WhatsApp, Ads and the developer workbench.",
-        },
-        {
-          q: "Can an app read medical or safeguarding records?",
-          a: "No. No app reads medical records, safeguarding cases or message text. An app never moves money and never changes who can do what.",
-        },
-        {
-          q: "Who can see our provider keys?",
-          a: "Nobody. A provider's password or key is written once and never shown again. Staff see who set it and when, not the value.",
+          icon: "key",
+          title: "Developer API and keys",
+          body: "Create keys in Developer, see the requests meter against your plan, and get 14 days' notice before a key stops.",
+          checks: [
+            "Keys by name, with an expiry and who made them",
+            `A requests meter: ${API_REQUESTS("business")} on ${business.name}, ${API_REQUESTS("enterprise")} on ${enterprise.name}`,
+            "Private apps your academy built, with their own approval screen",
+            "Tenant and scope come from the session, never from a request",
+          ],
         },
       ],
     },
     {
-      _type: "cta",
-      _key: "cta",
-      title: "See it with your own academy",
-      body: "We show you the product on a practice academy set up with your sports, then answer your questions.",
-      primary: DEMO,
-      secondary: SALES,
+      _type: "growCards",
+      _key: "everything",
+      eyebrow: "Everything in Apps",
+      title: "Twelve things the store takes care of",
+      titleMark: "takes care of",
+      variant: "grid",
+      items: [
+        {
+          title: "A store front inside the console",
+          body: "Discover, Your apps, Requests and Developer in one place.",
+          status: "coming",
+        },
+        {
+          title: "Eight categories and a search",
+          body: "Search by app or by the service inside it, like Odoo or Meta.",
+          status: "coming",
+        },
+        {
+          title: "Works-with rows",
+          body: "Each app lists the services it works with, so you choose a service, not another tool.",
+          status: "coming",
+        },
+        {
+          title: "Price before you add",
+          body: "Monthly price in AED, what it adds to your invoice, and the first partial month.",
+          status: "coming",
+        },
+        {
+          title: "Add-ons billed with your plan",
+          body: "On the invoice of the 1st. One bill, in AED.",
+          status: "coming",
+        },
+        {
+          title: "Your apps, with health",
+          body: "Connected, waiting for DNS, needs attention: one list, with this month's use.",
+          status: "coming",
+        },
+        {
+          title: "Requests and approvals",
+          body: "Staff ask, an owner reviews, the audit log records who allowed what.",
+          status: "coming",
+        },
+        {
+          title: "Apps outside the UAE need an owner's yes",
+          body: "Each names its country and what it receives. Off by default.",
+          status: "coming",
+        },
+        {
+          title: "Access you can read",
+          body: "What an app reads, what it changes, where, for how long, and what it costs.",
+          status: "coming",
+        },
+        {
+          title: "Usage meters and spending caps",
+          body: "Watch use against your plan and set a limit before an overage.",
+          status: "coming",
+        },
+        {
+          title: "Plan moves explained first",
+          body: "What becomes paid, what ends, what stays, before you confirm.",
+          status: "coming",
+        },
+        {
+          title: "Developer API and webhooks",
+          body: "Keys, a requests meter, signed events with retries and a delivery log.",
+        },
+      ],
     },
+    {
+      _type: "moduleSiblings",
+      _key: "siblings",
+      title: "Keep exploring Platform and scale",
+      all: PLATFORM,
+      prevLabel: PREVIOUS,
+      nextLabel: NEXT,
+      prev: { name: "Enterprise", href: "/enterprise", brief: "Academy groups, federations" },
+      next: {
+        name: "Branding and white label",
+        href: "/white-label",
+        brief: "Your crest, colours, domain",
+      },
+    },
+    closing(
+      "Apps and add-ons",
+      "One store. One bill.",
+      "One bill.",
+      "Start with the plan that fits today, and add only what you use. Every connection to your own Stripe, Unifonic, Twilio or WhatsApp account is free.",
+    ),
   ],
 };
 
-/* ─── /product/ai (the short tour; /ai is the full page) ────────────────────────────────── */
+/* ======================================================================================== SETUP */
 
-const AI: PageDoc = {
+const ONBOARDING = (plan: AcademyPlanId) => aed(priceOn("guided_onboarding", plan));
+
+const SETUP: PageDoc = {
   _type: "page",
-  _id: "page.product-ai",
-  slug: "product-ai",
-  path: "/product/ai",
-  title: "Academorix AI",
+  _id: "page.product-setup",
+  slug: "product-setup",
+  path: "/product/setup",
+  title: "Set up and switch",
   seo: {
-    title: "Academorix AI tour",
+    title: "Set up and switch",
     description:
-      "Answers that show their sources and drafts a person confirms. Records stay stored in the UAE; questions are processed in the United States or the EU.",
+      "Send the roster you already have: Academorix checks every row first, your staff set up in a quiet academy with a practice copy to try, and families hear nothing until you go live.",
   },
   sections: [
     {
       _type: "growHero",
       _key: "hero",
-      tone: "night",
-      badge: "Academorix AI · Beta · On every plan",
-      ai: true,
-      title: "AI built for the people who coach kids",
-      titleMark: "coach kids",
-      body: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.",
-      ctas: [DEMO, { label: "Start free trial", href: START_TRIAL_HREF }],
-      link: { label: "See how it works", href: "/ai" },
-      shots: [SHOTS.aiPanel],
+      eyebrow: "Set up and switch",
+      eyebrowNote: "On every plan",
+      title: "Leave the spreadsheet. Keep every row.",
+      titleMark: "Keep every row.",
+      markStyle: "ink",
+      body: "Send the roster you already have. Academorix checks every row first, shows what needs a fix and adds nothing until it is right. Your staff set up in a quiet academy, and families hear nothing until you go live.",
+      ctas: [DEMO, TRIAL],
+      note: `The trial runs on ${ACADEMY_PLANS[TRIAL_PLAN].name} and needs no card.`,
+      shot: shot(
+        "setup-hero",
+        1600,
+        1452,
+        "A spreadsheet of 148 rows turning into the roster: columns matched to Academorix fields, each marked matched or check, and 145 athletes added with their guardians linked while one row waits for a fix",
+      ),
+      phoneShot: shot(
+        "setup-hero-phone",
+        1050,
+        1284,
+        "Columns of athletes-november.xlsx matched to Academorix fields, checked before anything is saved",
+      ),
     },
     {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "Parts of this tour",
-      tone: "night",
+      _type: "moduleSays",
+      _key: "says",
       items: [
-        { label: "Answers", href: "#answers" },
-        { label: "Fixed places", href: "#fixed-places" },
-        { label: "Privacy", href: "#privacy" },
-        { label: "How it works", href: "#how-it-works" },
-        { label: "Protecting children", href: "#protects" },
-        { label: "What comes out", href: "#data-out" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "growGroup",
-      _key: "in-the-console",
-      anchor: "in-the-console",
-      eyebrow: "In the console",
-      title: "Answers you can check, drafts you confirm",
-      rows: [
         {
-          anchor: "answers",
-          eyebrow: "Answers",
-          title: "Every answer shows its sources",
-          body: "The answer names the records it read: the roster, each invoice, the registers. Open any of them to check. A table or a chart comes with the words when it helps.",
-          checks: [
-            "A message it drafts waits as a draft for 24 hours",
-            "Nothing is sent or changed until a person confirms",
-            "A child whose family said no is left out, and the answer says so",
-          ],
-          shot: SHOTS.aiAnswer,
-          flip: true,
+          title: "Checked first",
+          body: "A dry run lists every problem per row. Nothing is added until the file is right.",
         },
         {
-          anchor: "fixed-places",
-          eyebrow: "Fixed places",
-          title: "In the same place on every page",
-          body: "The Assistant has one place on each kind of page: a short brief at the top of a record, a question about the people you selected in a list, an explanation beside a number, a draft beside a message box, and a composer on Home.",
-          checks: [
-            "It reads only what your role may read",
-            "Suggested questions for your role",
-            "Credits by plan; running out pauses the Assistant and nothing else",
-          ],
-          shot: SHOTS.aiComposer,
+          title: "Quiet until live",
+          body: "Staff work as normal. Invitations, messages and card payments wait for you.",
         },
         {
-          anchor: "privacy",
-          eyebrow: "Privacy",
-          title: "It never sees what it should not",
-          body: "Some records never reach the Assistant, for any role. Your academy's records stay stored in the UAE; questions are processed in the United States or the European Union and not stored there.",
-          checks: [
-            "Message text is never sent",
-            "Not used to train AI models",
-            "Every use is in the audit log, with counts and never the text",
-          ],
-          shot: SHOTS.aiPrivacy,
-          flip: true,
+          title: "Practise first",
+          body: "A practice academy with invented children, to try every task before families see it.",
         },
       ],
     },
     {
-      _type: "growCards",
-      _key: "how-it-works",
-      anchor: "how-it-works",
+      _type: "growSteps",
+      _key: "flow",
+      eyebrow: "How it goes",
+      title: "From file to live, in the order the product wants",
+      lede: "Steps run side by side in set-up mode, so registers can start while imports and payments finish. One readiness check opens the academy.",
+      items: [
+        {
+          title: "Choose how to start",
+          body: "Import, sample data or start empty. Switch any time.",
+        },
+        {
+          title: "Import your lists",
+          body: "Athletes, guardians, staff and teams, checked before anything is written.",
+        },
+        {
+          title: "Set up beside it",
+          body: "A checklist on Home. Staff work as normal while families hear nothing.",
+        },
+        { title: "Practise", body: "A practice academy with invented children, for every task." },
+        { title: "Check, then go live", body: "One readiness check, then one deliberate click." },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "import",
+      anchor: "import",
       tone: "muted",
-      eyebrow: "How it works",
-      title: "Eight phases, from data in to data out",
-      titleMark: "data out",
-      lede: "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.",
-      columns: 4,
-      items: [
+      headLayout: "stack",
+      eyebrow: "Import",
+      title: "Bring the file you have",
+      lede: "Athletes, guardians, staff and teams come in from one workbook, or from a CSV for each list. Match your columns once, see every problem before anything is written, and add the rest in one go.",
+      link: {
+        label: "Import, export and print, in Enrolment and people",
+        href: "/product/enrolment",
+      },
+      figures: [
         {
-          step: "1",
-          kicker: "Collect the records",
-          title: "Start from records your academy already keeps",
-          body: "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from a short, fixed list of facts for each kind of request.",
-          specs: [
-            { key: "1.2", text: "A fixed list of facts for each kind of request" },
-            { key: "1.3", text: "Safeguarding and medical records are never read" },
-            { key: "1.4", text: "Only children whose family allowed AI are included" },
+          title: "Match your columns",
+          body: "Your column on the left, our field on the right. Names that agree match by themselves, and dates are read day first or month first, as you say.",
+          shot: shot(
+            "setup-import-1",
+            1152,
+            1323,
+            "Import step 2 of 5: your columns on the left, our fields on the right, each marked Matched, Check or Left out, with a day-first or month-first question",
+          ),
+        },
+        {
+          title: "See every problem first",
+          body: "Every row is checked and nothing is written. Fix a row in place, or download the rows to fix. An athlete under 18 needs a guardian.",
+          shot: shot(
+            "setup-import-2",
+            1152,
+            1323,
+            "Import step 3 of 5: the problems found, such as a birth date in the future, athletes under 18 with no guardian and an unknown team, with a button to add 145 athletes and a progress bar",
+          ),
+        },
+        {
+          title: "Take any list back out",
+          body: "Export to CSV, Excel or PDF, or print the same view. The file says it holds personal data, so you keep it somewhere safe.",
+          shot: shot(
+            "setup-import-3",
+            1152,
+            1323,
+            "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF",
+          ),
+        },
+      ],
+      footnote:
+        "Sample data: an athletes workbook of 148 rows. The import runs the same five steps for every list: upload, map, validate, confirm, complete.",
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "What comes across",
+      title: "Everything a spreadsheet holds, and what is checked on the way",
+      layout: "rows",
+      marker: "check",
+      groups: [
+        {
+          title: "Bring in",
+          note: "Lists you already keep",
+          items: [
+            { text: "Athletes, guardians, staff and teams from one workbook" },
+            { text: "Athletes and guardians as CSV, with a template to download" },
+            { text: "Columns matched for you, dates read day first or month first" },
+            { text: "Photos only where a guardian has agreed" },
+            { text: "Past sessions and attendance, kept silent", status: "coming" },
+            { text: "Memberships, opening balances and expenses", status: "coming" },
           ],
         },
         {
-          step: "2",
-          kicker: "Know who's asking",
-          title: "Run with the asker's own permissions",
-          body: "The engine reads as the person asking, so it can only use records they could already open.",
-          specs: [
-            { key: "2.2", text: "Only the academy, branches and teams they can see" },
-            { key: "2.3", text: "The record on screen, named beside the answer" },
-          ],
-        },
-        {
-          step: "3",
-          kicker: "Remove contact details",
-          title: "Strip contact details and ID numbers",
-          body: "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Only a count of what was removed is kept.",
-          specs: [
-            { key: "3.1", text: "Email addresses removed" },
-            { key: "3.2", text: "Phone, card and ID numbers removed" },
-            { key: "3.3", text: "Bank account numbers (IBANs) removed" },
-          ],
-        },
-        {
-          step: "4",
-          kicker: "Draft the output",
-          title: "Draft something useful",
-          body: "What comes out is a draft: a brief, a summary or a suggestion, labelled as AI-generated and open for editing before anyone uses it.",
-          specs: [
-            { key: "4.1", text: "A brief, a summary or a suggestion, never a verdict" },
-            { key: "4.2", text: "Written in English, Arabic or Russian" },
-          ],
-        },
-        {
-          step: "5",
-          kicker: "Check before it's shown",
-          title: "Check it before anyone uses it",
-          body: "Each draft is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.",
-          specs: [
-            { key: "5.3", text: "It never ranks or compares children" },
-            { key: "5.4", text: "A person approves anything that is saved or sent" },
-          ],
-        },
-        {
-          step: "6",
-          kicker: "Your academy's controls",
-          title: "Your academy decides when it runs",
-          body: "An owner or admin decides whether Academorix AI runs in the academy, and can set a monthly allowance.",
-          specs: [
-            { key: "6.1", text: "An owner or admin can switch it off at any time" },
-            { key: "6.3", text: "Up to 20 requests a minute per person" },
-          ],
-        },
-        {
-          step: "7",
-          kicker: "Safety and privacy",
-          title: "Safety and privacy, all the way through",
-          body: "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.",
-          specs: [
+          title: "Check first",
+          note: "Nothing is written yet",
+          items: [
+            { text: "A dry run that lists every problem per row" },
             {
-              key: "7.2",
-              text: "Stored in the UAE; processed in the United States, or the EU (Sweden) if Academorix switches to it",
+              text: "Future birth dates, under 18 with no guardian, unknown teams and likely duplicates",
             },
-            { key: "7.3", text: "Not used to train AI models" },
+            { text: "Room on your plan checked for the whole file" },
+            { text: "A retry returns the first result, so nothing is added twice" },
+            { text: "Rows to fix, ready to download" },
+            { text: "One audit line with counts, never names" },
           ],
         },
         {
-          step: "8",
-          kicker: "FAQs",
-          title: "Questions, answered",
-          body: "What owners, coaches and families ask us most about Academorix AI.",
-          link: { label: "Read the questions", href: "#questions" },
+          title: "Stay quiet",
+          note: "Until you go live",
+          items: [
+            { text: "Family invitations held, then sent at go live" },
+            { text: "Messages and reminders held, and you send or discard each one" },
+            { text: "Card payments in test mode, test payments cleared at go live" },
+            { text: "Staff work as normal: registers, schedule and imports" },
+            { text: "A set-up strip on every page, so nobody forgets" },
+            { text: "Settings stay open in every mode" },
+          ],
+        },
+        {
+          title: "Take it back",
+          note: "Your data stays yours",
+          items: [
+            { text: "Export any list to CSV, Excel or PDF" },
+            { text: "Print the same view on paper" },
+            { text: "Read-only if you stop paying, with all data kept" },
+            { text: "Academy close, with an erasure certificate" },
+            { text: "Personal data stored in the UAE" },
+            { text: "Delete your account whenever you decide" },
+          ],
         },
       ],
-      link: { label: "The whole engine on the Academorix AI page", href: "/ai" },
     },
     {
-      _type: "featureGrid",
-      _key: "protects",
-      anchor: "protects",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "A yes for each child, and never for under-18 athletes",
-      columns: 3,
-      items: [
+      _type: "growSplit",
+      _key: "assistant",
+      tone: "muted",
+      eyebrow: "The Assistant",
+      title: "Old exports tidied by a draft you confirm",
+      lede: "Exports from an older system rarely line up. The Assistant reads your column names, drafts the fixes for dates of birth, duplicates and spellings, and shows them as a draft. You read it, then confirm.",
+      checks: [
+        "It reads column names, never the families' details",
+        "Nothing changes until you confirm the draft",
+        "On from day one for every academy, and not used to train models",
+      ],
+      files: {
+        label: "Start from the files they all export",
+        items: ["Microsoft Excel", "Google Sheets", "CSV"],
+      },
+      links: [{ label: "How the Assistant works with your data", href: "/ai" }],
+      scene: "tray",
+      shot: shot(
+        "setup-assistant",
+        1600,
+        1016,
+        "The Add athletes step in progress with 8 rows still to fix, and the Assistant's draft to fix them: 5 dates of birth from last season's register and 3 duplicates merged, nothing changed until you confirm",
+      ),
+    },
+    {
+      _type: "growSplit",
+      _key: "guided",
+      eyebrow: "Guided set-up",
+      title: "Home tells you what is left",
+      lede: "The set-up card lists the steps, and the system decides which are done: nothing is ticked by hand. Each step opens the right page, with the Assistant ready to draft the next one.",
+      checks: [
+        "Choose how to start: import, sample data or empty",
+        "Secure the owner account with a passkey or a second step first",
+        "Staff are invited by role and see a first run made for their job",
+        "Your crest and colours, free on every plan",
+        "Codes for coaches and families to join the app",
+      ],
+      links: [
+        { label: "Branding and white label", href: "/white-label" },
+        { label: `Pricing and the ${TRIAL_DAYS}-day trial`, href: "/pricing" },
+      ],
+      scene: "tray",
+      flip: true,
+      shot: shot(
+        "setup-guided",
+        1422,
+        1503,
+        "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "mode",
+      tone: "muted",
+      headLayout: "stack",
+      eyebrow: "Set-up mode",
+      title: "A quiet academy, until you say go",
+      lede: "Everything you add is real and stays as it is when you go live. Until then, nothing reaches families or athletes, and card payments stay in test mode.",
+      figures: [
         {
-          icon: "person",
-          title: "Consent per child",
-          body: "A child's data reaches Academorix AI only with a current yes in the Consent Centre, from a guardian, or from the athlete at 18. No decision means no.",
+          title: "Held, not lost",
+          body: "Messages and reminders to families wait. Staff get theirs now, and at go live you send or discard each one.",
+          shot: shot(
+            "setup-mode-1",
+            1152,
+            1053,
+            "A message held until go live: 14 families get it when you go live, staff have it now, with send a test, edit and discard",
+          ),
         },
         {
-          icon: "lock",
-          title: "Not for athletes under 18",
-          body: "An athlete under 18 who opens the Assistant is told it is not available to them. Coaches and guardians may still use it, with the family's yes.",
+          title: "Test payments, cleared at go live",
+          body: "Cards run in Stripe test mode while you set up. Nothing moves, nothing is counted, and the invoice goes back to Due at go live.",
+          shot: shot(
+            "setup-mode-2",
+            1152,
+            1053,
+            "A test payment on an invoice: Stripe test mode, money moved none, cleared at go live",
+          ),
         },
         {
-          icon: "shield",
-          title: "Never a verdict on a child",
-          body: "It never selects, rates or ranks a child on its own. It suggests, and a coach decides.",
+          title: "Preview as a family",
+          body: "See the family app as one family sees it, with the held message and a test payment, before anyone is invited.",
+          shot: shot(
+            "setup-mode-3",
+            1152,
+            1053,
+            "Preview as a family: the family app home with the next session, November fees and a held message",
+          ),
         },
       ],
+    },
+    {
+      _type: "growSplit",
+      _key: "practice",
+      anchor: "practice-academy",
+      tone: "night",
+      layout: "stack",
+      eyebrow: "Practice academy",
+      title: "Try it with invented children first",
+      lede: "Take a register, message a team, record a payment at the desk, register an athlete, release a child at pickup and report an incident, all on sample data. Reset it before the next group trains.",
+      shot: {
+        ...shot(
+          "setup-practice",
+          1600,
+          796,
+          "The practice academy: a striped strip saying sample data, nothing is ever sent or charged, six things to practise with two done, sample people, and what is never done from here",
+        ),
+        theme: "dark",
+      },
+      figures: [
+        {
+          title: "One click to make it",
+          body: "A copy of your branches, teams, season and settings, with invented athletes, families and invoices. None of your real people.",
+          shot: {
+            ...shot(
+              "setup-practice-1",
+              1152,
+              1173,
+              "Create a practice academy in one click: a copy of your branches, teams, season and settings with invented athletes, families and invoices",
+            ),
+            theme: "dark",
+          },
+        },
+        {
+          title: "Nothing leaves, nothing is charged",
+          body: "Messages stay in the practice inbox, cards take test numbers only, invitations are shown and never sent.",
+          shot: {
+            ...shot(
+              "setup-practice-2",
+              1152,
+              1173,
+              "Never from here: messages kept in the practice inbox, test cards only, invitations never sent, API keys and webhooks off; and a card payment that takes a test card only",
+            ),
+            theme: "dark",
+          },
+        },
+        {
+          title: "Copy the set-up to live",
+          body: "Pick the parts, see every change, and undo the copy for 24 hours. People, money and files are never copied.",
+          shot: {
+            ...shot(
+              "setup-practice-3",
+              1152,
+              1173,
+              "Copy set-up to live: structure, settings, price lists and templates, with people, money and files never copied",
+            ),
+            theme: "dark",
+          },
+        },
+      ],
+    },
+    {
+      _type: "growSplit",
+      _key: "go-live",
+      anchor: "go-live",
+      layout: "stack",
+      eyebrow: "Go live",
+      title: "The system checks. You press the button.",
+      lede: "Before an academy opens, the readiness check looks at what families, money and safety need. Fix what blocks, decide on the rest, then confirm once.",
+      checks: [
+        "Blockers block; lines worth fixing can be skipped, with your name and a reason",
+        "Safety lines are never skipped, for any role",
+        "Each line opens the exact page to fix, and is checked again when you return",
+        "Owners and admins confirm, and the audit log records it",
+        "Family invitations go out, cards switch to live and the set-up strip leaves every page",
+      ],
+      shot: shot(
+        "setup-golive",
+        1600,
+        801,
+        "The go-live readiness check grouped by payments, safety, messages and people, and the Go live now dialog: 118 family invitations sent, cards switched to live and the 23 held messages sent or discarded",
+      ),
+    },
+    {
+      _type: "growSplit",
+      _key: "history",
+      tone: "muted",
+      eyebrow: "Switching from another system",
+      title: "Your history comes too",
+      lede: "Export the old system as a spreadsheet and bring it in the same way. Past sessions and attendance follow, up to ten years back, marked as imported and silent: nobody is notified, nothing is charged and no absence streaks start.",
+      checks: [
+        "Imported history is coming: sessions first, then attendance marks",
+        "A session already imported is skipped, so a retry is safe",
+        "Imports are owner-only and recorded in the audit log",
+      ],
+      links: [{ label: "Schedule and attendance", href: "/product/schedule" }],
+      scene: "tray",
+      shot: shot(
+        "setup-history",
+        1600,
+        799,
+        "Imported history: sessions and attendance from before the academy moved, marked Imported, with nobody notified and nothing charged. Coming",
+      ),
     },
     {
       _type: "growCards",
-      _key: "data-out",
-      anchor: "data-out",
-      eyebrow: "Data out",
-      title: "What comes out the other end",
-      titleMark: "other end",
-      lede: "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.",
+      _key: "help",
+      anchor: "guided-onboarding",
+      eyebrow: "Help along the way",
+      title: "Company, when you want it",
+      lede: "The import, the practice academy and the readiness check are yours from the first day. People help where the plan says so, and guided onboarding is next.",
+      variant: "features",
       items: [
         {
-          icon: "calendar",
-          tag: "Coaches",
-          title: "Coach brief",
-          body: "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.",
+          icon: "rocket",
+          title: "Guided onboarding",
+          status: "coming",
+          body: `We import your data with you and run two trainings. It arrives as an add-on, and ${enterprise.name} includes it.`,
         },
         {
-          icon: "file",
-          tag: "Coaches",
-          title: "Player summary and session notes",
-          body: "An at-a-glance summary of a player, and session notes drafted from the register for the coach to finish.",
+          icon: "book",
+          title: "Help centre and the Assistant",
+          body: "Guides for every step in the help centre, and the Assistant in nine fixed places, answering with its sources.",
         },
         {
-          icon: "chartLine",
-          tag: "Coaches",
-          title: "Assessment suggestions",
-          body: "Updated ratings suggested from a coach's observation and checked against the sport's attributes. The coach applies them, or doesn't.",
-        },
-        {
-          icon: "flag",
-          tag: "Athletes",
-          title: "Athlete progress and drills",
-          body: "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.",
-        },
-        {
-          icon: "mail",
-          tag: "Families",
-          title: "Family weekly summary",
-          body: "One short summary per child: attendance so far and the week's sessions, in the family's language.",
-        },
-        {
-          icon: "sparkles",
-          tag: "Everyone",
-          title: "Ask the assistant",
-          body: "A question about the record on screen, answered from that record, or a pointer to where in the app to look.",
+          icon: "persons",
+          title: "Support that grows with your plan",
+          body: `Email on ${starter.name}, chat on ${pro.name}, priority on ${business.name} and a named manager on ${enterprise.name}.`,
         },
       ],
-      note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated. Data is stored in the UAE; requests are processed by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.",
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
+      _type: "moduleFaq",
+      _key: "faq",
       tone: "muted",
-      eyebrow: "FAQs",
-      title: "Questions, answered",
-      lede: "What owners, coaches and families ask us most about Academorix AI.",
-      structuredData: true,
+      eyebrow: "Before you move",
+      title: "The questions owners ask",
+      lede: "The short answers, in the product's own words.",
       items: [
         {
-          q: "Is Academorix AI available now?",
-          a: "Yes, as a beta, on every plan. It is in the console and the apps today, and we are still improving it. An owner or admin can switch it off in the academy's settings.",
+          q: "Will we lose any data when we move?",
+          a: "Nothing is written until every row you send is valid. Rows with problems are listed and can be downloaded, and rows already added are skipped when you run the import again, so nothing is added twice.",
         },
         {
-          q: "Will it make decisions about my athletes?",
-          a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.",
+          q: "How long does it take?",
+          a: "As long as your lists take to tidy. A whole file is checked in one go, and staff can work in set-up mode while imports and payments finish. One readiness check opens the academy when you are ready.",
         },
         {
-          q: "What data does it read?",
-          a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.",
+          q: "Do families hear anything while we set up?",
+          a: "No. In set-up mode invitations, messages and reminders are held and card payments stay in test mode. At go live you send or discard each held message.",
         },
         {
-          q: "Who can see what it produces?",
-          a: "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.",
+          q: "Can our staff try it first?",
+          a: "Yes. A practice academy copies your branches, teams, season and settings with invented athletes, families and invoices. Nothing leaves it, nothing is charged, and you reset it before the next group trains.",
         },
         {
-          q: "Is our data used to train AI models?",
-          a: "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
+          q: "We use another system, not a spreadsheet.",
+          a: "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance is coming.",
         },
         {
-          q: "Which languages does it write in?",
-          a: "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.",
+          q: "What does set-up cost?",
+          a: `The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: ${ONBOARDING("starter")} on ${starter.name} (${ADD_ONS.guided_onboarding.variants?.starter ?? "light"}) and ${ONBOARDING("pro")} on ${pro.name} and ${business.name}. ${enterprise.name} includes it.`,
         },
         {
-          q: "Can my academy switch it off?",
-          a: "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.",
-        },
-        {
-          q: "Which plans include it?",
-          a: AI_PLAN_CREDITS_ANSWER,
+          q: "Can we leave?",
+          a: "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.",
         },
       ],
     },
     {
-      _type: "cta",
-      _key: "cta",
-      title: "See it with your own academy",
-      body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
-      primary: DEMO,
-      secondary: SALES,
+      _type: "moduleRelated",
+      _key: "related",
+      title: "Where each step lives",
+      linkLabel: "Open",
+      items: [
+        {
+          title: "Enrolment and people",
+          body: "Import, leads, registration and households",
+          href: "/product/enrolment",
+        },
+        {
+          title: "Branding and white label",
+          body: "Your crest, colours and look, free on every plan",
+          href: "/white-label",
+        },
+        { title: "Branches", body: "Copy the set-up to a second site", href: "/product/branches" },
+        {
+          title: "Pricing",
+          body: `Plans, add-ons and the ${TRIAL_DAYS}-day trial`,
+          href: "/pricing",
+        },
+        {
+          title: "Academorix AI",
+          body: "Import fixes, and the Assistant everywhere",
+          href: "/ai",
+        },
+      ],
     },
+    {
+      _type: "moduleSiblings",
+      _key: "siblings",
+      title: "Keep exploring Platform and scale",
+      all: PLATFORM,
+      prevLabel: PREVIOUS,
+      nextLabel: NEXT,
+      prev: {
+        name: "Branding and white label",
+        href: "/white-label",
+        brief: "Your crest, colours, domain",
+      },
+      next: {
+        name: "Data residency",
+        href: "/trust/data-residency",
+        brief: "Your data kept in the UAE",
+      },
+    },
+    closing("Set up and switch", "Start with the file you already have", "already have"),
   ],
 };
 
-export const DOCS: AnyDoc[] = [FAMILIES, MARKETING, WEBSITES, APPS, AI];
+export const DOCS: AnyDoc[] = [WEBSITES, MARKETING, REPORTS, APPS, SETUP];

@@ -1,92 +1,99 @@
 /**
- * New section types of the "tours-run" area of the 2026-11 redesign: the product tours of the parts
- * an academy runs every day (`/product/schedule`, `/product/front-desk`, `/product/safety`,
- * `/product/coaching`, `/product/money`). Each is `{ _type, _key, ...fields }` extending
- * `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/tours-run.ts` and drawn by
+ * New section types of the "tours-run" area of the 2026-11 redesign: what five capability pages
+ * draw that the capability template (`schema/land/modules.ts`) cannot express. The pages are
+ * `/product/payments`, `/product/finance`, `/product/coaching`, `/product/app` and
+ * `/product/messaging` (boards canvas-v21-3 LandModule{Payments,Finance,Coaching,App,Messaging}),
+ * built with the template's types first. Each type is `{ _type, _key, ...fields }` extending
+ * `SectionBase` (`anchor` is the product bar's topic id and is drawn as the section's id); mirrored
+ * in `apps/studio/schemaTypes/sections/land/tours-run.ts` and drawn by
  * `apps/web/components/land/sections/tours-run/`.
  *
- * The tours use the generic types first (`hero`, `anchorNav`, `featureRow`, `featureGrid`, `faq`,
- * `cta`). These four cover what the boards draw and the generic types cannot: a point or a card
- * that carries its own status chip, a statement band, and a band with its title on one side.
+ * - `runHero`  the template's `moduleHero` with what these boards add under the actions: a row of
+ *              chips naming what the page covers (`chips`), or the store tiles (`stores`), and the
+ *              shorter lead the phone board uses (`phoneBody`).
+ * - `runSplit` the template's `moduleSplit` with a chip under the label (`status`), a titled
+ *              problem box (`quoteTitle`), a fine note with its own chip under the points
+ *              (`note`, `noteStatus`) and, in place of a screen, a tray of rules drawn as live rows
+ *              (`rows`).
+ * - `runFees`  the card fee by plan: label, title and lede beside it, then one tile per plan. The
+ *              figures are written in the document from the price book (`payFeeBps`).
+ * - `runList`  label, title and lede, then full-width rows under hairlines, each a tick (or a clock
+ *              with the Coming chip); optional store tiles between the head and the rows.
  */
-import type { PictogramName } from "@academorix/brand/pictograms";
-
-import type { LinkRef, SectionBase } from "../core";
+import type { SectionBase } from "../core";
 import type { IconKey } from "../icons";
-import type { Media, ShipStatus } from "../land";
+import type { ShipStatus } from "../land";
+import type { ModuleHeroSection, ModuleSplitSection } from "./modules";
 
-/** One point of a tour row. A point that is not shipped carries its own chip ("Coming"). */
-export interface TourPoint {
-  text: string;
+/** A store the app is listed on: "iPhone" + "App Store", with a link once it is live. */
+export interface RunStore {
+  /** The small word on the tile: "iPhone", "Android". */
+  platform: string;
+  /** The store's name: "App Store", "Google Play". */
+  store: string;
+  /** Where the tile goes (the listing, else the download page). No link: a tile only. */
+  href?: string;
+  /** The tile's chip ("Coming"). */
   status?: ShipStatus;
+  /** Accessible name of the link, e.g. "Get the app on the App Store". */
+  label?: string;
 }
 
-/**
- * `tourRow` — a part of a product tour: words beside one picture, like `featureRow`, where a single
- * point can carry its own status. `sub` draws a smaller row that belongs to the row above it (the
- * term builder under "Every session in one calendar"); its title is an h3.
- */
-export interface TourRowSection extends SectionBase, Media {
-  _type: "tourRow";
-  title: string;
-  body?: string;
-  points?: TourPoint[];
-  /** Put the picture on the reading-start side. */
-  flip?: boolean;
+export interface RunHeroSection extends Omit<ModuleHeroSection, "_type"> {
+  _type: "runHero";
+  /** Small chips under the actions naming what the page covers. */
+  chips?: string[];
+  /** Store tiles under the actions. */
+  stores?: RunStore[];
+  /** The shorter lead the phone board uses (below 768 px). */
+  phoneBody?: string;
+}
+
+export interface RunSplitSection extends Omit<ModuleSplitSection, "_type"> {
+  _type: "runSplit";
+  /** A chip under the label ("Coming"). */
   status?: ShipStatus;
-  /** A smaller row that belongs to the one above (an h3, less space). */
-  sub?: boolean;
-  link?: LinkRef;
+  /** The bold first words of the problem box ("The pain.", or a heading line). */
+  quoteTitle?: string;
+  /** A fine line under the points, with its own chip. */
+  note?: string;
+  noteStatus?: ShipStatus;
+  /** Rules drawn as live rows in a tray, in place of a screen. */
+  rows?: RunRow[];
 }
 
-/**
- * `tourIntro` — words without a picture: a statement band ("The problem", centred, on the muted
- * ground) or the head of the rows that follow it ("What you can do").
- */
-export interface TourIntroSection extends SectionBase {
-  _type: "tourIntro";
-  /** The statement, drawn large. */
-  body?: string;
-  /** Centre the words (a statement band). */
-  center?: boolean;
-}
-
-/**
- * `tourSplit` — a band with its title (and lede) on the reading-start side and its words on the
- * other: "No signal, no problem" (points with lime ticks) or "What we never do" (rules with a
- * cross, in two columns).
- */
-export interface TourSplitSection extends SectionBase {
-  _type: "tourSplit";
+/** A live row in a split's tray: a tick (or another icon, a staff photo, drawn avatars), words, a chip. */
+export interface RunRow {
   title: string;
-  /** The sentence beside the title, drawn as a lead. */
   body?: string;
-  points: string[];
-  /** `check`: a lime tick before each point; `never`: a cross, for rules the product never breaks. */
-  kind?: "check" | "never";
-  /** Points in two columns on wide screens. */
-  columns?: 1 | 2;
-}
-
-/** One card of a `tourGrid`. */
-export interface TourGridItem {
-  title: string;
-  body: string;
+  /** The row's icon; a tick when nothing else leads the row. */
   icon?: IconKey;
-  pictogram?: PictogramName;
-  /** A card for something not shipped yet carries its chip ("Coming"). */
+  /** A staff member's official photo (library id, e.g. "img-038") and the name it is read as. */
+  photo?: string;
+  photoName?: string;
+  /** Drawn avatars of the families or athletes in the row: names of `public/shots/tours-run/avatars/<name>.svg`. */
+  avatars?: string[];
+  /** A chip at the row's end. */
   status?: ShipStatus;
+  /** A neutral tag at the row's end ("Members only"). */
+  tag?: string;
 }
 
-/** `tourGrid` — cards like `featureGrid`, where a single card can carry its own status chip. */
-export interface TourGridSection extends SectionBase {
-  _type: "tourGrid";
-  items: TourGridItem[];
-  columns?: 2 | 3 | 4;
+export interface RunFeesSection extends SectionBase {
+  _type: "runFees";
+  /** One tile per plan: "Starter", "1.5%", "of each family card payment". */
+  items: { label: string; value: string; body: string }[];
+}
+
+export interface RunListSection extends SectionBase {
+  _type: "runList";
+  /** Store tiles between the head and the rows. */
+  stores?: RunStore[];
+  items: { text: string; status?: ShipStatus }[];
 }
 
 export type LandToursRunSection =
-  | TourRowSection
-  | TourIntroSection
-  | TourSplitSection
-  | TourGridSection;
+  | RunHeroSection
+  | RunSplitSection
+  | RunFeesSection
+  | RunListSection;

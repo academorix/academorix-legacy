@@ -37,4 +37,221 @@
       margin-block-start: 32px;
     }
   }
+
+  /* ── the /product overview (LandProductOverview) ─────────────────────────────────────────────── */
+  /* the content column's edge: where the guide lines and hairlines sit */
+  .pf-sec {
+    --pf-edge: max(var(--ld-gutter), calc((100% - var(--ld-wrap)) / 2));
+    background-image:
+      linear-gradient(var(--separator), var(--separator)),
+      linear-gradient(var(--separator), var(--separator));
+    background-size: 1px 100%;
+    background-repeat: no-repeat;
+    background-position:
+      calc(var(--pf-edge) - 1px) 0,
+      calc(100% - var(--pf-edge) + 1px) 0;
+  }
+  /* a hairline over every band, from guide to guide */
+  .pf-sec::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(var(--pf-edge) - 1px);
+    height: 1px;
+    background: var(--separator);
+  }
+  /* label over a title: the lime slash, then the words */
+  .pf-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 600 14px/1.3 var(--font-sans);
+    color: var(--foreground);
+  }
+  .pf-label::before {
+    content: "";
+    width: 6px;
+    height: 16px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  [lang="ar"] .pf-label {
+    font-family: var(--font-arabic);
+  }
+  /* head of a band: label and title, the lede on the far side, lined up at the foot */
+  .pf-split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px 96px;
+    align-items: end;
+    margin-block-end: var(--ld-head-gap);
+  }
+  .pf-lead {
+    margin: 0;
+    max-width: 52ch;
+    font: 400 var(--ld-lead-size) / 1.55 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  [lang="ar"] .pf-lead {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+
+  /* three statements */
+  .pf-says {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-says > li {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .pf-says b {
+    font: italic 800 40px/0.95 var(--font-display);
+    text-transform: uppercase;
+  }
+  .pf-says span {
+    max-width: 34ch;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  [lang="ar"] .pf-says b {
+    font-style: normal;
+    font-family: var(--font-arabic-display);
+    text-transform: none;
+  }
+
+  /* capability cards: three across, each a link */
+  .pf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-card {
+    gap: 10px;
+    padding: 22px 22px 20px;
+  }
+  .pf-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .pf-picto {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+  }
+  .pf-picto svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pf-t {
+    margin: 0;
+    font: 600 17px/1.3 var(--font-sans);
+  }
+  .pf-p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .pf-more {
+    margin-block-start: auto;
+    min-height: 28px;
+    font-size: 14px;
+  }
+  [lang="ar"] :is(.pf-t, .pf-p) {
+    font-family: var(--font-arabic);
+  }
+
+  /* rows of short points */
+  .pf-checks {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 28px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .pf-checks > h3 {
+    margin: 0;
+    font: 600 20px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .pf-checks ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-checks li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .pf-checks li svg {
+    width: 18px;
+    height: 18px;
+    margin-block-start: 2px;
+    color: var(--mark);
+    flex: none;
+  }
+  [lang="ar"] :is(.pf-checks > h3, .pf-checks li) {
+    font-family: var(--font-arabic);
+  }
+
+  @media (max-width: 1099px) {
+    .pf-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pf-checks ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 899px) {
+    .pf-split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-sec {
+      background-image: none;
+    }
+    .pf-says,
+    .pf-grid,
+    .pf-checks,
+    .pf-checks ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-says {
+      gap: 24px;
+    }
+    .pf-says b {
+      font-size: 32px;
+    }
+    .pf-lead {
+      font-size: 18px;
+    }
+    .pf-checks {
+      gap: 16px;
+    }
+  }
 }

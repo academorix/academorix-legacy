@@ -2,729 +2,690 @@
  * Documents of the "tours-run" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * The product tours of the parts an academy runs every day, one `page` document each, served by
- * `/product/[slug]` (slug `product-<area>`, path `/product/<area>`): schedule and attendance, the
- * front desk, safety, coaching and player cards, money. Boards: LandTour{Schedule,Desk,Safety,
- * Coaching,Money}P1–P2.
+ * Five capability pages at /product/<slug>, one `page` document each (slug `product-<slug>`, served
+ * by app/[locale]/product/[slug]): Academorix Pay, Finance, Coaching and player cards, the
+ * Academorix app, and Messages and community. Boards: canvas-v21-3 LandModule{Payments,Finance,
+ * Coaching,App,Messaging}P1..P3 (+ PhoneP1..P4). They use the capability template's section types
+ * (`schema/land/modules.ts`) and, where a board draws more, this area's `runHero`, `runSplit`,
+ * `runFees` and `runList` (`schema/land/tours-run.ts`).
  *
- * Numbers are never typed: the trial length comes from the price book, the sport count from the
- * sport registry and the refund approval limit from the commerce default, formatted with the shared
- * money formatter from integer minor units.
+ * The earlier tour pages of this file moved: /product/schedule and /product/front-desk belong to
+ * the "modules" area, and /product/safety and /product/money are redirects (foundation).
+ *
+ * `anchor` on a section (or a figure) is the topic id in canvas-v21-2/kit/pages.json; the product
+ * bar itself is drawn by the shell. Previous / next words come from pages.json too.
+ *
+ * Numbers are never typed: plan names, the card fee by plan, payroll's included employees, the
+ * refund and expense limits and the trial length come from the price book and the domain defaults
+ * (`@academorix/domain`), formatted with the shared money formatter from integer minor units.
  */
 import {
+  ACADEMY_PLANS,
+  ACADEMY_PLAN_CURRENCY,
+  ADD_ONS,
+  DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   TRIAL_DAYS,
   formatMoney,
 } from "@academorix/domain";
+import type { AcademyPlanId } from "@academorix/domain";
 
-import { DEMO_HREF, DOWNLOAD_HREF, START_TRIAL_HREF } from "../../../site";
+import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
-import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
 const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
-const HOST = "elitesports.academorix.com";
+const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
+const FINE = "The trial needs no card. No VAT on Academorix prices.";
+const PLATFORM = { label: "Platform overview", href: "/product" };
+const PREVIOUS = "Previous";
+const NEXT = "Next";
+const SAMPLE_NOTE = "An invented academy, sample data";
+
+const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** The refund amount above which a second person approves (the academy can change it). */
-const REFUND_LIMIT = formatMoney({
-  amountMinor: DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
-  currency: "AED",
-});
+const REFUND_LIMIT = aed(DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR);
+/** Expenses: a receipt over this amount, an owner or admin's approval over that one. */
+const RECEIPT_OVER = aed(DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor);
+const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 
-/** A product shot captured from the board (`scripts/land-shot.mjs grab`). */
-function shot(
-  name: string,
-  frame: ProductShot["frame"],
-  width: number,
-  height: number,
-  alt: string,
-  caption: string,
-  extra: Partial<ProductShot> = {},
-): ProductShot {
+const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
+
+/** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
+const payFee = (id: AcademyPlanId) => {
+  const bps = ACADEMY_PLANS[id].payFeeBps;
+  return `${(bps / 100).toFixed(bps % 10 === 0 ? 1 : 2)}%`;
+};
+
+/** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
+const payrollIncluded = (id: AcademyPlanId) => {
+  const on = ADD_ONS.payroll.perPlan[id];
+  return on.kind === "included" ? (on.quantity ?? 0) : 0;
+};
+
+/** A shot captured from the board (`land-shot.mjs grab … --frame stage tours-run/<name>`). */
+function shot(name: string, width: number, height: number, alt: string): ProductShot {
+  return { frame: "stage", src: `/shots/tours-run/${name}.webp`, width, height, alt };
+}
+
+/** The closing band of a capability page (kit LandCtaBand, pages.json `ctaDefaults.capability`). */
+function closing(eyebrow: string, title: string, titleMark: string | undefined, lede: string) {
   return {
-    frame,
-    src: `/shots/tours-run/${name}.webp`,
-    width,
-    height,
-    alt,
-    caption,
-    ...(frame === "browser" ? { url: HOST } : {}),
-    ...extra,
+    _type: "moduleClosing" as const,
+    _key: "closing",
+    eyebrow,
+    title,
+    titleMark,
+    lede,
+    primary: DEMO,
+    secondary: TRIAL_OUTLINE,
+    fine: FINE,
   };
 }
 
-/* ----------------------------------------------------------------------------------- schedule */
+/** Previous / next cards for the sibling pages of a group. */
+function siblings(
+  group: string,
+  prev: { name: string; href: string; brief: string },
+  next: { name: string; href: string; brief: string },
+) {
+  return {
+    _type: "moduleSiblings" as const,
+    _key: "siblings",
+    title: `Keep exploring ${group}`,
+    all: PLATFORM,
+    prevLabel: PREVIOUS,
+    nextLabel: NEXT,
+    prev,
+    next,
+  };
+}
 
-const SCHEDULE: PageDoc = {
+const MONEY = "Money and growth";
+const COACHING_GROUP = "Coaching and the app";
+const SIB = {
+  pay: { name: "Academorix Pay", href: "/product/payments", brief: "Memberships and invoices" },
+  finance: { name: "Finance", href: "/product/finance", brief: "Payroll, WPS file, expenses" },
+  messaging: {
+    name: "Messages and community",
+    href: "/product/messaging",
+    brief: "Guardians copied on threads",
+  },
+  websites: {
+    name: "Academy websites",
+    href: "/product/websites",
+    brief: "A free site for your academy",
+  },
+  reports: {
+    name: "Reports and dashboards",
+    href: "/product/reports",
+    brief: "Dashboards for every role",
+  },
+  ai: { name: "Academorix AI", href: "/ai", brief: "Answers with their sources" },
+  studio: {
+    name: "Coach Studio",
+    href: "/product/coach-studio",
+    brief: "Drills and session plans",
+  },
+};
+
+/* ----------------------------------------------------------------------------------- payments */
+
+const PAYMENTS: PageDoc = {
   _type: "page",
-  _id: "page.product-schedule",
-  slug: "product-schedule",
-  path: "/product/schedule",
-  title: "Schedule and attendance",
+  _id: "page.product-payments",
+  slug: "product-payments",
+  path: "/product/payments",
+  title: "Academorix Pay",
   seo: {
-    title: "Schedule and attendance",
+    title: "Academorix Pay",
     description:
-      "Training, fixtures, private sessions and trials in one calendar for every branch, registers that work with no signal, and check-in at the gate.",
+      "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.",
   },
   sections: [
     {
-      _type: "hero",
+      _type: "runHero",
       _key: "hero",
-      eyebrow: "Product tour · Schedule and attendance",
-      title: "Plan the week once",
-      titleMark: "once",
-      body: "Training, fixtures, private sessions and trials in one calendar, in each sport's own words. Registers are taken where the session happens, even with no signal.",
+      layout: "split",
+      eyebrow: "Academorix Pay",
+      title: "Fees paid, not chased",
+      titleMark: "not chased",
+      markStyle: "slab",
+      body: "Month end used to mean WhatsApp reminders and a spreadsheet of who paid. Academorix Pay puts memberships, packs and pay as you go on one invoice per family, which parents settle from their phone, and the money goes to your own Stripe account.",
       ctas: [DEMO, TRIAL],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "On this page",
-      items: [
-        { label: "Calendar", href: "#calendar" },
-        { label: "Register", href: "#register" },
-        { label: "Check-in", href: "#check-in" },
-        { label: "Offline", href: "#offline" },
-        { label: "Works with", href: "#works-with" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "tourIntro",
-      _key: "problem",
-      eyebrow: "The problem",
-      body: "Most academies plan the week in a spreadsheet, take registers on paper and chase replies in a group chat. Academorix keeps all three on one record.",
-      center: true,
-      tone: "muted",
-    },
-    {
-      _type: "tourRow",
-      _key: "calendar",
-      anchor: "calendar",
-      eyebrow: "Step 1 · Build the term",
-      title: "Every session in one calendar",
-      body: "Training, matches, private sessions and trials sit on one calendar for every branch. Venues are checked as you plan, so a pitch is never booked twice.",
-      points: [
-        { text: "Families reply going or not going, and the coach sees the count" },
-        { text: "Reminders before each session; a manual chase at most once a day" },
-        { text: "Subscribe to the calendar from your phone's calendar app" },
-      ],
+      chips: ["Membership plans", "Session packs", "Pay as you go"],
       shot: shot(
-        "schedule-calendar",
-        "browser",
-        1640,
-        1230,
-        "The week calendar for all branches: sessions by day and venue, a pitch clash marked on Friday, and the selected session with its replies and a fix for the clash",
-        "One calendar for every branch, with clashes shown before the day.",
+        "pay-hero",
+        1600,
+        1278,
+        "A parent pays an invoice on a phone while the money-in ledger on the console updates: the Al Zaabi family invoice turns to Paid",
       ),
-    },
-    {
-      _type: "tourRow",
-      _key: "term-builder",
-      anchor: "term-builder",
-      eyebrow: "Term builder",
-      status: "coming",
-      sub: true,
-      flip: true,
-      title: "See every date before you create a term",
-      body: "The term builder will list each date it creates, skip holidays from the season calendar and stop on a clash before anything is saved. Today you set the pattern and fix a clash on the calendar.",
-      shot: shot(
-        "schedule-term-builder",
-        "detail",
-        962,
+      phoneShot: shot(
+        "pay-hero-phone",
         1050,
-        "The term builder lists the dates it will create: 19 sessions, 4 skipped for the mid-term break, 1 blocked by a pitch hire, and 2 warnings",
-        "Every date checked before the term is created.",
-        { status: "coming" },
+        1713,
+        "The Al Zaabi family invoice paid from a phone, and the payment received on the console",
       ),
     },
     {
-      _type: "tourRow",
-      _key: "register",
-      anchor: "register",
-      tone: "muted",
-      eyebrow: "Step 2 · Take the register",
-      title: "Who showed up, on the record",
-      body: "Coaches mark Present, Late, Absent or Excused with one thumb. The register is filled in from the replies and keeps working with no signal.",
-      points: [
-        { text: "Marks wait on the phone and send when it is back online" },
-        { text: "The medical card needs a connection and is never kept on the phone" },
-        { text: "Assistant coaches can take it; the head coach confirms" },
-        { text: "Guardians hear about repeated absences" },
-      ],
-      shot: shot(
-        "schedule-register-offline",
-        "phone",
-        602,
-        1338,
-        "A coach's register with no connection: two marks saved on the phone, waiting to send, and the register submits once the phone is online",
-        "No signal at the pool: marks wait on the phone and send later.",
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "check-in",
-      anchor: "check-in",
-      flip: true,
-      eyebrow: "Step 3 · Check in at the gate",
-      title: "At the desk, the kiosk or the coach's phone",
-      body: "Front desk sees who is expected, who is on site and who has been collected. Athletes tap in with a wristband or a QR pass at the gate or the kiosk; a second tap is ignored.",
-      points: [
-        { text: "A lost wristband is replaced without losing its history" },
-        { text: "Pickup is checked against the family's list before a child leaves" },
-      ],
-      shot: shot(
-        "schedule-check-in",
-        "browser",
-        1640,
-        978,
-        "Check-in and reception for one branch: expected, on site and picked up today, arrivals for the session about to start and athletes in session with their pickup",
-        "Front desk sees who is expected, who is here and who has gone home.",
-      ),
-    },
-    {
-      _type: "tourSplit",
-      _key: "offline",
-      anchor: "offline",
-      tone: "night",
-      eyebrow: "Offline",
-      title: "No signal, no problem",
-      titleMark: "no problem",
-      body: "Pools, pitches and sports halls often have no signal. The register and the match log keep working on the phone, show what is waiting, and send when the connection comes back. Nothing is typed twice.",
-      points: [
-        "The phone always says Saved, Saving or Not saved, with the time",
-        "If two marks disagree, the newest wins and staff see what was dropped",
-        "Medical details are never stored on the phone",
-      ],
-      kind: "check",
-    },
-    {
-      _type: "tourGrid",
-      _key: "works-with",
-      anchor: "works-with",
-      eyebrow: "Works with",
-      title: "Your calendar and your gate",
-      items: [
+      _type: "moduleOverview",
+      _key: "plans",
+      anchor: "fees-and-plans",
+      eyebrow: "Overview",
+      title: "Three ways to bill, one engine",
+      lede: "Some families pay a monthly plan, some buy a pack of sessions, some pay as they go. Academorix Pay bills all three from the same engine, so a family with two children on two models still gets one invoice and one place to pay.",
+      figures: [
         {
-          title: "Calendar feed",
-          body: "Coaches and families subscribe to their own sessions in the calendar app they already use.",
-          icon: "calendar",
+          title: "Memberships that renew themselves",
+          body: "Monthly or termly plans renew on their own, retry a failed card on a schedule and pause while a child is injured or frozen.",
+          shot: shot(
+            "pay-plans-1",
+            1152,
+            993,
+            "Membership plans for Football U10 Boys, Swim Level 2 and Karate Juniors with their monthly and termly prices, and the retry rule for a failed card",
+          ),
         },
         {
-          title: "Wristbands and QR passes",
-          body: "Tap in at the gate or the kiosk. Repeat taps are ignored.",
-          icon: "qr",
+          title: "Packs with credits and expiry",
+          body: "Families buy a block of sessions. Credits pay after plan sessions, and a credit comes back when they cancel in time.",
+          shot: shot(
+            "pay-plans-2",
+            1152,
+            993,
+            "Session packs with their credits, validity and the programmes they cover, and how credits are used",
+          ),
         },
         {
-          title: "Two-way calendars for coaches",
-          body: "A coach's busy times from their own calendar, so nobody is booked when they are away.",
-          icon: "persons",
+          title: "Pay as you go, with approval",
+          body: "An extra session is billed per session once staff approve it, inside the booking policy for that athlete.",
           status: "coming",
+          shot: shot(
+            "pay-plans-3",
+            1152,
+            993,
+            "An extra session request for Adam Clarke that needs approval, with plan sessions and pack credits used and the pay as you go price",
+          ),
         },
       ],
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Schedule and attendance questions",
-      structuredData: true,
-      items: [
+      _type: "moduleOverview",
+      _key: "billing",
+      anchor: "family-billing",
+      tone: "muted",
+      eyebrow: "Invoices and payment links",
+      title: "One invoice per family, paid from the phone",
+      lede: "Siblings share one invoice with the sibling rule applied, a PDF with VAT lines and a link that opens a pay page. Parents pay by card, Apple Pay or Google Pay, and reminders go out before and after the due date without anyone typing them.",
+      layout: "two",
+      figures: [
         {
-          q: "Does the register work without a signal?",
-          a: "Yes. Marks are saved on the coach's phone and sent when the connection comes back, and the phone always says Saved, Saving or Not saved. The medical card is the one exception: it needs a connection and is never kept on the phone.",
+          title: "A family invoice, not four",
+          body: "Both children, the sibling discount and the VAT lines on one PDF, with the payment link on it.",
+          shot: shot(
+            "pay-billing-1",
+            1600,
+            1118,
+            "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
+          ),
         },
         {
-          q: "How does it stop a pitch being booked twice?",
-          a: "Pitches, courts, pools and lanes are set up per branch, and each session is checked against them as you plan. A clash shows on the calendar before the day, with a way to fix it. Switch venues on only if you manage your own.",
-        },
-        {
-          q: "Will families get too many reminders?",
-          a: "No. Reminders go out automatically before each session, and a manual chase from the coach can go at most once a day.",
-        },
-        {
-          q: "Can coaches and families see sessions in their own calendar?",
-          a: "Yes. Each person subscribes to a calendar feed of their own sessions in the calendar app they already use. Two-way calendars for coaches, which keep a coach's busy times off the schedule, are coming.",
-        },
-        {
-          q: "Which passes work at the gate?",
-          a: "NFC wristbands and QR passes, at the gate, the kiosk or the desk. A repeat tap is ignored, and a lost band is replaced without losing its history.",
+          title: "A pay page that needs no login",
+          body: "Parents open the link, read what they are paying for and pay. The receipt comes back with it.",
+          shot: shot(
+            "pay-billing-2",
+            1600,
+            1118,
+            "The secure pay page for the invoice with Apple Pay and a card form",
+          ),
         },
       ],
     },
     {
-      _type: "cta",
-      _key: "cta",
-      title: "Bring your whole academy with you",
-      body: `See your own sports, branches and timetable in a 30-minute demo, or start a ${TRIAL_DAYS}-day free trial with no card.`,
-      primary: DEMO,
-      secondary: TRIAL,
+      _type: "runSplit",
+      _key: "fix",
+      anchor: "refunds-and-payouts",
+      eyebrow: "Part payments, refunds, disputes",
+      title: "Put it right where the invoice lives",
+      quoteTitle: "The pain.",
+      quote:
+        "A parent pays half in cash. Another asks for a refund after moving away. A card payment is disputed with four days to answer.",
+      quoteStyle: "pain",
+      body: "Every fix happens on the invoice itself, with a record of who did it and why, so the books and the family always agree.",
+      checks: [
+        "Record a part payment and the reminders ask for the rest",
+        "Refund to the card or to wallet credit, with a credit note",
+        `A second person approves a refund over ${REFUND_LIMIT}`,
+        "Answer a dispute with the register as evidence, before the deadline",
+      ],
+      scene: "bleed",
+      guides: true,
+      shot: shot(
+        "pay-fix",
+        1600,
+        1169,
+        "Issuing a refund of part of a paid invoice to the card or to wallet credit, sent to a second person for approval, and recording a part payment in cash",
+      ),
+      phoneShot: shot(
+        "pay-fix-phone",
+        1170,
+        2103,
+        "Issuing a refund sent for approval, and recording a part payment",
+      ),
     },
+    {
+      _type: "runFees",
+      _key: "fees",
+      eyebrow: "Fees",
+      title: "What a card payment costs you",
+      lede: "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. No VAT is charged on Academorix prices.",
+      items: (["starter", "pro", "business", "enterprise"] as const).map((id) => ({
+        label: PLAN(id),
+        value: payFee(id),
+        body: "of each family card payment",
+      })),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "payouts",
+      tone: "muted",
+      eyebrow: "Balance and payouts",
+      title: "See what reaches your bank, and why",
+      lede: "Card payments go to your own Stripe account and on to your bank automatically. Every payout lists its payments, the refunds taken off and the fees, and the balance is checked against Stripe each night.",
+      layout: "two",
+      figures: [
+        {
+          title: "Payouts that explain themselves",
+          body: "Each payout lists its payments, refunds and fees, so the bank line matches the books.",
+          shot: shot(
+            "pay-payouts-1",
+            1600,
+            1091,
+            "Balance and payouts: the balance available today, checked against Stripe, and payouts on the way, paid and failed",
+          ),
+        },
+        {
+          anchor: "invoices-and-wallet",
+          title: "Family wallet credit",
+          body: "Refunds to wallet, make-up credit and promotions sit in one balance, used first on the next invoice.",
+          shot: shot(
+            "pay-payouts-2",
+            1600,
+            1091,
+            "The Al Zaabi family wallet with a refund to wallet, make-up credit and credit used on an invoice",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Built for how you work",
+      title: "Everything that touches a family's fees",
+      layout: "rows",
+      marker: "check",
+      groups: [
+        {
+          title: "Bill the way families pay",
+          items: [
+            { text: "Membership plans with renewals and retries" },
+            { text: "Freeze and injury pause" },
+            { text: "Session packs with credit lots and expiry" },
+            { text: "Pay as you go and extra sessions with approval" },
+            { text: "Booking policies and entitlements per athlete" },
+            { text: "Sibling rule, promotions and promo codes" },
+          ],
+        },
+        {
+          title: "Collect without chasing",
+          items: [
+            { text: "One invoice per family, as a PDF with VAT lines" },
+            { text: "Payment links and a public invoice pay page" },
+            { text: "Reminders and dunning on a schedule" },
+            { text: "Late fees" },
+            { text: "Part payments recorded by staff" },
+            { text: "What families read before they pay" },
+          ],
+        },
+        {
+          title: "Put mistakes right",
+          items: [
+            { text: "Refunds to the card or to wallet credit" },
+            { text: `A second approver over ${REFUND_LIMIT}` },
+            { text: "A credit note with each refund" },
+            { text: "Disputes with a deadline and evidence" },
+            { text: "Family wallet with expiry" },
+            { text: "Registers and pickup never blocked by an unpaid invoice" },
+          ],
+        },
+        {
+          title: "Get paid, and stay in order",
+          items: [
+            { text: "Your own Stripe account, set up in four steps" },
+            { text: "Automatic payouts to your bank" },
+            { text: "Balance checked against Stripe each night" },
+            { text: "Schools: purchase orders and split billing" },
+            { text: "E-invoices for Saudi Arabia (ZATCA)", status: "coming" },
+            { text: "Tap to Pay on iPhone at the desk", status: "coming" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "moduleCase",
+      _key: "case",
+      eyebrow: "Sample",
+      eyebrowNote: SAMPLE_NOTE,
+      title: "How November closes at Elite Sports Academy",
+      sample: "Sample",
+      kicker: "Elite Sports Academy",
+      kickerNote: "sample",
+      caseTitle: "A family of two, one invoice",
+      caseStyle: "display",
+      body: "Fatima Al Zaabi has two children in two programmes. Mariam, the academy admin, sees one invoice for both, part paid, with the next reminder already written.",
+      steps: [
+        {
+          lead: "The family invoice goes out on the 1st",
+          text: "with the sibling rule applied.",
+        },
+        { lead: "Fatima pays part of it by card", text: "from the link on her phone." },
+        {
+          lead: "The reminder for the rest is ready for the 17th,",
+          text: "and nobody types it.",
+        },
+        { lead: "The next payout shows", text: "the payment, the fee and the bank line." },
+      ],
+      shot: shot(
+        "pay-case",
+        1600,
+        1168,
+        "The November invoice for the Al Zaabi family, sent, opened, part paid and with a reminder ready, and the payout that carries the payment with its fees",
+      ),
+    },
+    siblings(MONEY, SIB.reports, SIB.finance),
+    closing(
+      "Academorix Pay",
+      "Send the invoice, skip the chasing",
+      "skip the chasing",
+      "Academorix Pay is on every plan, with card payments switched on for your academy once Stripe approves it. Book a demo and we will walk through one month of fees with you.",
+    ),
   ],
 };
 
-/* --------------------------------------------------------------------------------- front desk */
+/* ------------------------------------------------------------------------------------ finance */
 
-const FRONT_DESK: PageDoc = {
+const FINANCE: PageDoc = {
   _type: "page",
-  _id: "page.product-front-desk",
-  slug: "product-front-desk",
-  path: "/product/front-desk",
-  title: "Front desk",
+  _id: "page.product-finance",
+  slug: "product-finance",
+  path: "/product/finance",
+  title: "Finance",
   seo: {
-    title: "Front desk",
+    title: "Finance",
     description:
-      "The front desk home shows who is arriving, checks people in by name, phone or pass, logs visitors, and runs a check-in station only staff can unlock.",
+      "The ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you run the academy on, with a WPS salary file for the UAE.",
   },
   sections: [
     {
-      _type: "hero",
+      _type: "runHero",
       _key: "hero",
-      eyebrow: "Front desk",
-      title: "A calm desk at 16:30",
-      titleMark: "16:30",
-      body: "Paper lists, a punch card and a queue of parents. The front desk home shows who is arriving, checks people in by name, phone or pass, and puts what needs the desk at the top.",
-      ctas: [DEMO, { label: "Download the desktop app", href: DOWNLOAD_HREF }],
-      shot: shot(
-        "desk-home",
-        "browser",
-        1326,
-        810,
-        "The front desk home for Noor at Downtown Sports Park: live figures, the Assistant, check-in by name, phone or pass, three things that need the desk and who is arriving now",
-        "Everything the desk needs at the busiest hour, on one page.",
-      ),
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "On this page",
-      items: [
-        { label: "Visitors", href: "#visitors" },
-        { label: "Reception screen", href: "#reception-screen" },
-        { label: "Check-in station", href: "#station" },
-        { label: "Child safety", href: "#child-safety" },
-        { label: "Hardware", href: "#hardware" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "tourIntro",
-      _key: "what-you-can-do",
-      anchor: "what-you-can-do",
-      eyebrow: "What you can do",
-      title: "Visitors, screens and a station that locks",
-    },
-    {
-      _type: "tourRow",
-      _key: "visitors",
-      anchor: "visitors",
-      flip: true,
-      eyebrow: "Visitors",
-      title: "Know who is on site, and why",
-      body: "Log a visitor with a name and a reason, give them the next free badge and sign them out when they leave. Anyone going where children are needs a staff escort, and the desk is told when they don't have one.",
-      points: [
-        { text: "Names only: no phone or ID numbers" },
-        { text: "Names are redacted 30 days after sign-out" },
-        { text: "Day passes sold at the desk, with places left for each" },
-      ],
-      shot: shot(
-        "desk-visitors",
-        "detail",
-        1326,
-        642,
-        "The visitor log: one contractor near minors without an escort, a guided tour with an escort, a spectator and a contractor on site for over 8 hours",
-        "Visitors near children always have an escort, or the desk hears about it.",
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "reception-screen",
-      anchor: "reception-screen",
-      eyebrow: "Reception screen",
-      title: "A screen for the waiting area",
-      body: "Sessions on now and next, today's attendance and any notice, on a screen in reception. It names coaches by first name and never names a child.",
-      points: [
-        { text: "Changes between today, this week and notices" },
-        { text: "A notice for a closed pitch or a moved session" },
-        { text: "Shows the academy's own crest and name" },
-      ],
-      shot: shot(
-        "desk-reception-screen",
-        "detail",
-        1326,
-        826,
-        "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed",
-        "Sessions, attendance and notices for families waiting in reception.",
-        { status: "coming" },
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "station",
-      anchor: "station",
-      flip: true,
-      eyebrow: "Check-in station",
-      title: "A station only your staff can unlock",
-      body: "Turn a desk computer into a check-in station that families use with a pass or a scanner. It locks itself when nobody uses it, and a staff PIN unlocks it again.",
-      points: [
-        { text: "The PIN works only on a station an admin registered" },
-        { text: "A PIN is never a way to sign in from another device" },
-        { text: "Five wrong PINs lock that person out of the station" },
-      ],
-      shot: shot(
-        "desk-station",
-        "detail",
-        1042,
-        722,
-        "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey",
-        "Staff unlock the station with their own PIN or a passkey.",
-        { status: "coming" },
-      ),
-    },
-    {
-      _type: "featureGrid",
-      _key: "child-safety",
-      anchor: "child-safety",
-      tone: "night",
-      eyebrow: "How it protects children",
-      title: "The desk keeps the gate safe",
-      items: [
-        {
-          title: "Pickup checked at the desk",
-          body: "The desk checks the pickup code and the approved list. If the person is not on it, the child stays with the coach until a guardian answers.",
-          icon: "personsLock",
-        },
-        {
-          title: "Escorts near children",
-          body: "A visitor going to the pool deck or the pitch needs a member of staff with them. The desk sees who is missing one.",
-          icon: "shield",
-        },
-        {
-          title: "Nothing left open",
-          body: "The station locks after a few minutes without use, and the window cannot be closed while it is locked.",
-          icon: "lock",
-        },
-      ],
-    },
-    {
-      _type: "featureGrid",
-      _key: "hardware",
-      anchor: "hardware",
-      eyebrow: "Works with",
-      title: "The desktop app and your hardware",
-      lede: "The Academorix desktop app runs the console, the check-in station and the schedule in their own windows.",
-      columns: 4,
-      items: [
-        {
-          title: "Printing without a dialog",
-          body: "Receipts on an 80 mm roll, visitor badges, A5 slips and A4 invoices, each to the printer you pick.",
-          icon: "receipt",
-        },
-        {
-          title: "Scanners",
-          body: "A USB or Bluetooth scanner reads QR passes straight into check-in.",
-          icon: "qr",
-        },
-        {
-          title: "Passes and wristbands",
-          body: "QR passes and NFC wristbands at the gate. A lost band is replaced without losing history.",
-          icon: "card",
-        },
-        {
-          title: "Or a browser",
-          body: "The same station works in a browser with a Fullscreen button, printing through the print dialog.",
-          icon: "globe",
-        },
-      ],
-    },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Front desk questions",
-      structuredData: true,
-      items: [
-        {
-          q: "Do we need special hardware?",
-          a: "No. The desk works in a browser. The desktop app adds printing without a dialog and its own windows, and a USB or Bluetooth scanner, a receipt printer and NFC wristbands are there when you want them.",
-        },
-        {
-          q: "What does the desk keep about visitors?",
-          a: "A name, a reason, the badge and the times in and out. No phone or ID numbers, and names are redacted 30 days after sign-out.",
-        },
-        {
-          q: "Can anyone unlock the check-in station?",
-          a: "No. It unlocks only with a staff member's own PIN or passkey, the PIN works only on a station an admin registered, and five wrong PINs lock that person out of the station.",
-        },
-        {
-          q: "What happens when someone who is not on the pickup list arrives?",
-          a: "The desk checks the pickup code against the family's approved list. If the person is not on it, the child stays with the coach until a guardian answers.",
-        },
-        {
-          q: "Does the reception screen show children's names?",
-          a: "No. The reception screen names coaches by first name and never names a child. It is coming to the desk.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "See it with your own academy",
-      body: "We show you the product on a practice academy set up with your sports, then answer your questions.",
-      primary: DEMO,
-      secondary: { label: "Talk to sales", href: "/contact" },
-    },
-  ],
-};
-
-/* ------------------------------------------------------------------------------------- safety */
-
-const SAFETY: PageDoc = {
-  _type: "page",
-  _id: "page.product-safety",
-  slug: "product-safety",
-  path: "/product/safety",
-  title: "Safety",
-  seo: {
-    title: "Safety",
-    description:
-      "Pickup codes, a medical card only the coach on duty can open, concerns that go straight to your safeguarding lead, and a log families can read. In every plan.",
-  },
-  sections: [
-    {
-      _type: "hero",
-      _key: "hero",
-      eyebrow: "Guardian safety",
-      title: "Safety built into every session",
-      titleMark: "every",
-      body: "Pickup codes, a medical card only the coach on duty can open, concerns that go straight to your safeguarding lead, and a log families can read. In every plan, and never counted against an allowance.",
+      layout: "split",
+      eyebrow: "Finance",
+      title: "The books, without the spreadsheet",
+      titleMark: "spreadsheet",
+      markStyle: "slab",
+      body: "Payroll in Excel and a WPS file built by hand is how a month end goes wrong. Finance keeps the ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you already run the academy on.",
       ctas: [DEMO, TRIAL],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "On this page",
-      items: [
-        { label: "Pickup", href: "#pickup" },
-        { label: "Medical card", href: "#medical-card" },
-        { label: "Safeguarding", href: "#safeguarding" },
-        { label: "Emergencies", href: "#emergency" },
-        { label: "Access log", href: "#access-log" },
-        { label: "In every plan", href: "#every-plan" },
-        { label: "Our rules", href: "#rules" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "tourRow",
-      _key: "pickup",
-      anchor: "pickup",
-      eyebrow: "Safe pickup",
-      title: "Only the people you named take them home",
-      body: "Guardians keep a pickup list. At the end of the session staff check a one-time code, and anyone who isn't on the list is stopped before the gate.",
-      points: [
-        { text: "A pickup list per child, kept by the family" },
-        { text: "One-time code or QR, for one person, until a set time" },
-        { text: "Unknown pickup is blocked and the guardians are told at once" },
-      ],
+      chips: ["Payroll and WPS", "Ledger", "Budgets"],
       shot: shot(
-        "safety-pickup",
-        "detail",
-        962,
-        1438,
-        "The pickup check at the desk: a six-digit one-time code, the named collector on the family's list, and a button to release the child. The child's name is hidden here.",
-        "A code works once, for one named person, until a set time.",
+        "fin-hero",
+        1600,
+        1278,
+        "A November pay run for 14 people with its WPS salary file ready to download, a budget bar showing kit over budget, and the ledger journal where debits equal credits",
+      ),
+      phoneShot: shot(
+        "fin-hero-phone",
+        1050,
+        2106,
+        "The November pay run with its WPS salary file, and a budget over on kit",
       ),
     },
     {
-      _type: "tourRow",
-      _key: "medical-card",
-      anchor: "medical-card",
+      _type: "moduleOverview",
+      _key: "month",
+      eyebrow: "Overview",
+      title: "Know where the month stands",
+      lede: "Open Finance and the brief is already written: what came in, what is overdue, what is not due yet and what is left after payroll. Every figure comes from the ledger, so it matches what your accountant sees.",
+      figures: [
+        {
+          title: "A brief before you open a report",
+          body: "The Assistant writes the month in plain words, from figures only. No family or child is named.",
+          shot: shot(
+            "fin-month-1",
+            1152,
+            1083,
+            "The finance overview with the Assistant's brief of the month: collected, overdue, not yet due and left after payroll",
+          ),
+        },
+        {
+          title: "Money for sessions not yet used",
+          body: "Liability, deferred, recognised and expiring credits, so a pack paid in November is not counted as November revenue.",
+          shot: shot(
+            "fin-month-2",
+            1152,
+            1083,
+            "Session money split into liability, deferred, recognised and expiring credits",
+          ),
+        },
+        {
+          title: "A ledger you can reconcile",
+          body: "Every invoice, payment, refund and payout posts to the ledger, and debits equal credits.",
+          shot: shot(
+            "fin-month-3",
+            1152,
+            1083,
+            "The ledger with invoices, payments, refunds and payouts posted, and debits equal to credits",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "spend",
+      anchor: "expenses",
       tone: "muted",
-      flip: true,
-      eyebrow: "Medical card",
-      title: "Visible to the on-duty coach, only during the session",
-      body: "Allergies, conditions and emergency contacts are one tap away for the coach running the session, and locked for everyone else. Every opening is logged.",
-      points: [
-        { text: "Opens 30 minutes before the session and closes 30 minutes after" },
-        { text: "Owners and admins see status words, never a diagnosis" },
-        { text: "Incident reports with guardian sign-off, and a return-to-play checklist" },
+      eyebrow: "Expenses and budgets",
+      title: "See the overspend while there is still time",
+      lede: "Staff submit bills and claims with a receipt. Over a set amount an owner or admin approves. Budgets by branch and category show an overspend on the 14th, not at month end.",
+      layout: "two",
+      figures: [
+        {
+          title: "Expenses with receipts and an approval rule",
+          body: `A receipt is required over ${RECEIPT_OVER}, and anything over ${APPROVAL_OVER} goes to an owner or admin.`,
+          shot: shot(
+            "fin-spend-1",
+            1600,
+            1173,
+            "The expenses list with receipts attached and one waiting for an owner's approval",
+          ),
+        },
+        {
+          anchor: "budgets",
+          title: "Budgets against the ledger",
+          body: "Pitch hire is over by AED 360.00 with 17 days left, found on the 14th.",
+          status: "coming",
+          shot: shot(
+            "fin-spend-2",
+            1600,
+            1173,
+            "Budgets by category against the ledger, with pitch hire over budget with 17 days left in the month",
+          ),
+        },
       ],
+    },
+    {
+      _type: "runSplit",
+      _key: "payroll",
+      anchor: "payroll-and-wps",
+      eyebrow: "Payroll and WPS",
+      title: "Payroll without the spreadsheet",
+      quoteTitle: "The pain.",
+      quote:
+        "Payroll is a spreadsheet, the WPS file is typed by hand and a late change means starting again.",
+      quoteStyle: "pain",
+      body: "A monthly pay run builds salary, allowances and pay for each delivered session from the pay profile and the registers. Approve it, export the WPS file or a bank sheet, and every person gets a payslip.",
+      checks: [
+        "Pay for each session comes from the register, split by branch",
+        "Payslips for everyone, with their own copy in their account",
+        "UAE WPS salary file and a bank transfer sheet",
+        "Bank details masked on screen, in full only inside the export",
+      ],
+      note: `Included on ${PLAN("business")} with ${payrollIncluded("business")} employees and on ${PLAN("enterprise")} with ${payrollIncluded("enterprise")}. As an add-on on ${PLAN("starter")} and ${PLAN("pro")}:`,
+      noteStatus: "coming",
+      scene: "bleed",
+      guides: true,
       shot: shot(
-        "safety-medical-locked",
-        "phone",
-        602,
-        898,
-        "A coach's phone outside the session window: the medical card is locked and opens 30 minutes before the session",
-        "Locked until 30 minutes before the coach's session.",
+        "fin-payroll",
+        1600,
+        1409,
+        "The November pay run with salary, allowances and session pay for each person, approved, with the WPS salary file and the bank sheet to export and IBANs masked",
+      ),
+      phoneShot: shot(
+        "fin-payroll-phone",
+        1170,
+        2163,
+        "The November pay run approved, with the WPS salary file to export",
       ),
     },
     {
-      _type: "tourRow",
-      _key: "safeguarding",
-      anchor: "safeguarding",
-      eyebrow: "Safeguarding by design",
-      title: "One button when something feels wrong",
-      body: "Staff, guardians and older athletes can raise a concern in two taps. It goes straight to the Designated Safeguarding Lead, never through the person it might be about.",
-      points: [
-        { text: "Only the lead rota and the people they add can open a case" },
-        { text: "The person who raised it can't read it back, by design" },
-        { text: "Notifications never carry a child's name or any detail" },
+      _type: "moduleOverview",
+      _key: "books",
+      anchor: "accounting-sync",
+      eyebrow: "Hand over the books",
+      title: "Give your accountant the ledger, not a screenshot",
+      lede: "Export the ledger journal for any period as one row per entry, with references only and no family or child named. Connect an accounting app when you want entries to flow straight across.",
+      layout: "two",
+      figures: [
+        {
+          title: "The ledger journal, as a file",
+          body: "One row per entry, debits equal credits, a reference on every row and no child's name.",
+          shot: shot(
+            "fin-books-1",
+            1600,
+            1173,
+            "Exporting the ledger journal for October as a CSV, one row per entry with references only",
+          ),
+        },
+        {
+          title: "Accounting apps",
+          body: "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the UAE needs an owner's yes first.",
+          status: "coming",
+          shot: shot(
+            "fin-books-2",
+            1600,
+            1173,
+            "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the UAE needs an owner's yes",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Built for how you work",
+      title: "Everything between an invoice and the accountant",
+      layout: "rows",
+      marker: "check",
+      groups: [
+        {
+          title: "See the month",
+          items: [
+            { text: "Finance overview with the Assistant brief" },
+            { text: "Ledger, reconciliation and journal" },
+            { text: "Session money: liability, deferred, recognised and expiring" },
+            { text: "Session funding report" },
+            { text: "Reports in two currencies with frozen rates" },
+            { text: "Profit worked out after refunds, expenses and payroll" },
+          ],
+        },
+        {
+          title: "Spend with control",
+          items: [
+            { text: "Expenses and claims with receipts" },
+            { text: `Approval by an owner or admin over ${APPROVAL_OVER}` },
+            { text: "Recurring expenses, vendors and categories" },
+            { text: "Budgets by branch and category", status: "coming" },
+            { text: "VAT to reclaim on approved expenses" },
+            { text: "Reimbursements marked paid" },
+          ],
+        },
+        {
+          title: "Pay your people",
+          items: [
+            { text: "Monthly pay runs with approval" },
+            { text: "Salary, allowances, session pay and match pay" },
+            { text: "Payslips with the branch split" },
+            { text: "WPS salary file for the UAE" },
+            { text: "Bank transfer sheet" },
+            { text: "IBAN and MOL number masked on screen" },
+          ],
+        },
+        {
+          title: "Close and hand over",
+          items: [
+            { text: "Ledger journal export" },
+            { text: "Tax export" },
+            { text: "Exports kept for one day, for the person who made them" },
+            { text: "Every export logged with who, what and when" },
+            { text: "QuickBooks, Xero and Odoo", status: "coming" },
+            { text: "Accountant CSV from the invoice list" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "moduleCase",
+      _key: "case",
+      eyebrow: "Sample",
+      eyebrowNote: SAMPLE_NOTE,
+      title: "How October closes at Elite Sports Academy",
+      sample: "Sample",
+      kicker: "Elite Sports Academy",
+      kickerNote: "sample",
+      caseTitle: "A month closed with a file, not a chase",
+      caseStyle: "display",
+      body: "Mariam, the academy admin, closes October with the books open in front of her. The ledger balances, the exports are logged and the accountant gets one file.",
+      steps: [
+        {
+          lead: "The ledger journal for 1 to 31 October",
+          text: "is exported as CSV, with debits equal to credits.",
+        },
+        {
+          lead: "Yusuf, the finance manager,",
+          text: "exports the WPS file for the October pay run.",
+        },
+        {
+          lead: "The accountant gets the journal",
+          text: "with references only, and no family or child named.",
+        },
+        { lead: "The export log keeps", text: "who made each file and when." },
       ],
       shot: shot(
-        "safety-cases",
-        "detail",
-        1282,
-        1022,
-        "The safeguarding case log as the owner sees it: restricted, with the safeguarding lead rota named and a button to raise a concern. No case is shown.",
-        "Owners and admins see who to call, never a case.",
+        "fin-case",
+        1600,
+        1248,
+        "The export log for October with the ledger journal and the WPS file, who made each one and when",
       ),
     },
-    {
-      _type: "tourRow",
-      _key: "emergency",
-      anchor: "emergency",
-      tone: "muted",
-      flip: true,
-      eyebrow: "Emergency broadcast",
-      title: "Everyone told, everyone accounted for",
-      body: "Lightning, heat or a closed venue: one broadcast reaches every family at the affected sessions. Each one has to answer, and staff watch the roll-call fill in.",
-      points: [
-        { text: "Families answer I'm safe or I need help" },
-        { text: "Each session shows who is accounted for" },
-        { text: "A guardian whose notifications are off is listed with a number to call" },
-      ],
-      shot: shot(
-        "safety-roll-call",
-        "detail",
-        1242,
-        606,
-        "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting. Children's names are hidden here.",
-        "Every family answers; the roll-call fills in as they do.",
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "access-log",
-      anchor: "access-log",
-      eyebrow: "Who viewed my child's data",
-      title: "Every look is logged, and you can read the log",
-      body: "Guardians see each time staff open their child's medical card, photos or incident reports: who, in which role, what they opened, when, and the reason recorded.",
-      points: [
-        { text: "Straight from the audit log, not a separate list" },
-        { text: "Includes drafts the Academorix Assistant made from the child's records" },
-        { text: "Access follows the role, not the login" },
-      ],
-      shot: shot(
-        "safety-who-viewed",
-        "phone",
-        602,
-        1458,
-        "The family app's Who viewed page: staff who opened the child's medical card, photos or an incident report, with the reason for each view",
-        "Families read the same log the academy keeps.",
-      ),
-    },
-    {
-      _type: "featureGrid",
-      _key: "every-plan",
-      anchor: "every-plan",
-      tone: "muted",
-      eyebrow: "In every plan",
-      title: "More safeguards, switched on from day one",
-      items: [
-        {
-          title: "No consent, no face in the team photo",
-          body: "Photo, video, medical sharing, marketing and AI are separate switches, each with its history. A child without photo consent is left out of team media.",
-          icon: "eye",
-        },
-        {
-          title: "Lapsed checks mean no sessions",
-          body: "Background checks, licences and first aid are tracked with their expiry dates. A coach with a lapsed check can't be put on a session.",
-          icon: "shield",
-        },
-        {
-          title: "Short-staffed sessions don't start",
-          body: "Set a staff-to-athlete ratio per age group. Below it, the coach is warned and the session can't start until someone steps in.",
-          icon: "persons",
-        },
-        {
-          title: "No private messages between coaches and children",
-          body: "A guardian is copied on every thread with a child, messages are kept, and staff can't delete them.",
-          icon: "comments",
-        },
-        {
-          title: "More independence as they grow",
-          body: "What an athlete can do in the app follows their age. Guardians stay in charge where it matters.",
-          icon: "chartLine",
-        },
-        {
-          title: "Less data, kept closer, never sold",
-          body: "Personal data is stored in the UAE. A child's record holds what the academy needs, never feeds product analytics, and families can export or erase it.",
-          icon: "lock",
-        },
-      ],
-    },
-    {
-      _type: "tourSplit",
-      _key: "rules",
-      anchor: "rules",
-      eyebrow: "Our rules",
-      title: "What we never do",
-      titleMark: "never",
-      lede: "These are rules built into the product, not settings an academy can change.",
-      points: [
-        "We never market to anyone under 18.",
-        "We never put medical or safeguarding details in a notification.",
-        "We never show one family another child's details.",
-        "We never use the Assistant for athletes under 18, or for a child whose guardian said no.",
-        "We never sell data or use children's data in product analytics.",
-        "We never meter or lock child safety on any plan.",
-      ],
-      kind: "never",
-      columns: 2,
-    },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Safety questions",
-      structuredData: true,
-      items: [
-        {
-          q: "Is safety part of every plan?",
-          a: "Yes. Registers, check-in, pickup, safeguarding, the medical card, incidents and emergency alerts are in every plan, and their messages are never counted against an allowance.",
-        },
-        {
-          q: "Who can open a child's medical card?",
-          a: "The child's guardians, and a coach only while on duty for a session with the child, from 30 minutes before it to 30 minutes after. Every opening is logged, and the family can read the log.",
-        },
-        {
-          q: "Can the academy owner read a safeguarding case?",
-          a: "No. Only the Designated Safeguarding Lead rota and the people they add can open a case. Owners and admins see who to call, never a case, and the person who raised a concern can't read it back.",
-        },
-        {
-          q: "What happens in an emergency?",
-          a: "One broadcast reaches every family at the affected sessions. Each family answers I'm safe or I need help, staff watch the roll-call fill in, and a guardian whose notifications are off is listed with a number to call.",
-        },
-        {
-          q: "Where is children's data stored?",
-          a: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception, and the Assistant is never used for athletes under 18 or for a child whose guardian said no.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "See safety with your own academy",
-      body: "We walk your safeguarding lead through pickup, medical cards and the case log on a practice academy set up with your sports.",
-      primary: DEMO,
-      secondary: TRIAL,
-    },
+    siblings(MONEY, SIB.pay, SIB.messaging),
+    closing(
+      "Finance",
+      "Run payroll, not spreadsheets",
+      "not spreadsheets",
+      `Finance comes with Academorix, and payroll with WPS is included from ${PLAN("business")}. Book a demo and we will close a sample month with you.`,
+    ),
   ],
 };
 
@@ -739,387 +700,817 @@ const COACHING: PageDoc = {
   seo: {
     title: "Coaching and player cards",
     description:
-      "Player cards shaped by each sport, assessments, Coach Studio tactics boards and match day from the touchline, with numbers from wearables checked by the coach.",
+      "Assessments read against the child's age, goals, gradings and awards, and a player card the family opens on their phone once the coach approves it.",
   },
   sections: [
     {
-      _type: "hero",
+      _type: "runHero",
       _key: "hero",
-      eyebrow: "Product tour · Coaching and player cards",
-      title: "Progress people can see",
-      titleMark: "people",
-      body: "Every sport measures progress differently. Academorix lets each one do it its own way, from the first assessment to match day.",
+      layout: "center",
+      eyebrow: "Coaching and player cards",
+      title: "Show parents progress, not a feeling",
+      titleMark: "progress",
+      markStyle: "slab",
+      body: "Parents ask how their child is doing, and the honest answer is often a feeling. Academorix gives coaches assessments read against the child's age, goals, gradings and awards, and turns what they approve into a player card the family can open on their phone.",
       ctas: [DEMO, TRIAL],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "On this page",
-      items: [
-        { label: "Player cards", href: "#player-cards" },
-        { label: "Assessments", href: "#assessments" },
-        { label: "Coach Studio", href: "#coach-studio" },
-        { label: "Match day", href: "#match-day" },
-        { label: "Wearables and video", href: "#measured" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "tourRow",
-      _key: "player-cards",
-      anchor: "player-cards",
-      eyebrow: "Player cards",
-      title: "A card shaped by the sport",
-      body: "Rating cards for football and volleyball, lane cards with times for swimming, belt cards for karate, levels for gymnastics. Every athlete is rated against what their age group should do, not against their teammates.",
-      points: [
-        { text: "Shared with the athlete and the family, with the reasons for each change" },
-        { text: "Younger children see their tier and badges, without numbers" },
-        { text: `${REGISTRY_SPORT_COUNT} sports coded, and a universal card for any other` },
-      ],
-      link: { label: "See the cards by sport", href: "/sports" },
       shot: shot(
-        "coaching-card",
-        "phone",
-        602,
-        1356,
-        "The family app opens a child's new player card from their coach: Gold, overall 77 against the U12 age group, with the reasons it changed one tap away. The child's name is hidden here.",
-        "Families see the card, and why it changed.",
+        "coach-hero",
+        1600,
+        855,
+        "Zayd's Gold football card approved by Omar Haddad, the autumn round results behind it, a certificate of achievement and Hana's belt ladder with her orange belt passed",
+      ),
+      phoneShot: shot(
+        "coach-hero-phone",
+        1050,
+        1503,
+        "Zayd's Gold football card approved by the coach, with a certificate of achievement",
       ),
     },
     {
-      _type: "tourRow",
-      _key: "assessments",
-      anchor: "assessments",
-      tone: "muted",
-      flip: true,
-      eyebrow: "Assessments",
-      status: "coming",
-      title: "Assess the whole group in one sitting",
-      body: "Rate a team from the keyboard, see the change since last term, and share every new card at once when you approve. Today each assessment is saved on the athlete's own card.",
-      points: [
-        {
-          text: "Swim times and test results in the right units, lower is better where it should be",
-        },
-        { text: "Gradings, levels and certificates recorded from the work actually done" },
-      ],
-      shot: shot(
-        "coaching-assess",
-        "detail",
-        1326,
-        734,
-        "Assessing a group: a keyboard grid of ratings for each athlete with the change since last term, drafts until the coach approves and shares. Children's names are hidden here.",
-        "Families keep last term's card until the coach approves.",
-        { status: "coming" },
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "coach-studio",
-      anchor: "coach-studio",
-      eyebrow: "Coach Studio",
-      title: "Draw it once, share it with the team",
-      body: "Tactics boards on each sport's own surface: pitch, court, pool or mat. Players, cones, passes and runs, drawn in steps you can play back.",
-      points: [
-        { text: "Session plans: drills in order, with minutes for each block" },
-        { text: "Live boards: several coaches edit together and see each other's changes" },
-        { text: "Season plan by week and phase", status: "coming" },
-      ],
-      shot: shot(
-        "coaching-studio",
-        "detail",
-        1002,
-        1002,
-        "A Coach Studio board on a 9-a-side pitch: a 4 v 4 pressing drill in a 30 by 30 metre zone, with passes, runs and a dribble drawn as arrows",
-        "Draw a drill once, play it step by step, share it with the team.",
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "match-day",
-      anchor: "match-day",
-      tone: "muted",
-      flip: true,
-      eyebrow: "Match day",
-      title: "Match day from the touchline",
-      body: "Log goals, shots, substitutions, cards and periods on a phone. Families who follow the team get the score at full time, and a guardian sees their own child's goals, never another child's.",
-      points: [
-        { text: "An injury flag goes to the child's guardians and medical staff only" },
-        { text: "The opponent is a club name; their players are never recorded" },
-        {
-          text: "Live scoring for sets, quarters, lanes, judged scores and bouts",
-          status: "coming",
-        },
-      ],
-      shot: shot(
-        "coaching-match",
-        "detail",
-        962,
-        1048,
-        "A coach's live match panel for football: the score 2 to 1 in the second half, buttons for goals, shots, substitutions and cards, and the match log. Children's names are hidden here.",
-        "The match log on a phone, kept offline until full time.",
-      ),
-    },
-    {
-      _type: "tourGrid",
-      _key: "measured",
-      anchor: "measured",
-      eyebrow: "Measured, then approved",
-      title: "Numbers from wearables and video, checked by the coach",
-      items: [
-        {
-          title: "Footbar wearables, for football",
-          body: "With a guardian's consent, distance, sprints and speeds from each session. Suggestions reach the card only after the coach approves them.",
-          icon: "pulse",
-        },
-        {
-          title: "Video analysis",
-          body: "Upload a recorded match. The coach confirms who is who by shirt number, never by face, then approves. Families see only confident numbers about their own child.",
-          icon: "video",
-          status: "coming",
-        },
-        {
-          title: "Apps you switch on",
-          body: "Wearables and video are apps in the Apps catalogue, switched on only for the sports they support.",
-          icon: "layers",
-        },
-      ],
-    },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Coaching questions",
-      structuredData: true,
-      items: [
-        {
-          q: "Which sports have their own card?",
-          a: `${REGISTRY_SPORT_COUNT} sports are coded in the sport registry, each with its own card and words: rating cards, lane cards with times, belt cards and levels. Any other sport uses the universal card.`,
-        },
-        {
-          q: "Do families see a rating before the coach approves it?",
-          a: "No. A new card reaches the athlete and the family only when the coach approves it, with the reasons for each change. Until then they keep the last card.",
-        },
-        {
-          q: "Do younger children see numbers?",
-          a: "No. Younger children see their tier and badges, without numbers.",
-        },
-        {
-          q: "How do wearables reach the card?",
-          a: "Footbar wearables, for football, connect with a guardian's consent. Distance, sprints and speeds from each session become suggestions, and they reach the card only after the coach approves them.",
-        },
-        {
-          q: "Is the other team recorded on match day?",
-          a: "No. The opponent is a club name and their players are never recorded. An injury flag goes only to the child's guardians and medical staff.",
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "Bring your coaches to a demo",
-      body: "We set up a practice academy with your sports, then show cards, Coach Studio and match day on it.",
-      primary: DEMO,
-      secondary: TRIAL,
-    },
-  ],
-};
-
-/* -------------------------------------------------------------------------------------- money */
-
-const MONEY: PageDoc = {
-  _type: "page",
-  _id: "page.product-money",
-  slug: "product-money",
-  path: "/product/money",
-  title: "Money",
-  seo: {
-    title: "Money",
-    description:
-      "Memberships, invoices, card payments, refunds and payroll on one ledger: families pay from their phone, refunds carry a reason, and bank details stay masked.",
-  },
-  sections: [
-    {
-      _type: "hero",
-      _key: "hero",
-      eyebrow: "Product tour · Money",
-      title: "Fees without the chasing",
-      titleMark: "the chasing",
-      body: "Memberships, invoices, card payments, refunds and payroll on one ledger, exact to the last fils.",
-      ctas: [DEMO, TRIAL],
-    },
-    {
-      _type: "anchorNav",
-      _key: "parts",
-      label: "On this page",
-      items: [
-        { label: "Invoices", href: "#invoices" },
-        { label: "Overview", href: "#overview" },
-        { label: "Refunds", href: "#refunds" },
-        { label: "Payroll", href: "#payroll" },
-        { label: "Around the ledger", href: "#around-the-ledger" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "tourIntro",
-      _key: "problem",
-      eyebrow: "The problem",
-      body: "Fees in one spreadsheet, card payments in another tool, refunds in a chat and payroll in a bank portal. Academorix puts every one of them on the same ledger.",
-      center: true,
-      tone: "muted",
-    },
-    {
-      _type: "tourRow",
-      _key: "invoices",
-      anchor: "invoices",
-      eyebrow: "Invoices and card payments",
-      title: "Invoices families pay from their phone",
-      body: "Monthly, termly or annual plans. Families pay by card, Apple Pay or Google Pay through Stripe, and every invoice carries its receipt and VAT lines.",
-      points: [
-        { text: "One payer per membership; the other guardians follow along read-only" },
-        { text: "Automatic reminders before and after the due date" },
-        { text: "Families can pause, resume or cancel at the end of a period" },
-      ],
-      shot: shot(
-        "money-invoice",
-        "detail",
-        1202,
-        1172,
-        "A family invoice: Swim Level 2 for November, a sibling discount, VAT at 5% and a total of AED 450.00, payable by card in the family app",
-        "What the payer sees, with VAT on every invoice.",
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "overview",
-      anchor: "overview",
-      tone: "muted",
-      flip: true,
+      _type: "moduleOverview",
+      _key: "develop",
+      anchor: "development",
       eyebrow: "Overview",
-      title: "Collected, due and overdue in one ledger",
-      body: "Every invoice, payment, refund, expense and pay run is a balanced entry on one ledger, so the figures on the overview always add up. Overdue invoices by age and revenue by programme are coming to this page.",
-      points: [
-        { text: "Revenue by branch, from the same ledger" },
-        { text: "Payouts from Stripe to your bank on a schedule, nothing to withdraw by hand" },
-      ],
-      shot: shot(
-        "money-overview",
-        "browser",
-        1640,
-        838,
-        "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month, and overdue invoices by age",
-        "Billed, collected and overdue for every branch, from one ledger.",
-        { status: "coming" },
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "refunds",
-      anchor: "refunds",
-      eyebrow: "Refunds and disputes",
-      title: "Refunds with a reason, and a second pair of eyes",
-      body: "Refund the whole invoice or part of it. The family sees the reason, a credit note reverses the revenue and the VAT, and a disputed card payment shows its deadline and evidence.",
-      points: [
-        { text: `Over ${REFUND_LIMIT}, a second person approves, never the one who asked` },
-        { text: "Back to the card it was paid with" },
-      ],
-      shot: shot(
-        "money-refund",
-        "detail",
-        1122,
-        844,
-        `Issuing a part refund on a paid term invoice, with the reason the family will see; over ${REFUND_LIMIT} a second person approves. The child's name is hidden here.`,
-        `A reason every time, and a second person over ${REFUND_LIMIT}.`,
-      ),
-    },
-    {
-      _type: "tourRow",
-      _key: "payroll",
-      anchor: "payroll",
-      tone: "muted",
-      flip: true,
-      eyebrow: "Payroll and WPS",
-      title: "Pay staff, with bank details masked",
-      body: "Salary, pay per delivered session and commission. Finance prepares the run, an owner or admin approves it, and you export a bank transfer sheet or a WPS salary file.",
-      points: [
-        { text: "A session is paid only once its register is in" },
-        { text: "Every export is audited: who, which file, how many people" },
-        { text: "Payroll is an add-on in Apps, included on Business and Enterprise" },
-      ],
-      shot: shot(
-        "money-payroll",
-        "browser",
-        1640,
-        1062,
-        "The November pay run: steps from draft to paid, gross and net pay, and payslips with bank accounts and labour numbers masked to the last four digits",
-        "Bank details masked on every screen; full values only inside the bank file.",
-      ),
-    },
-    {
-      _type: "tourGrid",
-      _key: "around-the-ledger",
-      anchor: "around-the-ledger",
-      eyebrow: "Around the ledger",
-      title: "Expenses, payouts and your accountant",
-      items: [
+      title: "Assess against the age, then show the family",
+      lede: "Test days stop being a sheet of paper. Coaches enter results for a whole team on a phone or at a desk, each result is read against what is expected at that age, and personal bests carry into the next round.",
+      figures: [
         {
-          title: "Expenses and staff claims",
-          body: "Bills and claims with receipts, approved by the right person. Staff see only their own claims.",
-          icon: "receipt",
+          anchor: "assessments",
+          title: "One round for the whole team",
+          body: "Enter results pitch-side for every child, and see each one against what the age expects.",
+          shot: shot(
+            "coach-assess-1",
+            1152,
+            1083,
+            "Group assessment grid for U10 Boys, autumn round: sprint, dribble, passing and juggling results with a bar against what U10 expects",
+          ),
         },
         {
-          title: "Payouts to your bank",
-          body: "Card payments land in your own Stripe account and are paid out to your bank automatically.",
-          icon: "wallet",
+          title: "Goals, nudges and notes",
+          body: "A goal for each child, a nudge when it stalls, and notes you choose to share with the family.",
+          shot: shot(
+            "coach-assess-2",
+            1152,
+            1083,
+            "Zayd's goals with progress bars, and a coach note with a switch to share it with the family",
+          ),
         },
         {
-          title: "Accounting apps",
-          body: "Send the ledger to Xero, Zoho Books or Odoo from the Apps catalogue.",
-          icon: "layers",
+          title: "Suggestions you approve",
+          body: "Test results and wearable data pre-fill a draft. Nothing reaches a family until the coach approves.",
+          shot: shot(
+            "coach-assess-3",
+            1152,
+            1083,
+            "Two suggestions waiting for approval: sprint results and Footbar top speed raise Zayd's pace, a dribble course best raises Adam's dribbling",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "recognise",
+      eyebrow: "Recognition",
+      title: "Gradings, awards and certificates that mean something",
+      lede: "Recognition is only worth having when it is earned and recorded. Gradings, awards and certificates sit on the same record as the assessments, so a family sees a child's story in one place.",
+      figures: [
+        {
+          anchor: "gradings-and-belts",
+          title: "Gradings and belts",
+          body: "Record the grading, pass or not yet. The belt and stripes change only when it is passed.",
+          shot: shot(
+            "coach-recognise-1",
+            1152,
+            1083,
+            "A grading for Karate Juniors: three candidates with their current and next belt, kihon and kata results",
+          ),
+        },
+        {
+          anchor: "awards-and-certificates",
+          title: "Awards and certificates",
+          body: "Issue your own award templates in two taps, with the reason attached and a certificate to print.",
+          shot: shot(
+            "coach-recognise-2",
+            1152,
+            1083,
+            "Issuing an award: three templates, a reason, and the certificate preview for Zayd",
+          ),
+        },
+        {
+          title: "Medals and the trophy shelf",
+          body: "Medals and badges collect on a shelf the family keeps. They follow the first release.",
           status: "coming",
+          shot: shot(
+            "coach-recognise-3",
+            1152,
+            1083,
+            "Zayd's trophy shelf: medals for a coach's award, an orange belt, ten appearances and a full term, and a certificate for the Wallet",
+          ),
         },
       ],
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Money questions",
-      structuredData: true,
-      items: [
+      _type: "moduleSplit",
+      _key: "card",
+      anchor: "player-card",
+      tone: "night",
+      eyebrow: "Player cards",
+      title: "A card that moves when the child does",
+      lede: "The old choices are a report that arrives once a term, or a leaderboard that teaches a nine-year-old where she finishes.",
+      body: "One card layout for each sport, tiers instead of rankings, and numbers only from the age your academy chooses.",
+      checks: [
+        "Bronze, Silver, Gold and Elite, set by the child's own ratings",
+        "Belt cards, lane cards and ladder cards as well as ratings",
+        "Share a card as an image, only after the coach approves",
+      ],
+      link: { label: "See the card by sport", href: "/sports" },
+      scene: "bleed",
+      shot: {
+        ...shot(
+          "coach-card",
+          1600,
+          1808,
+          "Card Studio with the Gold football card for Zayd, and two more cards in front of it: a swimming lane card and a karate belt card",
+        ),
+        theme: "dark",
+      },
+      phoneShot: {
+        ...shot(
+          "coach-card-phone",
+          1170,
+          1803,
+          "Card Studio with Zayd's Gold football card, a swimming lane card and a karate belt card",
+        ),
+        theme: "dark",
+      },
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Features",
+      title: "Built for how you work",
+      lede: "Everything below is part of coaching. Items marked Coming follow the first release.",
+      layout: "rows",
+      marker: "check",
+      groups: [
         {
-          q: "How do families pay?",
-          a: "From the family app, by card, Apple Pay or Google Pay through Stripe. The money lands in your own Stripe account and is paid out to your bank automatically.",
+          title: "Develop and assess",
+          items: [
+            { text: "Test grids with norms for each age" },
+            { text: "Personal bests kept for every test" },
+            { text: "Group assessment, one round for a team" },
+            { text: "Goals and nudges when a goal stalls" },
+            { text: "Coach notes, shared or kept private" },
+            { text: "Pathways, scouting and prospects" },
+            { text: "Match call-up, availability and live scoring" },
+            { text: "Competitions, fixtures and standings" },
+            { text: "Video analysis and highlight reels", status: "coming" },
+          ],
         },
         {
-          q: "Does every invoice show VAT?",
-          a: "Yes. Every invoice carries its receipt and VAT lines, and a refund's credit note reverses the revenue and the VAT.",
-        },
-        {
-          q: "Who approves a refund?",
-          a: `Every refund carries a reason the family sees. Over ${REFUND_LIMIT}, a limit the academy can change, a second person approves it, never the one who asked.`,
-        },
-        {
-          q: "Is payroll included?",
-          a: "Payroll and WPS is an add-on in Apps, included on Business and Enterprise. Bank details are masked on every screen and appear in full only inside the bank file.",
-        },
-        {
-          q: "Can a family pause a membership?",
-          a: "Yes. Families can pause, resume or cancel at the end of a period, and one payer per membership pays while the other guardians follow along read-only.",
+          title: "Recognise and share",
+          items: [
+            { text: "One card layout for each sport" },
+            { text: "Card Studio: style, picture and stats" },
+            { text: "Numbers shown only from the academy's age" },
+            { text: "Gradings and promotions with belts and stripes" },
+            { text: "Awards and certificates from your templates" },
+            { text: "Suggestions from tests and Footbar, coach approves" },
+            { text: "Medals, badges and the family trophy shelf", status: "coming" },
+            { text: "Public certificate check and Wallet certificate", status: "coming" },
+            { text: "Media day portraits", status: "coming" },
+          ],
         },
       ],
     },
     {
-      _type: "cta",
-      _key: "cta",
-      title: "See your fees on Academorix",
-      body: "Bring your fee plans to a demo and we will show invoices, payments and the overview with your own numbers.",
-      primary: DEMO,
-      secondary: TRIAL,
+      _type: "moduleCase",
+      _key: "case",
+      eyebrow: "Sample case",
+      sample: "Sample",
+      kicker: "Elite Sports Academy, an invented academy",
+      caseTitle: "Test day for U10 Boys",
+      caseStyle: "display",
+      body: "A coach, a Saturday morning and a team that rotates through four stations. By Sunday every family has an answer to the question they always ask.",
+      steps: [
+        {
+          lead: "Enter the results.",
+          text: "Omar types sprint, dribbling and passing results on his phone while the team rotates through stations.",
+        },
+        {
+          lead: "Drafts wait.",
+          text: "Each child with new results has a draft card. The family sees nothing yet.",
+        },
+        {
+          lead: "Approve, add a sentence.",
+          text: "He approves the drafts he agrees with, edits one, and writes a line for each family.",
+        },
+        {
+          lead: "The family opens the card.",
+          text: "Next morning each family has a notification, the updated card and the shared note.",
+        },
+      ],
+      shot: shot(
+        "coach-case",
+        1600,
+        1440,
+        "Zayd's card on a family phone, with a notification that Omar approved it and a coach note shared",
+      ),
     },
+    siblings(COACHING_GROUP, SIB.ai, SIB.studio),
+    closing(
+      "Coaching and player cards",
+      "Give every family an answer",
+      "an answer",
+      "Assessments, gradings, awards and player cards are part of Academorix. Book a demo and we will set up your first test round with you.",
+    ),
   ],
 };
 
-export const DOCS: AnyDoc[] = [SCHEDULE, FRONT_DESK, SAFETY, COACHING, MONEY];
+/* ---------------------------------------------------------------------------------------- app */
+
+const APP: PageDoc = {
+  _type: "page",
+  _id: "page.product-app",
+  slug: "product-app",
+  path: "/product/app",
+  title: "The Academorix app",
+  seo: {
+    title: "The Academorix app",
+    description:
+      "One app for families, coaches and staff: the week, the register, the pass and the pay sheet in one place, in Arabic, English and Russian.",
+  },
+  sections: [
+    {
+      _type: "runHero",
+      _key: "hero",
+      layout: "center",
+      eyebrow: "The Academorix app",
+      title: "One app instead of five and a clipboard",
+      titleMark: "One app",
+      markStyle: "slab",
+      body: "Families juggle a group chat, a payments page, a calendar and a form for every child, and coaches type attendance on a clipboard. The Academorix app puts the week, the register, the pass and the pay sheet in one place, and opens on your academy.",
+      ctas: [
+        { label: "Download the app", href: "#download", variant: "primary" },
+        { label: "Book a demo", href: DEMO_HREF },
+      ],
+      stores: [
+        {
+          platform: "iPhone",
+          store: "App Store",
+          href: "/download",
+          label: "Get the Academorix app for iPhone",
+        },
+        { platform: "Android", store: "Google Play", status: "coming" },
+      ],
+      shot: shot(
+        "app-hero",
+        1600,
+        921,
+        "The family week in the app for Zayd and Layla with a fee waiting, tonight's training with a Going button and Saturday's away match, between the coach register and an athlete's card",
+      ),
+      phoneShot: shot(
+        "app-hero-phone",
+        1050,
+        1683,
+        "The family week in the app: Zayd and Layla, a fee waiting and tonight's training with a Going button",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "homes",
+      eyebrow: "Overview",
+      title: "One app, a different home for each person",
+      lede: "Sign in once and the app shows what that person needs: the family week, the coach's register, an athlete's card and goals. Staff tools arrive as staff mode, wave by wave.",
+      figures: [
+        {
+          anchor: "families",
+          title: "Families: the week",
+          body: "Every child's sessions, RSVPs and absence reports in one list, and the pay sheet when something is due.",
+          shot: shot(
+            "app-roles-1",
+            1152,
+            1143,
+            "The family week for two children, with a fee waiting and a Going button",
+          ),
+        },
+        {
+          anchor: "coaches",
+          title: "Coaches: the register",
+          body: "Mark attendance on the phone, see the medical flag while you are on duty, release a child to a named pickup person.",
+          shot: shot(
+            "app-roles-2",
+            1152,
+            1143,
+            "The coach register with Present, Late, Absent and Excused marks and a medical flag",
+          ),
+        },
+        {
+          anchor: "athletes",
+          title: "Athletes: card and goals",
+          body: "A card, goals and awards, with numbers shown only from the age your academy chooses.",
+          shot: shot("app-roles-3", 1152, 1143, "An athlete's player card in the app"),
+        },
+      ],
+    },
+    {
+      _type: "runList",
+      _key: "staff",
+      anchor: "staff-mode",
+      eyebrow: "Staff mode",
+      title: "Staff mode, one wave at a time",
+      lede: "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches already have the register and the medical flag; the rest of the working day follows after launch.",
+      items: [
+        { text: "Coach register with a medical flag" },
+        { text: "Opening and closing checklists with photo evidence", status: "coming" },
+        { text: "Duty rota with swaps and open shifts", status: "coming" },
+        { text: "Inventory and stock checks on the phone", status: "coming" },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "move",
+      eyebrow: "On the move",
+      title: "Made for car parks and touchlines",
+      lede: "The app stays out of the way. A pass in the Wallet, pushes that are worth the buzz, and a queue that holds a coach's changes until the signal is back.",
+      figures: [
+        {
+          title: "A pass in the Wallet",
+          body: "A membership and check-in pass for Apple Wallet. Hold the phone near the reader at the gate.",
+          shot: shot(
+            "app-move-1",
+            1152,
+            1143,
+            "The membership and check-in pass with a code to scan at the gate",
+          ),
+        },
+        {
+          title: "Notifications that matter",
+          body: "Training moved, a card approved, a fee due: one push, one tap, and the right screen opens.",
+          shot: shot(
+            "app-move-2",
+            1152,
+            1143,
+            "The notifications list: training moved, a new card, a fee due, an absence recorded and a message",
+          ),
+        },
+        {
+          title: "A queue for the touchline",
+          body: "When the signal drops, changes wait on the phone and go in order, with a conflict shown when two phones disagree.",
+          status: "coming",
+          shot: shot(
+            "app-move-3",
+            1152,
+            1143,
+            "Waiting changes on a coach's phone while offline, with a conflict to resolve",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleSplit",
+      _key: "languages",
+      tone: "night",
+      eyebrow: "Languages",
+      title: "Arabic first, not Arabic added",
+      lede: "Software that treats Arabic as a translation, with screens that break when the text turns around.",
+      body: "Arabic, English and Russian, with the whole layout turning right to left. Each person picks their own language, whatever the academy uses.",
+      checks: [
+        "Layouts mirror, including arrows, tabs and swipes",
+        "Arabic type designed for screens, never squeezed into a Latin face",
+        "Dates, times and amounts read correctly in both directions",
+      ],
+      link: { label: "All the languages", href: "/product" },
+      scene: "bleed",
+      shot: {
+        ...shot(
+          "app-languages",
+          1600,
+          1657,
+          "The family week in Arabic, right to left, beside the same screen in English",
+        ),
+        theme: "dark",
+      },
+      phoneShot: {
+        ...shot(
+          "app-languages-phone",
+          1170,
+          1863,
+          "The family week in Arabic beside the same screen in English",
+        ),
+        theme: "dark",
+      },
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Features",
+      title: "Built for how you work",
+      lede: "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.",
+      layout: "rows",
+      marker: "check",
+      groups: [
+        {
+          title: "For families",
+          items: [
+            { text: "Every child's week in one list" },
+            { text: "RSVP and absence report in two taps" },
+            { text: "Calendar feeds for the whole family" },
+            { text: "Family pay sheet and balance" },
+            { text: "Guest invite and free trial sessions" },
+            { text: "Private sessions: request, pay, cancel" },
+            { text: "A pass in the Wallet" },
+            { text: "Push notifications, one tap to the screen" },
+            { text: "Community stories and live, in the 1.1 release", status: "coming" },
+          ],
+        },
+        {
+          title: "For coaches and staff",
+          items: [
+            { text: "Register on the phone" },
+            { text: "Medical flag while you are on duty" },
+            { text: "Pickup release with a one-time code" },
+            { text: "Test results and trial attendance pitch-side" },
+            { text: "Live scoring on match day" },
+            { text: "Footbar connection on the phone" },
+            { text: "Staff mode, wave by wave", status: "coming" },
+            { text: "Offline queue with conflicts", status: "coming" },
+            { text: "Tap to Pay on iPhone", status: "coming" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "moduleCase",
+      _key: "case",
+      eyebrow: "Sample case",
+      sample: "Sample",
+      kicker: "Elite Sports Academy, an invented academy",
+      caseTitle: "A Thursday for the Al Zaabi family",
+      caseStyle: "display",
+      body: "Two children, two parents and one phone each. Here is a day with the app, from the first push to the last receipt.",
+      steps: [
+        {
+          lead: "Morning: a push.",
+          text: "Training is moved to Pitch 2. Ahmed taps the notification and sees the new time.",
+        },
+        {
+          lead: "Before school: two taps.",
+          text: "He confirms Zayd is going and tells the coach Layla will miss Saturday's match.",
+        },
+        {
+          lead: "At the gate: the pass.",
+          text: "Zayd holds the phone near the reader. No list, no queue at the desk.",
+        },
+        {
+          lead: "Evening: the pay sheet.",
+          text: "A fee is waiting. Fatima pays from the same app and the receipt arrives.",
+        },
+      ],
+      shot: shot(
+        "app-case",
+        1600,
+        1467,
+        "The notification list on a family phone, with a pass ready at the gate and a receipt for term 2 beside it",
+      ),
+    },
+    {
+      _type: "runList",
+      _key: "download",
+      anchor: "download",
+      eyebrow: "Download",
+      title: "Get the app on your phone",
+      lede: "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.",
+      stores: [
+        {
+          platform: "iPhone",
+          store: "App Store",
+          href: "/download",
+          label: "Get the Academorix app for iPhone",
+        },
+        { platform: "Android", store: "Google Play", status: "coming" },
+      ],
+      items: [
+        { text: "Arabic and English, laid out right to left where it should be" },
+        { text: "A membership pass for Apple Wallet, scanned at the gate" },
+        { text: "Push notifications that are worth the buzz" },
+      ],
+    },
+    siblings(COACHING_GROUP, SIB.studio, SIB.ai),
+    closing(
+      "The Academorix app",
+      "Put the whole week in a pocket",
+      "in a pocket",
+      "Families find their academy by name and sign in with a link or a code. Coaches and staff sign in the same way and see their own home.",
+    ),
+  ],
+};
+
+/* ---------------------------------------------------------------------------------- messaging */
+
+const MESSAGING: PageDoc = {
+  _type: "page",
+  _id: "page.product-messaging",
+  slug: "product-messaging",
+  path: "/product/messaging",
+  title: "Messages and community",
+  seo: {
+    title: "Messages and community",
+    description:
+      "One academy inbox for threads, announcements and a members-only community, with a guardian copied on every staff thread with a child under 18.",
+  },
+  sections: [
+    {
+      _type: "runHero",
+      _key: "hero",
+      layout: "split",
+      eyebrow: "Messages and community",
+      title: "Stop texting children from personal phones",
+      titleMark: "personal phones",
+      markStyle: "ink",
+      body: "Coaches text from their own numbers, families sit in five WhatsApp groups, and nobody can show what was said. Academorix gives the academy one inbox for threads, announcements and a members-only community, and a guardian is copied on every thread with a child under 18.",
+      phoneBody:
+        "One inbox for threads, announcements and a members-only community. A guardian is copied on every thread with a child under 18.",
+      ctas: [DEMO, { label: "See how it works", href: "#messages" }],
+      note: "Threads and announcements are live. The community follows launch.",
+      shot: shot(
+        "msg-hero",
+        1600,
+        1225,
+        "A staff thread with the guardian copied by the rule, a team announcement read by 31 of 38, and the same inbox on a phone",
+      ),
+      phoneShot: shot(
+        "msg-hero-phone",
+        1050,
+        1623,
+        "A staff thread on a phone with Fatima Al Zaabi copied, and an announcement read by 31 of 38",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "threads",
+      anchor: "messages",
+      eyebrow: "Overview",
+      title: "Threads that protect everyone in them",
+      lede: "Direct, group, team and broadcast threads live in the academy inbox, not on anyone's personal phone. A guardian is copied on every staff thread with a child under 18, and messages are kept for safeguarding.",
+      figures: [
+        {
+          title: "A guardian is always copied",
+          body: "The rule adds her to the thread and says so, so the child, the coach and the family all know. Nobody at the academy can remove her.",
+          shot: shot(
+            "msg-threads-1",
+            1152,
+            1203,
+            "Holiday training plan thread: a notice says the guardian is copied",
+          ),
+        },
+        {
+          title: "Oversight that leaves a trail",
+          body: "Families can report a message. The safeguarding lead reads any thread, and every read is logged with a name, a time and a reason.",
+          shot: shot(
+            "msg-threads-2",
+            1152,
+            1203,
+            "Safeguarding oversight on a thread: the read is logged with a name and a time",
+          ),
+        },
+        {
+          title: "The same thread on the phone",
+          body: "Coaches and families answer from the Academorix app, with a push when something new arrives.",
+          shot: shot(
+            "msg-threads-3",
+            1152,
+            1203,
+            "A staff thread with an athlete under 18 on a phone: the guardian is copied and a notice says so",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "notices",
+      anchor: "announcements",
+      eyebrow: "Overview",
+      title: "Announcements and notices that arrive",
+      lede: "Tell a whole team about a pitch change and see who has read it. Push, email, text and WhatsApp follow each person's own settings, with quiet hours and a weekly digest for families, coaches and owners.",
+      figures: [
+        {
+          title: "Announcements with read receipts",
+          body: "Choose an audience, write once, and see who has read it and who has not yet.",
+          shot: shot(
+            "msg-notices-1",
+            1152,
+            1143,
+            "A new announcement to U10 Boys families with push, email and text chosen",
+          ),
+        },
+        {
+          title: "Your wording, in each language",
+          body: "Change how any notice reads for push, texts, WhatsApp and the first lines of an email.",
+          shot: shot(
+            "msg-notices-2",
+            1152,
+            1143,
+            "Notification wording settings with the session moved, session cancelled and payment notices",
+          ),
+        },
+        {
+          title: "Your own channels",
+          body: "Send texts and WhatsApp through your own Unifonic, Twilio or WhatsApp account. Connecting is free.",
+          shot: shot(
+            "msg-notices-3",
+            1152,
+            1143,
+            "Channel settings with the app, push, email, text messages through Unifonic and WhatsApp",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "runSplit",
+      _key: "community",
+      anchor: "community",
+      eyebrow: "Community",
+      status: "coming",
+      title: "A members-only community you can see into",
+      quoteTitle: "Parents' groups grow without you.",
+      quote: "No rules, no moderator, and photos of children shared that nobody agreed to.",
+      quoteStyle: "pain",
+      body: "Spaces for every team and branch, inside your own academy. Nothing is public, and nothing from an athlete under 18 appears until a moderator approves it.",
+      checks: [
+        "Spaces for each team, branch and the whole academy",
+        "Posts and photos only with the family's yes",
+        "A moderation queue with a reason on every item",
+        "Stories that last 24 hours, with counts and never names",
+      ],
+      scene: "bleed",
+      shot: shot(
+        "msg-community",
+        1600,
+        1124,
+        "The community moderation queue with posts held for child safety, bullying reports and an author under 18, beside a family home with the community strip",
+      ),
+      phoneShot: shot(
+        "msg-community-phone",
+        1050,
+        1263,
+        "The community moderation queue with posts held for review",
+      ),
+    },
+    {
+      _type: "runSplit",
+      _key: "stories",
+      anchor: "stories",
+      eyebrow: "Stories",
+      status: "coming",
+      title: "Stories from the touchline",
+      body: "Coaches share a short story with a team space: a result, a gala, a first dive. Members see it in the community, and the academy moderates it.",
+      rows: [
+        {
+          title: "Saturday: 3 to 1 at home",
+          body: "Posted by Omar Haddad in U12 Boys",
+          photo: "img-038",
+          photoName: "Omar Haddad",
+          status: "coming",
+        },
+        {
+          title: "Gala day, first dive",
+          body: "Seen by 24 of 31 members of the space",
+          avatars: ["layla", "zayd"],
+          tag: "Members only",
+        },
+        {
+          title: "Moderated before it shows",
+          body: "A coach or the front desk can hold, hide or remove a story",
+          icon: "shield",
+        },
+      ],
+    },
+    {
+      _type: "runSplit",
+      _key: "rules",
+      anchor: "safeguarding-rules",
+      eyebrow: "Safeguarding rules",
+      title: "Rules the academy cannot switch off",
+      body: "The protections sit in the product, not in a policy document. They apply to every staff thread with a child, and every read of a reported thread leaves a trail.",
+      rows: [
+        {
+          title: "A guardian is copied",
+          body: "Added by the rule on any staff thread with a child under 18, and nobody at the academy can remove her",
+        },
+        { title: "Staff cannot delete", body: "Families hide a message for themselves only" },
+        {
+          title: "The safeguarding lead can read a reported thread",
+          body: "Every read is logged with a name, a time and a reason",
+        },
+        {
+          title: "Kept 7 years for a minor, 2 years for an adult",
+          body: "Previews never show an attachment name",
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Features",
+      title: "Built for how you work",
+      layout: "rows",
+      marker: "check",
+      groups: [
+        {
+          title: "Keep children safe",
+          items: [
+            { text: "A guardian copied on every staff thread with a child under 18" },
+            { text: "Staff cannot delete messages; families hide for themselves" },
+            { text: "Report a message in two taps" },
+            { text: "Safeguarding lead reads any thread, every read logged" },
+            { text: "Kept 7 years for a minor, 2 years for an adult" },
+            { text: "Previews never show an attachment name" },
+          ],
+        },
+        {
+          title: "Reach everyone",
+          items: [
+            { text: "Direct, group, team and broadcast threads" },
+            { text: "Announcements to an audience with read receipts" },
+            { text: "Push, email, text and WhatsApp with retries" },
+            { text: "Quiet hours and digest mode per person" },
+            { text: "Weekly digests for families, coaches and owners" },
+            { text: "Notice wording per academy and language" },
+          ],
+        },
+        {
+          title: "Bring your own channels",
+          items: [
+            { text: "Your own Unifonic account, free to connect" },
+            { text: "Your own Twilio account, free to connect" },
+            { text: "Your own WhatsApp account, free to connect" },
+            { text: "An own WhatsApp number on Academorix's account", status: "coming" },
+            { text: "Delivery log with the provider's error" },
+            { text: "Texts to people who said yes only" },
+          ],
+        },
+        {
+          title: "Community",
+          items: [
+            { text: "Spaces, posts, polls and events", status: "coming" },
+            { text: "Moderation queue with the reason shown", status: "coming" },
+            { text: "Stories gone in 24 hours", status: "coming" },
+            { text: "Rules per space, set by the academy", status: "coming" },
+            { text: "Live streaming control room", status: "coming" },
+            { text: "Stories and live on the phone, in version 1.1.0", status: "coming" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "moduleCase",
+      _key: "case",
+      eyebrow: "A sample case",
+      eyebrowNote: "Elite Sports Academy",
+      title: "Saturday's away match, told to every family",
+      sample: "Sample",
+      kicker: "Elite Sports Academy",
+      kickerNote: "an invented academy",
+      caseTitle: "One pitch change, 38 families, no personal phones",
+      body: "Omar Haddad announces that Thursday's U10 Boys session moves to Pitch 3. Each guardian gets it the way they chose, and Omar sees who has read it before he leaves home.",
+      steps: [
+        {
+          time: "16:58",
+          lead: "Announcement sent",
+          text: "to U10 Boys families, 38 recipients.",
+        },
+        {
+          time: "17:05",
+          lead: "The first guardians read it.",
+          text: "Replies arrive in the same thread.",
+        },
+        {
+          time: "18:02",
+          lead: "Six families have not yet read it.",
+          text: "Omar sends one reminder.",
+        },
+        {
+          time: "07:00",
+          lead: "Held for quiet hours:",
+          text: "the reminder goes out when they end.",
+        },
+      ],
+      shot: shot(
+        "msg-case",
+        1600,
+        1312,
+        "The announcement to U10 Boys families with read receipts, beside a staff thread on a phone where the guardian is copied",
+      ),
+    },
+    siblings(MONEY, SIB.finance, SIB.websites),
+    closing(
+      "Messages and community",
+      "See messages on your own academy",
+      undefined,
+      "We show you the inbox on a practice academy, set up with your teams, branches and families.",
+    ),
+  ],
+};
+
+export const DOCS: AnyDoc[] = [PAYMENTS, FINANCE, COACHING, APP, MESSAGING];

@@ -1,0 +1,264 @@
+/* 71 · the website's own forms (canvas SiteTrialBook, SiteTrialCode, SiteTrialInstant,
+   SiteTrialDone, SiteChallenge, SiteRegister, EmbedForms): the boards' helmet classes plus the
+   states of real inputs. A choice card or check line wraps a real radio or checkbox (`.sr`); the
+   drawn mark follows it with :has(), so the form works without script. */
+.ax .bf {
+  padding-block: calc(var(--st-sec-pad) * 0.6);
+}
+.ax .bf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+}
+.ax .st-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ax .st-choice > legend {
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+  margin-block-end: 8px;
+  font: 600 var(--st-fs-small) / 1.3 var(--font-sans);
+}
+.ax .st-choice > legend + * {
+  clear: both;
+}
+.ax .st-next {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ax .st-next > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: var(--st-fs-body);
+  line-height: 1.45;
+}
+.ax .st-next > li > .st-pinnum {
+  margin-block-start: -1px;
+}
+.ax .st-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+.ax .st-sum > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-sum > div:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.ax .st-sum dt {
+  font: 500 var(--st-fs-meta) / 1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-sum dd {
+  margin: 0;
+  font: 600 var(--st-fs-small) / 1.4 var(--font-sans);
+}
+/* the code: six drawn boxes over one real input */
+.ax .otp {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.ax .otp > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  border: 1.5px solid var(--field-border);
+  background: var(--field-background);
+  font: 600 22px / 1 var(--font-mono, ui-monospace, monospace);
+  color: var(--foreground);
+}
+.ax .otp > span.focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.ax .bf-code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  letter-spacing: 40px;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+}
+.ax .bf-code:focus-visible + .otp > span.focus,
+.ax .otp:focus-within > span.focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ax .st-otpbad > span {
+  border-color: var(--danger);
+}
+/* the security check box (Turnstile draws its own frame inside) */
+.ax .w4-cf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--st-line, var(--separator));
+  border-radius: var(--st-radius-c, var(--radius));
+  background: var(--st-ground-2, var(--surface-secondary));
+}
+.ax .w4-cf .w4-cfw {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ax .w4-cf.ok {
+  border-color: color-mix(in oklch, var(--success) 50%, transparent);
+}
+.ax .w4-cf.bad {
+  border-color: var(--danger);
+}
+.ax .w4-cf.bad > span > .ic {
+  color: var(--danger);
+}
+.ax .bf-ts:empty {
+  display: none;
+}
+.ax .w4-spin {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--radius-full);
+  border: 2px solid color-mix(in oklch, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: bf-spin 900ms linear infinite;
+}
+@keyframes bf-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax .w4-spin {
+    animation: none;
+  }
+}
+.ax .bf .ap-eic,
+.ax .st-widget .ap-eic {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--st-ground-2);
+  color: var(--muted);
+}
+.ax .bf .ap-eic.ok,
+.ax .st-widget .ap-eic.ok {
+  color: var(--success);
+}
+/* real radios and checkboxes inside the drawn cards and lines */
+.ax label.st-daycard,
+.ax label.st-check {
+  position: relative;
+  cursor: pointer;
+}
+.ax label.st-daycard:has(input:checked) {
+  border-color: var(--link);
+  box-shadow: inset 0 0 0 1px var(--link);
+  background: color-mix(in oklab, var(--link) 7%, var(--st-card));
+}
+.ax label:has(input:checked) > .radio {
+  border-color: var(--mark);
+}
+.ax label:has(input:checked) > .radio::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--mark);
+}
+.ax .bf-tick {
+  display: none;
+}
+.ax label:has(input:checked) > .cbx {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ax label:has(input:checked) > .cbx > .bf-tick {
+  display: block;
+}
+.ax label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ax label.st-daycard:has(input:disabled) {
+  background: var(--st-ground-2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.ax label.st-daycard:has(input:disabled) .radio {
+  opacity: 0.5;
+}
+.ax .bf select.input,
+.ax .bf input.input,
+.ax .bf textarea.input,
+.ax .st-widget select.input,
+.ax .st-widget input.input,
+.ax .st-widget textarea.input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--foreground);
+}
+.ax .bf textarea.input,
+.ax .st-widget textarea.input {
+  min-height: 96px;
+  resize: vertical;
+}
+.ax .input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.ax .bf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.ax .bf .st-btn[aria-busy="true"],
+.ax .st-widget .st-btn[aria-busy="true"] {
+  cursor: progress;
+}
+.ax .bf .st-btn:disabled,
+.ax .st-widget .st-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ax .st-phone .otp > span {
+  width: 40px;
+  height: 48px;
+}
+.ax .st-phone .st-sum > div {
+  grid-template-columns: 96px minmax(0, 1fr);
+}

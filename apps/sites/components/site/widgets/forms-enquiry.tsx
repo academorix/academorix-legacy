@@ -1,0 +1,91 @@
+import { FORMS } from "@/lib/strings/forms";
+import { localizeHref } from "@/lib/site-url";
+
+import { formsConfig, handleOf, viewForm } from "../booking-forms/api";
+import { CodeForm } from "../booking-forms/code-form";
+import { EnquiryForm } from "../booking-forms/enquiry-form";
+import { academyLinks, postFields } from "../booking-forms/frame";
+import { Ic } from "../icons";
+import type { WidgetCtx } from "./common";
+
+/*
+ * The question widget (canvas EmbedForms "Ask us a question", "Question sent", in Arabic, on a
+ * dark host page): the same sealed frame as the other widgets, the question form, its code and
+ * "We have your question". Requests land with the academy's enquiries (a lead marked Website).
+ * Drawn inside `WidgetShell` by the embed route (`/~embed/enquiry`, `?step=confirm|done&h=`).
+ * Off (the academy has no contact section or turned forms off): null, and the embed answers its
+ * "isn't set up for this site" fallback.
+ */
+export async function EnquiryWidgetBody({
+  ctx,
+  query,
+}: {
+  ctx: WidgetCtx;
+  query: Readonly<Record<string, string>>;
+}) {
+  const cfg = await formsConfig("enquiry");
+  if (!cfg?.on) return null;
+  const s = FORMS[ctx.locale];
+  const links = academyLinks(ctx);
+  const base = "/~embed/enquiry";
+  const handle = handleOf(query.h);
+  if (handle && (query.step === "confirm" || query.step === "done")) {
+    const res = await viewForm(handle);
+    const v = res?.view;
+    if (v?.status === "sent")
+      return (
+        <div className="col g12">
+          <span className="ap-eic ok">
+            <Ic name="check" size={24} />
+          </span>
+          <h3 className="st-h3">{s.eqDoneTitle}</h3>
+          <p className="st-small">
+            {s.eqDoneBody.replace("{name}", ctx.academy.name).replace("{ref}", v.reference ?? "")}
+          </p>
+          <a className="st-link" href={localizeHref(base, ctx.locale, ctx.fallback)}>
+            {s.askAnother}
+          </a>
+        </div>
+      );
+    if (v)
+      return (
+        <CodeForm
+          again={localizeHref(base, ctx.locale, ctx.fallback)}
+          againWord={s.askAnother}
+          back={localizeHref(base, ctx.locale, ctx.fallback)}
+          callHref={links.callHref}
+          compact
+          confirmNote={s.regConfirmNote.replace("{name}", ctx.academy.name)}
+          handle={handle}
+          hidden={postFields(ctx, base)}
+          locale={ctx.locale}
+          phone={links.phone}
+          programmes={null}
+          register
+          s={s}
+          timeZone={ctx.live?.timeZone ?? "UTC"}
+          view={v}
+        />
+      );
+  }
+  const branches = (ctx.live?.sections ?? [])
+    .filter((x) => x.kind === "branches")
+    .flatMap((x) => x.items)
+    .map((b) => ({ key: b.key, label: b.label[ctx.locale] ?? b.label[ctx.fallback] ?? "" }))
+    .filter((b) => b.label);
+  return (
+    <EnquiryForm
+      branches={branches}
+      callHref={links.callHref}
+      challengeKey={cfg.challengeKey}
+      channels={cfg.channels}
+      hidden={{ ...postFields(ctx, base), kind: "enquiry" }}
+      locale={ctx.locale}
+      note={s.formNoteSelf.replace("{name}", ctx.academy.name)}
+      phone={links.phone}
+      privacyHref={links.privacy}
+      s={s}
+      stamp={cfg.stamp}
+    />
+  );
+}

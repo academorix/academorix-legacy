@@ -1,0 +1,301 @@
+import type {
+  NationalDifference,
+  NationalOffice,
+  NationalView,
+  OversightSession,
+} from "@academorix/oversight-api";
+import { useNational } from "@academorix/oversight-api/react";
+import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { useNavigate } from "react-router";
+
+import { DataTable, type Column } from "@/components/data-table";
+import { EntityLink } from "@/components/entity-link";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { AsOfLine, BandsBar, OrgTile, Panel, QueryState, ToneChip } from "@/components/kit";
+import { Notice } from "@/components/notice";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { useNames } from "@/lib/names";
+
+/*
+ * The national view (design canvas, boards CcNational and CcNationalAr): the authority above its
+ * offices, for an official whose reach is the whole jurisdiction. Each office is a row of numbers
+ * about academies; "Open" goes to that office's academy list, which is a separate step in that
+ * office's own log. Nothing here is a figure about children.
+ */
+
+type Row =
+  | NationalOffice
+  | (NationalView["total"] & { officeId: "all"; areaIds: readonly string[] });
+
+function useDifferenceText() {
+  const { t, text } = useI18n();
+  const { n, date } = useFmt();
+  const names = useNames();
+  return (d: NationalDifference) => {
+    const office = names.office(d.officeId);
+    switch (d.kind) {
+      case "overdue_concentrated":
+        return {
+          title: t("oversight.national.diff.overdue_concentrated", {
+            office,
+            count: n(d.count),
+            total: n(d.total),
+          }),
+          detail: d.oldest
+            ? t("oversight.national.diff.overdue_concentrated.oldest", {
+                date: date(d.oldest.due),
+                academy: text(d.oldest.academy.name),
+              })
+            : "",
+        };
+      case "highest_median":
+        return {
+          title: t("oversight.national.diff.highest_median", { office, median: n(d.median) }),
+          detail: t("oversight.national.diff.highest_median.detail", {
+            scored: n(d.scored),
+            academies: n(d.academies),
+          }),
+        };
+      case "not_scored":
+        return {
+          title: t("oversight.national.diff.not_scored", { office, count: n(d.count) }),
+          detail: t("oversight.national.diff.not_scored.detail"),
+        };
+    }
+  };
+}
+
+function useColumns(authority: string): Column<Row>[] {
+  const { t, list } = { ...useI18n(), list: useFmt().list };
+  const { n } = useFmt();
+  const names = useNames();
+  const navigate = useNavigate();
+  return [
+    {
+      id: "unit",
+      header: t("oversight.national.col.unit"),
+      render: (r) =>
+        r.officeId === "all" ? (
+          <span className="font-semibold">{t("oversight.national.all", { authority })}</span>
+        ) : (
+          <span className="block space-y-0.5">
+            <EntityLink className="font-semibold" entity={{ kind: "office", id: r.officeId }}>
+              {names.office(r.officeId)}
+            </EntityLink>
+            <span className="block text-xs font-normal text-muted">
+              {list(r.areaIds.map((id) => names.area(id)))}
+            </span>
+          </span>
+        ),
+    },
+    {
+      id: "academies",
+      header: t("oversight.national.col.academies"),
+      align: "end",
+      render: (r) => <span className="tabular-nums">{n(r.academies)}</span>,
+    },
+    {
+      id: "median",
+      header: t("oversight.national.col.median"),
+      align: "end",
+      render: (r) => <span className="tabular-nums">{n(r.median)}</span>,
+    },
+    {
+      id: "bands",
+      header: t("oversight.national.col.bands"),
+      render: (r) => (
+        <div className="w-40" aria-label="">
+          <BandsBar compact mix={r.bands} />
+        </div>
+      ),
+    },
+    {
+      id: "late",
+      header: t("oversight.national.col.late"),
+      align: "end",
+      render: (r) => <span className="tabular-nums">{n(r.lateReports)}</span>,
+    },
+    {
+      id: "overdue",
+      header: t("oversight.national.col.overdue"),
+      align: "end",
+      render: (r) => <span className="tabular-nums">{n(r.correctiveOverdue)}</span>,
+    },
+    {
+      id: "cases",
+      header: t("oversight.national.col.cases"),
+      align: "end",
+      render: (r) => <span className="tabular-nums">{n(r.openCases)}</span>,
+    },
+    {
+      id: "open",
+      header: t("oversight.national.col.actions"),
+      align: "end",
+      render: (r) =>
+        r.officeId === "all" ? null : (
+          <Button
+            aria-label={t("oversight.national.openFor", { name: names.office(r.officeId) })}
+            size="sm"
+            variant="secondary"
+            onPress={() => void navigate(`/academies?scope=${encodeURIComponent(r.officeId)}`)}
+          >
+            {t("oversight.national.open")}
+          </Button>
+        ),
+    },
+  ];
+}
+
+function Offices({ data, session }: { data: NationalView; session: OversightSession }) {
+  const { t } = useI18n();
+  const columns = useColumns(session.authority.shortName);
+  const rows: Row[] = [...data.offices, { ...data.total, officeId: "all", areaIds: [] }];
+  return (
+    <Panel title={t("oversight.national.offices")}>
+      <DataTable
+        caption={t("oversight.national.offices")}
+        columns={columns}
+        getRowId={(r) => r.officeId}
+        minWidth={880}
+        rows={rows}
+      />
+    </Panel>
+  );
+}
+
+function Organisation({ data, session }: { data: NationalView; session: OversightSession }) {
+  const { t, td, text } = useI18n();
+  const { n, list } = useFmt();
+  const names = useNames();
+  const authority = session.authority.shortName;
+  return (
+    <Panel title={t("oversight.national.organised", { authority })}>
+      <ul className="divide-y divide-separator">
+        <li className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
+          <span className="flex min-w-0 items-center gap-3">
+            <OrgTile initials={session.authority.brand.markInitials} />
+            <span className="min-w-0">
+              <span className="block font-semibold">{text(session.authority.name)}</span>
+              <span className="block text-xs text-muted">
+                {t("oversight.national.authorityLine", {
+                  names: list(data.organisation.leaders.map((o) => text(o.name))),
+                })}
+              </span>
+            </span>
+          </span>
+          <ToneChip icon={CircleInfo} label={t("oversight.national.parent")} tone="default" />
+        </li>
+        {data.offices.map((o) => (
+          <li key={o.officeId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <span className="min-w-0">
+              <span className="block font-semibold">{names.office(o.officeId)}</span>
+              <span className="block text-xs text-muted">
+                {t("oversight.national.officeLine", { count: n(o.academies) })}
+              </span>
+            </span>
+            <ToneChip icon={CircleInfo} label={t("oversight.national.unitTag")} tone="default" />
+          </li>
+        ))}
+        {data.organisation.federations.map((f) => (
+          <li
+            key={f.name.en}
+            className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0"
+          >
+            <span className="min-w-0">
+              <span className="block font-semibold">{text(f.name)}</span>
+              <span className="block text-xs text-muted">
+                {t("oversight.national.federationLine", {
+                  sport: td(`oversight.sport.${f.sport}`, f.sport),
+                })}
+              </span>
+            </span>
+            <ToneChip
+              icon={CircleInfo}
+              label={t("oversight.national.federationTag")}
+              tone="default"
+            />
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Differences({ data }: { data: NationalView }) {
+  const { t } = useI18n();
+  const words = useDifferenceText();
+  return (
+    <Panel title={t("oversight.national.differ")}>
+      <ul className="divide-y divide-separator">
+        {data.differences.map((d) => {
+          const { title, detail } = words(d);
+          return (
+            <li
+              key={`${d.kind}-${d.officeId}`}
+              className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <ToneChip
+                icon={d.level === "warning" ? TriangleExclamation : CircleInfo}
+                label={t(`oversight.level.${d.level}`)}
+                tone={d.level === "warning" ? "warning" : "default"}
+              />
+              <span className="min-w-0 text-sm">
+                <span className="block font-medium">{title}</span>
+                {detail ? <span className="block text-xs text-muted">{detail}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+export function NationalScreen({ session }: { session: OversightSession }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const national = useNational();
+  const authority = session.authority.shortName;
+  return (
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          session.can.sections.includes("overview") ? (
+            <Button size="sm" variant="secondary" onPress={() => void navigate("/overview")}>
+              {t("oversight.national.compare")}
+            </Button>
+          ) : null
+        }
+        description={
+          national.data ? (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                {t("oversight.national.subtitle", {
+                  authority,
+                  count: national.data.offices.length,
+                  federations: national.data.organisation.federations.length,
+                })}
+              </span>
+              <AsOfLine at={national.data.workedOutAt} />
+            </span>
+          ) : undefined
+        }
+        title={t("oversight.national.title")}
+      />
+      <QueryState query={national} rows={8}>
+        {(data) => (
+          <div className="space-y-4">
+            <Notice kind="info" role="note" title={t("oversight.national.notice")} />
+            <Offices data={data} session={session} />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Organisation data={data} session={session} />
+              <Differences data={data} />
+            </div>
+          </div>
+        )}
+      </QueryState>
+    </PageShell>
+  );
+}

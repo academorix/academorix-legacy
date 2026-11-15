@@ -151,6 +151,9 @@ const PortalHomeScreen = lazy(async () => ({
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
 }));
+const NationalScreen = lazy(async () => ({
+  default: (await import("./screens/national")).NationalScreen,
+}));
 const CompareScreen = lazy(async () => ({
   default: (await import("./screens/compare")).CompareScreen,
 }));
@@ -367,6 +370,12 @@ const router = createBrowserRouter([
                 path: "/overview",
                 element: (
                   <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/national",
+                element: (
+                  <Section section="national">{(s) => <NationalScreen session={s} />}</Section>
                 ),
               },
               {

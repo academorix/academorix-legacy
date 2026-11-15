@@ -85,6 +85,8 @@ export interface AuthorityDefinition {
     email: string;
     hours: { fromWeekday: number; toWeekday: number; from: string; to: string };
   };
+  /** The sports federations that see one sport across every office, as counts (invented). */
+  federations: readonly { name: LocalizedText; sport: SportKey }[];
   /** The authority that approves a branch's premises, in its own words (invented). */
   premisesAuthority: LocalizedText;
   /** The adult who owns each academy (invented): who shares or refuses a record request. */
@@ -403,6 +405,12 @@ const NYSA: AuthorityDefinition = {
     email: "register@nysa.example",
     hours: { fromWeekday: 1, toWeekday: 5, from: "07:30", to: "15:30" },
   },
+  federations: [
+    {
+      name: { en: "National Aquatics Federation", ar: "الاتحاد الوطني للرياضات المائية" },
+      sport: "swimming",
+    },
+  ],
   premisesAuthority: { en: "Civil defence and municipality", ar: "الدفاع المدني والبلدية" },
   owners: {
     elite: { name: { en: "Khalid Al Mansoori", ar: "خالد المنصوري" }, initials: "KM" },
@@ -1019,6 +1027,7 @@ const CRYSO: AuthorityDefinition = {
     email: "register@cryso.example",
     hours: { fromWeekday: 1, toWeekday: 5, from: "09:00", to: "17:00" },
   },
+  federations: [{ name: { en: "Coastal Aquatics Association" }, sport: "swimming" }],
   premisesAuthority: { en: "Fire service and town council" },
   owners: {
     elite: { name: { en: "Carl Brandt" }, initials: "CB" },

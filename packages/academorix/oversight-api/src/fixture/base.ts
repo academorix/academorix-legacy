@@ -105,6 +105,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     sections: sections(
       "wall",
       "overview",
+      "national",
       "academies",
       "map",
       "alerts",
@@ -133,6 +134,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     sections: sections(
       "wall",
       "overview",
+      "national",
       "academies",
       "map",
       "alerts",
@@ -219,6 +221,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
     ...NOTHING,
     sections: sections(
       "overview",
+      "national",
       "academies",
       "map",
       "standards",

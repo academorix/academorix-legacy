@@ -516,7 +516,16 @@ export function BandShape({ band }: { band: keyof BandMix }) {
   );
 }
 
-export function BandsBar({ mix, large = false }: { mix: BandMix; large?: boolean }) {
+export function BandsBar({
+  mix,
+  large = false,
+  compact = false,
+}: {
+  mix: BandMix;
+  large?: boolean;
+  /** The bar alone, named for assistive technology, with no legend (a table cell). */
+  compact?: boolean;
+}) {
   const { band } = useI18n();
   const { n } = useFmt();
   const label = BAND_BAR.map((b) => `${band(b.key)} ${n(mix[b.key])}`).join(", ");
@@ -538,15 +547,17 @@ export function BandsBar({ mix, large = false }: { mix: BandMix; large?: boolean
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2">
-        {BAND_BAR.map((b) => (
-          <li key={b.key} className="flex items-center gap-2 whitespace-nowrap">
-            <BandShape band={b.key} />
-            <span>{band(b.key)}</span>
-            <b className="font-semibold">{n(mix[b.key])}</b>
-          </li>
-        ))}
-      </ul>
+      {compact ? null : (
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          {BAND_BAR.map((b) => (
+            <li key={b.key} className="flex items-center gap-2 whitespace-nowrap">
+              <BandShape band={b.key} />
+              <span>{band(b.key)}</span>
+              <b className="font-semibold">{n(mix[b.key])}</b>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

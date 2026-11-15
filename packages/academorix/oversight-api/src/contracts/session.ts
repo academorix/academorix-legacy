@@ -162,6 +162,8 @@ export interface Reach {
 export type OversightSection =
   | "wall"
   | "overview"
+  /** The authority above its offices (NATIONAL): for an official whose reach is everything. */
+  | "national"
   | "academies"
   | "map"
   | "alerts"

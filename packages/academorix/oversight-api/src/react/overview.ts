@@ -7,3 +7,7 @@ export const useWall = (query: { scope?: string } = {}) =>
 
 export const useOverview = (query: { period?: OverviewPeriod; scope?: string } = {}) =>
   useOversightRead("overview", "getOverview", query, { keepPrevious: true });
+
+/** The authority above its offices: for an official whose reach is the whole jurisdiction. */
+export const useNational = (enabled = true) =>
+  useOversightRead("overview", "getNational", undefined, { enabled });

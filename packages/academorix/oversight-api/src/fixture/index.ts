@@ -7,6 +7,7 @@ import { alertsFixture } from "./alerts";
 import { assistantFixture } from "./assistant";
 import { appealsFixture } from "./appeals";
 import { auditFixture } from "./audit";
+import { callsFixture } from "./calls";
 import { casesFixture } from "./cases";
 import { compareFixture } from "./compare";
 import { entitiesFixture } from "./entities";
@@ -15,6 +16,7 @@ import { fieldFixture } from "./field";
 import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { onboardingFixture } from "./onboarding";
+import { nationalFixture } from "./national";
 import { overviewFixture } from "./overview";
 import { participationFixture } from "./participation";
 import { portalFixture } from "./portal";
@@ -47,6 +49,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...inspectionsFixture(rt),
     ...fieldFixture(rt),
     ...casesFixture(rt),
+    ...callsFixture(rt),
     ...appealsFixture(rt),
     ...safeguardingFixture(rt),
     ...participationFixture(rt),
@@ -64,6 +67,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...alertsFixture(rt),
     ...academyRecordFixture(rt),
     ...compareFixture(rt),
+    ...nationalFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
     demo: demoFixture(rt),

@@ -13,6 +13,7 @@ export type NavIcon =
   | "audit"
   | "wall"
   | "overview"
+  | "national"
   | "register"
   | "map"
   | "alerts"
@@ -69,6 +70,13 @@ export const NAV: readonly NavGroup[] = [
         to: "/overview",
         labelKey: "oversight.nav.overview",
         icon: "overview",
+      },
+      {
+        // The authority above its offices, for an official whose reach is everything (CcNational).
+        section: "national",
+        to: "/national",
+        labelKey: "oversight.nav.national",
+        icon: "national",
       },
     ],
   },

@@ -6,6 +6,7 @@ import type { AppealsApi } from "./appeals";
 import type { AlertsApi } from "./alerts";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
+import type { CallsApi } from "./calls";
 import type { CasesApi } from "./cases";
 import type { CompareApi } from "./compare";
 import type { EntitiesApi } from "./entities";
@@ -13,6 +14,7 @@ import type { FieldApi } from "./field";
 import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
+import type { NationalApi } from "./national";
 import type { OnboardingApi } from "./onboarding";
 import type { OverviewApi } from "./overview";
 import type { ParticipationApi } from "./participation";
@@ -52,6 +54,7 @@ export const OVERSIGHT_DOMAINS = [
   "academySide",
   "academy_record",
   "participation",
+  "calls",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -70,6 +73,7 @@ export interface OversightCalls
     AppealsApi,
     SafeguardingApi,
     ParticipationApi,
+    CallsApi,
     ReportsApi,
     RequestsApi,
     RegisterApi,
@@ -83,6 +87,7 @@ export interface OversightCalls
     EvidenceApi,
     AlertsApi,
     AcademyRecordApi,
+    NationalApi,
     CompareApi,
     OnboardingApi,
     AcademySideApi {}
@@ -100,6 +105,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   signOut: "session",
   getWall: "overview",
   getOverview: "overview",
+  getNational: "overview",
   getMapAcademies: "map",
   listMapAreaAcademies: "map",
   getHeatmap: "map",
@@ -141,6 +147,12 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   proposeAppealDecision: "cases",
   confirmAppealDecision: "cases",
   getEnforcementLadder: "cases",
+  getCallDesk: "calls",
+  lookupCallAcademy: "calls",
+  getCallAcademy: "calls",
+  logComplaint: "calls",
+  logUnlicensedOperator: "calls",
+  logSafetyCall: "calls",
   getParticipation: "participation",
   getPathway: "participation",
   getSafeguarding: "safeguarding",
@@ -294,6 +306,9 @@ export const OVERSIGHT_WRITES = [
   "decideLateAppeal",
   "proposeAppealDecision",
   "confirmAppealDecision",
+  "logComplaint",
+  "logUnlicensedOperator",
+  "logSafetyCall",
   "requestSafeguardingLead",
   "recordReportExport",
   "setReportStarred",

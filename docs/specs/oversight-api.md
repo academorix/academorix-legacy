@@ -165,6 +165,7 @@ which is how a domain is tried out as its endpoint ships.
 | --- | --- | --- | --- | --- | --- |
 | `getWall({ scope? })` | `GET /oversight/wall` | A, B, C | officials with the `wall` section | no | live counters (5-minute tick), licence counts, staff verified, sessions within ratio (`Rate`), one cluster per smallest area with its band mix, emergency markers, the top alerts, today's inspections, bands, findings, cases, safeguarding counts and times |
 | `getOverview({ period?, scope? })` | `GET /oversight/overview` | A, B, C | officials with the `overview` section | no | nightly figures: KPIs, bands, licences expiring, scores by office, participation by sport, age and gender (`Count`, `Rate`), safety as numbers, inspections, cases, median trend; the Assistant's brief or `null` |
+| `getNational()` | `GET /oversight/national` | C | `national` section, and a reach of the whole jurisdiction | no | the authority above its offices (boards CcNational, CcNationalAr): one row per office (areas covered, academies, scored, median, bands, late reports, overdue corrective actions, open cases) and the whole, what differs between offices (found by the server: where overdue actions are concentrated, the highest median, the academies not scored yet), who leads the authority and which sport federations see it across offices. Numbers about academies only, never children. `permission_denied` for a narrower reach or a role without the section; opening an office's academy list is a separate step in that office's own log |
 
 Details the server must honour:
 
@@ -490,6 +491,20 @@ Details the server must honour:
   system, reached through its own link (the screen's "Open in registration").
 - Exports of these tables go through `recordReportExport` with the report's id and carry the same marks as
   the screen; there is no unsuppressed export.
+
+### CALLS (`VITE_OVERSIGHT_DATA_CALLS`)
+
+The call centre's desk (board CcCallCentre): look an academy up on the public facts, log a complaint,
+log an operator the register does not know, and hand a safety concern to the child protection line.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getCallDesk()` | `GET /oversight/calls/desk` | A | `calls` section | no | the open call (started, elapsed), the operator, the relations and topics, the authority's emergency numbers and the child protection line, what this official logged on this call, `can.log` |
+| `lookupCallAcademy({ query })` | `GET /oversight/calls/academies` | A | `calls` section | no | a name (any language) or a licence number, at least 2 characters; up to five matches (name, number, area, licence status, sports). `outcome: none` is an answer: no academy of the register, past or present, has it |
+| `getCallAcademy({ academyId })` | `GET /oversight/calls/academies/:id` | A | `calls` section | no | the academy's public register entry exactly as a family sees it (no score, no numbers about children or staff), what to say as catalogue sentences (`say`, `ifAsked`, `existingMembers`) worked out from the licence and any measure, the complaints already logged (twelve months and the list), and where a complaint goes and within how many working days the academy is told |
+| `logComplaint({ academyId, relation, topic, text, callbackNumber?, academyMayBeTold })` | `POST /oversight/calls/complaints` | B | `can.logCalls` | yes | `text` 20 to 1000 characters, in the caller's words; the server refuses a text that holds an address or a number. The callback number is kept masked; the number as typed is not stored. `academyMayBeTold` false logs the complaint and tells nobody. Answers the complaint with its reference (`CMP-2026-0332`) |
+| `logUnlicensedOperator({ description, callbackNumber? })` | `POST /oversight/calls/unlicensed` | B | `can.logCalls` | yes | where it trains and what it is called, 20 to 500 characters; raises one serious alert for licensing |
+| `logSafetyCall({ academyId?, handling })` | `POST /oversight/calls/safety` | C | `can.logCalls` | yes | `handling`: `transferred` or `self`. A time and a count: no name, no detail. Raises one serious alert and counts as one more concern raised for the safeguarding lead (national, and the academy's own row when the caller named it). The academy is not told by this call |
 
 ### REPORTS (`VITE_OVERSIGHT_DATA_REPORTS`)
 
@@ -1191,6 +1206,28 @@ portal, 41 on Academorix, 214 in all), the vendors (two invented, with their aca
 examples (240 rows against a total of 242, a key stopped on 2 Nov 2026, a duplicate at 02:04) are the
 board's numbers, not worked out from the sample world; the late academy and the licence number in the
 hard case are the sample import academy's. The sandbox, the keys and the endpoints do not exist.
+
+### Calls (board CcCallCentre)
+
+| The demo shows | The backend needs |
+| --- | --- |
+| One open call, started at 16:36, with a clock | the telephony system: caller identification, the call's own record and the transfer to the child protection line. The demo's call is always open and its elapsed time does not tick |
+| Look-ups on the register's facts | the same read model as the public register, with the complaints module's history. The demo's history is two complaints on the academy with the pause |
+| A complaint's text | kept nowhere: the demo keeps topic, relation, who and when, and the number masked. The backend keeps the complaint with the same exclusions, a retention rule, and a process that tells the academy within the working days shown |
+| "Pass to Licensing, <office>" and "the academy is told within 2 working days" | a work queue for the office, and the notice to the academy without the caller's name |
+| A serious alert for an unlicensed operator and for a safety call | the alerts rules engine reading the two events. The demo adds one to the rail's alert count and, for a safety call, one concern raised in the safeguarding figures; the alerts list, the wall and the overview do not show them |
+
+The call centre is also refused the Reports section; the page it lands on says so and offers the lookup.
+
+National view (boards CcNational, CcNationalAr): the board counts late reports 1, 0 and 2 and
+overdue actions 2, 0 and 6 by office; the sample world's own per-office figures (late 1, 1 and 1;
+overdue 1, 1 and 6; both add up to the board's 3 and 8) are the ones sent. The "2 officials" and
+"4 officials" of the board's organisation panel are not counted (the sample world has one inspector
+for each of two offices); the panel lists the leaders by name and each office's academies. The
+"oldest due 21 Oct · Desert Falcons Basketball" line is the fixture's. "Export" is not built (no
+call). Opening an office's academy list does not yet write a line in that office's audit log. The
+Arabic board (CcNationalAr, a different jurisdiction at 20,412 academies) is the register in Arabic
+and is not a separate sample authority.
 
 ## 6. Later milestones
 

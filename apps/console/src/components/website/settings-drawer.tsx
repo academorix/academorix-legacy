@@ -1,5 +1,10 @@
 import type { SiteEditorV2View } from "@academorix/api";
-import { useCustomDomains, useRevertSiteV2, useUnpublishSite } from "@academorix/api/react";
+import {
+  revokeAttemptKey,
+  useCustomDomains,
+  useRevertSiteV2,
+  useUnpublishSite,
+} from "@academorix/api/react";
 import {
   SITE_GENERATED_KINDS,
   SITE_LIMITS,
@@ -37,6 +42,7 @@ import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } f
 import { PublishConfirm, type PublishConfirmSpec } from "./publish-confirm";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
 import { useOwnDomainLine, usePlaceName } from "./publish-words";
+import { ConfirmItsYou, needsStepUp } from "./widgets/confirm-its-you";
 
 /*
  * The editor's Website settings (canvas EditorSettings, EditorDomain's address row; plan §3): one
@@ -50,7 +56,8 @@ import { useOwnDomainLine, usePlaceName } from "./publish-words";
  *   Address             the free address on <slug>.sites.academorix.com, the academy's own
  *                       website domains, and the Own domain add-on line from the price book
  *   Generated pages     the switches of the document's `generated` block
- *   Going back          take the website offline; back to the classic site (both confirmed)
+ *   Going back          take the website offline; back to the classic site (both confirmed, both
+ *                       with a fresh second factor)
  * One page: which page, its search title and description, sharing image, hide from search.
  */
 
@@ -257,7 +264,12 @@ function WholeSite({
         {part(
           "back",
           t("console.website.settings.danger"),
-          <GoingBack view={view} onBeforeRevert={onBeforeRevert} onReverted={onReverted} />,
+          <GoingBack
+            siteHost={siteHost}
+            view={view}
+            onBeforeRevert={onBeforeRevert}
+            onReverted={onReverted}
+          />,
         )}
       </div>
     </div>
@@ -679,13 +691,19 @@ function Generated({
   );
 }
 
-/** Take the website offline; go back to the classic site. Both confirmed. */
+/**
+ * Take the website offline; go back to the classic site. Both confirmed, and both need a second
+ * factor proved in the last 10 minutes (the server answers `step_up_required`): "Confirm it's
+ * you" then sends the same request again with the same idempotency key. The server checks again.
+ */
 function GoingBack({
   view,
+  siteHost,
   onReverted,
   onBeforeRevert,
 }: {
   view: SiteEditorV2View;
+  siteHost: string | null;
   onReverted: () => void;
   onBeforeRevert?: () => Promise<() => void>;
 }) {
@@ -693,30 +711,36 @@ function GoingBack({
   const unpublish = useUnpublishSite();
   const revert = useRevertSiteV2();
   const [ask, setAsk] = useState<"offline" | "classic" | null>(null);
+  // The intent being retried after "Confirm it's you" (its idempotency key is kept).
+  const [stepUp, setStepUp] = useState<{ what: "offline" | "classic"; key: string } | null>(null);
 
-  const offline = async () => {
+  const offline = async (key: string) => {
     try {
-      const r = await unpublish.mutateAsync({});
+      const r = await unpublish.mutateAsync({ idempotencyKey: key });
       if (r.unpublished) notify.success(t("console.website.settings.offlineDone"));
     } catch (e) {
+      if (needsStepUp(e)) return setStepUp({ what: "offline", key });
       notify.apiError(e);
       throw e;
     }
   };
-  const classic = async () => {
+  const classic = async (key: string) => {
     // An edit still waiting to autosave must not follow the revert (it would carry the old
     // version, be refused and raise a false "someone else saved" notice).
     const resume = await onBeforeRevert?.();
     try {
-      await revert.mutateAsync({});
+      await revert.mutateAsync({ idempotencyKey: key });
       notify.success(t("console.website.settings.classicDone"));
       onReverted();
     } catch (e) {
       resume?.();
+      if (needsStepUp(e)) return setStepUp({ what: "classic", key });
       notify.apiError(e);
       throw e;
     }
   };
+  const run = (what: "offline" | "classic", key: string) =>
+    what === "offline" ? offline(key) : classic(key);
 
   const spec: PublishConfirmSpec | null =
     ask === "offline"
@@ -779,8 +803,23 @@ function GoingBack({
       <PublishConfirm
         isOpen={ask !== null}
         spec={spec}
-        onConfirm={() => (ask === "offline" ? offline() : classic())}
+        onConfirm={() => (ask ? run(ask, revokeAttemptKey()) : undefined)}
         onOpenChange={(open) => !open && setAsk(null)}
+      />
+      <ConfirmItsYou
+        detail={siteHost ?? ""}
+        isOpen={!!stepUp}
+        what={
+          stepUp?.what === "classic"
+            ? t("console.website.settings.stepUp.classic")
+            : t("console.website.settings.stepUp.offline")
+        }
+        onCancel={() => setStepUp(null)}
+        onConfirmed={() => {
+          const s = stepUp;
+          setStepUp(null);
+          if (s) void run(s.what, s.key).catch(() => undefined);
+        }}
       />
     </>
   );

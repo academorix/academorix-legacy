@@ -1,35 +1,25 @@
-import type {
-  CoverageGap,
-  CoverageMinutes,
-  CoverageView as Coverage,
-  OversightSession,
-  SportKey,
-} from "@academorix/oversight-api";
-import { useCoverage, useCoverageArea, useSaveLicencePlan } from "@academorix/oversight-api/react";
-import { Segment } from "@heroui-pro/react/segment";
+import type { CoverageGap, CoverageView as Coverage } from "@academorix/oversight-api";
+import { useCoverageArea, useSaveLicencePlan } from "@academorix/oversight-api/react";
 import { Button, Checkbox } from "@heroui/react";
-import { useState } from "react";
 
-import { type Column, DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
-import { AsOfLine, CountValue, InitialsTile, Panel, QueryState, Stat } from "@/components/kit";
+import { CountValue, InitialsTile, QueryState, Stat } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import { LazyOversightMap, type MapPin, type MapShape } from "@/components/map";
-import { ALL, ScopePicker, SportPicker } from "@/components/map-filters";
+import type { MapPin, MapShape } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 
+import { Block } from "./map-parts";
+
 /*
- * Coverage (design canvas, board CcCoverage): where children live with no licensed venue for a
- * sport within a drive time. Venues are places an academy published; children are the statistics
+ * The coverage layer of the map workspace (design canvas, board CcCoverage): where children live
+ * with no licensed venue for a sport within a drive time. Venues are places an academy published; children are the statistics
  * office's estimates; the outlines and the gaps are worked out by the server. Choosing gaps adds
  * them up and, for a role that may, saves them as the authority's own licence plan.
  */
-
-const MINUTES: readonly CoverageMinutes[] = [10, 20, 30];
 
 function Chosen({
   data,
@@ -46,7 +36,7 @@ function Chosen({
   const save = useSaveLicencePlan();
   const sport = inSentence(td(`oversight.sport.${data.sport}`, data.sport));
   return (
-    <Panel
+    <Block
       aside={
         <Button size="sm" variant="ghost" onPress={onClear}>
           {t("oversight.coverage.clear")}
@@ -110,283 +100,221 @@ function Chosen({
           <p className="text-xs text-muted">{t("oversight.coverage.plan.note")}</p>
         </div>
       ) : null}
-    </Panel>
+    </Block>
   );
 }
 
-/** The columns of the table of places outside; the first ticks a place in or out of the choice. */
-function useGapColumns() {
+/** One place outside: a tick that puts it in or out of the choice, and its figures in words. */
+function GapRow({
+  gap,
+  chosen,
+  onToggle,
+}: {
+  gap: CoverageGap;
+  chosen: boolean;
+  onToggle: (id: string) => void;
+}) {
   const { t, text } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  return (chosen: readonly string[], toggle: (id: string) => void): Column<CoverageGap>[] => [
-    {
-      id: "place",
-      header: t("oversight.coverage.col.place"),
-      cell: (g) => (
-        <Checkbox
-          className="flex-row items-center gap-2"
-          isSelected={chosen.includes(g.id)}
-          onChange={() => toggle(g.id)}
-        >
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          <Checkbox.Content>
-            {n(g.rank)} · {text(g.name)}
-          </Checkbox.Content>
-        </Checkbox>
-      ),
-    },
-    {
-      id: "area",
-      header: t("oversight.heat.col.area"),
-      cell: (g) => (
-        <EntityLink entity={{ kind: "area", id: g.areaId }}>{names.area(g.areaId)}</EntityLink>
-      ),
-    },
-    {
-      id: "children",
-      header: t("oversight.heat.cell.children"),
-      align: "end",
-      cell: (g) => n(g.children),
-    },
-    {
-      id: "nearest",
-      header: t("oversight.coverage.col.nearest"),
-      align: "end",
-      cell: (g) => t("oversight.coverage.minutes.value", { minutes: g.nearestMinutes }),
-    },
-    {
-      id: "known",
-      header: t("oversight.coverage.col.known"),
-      align: "end",
-      cell: (g) => n(g.knownFacilities),
-    },
-    {
-      id: "applications",
-      header: t("oversight.coverage.col.applications"),
-      align: "end",
-      cell: (g) => n(g.applications),
-    },
-    {
-      id: "plan",
-      header: t("oversight.coverage.col.plan"),
-      cell: (g) => (g.inPlan ? t("oversight.coverage.inPlan") : ""),
-    },
-  ];
+  return (
+    <li className="flex items-start gap-2 py-2">
+      <Checkbox
+        className="min-w-0 flex-1 flex-row items-start gap-2"
+        isSelected={chosen}
+        onChange={() => onToggle(gap.id)}
+      >
+        <Checkbox.Control className="mt-0.5">
+          <Checkbox.Indicator />
+        </Checkbox.Control>
+        <Checkbox.Content className="flex min-w-0 flex-col items-start gap-0.5">
+          <span className="block text-sm font-medium">
+            {n(gap.rank)} · {text(gap.name)}
+          </span>
+          <span className="block text-xs text-muted">
+            {t("oversight.coverage.gapLine", {
+              children: n(gap.children),
+              minutes: gap.nearestMinutes,
+            })}
+          </span>
+          <span className="block text-xs text-muted">
+            {t("oversight.coverage.gapKnown", {
+              known: gap.knownFacilities,
+              applications: gap.applications,
+            })}
+            {gap.inPlan ? ` · ${t("oversight.coverage.inPlan")}` : ""}
+          </span>
+        </Checkbox.Content>
+      </Checkbox>
+      <EntityLink className="shrink-0 text-xs text-muted" entity={{ kind: "area", id: gap.areaId }}>
+        {names.area(gap.areaId)}
+      </EntityLink>
+    </li>
+  );
 }
 
-export function CoverageView({ session }: { session: OversightSession }) {
+/** The marks of the coverage layer: venues, the area within the drive time, the ranked gaps. */
+export function useCoverageMarks() {
   const { t, td, text, inSentence } = useI18n();
-  const { n, pct, date } = useFmt();
+  const { n } = useFmt();
   const names = useNames();
-  const gapColumns = useGapColumns();
-  const [sport, setSport] = useState<SportKey>("swimming");
-  const [minutes, setMinutes] = useState<CoverageMinutes>(20);
-  const [scope, setScope] = useState(ALL);
-  const [chosen, setChosen] = useState<readonly string[]>([]);
-  const coverage = useCoverage({ sport, minutes, ...(scope === ALL ? {} : { scope }) });
-  const toggle = (id: string) =>
-    setChosen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  // A sport inside a sentence is lower case in English.
-  const sportName = inSentence(td(`oversight.sport.${sport}`, sport));
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <SportPicker
-          allowAll={false}
-          value={sport}
-          onChange={(s) => {
-            if (s) setSport(s);
-            setChosen([]);
-          }}
-        />
-        <Segment
-          aria-label={t("oversight.coverage.minutes.label")}
-          selectedKey={String(minutes)}
-          size="sm"
-          onSelectionChange={(key) => {
-            setMinutes(Number(key) as CoverageMinutes);
-            setChosen([]);
-          }}
-        >
-          {MINUTES.map((m) => (
-            <Segment.Item key={m} id={String(m)}>
-              {t("oversight.coverage.minutes.value", { minutes: m })}
-            </Segment.Item>
-          ))}
-        </Segment>
-        <ScopePicker
-          session={session}
-          value={scope}
-          onChange={(s) => {
-            setScope(s);
-            setChosen([]);
-          }}
-        />
-      </div>
-
-      <QueryState query={coverage} rows={8}>
-        {(data) => {
-          // A gap that left the view (a longer drive time, another office) is no longer chosen.
-          const live = chosen.filter((id) => data.gaps.some((g) => g.id === id));
-          const pins: MapPin[] = [
-            ...data.venues.map((v) => ({
-              id: `venue:${v.id}`,
-              at: v.at,
-              kind: "venue" as const,
-              // A venue opens nothing: it is a mark with a name, not a button.
-              pressable: false,
-              label: t("oversight.coverage.venue", {
-                sport: sportName,
-                area: names.area(v.areaId),
-              }),
-            })),
-            ...data.gaps.map((g) => ({
+    data: Coverage,
+    chosen: readonly string[],
+    withGaps: boolean,
+  ): { pins: MapPin[]; shapes: MapShape[] } => {
+    // A sport inside a sentence is lower case in English.
+    const sportName = inSentence(td(`oversight.sport.${data.sport}`, data.sport));
+    return {
+      pins: [
+        ...data.venues.map((v) => ({
+          id: `venue:${v.id}`,
+          at: v.at,
+          kind: "venue" as const,
+          // A venue opens nothing: it is a mark with a name, not a button.
+          pressable: false,
+          label: t("oversight.coverage.venue", { sport: sportName, area: names.area(v.areaId) }),
+        })),
+        ...(withGaps
+          ? data.gaps.map((g) => ({
               id: `gap:${g.id}`,
               at: g.at,
               kind: "gap" as const,
               rank: g.rank,
-              selected: live.includes(g.id),
+              selected: chosen.includes(g.id),
               label: t("oversight.coverage.gapLabel", {
                 rank: g.rank,
                 name: text(g.name),
                 children: n(g.children),
                 minutes: g.nearestMinutes,
               }),
-            })),
-          ];
-          const shapes: MapShape[] = data.reach.map((r) => ({
-            id: r.venueId,
-            polygon: r.polygon,
-            level: "reach",
-          }));
-          return (
-            <>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                <span>
-                  {t("oversight.coverage.headline", { sport: sportName, minutes: data.minutes })} ·{" "}
-                  {t("oversight.coverage.licensed", {
-                    count: data.licensedAcademies,
-                    sport: sportName,
-                  })}
-                </span>
-                <AsOfLine at={data.asOf.at} />
-              </div>
-              <KpiTiles label={t("oversight.coverage.kpis")}>
-                <KpiTile
-                  hint={t("oversight.coverage.withinHint", {
-                    children: n(data.within.children),
-                    total: n(data.within.of),
-                  })}
-                  label={t("oversight.coverage.within", { minutes: data.minutes })}
-                  value={pct(data.within.pct)}
-                />
-                <KpiTile
-                  hint={t("oversight.coverage.outsideHint", { count: data.outside.places })}
-                  label={t("oversight.coverage.outside")}
-                  value={n(data.outside.children)}
-                />
-              </KpiTiles>
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <div className="space-y-3">
-                  <div className="h-[32rem]">
-                    <LazyOversightMap
-                      ariaLabel={t("oversight.coverage.headline", {
-                        sport: sportName,
-                        minutes: data.minutes,
-                      })}
-                      pins={pins}
-                      shapes={shapes}
-                      view={session.profile.map}
-                      onSelect={(kind, id) => {
-                        if (kind === "pin" && id.startsWith("gap:"))
-                          toggle(id.slice("gap:".length));
-                      }}
-                    />
-                  </div>
-                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
-                    <li className="flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className="inline-block size-3 rounded-sm bg-(--brand-mark) opacity-30 ring-1 ring-border"
-                      />
-                      {t("oversight.coverage.legend.reach", { minutes: data.minutes })}
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className="inline-block size-2.5 rounded-full bg-foreground"
-                      />
-                      {t("oversight.coverage.legend.venue", { sport: sportName })}
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className="inline-block size-3 rounded-sm border-2 border-dashed border-foreground"
-                      />
-                      {t("oversight.coverage.legend.gap")}
-                    </li>
-                  </ul>
-                  <p className="text-xs text-muted">{t("oversight.coverage.estimates")}</p>
-                </div>
-                <div className="space-y-4">
-                  {live.length ? (
-                    <Chosen chosen={live} data={data} onClear={() => setChosen([])} />
-                  ) : (
-                    <Panel title={t("oversight.coverage.pick.title")}>
-                      <p className="text-sm text-muted">{t("oversight.coverage.pick.body")}</p>
-                    </Panel>
-                  )}
-                  {data.plan ? (
-                    <Panel title={t("oversight.coverage.plan.title")}>
-                      <p className="text-sm">
-                        {t("oversight.coverage.plan.line", {
-                          count: data.plan.gapIds.length,
-                          children: n(data.plan.children),
-                        })}
-                      </p>
-                      <p className="mt-2 flex items-center gap-2 text-xs text-muted">
-                        <InitialsTile initials={data.plan.savedBy.initials} size="sm" />
-                        {t("oversight.coverage.plan.savedBy", {
-                          name: text(data.plan.savedBy.name),
-                          date: date(data.plan.savedAt),
-                        })}
-                      </p>
-                    </Panel>
-                  ) : null}
-                </div>
-              </div>
-              <Panel title={t("oversight.coverage.gaps.title")}>
-                {data.gaps.length ? (
-                  <DataTable<CoverageGap>
-                    caption={t("oversight.coverage.gaps.title")}
-                    columns={gapColumns(live, toggle)}
-                    getRowId={(g) => g.id}
-                    minWidth={720}
-                    rows={data.gaps}
-                  />
-                ) : (
-                  <Notice
-                    kind="success"
-                    title={t("oversight.coverage.gaps.none", { minutes: data.minutes })}
-                  />
-                )}
-                {data.more.places > 0 ? (
-                  <p className="mt-3 text-xs text-muted">
-                    {t("oversight.coverage.more", {
-                      count: data.more.places,
-                      children: n(data.more.children),
-                    })}
-                  </p>
-                ) : null}
-              </Panel>
-            </>
-          );
-        }}
-      </QueryState>
+            }))
+          : []),
+      ],
+      shapes: withGaps
+        ? data.reach.map((r) => ({ id: r.venueId, polygon: r.polygon, level: "reach" as const }))
+        : [],
+    };
+  };
+}
+
+/** The legend's lines for the coverage layer: each mark with its shape and its words. */
+export function CoverageLegend({ data }: { data: Coverage }) {
+  const { t, td, inSentence } = useI18n();
+  const sportName = inSentence(td(`oversight.sport.${data.sport}`, data.sport));
+  return (
+    <div className="space-y-2 text-xs">
+      <p className="font-semibold">
+        {t("oversight.coverage.headline", { sport: sportName, minutes: data.minutes })}
+      </p>
+      <ul className="space-y-1.5">
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="inline-block size-3 rounded-sm bg-(--brand-mark) opacity-30 ring-1 ring-border"
+          />
+          {t("oversight.coverage.legend.reach", { minutes: data.minutes })}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block size-2.5 rounded-full bg-foreground" />
+          {t("oversight.coverage.legend.venue", { sport: sportName })}
+        </li>
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="inline-block size-3 rounded-sm border-2 border-dashed border-foreground"
+          />
+          {t("oversight.coverage.legend.gap")}
+        </li>
+      </ul>
+      <p className="text-muted">{t("oversight.coverage.estimates")}</p>
+    </div>
+  );
+}
+
+/**
+ * The coverage layer without the map: the two headline figures, the places outside (each one a
+ * tick), what the chosen places hold together, and the authority's saved plan.
+ */
+export function CoverageFigures({
+  data,
+  chosen,
+  onToggle,
+  onClear,
+}: {
+  data: Coverage;
+  chosen: readonly string[];
+  onToggle: (id: string) => void;
+  onClear: () => void;
+}) {
+  const { t, td, text, inSentence } = useI18n();
+  const { n, pct, date } = useFmt();
+  const sportName = inSentence(td(`oversight.sport.${data.sport}`, data.sport));
+  return (
+    <div className="space-y-5">
+      <p className="text-xs text-muted">
+        {t("oversight.coverage.licensed", { count: data.licensedAcademies, sport: sportName })}
+      </p>
+      <KpiTiles className="grid-cols-2" label={t("oversight.coverage.kpis")} layout="grid">
+        <KpiTile
+          hint={t("oversight.coverage.withinHint", {
+            children: n(data.within.children),
+            total: n(data.within.of),
+          })}
+          label={t("oversight.coverage.within", { minutes: data.minutes })}
+          value={pct(data.within.pct)}
+        />
+        <KpiTile
+          hint={t("oversight.coverage.outsideHint", { count: data.outside.places })}
+          label={t("oversight.coverage.outside")}
+          value={n(data.outside.children)}
+        />
+      </KpiTiles>
+      {chosen.length ? <Chosen chosen={chosen} data={data} onClear={onClear} /> : null}
+      <Block title={t("oversight.coverage.gaps.title")}>
+        {data.gaps.length ? (
+          <>
+            {chosen.length ? null : (
+              <p className="mb-1 text-xs text-muted">{t("oversight.coverage.pick.body")}</p>
+            )}
+            <ul className="divide-y divide-separator">
+              {data.gaps.map((g) => (
+                <GapRow key={g.id} chosen={chosen.includes(g.id)} gap={g} onToggle={onToggle} />
+              ))}
+            </ul>
+          </>
+        ) : (
+          <Notice
+            kind="success"
+            title={t("oversight.coverage.gaps.none", { minutes: data.minutes })}
+          />
+        )}
+        {data.more.places > 0 ? (
+          <p className="mt-2 text-xs text-muted">
+            {t("oversight.coverage.more", {
+              count: data.more.places,
+              children: n(data.more.children),
+            })}
+          </p>
+        ) : null}
+      </Block>
+      {data.plan ? (
+        <Block title={t("oversight.coverage.plan.title")}>
+          <p className="text-sm">
+            {t("oversight.coverage.plan.line", {
+              count: data.plan.gapIds.length,
+              children: n(data.plan.children),
+            })}
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-xs text-muted">
+            <InitialsTile initials={data.plan.savedBy.initials} size="sm" />
+            {t("oversight.coverage.plan.savedBy", {
+              name: text(data.plan.savedBy.name),
+              date: date(data.plan.savedAt),
+            })}
+          </p>
+        </Block>
+      ) : null}
     </div>
   );
 }

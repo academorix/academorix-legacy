@@ -1,424 +1,713 @@
 import type {
   MapAcademiesView,
   MapAreaCluster,
+  MapBranchPin,
+  MapOfficeCluster,
   OversightSession,
-  ReportsThrough,
-  SportKey,
 } from "@academorix/oversight-api";
-import { useMapAcademies, useMapAreaAcademies } from "@academorix/oversight-api/react";
+import {
+  useAcademies,
+  useCoverage,
+  useHeatmap,
+  useMapAcademies,
+} from "@academorix/oversight-api/react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Layers3Diagonal,
+  ListCheck,
+  ListUl,
+  Sliders,
+} from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
-import { lazy, Suspense, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
-import { EntityLink } from "@/components/entity-link";
+import { AsOfLine, BandChip, LicenceChip, LoadError, useSafetyText } from "@/components/kit";
 import {
-  AsOfLine,
-  BandChip,
-  BandShape,
-  CountValue,
-  LicenceChip,
-  Loading,
-  Panel,
-  QueryState,
-  useLicenceLine,
-} from "@/components/kit";
-import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
-import { ALL, ScopePicker, SportPicker } from "@/components/map-filters";
+  LazyOversightMap,
+  type MapBounds,
+  type MapCluster,
+  type MapPin,
+  type MapShape,
+} from "@/components/map";
 import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
+import { OverlaySheet } from "@/components/overlay";
 import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import {
+  DEFAULT_COVERAGE_SPORT,
+  metricOf,
+  modeOf,
+  parseMapView,
+  withMapView,
+  type MapMode,
+  type MapView,
+} from "@/lib/map-view";
 import { useNames } from "@/lib/names";
 
+import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
+import { HeatFigures, useHeatMarks } from "./map-layer-heat";
+import { LayersBody } from "./map-layers";
+import { InViewBody, LegendBody, MonthSlider } from "./map-panels";
+import { Block, FloatPanel } from "./map-parts";
+import { ExportSheet, ImportSheet, MapFilters, MapSearch } from "./map-tools";
+
 /*
- * The map (design canvas, boards CcMapExplore, CcHeatmap, CcCoverage, CcGisRules): a geo view of
- * the academies inside the official's reach, the participation heat map and the coverage
- * analysis. Places and aggregates, never a person. Every mark and number comes from the MAP
- * domain; a press on a mark opens its drawer.
+ * The map workspace (design canvas, boards CcMapLayers, CcMapExplore, CcMapAcademies, CcHeatmap,
+ * CcCoverage; rules on CcGisRules). The map fills the whole region under the top bar and
+ * everything else floats over it: the head with its tools and filters, the Layers panel, "In
+ * view", "What you see" and the month slider. Places and aggregates, never a person: every mark
+ * and number comes from the MAP domain, and a press on a mark opens its drawer over the scrim.
+ * What is shown lives in the address (lib/map-view.ts), so a link reproduces the view.
  */
 
-const HeatView = lazy(async () => ({ default: (await import("./map-heat")).HeatView }));
-const CoverageView = lazy(async () => ({ default: (await import("./map-coverage")).CoverageView }));
+const MODES: readonly MapMode[] = ["pins", "heat", "coverage"];
+type Group = MapAreaCluster | MapOfficeCluster;
+type NoteLayer = "findings" | "corrective" | "cases";
+const NOTE_LAYERS: readonly NoteLayer[] = ["findings", "corrective", "cases"];
+const noteCount = (g: Group, layer: NoteLayer) =>
+  layer === "findings"
+    ? g.openFindings
+    : layer === "corrective"
+      ? g.correctiveOverdue
+      : g.openCases;
 
-const VIEWS = ["academies", "heat", "coverage"] as const;
-type View = (typeof VIEWS)[number];
+/** Under this width the panels stop floating beside the map and open as sheets. */
+const NARROW = 760;
 
-const ROUTES: readonly ReportsThrough[] = ["academorix", "portal", "import"];
-
-/** The layers of the academies view: what the number in each ring counts. */
-const LAYERS = ["band", "licence", "inspections", "findings", "cases"] as const;
-type Layer = (typeof LAYERS)[number];
-
-/** The number a layer shows for an area. */
-function layerCount(area: MapAreaCluster, layer: Layer): number {
-  switch (layer) {
-    case "band":
-      return area.academies;
-    case "licence":
-      // The server says how many need attention; the screen never adds states up itself.
-      return area.licences.needsAttention;
-    case "inspections":
-      return area.inspectionsDue;
-    case "findings":
-      return area.openFindings;
-    case "cases":
-      return area.openCases;
-  }
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(Math.round(el.getBoundingClientRect().width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
 }
 
-function AreaPanel({
-  areaId,
-  area,
-  layer,
-  filters,
-  onClear,
+/** The small card a branch shows while it is pointed at or focused (board CcMapLayers). */
+function BranchCard({
+  branch,
+  inspection,
 }: {
-  areaId: string;
-  area: MapAreaCluster | undefined;
-  layer: Layer;
-  filters: { sport?: SportKey; reportsThrough?: ReportsThrough };
-  onClear: () => void;
+  branch: MapBranchPin;
+  inspection: MapAcademiesView["inspections"][number] | undefined;
 }) {
   const { t, td, text } = useI18n();
-  const { n } = useFmt();
   const names = useNames();
-  const licenceLine = useLicenceLine();
-  const list = useMapAreaAcademies({ areaId, ...filters });
   return (
-    <Panel
-      aside={
-        <Button size="sm" variant="ghost" onPress={onClear}>
-          {t("oversight.map.allAreas")}
-        </Button>
-      }
-      title={names.area(areaId)}
-    >
-      {area ? (
-        <>
-          <p className="mb-3 text-sm text-muted">
-            {t("oversight.map.areaLine", { count: area.academies })} ·{" "}
-            <CountValue value={area.athletes} /> {t("oversight.map.athletes")}
-          </p>
-          {layer === "licence" ? (
-            <ul className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-              {(["licensed", "expiring", "lapsed", "pausedOrSuspended", "applicants"] as const).map(
-                (k) => (
-                  <li key={k} className="flex justify-between gap-2">
-                    <span className="text-muted">{t(`oversight.map.licences.${k}`)}</span>
-                    <b className="font-semibold">{n(area.licences[k])}</b>
-                  </li>
-                ),
-              )}
-            </ul>
-          ) : null}
-          {layer === "findings" ? (
-            <p className="mb-3 text-sm">
-              {t("oversight.map.findingsLine", {
-                findings: n(area.openFindings),
-                overdue: n(area.correctiveOverdue),
-              })}
-            </p>
-          ) : null}
-          {area.notOnMap > 0 ? (
-            <div className="mb-3">
-              <Notice kind="info" title={t("oversight.map.notOnMap", { count: area.notOnMap })} />
-            </div>
-          ) : null}
-        </>
+    <span className="block space-y-2">
+      <span className="block">
+        <span className="block font-semibold">{text(branch.academy.name)}</span>
+        <span className="block text-xs text-muted">
+          {names.area(branch.areaId)} · {names.office(branch.officeId)} · {text(branch.name)}
+        </span>
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <BandChip band={branch.band} score={branch.score} />
+        <LicenceChip status={branch.licence} />
+      </span>
+      {inspection ? (
+        <span className="flex items-center gap-1.5 text-xs">
+          <ListCheck aria-hidden className="size-3.5 shrink-0" />
+          {t("oversight.map.card.inspection", {
+            kind: td(`oversight.visit.kind.${inspection.kind}`, inspection.kind),
+            time: inspection.time,
+          })}
+        </span>
       ) : null}
-      <EntityLink className="mb-3 text-sm" entity={{ kind: "area", id: areaId }}>
-        {t("oversight.map.openArea", { name: names.area(areaId) })}
-      </EntityLink>
-      <QueryState query={list} rows={3}>
-        {(page) =>
-          page.items.length ? (
-            <>
-              <ul className="divide-y divide-separator">
-                {page.items.map((row) => (
-                  <li key={row.academy.id}>
-                    <EntityLink
-                      block
-                      className="py-2.5"
-                      entity={{ kind: "academy", id: row.academy.id }}
-                    >
-                      <span className="block font-semibold">{text(row.academy.name)}</span>
-                      <span className="block text-xs text-muted">
-                        {row.place ? `${text(row.place)} · ` : ""}
-                        {row.sports.map((s) => td(`oversight.sport.${s}`, s)).join(", ")}
-                        {row.onMap ? "" : ` · ${t("oversight.map.noLocation")}`}
-                      </span>
-                      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <BandChip band={row.band} score={row.score} />
-                        <LicenceChip status={row.licence.status} />
-                        <span className="text-xs text-muted">{licenceLine(row.licence)}</span>
-                      </span>
-                    </EntityLink>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted">
-                {t("oversight.map.listed", { shown: page.items.length, total: n(page.total) })}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted">{t("oversight.map.noneNamed")}</p>
-          )
-        }
-      </QueryState>
-    </Panel>
+      <span className="block text-xs text-muted">{t("oversight.map.card.opens")}</span>
+    </span>
   );
 }
 
-function AcademiesView({ session }: { session: OversightSession }) {
-  const { t, td, text } = useI18n();
-  const { n } = useFmt();
-  const names = useNames();
-  const { open } = useDrawers();
-  const [layer, setLayer] = useState<Layer>("band");
-  const [scope, setScope] = useState(ALL);
-  const [sport, setSport] = useState<SportKey | null>(null);
-  const [route, setRoute] = useState<ReportsThrough | null>(null);
-  const [areaId, setAreaId] = useState<string | null>(null);
-  const filters = {
-    ...(sport ? { sport } : {}),
-    ...(route ? { reportsThrough: route } : {}),
-  };
-  const query = useMapAcademies({ ...(scope === ALL ? {} : { scope }), ...filters });
-
-  const marks = (
-    data: MapAcademiesView,
-  ): { wide: MapCluster[]; clusters: MapCluster[]; pins: MapPin[] } => ({
-    // Far out, one ring per office (the band layer only: the other layers count per area).
-    wide:
-      layer === "band"
-        ? data.offices.map((o) => ({
-            id: o.officeId,
-            name: names.office(o.officeId),
-            at: o.centre,
-            count: o.academies,
-            bands: o.bands,
-          }))
-        : [],
-    clusters: data.areas
-      .map((a) => ({
-        id: a.areaId,
-        name: names.area(a.areaId),
-        at: a.centre,
-        count: layerCount(a, layer),
-        bands: layer === "band" ? a.bands : undefined,
-        // The band layer's ring is read as academies and their mix; every other layer says
-        // what its own number counts.
-        label:
-          layer === "band"
-            ? undefined
-            : t(`oversight.map.ring.${layer}`, {
-                name: names.area(a.areaId),
-                count: layerCount(a, layer),
-              }),
-      }))
-      .filter((c) => c.count > 0),
-    pins: [
-      ...data.branches.map((b) => ({
-        id: `academy:${b.academy.id}:${b.branchId}`,
-        at: b.at,
-        kind: "branch" as const,
-        band: b.band,
-        label: `${text(b.academy.name)} · ${text(b.name)}`,
-      })),
-      ...(layer === "inspections"
-        ? data.inspections.map((i) => ({
-            id: `inspection:${i.id}`,
-            at: i.at,
-            kind: "inspection" as const,
-            label: t("oversight.map.inspection", {
-              academy: text(i.academy.name),
-              time: i.time,
-              status: td(`oversight.visit.status.${i.status}`, i.status),
-            }),
-          }))
-        : []),
-    ],
-  });
-
+/** The map could not be drawn: a plain panel in its place. The lists still hold every place. */
+function MapFailed() {
+  const { t } = useI18n();
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="max-w-full overflow-x-auto">
-          <Segment
-            aria-label={t("oversight.map.layer.label")}
-            selectedKey={layer}
-            size="sm"
-            onSelectionChange={(key) => setLayer(key as Layer)}
-          >
-            {LAYERS.map((l) => (
-              <Segment.Item key={l} id={l}>
-                {t(`oversight.map.layer.${l}`)}
-              </Segment.Item>
-            ))}
-          </Segment>
-        </div>
-        <ScopePicker
-          session={session}
-          value={scope}
-          onChange={(s) => {
-            setScope(s);
-            setAreaId(null);
-          }}
-        />
-        <SportPicker value={sport} onChange={setSport} />
-        <Picker
-          className="w-48"
-          label={t("oversight.map.filter.through")}
-          options={[
-            { id: ALL, label: t("oversight.map.filter.allRoutes") },
-            ...ROUTES.map((r) => ({ id: r, label: td(`oversight.through.${r}`, r) })),
-          ]}
-          value={route ?? ALL}
-          onChange={(id) => setRoute(id === null || id === ALL ? null : (id as ReportsThrough))}
-        />
+    <div className="grid h-full place-items-center bg-surface-secondary p-6">
+      <div className="max-w-sm">
+        <Notice kind="warning" role="alert" title={t("oversight.map.failed.title")}>
+          {t("oversight.map.failed.body")}
+        </Notice>
       </div>
-      <QueryState query={query} rows={8}>
-        {(data) => {
-          const m = marks(data);
-          const selected = data.areas.find((a) => a.areaId === areaId);
-          return (
-            <>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                <span>
-                  {t("oversight.map.matching", {
-                    matching: n(data.matching),
-                    total: n(data.total),
-                  })}{" "}
-                  · {t("oversight.map.places")}
-                </span>
-                <AsOfLine at={data.asOf.at} />
-              </p>
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <div className="space-y-3">
-                  <div className="h-[32rem]">
-                    <LazyOversightMap
-                      ariaLabel={t("oversight.wall.mapLabel", {
-                        authority: session.authority.shortName,
-                      })}
-                      clusters={m.clusters}
-                      pins={m.pins}
-                      selectedId={areaId}
-                      view={session.profile.map}
-                      wide={m.wide}
-                      onSelect={(kind, id) => {
-                        if (kind === "cluster") setAreaId(id);
-                        else if (kind === "wide") open({ kind: "office", id });
-                        else if (id.startsWith("academy:"))
-                          open({ kind: "academy", id: id.split(":")[1]! });
-                        else if (id.startsWith("inspection:"))
-                          open({ kind: "inspection", id: id.slice("inspection:".length) });
-                      }}
-                    />
-                  </div>
-                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
-                    <li>{t(`oversight.map.legend.${layer}`)}</li>
-                    {layer === "band"
-                      ? (["meets", "improving", "below", "provisional"] as const).map((b) => (
-                          <li key={b} className="flex items-center gap-2">
-                            <BandShape band={b} />
-                            {td(`oversight.band.${session.profile.terms.bands}.${b}`, b)}
-                          </li>
-                        ))
-                      : null}
-                  </ul>
-                </div>
-                {areaId ? (
-                  <AreaPanel
-                    area={selected}
-                    areaId={areaId}
-                    filters={filters}
-                    layer={layer}
-                    onClear={() => setAreaId(null)}
-                  />
-                ) : (
-                  <Panel title={t("oversight.map.byArea")}>
-                    <ul className="divide-y divide-separator">
-                      {[...data.areas]
-                        .sort((a, b) => layerCount(b, layer) - layerCount(a, layer))
-                        .map((a) => (
-                          <li key={a.areaId}>
-                            <Button
-                              fullWidth
-                              className="h-auto justify-between gap-3 rounded-sm px-0 py-2.5 text-start font-normal whitespace-normal"
-                              variant="ghost"
-                              onPress={() => setAreaId(a.areaId)}
-                            >
-                              <span className="min-w-0">
-                                <span className="block font-semibold">{names.area(a.areaId)}</span>
-                                <span className="block text-xs text-muted">
-                                  {t("oversight.map.areaLine", { count: a.academies })} ·{" "}
-                                  <CountValue value={a.athletes} /> {t("oversight.map.athletes")}
-                                </span>
-                              </span>
-                              <span className="text-xl font-semibold">
-                                {n(layerCount(a, layer))}
-                              </span>
-                            </Button>
-                          </li>
-                        ))}
-                    </ul>
-                  </Panel>
-                )}
-              </div>
-            </>
-          );
-        }}
-      </QueryState>
     </div>
   );
 }
 
 export function MapScreen({ session }: { session: OversightSession }) {
-  const { t } = useI18n();
+  const { t, td, text, inSentence } = useI18n();
+  const { n } = useFmt();
+  const names = useNames();
+  const safety = useSafetyText();
+  const { open: openDrawer } = useDrawers();
   const [params, setParams] = useSearchParams();
-  const raw = params.get("view");
-  const view: View = VIEWS.find((v) => v === raw) ?? "academies";
-  return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.map.title")}</h1>
-          <p className="text-sm text-muted">{t(`oversight.map.subtitle.${view}`)}</p>
-        </div>
-        <AcademiesSwitch current="map" session={session} />
-      </header>
-      <div className="max-w-full overflow-x-auto">
-        <Segment
-          aria-label={t("oversight.map.view.label")}
-          selectedKey={view}
-          size="sm"
-          onSelectionChange={(key) =>
-            setParams((prev) => {
-              const next = new URLSearchParams(prev);
-              next.set("view", String(key));
-              return next;
+  const query = params.toString();
+  const view = useMemo(() => parseMapView(new URLSearchParams(query)), [query]);
+  const change = useCallback(
+    (patch: Partial<MapView>) =>
+      setParams((prev) => withMapView(prev, { ...parseMapView(prev), ...patch }), {
+        replace: true,
+      }),
+    [setParams],
+  );
+
+  const { ref: root, width } = useWidth();
+  const narrow = width !== null && width < NARROW;
+  const roomy = width !== null && width >= 1080;
+  // Too little room between the panels for the month slider: it joins the start column.
+  const tight = width !== null && width < 1180;
+  const [layersOpen, setLayersOpen] = useState(true);
+  const [listOpen, setListOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(true);
+  // On a narrow screen one panel at a time opens as a sheet over the scrim.
+  const [sheet, setSheet] = useState<"layers" | "list" | "legend" | "filters" | null>(null);
+  const [dialog, setDialog] = useState<"export" | "import" | null>(null);
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
+  const [focus, setFocus] = useState<{ key: string; at: readonly [number, number] } | null>(null);
+  const [cellId, setCellId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+
+  const scope = view.scope ? { scope: view.scope } : {};
+  const filters = {
+    ...scope,
+    ...(view.sport ? { sport: view.sport } : {}),
+    ...(view.band ? { band: view.band } : {}),
+    ...(view.status ? { licenceStatus: view.status } : {}),
+  };
+  const academies = useMapAcademies(filters);
+  // The same call without filters: who is inside reach, for the search and the area chips.
+  const reach = useMapAcademies({});
+  const list = useAcademies({ ...filters, limit: 100 });
+
+  const metric = metricOf(view.figures);
+  const heatQuery = {
+    metric: metric ?? ("participation" as const),
+    ...scope,
+    ...(view.month ? { month: view.month } : {}),
+    ...(metric === "participation" && view.sport ? { sport: view.sport } : {}),
+  };
+  const heatRead = useHeatmap({ ...heatQuery, showAs: view.showAs }, { enabled: metric !== null });
+  const heatByArea = useHeatmap({ ...heatQuery, showAs: "areas" }, { enabled: metric !== null });
+  const heat = metric !== null && heatRead.data?.metric === metric ? heatRead.data : undefined;
+  const areaHeat =
+    heat && heatByArea.data?.metric === heat.metric && heatByArea.data.month === heat.month
+      ? heatByArea.data
+      : undefined;
+
+  const coverageSport = view.sport ?? DEFAULT_COVERAGE_SPORT;
+  const coverageOn = view.figures === "coverage" || view.layers.includes("venues");
+  const coverageRead = useCoverage(
+    { sport: coverageSport, minutes: view.minutes, ...scope },
+    { enabled: coverageOn },
+  );
+  const coverage = coverageOn ? coverageRead.data : undefined;
+
+  const heatMarks = useHeatMarks(session);
+  const coverageMarks = useCoverageMarks();
+  const data = academies.data;
+  // A gap that left the view (a longer drive time, another office) is no longer chosen.
+  const liveChosen = chosen.filter((id) => coverage?.gaps.some((g) => g.id === id));
+  const toggleGap = (id: string) =>
+    setChosen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const figureName =
+    view.figures === null
+      ? t("oversight.map.mode.pins")
+      : view.figures === "participation"
+        ? t("oversight.heat.metric.participation")
+        : view.figures === "children"
+          ? t("oversight.map.layers.children", {
+              from: session.profile.ages.from,
+              to: session.profile.ages.to,
             })
-          }
-        >
-          {VIEWS.map((v) => (
-            <Segment.Item key={v} id={v}>
-              {t(`oversight.map.view.${v}`)}
-            </Segment.Item>
-          ))}
-        </Segment>
-      </div>
-      <Suspense fallback={<Loading rows={8} />}>
-        {view === "academies" ? (
-          <AcademiesView session={session} />
-        ) : view === "heat" ? (
-          <HeatView session={session} />
+          : t(`oversight.map.layers.${view.figures}`);
+
+  const marks = useMemo(() => {
+    const clusters: MapCluster[] = [];
+    const wide: MapCluster[] = [];
+    const pins: MapPin[] = [];
+    let shapes: MapShape[] = [];
+    let levels = 5;
+    if (!data) return { clusters, wide, pins, shapes, levels };
+
+    // What a ring carries: the academies and their band mix, an area figure, or the first marker
+    // layer when neither shows. The other marker layers are lines under its name.
+    const noteLayers = NOTE_LAYERS.filter((l) => view.layers.includes(l));
+    const carrier: "academies" | "overdue" | "expiries" | NoteLayer | null =
+      view.figures === "overdue" || view.figures === "expiries"
+        ? view.figures
+        : view.figures !== null
+          ? null
+          : view.layers.includes("academies")
+            ? "academies"
+            : (noteLayers[0] ?? null);
+    const ring = (g: Group, id: string, name: string): MapCluster | null => {
+      if (carrier === null) return null;
+      const notes = noteLayers
+        .filter((l) => l !== carrier && noteCount(g, l) > 0)
+        .map((l) => t(`oversight.map.note.${l}`, { count: noteCount(g, l) }));
+      const base = { id, name, at: g.centre, notes };
+      if (carrier === "academies")
+        return g.academies > 0 ? { ...base, count: g.academies, bands: g.bands } : null;
+      if (carrier === "overdue") {
+        const value = g.inspectionsOverdue;
+        const size =
+          value.kind === "exact"
+            ? value.n
+            : value.band === "none"
+              ? 0
+              : value.band === "under"
+                ? 1
+                : value.floor;
+        return {
+          ...base,
+          count: size,
+          text: safety(value),
+          label: t("oversight.map.ring.overdue", { name, value: safety(value) }),
+        };
+      }
+      if (carrier === "expiries")
+        return {
+          ...base,
+          count: g.licences.expiring,
+          label: t("oversight.map.ring.expiries", { name, count: g.licences.expiring }),
+        };
+      const count = noteCount(g, carrier);
+      return count > 0
+        ? { ...base, count, label: t(`oversight.map.ring.${carrier}`, { name, count }) }
+        : null;
+    };
+    for (const a of data.areas) {
+      const c = ring(a, a.areaId, names.area(a.areaId));
+      if (c) clusters.push(c);
+    }
+    for (const o of data.offices) {
+      const c = ring(o, o.officeId, names.office(o.officeId));
+      if (c) wide.push(c);
+    }
+
+    if (heat) {
+      const m = heatMarks(heat, cellId);
+      shapes = m.shapes;
+      levels = heat.bins.length;
+      clusters.push(...m.clusters);
+      wide.push(...m.wide);
+      // Hexagons cannot be told apart from far out: there the same layer's figure by office
+      // rings each office (the server's own by-area answer), and the hexagons take over closer in.
+      if (heat.showAs === "cells" && areaHeat) wide.push(...heatMarks(areaHeat, null).wide);
+    }
+    if (coverage) {
+      const m = coverageMarks(coverage, liveChosen, view.figures === "coverage");
+      shapes = [...shapes, ...m.shapes];
+      pins.push(...m.pins);
+    }
+
+    if (view.layers.includes("branches"))
+      for (const b of data.branches) {
+        const inspection = data.inspections.find((i) => i.academy.id === b.academy.id);
+        pins.push({
+          id: `academy:${b.academy.id}:${b.branchId}`,
+          at: b.at,
+          kind: "branch",
+          band: b.band,
+          licence: view.pinsBy === "licence" ? b.licence : undefined,
+          label: t("oversight.map.pin.branch", {
+            academy: text(b.academy.name),
+            branch: text(b.name),
+            band: td(`oversight.band.${session.profile.terms.bands}.${b.band}`, b.band),
+            status: td(`oversight.licence.status.${b.licence}`, b.licence),
+          }),
+          card: <BranchCard branch={b} inspection={inspection} />,
+        });
+      }
+    if (view.layers.includes("inspections"))
+      for (const i of data.inspections)
+        pins.push({
+          id: `inspection:${i.id}`,
+          at: i.at,
+          kind: "inspection",
+          label: t("oversight.map.inspection", {
+            academy: text(i.academy.name),
+            time: i.time,
+            status: td(`oversight.visit.status.${i.status}`, i.status),
+          }),
+        });
+    if (view.layers.includes("offices"))
+      for (const o of data.offices)
+        pins.push({
+          id: `office:${o.officeId}`,
+          at: o.centre,
+          kind: "office",
+          text: names.office(o.officeId),
+          label: t("oversight.map.pin.office", {
+            name: names.office(o.officeId),
+            count: o.academies,
+          }),
+        });
+    if (view.layers.includes("areas")) {
+      // The areas in view and the wider areas they lie in, by name. While an area's ring shows,
+      // the ring names it.
+      const byId = new Map(session.profile.areas.map((a) => [a.id, a]));
+      const named = new Set<string>();
+      for (const a of data.areas)
+        for (let at = byId.get(a.areaId); at; at = at.parentId ? byId.get(at.parentId) : undefined)
+          named.add(at.id);
+      for (const id of named) {
+        const area = byId.get(id);
+        if (!area) continue;
+        pins.push({
+          id: `area:${id}`,
+          namedBy: id,
+          at: area.centre,
+          kind: "label",
+          text: text(area.name),
+          label: t("oversight.map.openArea", { name: text(area.name) }),
+        });
+      }
+    }
+    return { clusters, wide, pins, shapes, levels };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the words follow the language through `t`
+  }, [data, heat, areaHeat, coverage, view, cellId, liveChosen.join(), t, session]);
+
+  const onSelect = (kind: "cluster" | "wide" | "pin" | "shape", id: string) => {
+    if (kind === "cluster") openDrawer({ kind: "area", id });
+    else if (kind === "wide") openDrawer({ kind: "office", id });
+    else if (kind === "shape") {
+      // A hexagon's figures are in the In view panel, beside the same figures as a list.
+      setCellId(id);
+      if (narrow) setSheet("list");
+      else setListOpen(true);
+    } else if (id.startsWith("academy:")) openDrawer({ kind: "academy", id: id.split(":")[1]! });
+    else if (id.startsWith("inspection:"))
+      openDrawer({ kind: "inspection", id: id.slice("inspection:".length) });
+    else if (id.startsWith("office:")) openDrawer({ kind: "office", id: id.slice(7) });
+    else if (id.startsWith("area:")) openDrawer({ kind: "area", id: id.slice(5) });
+    else if (id.startsWith("gap:")) toggleGap(id.slice(4));
+  };
+
+  const setMode = (mode: MapMode) => {
+    if (mode === modeOf(view.figures)) return;
+    setCellId(null);
+    change({
+      figures: mode === "pins" ? null : mode === "heat" ? "participation" : "coverage",
+      month: null,
+    });
+  };
+
+  const startWidth = roomy ? 352 : 288;
+  const share = width !== null && width - startWidth - 320 - 2 * 56 >= 360 ? 1 : 0.5;
+  const sportWords = inSentence(td(`oversight.sport.${coverageSport}`, coverageSport));
+  const subtitle =
+    view.figures === "coverage"
+      ? t("oversight.coverage.headline", { sport: sportWords, minutes: view.minutes })
+      : heat
+        ? t(`oversight.heat.headline.${heat.metric}`)
+        : data
+          ? t("oversight.map.head.count", { total: n(data.total) })
+          : t("oversight.map.places");
+
+  const layers = (
+    <LayersBody
+      data={data}
+      session={session}
+      venues={view.layers.includes("venues") ? coverage?.venues.length : undefined}
+      view={view}
+      onChange={(patch) => {
+        if ("figures" in patch) setCellId(null);
+        change(patch);
+      }}
+    />
+  );
+  const legend = <LegendBody asOf={data?.asOf.at} coverage={coverage} heat={heat} view={view} />;
+  const figures =
+    view.figures === "coverage" ? (
+      coverage ? (
+        <Block title={figureName}>
+          <CoverageFigures
+            chosen={liveChosen}
+            data={coverage}
+            onClear={() => setChosen([])}
+            onToggle={toggleGap}
+          />
+        </Block>
+      ) : coverageRead.isError ? (
+        <LoadError onRetry={() => void coverageRead.refetch()} />
+      ) : null
+    ) : metric !== null ? (
+      heat ? (
+        <Block title={figureName}>
+          <HeatFigures byArea={heatByArea} cellId={cellId} view={heat} onPick={setCellId} />
+        </Block>
+      ) : heatRead.isError ? (
+        <LoadError onRetry={() => void heatRead.refetch()} />
+      ) : null
+    ) : null;
+  const inView = data ? (
+    <div className="space-y-5">
+      {figures}
+      {figures ? <hr className="border-separator" /> : null}
+      <InViewBody bounds={bounds} data={data} list={list} session={session} view={view} />
+    </div>
+  ) : academies.isError ? (
+    <LoadError onRetry={() => void academies.refetch()} />
+  ) : null;
+  const filterRow = (
+    <MapFilters reach={reach.data} session={session} view={view} onChange={change} />
+  );
+  const counts = data ? (
+    <p className="text-xs text-muted">
+      {t("oversight.map.sameFilters")} ·{" "}
+      {t("oversight.map.inView.counts", { matching: n(data.matching), total: n(data.total) })}
+    </p>
+  ) : null;
+  const search = (
+    <MapSearch
+      className={narrow ? "w-full" : undefined}
+      reach={reach.data}
+      session={session}
+      onFind={(hit) => {
+        setFocus({ key: `${hit.kind}:${hit.id}:${Date.now()}`, at: hit.at });
+        openDrawer({ kind: hit.kind, id: hit.id });
+      }}
+    />
+  );
+  const modeSwitch = (
+    <Segment
+      aria-label={t("oversight.map.view.label")}
+      selectedKey={modeOf(view.figures)}
+      size="sm"
+      onSelectionChange={(key) => setMode(MODES.find((m) => m === key) ?? "pins")}
+    >
+      {MODES.map((m) => (
+        <Segment.Item key={m} id={m}>
+          {t(`oversight.map.mode.${m}`)}
+        </Segment.Item>
+      ))}
+    </Segment>
+  );
+
+  return (
+    <div ref={root} className="absolute inset-0">
+      <h1 className="sr-only">{t("oversight.map.title")}</h1>
+      <LazyOversightMap
+        flush
+        ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
+        className="isolate"
+        clusters={marks.clusters}
+        controls="bottom"
+        fallback={<MapFailed />}
+        fitKey={`${session.authority.id}|${data ? data.areas.map((a) => a.areaId).join() : ""}`}
+        focus={focus}
+        levels={marks.levels}
+        pins={marks.pins}
+        selectedId={null}
+        shapes={marks.shapes}
+        view={session.profile.map}
+        wide={marks.wide}
+        padding={
+          narrow
+            ? { top: 300, bottom: heat ? 170 : 90, start: 56, end: 56 }
+            : {
+                top: 230,
+                bottom: heat && !tight ? 210 : 64,
+                // The marks are fitted between the panels while a middle is left; on a narrower
+                // screen half under them, so the map is not pushed too far out (the panels fold).
+                start: (listOpen || legendOpen ? startWidth : 0) * share + 56,
+                end: (layersOpen ? 320 : 0) * share + 56,
+              }
+        }
+        onBounds={setBounds}
+        onSelect={onSelect}
+      />
+
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 p-3">
+        <header className="pointer-events-auto space-y-2.5 rounded-lg bg-overlay px-4 py-3 shadow-overlay">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p aria-hidden className="type-page-title text-2xl leading-none">
+                {t("oversight.map.title")}
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                <span>
+                  {subtitle}
+                  {view.figures === null && data ? ` · ${t("oversight.map.places")}` : ""}
+                </span>
+                {data ? <AsOfLine at={data.asOf.at} /> : null}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <AcademiesSwitch current="map" session={session} />
+              {modeSwitch}
+              {narrow ? null : search}
+              {session.can.exportReports ? (
+                <Button
+                  aria-label={narrow ? t("oversight.map.export") : undefined}
+                  isIconOnly={narrow}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setDialog("export")}
+                >
+                  <ArrowDownToLine aria-hidden className="size-4" />
+                  {narrow ? null : t("oversight.map.export")}
+                </Button>
+              ) : null}
+              <Button
+                aria-label={narrow ? t("oversight.map.import") : undefined}
+                isIconOnly={narrow}
+                size="sm"
+                variant="secondary"
+                onPress={() => setDialog("import")}
+              >
+                <ArrowUpFromLine aria-hidden className="size-4" />
+                {narrow ? null : t("oversight.map.import")}
+              </Button>
+              {narrow ? null : (
+                <Button
+                  aria-pressed={layersOpen}
+                  size="sm"
+                  variant={layersOpen ? "primary" : "secondary"}
+                  onPress={() => setLayersOpen((v) => !v)}
+                >
+                  <Layers3Diagonal aria-hidden className="size-4" />
+                  {t("oversight.map.layers")}
+                </Button>
+              )}
+            </div>
+          </div>
+          {narrow ? (
+            <>
+              {search}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onPress={() => setSheet("filters")}>
+                  <Sliders aria-hidden className="size-4" />
+                  {t("oversight.map.filters")}
+                </Button>
+                <Button size="sm" variant="secondary" onPress={() => setSheet("layers")}>
+                  <Layers3Diagonal aria-hidden className="size-4" />
+                  {t("oversight.map.layers")}
+                </Button>
+                <Button size="sm" variant="secondary" onPress={() => setSheet("list")}>
+                  <ListUl aria-hidden className="size-4" />
+                  {t("oversight.map.inView")}
+                </Button>
+                <Button size="sm" variant="ghost" onPress={() => setSheet("legend")}>
+                  {t("oversight.map.legend.title")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {filterRow}
+              {counts}
+            </div>
+          )}
+        </header>
+
+        {academies.isError && !data ? (
+          <div className="pointer-events-auto mx-auto w-full max-w-md rounded-lg bg-overlay p-4 shadow-overlay">
+            <LoadError onRetry={() => void academies.refetch()} />
+          </div>
+        ) : null}
+
+        {narrow ? (
+          // The zoom buttons keep the bottom end corner.
+          <div className="mt-auto me-12 pb-8">
+            {heat ? <MonthSlider heat={heat} onChange={(month) => change({ month })} /> : null}
+          </div>
         ) : (
-          <CoverageView session={session} />
+          <div className="flex min-h-0 flex-1 items-stretch gap-3">
+            <div className={`flex min-h-0 ${roomy ? "w-88" : "w-72"} shrink-0 flex-col gap-3`}>
+              <FloatPanel
+                className="min-h-24 flex-initial"
+                count={data ? n(data.matching) : undefined}
+                open={listOpen}
+                title={t("oversight.map.inView")}
+                onToggle={() => setListOpen((v) => !v)}
+              >
+                {inView}
+              </FloatPanel>
+              <FloatPanel
+                className="max-h-[45%] min-h-11 shrink"
+                open={legendOpen}
+                title={t("oversight.map.legend.title")}
+                onToggle={() => setLegendOpen((v) => !v)}
+              >
+                {legend}
+              </FloatPanel>
+              {heat && tight ? (
+                <MonthSlider heat={heat} onChange={(month) => change({ month })} />
+              ) : null}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-end pb-8">
+              {heat && !tight ? (
+                <MonthSlider heat={heat} onChange={(month) => change({ month })} />
+              ) : null}
+            </div>
+            {layersOpen ? (
+              // The zoom buttons sit under the panel, at the map's bottom end.
+              <div className="flex min-h-0 w-80 shrink-0 flex-col pb-24">
+                <FloatPanel
+                  open
+                  className="min-h-0"
+                  title={t("oversight.map.layers")}
+                  onToggle={() => setLayersOpen(false)}
+                >
+                  {layers}
+                </FloatPanel>
+              </div>
+            ) : null}
+          </div>
         )}
-      </Suspense>
+      </div>
+
+      {narrow && sheet ? (
+        <OverlaySheet
+          title={
+            sheet === "layers"
+              ? t("oversight.map.layers")
+              : sheet === "list"
+                ? t("oversight.map.inView")
+                : sheet === "filters"
+                  ? t("oversight.map.filters")
+                  : t("oversight.map.legend.title")
+          }
+          onClose={() => setSheet(null)}
+        >
+          {sheet === "layers" ? (
+            layers
+          ) : sheet === "list" ? (
+            inView
+          ) : sheet === "filters" ? (
+            <div className="space-y-3">
+              {filterRow}
+              {counts}
+            </div>
+          ) : (
+            legend
+          )}
+        </OverlaySheet>
+      ) : null}
+      {dialog === "export" ? (
+        <ExportSheet
+          layerName={figureName}
+          session={session}
+          view={view}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === "import" ? (
+        <ImportSheet session={session} onClose={() => setDialog(null)} />
+      ) : null}
     </div>
   );
 }

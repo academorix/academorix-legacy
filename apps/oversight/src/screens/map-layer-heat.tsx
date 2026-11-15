@@ -1,34 +1,31 @@
 import type {
+  BandedCount,
   HeatAreaRow,
   HeatBin,
   HeatCell,
-  HeatMetric,
   HeatmapView,
   OversightSession,
-  SportKey,
 } from "@academorix/oversight-api";
-import { useHeatmap } from "@academorix/oversight-api/react";
-import { Segment } from "@heroui-pro/react/segment";
-import { Button, Disclosure, Slider } from "@heroui/react";
-import { useState } from "react";
+import { Button, Disclosure } from "@heroui/react";
 
 import { type Column, DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
-import { AsOfLine, CountValue, Panel, QueryState, SafetyValue, Stat } from "@/components/kit";
-import { heatStrength, LazyOversightMap, type MapCluster, type MapShape } from "@/components/map";
-import { ALL, ScopePicker, SportPicker } from "@/components/map-filters";
+import { CountValue, QueryState, SafetyValue, Stat, useSafetyText } from "@/components/kit";
+import { heatStrength, type MapCluster, type MapShape } from "@/components/map";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 
-/*
- * The heat map (design canvas, board CcHeatmap; rules on CcGisRules). One figures layer at a
- * time. Cells, their values and what is hidden all arrive from the server: the grid never gets
- * finer, a hidden cell carries no number, and each month is suppressed by itself.
- */
+import { Block } from "./map-parts";
 
-const METRICS: readonly HeatMetric[] = ["participation", "children", "incidents", "safeguarding"];
+/*
+ * The heat layers of the map workspace (design canvas, boards CcHeatmap and CcMapLayers; rules on
+ * CcGisRules). One figures layer at a time. Cells, their values and what is hidden all arrive
+ * from the server: the grid never gets finer, a hidden cell carries no number, and each month is
+ * suppressed by itself. This module turns a response into marks, a legend and the panel that
+ * holds the same figures without the map.
+ */
 
 /** A legend bin in words: "Under 5", "5 to 10", "40 and over". */
 function useBinWords() {
@@ -42,7 +39,7 @@ function useBinWords() {
         : t("oversight.heat.bin.range", { from: n(bin.from), to: n(bin.to) });
 }
 
-function Legend({ view }: { view: HeatmapView }) {
+export function HeatLegend({ view }: { view: HeatmapView }) {
   const { t } = useI18n();
   const words = useBinWords();
   return (
@@ -113,7 +110,7 @@ function CellCard({ cell, index, view }: { cell: HeatCell; index: number; view: 
   const d = cell.detail;
   const bin = view.bins.find((b) => b.level === cell.level);
   return (
-    <Panel title={t("oversight.heat.cell.title", { index, name: names.area(cell.areaId) })}>
+    <Block title={t("oversight.heat.cell.title", { index, name: names.area(cell.areaId) })}>
       <p className="mb-3 text-xs text-muted">
         <EntityLink entity={{ kind: "area", id: cell.areaId }}>
           {names.area(cell.areaId)}
@@ -175,7 +172,7 @@ function CellCard({ cell, index, view }: { cell: HeatCell; index: number; view: 
           ) : null}
         </>
       ) : null}
-    </Panel>
+    </Block>
   );
 }
 
@@ -264,7 +261,7 @@ function CellsPanel({
     else groups.push({ areaId: cell.areaId, cells: [cell] });
   }
   return (
-    <Panel title={t("oversight.heat.cells.title")}>
+    <Block title={t("oversight.heat.cells.title")}>
       <p className="mb-3 text-xs text-muted">{t("oversight.heat.cells.note")}</p>
       <div className="space-y-2">
         {groups.map((group) => (
@@ -309,7 +306,7 @@ function CellsPanel({
           </Disclosure>
         ))}
       </div>
-    </Panel>
+    </Block>
   );
 }
 
@@ -317,7 +314,10 @@ function CellsPanel({
 function useRingLabel() {
   const { t } = useI18n();
   const figure = useFigure();
-  return (view: HeatmapView, name: string, value: number) => {
+  const safety = useSafetyText();
+  return (view: HeatmapView, name: string, value: number, concerns?: BandedCount) => {
+    if (concerns && concerns.kind !== "exact")
+      return t("oversight.heat.ring.banded", { name, band: safety(concerns) });
     const shown = figure(value, view.unit);
     switch (view.metric) {
       case "safeguarding":
@@ -385,204 +385,144 @@ function useAreaColumns() {
   ];
 }
 
-export function HeatView({ session }: { session: OversightSession }) {
-  const { t } = useI18n();
-  const { month: monthName, date } = useFmt();
-  const names = useNames();
+/** A row of a layer shown by area as a ring: its figure, or the band a small safety count is in. */
+function useRing() {
   const figure = useFigure();
   const ringLabel = useRingLabel();
-  const areaColumns = useAreaColumns();
-  const [metric, setMetric] = useState<HeatMetric>("participation");
-  const [showAs, setShowAs] = useState<"cells" | "areas">("cells");
-  const [sport, setSport] = useState<SportKey | null>(null);
-  const [scope, setScope] = useState(ALL);
-  const [month, setMonth] = useState<string | null>(null);
-  const [cellId, setCellId] = useState<string | null>(null);
-
-  const common = { ...(scope === ALL ? {} : { scope }), ...(month ? { month } : {}) };
-  const sportFilter = metric === "participation" && sport ? { sport } : {};
-  const heat = useHeatmap({ metric, showAs, ...common, ...sportFilter });
-  // The same layer by area, for the table under the map (and for people who cannot use the map).
-  const byArea = useHeatmap({ metric, showAs: "areas", ...common, ...sportFilter });
-  const byAreaLayer = metric === "incidents" || metric === "safeguarding";
-
-  const pick = (m: HeatMetric) => {
-    setMetric(m);
-    // Each layer has its own months: start from its latest.
-    setMonth(null);
-    setCellId(null);
-  };
-
+  const safety = useSafetyText();
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="max-w-full overflow-x-auto">
-          <Segment
-            aria-label={t("oversight.heat.metric.label")}
-            selectedKey={metric}
-            size="sm"
-            onSelectionChange={(key) => pick(key as HeatMetric)}
-          >
-            {METRICS.map((m) => (
-              <Segment.Item key={m} id={m}>
-                {t(`oversight.heat.metric.${m}`)}
-              </Segment.Item>
-            ))}
-          </Segment>
-        </div>
-        {metric === "participation" ? (
-          <Segment
-            aria-label={t("oversight.heat.showAs.label")}
-            selectedKey={showAs}
-            size="sm"
-            onSelectionChange={(key) => {
-              setShowAs(key as "cells" | "areas");
-              setCellId(null);
-            }}
-          >
-            <Segment.Item id="cells">{t("oversight.heat.showAs.cells")}</Segment.Item>
-            <Segment.Item id="areas">{t("oversight.heat.showAs.areas")}</Segment.Item>
-          </Segment>
-        ) : null}
-        <ScopePicker
-          session={session}
-          value={scope}
-          onChange={(s) => {
-            setScope(s);
-            setCellId(null);
-          }}
-        />
-        {metric === "participation" ? <SportPicker value={sport} onChange={setSport} /> : null}
-      </div>
-      <p className="text-xs text-muted">{t("oversight.heat.oneLayer")}</p>
+    view: HeatmapView,
+    row: Omit<HeatAreaRow, "areaId">,
+    id: string,
+    name: string,
+    at: MapCluster["at"],
+  ): MapCluster | null => {
+    if (row.concerns && row.concerns.kind !== "exact")
+      return {
+        id,
+        name,
+        at,
+        count: row.level ?? 0,
+        text: safety(row.concerns),
+        label: ringLabel(view, name, 0, row.concerns),
+      };
+    if (row.state !== "value" || row.value === undefined) return null;
+    return {
+      id,
+      name,
+      at,
+      // The ring's size follows the figure; its text and its name say the figure itself, a rate
+      // with its decimal and what it is a rate of.
+      count: row.value,
+      text: figure(row.value, view.unit),
+      label: ringLabel(view, name, row.value),
+    };
+  };
+}
 
-      <QueryState query={heat} rows={8}>
-        {(view) => {
-          const shapes: MapShape[] = view.cells.map((c) => ({
-            id: c.id,
-            polygon: c.polygon,
-            level: c.state === "value" ? (c.level ?? 0) : c.state === "noBase" ? "empty" : "hidden",
-            selected: c.id === cellId,
-          }));
-          // A layer shown by area has no outlines to fill: its figure sits on each area's centre.
-          const clusters: MapCluster[] =
-            view.showAs === "areas"
-              ? view.areas
-                  .filter((a) => a.state === "value" && a.value !== undefined)
-                  .map((a) => ({
-                    id: a.areaId,
-                    name: names.area(a.areaId),
-                    at:
-                      session.profile.areas.find((x) => x.id === a.areaId)?.centre ??
-                      session.profile.map.centre,
-                    // The ring's size follows the figure; its text and its name say the figure
-                    // itself, a rate with its decimal and what it is a rate of.
-                    count: a.value ?? 0,
-                    text: figure(a.value ?? 0, view.unit),
-                    label: ringLabel(view, names.area(a.areaId), a.value ?? 0),
-                  }))
-              : [];
-          const cell = view.cells.find((c) => c.id === cellId);
-          const cellIndex = cell
-            ? view.cells.filter((c) => c.areaId === cell.areaId).indexOf(cell) + 1
-            : 0;
-          const index = view.months.indexOf(view.month);
-          return (
-            <>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                <span>
-                  {t(`oversight.heat.headline.${view.metric}`)} · {monthName(view.month)}{" "}
-                  {view.month.slice(0, 4)}
-                </span>
-                <AsOfLine at={view.asOf.at} />
-              </div>
-              {view.nextMonthOn ? (
-                <Notice
-                  kind="info"
-                  title={t("oversight.heat.behind", {
-                    to: date(view.figuresTo),
-                    next: date(view.nextMonthOn),
-                  })}
-                />
-              ) : null}
-              <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <div className="space-y-3">
-                  <div className="h-[32rem]">
-                    <LazyOversightMap
-                      ariaLabel={t(`oversight.heat.headline.${view.metric}`)}
-                      clusters={clusters}
-                      levels={view.bins.length}
-                      shapes={shapes}
-                      view={session.profile.map}
-                      onSelect={(kind, id) => {
-                        if (kind === "shape") setCellId(id);
-                      }}
-                    />
-                  </div>
-                  <Slider
-                    aria-label={t("oversight.heat.month")}
-                    maxValue={view.months.length - 1}
-                    minValue={0}
-                    step={1}
-                    value={index}
-                    onChange={(v) => {
-                      const next = view.months[Array.isArray(v) ? (v[0] ?? 0) : v];
-                      if (next) setMonth(next);
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-semibold">
-                        {monthName(view.month)} {view.month.slice(0, 4)}
-                      </span>
-                      <span className="text-xs text-muted">{t("oversight.heat.monthNote")}</span>
-                    </div>
-                    <Slider.Track>
-                      <Slider.Fill />
-                      <Slider.Thumb />
-                    </Slider.Track>
-                  </Slider>
-                  <Legend view={view} />
-                  {view.hidden > 0 ? (
-                    <p className="text-xs text-muted">
-                      {t("oversight.heat.hidden", { count: view.hidden })}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="space-y-4">
-                  {/* Said aloud when a cell is chosen from the list, where the card is not in view. */}
-                  <div aria-live="polite">
-                    {cell ? (
-                      <CellCard cell={cell} index={cellIndex} view={view} />
-                    ) : byAreaLayer || view.cells.length === 0 ? null : (
-                      <Panel title={t("oversight.heat.cell.pick.title")}>
-                        <p className="text-sm text-muted">{t("oversight.heat.cell.pick.body")}</p>
-                      </Panel>
-                    )}
-                  </div>
-                  {view.cells.length ? (
-                    <CellsPanel cellId={cellId} view={view} onPick={setCellId} />
-                  ) : null}
-                  <QueryState query={byArea} rows={4}>
-                    {(areas) =>
-                      areas.areas.length ? (
-                        <Panel title={t("oversight.heat.byArea")}>
-                          <DataTable
-                            caption={t("oversight.heat.byArea")}
-                            columns={areaColumns(areas)}
-                            getRowId={(row) => row.areaId}
-                            minWidth={360}
-                            rows={areas.areas}
-                          />
-                        </Panel>
-                      ) : null
-                    }
-                  </QueryState>
-                </div>
-              </div>
-            </>
-          );
-        }}
+/** The marks of a heat layer: cells as shapes, or a ring per area and per office. */
+export function useHeatMarks(session: OversightSession) {
+  const names = useNames();
+  const ring = useRing();
+  return (
+    view: HeatmapView,
+    cellId: string | null,
+  ): { shapes: MapShape[]; clusters: MapCluster[]; wide: MapCluster[] } => {
+    const rings = (list: (MapCluster | null)[]) => list.filter((c): c is MapCluster => c !== null);
+    return {
+      shapes: view.cells.map((c) => ({
+        id: c.id,
+        polygon: c.polygon,
+        level: c.state === "value" ? (c.level ?? 0) : c.state === "noBase" ? "empty" : "hidden",
+        selected: c.id === cellId,
+      })),
+      // A layer shown by area has no outlines to fill: its figure sits on each area's centre.
+      clusters:
+        view.showAs === "areas"
+          ? rings(
+              view.areas.map((a) =>
+                ring(
+                  view,
+                  a,
+                  a.areaId,
+                  names.area(a.areaId),
+                  session.profile.areas.find((x) => x.id === a.areaId)?.centre ??
+                    session.profile.map.centre,
+                ),
+              ),
+            )
+          : [],
+      // Too far out to tell the areas apart: the same figure by office, added up by the server.
+      wide: rings(
+        view.offices.map((o) => ring(view, o, o.officeId, names.office(o.officeId), o.centre)),
+      ),
+    };
+  };
+}
+
+/**
+ * The layer without the map: the chosen cell's card, the cells one by one, and the layer by
+ * area. A keyboard, a screen reader and a map that did not load reach every figure here.
+ */
+export function HeatFigures({
+  view,
+  byArea,
+  cellId,
+  onPick,
+}: {
+  view: HeatmapView;
+  byArea: {
+    data: HeatmapView | undefined;
+    isPending: boolean;
+    isError: boolean;
+    refetch: () => unknown;
+  };
+  cellId: string | null;
+  onPick: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const { date } = useFmt();
+  const areaColumns = useAreaColumns();
+  const cell = view.cells.find((c) => c.id === cellId);
+  const cellIndex = cell ? view.cells.filter((c) => c.areaId === cell.areaId).indexOf(cell) + 1 : 0;
+  return (
+    <div className="space-y-5">
+      {view.nextMonthOn ? (
+        <Notice
+          kind="info"
+          title={t("oversight.heat.behind", {
+            to: date(view.figuresTo),
+            next: date(view.nextMonthOn),
+          })}
+        />
+      ) : null}
+      {/* Said aloud when a cell is chosen from the list, where the card is not in view. */}
+      <div aria-live="polite">
+        {cell ? (
+          <CellCard cell={cell} index={cellIndex} view={view} />
+        ) : view.cells.length ? (
+          <p className="text-sm text-muted">{t("oversight.heat.cell.pick.body")}</p>
+        ) : null}
+      </div>
+      {view.cells.length ? <CellsPanel cellId={cellId} view={view} onPick={onPick} /> : null}
+      <QueryState query={byArea} rows={4}>
+        {(areas) =>
+          areas.areas.length ? (
+            <Block title={t("oversight.heat.byArea")}>
+              <DataTable
+                caption={t("oversight.heat.byArea")}
+                columns={areaColumns(areas)}
+                getRowId={(row) => row.areaId}
+                minWidth={300}
+                rows={areas.areas}
+              />
+            </Block>
+          ) : null
+        }
       </QueryState>
+      {view.hidden > 0 ? (
+        <p className="text-xs text-muted">{t("oversight.heat.hidden", { count: view.hidden })}</p>
+      ) : null}
     </div>
   );
 }

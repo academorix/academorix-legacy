@@ -41,8 +41,20 @@ export function generatedKey(path: string, kind: GeneratedLiveKind): string | nu
 export const generatedPath = (kind: GeneratedLiveKind, key: string): string =>
   `${GENERATED_LIVE[kind].prefix}/${key}`;
 
-/** Whether the published document has a section that can feed this kind (cheap: no fetch). */
+/**
+ * Whether the academy left this kind on (Website settings, "Generated pages"; the document's
+ * `generated` block). Absent means on: = `SITE_GENERATED_DEFAULTS` in @academorix/domain for these
+ * two kinds (kept inline so this file stays free of value imports).
+ */
+export const generatedOn = (doc: PublicSiteDocument, kind: GeneratedLiveKind): boolean =>
+  doc.generated?.[kind] !== false;
+
+/**
+ * Whether the published document has a section that can feed this kind and the kind is on
+ * (cheap: no fetch). An off kind matches nothing: its paths are a 404 and leave the sitemap.
+ */
 export const hasGeneratedSource = (doc: PublicSiteDocument, kind: GeneratedLiveKind): boolean =>
+  generatedOn(doc, kind) &&
   doc.pages.some((p) => p.sections.some((s) => s.kind === GENERATED_LIVE[kind].section));
 
 export interface GeneratedItem {
@@ -63,7 +75,7 @@ export function generatedItems(
   live: SiteLiveData | null,
   kind: GeneratedLiveKind,
 ): GeneratedItem[] {
-  if (!live) return [];
+  if (!live || !generatedOn(doc, kind)) return [];
   const want = GENERATED_LIVE[kind].section;
   const out = new Map<string, GeneratedItem>();
   for (const page of doc.pages)

@@ -345,6 +345,64 @@ export interface SitePageV2 {
   seo?: SiteSeo;
 }
 
+/**
+ * The generated pages (open decision G, canvas EditorSettings "Generated pages"): pages the site
+ * makes by itself from what the academy publishes. Per kind, on or off; a missing key (or the
+ * whole block missing, as on every document saved before it) takes `SITE_GENERATED_DEFAULTS`.
+ *
+ *   branch       a page per place of a published branches section   `/branches/<key>`
+ *   programme    a page per item of a published programmes section  `/programmes/<key>`
+ *   timetable    the week of every published timetable section      `/timetable`
+ *   branches     every published branch on one page                 `/branches`
+ *   programmes   every published programme on one page              `/programmes`
+ *   events       the published camps and events                     `/events`
+ *
+ * A page the academy wrote at the same path always wins; an off kind matches nothing.
+ */
+export type SiteGeneratedKind =
+  | "branch"
+  | "programme"
+  | "timetable"
+  | "branches"
+  | "programmes"
+  | "events";
+export const SITE_GENERATED_KINDS = [
+  "branch",
+  "programme",
+  "timetable",
+  "branches",
+  "programmes",
+  "events",
+] as const satisfies readonly SiteGeneratedKind[];
+
+export interface SiteGenerated {
+  branch?: boolean;
+  programme?: boolean;
+  timetable?: boolean;
+  branches?: boolean;
+  programmes?: boolean;
+  events?: boolean;
+}
+
+/** What a kind is when the document does not say: the board's defaults (events off). */
+export const SITE_GENERATED_DEFAULTS: Readonly<Record<SiteGeneratedKind, boolean>> = {
+  branch: true,
+  programme: true,
+  timetable: true,
+  branches: true,
+  programmes: true,
+  events: false,
+};
+
+/** Whether a generated kind is on for this document (public or stored). */
+export const siteGeneratedOn = (
+  doc: { generated?: SiteGenerated | null } | null | undefined,
+  kind: SiteGeneratedKind,
+): boolean => {
+  const v = doc?.generated?.[kind];
+  return typeof v === "boolean" ? v : SITE_GENERATED_DEFAULTS[kind];
+};
+
 export interface SiteDocumentV2 {
   schema: 2;
   defaultLocale: SiteLocale;
@@ -356,6 +414,8 @@ export interface SiteDocumentV2 {
   footer: { links: SiteLink[]; tagline?: SiteText };
   pages: SitePageV2[];
   seo: SiteSeo;
+  /** Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`). */
+  generated?: SiteGenerated;
 }
 
 export const SITE_V2_LIMITS = {
@@ -760,6 +820,16 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     link(`footer.links[${i}]`, l, true);
   text("footer.tagline", doc.footer?.tagline, SITE_LIMITS.title, false);
   seo("seo", doc.seo);
+  if (doc.generated !== undefined && doc.generated !== null) {
+    if (typeof doc.generated !== "object" || Array.isArray(doc.generated))
+      out.push("generated: must be a yes or no per kind");
+    else
+      for (const [k, v] of Object.entries(doc.generated)) {
+        if (!(SITE_GENERATED_KINDS as readonly string[]).includes(k))
+          out.push(`generated.${k}: not a generated page`);
+        else if (typeof v !== "boolean") out.push(`generated.${k}: must be yes or no`);
+      }
+  }
 
   // pages
   if (pages.length === 0) out.push("pages: add a home page");
@@ -1093,6 +1163,8 @@ export interface PublicSiteDocument {
   footer: { links: SiteLink[]; tagline?: SiteText };
   pages: PublicSitePage[];
   seo: SiteSeo;
+  /** Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`). */
+  generated?: SiteGenerated;
 }
 
 const COMMON = ["id", "kind", "spacing", "anchor"] as const;
@@ -1298,7 +1370,16 @@ export function publicSiteView(
         ),
       })),
     seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
+    ...publicGenerated(doc.generated),
   };
+}
+
+/** The generated-pages switches by name, booleans only (an unknown stored key never leaves). */
+function publicGenerated(g: SiteGenerated | null | undefined): { generated?: SiteGenerated } {
+  if (!g || typeof g !== "object") return {};
+  const out: SiteGenerated = {};
+  for (const k of SITE_GENERATED_KINDS) if (typeof g[k] === "boolean") out[k] = g[k];
+  return Object.keys(out).length ? { generated: out } : {};
 }
 
 // --- what a publish changes (the Publish dialog's summary) --------------------------------------
@@ -1311,7 +1392,8 @@ export type SiteSettingKey =
   | "announcement"
   | "header"
   | "footer"
-  | "seo";
+  | "seo"
+  | "generated";
 export const SITE_SETTING_KEYS = [
   "defaultLocale",
   "locales",
@@ -1320,6 +1402,7 @@ export const SITE_SETTING_KEYS = [
   "header",
   "footer",
   "seo",
+  "generated",
 ] as const satisfies readonly SiteSettingKey[];
 
 export interface SiteChangeList {
@@ -1449,6 +1532,7 @@ export function safePublicSiteView(
       ...(doc.footer.tagline && !failed("footer.tagline") ? { tagline: doc.footer.tagline } : {}),
     },
     seo: failed("seo") ? {} : doc.seo,
+    generated: failed("generated") ? undefined : doc.generated,
     pages: doc.pages.flatMap((p, i) =>
       badPages.has(String(i))
         ? []
@@ -1463,6 +1547,7 @@ export function safePublicSiteView(
     ...(failed("announcement") ? ["announcement"] : []),
     ...(failed("header.button") ? ["header.button"] : []),
     ...(failed("seo") ? ["seo"] : []),
+    ...(failed("generated") ? ["generated"] : []),
   ];
   return { view: publicSiteView(clean, images), dropped };
 }

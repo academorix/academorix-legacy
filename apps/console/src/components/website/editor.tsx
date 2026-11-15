@@ -38,12 +38,13 @@ import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorPreviewBar } from "./editor-preview-bar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
+import { DraftDocContext, SectionStatus } from "./panel-bits";
 import {
   ScheduleNotices,
   SchedulePublishDialog,
   ScheduleTopBarItems,
 } from "./editor-extras-schedule";
-import { OpenFormsSettings } from "./editor-blocks-fields";
+import { OpenFormsSettings } from "./editor-form";
 import { FormsSettingsDrawer } from "./forms-settings";
 import { AnnouncementForm, withoutGoneOffer } from "./announcement-form";
 import { FooterForm, HeaderForm, PageForm } from "./frame-forms";
@@ -400,19 +401,25 @@ function EditorBody({
     return [...own, ...built];
   }, [doc, lang, t]);
 
+  const draftContext = useMemo(
+    () => ({ doc, brandedApp: view.brandedApp ?? null }),
+    [doc, view.brandedApp],
+  );
   const endPanel = (
     <OpenFormsSettings.Provider value={openForms}>
       <LinkPagesProvider value={linkPages}>
-        <EndPanel
-          canShowFees={view.canShowFees}
-          doc={doc}
-          edit={edit}
-          lang={lang}
-          selection={selection}
-          slots={slots}
-          onSectionAction={onSectionAction}
-          onSelect={setSelection}
-        />
+        <DraftDocContext.Provider value={draftContext}>
+          <EndPanel
+            canShowFees={view.canShowFees}
+            doc={doc}
+            edit={edit}
+            lang={lang}
+            selection={selection}
+            slots={slots}
+            onSectionAction={onSectionAction}
+            onSelect={setSelection}
+          />
+        </DraftDocContext.Provider>
       </LinkPagesProvider>
     </OpenFormsSettings.Provider>
   );
@@ -742,6 +749,8 @@ function EditorBody({
         <PoliciesDrawer
           {...lp}
           isOpen={policiesOpen}
+          origin={siteOrigin}
+          preview={preview}
           siteHost={siteHost}
           onOpenChange={setPoliciesOpen}
         />
@@ -870,16 +879,14 @@ function EndPanel({
     if (!at) return null;
     const count = at.page.sections.length;
     const kind = t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind);
-    const where =
-      at.index === 0
-        ? t("console.website.panel.whereFirst", { page: pageName(at.page) })
-        : at.index === count - 1
-          ? t("console.website.panel.whereLast", { page: pageName(at.page) })
-          : t("console.website.panel.whereNth", {
-              page: pageName(at.page),
-              n: at.index + 1,
-              count,
-            });
+    // The line under the title says where the section sits (boards: "On Home · after Hero").
+    const before = at.index > 0 ? at.page.sections[at.index - 1] : null;
+    const where = before
+      ? t("console.website.panel.whereAfter", {
+          page: pageName(at.page),
+          section: t.dynamic(`console.website.kind.${before.kind}`, before.kind),
+        })
+      : t("console.website.panel.whereBelowHeader", { page: pageName(at.page) });
     const label = (a: SectionAction) => t.dynamic(`console.website.sectionAction.${a}`, a);
     return (
       <PanelShell
@@ -891,6 +898,7 @@ function EndPanel({
           />
         }
         caption={where}
+        status={<SectionStatus section={at.section} />}
         title={kind}
       >
         <SectionForm
@@ -998,11 +1006,14 @@ function PanelShell({
   title,
   caption,
   action,
+  status,
   children,
 }: {
   title: string;
   caption: string;
   action?: ReactNode;
+  /** The chip beside the actions ("Scheduled", "Live", "On"): a word and a mark. */
+  status?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -1012,6 +1023,7 @@ function PanelShell({
           <h2 className="type-small truncate font-semibold">{title}</h2>
           <span className="type-caption truncate text-muted">{caption}</span>
         </span>
+        {status}
         {action}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">{children}</div>

@@ -20,6 +20,7 @@ import { useT } from "@/lib/i18n";
 
 import { DUBAI_OFFSET, DubaiDateTimeField, daysUntil, dubaiLabel, dubaiShort } from "./dubai-time";
 import { LangText, dirOf, type LangProps } from "./fields";
+import { StatusRow } from "./panel-bits";
 import { withText } from "./website-model";
 
 /*
@@ -368,26 +369,6 @@ export function AnnouncementForm({
           {t("console.website.announcement.nothingToSave")}
         </p>
       )}
-    </div>
-  );
-}
-
-function StatusRow({
-  title,
-  detail,
-  chip,
-}: {
-  title: string;
-  detail: string;
-  chip: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-separator bg-surface-secondary p-3">
-      <span className="grid min-w-0 gap-0.5">
-        <b className="type-small">{title}</b>
-        <span className="type-caption text-muted">{detail}</span>
-      </span>
-      {chip}
     </div>
   );
 }

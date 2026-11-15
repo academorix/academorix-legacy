@@ -1,35 +1,27 @@
 import { useCopySiteLinkPicture } from "@academorix/api/react";
 import {
   embedLinkProblem,
+  socialService,
   SITE_BLOCK_LIMITS,
-  SITE_FORM_KINDS,
   SITE_LIMITS,
-  SITE_PARTNER_GROUPS,
   SITE_V2_LIMITS,
   type SiteImage,
-  type SiteAppSection,
-  type SiteFormKind,
-  type SiteFormSection,
   type SiteLocale,
   type SiteMapSection,
-  type SiteOpenDaySection,
-  type SitePartnerGroup,
-  type SitePartnerItem,
-  type SitePartnersSection,
   type SiteSocialSection,
   type SiteVideoSection,
 } from "@academorix/domain";
-import { Gear } from "@gravity-ui/icons";
-import { Button, Checkbox, DateField, Description, Label } from "@heroui/react";
-import { parseDate, type CalendarDate } from "@internationalized/date";
-import { createContext, useContext, useState } from "react";
+import { Button, Checkbox, Label } from "@heroui/react";
+import { CircleCheck, Clock } from "@gravity-ui/icons";
+import { useState } from "react";
 
-import { notify } from "@/components/platform";
+import { StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { EmbedBlockFields } from "./editor-extras-embed";
-import { ItemList, LangText, OptionalLink, PlainText, Segmented, type LangProps } from "./fields";
-import { ImageField, StoredThumb } from "./panel-pictures";
+import { LangText, type LangProps } from "./fields";
+import { FieldProblem } from "./panel-bits";
+import { StoredThumb } from "./panel-pictures";
 
 /*
  * The settings of the wave 3f section kinds (canvas EditorLibrary, EditorEmbedBlocks, SiteEvents,
@@ -46,9 +38,6 @@ import { ImageField, StoredThumb } from "./panel-pictures";
  *                        settings, App
  * The download block (a PDF from the academy's files) is `DownloadFields` in editor-downloads.
  */
-
-/** Opens the booking form's settings drawer (the editor provides it). */
-export const OpenFormsSettings = createContext<(() => void) | null>(null);
 
 type Props<S> = LangProps & {
   section: S;
@@ -183,6 +172,17 @@ export function SocialFields({
   ...lp
 }: Props<SiteSocialSection>) {
   const t = useT();
+  const service = s.url ? socialService(s.url) : null;
+  // A profile address (one path segment, no post) is told apart from a post's link.
+  const profile = (() => {
+    if (!service || !s.url) return false;
+    try {
+      const parts = new URL(s.url.trim()).pathname.split("/").filter(Boolean);
+      return parts.length <= 1 && !/^(p|reel|status|video|posts|watch)$/i.test(parts[0] ?? "");
+    } catch {
+      return false;
+    }
+  })();
   return (
     <div className="grid gap-5">
       <EmbedBlockFields
@@ -193,6 +193,15 @@ export function SocialFields({
         onLink={(url) => onChange({ ...s, url, image: url === s.url ? s.image : null })}
         onTitle={(title) => onChange({ ...s, title })}
       />
+      {service && !profile ? (
+        <p className="type-caption flex items-center gap-1.5 text-muted" role="status">
+          <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+          {t("console.website.blocks.social.recognised", {
+            service: t.dynamic(`console.website.blocks.social.service.${service}`, service),
+          })}
+        </p>
+      ) : null}
+      {profile ? <FieldProblem>{t("console.website.blocks.social.profile")}</FieldProblem> : null}
       <LinkPicture
         {...lp}
         image={s.image ?? null}
@@ -209,7 +218,51 @@ export function SocialFields({
         value={s.caption}
         onChange={(caption) => onChange({ ...s, caption })}
       />
+      <LatestPostsComing />
     </div>
+  );
+}
+
+/** "Latest posts: Not yet available", with each network's connection as Coming (board). */
+function LatestPostsComing() {
+  const t = useT();
+  return (
+    <section
+      aria-labelledby="social-latest"
+      className="grid gap-3 rounded-surface border border-separator bg-surface p-3"
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="grid gap-0.5">
+          <b className="type-small" id="social-latest">
+            {t("console.website.blocks.social.latest")}
+          </b>
+          <span className="type-caption text-muted">
+            {t("console.website.blocks.social.latestHelp")}
+          </span>
+        </span>
+        <StatusChip icon={Clock} label={t("console.website.blocks.social.coming")} tone="default" />
+      </span>
+      <ul className="grid gap-2">
+        {(["instagram", "facebook", "tiktok"] as const).map((n) => (
+          <li key={n} className="flex items-center justify-between gap-2">
+            <span className="grid gap-0.5">
+              <b className="type-small">
+                {t.dynamic(`console.website.blocks.social.service.${n}`, n)}
+              </b>
+              <span className="type-caption text-muted">
+                {t.dynamic(`console.website.blocks.social.connect.${n}`, n)}
+              </span>
+            </span>
+            <StatusChip
+              icon={Clock}
+              label={t("console.website.blocks.social.coming")}
+              tone="default"
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="type-caption text-muted">{t("console.website.blocks.social.eachStep")}</p>
+    </section>
   );
 }
 
@@ -249,217 +302,6 @@ export function MapFields({ section: s, onChange, locales: _l, ...lp }: Props<Si
         value={s.label}
         onChange={(label) => onChange({ ...s, label })}
       />
-    </div>
-  );
-}
-
-/** A stored day as the field's value; an empty or half-typed one is no value. */
-function parseDay(value: string): CalendarDate | null {
-  try {
-    return value ? parseDate(value) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function OpenDayFields({
-  section: s,
-  onChange,
-  locales: _l,
-  ...lp
-}: Props<SiteOpenDaySection>) {
-  const t = useT();
-  return (
-    <div className="grid gap-5">
-      <DateField
-        isRequired
-        granularity="day"
-        value={parseDay(s.date)}
-        onChange={(d) => onChange({ ...s, date: d ? d.toString() : "" })}
-      >
-        <Label>{t("console.website.blocks.openDay.date")}</Label>
-        <DateField.Group fullWidth>
-          <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
-        </DateField.Group>
-        <Description>{t("console.website.blocks.openDay.dateHelp")}</Description>
-      </DateField>
-      <LangText
-        {...lp}
-        isRequired
-        label={t("console.settings.website.title")}
-        maxLength={SITE_LIMITS.title}
-        value={s.title}
-        onChange={(title) => onChange({ ...s, title })}
-      />
-      <LangText
-        {...lp}
-        multiline
-        help={t("console.website.blocks.openDay.lineHelp")}
-        label={t("console.website.blocks.line")}
-        maxLength={SITE_LIMITS.title * 2}
-        value={s.body}
-        onChange={(body) => onChange({ ...s, body })}
-      />
-      <OptionalLink
-        {...lp}
-        link={s.cta}
-        title={t("console.website.field.mainButton")}
-        onChange={(cta) => onChange({ ...s, cta })}
-      />
-      <OptionalLink
-        {...lp}
-        link={s.secondary}
-        title={t("console.website.field.secondButton")}
-        onChange={(secondary) => onChange({ ...s, secondary })}
-      />
-    </div>
-  );
-}
-
-export function PartnersFields({
-  section: s,
-  onChange,
-  locales,
-  ...lp
-}: Props<SitePartnersSection>) {
-  const t = useT();
-  return (
-    <div className="grid gap-5">
-      <LangText
-        {...lp}
-        label={t("console.settings.website.titleOptional")}
-        maxLength={SITE_LIMITS.title}
-        value={s.title}
-        onChange={(title) => onChange({ ...s, title })}
-      />
-      <LangText
-        {...lp}
-        multiline
-        label={t("console.website.field.intro")}
-        maxLength={SITE_LIMITS.title * 2}
-        value={s.intro}
-        onChange={(intro) => onChange({ ...s, intro })}
-      />
-      <ItemList<SitePartnerItem>
-        addLabel={t("console.website.blocks.partners.add")}
-        items={s.items}
-        max={SITE_BLOCK_LIMITS.partnerItems}
-        name={(it, i) =>
-          it.name[lp.lang] ||
-          it.name[lp.defaultLocale] ||
-          t("console.website.blocks.partners.numbered", { n: i + 1 })
-        }
-        newItem={() => ({ name: {}, logo: null, href: null, group: "partner" })}
-        onChange={(items) => onChange({ ...s, items })}
-      >
-        {(it, set) => (
-          <>
-            <LangText
-              {...lp}
-              isRequired
-              help={t("console.website.blocks.partners.nameHelp")}
-              label={t("console.website.blocks.partners.name")}
-              maxLength={SITE_BLOCK_LIMITS.partnerName}
-              value={it.name}
-              onChange={(name) => set({ ...it, name })}
-            />
-            <ImageField
-              {...lp}
-              crumb={t("console.website.kind.partners")}
-              help={t("console.website.blocks.partners.logoHelp")}
-              image={it.logo}
-              label={t("console.website.blocks.partners.logo")}
-              locales={locales}
-              onChange={(logo) => set({ ...it, logo })}
-            />
-            <PlainText
-              help={t("console.website.blocks.partners.hrefHelp")}
-              inputMode="url"
-              label={t("console.website.blocks.partners.href")}
-              maxLength={SITE_LIMITS.url}
-              value={it.href ?? ""}
-              onChange={(v) => set({ ...it, href: v.trim() || null })}
-            />
-            <Segmented<SitePartnerGroup>
-              fallback="partner"
-              label={t("console.website.blocks.partners.group")}
-              options={SITE_PARTNER_GROUPS.map((id) => ({
-                id,
-                label: t.dynamic(`console.website.blocks.partners.groups.${id}`, id),
-              }))}
-              value={it.group}
-              onChange={(group) => set({ ...it, group })}
-            />
-          </>
-        )}
-      </ItemList>
-    </div>
-  );
-}
-
-export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props<SiteFormSection>) {
-  const t = useT();
-  const openSettings = useContext(OpenFormsSettings);
-  return (
-    <div className="grid gap-5">
-      <Segmented<SiteFormKind>
-        fallback="trial"
-        label={t("console.website.blocks.form.which")}
-        options={SITE_FORM_KINDS.map((id) => ({
-          id,
-          label: t.dynamic(`console.website.blocks.form.kinds.${id}`, id),
-        }))}
-        value={s.variant}
-        onChange={(variant) => onChange({ ...s, variant })}
-      />
-      <p className="type-caption -mt-3 text-muted">
-        {t.dynamic(`console.website.blocks.form.help.${s.variant}`, "")}
-      </p>
-      <LangText
-        {...lp}
-        label={t("console.settings.website.titleOptional")}
-        maxLength={SITE_LIMITS.title}
-        value={s.title}
-        onChange={(title) => onChange({ ...s, title })}
-      />
-      <LangText
-        {...lp}
-        multiline
-        label={t("console.website.field.intro")}
-        maxLength={SITE_LIMITS.title * 2}
-        value={s.intro}
-        onChange={(intro) => onChange({ ...s, intro })}
-      />
-      {openSettings && s.variant === "trial" ? (
-        <Button className="justify-self-start" size="sm" variant="secondary" onPress={openSettings}>
-          <Gear aria-hidden className="size-4" />
-          {t("console.website.blocks.form.settings")}
-        </Button>
-      ) : null}
-    </div>
-  );
-}
-
-export function AppFields({ section: s, onChange, locales: _l, ...lp }: Props<SiteAppSection>) {
-  const t = useT();
-  return (
-    <div className="grid gap-5">
-      <LangText
-        {...lp}
-        label={t("console.settings.website.titleOptional")}
-        maxLength={SITE_LIMITS.title}
-        value={s.title}
-        onChange={(title) => onChange({ ...s, title })}
-      />
-      <LangText
-        {...lp}
-        multiline
-        label={t("console.website.field.intro")}
-        maxLength={SITE_LIMITS.title * 2}
-        value={s.intro}
-        onChange={(intro) => onChange({ ...s, intro })}
-      />
-      <p className="type-caption text-muted">{t("console.website.blocks.app.where")}</p>
     </div>
   );
 }

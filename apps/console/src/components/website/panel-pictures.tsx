@@ -233,6 +233,7 @@ export function ImageField({
   crumb,
   locales,
   help,
+  logo,
   ...lp
 }: LangProps & {
   label: string;
@@ -242,6 +243,11 @@ export function ImageField({
   crumb: string;
   locales: readonly SiteLocale[];
   help?: string;
+  /**
+   * A logo (a partner's): nobody is in it, so there is no declaration to make, and its
+   * description is the organisation's name (board EditorSectionPartners).
+   */
+  logo?: { name: SiteText };
 }) {
   const t = useT();
   const service = useSitePictures();
@@ -254,7 +260,14 @@ export function ImageField({
       <span className="type-small font-medium" id={labelId}>
         {label}
       </span>
-      {image ? (
+      {image && logo ? (
+        <LogoCard
+          image={image}
+          stored={stored}
+          onEdit={() => setOpen(true)}
+          onRemove={() => onChange(null)}
+        />
+      ) : image ? (
         <PictureCard
           image={image}
           lang={lp.lang}
@@ -273,7 +286,7 @@ export function ImageField({
           onPress={() => setOpen(true)}
         >
           <Plus aria-hidden />
-          {t("console.website.picture.add")}
+          {logo ? t("console.website.picture.logoChoose") : t("console.website.picture.add")}
         </Button>
       )}
       {!service ? (
@@ -286,6 +299,7 @@ export function ImageField({
         defaultLocale={lp.defaultLocale}
         image={image ?? null}
         isOpen={open}
+        logo={logo}
         lang={lp.lang}
         locales={locales}
         onClose={() => setOpen(false)}
@@ -357,6 +371,45 @@ function PictureCard({
           {withdrawn
             ? t("console.website.picture.removeFromSection")
             : t("console.website.picture.remove")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** A chosen logo (board EditorSectionPartners): its tile, the state, Replace and Remove logo. */
+function LogoCard({
+  image,
+  stored,
+  onEdit,
+  onRemove,
+}: {
+  image: SiteImage;
+  stored: SitePicture | undefined;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const t = useT();
+  return (
+    <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
+      <div className="flex items-center gap-3">
+        <StoredThumb className="w-20" imageKey={image.key} />
+        <div className="grid min-w-0 flex-1 gap-1">
+          <span className="type-small font-medium">{t("console.website.picture.logoChosen")}</span>
+          <span className="type-caption text-muted">
+            {stored?.width && stored.height ? `${stored.width} × ${stored.height}` : ""}
+          </span>
+          <span className="flex flex-wrap gap-1">
+            <PictureState picture={stored} />
+          </span>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onPress={onEdit}>
+          {t("console.website.picture.replace")}
+        </Button>
+        <Button size="sm" variant="tertiary" onPress={onRemove}>
+          {t("console.website.picture.logoRemove")}
         </Button>
       </div>
     </div>
@@ -522,6 +575,7 @@ function PictureDrawer({
   onUse,
   crumb,
   locales,
+  logo,
   ...lp
 }: LangProps & {
   isOpen: boolean;
@@ -530,6 +584,7 @@ function PictureDrawer({
   onUse: (image: SiteImage) => void;
   crumb: string;
   locales: readonly SiteLocale[];
+  logo?: { name: SiteText };
 }) {
   const width = useDrawerWidth("picture", "narrow", "standard");
   return (
@@ -541,6 +596,7 @@ function PictureDrawer({
           crumb={crumb}
           image={image}
           locales={locales}
+          logo={logo}
           onUse={onUse}
           {...lp}
         />
@@ -555,12 +611,14 @@ function DrawerBody({
   crumb,
   locales: _locales,
   widthButton,
+  logo,
   ...lp
 }: LangProps & {
   image: SiteImage | null;
   onUse: (image: SiteImage) => void;
   crumb: string;
   locales: readonly SiteLocale[];
+  logo?: { name: SiteText };
   /** The board's "Width: narrow. Change width" button. */
   widthButton: ReactNode;
 }) {
@@ -570,9 +628,12 @@ function DrawerBody({
   const stored = service?.pictures.data?.find((p) => p.key === image?.key);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [alt, setAlt] = useState<SiteText>(image?.alt ?? {});
-  const [shows, setShows] = useState<Shows | null>(image?.people ?? null);
-  const [confirmed, setConfirmed] = useState(!!image && image.people !== "athletes");
+  const [alt, setAlt] = useState<SiteText>(logo?.name ?? image?.alt ?? {});
+  // A logo shows no one (nothing to declare); a picture chosen from the library was declared when
+  // it was added, and keeps that declaration.
+  const [picked, setPicked] = useState<SitePicture | null>(null);
+  const [shows, setShows] = useState<Shows | null>(logo ? "none" : (image?.people ?? null));
+  const [confirmed, setConfirmed] = useState(!!logo || (!!image && image.people !== "athletes"));
   const [athletes, setAthletes] = useState<string[]>(image?.athletes ?? []);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -580,11 +641,11 @@ function DrawerBody({
   const localUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (localUrl && URL.revokeObjectURL(localUrl)), [localUrl]);
 
-  const hasPicture = !!file || !!image;
+  const hasPicture = !!file || !!image || !!picked;
   const tagsOk =
     shows !== "athletes" || (athletes.length > 0 && athletes.length <= SITE_IMAGE_MAX_ATHLETES);
   const declared = shows !== null && shows !== "other" && (shows === "athletes" || confirmed);
-  const altOk = !!alt[lp.defaultLocale]?.trim();
+  const altOk = !!logo || !!alt[lp.defaultLocale]?.trim();
   const refused = result?.consent && result.consent.shown < result.consent.tagged;
   const canUse = hasPicture && declared && tagsOk && altOk && !busy && !!service;
   const name = me ? me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim() : "";
@@ -596,11 +657,31 @@ function DrawerBody({
     if (f.size > SITE_IMAGE_MAX_BYTES) return setFileError(t("console.website.picture.tooBig"));
     setFileError(null);
     setFile(f);
+    setPicked(null);
     setResult(null);
+  };
+
+  const fromLibrary = (p: SitePicture) => {
+    setPicked(p);
+    setFile(null);
+    setFileError(null);
+    setResult(null);
+    setShows(p.people);
+    setAthletes(p.athletes);
+    setConfirmed(true);
   };
 
   const save = async () => {
     if (!service || !shows || shows === "other") return;
+    if (picked) {
+      onUse({
+        key: picked.key,
+        alt: logo ? logo.name : alt,
+        people: picked.people,
+        ...(picked.people === "athletes" ? { athletes: picked.athletes } : {}),
+      });
+      return;
+    }
     const d: PictureDeclaration = {
       people: shows,
       athletes: shows === "athletes" ? athletes : [],
@@ -619,7 +700,7 @@ function DrawerBody({
       const key = saved?.key ?? image!.key;
       onUse({
         key,
-        alt,
+        alt: logo ? logo.name : alt,
         people: d.people,
         ...(d.people === "athletes" ? { athletes: d.athletes } : {}),
         ...(image?.focal ? { focal: image.focal } : {}),
@@ -657,24 +738,35 @@ function DrawerBody({
           {crumb}
         </span>
       }
-      title={image ? t("console.website.picture.editTitle") : t("console.website.picture.add")}
+      title={
+        logo
+          ? t("console.website.picture.logoTitle")
+          : image
+            ? t("console.website.picture.editTitle")
+            : t("console.website.picture.add")
+      }
     >
       <div className="grid gap-5">
         {!service ? <Notice kind="info">{t("console.website.picture.unavailable")}</Notice> : null}
 
-        <ConsentNotice result={result ?? stored ?? null} shows={shows} />
+        {logo || picked ? null : <ConsentNotice result={result ?? stored ?? null} shows={shows} />}
 
         {/* The file */}
         {hasPicture ? (
           <div className="flex items-center gap-3">
             {localUrl ? (
               <Thumb className="w-24" src={localUrl} />
-            ) : image ? (
-              <StoredThumb className="w-24" imageKey={image.key} />
+            ) : picked || image ? (
+              <StoredThumb className="w-24" imageKey={(picked ?? image)!.key} />
             ) : null}
             <div className="grid min-w-0 flex-1 gap-0.5">
               <span className="type-small truncate font-semibold">
-                <bdi dir="auto">{file?.name ?? t("console.website.picture.current")}</bdi>
+                <bdi dir="auto">
+                  {file?.name ??
+                    (picked
+                      ? t("console.website.picture.fromLibrary")
+                      : t("console.website.picture.current"))}
+                </bdi>
               </span>
               <span className="type-caption text-muted">
                 {file
@@ -717,55 +809,67 @@ function DrawerBody({
             {fileError}
           </p>
         ) : null}
+        {logo ? (
+          <p className="type-caption text-muted">{t("console.website.picture.logoHelp")}</p>
+        ) : null}
+
+        {/* The academy's earlier pictures: the media library (the site's own picture store) */}
+        {!file && !picked && !image ? (
+          <MediaLibrary logo={!!logo} selected={null} onPick={fromLibrary} />
+        ) : null}
 
         {/* What visitors who can't see it hear */}
-        <LangText
-          {...lp}
-          isRequired
-          help={t("console.website.picture.altHelp")}
-          label={t("console.website.picture.alt")}
-          maxLength={SITE_V2_LIMITS.imageAlt}
-          value={alt}
-          onChange={setAlt}
-        />
+        {logo ? null : (
+          <LangText
+            {...lp}
+            isRequired
+            help={t("console.website.picture.altHelp")}
+            label={t("console.website.picture.alt")}
+            maxLength={SITE_V2_LIMITS.imageAlt}
+            value={alt}
+            onChange={setAlt}
+          />
+        )}
 
         {/* Who is in it */}
-        <RadioGroup
-          className="grid gap-2"
-          value={shows ?? ""}
-          onChange={(v) => {
-            setShows(v as Shows);
-            setConfirmed(false);
-          }}
-        >
-          <Label className="type-small font-medium">{t("console.website.picture.shows")}</Label>
-          {(image?.people === "staff" ? SHOWS_WITH_STAFF : SHOWS).map((s) => (
-            <Radio key={s} className="mt-0! w-full" value={s}>
-              <Radio.Content
-                className={clsx(
-                  "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
-                  s === "other"
-                    ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
-                    : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
-                )}
-              >
-                <Radio.Control className="mt-0.5">
-                  <Radio.Indicator />
-                </Radio.Control>
-                <span className="grid min-w-0 gap-0.5">
-                  <span className="type-small font-semibold">
-                    {t.dynamic(`console.website.picture.people.${s}`, s)}
+        {logo || picked ? null : (
+          <RadioGroup
+            className="grid gap-2"
+            value={shows ?? ""}
+            onChange={(v) => {
+              setShows(v as Shows);
+              setConfirmed(false);
+            }}
+          >
+            <Label className="type-small font-medium">{t("console.website.picture.shows")}</Label>
+            {(image?.people === "staff" ? SHOWS_WITH_STAFF : SHOWS).map((s) => (
+              <Radio key={s} className="mt-0! w-full" value={s}>
+                <Radio.Content
+                  className={clsx(
+                    "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
+                    s === "other"
+                      ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
+                      : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+                  )}
+                >
+                  <Radio.Control className="mt-0.5">
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <span className="grid min-w-0 gap-0.5">
+                    <span className="type-small font-semibold">
+                      {t.dynamic(`console.website.picture.people.${s}`, s)}
+                    </span>
+                    <span className="type-caption text-muted">
+                      {t.dynamic(`console.website.picture.people.${s}Help`, "")}
+                    </span>
                   </span>
-                  <span className="type-caption text-muted">
-                    {t.dynamic(`console.website.picture.people.${s}Help`, "")}
-                  </span>
-                </span>
-              </Radio.Content>
-            </Radio>
-          ))}
-        </RadioGroup>
+                </Radio.Content>
+              </Radio>
+            ))}
+          </RadioGroup>
+        )}
 
-        {shows === "none" || shows === "staff" ? (
+        {!logo && !picked && (shows === "none" || shows === "staff") ? (
           <div className="grid gap-2">
             <Checkbox isSelected={confirmed} onChange={setConfirmed}>
               <Checkbox.Content className="flex items-start gap-2">
@@ -788,7 +892,7 @@ function DrawerBody({
           </div>
         ) : null}
 
-        {shows === "other" ? (
+        {!logo && !picked && shows === "other" ? (
           <Notice
             actions={
               <div className="flex flex-wrap gap-2">
@@ -821,7 +925,9 @@ function DrawerBody({
           </Notice>
         ) : null}
 
-        {shows === "athletes" ? <AthleteTags athletes={athletes} onChange={setAthletes} /> : null}
+        {!logo && !picked && shows === "athletes" ? (
+          <AthleteTags athletes={athletes} onChange={setAthletes} />
+        ) : null}
 
         {refused ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -841,6 +947,61 @@ function DrawerBody({
 
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
+
+/**
+ * "Media library" (boards EditorSectionPartners, EditorNewsPost): the pictures this academy
+ * already uploaded to its website, to choose again instead of uploading a second copy. Each keeps
+ * the people declaration it was added with; a withdrawn or unused picture is not offered, and a
+ * logo only takes a picture that shows nobody.
+ */
+function MediaLibrary({
+  logo,
+  selected,
+  onPick,
+}: {
+  logo: boolean;
+  selected: string | null;
+  onPick: (p: SitePicture) => void;
+}) {
+  const t = useT();
+  const service = useSitePictures();
+  const rows = (service?.pictures.data ?? []).filter(
+    (p) =>
+      p.state === "ready" &&
+      !p.removed &&
+      (!logo || p.people === "none") &&
+      (p.people !== "athletes" || !p.consent || p.consent.shown >= p.consent.tagged),
+  );
+  if (!service || rows.length === 0) return null;
+  return (
+    <div className="grid gap-2">
+      <span className="type-small font-medium">{t("console.website.picture.library")}</span>
+      <ul
+        aria-label={t("console.website.picture.library")}
+        className="grid grid-cols-3 gap-1.5 rounded-surface border border-separator bg-surface-secondary p-1.5"
+      >
+        {rows.slice(0, 24).map((p) => (
+          <li key={p.key}>
+            <button
+              aria-label={t("console.website.picture.libraryUse", {
+                size: `${p.width} × ${p.height}`,
+              })}
+              aria-pressed={selected === p.key}
+              className={clsx(
+                "block w-full rounded-control border p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface",
+                selected === p.key ? "border-mark bg-accent-soft/40" : "border-transparent",
+              )}
+              type="button"
+              onClick={() => onPick(p)}
+            >
+              <StoredThumb className="w-full" imageKey={p.key} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /** A button that opens the file chooser (JPEG, PNG or WebP). */
 function FileButton({ label, onPick }: { label: string; onPick: (f: File | undefined) => void }) {

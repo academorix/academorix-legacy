@@ -36,6 +36,8 @@ export interface SortableRow {
   content: ReactNode;
   /** The row's own buttons (remove, a menu), at the end. */
   end?: ReactNode;
+  /** The row being edited: a tint and a mark, never the look of a hovered row. */
+  selected?: boolean;
 }
 
 export function SortableRows({
@@ -122,8 +124,10 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
       ref={setNodeRef}
       className={clsx(
         "flex min-h-11 items-center gap-2 rounded-control bg-surface px-1.5 py-1.5 transition-shadow",
+        row.selected && "bg-accent-soft/50 inset-ring-2 inset-ring-mark",
         isDragging && "relative z-10 shadow-lg ring-2 ring-accent/40",
       )}
+      aria-current={row.selected || undefined}
       data-dragging={isDragging || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >

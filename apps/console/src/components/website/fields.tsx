@@ -68,6 +68,8 @@ export function LangText({
   maxLength,
   isRequired,
   isDisabled,
+  isInvalid,
+  placeholder,
 }: LangProps & {
   label: string;
   value: SiteText | undefined;
@@ -77,22 +79,23 @@ export function LangText({
   maxLength?: number;
   isRequired?: boolean;
   isDisabled?: boolean;
+  isInvalid?: boolean;
+  /** An example in the empty field of the default language ("e.g. Come and try a session"). */
+  placeholder?: string;
 }) {
   // Translating: the default language's words show as the hint of what to write.
-  const hint = lang === defaultLocale ? undefined : value?.[defaultLocale];
+  const hint = lang === defaultLocale ? placeholder : value?.[defaultLocale];
   const text = value?.[lang] ?? "";
   return (
     <TextField
       isDisabled={isDisabled}
+      isInvalid={isInvalid}
       isRequired={isRequired && lang === defaultLocale}
       maxLength={maxLength}
       value={text}
       onChange={(v) => onChange(withText(value, lang, v))}
     >
-      <LabelRow
-        count={maxLength && !multiline ? <Count max={maxLength} value={text} /> : null}
-        label={label}
-      />
+      <LabelRow count={maxLength ? <Count max={maxLength} value={text} /> : null} label={label} />
       {multiline ? (
         <TextArea dir={dirOf(lang)} lang={lang} placeholder={hint} rows={4} />
       ) : (
@@ -361,11 +364,14 @@ export function LinkFields({
   defaultLocale,
   onChange,
   labelText,
+  opensLabel,
 }: LangProps & {
   link: SiteLink;
   onChange: (l: SiteLink) => void;
   /** The field's name ("Button", "Link"). */
   labelText?: string;
+  /** The page picker's name ("Opens", "The button opens"). */
+  opensLabel?: string;
 }) {
   const t = useT();
   const pages = useContext(LinkPagesContext);
@@ -387,7 +393,7 @@ export function LinkFields({
         // "Opens: Book a trial": a page of the site or a built-in one, or another address.
         <EnumCombobox
           description={other ? undefined : t("console.website.link.opensHelp")}
-          label={t("console.website.link.opens")}
+          label={opensLabel ?? t("console.website.link.opens")}
           options={[
             ...pages.map((p) => ({ id: p.path, label: p.name, description: p.path })),
             { id: OTHER, label: t("console.website.link.other") },

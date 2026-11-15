@@ -37,15 +37,11 @@ import {
   Toggle,
   type LangProps,
 } from "./fields";
-import {
-  AppFields,
-  FormFields,
-  MapFields,
-  OpenDayFields,
-  PartnersFields,
-  SocialFields,
-  VideoFields,
-} from "./editor-blocks-fields";
+import { MapFields, SocialFields, VideoFields } from "./editor-blocks-fields";
+import { AppFields } from "./editor-appsection";
+import { FormFields } from "./editor-form";
+import { OpenDayFields } from "./editor-openday";
+import { PartnersFields } from "./editor-partners";
 import { DownloadFields } from "./editor-downloads";
 import { FeesOffers } from "./fees-offers";
 import { LiveItems as CoachItems, type PanelLiveSection } from "./live-items";
@@ -692,6 +688,17 @@ function LiveFields({
           />
           {/* The offers under the plans (canvas EditorSectionFees): chosen by finance staff. */}
           <FeesOffers {...lp} section={s} onChange={(next) => onChange(next as SiteSectionV2)} />
+          {/* The academy's own words under the offers' title; anyone who edits the page may edit them. */}
+          <LangText
+            {...lp}
+            multiline
+            help={t("console.website.live.offersNoteHelp")}
+            label={t("console.website.live.offersNote")}
+            maxLength={SITE_V2_LIMITS.offersNote}
+            placeholder={t("console.website.live.offersNoteExample")}
+            value={s.offersNote}
+            onChange={(offersNote) => set({ offersNote })}
+          />
         </>
       ) : null}
     </div>

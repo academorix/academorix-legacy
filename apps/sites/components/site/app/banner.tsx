@@ -1,5 +1,5 @@
 import { playUrl } from "@/lib/app-links";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";

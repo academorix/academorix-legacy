@@ -5,10 +5,8 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 
-import type { FrameLabels } from "@/lib/labels";
+import { fill, type FrameLabels, type SectionStrings } from "@/lib/words";
 import { joinParts } from "@/lib/site-url";
-import { fill } from "@/lib/strings/frame";
-import { SECTIONS, type SectionStrings } from "@/lib/strings/sections";
 
 import { Head } from "../authored/head";
 import { Directions } from "../authored/links";
@@ -64,7 +62,7 @@ const KIND: Record<SiteEventItem["type"], keyof FrameLabels> = {
 };
 
 function EventCard({ e, ctx, level: H }: { e: SiteEventItem; ctx: SiteCtx; level: "h2" | "h3" }) {
-  const words = SECTIONS[ctx.locale];
+  const words = ctx.words.sections;
   const title = t(ctx, e.title);
   const kind = KIND[e.type] ? (ctx.labels[KIND[e.type]] as string) : null;
   const when = whenLines(e, ctx.locale, words);

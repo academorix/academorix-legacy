@@ -1,8 +1,7 @@
 import { siteMapChoice, type SiteMapChoice, type SiteMapProvider } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/lib/strings/frame";
-import { ORG } from "@/lib/strings/org";
+import { fill } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -40,7 +39,7 @@ function Question({
   provider: SiteMapProvider;
   popover: boolean;
 }) {
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   return (
     <div className="w4-mapo" id={`${ANCHOR}-ask`} popover={popover ? "auto" : undefined}>
       <div aria-labelledby={`${ANCHOR}-q`} aria-modal="true" className="w4-mapdlg" role="dialog">
@@ -88,7 +87,7 @@ export function MapConsent({
   children: ReactNode;
 }) {
   if (!provider || !children) return children;
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   const choice = siteMapChoice(ctx.query?.map);
   if (choice === "simple")
     return (

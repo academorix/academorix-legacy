@@ -17,7 +17,7 @@ import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
 import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
-import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
+import { LANGUAGE_NAMES, wordsFor } from "@/lib/words";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
   languageAlternates,
@@ -128,7 +128,7 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   const found = await currentSite();
   if (!found) return { robots };
   const locale = localeFor((await params).locale, found.site.defaultLocale);
-  const labels = LABELS[locale ?? found.site.defaultLocale];
+  const labels = wordsFor(found.words, locale ?? found.site.defaultLocale).labels;
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
@@ -208,7 +208,7 @@ function ldNodes(r: Resolved, now: Date): object[] {
     path: page.path,
     locale,
     abs,
-    home: LABELS[locale].home,
+    home: wordsFor(found.words, locale).labels.home,
   });
   return [
     ...(page.path === "/"
@@ -289,7 +289,7 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
       />
     );
   }
-  const labels = LABELS[locale];
+  const labels = wordsFor(found.words, locale).labels;
   const now = new Date();
   const ctx = { locale, fallback, labels, now };
   const logo = httpsUrl(found.academy.logoUrl);

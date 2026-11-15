@@ -8,7 +8,7 @@ import { siteQuery } from "@/components/site/ctx";
 import { embedOptions, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
 import { currentSite, requestHost } from "@/lib/site";
 import { httpsUrl, localeFor } from "@/lib/site-url";
-import { WIDGETS } from "@/lib/strings/widgets";
+import { wordsFor } from "@/lib/words";
 
 /*
  * One widget frame: `/~embed/<widget>`, optionally after a language prefix, rewritten here by
@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
   if (!r) return {};
   const name = r.found.academy.name;
-  return { title: `${WIDGETS[r.locale].title[r.widget].replace("{name}", name)} · ${name}` };
+  const title = wordsFor(r.found.words, r.locale).widgets.title[r.widget];
+  return { title: `${title.replace("{name}", name)} · ${name}` };
 }
 
 export default async function EmbedPage({ params, searchParams }: Props) {
@@ -62,6 +63,8 @@ export default async function EmbedPage({ params, searchParams }: Props) {
         radius: found.academy.theme?.radius,
       }}
       doc={found.v2}
+      terms={found.terms}
+      words={found.words}
       live={await widgetLive(host)}
       locale={locale}
       now={new Date()}

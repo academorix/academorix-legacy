@@ -1,7 +1,5 @@
 import type { PublicTextSection } from "@academorix/domain";
 
-import { SECTIONS } from "@/lib/strings/sections";
-
 import { ContactLink, contactPath } from "../authored/links";
 import { Body, FallbackLine, shownIn, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
@@ -107,7 +105,7 @@ function DocumentPart({ s, ctx, first }: { s: PublicTextSection; ctx: SiteCtx; f
   const parts = documentParts(ctx) ?? [];
   const lead = parts[0]?.id === s.id;
   const titled = parts.filter((x) => shownIn(ctx, x.title));
-  const words = SECTIONS[ctx.locale];
+  const words = ctx.words.sections;
   // The first section names the page when it has a title (page.tsx passes `first`): the page's
   // title is the h1 and every section's own title a heading inside the document.
   const own = shownIn(ctx, s.title) ? (
@@ -159,8 +157,8 @@ function ContactCard({ ctx }: { ctx: SiteCtx }) {
   if (!contactPath(ctx)) return null;
   return (
     <div className="st-card st-doc-card">
-      <b className="st-h4">{SECTIONS[ctx.locale].aQuestion}</b>
-      <ContactLink ctx={ctx}>{SECTIONS[ctx.locale].writeToUs}</ContactLink>
+      <b className="st-h4">{ctx.words.sections.aQuestion}</b>
+      <ContactLink ctx={ctx}>{ctx.words.sections.writeToUs}</ContactLink>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import type { SiteFormView } from "@academorix/domain";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
-import type { FormsStrings } from "@/lib/strings/forms";
+import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 import { codeStep, type CodeState } from "./actions";

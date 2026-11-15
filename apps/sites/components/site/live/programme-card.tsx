@@ -1,7 +1,6 @@
 import type { SiteLink as SiteLinkValue, SiteLiveItem } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
-import { CONTENT } from "@/lib/strings/content";
+import { fill } from "@/lib/words";
 import { agesLine, daysLine } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -32,7 +31,7 @@ export function FeeLine({ ctx, fee }: { ctx: SiteCtx; fee: SiteLiveItem["fee"] }
   if (fee.amountMinor === 0)
     return (
       <p className="st-price">
-        <b>{words(ctx).free}</b>
+        <b>{words(ctx).priceFree}</b>
       </p>
     );
   return <Price ctx={ctx} fee={fee} />;
@@ -102,7 +101,7 @@ export function ProgrammeCard({
         // academy's register flow takes.
         <div className="st-card-foot">
           <SiteLink className="st-link" ctx={ctx} link={register}>
-            {CONTENT[ctx.locale].joinWaitlist}
+            {ctx.words.content.joinWaitlist}
             {isOutbound(register.href) ? null : <Ic name="arrow" size={16} />}
           </SiteLink>
         </div>

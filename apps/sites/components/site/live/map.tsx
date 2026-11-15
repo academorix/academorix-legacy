@@ -1,6 +1,6 @@
 import type { SiteLiveItem } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { directionsUrl, OUTBOUND_REL, sportNames } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";

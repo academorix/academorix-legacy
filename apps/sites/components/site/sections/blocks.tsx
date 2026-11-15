@@ -1,8 +1,7 @@
 import type { PublicSiteImage, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/lib/strings/frame";
-import { KINDS } from "@/lib/strings/kinds";
+import { fill } from "@/lib/words";
 import { OUTBOUND_REL } from "@/lib/v2-view";
 
 import { W } from "../authored/words";
@@ -17,7 +16,7 @@ import { Illustration, SiteImg } from "../media";
  * page: the picture is the academy's own site picture (`/~img/…`), never a frame or a script.
  */
 
-export const blockWords = (ctx: Pick<SiteCtx, "locale">) => KINDS[ctx.locale];
+export const blockWords = (ctx: Pick<SiteCtx, "words">) => ctx.words.kinds;
 
 /** The services' own names (proper names, the same in every language). */
 export const SERVICE_NAMES: Record<string, string> = {

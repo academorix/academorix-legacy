@@ -1,7 +1,7 @@
 import type { SiteFormView } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { FormsStrings } from "@/lib/strings/forms";
+import type { FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 
 import type { SiteCtx } from "../ctx";

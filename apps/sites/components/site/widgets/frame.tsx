@@ -1,15 +1,12 @@
-import type { PublicSiteDocument, SiteLocale } from "@academorix/domain";
+import type { PublicSiteDocument, SiteLocale, SiteTerms } from "@academorix/domain";
 import type { CSSProperties, ReactNode } from "react";
 
 import type { EmbedOptions, EmbedWidget } from "@/lib/embed";
-import { LABELS } from "@/lib/labels";
 import { siteTheme } from "@/lib/site-theme";
-import { FRAME } from "@/lib/strings/frame";
-import { WIDGETS } from "@/lib/strings/widgets";
-import { V2_LABELS } from "@/lib/v2-labels";
 import { liveItems } from "@/lib/v2-view";
+import type { SiteWordsData } from "@/lib/words";
 
-import type { SiteQuery } from "../ctx";
+import { ctxWords, type SiteQuery } from "../ctx";
 import { Ic } from "../icons";
 import { branchGroup, FilterBar, sportGroup } from "../live/filters";
 import { siteBranches } from "../live/links";
@@ -33,6 +30,9 @@ export function EmbedFrame(props: {
   widget: EmbedWidget;
   options: EmbedOptions;
   doc: PublicSiteDocument;
+  /** Every word the frame says (the site data's word catalogue). */
+  words: SiteWordsData;
+  terms: SiteTerms;
   academy: {
     name: string;
     logo: string | null;
@@ -61,7 +61,8 @@ export function EmbedFrame(props: {
       preset: doc.design.preset === "clean" ? "clean" : "bold",
     },
   });
-  const w = WIDGETS[locale];
+  const group = ctxWords({ words: props.words, terms: props.terms }, locale);
+  const w = group.words.widgets;
   const hit = widgetSection(doc, widget);
   const ctx: WidgetCtx = {
     doc,
@@ -69,9 +70,7 @@ export function EmbedFrame(props: {
     locale,
     fallback: doc.defaultLocale,
     languages: [locale],
-    labels: LABELS[locale],
-    v2: V2_LABELS[locale],
-    frame: FRAME[locale],
+    ...group,
     live: live.state === "ok" ? live.data : null,
     now,
     academy: { name: academy.name, logo: academy.logo },
@@ -168,7 +167,7 @@ export function EmbedFrame(props: {
         <WidgetShell
           academy={{ name: academy.name, logo: academy.logo }}
           look={options.look}
-          poweredBy={FRAME[locale].poweredBy}
+          poweredBy={group.frame.poweredBy}
           siteAddress={props.siteAddress}
           tag={
             options.test ? (

@@ -1,7 +1,5 @@
 import type { SiteNumbersSection } from "@academorix/domain";
 
-import { SECTIONS } from "@/lib/strings/sections";
-
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Section } from "../kit";
@@ -27,7 +25,7 @@ export function NumbersSection({
     <Section
       className={s.spacing === "roomy" || s.spacing === "compact" ? undefined : "st-tight"}
       ctx={ctx}
-      label={SECTIONS[ctx.locale].numbers}
+      label={ctx.words.sections.numbers}
       s={s}
     >
       <FallbackLine ctx={ctx} s={s} />

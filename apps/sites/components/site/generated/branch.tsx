@@ -8,8 +8,7 @@ import {
 } from "@academorix/domain";
 
 import { generatedItems, generatedKey, generatedOn, hasGeneratedSource } from "@/lib/generated-pages";
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { liveItems, placesLd, sportNames, timeText, tx, weekdayName, weekOrder } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -105,7 +104,7 @@ const minutes = (hhmm: string) => {
  * academy's order ("Saturday 10:00 to 12:00, Sunday to Thursday 16:00 to 19:15").
  */
 function weekLine(ctx: SiteCtx, items: readonly SiteLiveItem[]): string {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const span = new Map<number, { start: string; end: string }>();
   for (const s of items.flatMap((i) => i.slots ?? [])) {
     const cur = span.get(s.weekday);
@@ -146,7 +145,7 @@ function weekLine(ctx: SiteCtx, items: readonly SiteLiveItem[]): string {
 
 /** The quick answer's line, from the groups at this branch. */
 function answerLine(ctx: SiteCtx, it: SiteLiveItem, groups: Group[], timed: SiteLiveItem[]) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const sports = sportNames(it.sports, (k) => sportName(ctx, k));
   const list = new Intl.ListFormat(intl(ctx.locale), { style: "long", type: "conjunction" });
   const out: string[] = [];
@@ -180,7 +179,7 @@ function answerLine(ctx: SiteCtx, it: SiteLiveItem, groups: Group[], timed: Site
 
 /** "Sessions last 45 to 75 minutes." from the slots' lengths. */
 function lengthLine(ctx: SiteCtx, timed: readonly SiteLiveItem[]): string {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const lens = timed
     .flatMap((i) => i.slots ?? [])
     .map((s) => minutes(s.end) - minutes(s.start))
@@ -193,7 +192,7 @@ function lengthLine(ctx: SiteCtx, timed: readonly SiteLiveItem[]): string {
 
 /** The group by weekday table (canvas SiteBranch "Training times each week"). */
 function WeekTable({ ctx, items, label }: { ctx: SiteCtx; items: SiteLiveItem[]; label: string }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const order = weekOrder(weekStartOf(ctx.doc));
   const today = wallNow(ctx.now, ctx.live?.timeZone ?? "UTC").weekday;
   const at = (d: number) => (d === today ? "st-today" : undefined);
@@ -273,7 +272,7 @@ export const branchPage: GeneratedPage = {
       >
         {(ctx) => {
           const w = words(ctx);
-          const c = CONTENT[ctx.locale];
+          const c = ctx.words.content;
           const label = t(ctx, it.label);
           const address = t(ctx, it.address);
           const about = t(ctx, it.description);

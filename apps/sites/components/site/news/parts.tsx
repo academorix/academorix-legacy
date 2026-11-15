@@ -9,8 +9,7 @@ import {
   type SiteNewsTopicWord,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
-import { NEWS, type NewsStrings } from "@/lib/strings/news";
+import { fill, type NewsStrings } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -24,10 +23,10 @@ import { SiteImg, StaffCharacter } from "../media";
  * topic tag, its date in the academy's time zone, the post card of the lists, the author line
  * with the approved official photo and its verified mark (or the staff drawn character), the
  * post's words drawn from the editor's small markup (never HTML), and the empty state. Every
- * word is the academy's (through `t`) or `NEWS`.
+ * word is the academy's (through `t`) or the catalogue's `news` words.
  */
 
-export const newsWords = (ctx: Pick<SiteCtx, "locale">): NewsStrings => NEWS[ctx.locale];
+export const newsWords = (ctx: Pick<SiteCtx, "words">): NewsStrings => ctx.words.news;
 
 /** The address of a post in the visited language. */
 export const postHref = (ctx: SiteCtx, slug: string) => hrefIn(ctx, `/news/${slug}`);

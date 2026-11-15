@@ -1,8 +1,7 @@
 import type { SiteLink as SiteLinkValue, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/lib/strings/frame";
-import type { BookingStrings } from "@/lib/strings/booking";
+import { type BookingStrings, fill } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 import { directionsUrl, OUTBOUND_REL } from "@/lib/v2-view";
 

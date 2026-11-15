@@ -4,8 +4,7 @@ import type {
   SiteLiveItem,
 } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { liveItems, OUTBOUND_REL, timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -51,7 +50,7 @@ export function TrialRow({
   const label = t(ctx, item.label);
   const start = item.startsAt!;
   const end = item.endsAt ?? start;
-  const time = fill(CONTENT[ctx.locale].timeRange, {
+  const time = fill(ctx.words.content.timeRange, {
     start: timeText(start.slice(11, 16), ctx.locale),
     end: timeText(end.slice(11, 16), ctx.locale),
   });

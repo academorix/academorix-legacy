@@ -4,8 +4,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
-import { RESULTS, type ResultsStrings } from "@/lib/strings/results";
+import { fill, type ResultsStrings } from "@/lib/words";
 import { dateBlock, directionsUrl, OUTBOUND_REL, timeText, tx } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -22,12 +21,13 @@ import { intl } from "@/lib/intl";
  * sends none). A hidden score never reaches the page; the row says why instead.
  */
 
-type Ctx = Pick<SiteCtx, "locale" | "fallback" | "live" | "now" | "academy" | "v2">;
+type Ctx = Pick<SiteCtx, "words" | "locale" | "fallback" | "live" | "now" | "academy" | "v2">;
 
-export const resultsWords = (ctx: Pick<SiteCtx, "locale">): ResultsStrings => RESULTS[ctx.locale];
+export const resultsWords = (ctx: Pick<SiteCtx, "words" | "locale">): ResultsStrings =>
+  ctx.words.results;
 
 /** A small count in words where the language writes it so ("four of our teams"). */
-export const countWord = (ctx: Pick<SiteCtx, "locale">, n: number): string =>
+export const countWord = (ctx: Pick<SiteCtx, "words" | "locale">, n: number): string =>
   resultsWords(ctx).numbers[n] ?? String(n);
 
 /** The live results of one section, or null (the API down, or the read failed). */
@@ -47,13 +47,13 @@ const weekday = (wall: string, locale: string) =>
   new Intl.DateTimeFormat(intl(locale), { weekday: "short", timeZone: "UTC" }).format(day(wall));
 
 /** "Sat 21 Nov" for a meta line. */
-export function shortDate(ctx: Pick<SiteCtx, "locale">, wall: string): string {
+export function shortDate(ctx: Pick<SiteCtx, "words" | "locale">, wall: string): string {
   const b = dateBlock(wall, ctx.locale);
   return `${weekday(wall, ctx.locale)} ${b.day} ${b.month}`;
 }
 
 /** "Saturday 21 November" for screen readers. */
-const longDate = (ctx: Pick<SiteCtx, "locale">, wall: string) =>
+const longDate = (ctx: Pick<SiteCtx, "words" | "locale">, wall: string) =>
   new Intl.DateTimeFormat(intl(ctx.locale), {
     weekday: "long",
     day: "numeric",
@@ -62,7 +62,7 @@ const longDate = (ctx: Pick<SiteCtx, "locale">, wall: string) =>
   }).format(day(wall));
 
 /** The date block: weekday, day, month (drawn; the full date is read instead). */
-export function DateBlock({ ctx, wall }: { ctx: Pick<SiteCtx, "locale">; wall: string }) {
+export function DateBlock({ ctx, wall }: { ctx: Pick<SiteCtx, "words" | "locale">; wall: string }) {
   const b = dateBlock(wall, ctx.locale);
   return (
     <span className="st-date">
@@ -108,7 +108,7 @@ export function metaLine(ctx: Ctx, m: SiteLiveMatch, withVenue: boolean): string
 }
 
 /** The kick-off time of a wall time, as the visited language writes it. */
-export const kickOff = (ctx: Pick<SiteCtx, "locale">, m: SiteLiveMatch) =>
+export const kickOff = (ctx: Pick<SiteCtx, "words" | "locale">, m: SiteLiveMatch) =>
   timeText(m.startsAt.slice(11, 16), ctx.locale);
 
 /** The score boxes in home-away order; the higher number is marked (a draw marks none). */
@@ -132,7 +132,13 @@ const DREW = <path d="M4 12h16" />;
 const LOST = <path d="M6 6l12 12M18 6L6 18" />;
 
 /** Won, drew or lost (from our side); Played while the team's scores are hidden. */
-export function OutcomeChip({ ctx, m }: { ctx: Pick<SiteCtx, "locale">; m: SiteLiveMatch }) {
+export function OutcomeChip({
+  ctx,
+  m,
+}: {
+  ctx: Pick<SiteCtx, "words" | "locale">;
+  m: SiteLiveMatch;
+}) {
   const w = resultsWords(ctx);
   if (m.outcome === "won")
     return (
@@ -164,7 +170,13 @@ export function OutcomeChip({ ctx, m }: { ctx: Pick<SiteCtx, "locale">; m: SiteL
 }
 
 /** Next (st-new, clock) or Postponed (st-warn, warning) for a coming fixture. */
-export function StateChip({ ctx, m }: { ctx: Pick<SiteCtx, "locale">; m: SiteLiveMatch }) {
+export function StateChip({
+  ctx,
+  m,
+}: {
+  ctx: Pick<SiteCtx, "words" | "locale">;
+  m: SiteLiveMatch;
+}) {
   const w = resultsWords(ctx);
   return m.state === "postponed" ? (
     <span className="st st-warn">
@@ -181,7 +193,7 @@ export function StateChip({ ctx, m }: { ctx: Pick<SiteCtx, "locale">; m: SiteLiv
 
 /** Why a played row has no score: an under-9 team, or the team's own switch. */
 export const hiddenWhy = (
-  ctx: Pick<SiteCtx, "locale">,
+  ctx: Pick<SiteCtx, "words" | "locale">,
   team: SiteLiveResultsTeam | undefined,
   compact: boolean,
 ) => {
@@ -225,7 +237,7 @@ export function TeamLine({ ctx, team }: { ctx: SiteCtx; team: SiteLiveResultsTea
  * The season's record line: "Played 5 · won 4 · drew 1" (parts with nothing left out); while the
  * team's scores are hidden, only how many it played ("Played 4 festivals").
  */
-export function recordLine(ctx: Pick<SiteCtx, "locale">, t: SiteLiveResultsTeam): string {
+export function recordLine(ctx: Pick<SiteCtx, "words" | "locale">, t: SiteLiveResultsTeam): string {
   const w = resultsWords(ctx);
   const r = t.record;
   if (t.scoresHidden || r.won === null) {

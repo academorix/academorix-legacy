@@ -1,6 +1,6 @@
 import type { SiteAppSection } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import {
   AppFeats,

@@ -1,7 +1,5 @@
 import type { PublicQuotesSection } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-
 import { gridCols } from "../authored/head";
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
@@ -26,7 +24,7 @@ export function QuotesSection({
 }) {
   const items = (s.items ?? []).filter((i) => t(ctx, i.quote));
   if (!items.length) return null;
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const H = first ? "h1" : "h2";
   return (
     <Section ctx={ctx} s={s}>

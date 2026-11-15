@@ -1,6 +1,12 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
-import type { PublicSiteDocument, SiteDocument, SiteLocale } from "@academorix/domain";
+import type {
+  PublicPolicies,
+  PublicSiteDocument,
+  SiteDocument,
+  SiteLocale,
+  SiteTerms,
+} from "@academorix/domain";
 import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -9,6 +15,7 @@ import { siteTag } from "./revalidate";
 import { indexableEnv } from "./seo";
 import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
+import { hasWords, type SiteWordsData } from "./words";
 
 /**
  * The published site for this request's host (ADR-0021 §4–5): `GET /sites/resolve?host=` on the
@@ -43,6 +50,15 @@ export interface PublicSite {
    * lookup, SEO, the sitemap and robots work unchanged; the page body is drawn from this.
    */
   v2?: PublicSiteDocument;
+  /**
+   * Every word the site says (the platform's word catalogue with this academy's overrides applied),
+   * served beside the document; the last good copy is used when the API can't be reached.
+   */
+  words: SiteWordsData;
+  /** What a visitor may be told about money, from the academy's records (a trial, VAT). */
+  terms: SiteTerms;
+  /** The policies the academy has published (privacy, refunds, terms). */
+  policies: PublicPolicies;
 }
 
 /** Only the production deployment may be indexed (audit C2): staging and local never are. */
@@ -71,11 +87,18 @@ export async function requestHost(): Promise<string | null> {
   return normalizeHost((await headers()).get("host"));
 }
 
+/** The last answer of each host and the last word catalogue, kept for an outage (this isolate). */
+const lastGood = new Map<string, ResolvedSite>();
+let lastWords: SiteWordsData | null = null;
+
 /** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
 class NoSite extends Error {}
 
 /** What /sites/resolve answers: the classic document, or the v2 one when `renderer` says so. */
-type ResolvedSite = Omit<PublicSite, "site" | "v2"> & {
+type ResolvedSite = Omit<PublicSite, "site" | "v2" | "words" | "terms" | "policies"> & {
+  words?: SiteWordsData;
+  terms?: SiteTerms;
+  policies?: PublicPolicies;
   site: SiteDocument | PublicSiteDocument;
   renderer?: string;
 };
@@ -120,10 +143,20 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   let raw: ResolvedSite;
   try {
     raw = await lookup();
+    lastGood.set(host, raw);
   } catch (e) {
     if (e instanceof NoSite) return null;
-    throw e;
+    // An outage serves the last good copy this Worker holds (the cache keeps its own beside it);
+    // with none, it is a 500 as before.
+    const kept = lastGood.get(host);
+    if (!kept) throw e;
+    raw = kept;
   }
+  // The words ride with the document. An answer without them (an older API) uses the last good
+  // catalogue; with none at all there is nothing to say, which is an outage too.
+  const words = hasWords(raw.words) ? raw.words : lastWords;
+  if (!words) throw new Error("sites/resolve answered without the word catalogue");
+  lastWords = words;
   const v2 = raw.renderer === "v2" ? (raw.site as PublicSiteDocument) : undefined;
   const { renderer: _renderer, ...found } = raw;
   // An answer without a usable primary host (an older API) falls back to the asked host.
@@ -135,8 +168,29 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
     primaryHost: normalizeHost(found.primaryHost) ?? host,
     publishedAt: found.publishedAt ?? null,
     moved: found.moved === true,
+    words,
+    terms: found.terms ?? { trial: null, vat: null },
+    policies: found.policies ?? {},
   };
 });
 
 /** The site for the current request. */
 export const currentSite = async () => getSite(await requestHost());
+
+/**
+ * The words, money terms and policies of a host that has no published site to carry them (the
+ * editor's preview of an academy that has not published yet): the host's own copy when it has
+ * one, else the last good catalogue with no terms and no policies.
+ */
+export async function extrasForHost(
+  host: string | null,
+): Promise<Pick<PublicSite, "words" | "terms" | "policies"> | null> {
+  let own: PublicSite | null = null;
+  try {
+    own = await getSite(host);
+  } catch {
+    own = null;
+  }
+  if (own) return { words: own.words, terms: own.terms, policies: own.policies };
+  return lastWords ? { words: lastWords, terms: { trial: null, vat: null }, policies: {} } : null;
+}

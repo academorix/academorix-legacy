@@ -1,7 +1,6 @@
 import type { PublicGallerySection, PublicSiteImage } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import { contactPath } from "../authored/links";
 import { FallbackLine, W } from "../authored/words";
@@ -49,7 +48,7 @@ export function GallerySection({
 }) {
   const items = s.items ?? [];
   if (!items.length) return null;
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const total = items.length;
   const pages = Math.ceil(total / GALLERY_PAGE);
   const page = pageOf(ctx.query, pages);
@@ -179,7 +178,7 @@ export function GallerySection({
 
 /** "Want a photo taken down?" (canvas SiteGallery): the academy's contact and privacy pages. */
 function Takedown({ ctx, s }: { ctx: SiteCtx; s: PublicGallerySection }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const contact = contactPath(ctx);
   const privacy = ctx.doc.pages.find((p) => /privacy/i.test(p.path) && p.path !== ctx.page.path);
   const raised = ctx.surfaces?.get(takedownId(s.id)) === "raised";

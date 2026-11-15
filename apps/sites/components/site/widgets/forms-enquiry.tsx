@@ -1,4 +1,3 @@
-import { FORMS } from "@/lib/strings/forms";
 import { localizeHref } from "@/lib/site-url";
 
 import { formsConfig, handleOf, viewForm } from "../booking-forms/api";
@@ -31,7 +30,7 @@ export async function EnquiryWidgetBody({
 }) {
   const cfg = await formsConfig("enquiry");
   if (!cfg?.on) return null;
-  const s = FORMS[ctx.locale];
+  const s = ctx.words.forms;
   const links = academyLinks(ctx);
   const handle = handleOf(query.h);
   if (handle && (query.step === "confirm" || query.step === "done")) {

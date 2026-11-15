@@ -7,7 +7,7 @@ import type {
 } from "@academorix/domain";
 
 import { generatedItems, generatedPath, type GeneratedLiveKind } from "@/lib/generated-pages";
-import { LIVE, type LiveStrings } from "@/lib/strings/live";
+import { type LiveStrings } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
 import { hrefIn } from "../kit";
@@ -19,7 +19,7 @@ import { hrefIn } from "../kit";
  */
 
 /** The live sections' own words in the visited language. */
-export const words = (ctx: Pick<SiteCtx, "locale">): LiveStrings => LIVE[ctx.locale];
+export const words = (ctx: Pick<SiteCtx, "words">): LiveStrings => ctx.words.live;
 
 /** Another page of the site with a section of this kind, or null. */
 export const pageWith = (ctx: SiteCtx, kind: PublicSiteSection["kind"]): PublicSitePage | null =>

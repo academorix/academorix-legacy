@@ -1,5 +1,4 @@
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import type { SiteCtx } from "./ctx";
 import { Ic } from "./icons";
@@ -30,7 +29,7 @@ function choices(ctx: SiteCtx): { name: string; list: Choice[] } | null {
   const branches = siteBranches(ctx);
   if (branches.length < 2) return null;
   const chosen = chosenBranch(ctx);
-  const all = CONTENT[ctx.locale].allBranches;
+  const all = ctx.words.content.allBranches;
   const base = hrefIn(ctx, ctx.missing ? "/" : ctx.path);
   const list = [{ key: null, label: all }, ...branches].map((b) => ({
     key: b.key,

@@ -1,7 +1,7 @@
 import type { SiteFormView, SiteLiveItem } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
-import { FORMS } from "@/lib/strings/forms";
+import { fill, wordsFor, type FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 import { directionsUrl, CLOCK } from "@/lib/v2-view";
 
@@ -43,9 +43,7 @@ import {
   type TrialChoice,
   type TrialModel,
 } from "./model";
-import { intl } from "@/lib/intl";
-import { KINDS } from "@/lib/strings/kinds";
-import { fill } from "@/lib/strings/frame";
+import { intl, siteMoney } from "@/lib/intl";
 
 import { AppBand } from "../app/band";
 import { SiteImg, StaffCharacter } from "../media";
@@ -66,11 +64,13 @@ export async function TrialForms({ input }: { input: GeneratedInput }) {
   const cfg = step ? await formsConfig("trial") : null;
   if (!step || !cfg?.on) return renderTrial({ ...input, path: TRIAL_BASE });
   const doc = input.found.v2;
-  const s = FORMS[input.locale];
+  const s = wordsFor(input.found.words, input.locale).forms;
   const ctx = generatedCtx({
     found: input.found,
     path: input.path,
-    title: Object.fromEntries(bookingLocales(doc).map((l) => [l, FORMS[l].trialTitle])),
+    title: Object.fromEntries(
+      bookingLocales(doc).map((l) => [l, wordsFor(input.found.words, l).forms.trialTitle]),
+    ),
     locale: input.locale,
     fallback: input.fallback,
     languages: bookingLocales(doc),
@@ -242,7 +242,7 @@ function SportChip({ ctx, k }: { ctx: SiteCtx; k: string }) {
 
 /** "Ages 8 to 11 · Downtown Sports Park": the step 1 choice in words. */
 function whatLine(ctx: SiteCtx, m: TrialModel, c: TrialChoice): string {
-  const s = FORMS[ctx.locale];
+  const s = ctx.words.forms;
   const branch = m.branches.find((b) => b.key === c.branch)?.label;
   const parts = [c.age ? s.agesLine.replace("{ages}", ageLabel(c.age, s)) : null, branch ?? null];
   const line = parts.filter(Boolean).join(" · ");
@@ -251,7 +251,7 @@ function whatLine(ctx: SiteCtx, m: TrialModel, c: TrialChoice): string {
 
 function codeProps(
   ctx: SiteCtx,
-  s: (typeof FORMS)["en"],
+  s: FormsStrings,
   links: ReturnType<typeof academyLinks>,
   handle: string,
   view: SiteFormView | null,
@@ -306,7 +306,7 @@ function TrialDone({
   v: SiteFormView;
   again: boolean;
 }) {
-  const s = FORMS[ctx.locale];
+  const s = ctx.words.forms;
   const at = (path: string) => localizeHref(path, ctx.locale, ctx.fallback);
   const links = academyLinks(ctx);
   const p = m?.picks.find((x) => x.item.key === v.choice.trial) ?? null;
@@ -321,7 +321,20 @@ function TrialDone({
     ...(place
       ? ([[s.branch, [place, address].filter(Boolean).join(", ")]] as [string, string][])
       : []),
-    [s.price, s.freeTrial],
+    // What the trial costs comes from the academy's own setting, never from a phrase.
+    ...(ctx.terms.trial
+      ? ([
+          [
+            s.price,
+            ctx.terms.trial.kind === "free"
+              ? s.freeTrial
+              : siteMoney({
+                  amountMinor: ctx.terms.trial.priceMinor,
+                  currency: ctx.terms.trial.currency,
+                }),
+          ],
+        ] as [string, string][])
+      : []),
     ...(v.reference
       ? ([
           [
@@ -558,7 +571,7 @@ function TrialDone({
  * staff drawn character.
  */
 function YourCoach({ ctx, coach }: { ctx: SiteCtx; coach: NonNullable<SiteLiveItem["coach"]> }) {
-  const k = KINDS[ctx.locale];
+  const k = ctx.words.kinds;
   const name = t(ctx, coach.label);
   if (!name) return null;
   const role = t(ctx, coach.description);

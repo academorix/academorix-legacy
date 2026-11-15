@@ -2,7 +2,6 @@ import type { SiteContactSectionV2 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { httpsUrl, joinParts } from "@/lib/site-url";
-import { SECTIONS } from "@/lib/strings/sections";
 import { OUTBOUND_REL } from "@/lib/v2-view";
 
 import { gridCols, Head } from "../authored/head";
@@ -28,7 +27,7 @@ export function ContactSection({
   ctx: SiteCtx;
   first: boolean;
 }) {
-  const words = SECTIONS[ctx.locale];
+  const words = ctx.words.sections;
   const country = s.country ? regionName(s.country, ctx) : "";
   const address = joinParts(
     [t(ctx, s.address), t(ctx, s.city), t(ctx, s.region), s.postalCode ?? "", country],

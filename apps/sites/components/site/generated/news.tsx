@@ -18,7 +18,7 @@ import { ogLocale, shareImage, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { siteImageSrc } from "@/lib/site-image";
 import { httpsUrl } from "@/lib/site-url";
-import { NEWS } from "@/lib/strings/news";
+import { wordsFor } from "@/lib/words";
 import { tx } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -83,7 +83,7 @@ function handOffs(ctx: SiteCtx): { book: SiteLinkValue | null; register: SiteLin
 
 /** The brand band: "Ready for a first session?" with Book a free trial and Register. */
 function BrandBand({ ctx }: { ctx: SiteCtx }) {
-  const c = NEWS[ctx.locale];
+  const c = ctx.words.news;
   const { book, register } = handOffs(ctx);
   if (!book && !register) return null;
   return (
@@ -109,7 +109,7 @@ function BrandBand({ ctx }: { ctx: SiteCtx }) {
 }
 
 function listPage(input: GeneratedInput) {
-  const w = NEWS[input.locale];
+  const w = wordsFor(input.found.words, input.locale).news;
   const ctx = ctxFor(input, "/news", w.eyebrow);
   const origin = siteOrigin(input.found.primaryHost);
   const crumbs = [
@@ -149,7 +149,7 @@ function articleLd(
 }
 
 async function PostPage({ input, slug }: { input: GeneratedInput; slug: string }) {
-  const w = NEWS[input.locale];
+  const w = wordsFor(input.found.words, input.locale).news;
   const data = await getNewsPost(slug);
   if (data === "missing") notFound();
   const path = `/news/${slug}`;
@@ -322,7 +322,7 @@ export const newsPage: GeneratedPage = {
   },
   metadata(input) {
     if (!input.found.v2.locales.includes(input.locale)) return null;
-    const w = NEWS[input.locale];
+    const w = wordsFor(input.found.words, input.locale).news;
     if (input.path === "/news")
       return metadataFor(input, "/news", w.title, {
         about: w.lead.replace("{academy}", input.found.academy.name),

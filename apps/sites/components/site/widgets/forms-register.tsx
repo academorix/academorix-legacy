@@ -1,6 +1,5 @@
 import { birthYears } from "@academorix/domain";
 
-import { FORMS } from "@/lib/strings/forms";
 import { localizeHref } from "@/lib/site-url";
 
 import { groupPicks } from "../booking/model";
@@ -34,7 +33,7 @@ export async function RegisterWidgetBody({
 }) {
   const cfg = await formsConfig("register");
   if (!cfg?.on) return null;
-  const s = FORMS[ctx.locale];
+  const s = ctx.words.forms;
   const links = academyLinks(ctx);
   const at = (p: string) => localizeHref(p, ctx.locale, ctx.fallback);
   const picks = groupPicks(ctx.doc, ctx.live) ?? [];

@@ -1,0 +1,166 @@
+import type { SiteLocale, SiteWordsPayload } from "@academorix/domain";
+
+import type {
+  BookingStrings,
+  ContentStrings,
+  FormsStrings,
+  FrameLabels,
+  FrameStrings,
+  KindsStrings,
+  LiveStrings,
+  NewsStrings,
+  OrgStrings,
+  ResultsStrings,
+  SectionStrings,
+  V2Labels,
+  WidgetStrings,
+} from "./words-types";
+
+export type {
+  BookingStrings,
+  ContentStrings,
+  FormsStrings,
+  FrameLabels,
+  FrameStrings,
+  KindsStrings,
+  LiveStrings,
+  NewsStrings,
+  OrgStrings,
+  ResultsStrings,
+  SectionStrings,
+  V2Labels,
+  WidgetStrings,
+} from "./words-types";
+
+/*
+ * Every word a visitor reads comes from the backend (content control, 15 Nov 2026). The platform's
+ * word catalogue (services/comms/marketing, edited by Academorix staff in Ops, with the academy's
+ * own overrides for a fixed list of phrases) is served inside the site data. This file turns it into
+ * the shapes the components read: `wordsFor(data, locale)` gives `Words`, one object per group
+ * (`frame`, `labels`, `content`, `forms` …) in the visited language.
+ *
+ * No word lives in the app. Only the languages' own names (`LANGUAGE_NAMES`, never translated) and
+ * the placeholder and plural helpers below are code.
+ */
+
+/** The three languages every phrase is written in. */
+export const WORD_LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
+
+/**
+ * What the site data carries (`words` of `/sites/resolve` and `/sites/data`, domain `SiteWordsPayload`):
+ * per language, every phrase by its dotted key (`content.filters`; a list entry `kinds.faq.0.q`; a
+ * counted word `org.title.other`), the academy's own words and its trial setting already applied
+ * by the server. `version` names the catalogue and the academy's words (the cache key).
+ */
+export type SiteWordsData = SiteWordsPayload;
+
+/** The words of one language, grouped as the components read them. */
+export interface Words {
+  frame: FrameStrings;
+  labels: FrameLabels;
+  v2: V2Labels;
+  content: ContentStrings;
+  kinds: KindsStrings;
+  forms: FormsStrings;
+  sections: SectionStrings;
+  news: NewsStrings;
+  org: OrgStrings;
+  results: ResultsStrings;
+  live: LiveStrings;
+  widgets: WidgetStrings;
+  booking: BookingStrings;
+}
+
+/** Each language's own name, for the language switcher (never translated, so not a catalogue phrase). */
+export const LANGUAGE_NAMES: Record<SiteLocale, string> = {
+  en: "English",
+  ar: "العربية",
+  ru: "Русский",
+};
+
+/** `{key}` placeholders filled from `vars`. */
+export const fill = (s: string, vars: Record<string, string | number>): string =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+
+/** A counted word: one text per plural form of the language. */
+export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
+/** The plural form of `p` for `count` in `locale`, with `{count}` filled (spelled out up to ten when asked). */
+export function plural(
+  locale: SiteLocale,
+  p: Plural,
+  count: number,
+  spelled?: readonly string[],
+): string {
+  const form = p[new Intl.PluralRules(locale).select(count)] ?? p.other;
+  const word = spelled && count < spelled.length && spelled[count] ? spelled[count] : String(count);
+  return form.replace("{count}", word);
+}
+
+type Tree = Record<string, unknown> | unknown[];
+
+/** `a.b.0.c` into nested objects and lists (a numeric step makes a list). */
+function unflatten(flat: Record<string, string>): Record<string, unknown> {
+  const root: Record<string, unknown> = {};
+  for (const key of Object.keys(flat).sort()) {
+    const steps = key.split(".");
+    let at: Tree = root;
+    steps.forEach((step, i) => {
+      if (step === "__proto__" || step === "constructor" || step === "prototype") return;
+      const last = i === steps.length - 1;
+      const next = /^\d+$/.test(steps[i + 1] ?? "x") ? [] : {};
+      const slot = Array.isArray(at) ? Number(step) : step;
+      const box = at as Record<string | number, unknown>;
+      if (last) box[slot] = flat[key];
+      else {
+        if (typeof box[slot] !== "object" || box[slot] === null) box[slot] = next;
+        at = box[slot] as Tree;
+      }
+    });
+  }
+  return root;
+}
+
+/**
+ * A catalogue key has no hyphen, so the open day widget's phrases are written `openDay`; the code
+ * names that widget `open-day` (its address and element), so each group that is keyed by widget
+ * gets the second spelling too.
+ */
+function widgetSpelling(words: Record<string, unknown>) {
+  const w = words.widgets as Record<string, Record<string, unknown> | undefined> | undefined;
+  if (!w) return;
+  const groups = [
+    w.title,
+    w.seeAll,
+    (w.loader?.open ?? undefined) as never,
+    (w.loader?.title ?? undefined) as never,
+  ];
+  for (const g of groups as (Record<string, unknown> | undefined)[])
+    if (g && g.openDay !== undefined) g["open-day"] = g.openDay;
+}
+
+const built = new WeakMap<SiteWordsData, Map<SiteLocale, Words>>();
+
+/**
+ * The words in `locale`. A phrase the catalogue lacks in that language falls back to English (an
+ * empty one never reaches a page: the catalogue validates every phrase in all three languages).
+ */
+export function wordsFor(data: SiteWordsData, locale: SiteLocale): Words {
+  let byLocale = built.get(data);
+  if (!byLocale) built.set(data, (byLocale = new Map()));
+  const hit = byLocale.get(locale);
+  if (hit) return hit;
+  const en = data.words.en ?? {};
+  const own = data.words[locale] ?? {};
+  const flat: Record<string, string> = { ...en };
+  for (const [k, v] of Object.entries(own)) if (typeof v === "string" && v !== "") flat[k] = v;
+  const tree = unflatten(flat);
+  widgetSpelling(tree);
+  const out = tree as unknown as Words;
+  byLocale.set(locale, out);
+  return out;
+}
+
+/** A page's language when the data may be missing (the not-found view of an unknown host has none). */
+export const hasWords = (data: SiteWordsData | null | undefined): data is SiteWordsData =>
+  !!data && typeof data === "object" && !!data.words && typeof data.words.en === "object";

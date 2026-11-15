@@ -3,13 +3,19 @@ import type {
   PublicSitePage,
   SiteLiveData,
   SiteLocale,
+  SiteTerms,
   SiteText,
 } from "@academorix/domain";
 
-import type { FrameLabels } from "@/lib/labels";
-import type { FrameStrings } from "@/lib/strings/frame";
-import type { V2Labels } from "@/lib/v2-labels";
 import { tx } from "@/lib/v2-view";
+import {
+  wordsFor,
+  type FrameLabels,
+  type FrameStrings,
+  type SiteWordsData,
+  type V2Labels,
+  type Words,
+} from "@/lib/words";
 
 /*
  * What every part of a revamped academy page reads (sites revamp, 14 Nov 2026). Built once per
@@ -25,9 +31,16 @@ export interface SiteCtx {
   fallback: SiteLocale;
   /** The languages the site is published in, the visited one included. */
   languages: SiteLocale[];
+  /** Every word the site says in the visited language, from the backend's word catalogue. */
+  words: Words;
   labels: FrameLabels;
   v2: V2Labels;
   frame: FrameStrings;
+  /**
+   * What a visitor may be told about money, from the academy's records (a trial free or priced,
+   * the VAT note). A claim about the academy's business is read from here, never from a phrase.
+   */
+  terms: SiteTerms;
   live: SiteLiveData | null;
   /** The time of this request (lists show what is still to come). */
   now: Date;
@@ -78,3 +91,12 @@ export type Surface = "base" | "raised";
 /** The academy's words in the visited language, falling back to the default language. */
 export const t = (ctx: Pick<SiteCtx, "locale" | "fallback">, v: SiteText | null | undefined) =>
   tx(v, ctx.locale, ctx.fallback);
+
+/** The word groups of a context in `locale`, from the catalogue the site data carries. */
+export function ctxWords(
+  site: { words: SiteWordsData; terms: SiteTerms },
+  locale: SiteLocale,
+): Pick<SiteCtx, "words" | "labels" | "v2" | "frame" | "terms"> {
+  const words = wordsFor(site.words, locale);
+  return { words, labels: words.labels, v2: words.v2, frame: words.frame, terms: site.terms };
+}

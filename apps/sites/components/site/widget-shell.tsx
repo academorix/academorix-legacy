@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import { Crest } from "./media";
 

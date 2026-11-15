@@ -2,8 +2,7 @@ import type { SiteLink as SiteLinkValue } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { embedGoHref, type EmbedWidget } from "@/lib/embed";
-import type { WidgetStrings } from "@/lib/strings/widgets";
-import { fill } from "@/lib/strings/frame";
+import { fill, type WidgetStrings } from "@/lib/words";
 import { anchorId, OUTBOUND_REL } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";

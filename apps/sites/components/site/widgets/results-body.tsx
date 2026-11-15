@@ -7,7 +7,7 @@ import {
   type SiteLiveResultsTeam,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 
 import { Ic } from "../icons";
 import { liveResults, resultsWords, shortDate, teamLabel, todayOf } from "../results/parts";

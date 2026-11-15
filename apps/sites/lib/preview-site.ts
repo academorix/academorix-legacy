@@ -1,13 +1,19 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
-import type { PublicSiteDocument, SiteLiveData } from "@academorix/domain";
+import type {
+  PublicPolicies,
+  PublicSiteDocument,
+  SiteLiveData,
+  SiteTerms,
+} from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
 import { isConsoleOrigin, isPreviewToken } from "./preview";
-import type { PublicSite } from "./site";
+import { extrasForHost, type PublicSite } from "./site";
 import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
+import { hasWords, type SiteWordsData } from "./words";
 
 /**
  * The Website editor's draft for this host, as the preview grant's member may see it, through a 60 s view handle (plan
@@ -25,7 +31,12 @@ export interface PreviewSite {
 }
 
 /** The API answer (`/sites/resolve` v2 fields, plus the draft's live data and the console origin). */
-interface PreviewWire extends Partial<Omit<PublicSite, "site" | "v2">> {
+interface PreviewWire extends Partial<
+  Omit<PublicSite, "site" | "v2" | "words" | "terms" | "policies">
+> {
+  words?: SiteWordsData;
+  terms?: SiteTerms;
+  policies?: PublicPolicies;
   academy: PublicSite["academy"];
   site: PublicSiteDocument;
   renderer?: string;
@@ -57,8 +68,18 @@ export const getPreview = cache(
     // Only the redesigned renderer has a preview, and only for a console of this environment.
     if (raw.renderer !== "v2" || !raw.site || !raw.academy) return null;
     if (!isConsoleOrigin(raw.consoleOrigin, process.env.ACADEMORIX_APP_ENV)) return null;
+    // The words, terms and policies are the published ones: the answer's own, else the host's.
+    const extras = hasWords(raw.words)
+      ? {
+          words: raw.words,
+          terms: raw.terms ?? { trial: null, vat: null },
+          policies: raw.policies ?? {},
+        }
+      : await extrasForHost(host);
+    if (!extras) throw new Error("sites/preview answered without the word catalogue");
     return {
       found: {
+        ...extras,
         academy: { ...raw.academy, country: raw.academy.country ?? null },
         site: classicShell(raw.site),
         v2: raw.site,

@@ -1,4 +1,4 @@
-import type { FormsStrings } from "@/lib/strings/forms";
+import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 

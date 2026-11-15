@@ -1,7 +1,6 @@
 import type { PublicProgrammesSection, SiteLiveItem } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { agesLine, liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -135,7 +134,7 @@ export function ProgrammesSection({
   const shown = items.filter((i) => matches(i, f));
   // Where the chosen sport does run, whatever the branch (the "no match" line).
   const sportOnly = items.filter((i) => matches(i, { ...f, branch: null }));
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const count = (n: number) => (n === 1 ? c.programmeOne : fill(c.programmes, { count: n }));
   const shownSports = sportsOf(shown);
   const countLine =
@@ -205,7 +204,7 @@ function SportGroups({
     </div>
   );
   if (sports.length < 2) return grid(items);
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const H = first ? "h2" : "h3";
   const groups = sports.map((k) => ({
     key: k,
@@ -259,7 +258,7 @@ function SportTiles({
   sectionId: string;
   allHref: string;
 }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const raised = ctx.surfaces?.get(tilesId(sectionId)) === "raised";
   const tiles = sportsOf(items).map((k) => {
     const list = items.filter((i) => (i.sports ?? []).includes(k));

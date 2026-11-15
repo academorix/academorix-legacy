@@ -7,9 +7,7 @@ import {
 import type { CSSProperties } from "react";
 
 import { brandColors } from "@/lib/color";
-import { LANGUAGE_NAMES } from "@/lib/labels";
-import { fill } from "@/lib/strings/frame";
-import { ORG, plural } from "@/lib/strings/org";
+import { fill, LANGUAGE_NAMES, plural } from "@/lib/words";
 import { httpsUrl, localizeHref, safeColor } from "@/lib/site-url";
 
 import type { SiteCtx } from "../ctx";
@@ -55,7 +53,7 @@ const unique = <T,>(xs: readonly T[]): T[] => [...new Set(xs)];
 
 /** The intro's lead line: sports across towns, then "Each academy runs its own …". */
 export function hubLead(ctx: SiteCtx, hub: PublicOrgHub): string {
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   const sports = sportsPhrase(ctx, unique(hub.academies.flatMap((a) => a.sports)));
   const towns = unique(hub.academies.flatMap((a) => a.cities)).flatMap(
     (id) => townName(id, ctx.locale) ?? [],
@@ -69,11 +67,11 @@ export function hubLead(ctx: SiteCtx, hub: PublicOrgHub): string {
 
 /** The hub's heading: "Three academies, one family of coaches". */
 export const hubTitle = (ctx: SiteCtx, hub: PublicOrgHub): string =>
-  plural(ctx.locale, ORG[ctx.locale].title, hub.academies.length, ORG[ctx.locale].numberWords);
+  plural(ctx.locale, ctx.words.org.title, hub.academies.length, ctx.words.org.numberWords);
 
 /** A card's facts line: "3 branches · Dubai and Al Ain · ages 4 to 16" (each part when known). */
 export function cardMeta(ctx: SiteCtx, a: PublicOrgHubAcademy): string {
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   const list = listOf(ctx);
   const towns = a.cities.flatMap((id) => townName(id, ctx.locale) ?? []);
   const ages =
@@ -102,7 +100,7 @@ function crestStyle(color: string): CSSProperties | undefined {
 }
 
 function AcademyCard({ ctx, a, n }: { ctx: SiteCtx; a: PublicOrgHubAcademy; n: number }) {
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   const origin = `https://${a.host}`;
   const meta = cardMeta(ctx, a);
   const id = `org-a-${n}`;
@@ -162,7 +160,7 @@ function AcademyCard({ ctx, a, n }: { ctx: SiteCtx; a: PublicOrgHubAcademy; n: n
 
 /** The whole hub page: header, intro, cards, footer. */
 export function OrgHubPage({ ctx, hub }: { ctx: SiteCtx; hub: PublicOrgHub }) {
-  const w = ORG[ctx.locale];
+  const w = ctx.words.org;
   const other = ctx.languages.find((l) => l !== ctx.locale) ?? null;
   return (
     <>

@@ -1,6 +1,6 @@
 import type { SiteFormField, SiteFormFieldError } from "@academorix/domain";
 
-import type { FormsStrings } from "@/lib/strings/forms";
+import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 

@@ -1,9 +1,8 @@
 import type { SiteLiveItem } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { weekdayName } from "@/lib/v2-view";
-import { CONTENT } from "@/lib/strings/content";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -122,7 +121,7 @@ export function FilterBar({
           <Ic>
             <path d="M4 6h16M7 12h10M10 18h4" />
           </Ic>
-          {CONTENT[ctx.locale].filters}
+          {ctx.words.content.filters}
           <span className="st-meta st-lsheet-m">{chosen}</span>
           <Ic className="st-lsheet-v" name="chevronDown" />
         </summary>
@@ -153,7 +152,7 @@ export function branchGroup(
   branches: readonly { key: string; label: string }[],
   f: LiveFilter,
 ): FilterGroup {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   return {
     param: "branch",
     label: c.branch,
@@ -210,7 +209,7 @@ export function NoMatch({
   days?: readonly number[];
 }) {
   if (!isFiltered(f)) return null;
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const w = words(ctx);
   const sport = f.sport ? sportName(ctx, f.sport) : null;
   const band = f.age === null ? null : bandParam(f.age);

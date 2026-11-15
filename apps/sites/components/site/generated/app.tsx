@@ -1,7 +1,6 @@
 import type { PublicSiteDocument, SiteLocale } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
-import { KINDS } from "@/lib/strings/kinds";
+import { fill, WORD_LOCALES, wordsFor, type SiteWordsData } from "@/lib/words";
 
 import {
   AppFeats,
@@ -37,11 +36,11 @@ export const appPage: GeneratedPage = {
     const doc = input.found.v2;
     const app = doc.app;
     if (!app || !on(doc)) return null;
-    const w = KINDS[input.locale];
+    const w = wordsFor(input.found.words, input.locale).kinds;
     const ctx = generatedCtx({
       found: input.found,
       path: PATH,
-      title: titles(),
+      title: titles(input.found.words),
       locale: input.locale,
       fallback: input.fallback,
       languages: bookingLocales(doc),
@@ -147,7 +146,7 @@ export const appPage: GeneratedPage = {
   metadata(input) {
     const doc = input.found.v2;
     if (!on(doc)) return null;
-    const w = KINDS[input.locale];
+    const w = wordsFor(input.found.words, input.locale).kinds;
     return bookingMetadata(input, {
       base: PATH,
       title: w.pageTitle,
@@ -163,6 +162,6 @@ export const appPage: GeneratedPage = {
 };
 
 /** The page's title in every language (the tab and the phone menu). */
-function titles(): Partial<Record<SiteLocale, string>> {
-  return { en: KINDS.en.pageTitle, ar: KINDS.ar.pageTitle, ru: KINDS.ru.pageTitle };
+function titles(words: SiteWordsData): Partial<Record<SiteLocale, string>> {
+  return Object.fromEntries(WORD_LOCALES.map((l) => [l, wordsFor(words, l).kinds.pageTitle]));
 }

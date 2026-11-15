@@ -2,8 +2,7 @@ import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { hrefIn } from "../kit";
 import { directionsUrl, OUTBOUND_REL } from "@/lib/v2-view";
-import { fill } from "@/lib/strings/frame";
-import { SECTIONS } from "@/lib/strings/sections";
+import { fill } from "@/lib/words";
 
 /*
  * Links the authored sections draw from the academy's own document (never a typed field of their
@@ -22,7 +21,7 @@ export function ContactLink({ ctx, children }: { ctx: SiteCtx; children?: string
   if (!path) return null;
   return (
     <a className="st-link" href={hrefIn(ctx, path)}>
-      {children ?? SECTIONS[ctx.locale].contactUs}
+      {children ?? ctx.words.sections.contactUs}
       <Ic name="arrow" size={16} />
     </a>
   );
@@ -48,7 +47,7 @@ export function Directions({
   if (!href) return null;
   return (
     <a
-      aria-label={`${fill(SECTIONS[ctx.locale].directionsTo, { place: place || address })} ${ctx.v2.newTab}`}
+      aria-label={`${fill(ctx.words.sections.directionsTo, { place: place || address })} ${ctx.v2.newTab}`}
       className={className}
       href={href}
       rel={OUTBOUND_REL}

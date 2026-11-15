@@ -11,7 +11,7 @@ import { appleBanner } from "@/lib/app-links";
 import { siteIcon, siteOrigin } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
-import { siteTheme } from "@/lib/site-theme";
+import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
 
 /**
  * The redesigned site's stylesheet (a static file built by scripts/build-css.mjs from styles/v3;
@@ -87,16 +87,25 @@ export default async function SiteRootLayout({ children, params }: Props) {
       radius: found.academy.theme?.radius,
       design: found.v2.design,
     });
+    const switchOn = themeSwitchOn(found.v2.design);
     return (
       <html
         className={theme.htmlClass}
         data-mode={found.v2.design.mode}
         data-preset={found.v2.design.preset}
         data-site="v2"
+        data-theme-switch={switchOn ? "on" : undefined}
         dir={dirFor(locale)}
         lang={locale}
         style={theme.style}
+        suppressHydrationWarning
       >
+        {switchOn ? (
+          <head>
+            {/* The visitor's own choice (localStorage), applied before first paint. */}
+            <script>{THEME_SCRIPT}</script>
+          </head>
+        ) : null}
         <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
           <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
           {children}

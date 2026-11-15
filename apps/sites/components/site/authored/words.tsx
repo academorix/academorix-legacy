@@ -2,7 +2,6 @@ import type { PublicSiteSection, SiteLocale, SiteText } from "@academorix/domain
 import { Fragment, type ReactNode } from "react";
 
 import { dirFor } from "@/lib/site-url";
-import { SECTIONS } from "@/lib/strings/sections";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -85,7 +84,7 @@ export function FallbackLine({
   return (
     <p className="st-fallback">
       <Ic name="globe" size={14} />
-      <span>{SECTIONS[ctx.locale].fallback[from]}</span>
+      <span>{ctx.words.sections.fallback[from]}</span>
     </p>
   );
 }

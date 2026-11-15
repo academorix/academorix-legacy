@@ -1,7 +1,6 @@
 import type { PublicCoachesSection, SiteLiveItem } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { liveItems } from "@/lib/v2-view";
 
 import { FallbackLine, W } from "../authored/words";
@@ -34,7 +33,7 @@ export function CoachesSection({
   first: boolean;
 }) {
   const items = liveItems(ctx.live, s.id);
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const H = first ? "h1" : "h2";
   const head = (
     <div className="st-sec-h">
@@ -94,7 +93,7 @@ export function CoachCard({
   item: SiteLiveItem;
   heading: "h2" | "h3";
 }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const name = t(ctx, item.label);
   const role = t(ctx, item.description);
   const H = heading;

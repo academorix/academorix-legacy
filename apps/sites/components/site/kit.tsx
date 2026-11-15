@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 
 import { localizeHref } from "@/lib/site-url";
-import type { V2Labels } from "@/lib/v2-labels";
+import type { V2Labels } from "@/lib/words";
 import { anchorHref, anchorId, OUTBOUND_REL } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "./ctx";

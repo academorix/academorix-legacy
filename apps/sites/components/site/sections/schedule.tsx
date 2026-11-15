@@ -1,7 +1,6 @@
 import type { PublicScheduleSection } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill } from "@/lib/words";
 import { liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -36,7 +35,7 @@ export function ScheduleSection({
   first: boolean;
 }) {
   const w = words(ctx);
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const items = liveItems(ctx.live, s.id);
   const timed = (items ?? []).filter((i) => (i.slots ?? []).length > 0);
   const all = previewOf(ctx, "schedule");

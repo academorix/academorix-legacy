@@ -16,7 +16,7 @@ import { breadcrumbLd, organizationId } from "@/lib/ld";
 import { ogLocale, shareImage, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { httpsUrl } from "@/lib/site-url";
-import type { V2Labels } from "@/lib/v2-labels";
+import type { V2Labels } from "@/lib/words";
 import { tx } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -46,7 +46,7 @@ export function resolveLive(input: GeneratedInput, kind: GeneratedLiveKind): Gen
 /** A fee as words: "AED 450.00 a month", "Free". */
 export function feeText(ctx: SiteCtx, fee: SiteLiveItem["fee"]): string | null {
   if (!fee) return null;
-  if (fee.amountMinor === 0) return words(ctx).free;
+  if (fee.amountMinor === 0) return words(ctx).priceFree;
   const cadence = fee.cadence ? ctx.v2.cadence[fee.cadence as keyof V2Labels["cadence"]] : "";
   return `${siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}${cadence ? ` ${cadence}` : ""}`;
 }

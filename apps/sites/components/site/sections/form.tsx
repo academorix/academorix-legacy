@@ -1,8 +1,6 @@
 import type { SiteFormSection } from "@academorix/domain";
 
-import { FORMS } from "@/lib/strings/forms";
 import { localizeHref } from "@/lib/site-url";
-import { WIDGETS } from "@/lib/strings/widgets";
 
 import { FallbackLine } from "../authored/words";
 import { formsConfig } from "../booking-forms/api";
@@ -48,7 +46,7 @@ export async function FormSection({
   first: boolean;
 }) {
   const w = blockWords(ctx);
-  const f = FORMS[ctx.locale];
+  const f = ctx.words.forms;
   const title = t(ctx, s.title);
   const intro = t(ctx, s.intro);
   const H = first ? "h1" : "h2";
@@ -139,7 +137,7 @@ export async function FormSection({
     );
   }
   const cfg = await formsConfig(kind);
-  const wctx = { ...ctx, w: WIDGETS[ctx.locale], embed: null };
+  const wctx = { ...ctx, w: ctx.words.widgets, embed: null };
   const query = ctx.query ?? {};
   const body = !cfg?.on ? null : kind === "register" ? (
     <RegisterWidgetBody base={home} ctx={wctx} query={query} />

@@ -1,9 +1,10 @@
-import type { SiteLocale } from "@academorix/domain";
+import { announcementState, type SiteLocale } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { LANGUAGE_NAMES } from "@/lib/labels";
+import { announcementLink } from "@/lib/offers";
+import { themeSwitchOn } from "@/lib/site-theme";
+import { fill, LANGUAGE_NAMES } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
-import { fill } from "@/lib/strings/frame";
 import { timeText } from "@/lib/v2-view";
 
 import { BranchRow, BranchSwitch } from "./branch-switch";
@@ -13,6 +14,7 @@ import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
+import { ThemeSwitch } from "./theme-switch";
 import { intl } from "@/lib/intl";
 import { FootAppLine } from "./app/banner";
 
@@ -62,17 +64,24 @@ export function SkipLink({ ctx }: { ctx: SiteCtx }) {
   );
 }
 
+/**
+ * The announcement bar (canvas SiteHome, EditorAnnouncementBar). The page checks the bar's own
+ * dates against this request's time, so a bar that has not started or has ended is not drawn even
+ * when the page was prepared a little earlier; a link to an offer opens Fees and offers at that
+ * offer while it runs (the API sends the offer's key only then), the section alone after.
+ */
 export function Announcement({ ctx }: { ctx: SiteCtx }) {
   const a = ctx.doc.announcement;
-  const text = a && !a.hidden ? t(ctx, a.text) : "";
-  if (!a || !text) return null;
+  const text = a ? t(ctx, a.text) : "";
+  if (!a || !text || announcementState(a, ctx.now) !== "live") return null;
+  const link = announcementLink(a.link, a.offer);
   return (
     <div className="st-announce dark">
       <Ic name="announce" />
       <span>{text}</span>
-      {a.link && t(ctx, a.link.label) ? (
-        <SiteLink className="st-link" ctx={ctx} link={a.link}>
-          {t(ctx, a.link.label)}
+      {link && t(ctx, link.label) ? (
+        <SiteLink className="st-link" ctx={ctx} link={link}>
+          {t(ctx, link.label)}
           <Ic name="arrow" size={16} />
         </SiteLink>
       ) : null}
@@ -196,6 +205,12 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
             </>
           ) : null}
         </nav>
+        {themeSwitchOn(doc.design) ? (
+          <div aria-label={ctx.frame.themeAppearance} className="st-mth" role="group">
+            <span className="st-menu-h">{ctx.frame.themeAppearance}</span>
+            <Appearance ctx={ctx} wide />
+          </div>
+        ) : null}
         {doc.header.button ? (
           <div className="st-menu-foot">
             <Btn block ctx={ctx} link={doc.header.button} />
@@ -204,6 +219,19 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
       </div>
       <MenuEnhance />
     </details>
+  );
+}
+
+/** The System / Light / Dark control, when the academy's mode follows the visitor and allows it. */
+function Appearance({ ctx, wide }: { ctx: SiteCtx; wide?: boolean }) {
+  if (!themeSwitchOn(ctx.doc.design)) return null;
+  const f = ctx.frame;
+  return (
+    <ThemeSwitch
+      label={f.themeAppearance}
+      wide={wide}
+      words={{ system: f.themeSystem, light: f.themeLight, dark: f.themeDark }}
+    />
   );
 }
 
@@ -271,7 +299,7 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
   const links = doc.footer.links.filter((l) => t(ctx, l.label));
   const explore = doc.header.links.filter((l) => t(ctx, l.label));
   return (
-    <footer className="st-foot dark">
+    <footer className={themeSwitchOn(doc.design) ? "st-foot dark st-foot-sw" : "st-foot dark"}>
       <div className="st-wrap">
         <div className="st-foot-top">
           <div className="col g12" style={{ alignItems: "flex-start" }}>
@@ -281,12 +309,22 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
                 {tagline}
               </p>
             ) : null}
-            {ctx.languages.length > 1 ? (
-              <nav aria-label={ctx.labels.languages} className="st-langs">
-                {ctx.languages.map((l) => (
-                  <LangLink ctx={ctx} key={l} to={l} />
-                ))}
-              </nav>
+            {ctx.languages.length > 1 || themeSwitchOn(doc.design) ? (
+              <div className="st-ft">
+                {ctx.languages.length > 1 ? (
+                  <nav aria-label={ctx.labels.languages} className="st-langs">
+                    {ctx.languages.map((l) => (
+                      <LangLink ctx={ctx} key={l} to={l}>
+                        {l === ctx.locale ? <Ic name="globe" size={16} /> : null}
+                      </LangLink>
+                    ))}
+                  </nav>
+                ) : null}
+                {ctx.languages.length > 1 && themeSwitchOn(doc.design) ? (
+                  <span aria-hidden="true" className="st-vr" />
+                ) : null}
+                <Appearance ctx={ctx} />
+              </div>
             ) : null}
           </div>
           {explore.length ? (

@@ -1,13 +1,10 @@
 import type { PublicSiteDocument, PublicSitePage, SiteLocale } from "@academorix/domain";
 
-import { LABELS } from "@/lib/labels";
 import type { PublicSite } from "@/lib/site";
-import { FRAME } from "@/lib/strings/frame";
 import { httpsUrl, localizeHref } from "@/lib/site-url";
-import { V2_LABELS } from "@/lib/v2-labels";
 import { notFoundLanguages } from "@/lib/v2-view";
 
-import type { SiteCtx } from "./ctx";
+import { ctxWords, type SiteCtx } from "./ctx";
 import { SiteFooter, SiteHeader, SkipLink } from "./frame";
 
 /*
@@ -23,7 +20,7 @@ export function AcademyNotFound({
 }) {
   const doc = found.v2;
   const fallback = doc.defaultLocale;
-  const labels = LABELS[locale];
+  const { labels, ...rest } = ctxWords(found, locale);
   // Not a page of the site: a stand-in at the home path, so the language links lead home.
   const page: PublicSitePage = {
     id: "not-found",
@@ -38,8 +35,7 @@ export function AcademyNotFound({
     fallback,
     languages: notFoundLanguages(doc, fallback),
     labels,
-    v2: V2_LABELS[locale],
-    frame: FRAME[locale],
+    ...rest,
     live: null,
     now: new Date(),
     academy: { name: found.academy.name, logo: httpsUrl(found.academy.logoUrl) },

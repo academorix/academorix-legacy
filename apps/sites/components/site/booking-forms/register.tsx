@@ -1,7 +1,7 @@
 import { birthYears, type SiteFormView } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
-import { FORMS } from "@/lib/strings/forms";
+import { wordsFor, type FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 import { daysLine } from "@/lib/v2-view";
 
@@ -38,11 +38,13 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
   const cfg = step ? await formsConfig("register") : null;
   if (!step || !cfg?.on) return renderRegister({ ...input, path: REGISTER_BASE });
   const doc = input.found.v2;
-  const s = FORMS[input.locale];
+  const s = wordsFor(input.found.words, input.locale).forms;
   const ctx = generatedCtx({
     found: input.found,
     path: input.path,
-    title: Object.fromEntries(bookingLocales(doc).map((l) => [l, FORMS[l].regTitle])),
+    title: Object.fromEntries(
+      bookingLocales(doc).map((l) => [l, wordsFor(input.found.words, l).forms.regTitle]),
+    ),
     locale: input.locale,
     fallback: input.fallback,
     languages: bookingLocales(doc),
@@ -189,7 +191,7 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
 function agesOf(
   min: number | null | undefined,
   max: number | null | undefined,
-  s: (typeof FORMS)["en"],
+  s: FormsStrings,
 ): string {
   const lo = typeof min === "number" ? min : null;
   const hi = typeof max === "number" ? max : null;
@@ -223,7 +225,7 @@ const expiredView: SiteFormView = {
 };
 
 function RegisterDone({ ctx, v, price }: { ctx: SiteCtx; v: SiteFormView; price: string | null }) {
-  const s = FORMS[ctx.locale];
+  const s = ctx.words.forms;
   const at = (path: string) => localizeHref(path, ctx.locale, ctx.fallback);
   const picks = groupPicks(ctx.doc, ctx.live);
   const g = picks?.find((p) => p.item.key === v.choice.programme) ?? null;

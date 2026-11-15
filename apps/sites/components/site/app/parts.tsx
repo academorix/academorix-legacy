@@ -1,8 +1,7 @@
 import type { PublicSiteApp } from "@academorix/domain";
 
 import { appLink, appStoreUrl, landingOrigin, playUrl, printedLink } from "@/lib/app-links";
-import { fill } from "@/lib/strings/frame";
-import { KINDS, type KindsStrings } from "@/lib/strings/kinds";
+import { fill, type KindsStrings } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
@@ -17,7 +16,7 @@ import { Crest, PhoneStatus, QrCode } from "../media";
  * (`AppSheet`), so the site's one sheet stays in its budget.
  */
 
-export const appWords = (ctx: Pick<SiteCtx, "locale">): KindsStrings => KINDS[ctx.locale];
+export const appWords = (ctx: Pick<SiteCtx, "words">): KindsStrings => ctx.words.kinds;
 
 /** The app the site promotes, or null when the service sent none. */
 export const appOf = (ctx: SiteCtx): PublicSiteApp | null => ctx.doc.app ?? null;

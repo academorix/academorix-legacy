@@ -3,7 +3,7 @@
 import type { SiteFormChannel, SiteFormField } from "@academorix/domain";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 
-import type { FormsStrings } from "@/lib/strings/forms";
+import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 import { sendDetails, type DetailsState } from "./actions";

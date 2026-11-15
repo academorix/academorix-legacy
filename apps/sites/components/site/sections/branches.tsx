@@ -1,6 +1,5 @@
 import { SITE_MAP_PROVIDER, type PublicBranchesSection } from "@academorix/domain";
 
-import { CONTENT } from "@/lib/strings/content";
 import { liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
@@ -64,7 +63,7 @@ export function BranchesSection({
         <>
           {rows}
           {/* canvas SiteGenStates "Branches with no location yet" */}
-          <p className="st-meta st-lnote">{CONTENT[ctx.locale].mapLater}</p>
+          <p className="st-meta st-lnote">{ctx.words.content.mapLater}</p>
         </>
       )}
     </Section>

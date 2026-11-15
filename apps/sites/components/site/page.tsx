@@ -7,18 +7,16 @@ import type {
 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { LABELS } from "@/lib/labels";
 import { ldJson, organizationId } from "@/lib/ld";
 import { siteOrigin } from "@/lib/seo";
 import { httpsUrl } from "@/lib/site-url";
 import type { PublicSite } from "@/lib/site";
-import { FRAME } from "@/lib/strings/frame";
-import { V2_LABELS } from "@/lib/v2-labels";
 import { coursesLd, faqLd, liveItems, pageAt, placesLd, tx } from "@/lib/v2-view";
 
-import type { SiteCtx, SiteQuery, Surface } from "./ctx";
+import { ctxWords, type SiteCtx, type SiteQuery, type Surface } from "./ctx";
 import { Announcement, SiteFooter, SiteHeader, SkipLink } from "./frame";
 import { SiteSection } from "./sections";
+import { offersId, sectionOffers } from "./sections/fees-offers";
 import { takedownId } from "./sections/gallery";
 import { showsSportTiles, tilesId } from "./sections/programmes";
 import { AppBanner } from "./app/banner";
@@ -54,9 +52,7 @@ export function AcademyPage(props: {
     locale,
     fallback,
     languages: props.languages,
-    labels: LABELS[locale],
-    v2: V2_LABELS[locale],
-    frame: FRAME[locale],
+    ...ctxWords(found, locale),
     live: props.live,
     now: props.now,
     academy: { name: found.academy.name, logo: props.logo, brand: found.academy.brandColor },
@@ -146,7 +142,8 @@ function leavesPage(ctx: SiteCtx, s: PublicSiteSection): boolean {
 /**
  * The page's sections with the bands some of them draw beside themselves, so the surface plan
  * alternates the page as seen: the sport tiles before a multi-sport home preview, the take-down
- * band after a gallery (sections/programmes.tsx, sections/gallery.tsx read their ground back).
+ * band after a gallery, the offers band after the plans (sections/programmes.tsx,
+ * sections/gallery.tsx, sections/fees-offers.tsx read their ground back).
  */
 function withBands(ctx: SiteCtx, sections: readonly PublicSiteSection[]): PublicSiteSection[] {
   return sections.flatMap((s): PublicSiteSection[] => {
@@ -154,6 +151,8 @@ function withBands(ctx: SiteCtx, sections: readonly PublicSiteSection[]): Public
       return [{ ...s, id: tilesId(s.id), kind: "programmes" } as PublicSiteSection, s];
     if (s.kind === "gallery" && (s.items ?? []).length)
       return [s, { id: takedownId(s.id), kind: "text", body: {} } as PublicSiteSection];
+    if (s.kind === "fees" && sectionOffers(ctx, s.id))
+      return [s, { id: offersId(s.id), kind: "text", body: {} } as PublicSiteSection];
     return [s];
   });
 }
@@ -237,9 +236,7 @@ export function generatedCtx(o: {
     locale: o.locale,
     fallback: o.fallback,
     languages: o.languages,
-    labels: LABELS[o.locale],
-    v2: V2_LABELS[o.locale],
-    frame: FRAME[o.locale],
+    ...ctxWords(o.found, o.locale),
     live: o.live,
     now: o.now,
     academy: {

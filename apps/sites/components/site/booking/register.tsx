@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { BOOKING } from "@/lib/strings/booking";
-import { fill } from "@/lib/strings/frame";
+import { fill, wordsFor } from "@/lib/words";
 import { agesLine, daysLine } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
@@ -65,11 +64,13 @@ export function renderRegister(input: GeneratedInput) {
   const m = model(input);
   if (!m) return null;
   const doc = input.found.v2;
-  const s = BOOKING[input.locale];
+  const s = wordsFor(input.found.words, input.locale).booking;
   const ctx = generatedCtx({
     found: input.found,
     path: input.path,
-    title: Object.fromEntries(bookingLocales(doc).map((l) => [l, BOOKING[l].registerTitle])),
+    title: Object.fromEntries(
+      bookingLocales(doc).map((l) => [l, wordsFor(input.found.words, l).booking.registerTitle]),
+    ),
     locale: input.locale,
     fallback: input.fallback,
     languages: bookingLocales(doc),
@@ -193,7 +194,7 @@ export function registerMetadata(input: GeneratedInput): Metadata | null {
     const fallback = firstHandOff(input.found.v2, "programmes");
     if (!picked || !(picked.register ?? fallback)) return null;
   }
-  const s = BOOKING[input.locale];
+  const s = wordsFor(input.found.words, input.locale).booking;
   return bookingMetadata(input, {
     base: REGISTER_BASE,
     title: s.registerTitle,

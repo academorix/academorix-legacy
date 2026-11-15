@@ -6,8 +6,7 @@ import {
   type SiteLocale,
 } from "@academorix/domain";
 
-import { fill } from "@/lib/strings/frame";
-import type { FormsStrings } from "@/lib/strings/forms";
+import { fill, type FormsStrings } from "@/lib/words";
 import { tx, CLOCK } from "@/lib/v2-view";
 
 import { comma, longDate, shortDay, timeRange, trialPicks, type TrialPick } from "../booking/model";

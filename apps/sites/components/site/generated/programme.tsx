@@ -14,8 +14,7 @@ import {
   generatedOn,
   hasGeneratedSource,
 } from "@/lib/generated-pages";
-import { CONTENT } from "@/lib/strings/content";
-import { fill } from "@/lib/strings/frame";
+import { fill, wordsFor } from "@/lib/words";
 import {
   coursesLd,
   daysLine,
@@ -159,7 +158,7 @@ function reviews(ctx: SiteCtx) {
 const ground = (n: number) => (n % 2 === 0 ? "st-sec st-sec-alt" : "st-sec");
 
 function TimesTable({ ctx, it }: { ctx: SiteCtx; it: SiteLiveItem }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const order = weekOrder(weekStartOf(ctx.doc));
   const slots = [...(it.slots ?? [])].sort(
     (a, b) => order.indexOf(a.weekday) - order.indexOf(b.weekday) || a.start.localeCompare(b.start),
@@ -194,7 +193,7 @@ function TimesTable({ ctx, it }: { ctx: SiteCtx; it: SiteLiveItem }) {
 }
 
 function FeeCard({ ctx, fee }: { ctx: SiteCtx; fee: SiteLiveItem["fee"] }) {
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const w = words(ctx);
   if (!fee)
     return (
@@ -211,7 +210,7 @@ function FeeCard({ ctx, fee }: { ctx: SiteCtx; fee: SiteLiveItem["fee"] }) {
       <span className="st-price">
         <b>
           {fee.amountMinor === 0
-            ? w.free
+            ? w.priceFree
             : siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}
         </b>
         {fee.amountMinor !== 0 && cadence ? <span>{ctx.v2.cadence[cadence]}</span> : null}
@@ -231,7 +230,7 @@ function ProgrammeBody({
 }) {
   const it = hit.item;
   const w = words(ctx);
-  const c = CONTENT[ctx.locale];
+  const c = ctx.words.content;
   const label = t(ctx, it.label);
   const about = t(ctx, it.description);
   const ages = agesOf(ctx, it);
@@ -469,7 +468,7 @@ function takenOff(input: GeneratedInput): boolean {
 
 /** The "taken off the website" page: the academy's frame, what happened and one way on. */
 function TakenOffPage({ input }: { input: GeneratedInput }): ReactNode {
-  const c = CONTENT[input.locale];
+  const c = wordsFor(input.found.words, input.locale).content;
   const title: SiteText = { [input.locale]: c.removedTitle };
   const ctx = generatedCtx({
     found: input.found,
@@ -544,7 +543,7 @@ export const programmePage: GeneratedPage = {
   // never indexed, so search engines drop it while a visitor still reads what happened.
   gone: (input) => {
     if (resolveLive(input, "programme") || !takenOff(input)) return null;
-    const c = CONTENT[input.locale];
+    const c = wordsFor(input.found.words, input.locale).content;
     return {
       body: <TakenOffPage input={input} />,
       metadata: {

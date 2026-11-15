@@ -41,7 +41,7 @@ for (const key of Object.keys(ar)) if (!(key in en)) findings.push(`en is missin
 
 // 3. jurisdiction words (also checked in the catalogue)
 const PLACE_WORDS =
-  /\b(emirates?|UAE|Dubai|Abu Dhabi|Sharjah|Ajman|Fujairah|UAE PASS|Nafath|eIDAS|AED|dirhams?|999|911|112)\b/i;
+  /\b(emirates?|UAE|Dubai|Abu Dhabi|Sharjah|Ajman|Fujairah|UAE PASS|Nafath|eIDAS|AED|dirhams?|999|911|112|Lisboa|Lisbon|Porto|Faro|Set[úu]bal|Leiria|Aveiro|Viana do Castelo|Algarve|Alc[áa]cer|Alcoutim|Aljezur|Melga[çc]o|Sobral|Gr[âa]ndola|Paredes de Coura|Monchique|Albufeira|Loul[ée]|Olh[ãa]o|Sintra)\b/i;
 const AR = "[\\u0600-\\u06FF]";
 const PLACE_WORDS_AR = new RegExp(
   `(?<!${AR})(الإمارات|الإمارة|إمارة|دبي|أبوظبي|الشارقة|درهم)(?!${AR})`,

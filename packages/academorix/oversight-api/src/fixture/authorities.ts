@@ -612,6 +612,11 @@ const NYSA: AuthorityDefinition = {
  * CRYSO: an invented authority on a real European coast. Two levels of geography ("Region", then
  * "District") and offices that do not follow the regions, to show that organisation and geography
  * are separate. English only in the beta (its local language is a known gap).
+ *
+ * The coastline and the coordinates are real; every NAME of an area, district, office and place
+ * is invented (owner, 15 Nov), so no real municipality stands beside an invented regulator. The
+ * real names that were here are refused by the jurisdiction contract test and by the app's
+ * check-strings: never put one back.
  */
 const CRYSO: AuthorityDefinition = {
   authority: {
@@ -663,72 +668,72 @@ const CRYSO: AuthorityDefinition = {
   },
   leaves: {
     a1: {
-      id: "area_faro",
-      name: { en: "Faro" },
+      id: "area_sarmora",
+      name: { en: "Sarmora" },
       centre: [-7.9304, 37.0194],
       inland: [0, 1],
-      parent: "area_algarve",
+      parent: "area_southern_shore",
     },
     b1: {
-      id: "area_lisboa",
-      name: { en: "Lisboa" },
+      id: "area_marvessa",
+      name: { en: "Marvessa" },
       centre: [-9.1393, 38.7223],
       inland: [0.8, 0.6],
-      parent: "area_lisboa_region",
+      parent: "area_marvessa_bay",
     },
     c1: {
-      id: "area_setubal",
-      name: { en: "Setúbal" },
+      id: "area_tavelo",
+      name: { en: "Tavelo" },
       centre: [-8.8882, 38.5244],
       inland: [1, 0],
-      parent: "area_lisboa_region",
+      parent: "area_marvessa_bay",
     },
     c2: {
-      id: "area_leiria",
-      name: { en: "Leiria" },
+      id: "area_corvane",
+      name: { en: "Corvane" },
       centre: [-8.8071, 39.7436],
       inland: [1, 0],
-      parent: "area_centro",
+      parent: "area_middle_coast",
     },
     c3: {
-      id: "area_aveiro",
-      name: { en: "Aveiro" },
+      id: "area_pellamar",
+      name: { en: "Pellamar" },
       centre: [-8.6455, 40.6405],
       inland: [1, 0],
-      parent: "area_centro",
+      parent: "area_middle_coast",
     },
     c4: {
-      id: "area_porto",
-      name: { en: "Porto" },
+      id: "area_dornavia",
+      name: { en: "Dornavia" },
       centre: [-8.6291, 41.1579],
       inland: [1, 0],
-      parent: "area_norte",
+      parent: "area_northern_coast",
     },
     c5: {
-      id: "area_viana",
-      name: { en: "Viana do Castelo" },
+      id: "area_viskarra",
+      name: { en: "Viskarra" },
       centre: [-8.8345, 41.6932],
       inland: [1, 0],
-      parent: "area_norte",
+      parent: "area_northern_coast",
     },
   },
   widerAreas: [
-    { id: "area_algarve", name: { en: "Algarve" }, centre: [-8.25, 37.18] },
-    { id: "area_lisboa_region", name: { en: "Lisboa region" }, centre: [-9.05, 38.65] },
-    { id: "area_centro", name: { en: "Centro" }, centre: [-8.5, 40.2] },
-    { id: "area_norte", name: { en: "Norte" }, centre: [-8.4, 41.45] },
+    { id: "area_southern_shore", name: { en: "Southern Shore" }, centre: [-8.25, 37.18] },
+    { id: "area_marvessa_bay", name: { en: "Marvessa Bay" }, centre: [-9.05, 38.65] },
+    { id: "area_middle_coast", name: { en: "Middle Coast" }, centre: [-8.5, 40.2] },
+    { id: "area_northern_coast", name: { en: "Northern Coast" }, centre: [-8.4, 41.45] },
   ],
   gapPlaces: [
-    { name: { en: "Alcácer do Sal" }, at: [-8.5133, 38.3725] },
-    { name: { en: "Alcoutim" }, at: [-7.4717, 37.4708] },
-    { name: { en: "Aljezur" }, at: [-8.8033, 37.3194] },
-    { name: { en: "Melgaço" }, at: [-8.2583, 42.1139] },
-    { name: { en: "Sobral de Monte Agraço" }, at: [-9.1511, 39.0194] },
-    { name: { en: "Grândola" }, at: [-8.5678, 38.1761] },
-    { name: { en: "Paredes de Coura" }, at: [-8.5611, 41.9131] },
-    { name: { en: "Monchique" }, at: [-8.5553, 37.3192] },
+    { name: { en: "Ostrel" }, at: [-8.5133, 38.3725] },
+    { name: { en: "Quintava" }, at: [-7.4717, 37.4708] },
+    { name: { en: "Lorvane" }, at: [-8.8033, 37.3194] },
+    { name: { en: "Meskal" }, at: [-8.2583, 42.1139] },
+    { name: { en: "Brenoa" }, at: [-9.1511, 39.0194] },
+    { name: { en: "Tarvona" }, at: [-8.5678, 38.1761] },
+    { name: { en: "Praveta" }, at: [-8.5611, 41.9131] },
+    { name: { en: "Carvessa" }, at: [-8.5553, 37.3192] },
   ],
-  licenceCodes: { a1: "FAR", b1: "LIS", c1: "SET", c2: "LEI", c3: "AVE", c4: "POR", c5: "VIA" },
+  licenceCodes: { a1: "SRM", b1: "MRV", c1: "TAV", c2: "COR", c3: "PEL", c4: "DOR", c5: "VSK" },
   licencePrefix: "RG",
   applicationPrefix: "APP",
   refs: {
@@ -939,7 +944,7 @@ const CRYSO: AuthorityDefinition = {
       branches: [
         { name: { en: "Downtown Sports Park" }, at: [-9.15, 38.737] },
         { name: { en: "Marina Aquatics Centre" }, at: [-9.4215, 38.6979] },
-        { name: { en: "Albufeira Football Centre" }, at: [-8.25, 37.089] },
+        { name: { en: "Bruma Football Centre" }, at: [-8.25, 37.089] },
       ],
     },
     ace_tennis: {
@@ -959,9 +964,9 @@ const CRYSO: AuthorityDefinition = {
       branches: [{ name: { en: "Marina Gymnastics Club" }, at: [-9.405, 38.705] }],
     },
     karate: {
-      name: { en: "Loulé Karate Centre" },
-      place: { en: "Loulé" },
-      branches: [{ name: { en: "Loulé Karate Centre" }, at: [-8.0222, 37.1377] }],
+      name: { en: "Tessaro Karate Centre" },
+      place: { en: "Tessaro" },
+      branches: [{ name: { en: "Tessaro Karate Centre" }, at: [-8.0222, 37.1377] }],
     },
     padel: {
       name: { en: "Ace Padel Club" },
@@ -975,21 +980,21 @@ const CRYSO: AuthorityDefinition = {
       name: { en: "Promenade Football School" },
       branches: [
         { name: { en: "Promenade ground" }, at: [-7.935, 37.018] },
-        { name: { en: "Olhão ground" }, at: [-7.8411, 37.026] },
+        { name: { en: "Odrana ground" }, at: [-7.8411, 37.026] },
       ],
     },
     trail: {
-      name: { en: "Sintra Trail Athletics" },
-      place: { en: "Sintra" },
-      branches: [{ name: { en: "Sintra Trail Athletics" }, at: [-9.3817, 38.8029] }],
+      name: { en: "Selvara Trail Athletics" },
+      place: { en: "Selvara" },
+      branches: [{ name: { en: "Selvara Trail Athletics" }, at: [-9.3817, 38.8029] }],
     },
     volleyball: {
-      name: { en: "Viana Volleyball Academy" },
-      branches: [{ name: { en: "Viana Volleyball Academy" }, at: [-8.82, 41.7] }],
+      name: { en: "Viskarra Volleyball Academy" },
+      branches: [{ name: { en: "Viskarra Volleyball Academy" }, at: [-8.82, 41.7] }],
     },
     handball: {
-      name: { en: "Leiria Handball Academy" },
-      branches: [{ name: { en: "Leiria Handball Academy" }, at: [-8.8, 39.75] }],
+      name: { en: "Corvane Handball Academy" },
+      branches: [{ name: { en: "Corvane Handball Academy" }, at: [-8.8, 39.75] }],
     },
   },
 };

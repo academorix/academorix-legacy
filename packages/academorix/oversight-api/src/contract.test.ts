@@ -3794,7 +3794,11 @@ describe("jurisdiction: the same product for any authority", () => {
     // The words of one jurisdiction. They may appear only in the two authority definitions
     // (fixture/authorities.ts) and in this list.
     const WORDS =
-      /\b(emirates?|UAE|U\.A\.E|Dubai|Abu Dhabi|Sharjah|Ajman|Fujairah|Ras Al Khaimah|Umm Al Quwain|Al Ain|Hatta|UAE PASS|Nafath|eIDAS|Login\.gov|AED|SAR|EUR|999|911|112|Portugal|Lisboa|Porto|Faro)\b/;
+      /\b(emirates?|UAE|U\.A\.E|Dubai|Abu Dhabi|Sharjah|Ajman|Fujairah|Ras Al Khaimah|Umm Al Quwain|Al Ain|Hatta|UAE PASS|Nafath|eIDAS|Login\.gov|AED|SAR|EUR|999|911|112|Portugal|Lisboa|Lisbon|Porto|Faro|Set[úu]bal|Leiria|Aveiro|Viana|Algarve|Alc[áa]cer|Alcoutim|Aljezur|Melga[çc]o|Sobral|Gr[âa]ndola|Paredes de Coura|Monchique|Albufeira|Loul[ée]|Olh[ãa]o|Sintra)\b/;
+    // The real place names the second authority once carried (owner, 15 Nov: its coastline is
+    // real, its names are invented). They may not return anywhere, the definitions included.
+    const REMOVED =
+      /\b(Lisboa|Porto|Faro|Set[úu]bal|Leiria|Aveiro|Viana|Algarve|Alc[áa]cer|Alcoutim|Aljezur|Melga[çc]o|Sobral|Gr[âa]ndola|Paredes de Coura|Monchique|Albufeira|Loul[ée]|Olh[ãa]o|Sintra)\b|"(Centro|Norte)"/;
     const ARABIC = /الإمارات|الإمارة|إمارة|دبي|أبوظبي|الشارقة|عجمان|الفجيرة|درهم/;
     const files: string[] = [];
     const collect = (dir: string) => {
@@ -3815,6 +3819,11 @@ describe("jurisdiction: the same product for any authority", () => {
         });
     }
     expect(found).toEqual([]);
+    const definitions = files.find((f) => /fixture[\\/]authorities\.ts$/.test(f))!;
+    const back = readFileSync(definitions, "utf8")
+      .split("\n")
+      .filter((line) => REMOVED.test(line));
+    expect(back).toEqual([]);
   });
 });
 

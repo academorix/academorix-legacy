@@ -6,6 +6,7 @@ import type {
   ClockTime,
   Count,
   FindingSeverity,
+  Idempotent,
   InspectionKind,
   InspectionStatus,
   IsoDate,
@@ -14,14 +15,26 @@ import type {
   LngLat,
   LocalizedText,
   OfficialRef,
+  PersonPicture,
   ReportsThrough,
   SportKey,
+  TextRef,
 } from "./common";
 import type { CaseEntry, CaseRow, IssueCaseStepKind } from "./cases";
 import type { MapAcademyRow } from "./map";
 import type { RequestRow } from "./requests";
 import type { AlertDetail } from "./alerts";
 import type { AlertSignal, SafetyCount } from "./overview";
+import type {
+  CredentialKey,
+  CredentialStatus,
+  RequirementStatus,
+  StaffRoleKey,
+  StandardKey,
+  StandardSource,
+  StandardValue,
+} from "./academies";
+import type { StandardRenewal, StandardVerifier } from "./standards";
 
 /*
  * ENTITIES domain: what a side drawer shows when an official presses a point on the map, a row,
@@ -44,7 +57,8 @@ export type EntityKind =
   | "alert"
   | "inspection"
   | "case"
-  | "request";
+  | "request"
+  | "requirement";
 
 export interface EntityRef {
   kind: EntityKind;
@@ -216,15 +230,80 @@ export interface RequestEntity extends Omit<RequestRow, "can"> {
   can: { openPage: boolean; approve: boolean; decline: boolean; openView: boolean };
 }
 
+/**
+ * One requirement of an academy, for a drawer (board CcEntityDrawersP1): a standard of the pack in
+ * force as it stands for one academy, and for one branch where the standard is asked per branch.
+ * Its id is `<academy id>~<standard key>`, with `~<branch id>` after it for a branch. It carries
+ * the standard, who checks it, what it costs the pillar now, the evidence as a figure of adults,
+ * teams or branches (never children), the adults whose credential it waits on, and what happens if
+ * it is still open when its date comes. Outside the academy's reach it is `not_found`.
+ */
+export interface RequirementEntity {
+  kind: "requirement";
+  id: string;
+  academy: AcademyRef;
+  standardKey: StandardKey;
+  /** The address of the standard's page (`/standards/:standardId`). */
+  standardId: string;
+  pillar: PillarScore["key"];
+  packVersion: string;
+  status: RequirementStatus;
+  source: StandardSource;
+  renewal: StandardRenewal;
+  verifiers: readonly StandardVerifier[];
+  gate: boolean;
+  branch?: { id: string; name: LocalizedText };
+  /** A line under the title: "13 of 14 valid", "sent 10 Nov". */
+  detail?: TextRef;
+  /** When the academy was asked and the day it is due, while it is the academy's to do. */
+  asked?: IsoDate;
+  due?: IsoDate;
+  /** The nightly run its figures are from. */
+  workedOutAt: IsoDateTime;
+  /** What it costs now: points off its pillar. `null` while the academy has no score. */
+  effect: { pointsOff: number; weight: number } | null;
+  /** The measure, when the standard has one the server can tell. */
+  evidence: StandardValue | null;
+  /** The adults a credential-based standard waits on, the ones that need something first. */
+  people: readonly {
+    staffId: string;
+    name: LocalizedText;
+    initials: string;
+    picture?: PersonPicture;
+    roleKey: StaffRoleKey;
+    branchId?: string;
+    credential: CredentialKey;
+    status: CredentialStatus;
+    date?: IsoDate;
+    /** The last four characters of a reference. The full reference never leaves the academy. */
+    maskedReference?: string;
+  }[];
+  /** What happens if it is still open on `becomesOn`: a minor finding with a corrective action. */
+  corrective: { becomesOn: IsoDate } | null;
+  /** The last reminder sent from here. */
+  reminded: { on: IsoDate; by: OfficialRef } | null;
+  related: readonly EntityRef[];
+  can: { openAcademy: boolean; openStandard: boolean; remind: boolean };
+}
+
 export type EntityView =
   | AcademyEntity
   | PlaceEntity
   | AlertEntity
   | InspectionEntity
   | CaseEntity
-  | RequestEntity;
+  | RequestEntity
+  | RequirementEntity;
 
 export interface EntitiesApi {
   /** A summary of one thing, for a drawer. Outside reach or role: `not_found`. */
   getEntity(ref: EntityRef): Promise<EntityView>;
+  /**
+   * Reminds the academy of a requirement that is its to do (once a day for each). Recorded in the
+   * demo's state; nothing is sent. `failed_precondition` `not_open` when the requirement needs
+   * nothing from the academy, `already_reminded` when one went today.
+   */
+  remindRequirement(
+    input: { requirementId: string } & Idempotent,
+  ): Promise<{ remindedOn: IsoDate }>;
 }

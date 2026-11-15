@@ -17,7 +17,7 @@ import type {
   StandardView,
 } from "../contracts/standards";
 import { ApiError } from "../core/errors";
-import { PACK, REQUIREMENTS, STANDARDS, type PackStandard } from "./academies-data";
+import { PACK, REQUIREMENTS, requirementId, STANDARDS, type PackStandard } from "./academies-data";
 import {
   LEAF_OFFICE,
   LEAVES,
@@ -492,6 +492,7 @@ function standardView(caller: Caller, state: FixtureState, id: string): Standard
         );
         return {
           academy: ref(a),
+          requirementId: requirementId(a.id, std.key),
           since: board ? BOARD_MEETING.failed.since : undefined,
           caseId: seed && seesCases ? caseIdOf(world, seed) : undefined,
           appealOpen: seed && seesCases ? seed.appeal?.status === "in_progress" : undefined,

@@ -359,6 +359,13 @@ export const REQUIREMENTS: Record<AcademyKey, RequirementSeed> = {
 export const REQUIREMENTS_TOTAL = TOTAL;
 
 /**
+ * The id of a requirement: `<academy id>~<standard key>`, with `~<branch id>` after it where the
+ * standard is asked per branch. It is what a requirement's drawer is opened by.
+ */
+export const requirementId = (academyId: string, standard: string, branchId?: string) =>
+  [academyId, standard, ...(branchId ? [branchId] : [])].join("~");
+
+/**
  * Licence dates the base world does not hold: when it was first issued and its application's
  * serial. Renewals run yearly from the first issue to the licence's `validTo`.
  */

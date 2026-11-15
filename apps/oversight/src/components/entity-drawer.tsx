@@ -28,6 +28,7 @@ import { AlertDrawerBody, AlertDrawerFooter } from "@/components/alert-drawer";
 import { AssignAlertSheet, DismissAlertSheet, useAlertsWords } from "@/components/alert-kit";
 import { OverlaySheet } from "@/components/overlay";
 import { PublicRegisterLink } from "@/components/public-register-link";
+import { RequirementDrawerBody, RequirementDrawerFooter } from "@/components/requirement-drawer";
 import { EntityLink } from "@/components/entity-link";
 import {
   BandChip,
@@ -498,6 +499,7 @@ function RequestBody({ e }: { e: RequestEntity }) {
 function useTitle() {
   const { t, text } = useI18n();
   const alertWords = useAlertsWords();
+  const words = useCaseWords();
   return (e: EntityView): { title: string; kicker: string } => {
     switch (e.kind) {
       case "academy":
@@ -520,6 +522,11 @@ function useTitle() {
         return { title: e.id, kicker: t("oversight.drawer.case.label") };
       case "request":
         return { title: e.id, kicker: t("oversight.drawer.request.label") };
+      case "requirement":
+        return {
+          title: words.standard(e.standardKey),
+          kicker: `${t("oversight.drawer.requirement.label")} · ${text(e.academy.name)}`,
+        };
       default:
         return { title: t("oversight.drawer.notFound.title"), kicker: "" };
     }
@@ -551,6 +558,8 @@ function Body({ e }: { e: EntityView }) {
       return <CaseBody e={e} />;
     case "request":
       return <RequestBody e={e} />;
+    case "requirement":
+      return <RequirementDrawerBody e={e} />;
     default:
       return <Missing />;
   }
@@ -604,6 +613,8 @@ function Layer({ depth }: { depth: number }) {
             onAssign={() => setSheet("assign")}
             onDismiss={() => setSheet("dismiss")}
           />
+        ) : data?.kind === "requirement" ? (
+          <RequirementDrawerFooter e={data} />
         ) : page && isBuilt(page) ? (
           <Button size="sm" variant="primary" onPress={() => void navigate(page)}>
             {t("oversight.drawer.openPage")}

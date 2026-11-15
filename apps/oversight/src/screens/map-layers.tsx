@@ -437,6 +437,9 @@ export function LayersBody({
               </ActionLink>
             </p>
           ) : null}
+          <p className="px-1.5 pb-1 text-xs">
+            <ActionLink href="/standards/maps">{t("oversight.gisRules.link")}</ActionLink>
+          </p>
         </Group>
 
         <Group {...group("compliance")}>

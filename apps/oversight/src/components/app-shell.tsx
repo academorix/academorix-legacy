@@ -38,6 +38,7 @@ import {
 import { useLocation, useNavigate } from "react-router";
 
 import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { CommandSearch } from "@/components/command-search";
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { SetupStrip } from "@/components/first-run";
@@ -262,6 +263,8 @@ function TopBar({
           {item ? t(item.labelKey) : ""}
         </p>
         {session.setup && session.environment === "beta" ? <BetaChip /> : null}
+        {/* Board CcRail: "Find an academy or licence", Command K, for the roles that have a register. */}
+        {session.can.sections.includes("academies") ? <CommandSearch session={session} /> : null}
         {/* Where the Assistant is off the top bar has no entry for it (board CcAiOff). */}
         {assistant.available && session.can.useAssistant ? (
           <Button

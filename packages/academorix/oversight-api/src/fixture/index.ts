@@ -14,6 +14,7 @@ import { compareFixture } from "./compare";
 import { entitiesFixture } from "./entities";
 import { evidenceFixture } from "./evidence";
 import { fieldFixture } from "./field";
+import { gisRulesFixture } from "./gis-rules";
 import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { onboardingFixture } from "./onboarding";
@@ -28,6 +29,7 @@ import { requestsFixture } from "./requests";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
 import { safeguardingFixture } from "./safeguarding";
 import { scoreGuideFixture } from "./score-guide";
+import { searchFixture } from "./search";
 import { demoFixture, sessionFixture } from "./session";
 import { settingsFixture } from "./settings";
 import { setupFixture } from "./setup";
@@ -76,6 +78,8 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...compareFixture(rt),
     ...nationalFixture(rt),
     ...scoreGuideFixture(rt),
+    ...searchFixture(rt),
+    ...gisRulesFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
     demo: demoFixture(rt),

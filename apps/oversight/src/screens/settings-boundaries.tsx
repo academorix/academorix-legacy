@@ -505,6 +505,9 @@ export function BoundariesSection({ session }: { session: OversightSession }) {
               })}
             </Field>
             <List view={view} />
+            <p className="text-sm">
+              <ActionLink href="/standards/maps">{t("oversight.gisRules.link")}</ActionLink>
+            </p>
           </>
         )}
       </QueryState>

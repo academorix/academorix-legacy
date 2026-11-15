@@ -30,6 +30,26 @@ test("a request opens by the number the authority gave it", () => {
   ]);
 });
 
+test("a requirement opens by the id the server gave it, and joins the stack of at most three", () => {
+  const id = "aca_elite~people.first_aid";
+  assert.deepEqual(parseDrawers([`requirement:${id}`]), [{ kind: "requirement", id }]);
+  assert.deepEqual(formatDrawers([{ kind: "requirement", id }]), [`requirement:${id}`]);
+  // A branch's requirement carries its branch after a second separator.
+  const branch = "aca_elite~facilities.premises_approved~br_elite_3";
+  assert.deepEqual(parseDrawers([`requirement:${branch}`]), [{ kind: "requirement", id: branch }]);
+  const full = parseDrawers([
+    "academy:aca_elite",
+    `requirement:${id}`,
+    "area:area_x",
+    "office:off_a",
+  ]);
+  assert.equal(full.length, 3);
+  // A fourth kind of drawer replaces the top one rather than stacking a fourth.
+  const next = pushDrawer(full, { kind: "requirement", id: branch });
+  assert.equal(next.length, 3);
+  assert.deepEqual(next[2], { kind: "requirement", id: branch });
+});
+
 test("an unknown kind or a malformed part is dropped, and at most three are kept", () => {
   assert.deepEqual(parseDrawers(["child:1", "academy:", "nonsense", "office:off_a"]), [
     { kind: "office", id: "off_a" },

@@ -37,6 +37,7 @@ import {
   RENEWAL_NOTES,
   REQUIREMENTS,
   REQUIREMENTS_TOTAL,
+  requirementId,
   SCORE_HISTORY,
   SELF_DECLARED,
   staffOf,
@@ -489,6 +490,11 @@ function page(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage
       open: [...req.open]
         .sort((x, y) => Number(y.status === "needs_academy") - Number(x.status === "needs_academy"))
         .map((o) => ({
+          id: requirementId(
+            a.id,
+            o.standard,
+            o.branch === undefined ? undefined : a.branches[o.branch]?.id,
+          ),
           standardKey: o.standard,
           pillar: standardOf(o.standard).pillar,
           status: o.status,
@@ -691,7 +697,7 @@ function standardValue(
   }
 }
 
-function scorecardPillars(caller: Caller, a: WorldAcademy): ScorecardPillar[] | null {
+export function scorecardPillars(caller: Caller, a: WorldAcademy): ScorecardPillar[] | null {
   const { world, official } = caller;
   const pillars = pillarsOf(a);
   if (!pillars) return null;

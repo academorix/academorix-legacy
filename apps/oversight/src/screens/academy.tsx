@@ -278,24 +278,30 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
         {r.open.length ? (
           <ul className="mt-4 divide-y divide-separator border-t border-separator">
             {r.open.map((o) => (
-              <li
-                key={`${o.standardKey}-${o.branchId ?? ""}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-              >
-                <span className="min-w-0 text-sm">
-                  <span className="block font-medium">{words.standard(o.standardKey)}</span>
-                  <span className="block text-xs text-muted">
-                    {[
-                      t(`oversight.pillar.${o.pillar}`),
-                      t(`oversight.source.${o.source}`),
-                      branchName(o.branchId),
-                      o.detail ? sentence("oversight.requirementDetail.", o.detail) : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+              <li key={o.id}>
+                {/* Board CcEntityDrawersP1: the row opens the requirement's drawer. */}
+                <EntityLink
+                  block
+                  className="px-1 py-2.5"
+                  entity={{ kind: "requirement", id: o.id }}
+                >
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 text-sm">
+                      <span className="block font-medium">{words.standard(o.standardKey)}</span>
+                      <span className="block text-xs text-muted">
+                        {[
+                          t(`oversight.pillar.${o.pillar}`),
+                          t(`oversight.source.${o.source}`),
+                          branchName(o.branchId),
+                          o.detail ? sentence("oversight.requirementDetail.", o.detail) : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <RequirementChip status={o.status} />
                   </span>
-                </span>
-                <RequirementChip status={o.status} />
+                </EntityLink>
               </li>
             ))}
           </ul>

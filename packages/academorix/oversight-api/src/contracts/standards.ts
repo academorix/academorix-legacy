@@ -207,6 +207,8 @@ export interface StandardMeeting {
   /** Named academies that do not meet it, inside reach. */
   notMetAcademies: readonly {
     academy: AcademyRef;
+    /** The requirement's id, which opens its drawer (`getEntity({ kind: "requirement" })`). */
+    requirementId: string;
     since?: IsoDate;
     /** The case about it, when the caller may open cases. */
     caseId?: string;

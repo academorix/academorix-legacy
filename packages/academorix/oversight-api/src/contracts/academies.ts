@@ -212,6 +212,8 @@ export interface AcademyRequirements {
   packVersion: string;
   /** The ones that are not approved, the academy's to-do first. */
   open: readonly {
+    /** The requirement's id: opens its drawer (`getEntity({ kind: "requirement" })`). */
+    id: string;
     standardKey: StandardKey;
     pillar: PillarScore["key"];
     status: RequirementStatus;

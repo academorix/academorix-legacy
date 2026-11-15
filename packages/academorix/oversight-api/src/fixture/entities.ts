@@ -30,6 +30,7 @@ import { alertSeeds, wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
 import { notFound, scoreOn, sumFindings as sum } from "./reach";
 import { openRequests, requestEntity } from "./requests";
+import { remindRequirement, requirementEntity } from "./requirements";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { WorldAcademy } from "./world";
 
@@ -50,6 +51,7 @@ const SECTIONS_OF: Record<EntityRef["kind"], readonly OversightSection[]> = {
   inspection: ["inspections"],
   case: ["cases"],
   request: ["requests"],
+  requirement: ["academies"],
 };
 
 /** Whether the caller's role includes one of these sections. Never throws: the caller decides. */
@@ -267,6 +269,8 @@ function build(caller: Caller, ref: EntityRef, state: FixtureState): EntityView 
       return caseEntity(caller, ref.id, state);
     case "request":
       return requestEntity(caller, ref.id, state);
+    case "requirement":
+      return requirementEntity(caller, ref.id, state);
     default:
       throw notFound();
   }
@@ -294,5 +298,10 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
         // Whatever a kind relates to, the answer lists only what this caller can open.
         return { ...entity, related: entity.related.filter((r) => opens(caller, r, rt.state)) };
       }),
+
+    remindRequirement: ({ requirementId, idempotencyKey }) =>
+      rt.write("remindRequirement", idempotencyKey, () =>
+        remindRequirement(rt.caller("academies"), requirementId, rt.state),
+      ),
   };
 }

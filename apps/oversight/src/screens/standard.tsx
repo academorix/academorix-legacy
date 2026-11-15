@@ -232,6 +232,10 @@ function Meeting({ view }: { view: StandardView }) {
                       {a.appealOpen ? (
                         <span>· {t("oversight.standards.meeting.appealOpen")}</span>
                       ) : null}
+                      {a.since || a.caseId || a.appealOpen ? <span>·</span> : null}
+                      <EntityLink entity={{ kind: "requirement", id: a.requirementId }}>
+                        {t("oversight.standards.meeting.openRequirement")}
+                      </EntityLink>
                     </span>
                   </span>
                   <BandChip band={a.band} score={a.score} />

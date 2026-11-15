@@ -3,10 +3,11 @@ import { expect, test } from "@playwright/test";
 import { declineConsent, openLanding } from "../support/landing";
 
 /*
- * `/ai`, Academorix AI (apps/web/components/land/sections/ai). The hero rotates through sports and
- * the cases play on their own; both follow the carousel rules of docs/standards/ui.md (at most six
- * slides, progress tied to tabs, pause on hover / focus / Pause, reduced motion = first slide with
- * manual tabs), and every case keeps its own address.
+ * `/ai`, Academorix AI (apps/web/components/land/sections/ai). The hero rotates through sports
+ * (docs/standards/ui.md carousel rules: at most six slides, progress tied to tabs, pause on keyboard
+ * focus / Pause / off screen, reduced motion = first slide with manual tabs; owner 15 Nov: the mouse
+ * does not pause it). Below it the journey is one scroll over a pinned stage: every chapter has its
+ * own address and a link in the rail, and every step's words are in the page.
  */
 
 /** Moves the pointer off the carousels (onto the header's empty edge), so hovering does not pause them. */
@@ -57,37 +58,36 @@ test.describe("hero: the sport carousel", () => {
   });
 });
 
-test.describe("cases: Academorix AI at work", () => {
-  test("six cases, each with its words in the page", async ({ page }) => {
+test.describe("the journey: Academorix AI at work", () => {
+  test("six chapters, every step's words in the page in order", async ({ page }) => {
     await openLanding(page, "/ai");
     await declineConsent(page);
-    const cases = page.getByRole("tablist", { name: "Cases" }).getByRole("tab");
-    await expect(cases).toHaveCount(6);
-    await cases.filter({ hasText: "Vision" }).click();
-    await expect(page.getByRole("heading", { name: /read from the video/ })).toBeVisible();
-    // A step can be chosen; its words open.
-    await page.getByRole("button", { name: /Highlight clips with everyone else blurred/ }).click();
-    await expect(page.getByText(/keeps only that player in view/)).toBeVisible();
+    const rail = page.getByRole("navigation", { name: "Chapters" });
+    await expect(rail.getByRole("link")).toHaveCount(6);
+    // The whole story is in the document (only the step being shown is visible).
+    await expect(page.locator(".sj-block")).toHaveCount(1 + 6 + 23);
+    await expect(page.getByText(/keeps only that player in view/)).toHaveCount(1);
   });
 
-  test("a case's address opens that case, and older anchors still land", async ({ page }) => {
-    await openLanding(page, "/ai#vision");
-    await expect(
-      page.getByRole("tablist", { name: "Cases" }).getByRole("tab", { selected: true }),
-    ).toContainText("Vision");
-    await openLanding(page, "/ai#principles");
-    await expect(
-      page.getByRole("tablist", { name: "Cases" }).getByRole("tab", { selected: true }),
-    ).toContainText("Safety");
-  });
-
-  test("the steps play one after another", async ({ page }) => {
-    await openLanding(page, "/ai#how-it-works");
+  test("scrolling moves the story, and back again", async ({ page }) => {
+    await openLanding(page, "/ai");
     await declineConsent(page);
-    await pointerAway(page);
-    const current = page.locator('.aj-case-panel:not([data-inert]) [aria-current="step"]');
-    const first = await current.textContent();
-    await expect(current).not.toHaveText(first ?? "", { timeout: 12_000 });
+    await page.locator("#vision").scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.getElementById("vision")!.scrollIntoView());
+    await page.mouse.wheel(0, 900);
+    await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Vision");
+    await page.evaluate(() => document.getElementById("how-it-works")!.scrollIntoView());
+    await page.mouse.wheel(0, 400);
+    await expect(page.locator(".sj-rail-link[data-current]")).toContainText("The data engine");
+  });
+
+  test("a chapter's address and the older anchors land on their chapter", async ({ page }) => {
+    await openLanding(page, "/ai#vision");
+    await page.mouse.wheel(0, 300);
+    await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Vision");
+    await openLanding(page, "/ai#principles");
+    await page.mouse.wheel(0, 300);
+    await expect(page.locator(".sj-rail-link[data-current]")).toContainText("Safety");
   });
 });
 
@@ -109,7 +109,7 @@ test.describe("reduced motion", () => {
 });
 
 test.describe("Arabic", () => {
-  test("mirrors the stage and opens a case by its address", async ({ page }) => {
+  test("mirrors the stage and opens a chapter by its address", async ({ page }) => {
     await openLanding(page, "/ar/ai#vision");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     const mirrored = await page
@@ -117,6 +117,7 @@ test.describe("Arabic", () => {
       .first()
       .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a < 0);
     expect(mirrored).toBe(true);
-    await expect(page.locator(".aj-case[data-selected]")).toHaveCount(1);
+    await page.mouse.wheel(0, 300);
+    await expect(page.locator(".sj-rail-link[data-current]")).toHaveCount(1);
   });
 });

@@ -141,11 +141,12 @@ export function ScrollJourney({
   const canvas = useRef<HTMLCanvasElement>(null);
   const rail = useRef<HTMLElement>(null);
   const field = useRef<Field | null>(null);
-  const photo = useRef<PhotoGrid | null>(null);
   const [active, setActive] = useState(0);
-  const [ready, setReady] = useState(false);
+  /** How many bars the Field has (0 until it starts on idle). */
+  const [bars, setBars] = useState(0);
   const [photoOn, setPhotoOn] = useState(false);
-  const [photoVersion, setPhotoVersion] = useState(0);
+  /** The match photo's brightness, once sampled: the vision chapter's frame forms from it. */
+  const [photo, setPhoto] = useState<PhotoGrid | null>(null);
   const t = useMemo(() => (k: string) => stageText[k] ?? "", [stageText]);
 
   // The story as keyframes: what the bars show, which words are shown, how much scroll each takes.
@@ -175,19 +176,17 @@ export function ScrollJourney({
 
   // The formation of each keyframe, for the Field's bar count (and the photo once it is sampled).
   const formations = useMemo(() => {
-    const n = field.current?.count ?? 0;
+    const n = bars;
     if (!n) return [] as Formation[];
-    return keys.map((k, i) => {
+    return keys.map((k) => {
       if (k.kind === "intro") return swarm(n, 3);
       if (k.kind === "chapter") return shapeFormation(shapes[k.c] ?? [], n);
-      const input = { n, photo: photo.current, figures: { credits } };
+      const input = { n, photo, figures: { credits } };
       if (k.kind === "photo") return formationsFor("vision-detect", input)[0]!;
       const list = formationsFor(k.scene, input);
-      void i;
       return list[list.length - 1]!;
     });
-    // photoVersion: the match frame is re-drawn once its photo is sampled.
-  }, [keys, shapes, credits, ready, photoVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [keys, shapes, credits, bars, photo]);
 
   // Start the Field once the page is idle; follow size, theme, visibility and reduced motion.
   useEffect(() => {
@@ -210,8 +209,9 @@ export function ScrollJourney({
       }
       field.current = f;
       f.resize(el.clientWidth);
-      f.setGlow(document.documentElement.classList.contains("dark"));
-      setReady(true);
+      // The journey is a dark band in both themes (cinema), so the bars glow lime.
+      f.setGlow(Boolean(el.closest(".dark")));
+      setBars(f.count);
       const ro = new ResizeObserver(() => f.resize(el.clientWidth));
       ro.observe(el);
       let onScreen = true;
@@ -227,7 +227,7 @@ export function ScrollJourney({
       mq.addEventListener("change", onMotion);
       const mo = new MutationObserver(() => {
         f.setPalette(readPalette(el));
-        f.setGlow(document.documentElement.classList.contains("dark"));
+        f.setGlow(Boolean(el.closest(".dark")));
       });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       cleanups.push(() => {
@@ -258,6 +258,7 @@ export function ScrollJourney({
     if (!el) return;
     let raf = 0;
     let lastActive = -1;
+    let cinema = false;
     const frame = () => {
       raf = 0;
       const pin = el.querySelector<HTMLElement>(".sj-pin");
@@ -284,6 +285,14 @@ export function ScrollJourney({
       // The rail: the chapter in view and how far through it.
       const r = rail.current;
       if (r) r.style.setProperty("--sj-p", String(p));
+      // Cinema: the header steps away while the journey holds the whole screen.
+      const box = el.getBoundingClientRect();
+      const holding = box.top <= 1 && box.bottom >= window.innerHeight - 1;
+      if (holding !== cinema) {
+        cinema = holding;
+        if (holding) document.documentElement.dataset.ajCinema = "";
+        else delete document.documentElement.dataset.ajCinema;
+      }
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -295,6 +304,7 @@ export function ScrollJourney({
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      delete document.documentElement.dataset.ajCinema;
     };
   }, [keys, starts, total, formations]);
 
@@ -359,7 +369,7 @@ export function ScrollJourney({
             ) : null}
             {intro.lede ? <p className="sj-lede">{intro.lede}</p> : null}
           </header>
-          {chapters.map((ch, c) => (
+          {chapters.map((ch) => (
             <section key={ch.anchor} aria-labelledby={`${ch.anchor}-title`} className="sj-chapter">
               <div className="sj-block" data-on={activeKey.text === text++ ? "" : undefined}>
                 <p className="aj-meta">
@@ -407,7 +417,7 @@ export function ScrollJourney({
           <div
             ref={stage}
             className="aj-stage sj-stage"
-            data-ready={ready ? "" : undefined}
+            data-ready={bars ? "" : undefined}
             data-scene={scene ?? "none"}
           >
             <canvas ref={canvas} className="aj-canvas" />
@@ -416,9 +426,7 @@ export function ScrollJourney({
               scene={(scene ?? "none") as AiSceneKey}
               t={t}
               onPhoto={(img) => {
-                if (photo.current) return;
-                photo.current = sampleGrid(img);
-                setPhotoVersion((v) => v + 1);
+                if (!photo) setPhoto(sampleGrid(img));
               }}
             />
             {/* The AI scan: one sweep across the picture each time it changes. */}

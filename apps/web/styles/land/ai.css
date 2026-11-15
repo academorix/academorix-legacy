@@ -1434,9 +1434,19 @@
   .sj-section {
     position: relative;
     background: var(--background);
+    /* The band is always dark: its words take the dark theme's colours too. */
+    color: var(--foreground);
+  }
+  /* Cinema: while the journey holds the screen, the site header steps away (it comes back as soon
+     as the journey lets go). Scoped to pages that have the journey. */
+  :root:has(.sj) .ld-header {
+    transition: translate var(--motion-sweep, 420ms) var(--ease-burst);
+  }
+  :root[data-aj-cinema] .ld-header {
+    translate: 0 -100%;
   }
   .sj {
-    --sj-pin-h: calc(100svh - var(--ld-header-h));
+    --sj-pin-h: 100svh;
     position: relative;
     /* The pinned screen plus the scroll the story takes. */
     height: calc(var(--sj-pin-h) + var(--sj-w) * var(--sj-unit));
@@ -1447,16 +1457,17 @@
     inset-inline-start: 0;
     width: 1px;
     height: 1px;
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: 0;
   }
   .sj-pin {
     position: sticky;
-    top: var(--ld-header-h);
+    top: 0;
     display: grid;
-    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, clamp(340px, 24vw, 460px)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    column-gap: clamp(32px, 4vw, 72px);
-    max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
+    column-gap: clamp(32px, 4vw, 96px);
+    /* Wider than the page's text column: the stage is the point, so it takes the screen. */
+    max-width: min(100%, 2000px);
     height: var(--sj-pin-h);
     margin-inline: auto;
     padding: clamp(16px, 3svh, 32px) var(--ld-gutter) clamp(12px, 2svh, 20px);
@@ -1510,7 +1521,7 @@
     grid-column: 2;
     align-self: center;
     justify-self: center;
-    width: min(100%, calc(var(--sj-pin-h) - 110px), 780px);
+    width: min(100%, calc(var(--sj-pin-h) - 96px), 1120px);
   }
   .sj-stage {
     width: 100%;
@@ -1536,7 +1547,7 @@
       opacity: 0.9;
     }
     100% {
-      translate: calc(var(--aj-dir, 1) * min(780px, 100cqw));
+      translate: calc(var(--aj-dir, 1) * 100cqw);
       opacity: 0;
     }
   }

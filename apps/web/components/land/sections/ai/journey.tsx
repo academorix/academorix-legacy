@@ -55,7 +55,7 @@ export function AiJourney({ section, site }: SectionProps<AiJourneySection>) {
   const id = section.anchor ?? section._key;
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="aj sj-section" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="aj sj-section dark" id={id}>
       <ScrollJourney
         chapterLabel={section.chapterLabel}
         chapters={cases}

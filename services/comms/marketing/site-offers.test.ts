@@ -6,6 +6,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { dayIn, offerItems, publicOffer, scopeOf } from "./site-offers";
 import { dropSiteData } from "./site-v2";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * Offers and the announcement bar on the academy website (wave 3g, boards EditorSectionFees and
@@ -475,10 +476,7 @@ describe("the public live data and the bar", () => {
       { idempotencyKey: idem(), version: v.version, draft: published },
       { authData: A.owner },
     );
-    await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: saved.version },
-      { authData: A.owner },
-    );
+    await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: A.owner });
     const data = await marketing.siteData({ host: A.host });
     const fees = data.sections.find((s) => s.sectionId === "fees")!;
     expect(fees.offers?.map((o) => o.offer?.type)).toEqual(["sibling", "promotion", "early_bird"]);
@@ -591,7 +589,7 @@ describe("the public live data and the bar", () => {
         { idempotencyKey: idem(), version: v.version, draft: d },
         { authData: later.owner },
       );
-      await marketing.publishSiteV2(
+      await publishSiteV2(
         { idempotencyKey: idem(), version: saved.version },
         { authData: later.owner },
       );
@@ -615,7 +613,7 @@ describe("the visitor's light and dark switch", () => {
         { idempotencyKey: idem(), version: v.version, draft: doc(W, { design }) },
         { authData: W.owner },
       );
-      await marketing.publishSiteV2(
+      await publishSiteV2(
         { idempotencyKey: idem(), version: saved.version },
         { authData: W.owner },
       );

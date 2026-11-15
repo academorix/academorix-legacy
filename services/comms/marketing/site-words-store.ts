@@ -11,7 +11,10 @@ import {
 } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { error as logError } from "encore.dev/log";
+
+import { isProduction, isStagingFamily } from "../../lib/seed/policy";
 
 import SEED from "./seed/site-words.json";
 import { EXTRA_WORDS } from "./site-words-extra";
@@ -119,7 +122,10 @@ let ensured: Promise<void> | null = null;
 
 /**
  * Add the phrases the seed has and the catalogue lacks (once per process; safe to run from several
- * at once, an advisory lock orders them). Nothing already there is changed.
+ * at once, an advisory lock orders them). In an environment where the seed may move live words
+ * (everywhere but staging and production: `seedMovesLiveWords`) it also brings the words an
+ * operator never touched up to the seed's newest. In staging and production a changed seed reaches
+ * the live words through the Ops "Reseed" action only (`reseedCatalogue`).
  */
 export function ensureCatalogue(): Promise<void> {
   ensured ??= seedCatalogue().catch((e) => {
@@ -132,49 +138,217 @@ export function ensureCatalogue(): Promise<void> {
   return ensured;
 }
 
-async function seedCatalogue(): Promise<void> {
-  const entries = catalogueSeed();
-  await withGlobal(await getOrm(), async (em) => {
-    await em.execute(`SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.seed'))`);
-    const have = new Set(
-      (await em.execute<{ key: string }[]>(`SELECT key FROM site_word_keys`)).map((r) => r.key),
-    );
-    const fresh = entries.filter((e) => !have.has(e.key));
-    if (!fresh.length) return;
-    const now = new Date();
-    const changes: Record<string, SiteWordText> = {};
-    for (const e of fresh) changes[e.key] = e.text;
-    const [v] = await em.execute<{ version: string }[]>(
-      `INSERT INTO site_word_versions (status, author_name, note, changes, created_at, updated_at, submitted_at, decided_name, decided_at, published_at)
-       VALUES ('published', 'Academorix', ?, ?::jsonb, ?, ?, ?, 'Academorix', ?, ?) RETURNING version::text AS version`,
-      [have.size ? "New phrases" : "First version", json(changes), now, now, now, now, now],
-    );
-    const version = Number(v!.version);
-    for (const e of fresh) {
-      await em.execute(
-        `INSERT INTO site_word_keys (key, area, kind, used_in, max_en, max_ar, max_ru, created_version)
-         VALUES (?, ?, ?, ?::text[], ?, ?, ?, ?)`,
-        [
-          e.key,
-          e.area,
-          e.kind,
-          `{${e.usedIn.map((u) => `"${u.replace(/["\\]/g, "")}"`).join(",")}}`,
-          e.max.en,
-          e.max.ar,
-          e.max.ru,
-          version,
-        ],
-      );
-      for (const l of SITE_WORD_LOCALES) {
-        const t = e.text[l];
-        if (t)
-          await em.execute(
-            `INSERT INTO site_words (key, locale, text, version) VALUES (?, ?, ?, ?)`,
-            [e.key, l, t, version],
-          );
+/** Whether a changed seed may move live words by itself (never in staging and production). */
+export function seedMovesLiveWords(): boolean {
+  const env = appMeta().environment;
+  return !isProduction(env) && !isStagingFamily(env);
+}
+
+// --- the seed over the catalogue ----------------------------------------------------------------------
+
+/** What putting the seed over the catalogue does. Pure data: `plan` reads, `apply` writes. */
+export interface SeedPlan {
+  /** Phrases the catalogue lacks. */
+  add: CatalogueEntry[];
+  /**
+   * Words to set: a language the phrase lacks (`replaces` false: only adds) or live words still the
+   * seed's earlier ones (`replaces` true: moves what visitors read).
+   */
+  set: { key: string; locale: SiteWordLocale; text: string; replaces: boolean }[];
+  /** Phrases whose live words differ from the seed and an operator has reworded: left alone. */
+  keep: string[];
+  /** Phrases whose facts (kind, area, where used, limits) the seed changed. */
+  facts: CatalogueEntry[];
+}
+
+interface LiveRow {
+  key: string;
+  locale: SiteWordLocale;
+  text: string;
+  /** The version that set it was made by the seed (no operator author). */
+  seeded: boolean;
+}
+
+/**
+ * The plan for `entries` against what the catalogue holds (pure; exported for tests). A live word
+ * the seed also wrote is still the seed's, so a changed seed text replaces it; a word an operator
+ * set (or approved) stays. A language an operator cleared (`opsTouched`) is not filled again.
+ */
+export function planSeed(
+  entries: readonly CatalogueEntry[],
+  keys: ReadonlyMap<string, WordMeta>,
+  live: readonly LiveRow[],
+  opsTouched: ReadonlySet<string>,
+): SeedPlan {
+  const liveBy = new Map(live.map((r) => [`${r.key}|${r.locale}`, r]));
+  const plan: SeedPlan = { add: [], set: [], keep: [], facts: [] };
+  for (const e of entries) {
+    const have = keys.get(e.key);
+    if (!have) {
+      plan.add.push(e);
+      continue;
+    }
+    let kept = false;
+    for (const l of SITE_WORD_LOCALES) {
+      const want = e.text[l];
+      if (!want) continue;
+      const row = liveBy.get(`${e.key}|${l}`);
+      if (!row) {
+        if (!opsTouched.has(`${e.key}|${l}`))
+          plan.set.push({ key: e.key, locale: l, text: want, replaces: false });
+      } else if (row.text !== want) {
+        if (row.seeded) plan.set.push({ key: e.key, locale: l, text: want, replaces: true });
+        else kept = true;
       }
     }
+    if (kept) plan.keep.push(e.key);
+    if (
+      have.kind !== e.kind ||
+      have.area !== e.area ||
+      SITE_WORD_LOCALES.some((l) => have.max[l] !== e.max[l]) ||
+      have.usedIn.join("\u0000") !== e.usedIn.join("\u0000")
+    )
+      plan.facts.push(e);
+  }
+  return plan;
+}
+
+async function readPlan(em: EntityManager): Promise<SeedPlan> {
+  const keyRows = await em.execute<
+    {
+      key: string;
+      area: string;
+      kind: SiteWordKind;
+      used_in: string[];
+      max_en: number;
+      max_ar: number;
+      max_ru: number;
+    }[]
+  >(`SELECT key, area, kind, used_in, max_en, max_ar, max_ru FROM site_word_keys`);
+  const keys = new Map<string, WordMeta>(
+    keyRows.map((k) => [
+      k.key,
+      {
+        key: k.key,
+        kind: k.kind,
+        area: k.area,
+        usedIn: k.used_in ?? [],
+        max: { en: k.max_en, ar: k.max_ar, ru: k.max_ru },
+      },
+    ]),
+  );
+  const live = await em.execute<LiveRow[]>(
+    `SELECT w.key, w.locale, w.text, (v.author_id IS NULL) AS seeded
+       FROM site_words w LEFT JOIN site_word_versions v ON v.version = w.version`,
+  );
+  const touched = await em.execute<{ changes: Record<string, SiteWordText> }[]>(
+    `SELECT changes FROM site_word_versions WHERE status = 'published' AND author_id IS NOT NULL`,
+  );
+  const opsTouched = new Set<string>();
+  for (const t of touched)
+    for (const [key, text] of Object.entries(t.changes ?? {}))
+      for (const l of SITE_WORD_LOCALES) if (text[l] !== undefined) opsTouched.add(`${key}|${l}`);
+  return planSeed(catalogueSeed(), keys, live, opsTouched);
+}
+
+const pgArray = (xs: readonly string[]): string =>
+  `{${xs.map((u) => `"${u.replace(/["\\]/g, "")}"`).join(",")}}`;
+
+/**
+ * Write a plan as ONE published version (author: the platform). Returns the version, or null when
+ * the plan changes no words (facts alone are updated in place, without a version).
+ */
+async function applyPlan(
+  em: EntityManager,
+  plan: SeedPlan,
+  note: string,
+  update: boolean,
+): Promise<number | null> {
+  for (const e of plan.facts)
+    await em.execute(
+      `UPDATE site_word_keys SET area = ?, kind = ?, used_in = ?::text[], max_en = ?, max_ar = ?, max_ru = ?
+        WHERE key = ?`,
+      [e.area, e.kind, pgArray(e.usedIn), e.max.en, e.max.ar, e.max.ru, e.key],
+    );
+  const sets = update ? plan.set : plan.set.filter((x) => !x.replaces);
+  if (!plan.add.length && !sets.length) return null;
+  const changes: Record<string, SiteWordText> = {};
+  for (const e of plan.add) changes[e.key] = { ...e.text };
+  for (const x of sets) (changes[x.key] ??= {})[x.locale] = x.text;
+  const now = new Date();
+  const [v] = await em.execute<{ version: string }[]>(
+    `INSERT INTO site_word_versions (status, author_name, note, changes, created_at, updated_at, submitted_at, decided_name, decided_at, published_at)
+     VALUES ('published', 'Academorix', ?, ?::jsonb, ?, ?, ?, 'Academorix', ?, ?) RETURNING version::text AS version`,
+    [note, json(changes), now, now, now, now, now],
+  );
+  const version = Number(v!.version);
+  for (const e of plan.add) {
+    await em.execute(
+      `INSERT INTO site_word_keys (key, area, kind, used_in, max_en, max_ar, max_ru, created_version)
+       VALUES (?, ?, ?, ?::text[], ?, ?, ?, ?)`,
+      [e.key, e.area, e.kind, pgArray(e.usedIn), e.max.en, e.max.ar, e.max.ru, version],
+    );
+  }
+  for (const [key, text] of Object.entries(changes))
+    for (const l of SITE_WORD_LOCALES) {
+      const t = text[l];
+      if (t)
+        await em.execute(
+          `INSERT INTO site_words (key, locale, text, version) VALUES (?, ?, ?, ?)
+           ON CONFLICT (key, locale) DO UPDATE SET text = EXCLUDED.text, version = EXCLUDED.version`,
+          [key, l, t, version],
+        );
+    }
+  return version;
+}
+
+async function seedCatalogue(): Promise<void> {
+  await withGlobal(await getOrm(), async (em) => {
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.seed'))`);
+    const [{ n } = { n: "0" }] = await em.execute<{ n: string }[]>(
+      `SELECT count(*)::text AS n FROM site_word_keys`,
+    );
+    const plan = await readPlan(em);
+    await applyPlan(
+      em,
+      plan,
+      Number(n) > 0 ? "New phrases" : "First version",
+      seedMovesLiveWords(),
+    );
   });
+}
+
+/** What the seed would add, change and leave (read only; the Ops Reseed preview). */
+export async function reseedPreview(): Promise<{ add: number; update: number; keep: number }> {
+  const plan = await withGlobal(await getOrm(), (em) => readPlan(em));
+  const updated = new Set(plan.set.map((x) => x.key));
+  return { add: plan.add.length, update: updated.size, keep: plan.keep.length };
+}
+
+/**
+ * Put the seed over the catalogue now: phrases it lacks are added, words no operator touched take
+ * the seed's newest (one published version, "Seed update"); a phrase an operator reworded keeps its
+ * words. Idempotent: a second run finds nothing to change and makes no version.
+ */
+export async function reseedCatalogue(): Promise<{
+  version: number | null;
+  add: number;
+  update: number;
+  keep: number;
+}> {
+  const out = await withGlobal(await getOrm(), async (em) => {
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtext('marketing.site_words.seed'))`);
+    const plan = await readPlan(em);
+    const version = await applyPlan(em, plan, "Seed update", true);
+    return {
+      version,
+      add: plan.add.length,
+      update: new Set(plan.set.map((x) => x.key)).size,
+      keep: plan.keep.length,
+    };
+  });
+  memory = null;
+  return out;
 }
 
 // --- the live catalogue ---------------------------------------------------------------------------

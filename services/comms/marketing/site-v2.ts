@@ -40,6 +40,7 @@ import { brandedAppOf } from "./site-app";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
+import { requirePrivacyPolicy } from "./site-policies";
 import { siteExtrasFor } from "./site-words";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
@@ -608,6 +609,8 @@ export const publishSiteV2 = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "publishSiteV2", key: req.idempotencyKey },
         async (): Promise<SitePublishV2Wire> => {
+          // A site goes live only with a published privacy policy (board SitePolicies).
+          await requirePrivacyPolicy(a);
           const doc = await preflight(a, req.version);
           const brand = await applyBrand(a, req.idempotencyKey);
           const current = async () => view((await inTenant(a, readRow))!, a);

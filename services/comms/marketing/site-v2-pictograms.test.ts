@@ -4,6 +4,7 @@ import { marketing, tenancy } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * A feature item's pictogram end to end (canvas SiteSectionsText "Features, with pictograms"): the
@@ -60,10 +61,7 @@ describe("feature pictograms", () => {
       { idempotencyKey: idem(), version: v.version, draft: doc("programme-team") },
       { authData: W.owner },
     );
-    await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: saved.version },
-      { authData: W.owner },
-    );
+    await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: W.owner });
     const r = await marketing.resolveSite({ host: W.host, accept: "v2" });
     const why = (r.site!.pages[0]!.sections as unknown as { id?: string }[]).find(
       (s) => s.id === "why",

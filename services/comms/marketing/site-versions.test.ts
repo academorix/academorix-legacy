@@ -8,6 +8,7 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { SITE_VERSIONS_KEPT, recordSiteVersion } from "./site-version-store";
 import { withoutGone } from "./site-versions";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The website's published versions (canvas EditorHistory): every publish keeps what went live,
@@ -56,10 +57,7 @@ async function saveAndPublish(w: World, d: SiteDocumentV2): Promise<number> {
     { idempotencyKey: idem(), version: v.version, draft: d },
     { authData: w.owner },
   );
-  await marketing.publishSiteV2(
-    { idempotencyKey: idem(), version: saved.version },
-    { authData: w.owner },
-  );
+  await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: w.owner });
   return saved.version;
 }
 

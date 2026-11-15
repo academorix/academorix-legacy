@@ -12,16 +12,34 @@ import {
   type SiteWordPlace,
   type SiteWordText,
 } from "@academorix/domain";
-import { withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../lib/errors";
+import { coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { purgeWordsCache } from "./site-purge";
+import { wordsMemo } from "./site-words-cache";
 import { getOrm } from "./orm";
-import { trailWebsiteAction, websiteOperator, type WebsiteOperator } from "./site-ops-auth";
-import { ensureCatalogue, liveCatalogue, replayVersions, type WordMeta } from "./site-words-store";
+import {
+  anyOperator,
+  opsGuard,
+  rosterAdmins,
+  trailWebsiteAction,
+  websiteApprovers,
+  websiteOperator,
+  type WebsiteOperator,
+} from "./site-ops-auth";
+import {
+  ensureCatalogue,
+  liveCatalogue,
+  replayVersions,
+  reseedCatalogue,
+  reseedPreview,
+  type WordMeta,
+} from "./site-words-store";
 
 /*
  * The word catalogue in Ops (sites revamp wave 3g; board OpsWordCatalogue). Operators with the
@@ -69,12 +87,14 @@ interface VersionRow {
   decided_at: Date | null;
   reject_reason: string | null;
   published_at: Date | null;
+  approver_id: string | null;
+  approver_name: string | null;
 }
 
 const VERSION_COLUMNS = `version, status, author_id, author_name,
   submitted_by, submitted_name, note, changes, restored_from, created_at,
   updated_at, submitted_at, decided_by, decided_name, decided_at,
-  reject_reason, published_at`;
+  reject_reason, published_at, approver_id, approver_name`;
 
 const OPEN = `status IN ('draft','waiting','rejected')`;
 
@@ -86,6 +106,12 @@ async function openDraft(em: EntityManager, lock = false): Promise<VersionRow | 
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+
+/** A new version of the catalogue is live: this process drops its composed words, every site's edge copy expires. */
+async function wordsPublished(): Promise<void> {
+  wordsMemo.clear();
+  await purgeWordsCache();
+}
 
 // --- views ----------------------------------------------------------------------------------------------------
 
@@ -124,8 +150,11 @@ export interface OpsDraftView {
   changes: number;
   /** The caller sent it, so cannot approve it. */
   sentByYou: boolean;
-  /** Waiting, and the caller is not who sent it. */
+  /** Waiting, the caller is not who sent it, and (when an approver was asked) is that operator. */
   canApprove: boolean;
+  /** The operator asked to approve it, or null when any other operator may. */
+  approverId: string | null;
+  approverName: string | null;
 }
 
 export interface OpsWordCounts {
@@ -162,7 +191,12 @@ const draftView = (v: VersionRow, me: WebsiteOperator): OpsDraftView => ({
   restoredFrom: v.restored_from === null ? null : Number(v.restored_from),
   changes: Object.keys(v.changes).length,
   sentByYou: v.submitted_by === me.userId,
-  canApprove: v.status === "waiting" && v.submitted_by !== me.userId,
+  canApprove:
+    v.status === "waiting" &&
+    v.submitted_by !== me.userId &&
+    (v.approver_id === null || v.approver_id === me.userId),
+  approverId: v.approver_id,
+  approverName: v.approver_name,
 });
 
 /** Academies that reword each phrase (the one cross-academy read: counts only). */
@@ -220,7 +254,7 @@ export const opsSiteWords = api(
     offset?: Query<number>;
     limit?: Query<number>;
   }): Promise<OpsWordsView> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       const catalogue = await liveCatalogue();
       const [draft, counts] = await Promise.all([
@@ -324,7 +358,7 @@ async function diffOf(op: WebsiteOperator): Promise<OpsDraftDiff> {
 
 export const opsSiteWordsDraft = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/draft" },
-  async (): Promise<OpsDraftDiff> => guard(async () => diffOf(await websiteOperator())),
+  async (): Promise<OpsDraftDiff> => opsGuard(async () => diffOf(await websiteOperator())),
 );
 
 export interface OpsWordVersionView {
@@ -344,7 +378,7 @@ export interface OpsWordVersionView {
 export const opsSiteWordVersions = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/versions" },
   async (): Promise<{ versions: OpsWordVersionView[] }> =>
-    guard(async () => {
+    opsGuard(async () => {
       await websiteOperator();
       await ensureCatalogue();
       const rows = await withGlobal(await getOrm(), (em) =>
@@ -401,7 +435,8 @@ async function saveChanges(
 ): Promise<void> {
   await em.execute(
     `UPDATE site_word_versions SET changes = ?::jsonb, status = 'draft', reject_reason = NULL,
-            decided_by = NULL, decided_name = NULL, decided_at = NULL, updated_at = now()
+            decided_by = NULL, decided_name = NULL, decided_at = NULL, approver_id = NULL,
+            approver_name = NULL, updated_at = now()
       WHERE version = ?`,
     [JSON.stringify(changes), v.version],
   );
@@ -416,7 +451,7 @@ const lockedError = () =>
 export const opsEditSiteWord = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/ops/site-words/draft" },
   async (req: EditWordRequest): Promise<{ row: OpsWordRow; draft: OpsDraftView }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       if (!isSiteWordKey(req.key))
         throw coded.notFound("marketing_words_phrase_not_found", "no such phrase");
@@ -473,7 +508,7 @@ export const opsEditSiteWord = api(
 export const opsRevertSiteWord = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/revert" },
   async (req: Idem & { key: string }): Promise<{ draft: OpsDraftView | null }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -497,7 +532,7 @@ export const opsRevertSiteWord = api(
 export const opsDiscardSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/discard" },
   async (req: Idem): Promise<{ discarded: boolean }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -520,10 +555,20 @@ export const opsDiscardSiteWords = api(
 
 export const opsSubmitSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/submit" },
-  async (req: Idem & { note?: string }): Promise<{ draft: OpsDraftView }> =>
-    guard(async () => {
+  async (req: Idem & { note?: string; approverId?: string }): Promise<{ draft: OpsDraftView }> =>
+    opsGuard(async () => {
       const op = await websiteOperator();
       const note = (req.note ?? "").trim().slice(0, 500) || null;
+      // Asking a named operator: they must be on the roster with `website_content` and not the caller.
+      let approver: { userId: string; name: string } | null = null;
+      if (req.approverId !== undefined && req.approverId !== "") {
+        approver = (await websiteApprovers(op)).find((o) => o.userId === req.approverId) ?? null;
+        if (!approver)
+          throw coded.invalidArgument(
+            "marketing_words_approver_invalid",
+            "that operator cannot approve website words: choose another",
+          );
+      }
       return idempotent(
         idempotencyStore,
         { tenant: null, op: "opsSubmitSiteWords", key: req.idempotencyKey },
@@ -547,16 +592,23 @@ export const opsSubmitSiteWords = api(
               `UPDATE site_word_versions
                   SET status = 'waiting', submitted_by = ?, submitted_name = ?, submitted_at = now(),
                       note = ?, reject_reason = NULL, decided_by = NULL, decided_name = NULL,
-                      decided_at = NULL, updated_at = now()
+                      decided_at = NULL, approver_id = ?, approver_name = ?, updated_at = now()
                 WHERE ${OPEN} AND version = ?`,
-              [op.userId, op.name, note, diff.draft!.version],
+              [
+                op.userId,
+                op.name,
+                note,
+                approver?.userId ?? null,
+                approver?.name ?? null,
+                diff.draft!.version,
+              ],
             );
             return (await openDraft(em))!;
           });
           await trailWebsiteAction(
             op,
             "site_words.submitted",
-            `draft version ${diff.draft.version} sent for approval: ${diff.changes.length} phrases`,
+            `draft version ${diff.draft.version} sent for approval: ${diff.changes.length} phrases${approver ? ", an operator was asked" : ""}`,
           );
           return { draft: draftView(out, op) };
         },
@@ -567,7 +619,7 @@ export const opsSubmitSiteWords = api(
 export const opsWithdrawSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/withdraw" },
   async (req: Idem): Promise<{ draft: OpsDraftView }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -579,7 +631,8 @@ export const opsWithdrawSiteWords = api(
               throw coded.failedPrecondition("marketing_words_not_waiting", "nothing is waiting");
             await em.execute(
               `UPDATE site_word_versions SET status = 'draft', submitted_by = NULL, submitted_name = NULL,
-                      submitted_at = NULL, updated_at = now() WHERE version = ?`,
+                      submitted_at = NULL, approver_id = NULL, approver_name = NULL, updated_at = now()
+               WHERE version = ?`,
               [v.version],
             );
             return (await openDraft(em))!;
@@ -598,7 +651,7 @@ export const opsWithdrawSiteWords = api(
 export const opsApproveSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/approve" },
   async (req: Idem): Promise<{ version: number; phrases: number }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
       return idempotent(
         idempotencyStore,
@@ -619,6 +672,11 @@ export const opsApproveSiteWords = api(
               throw coded.permissionDenied(
                 "marketing_words_own_change",
                 "you cannot approve your own change: ask another operator",
+              );
+            if (v.approver_id !== null && v.approver_id !== op.userId)
+              throw coded.permissionDenied(
+                "marketing_words_not_your_approval",
+                "this change was sent to another operator to approve",
               );
             // The draft is checked again against the words now live: another version may have moved them.
             for (const [key, change] of Object.entries(v.changes)) {
@@ -656,6 +714,7 @@ export const opsApproveSiteWords = api(
             );
             return { version: Number(v.version), phrases: Object.keys(v.changes).length };
           });
+          await wordsPublished();
           await trailWebsiteAction(
             op,
             "site_words.approved",
@@ -670,7 +729,7 @@ export const opsApproveSiteWords = api(
 export const opsRejectSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/draft/reject" },
   async (req: Idem & { reason: string }): Promise<{ draft: OpsDraftView }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       const reason = (req.reason ?? "").trim();
       if (reason.length < 10 || reason.length > 500)
@@ -690,6 +749,11 @@ export const opsRejectSiteWords = api(
               throw coded.permissionDenied(
                 "marketing_words_own_change",
                 "you cannot decide your own change: withdraw it instead",
+              );
+            if (v.approver_id !== null && v.approver_id !== op.userId)
+              throw coded.permissionDenied(
+                "marketing_words_not_your_approval",
+                "this change was sent to another operator to approve",
               );
             await em.execute(
               `UPDATE site_word_versions SET status = 'rejected', reject_reason = ?, decided_by = ?,
@@ -712,7 +776,7 @@ export const opsRejectSiteWords = api(
 export const opsRestoreSiteWords = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/versions/restore" },
   async (req: Idem & { version: number }): Promise<{ draft: OpsDraftView }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -762,4 +826,124 @@ export const opsRestoreSiteWords = api(
         },
       );
     }),
+);
+
+// --- who may approve, who rewords, the seed -------------------------------------------------------------------------
+
+export const opsSiteWordApprovers = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/approvers" },
+  async (): Promise<{ operators: { userId: string; name: string }[] }> =>
+    opsGuard(async () => ({ operators: await websiteApprovers(await websiteOperator()) })),
+);
+
+export interface OpsWordOverrider {
+  /** `ten_…` */
+  id: string;
+  name: string;
+  /** The languages in which it has its own words. */
+  locales: SiteWordLocale[];
+}
+
+export interface OpsWordOverridersView {
+  key: string;
+  /** All academies that reword it; `academies` lists at most `OVERRIDER_LIST` of them, by name. */
+  total: number;
+  academies: OpsWordOverrider[];
+}
+
+const OVERRIDER_LIST = 100;
+
+/** The academies that reword a phrase, by name (an operator's read: names only, never their words). */
+export const opsSiteWordOverriders = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/overriders" },
+  async (req: { key: Query<string> }): Promise<OpsWordOverridersView> =>
+    opsGuard(async () => {
+      await websiteOperator();
+      if (!isSiteWordKey(req.key) || !(await liveCatalogue()).meta.has(req.key))
+        throw coded.notFound("marketing_words_phrase_not_found", "no such phrase");
+      const rows = await withGlobal(await getOrm(), async (em) => {
+        await em.execute(`SELECT set_config('app.bypass_rls', 'on', true)`);
+        return em.execute<{ tenant_id: string; locale: SiteWordLocale }[]>(
+          `SELECT tenant_id::text AS tenant_id, locale FROM site_word_overrides
+            WHERE key = ? AND (text IS NOT NULL OR live_text IS NOT NULL)`,
+          [req.key],
+        );
+      });
+      const byTenant = new Map<string, SiteWordLocale[]>();
+      for (const r of rows)
+        byTenant.set(r.tenant_id, [...(byTenant.get(r.tenant_id) ?? []), r.locale]);
+      const ids = [...byTenant.keys()].map((u) => toPublicId("tenant", u));
+      const named: { id: string; name: string }[] = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { tenants } = await tenancy.tenantSummaries({ ids: ids.slice(i, i + 200) });
+        for (const t of tenants) named.push({ id: t.id, name: t.name });
+      }
+      named.sort((a, b) => a.name.localeCompare(b.name));
+      return {
+        key: req.key,
+        total: byTenant.size,
+        academies: named.slice(0, OVERRIDER_LIST).map((t) => ({
+          id: t.id,
+          name: t.name,
+          locales: SITE_WORD_LOCALES.filter((l) =>
+            (byTenant.get(fromPublicId("tenant", t.id)) ?? []).includes(l),
+          ),
+        })),
+      };
+    }),
+);
+
+/** What putting the code's seed over the catalogue would do (read only). */
+export const opsSiteWordsReseed = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-words/reseed" },
+  async (): Promise<{ add: number; update: number; keep: number }> =>
+    opsGuard(async () => {
+      await websiteOperator();
+      await ensureCatalogue();
+      return reseedPreview();
+    }),
+);
+
+/**
+ * The one-time "Reseed words" action for staging and production, where a changed seed never moves
+ * live words by itself: phrases the seed lacks are added and words no operator has reworded take the
+ * seed's newest, as ONE published version made by the platform ("Seed update"). Idempotent: a second
+ * run changes nothing and makes no version. Needs a fresh second factor; audited with counts only.
+ */
+export const opsReseedSiteWords = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-words/reseed" },
+  async (
+    req: Idem,
+  ): Promise<{ version: number | null; add: number; update: number; keep: number }> =>
+    opsGuard(async () => {
+      const op = await websiteOperator({ stepUp: true });
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsReseedSiteWords", key: req.idempotencyKey },
+        async () => {
+          await ensureCatalogue();
+          const out = await reseedCatalogue();
+          if (out.version !== null) await wordsPublished();
+          await trailWebsiteAction(
+            op,
+            "site_words.reseeded",
+            out.version === null
+              ? "seed checked: nothing to change"
+              : `seed applied as version ${out.version}: ${out.add} new phrases, ${out.update} updated, ${out.keep} kept`,
+          );
+          return out;
+        },
+      );
+    }),
+);
+
+/**
+ * "Ask <name> for access": the operators who administer the roster, by name. Any signed-in operator
+ * may read it, with or without `website_content` (the no-permission screen needs it); nobody else
+ * gets an answer. Names only, never an address or a capability list.
+ */
+export const opsRosterAdmins = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/roster-admins" },
+  async (): Promise<{ admins: { name: string }[] }> =>
+    opsGuard(async () => ({ admins: await rosterAdmins(await anyOperator()) })),
 );

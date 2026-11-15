@@ -7,6 +7,7 @@ import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { failureEmail, runDueSchedule } from "./site-schedule";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * Scheduled publishing (canvas EditorSchedule): a schedule publishes the draft as it was when set;
@@ -85,7 +86,7 @@ beforeAll(async () => {
   A = await world("sca");
   B = await world("scb");
   const v = await save(A, doc([hero("Live words")]));
-  await marketing.publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
+  await publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
 });
 
 describe("set, drift, include, cancel and undo", () => {
@@ -181,7 +182,7 @@ describe("the runner", () => {
 
   it("a member's Publish leaves the unapproved AI draft out too", async () => {
     const v = await save(A, doc([hero("Published by hand"), text("The AI's words")]));
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
     expect(await titles(A)).toEqual(["Published by hand"]);
     // The draft keeps the section for the member to approve or change.
     const ed = await marketing.siteEditorV2({ authData: A.owner });

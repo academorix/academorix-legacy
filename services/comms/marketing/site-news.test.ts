@@ -9,6 +9,7 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { SHOW_ME_KEY } from "./site-coaches";
 import { serveSiteImage, sweepSiteImages } from "./site-images";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * News on the website (canvas SiteNews, SiteNewsPost, SiteNewsMore): staff write a draft, save it
@@ -62,7 +63,7 @@ async function world(tag: string): Promise<World> {
     { idempotencyKey: idem(), version: v.version, draft: d },
     as(w.owner),
   );
-  await marketing.publishSiteV2({ idempotencyKey: idem(), version: saved.version }, as(w.owner));
+  await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, as(w.owner));
   return { ...w, host };
 }
 

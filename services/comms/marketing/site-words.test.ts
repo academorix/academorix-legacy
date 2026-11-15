@@ -24,6 +24,7 @@ import {
   replayVersions,
   resetCatalogueMemory,
 } from "./site-words-store";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The platform word catalogue (sites revamp wave 3g): the seed's own integrity, the two-operator
@@ -525,7 +526,7 @@ describe("the served site", () => {
         },
         { authData: W.owner },
       );
-      return marketing.publishSiteV2(
+      return publishSiteV2(
         { idempotencyKey: idem(), version: saved.version },
         { authData: W.owner },
       );
@@ -544,7 +545,8 @@ describe("the served site", () => {
     expect(words.words.words.en["content.bookTrial"]).toBe("Book a place");
     expect(words.words.words.ar["content.bookTrial"]).toBeTruthy();
     expect(words.terms).toEqual({ trial: null, vat: null });
-    expect(words.policies).toEqual({});
+    // A site goes live with a published privacy policy and no other (test-fixtures.ts publishes it).
+    expect(Object.keys(words.policies)).toEqual(["privacy"]);
     // A classic answer (no accept=v2) never carries them.
     // Edited after the publish: visitors still read the old words until the next publish.
     await new Promise((r) => setTimeout(r, 20));

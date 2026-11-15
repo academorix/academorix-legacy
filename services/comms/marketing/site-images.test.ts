@@ -23,6 +23,7 @@ import {
   sweepSiteImages,
   unregisteredSiteImages,
 } from "./site-images";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * Website pictures (sites revamp, content contract §2): registration as an editor, the photo
@@ -143,10 +144,7 @@ async function publish(w: World, d: SiteDocumentV2) {
     { idempotencyKey: idem(), version: v.version, draft: d },
     { authData: w.owner },
   );
-  await marketing.publishSiteV2(
-    { idempotencyKey: idem(), version: saved.version },
-    { authData: w.owner },
-  );
+  await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: w.owner });
 }
 
 let A: World;

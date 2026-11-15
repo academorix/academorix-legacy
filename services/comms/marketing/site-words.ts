@@ -161,7 +161,7 @@ export async function siteExtrasFor(
         const [t, o, p] = await Promise.all([
           readTerms(em),
           overrideRows(em),
-          publishedPolicies(em, name),
+          publishedPolicies(em, name, { draft }),
         ]);
         return [t, o, p] as const;
       },
@@ -194,6 +194,23 @@ export async function siteExtrasFor(
     }
     throw e;
   }
+}
+
+/**
+ * The platform's words alone, for a page that belongs to no academy (the organisation hub): the
+ * catalogue's neutral phrases, no academy's own, no trial or VAT claim, no policy of an academy
+ * (the hub links the platform's own pages). Any failure answers the last good copy of this.
+ */
+export async function platformExtras(): Promise<SiteWordsExtras> {
+  const catalogue = await liveCatalogue();
+  return {
+    words: {
+      version: `${catalogue.version}.platform`,
+      words: resolveWordsFor(catalogue.words, {}, false),
+    },
+    terms: { trial: null, vat: null },
+    policies: {},
+  };
 }
 
 // --- the public endpoint -----------------------------------------------------------------------------

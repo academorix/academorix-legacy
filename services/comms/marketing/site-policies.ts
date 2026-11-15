@@ -33,7 +33,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
-import { trailWebsiteAction, websiteOperator } from "./site-ops-auth";
+import { opsGuard, trailWebsiteAction, websiteOperator } from "./site-ops-auth";
 import { POLICY_TEMPLATE_SEED } from "./site-policy-seed";
 import { dropWordsExtras } from "./site-words-cache";
 import { tid } from "./tenant-sql";
@@ -240,12 +240,27 @@ export async function readTerms(em: EntityManager): Promise<StoredTerms> {
   return { trial, vatNote: r.vat_note };
 }
 
-/** The policies a visitor can read: the published version of each kind, `{academy}` filled in. */
+/**
+ * The policies a visitor can read: the published version of each kind, `{academy}` filled in. With
+ * `draft` (the editor's preview) a kind with a draft shows the draft instead, so what the member is
+ * writing is what the preview draws; a kind with no published version and a draft shows the draft.
+ */
 export async function publishedPolicies(
   em: EntityManager,
   academyName: string,
+  opts: { draft?: boolean } = {},
 ): Promise<PublicPolicies> {
-  const rows = (await policyRows(em)).filter((r) => r.status === "published");
+  const all = await policyRows(em);
+  const rows = (
+    opts.draft
+      ? SITE_POLICY_RECORD_KINDS.flatMap((k) => {
+          const of = all.filter((r) => r.kind === k);
+          const pick =
+            of.find((r) => r.status === "draft") ?? of.find((r) => r.status === "published");
+          return pick ? [pick] : [];
+        })
+      : all.filter((r) => r.status === "published")
+  ).map((r) => (r.published_at ? r : { ...r, published_at: r.updated_at }));
   const out: PublicPolicies = {};
   const fillAll = (t: Partial<Record<SiteLocale, string>>) =>
     Object.fromEntries(
@@ -271,11 +286,14 @@ export async function publishedPolicies(
   return out;
 }
 
+/** Whether the academy (the transaction's tenant) has a published privacy policy. */
+export async function privacyPublished(em: EntityManager): Promise<boolean> {
+  return (await policyRows(em, "privacy")).some((r) => r.status === "published");
+}
+
 /** A site cannot go live without a published privacy policy. */
 export async function hasPrivacyPolicy(a: Caller): Promise<boolean> {
-  return inTenant(a, async (em) =>
-    (await policyRows(em, "privacy")).some((r) => r.status === "published"),
-  );
+  return inTenant(a, privacyPublished);
 }
 
 /** Refuse (`marketing_privacy_policy_required`) while no privacy policy is published. */
@@ -526,13 +544,16 @@ const audit = (
   kind: SitePolicyRecordKind,
   version: number,
   key?: string,
-) =>
-  recordAudit(a, a.tenantID, {
+) => {
+  // A draft changed too: the editor's preview reads drafts, so the composed words are dropped now.
+  dropWordsExtras(a.tenantID);
+  return recordAudit(a, a.tenantID, {
     action,
     scopePath: rootOf(a),
     target: { type: "site", id: `policy:${kind}`, label: `${kind} v${version}` },
     idempotencyKey: key ?? null,
   });
+};
 
 export interface StartSitePolicyRequest extends Idem {
   kind: SitePolicyRecordKind;
@@ -902,7 +923,7 @@ export interface OpsPolicyTemplatesView {
 export const opsPolicyTemplates = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-policy-templates" },
   async (): Promise<OpsPolicyTemplatesView> =>
-    guard(async () => {
+    opsGuard(async () => {
       await websiteOperator();
       const rows = await templateVersions();
       return {
@@ -930,7 +951,7 @@ export const opsPublishPolicyTemplate = api(
   async (
     req: PublishPolicyTemplateRequest,
   ): Promise<{ kind: SitePolicyRecordKind; version: number }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
       const kind = kindOf(req.kind);
       const content = cleanPolicy(req.content);

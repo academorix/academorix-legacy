@@ -13,6 +13,7 @@ import {
 import { liveDocument } from "./site";
 import { onPlanChanged } from "./site-sources";
 import { publicKey, wallTime } from "./site-v2";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The academy website v2 (plan sites-builder-2026-11-12 §5–6, review F1 / F4 / F5 / F6): the
@@ -232,7 +233,7 @@ describe("website v2: editor endpoints kept apart (F4)", () => {
     expect(three.template).toBe("sports");
     expect(three.editedBy.map((e) => e.you)).toEqual([false, true]);
     // A publish empties the list; the template stays.
-    const live = await marketing.publishSiteV2(
+    const live = await publishSiteV2(
       { idempotencyKey: idem(), version: three.version },
       { authData: W.owner },
     );
@@ -269,7 +270,7 @@ describe("website v2: editor endpoints kept apart (F4)", () => {
 describe("website v2: publish and the public live data (F1, F5)", () => {
   it("publishes; resolve serves v2 only to a Worker that accepts it", async () => {
     const v = await marketing.siteEditorV2({ authData: A.owner });
-    const pub = await marketing.publishSiteV2(
+    const pub = await publishSiteV2(
       { idempotencyKey: idem(), version: v.version },
       { authData: A.owner },
     );
@@ -291,7 +292,8 @@ describe("website v2: publish and the public live data (F1, F5)", () => {
     const { words, terms, policies, ...data } = served;
     expect(words?.version).toMatch(/^\d+\.[0-9a-f]{8}$/);
     expect(terms).toEqual({ trial: null, vat: null });
-    expect(policies).toEqual({});
+    // A site goes live with a published privacy policy and no other (test-fixtures.ts publishes it).
+    expect(Object.keys(policies ?? {})).toEqual(["privacy"]);
     expect(JSON.stringify(words)).not.toMatch(INTERNAL_ID);
     const json = JSON.stringify(data);
     // Nothing written by staff in tenancy, scheduling or commerce; no person; no id; no contact.
@@ -374,7 +376,7 @@ describe("website v2: way back and take-down (F4, F5)", () => {
       { idempotencyKey: idem(), version: 1, draft: doc(C) },
       { authData: C.owner },
     );
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version: 2 }, { authData: C.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version: 2 }, { authData: C.owner });
     expect((await marketing.resolveSite({ host: C.host })).site.pages[0]!.title.en).toBe("Classic");
     expect((await marketing.resolveSite({ host: C.host, accept: "v2" })).renderer).toBe("v2");
     expect((await marketing.siteEditor({ authData: C.owner })).draft.pages[0]!.title.en).toBe(
@@ -401,7 +403,7 @@ describe("website v2: way back and take-down (F4, F5)", () => {
       { idempotencyKey: idem(), version: 0, draft: doc(D) },
       { authData: D.owner },
     );
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: D.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: D.owner });
     expect((await marketing.siteData({ host: D.host })).sections.length).toBeGreaterThan(0);
     // Taking the site offline needs a fresh second factor (step-up); nothing changes without it.
     expect(
@@ -457,10 +459,7 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
     expect(staged.draft?.primary).toMatch(/^oklch\(/);
     await saveHero(F, "Train like a falcon", 0);
     const key = idem();
-    const pub = await marketing.publishSiteV2(
-      { idempotencyKey: key, version: 1 },
-      { authData: F.owner },
-    );
+    const pub = await publishSiteV2({ idempotencyKey: key, version: 1 }, { authData: F.owner });
     expect(pub.result).toEqual({ site: "ok", brand: "ok" });
     expect(pub.renderer).toBe("v2");
     // The brand is live for everyone, and nothing is staged any more.
@@ -469,10 +468,7 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
     );
     expect((await tenancy.themeDraft({ authData: F.owner })).draft).toBeNull();
     // A retried Publish (same key) answers the same and applies nothing twice.
-    const again = await marketing.publishSiteV2(
-      { idempotencyKey: key, version: 1 },
-      { authData: F.owner },
-    );
+    const again = await publishSiteV2({ idempotencyKey: key, version: 1 }, { authData: F.owner });
     expect(again.result).toEqual(pub.result);
   });
 
@@ -485,10 +481,7 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
       grants: [{ ...grant("owner", G.rootPath), role: null, permission: "site.content.edit" }],
     });
     await saveHero(G, "Train like a falcon", 0, web);
-    const pub = await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: 1 },
-      { authData: web },
-    );
+    const pub = await publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: web });
     expect(pub.result).toEqual({ site: "ok", brand: "skipped" });
     expect(pub.renderer).toBe("v2");
     expect((await tenancy.tenantTheme({ authData: G.owner })).theme).toBeNull();
@@ -505,15 +498,11 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
     // Saved half-typed (no hero title): fine as a draft, refused at Publish.
     await saveHero(H, "", 0);
     expect(
-      await code(
-        marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: H.owner }),
-      ),
+      await code(publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: H.owner })),
     ).toBe("failed_precondition");
     // An editor working on an old copy: refused before anything is touched too.
     expect(
-      await code(
-        marketing.publishSiteV2({ idempotencyKey: idem(), version: 0 }, { authData: H.owner }),
-      ),
+      await code(publishSiteV2({ idempotencyKey: idem(), version: 0 }, { authData: H.owner })),
     ).toBe("aborted");
     expect((await tenancy.tenantTheme({ authData: H.owner })).theme).toBeNull();
     expect((await tenancy.themeDraft({ authData: H.owner })).draft).not.toBeNull();
@@ -529,10 +518,7 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
       { authData: J.owner },
     );
     await saveHero(J, "Train like a falcon", 0);
-    const pub = await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: 1 },
-      { authData: J.owner },
-    );
+    const pub = await publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: J.owner });
     expect(typeof pub.result.brand).toBe("object");
     expect(typeof pub.result.site).toBe("object");
     // The site half says why too (the dialog reports the site's failure first).
@@ -573,7 +559,7 @@ describe("website v2: a plan change drops the cached live data (§13 follow-up)"
       { idempotencyKey: idem(), version: 0, draft: doc(K) },
       { authData: K.owner },
     );
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: K.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: K.owner });
     // Read once: the answer is now cached for this published version.
     expect((await fees(K))[0]?.fee?.amountMinor).toBe(65_000);
     await plan(K, 70_000, true);

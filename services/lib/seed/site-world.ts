@@ -1,4 +1,4 @@
-import type { SiteImagePeople, SiteText, SportKey } from "@academorix/domain";
+import type { SiteImagePeople, SiteText, SiteTrialTerms, SportKey } from "@academorix/domain";
 
 import { ACE_NEWS, ACE_SITE } from "./site-content-ace";
 import { DUNES_NEWS, DUNES_SITE } from "./site-content-dunes";
@@ -204,6 +204,11 @@ export interface SiteAcademySpec {
    * it instead of the Academorix app. Demo ids only (no real listing). None: the Academorix app.
    */
   brandedApp?: { name: string; appStoreId: string; playPackage: string };
+  /**
+   * The words on money: a trial is free or costs a price (Elite and Dunes free, Ace AED 50.00). The
+   * VAT note is not here: it follows what Finance has confirmed (dev-seed-website-legal.ts).
+   */
+  terms: { trial: SiteTrialTerms };
   /** What the fees section's offers show, and the announcement bar that points at one. */
   offers?: {
     items: SiteOfferSpec[];
@@ -777,6 +782,7 @@ const ELITE: SiteAcademySpec = {
   /** The programmes in a league (the results page). */
   league: ["u10", "u12g"],
   widgetSites: widgetSites("elite"),
+  terms: { trial: { kind: "free" } },
   brandedApp: {
     name: "Elite Sports",
     appStoreId: "990000101",
@@ -980,6 +986,7 @@ const ACE: SiteAcademySpec = {
     team: "coaches",
   },
   widgetSites: widgetSites("ace"),
+  terms: { trial: { kind: "priced", priceMinor: 5000, currency: "AED" } },
 };
 
 // --- Dunes Swim and Tennis ------------------------------------------------------------------
@@ -1197,6 +1204,7 @@ const DUNES: SiteAcademySpec = {
     team: "coaches",
   },
   widgetSites: widgetSites("dunes"),
+  terms: { trial: { kind: "free" } },
 };
 
 /** The demo academies with a website, by slug. */

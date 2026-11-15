@@ -7,6 +7,7 @@ import { idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { choosableDraft } from "./site-preview";
 import { liveData } from "./site-v2";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The site content contract, part 1 (sites revamp, 14 Nov): programmes, timetable and trials
@@ -214,10 +215,7 @@ describe("live items: sport and branch keys (content contract §1)", () => {
       },
       { authData: A.owner },
     );
-    await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: v.version + 1 },
-      { authData: A.owner },
-    );
+    await publishSiteV2({ idempotencyKey: idem(), version: v.version + 1 }, { authData: A.owner });
     const first = await marketing.siteData({ host: A.host });
     const second = await marketing.siteData({ host: A.host });
     expect(items(second, "progs")[0]?.branch).toBe(items(first, "where")[0]?.key);
@@ -326,10 +324,7 @@ describe("pictures, reviews and coaches (content contract §2 to §4)", () => {
     );
     expect(
       await code(
-        marketing.publishSiteV2(
-          { idempotencyKey: idem(), version: saved.version },
-          { authData: W.owner },
-        ),
+        publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: W.owner }),
       ),
     ).toBe("failed_precondition");
   });
@@ -350,10 +345,7 @@ describe("pictures, reviews and coaches (content contract §2 to §4)", () => {
       },
       { authData: W.owner },
     );
-    await marketing.publishSiteV2(
-      { idempotencyKey: idem(), version: saved.version },
-      { authData: W.owner },
-    );
+    await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: W.owner });
     const r = await marketing.resolveSite({ host: W.host, accept: "v2" });
     const json = JSON.stringify(r.site);
     expect(json).not.toMatch(INTERNAL_ID);

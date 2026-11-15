@@ -26,6 +26,7 @@ import {
   pictureMime,
 } from "./site-links";
 import { branchKeysOf, liveData, publicKey } from "./site-v2";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The wave 3f backend (canvas EditorEmbedBlocks, EditorApp, SiteTrialInstant): website PDFs
@@ -142,10 +143,7 @@ async function publish(w: World, d: SiteDocumentV2) {
     { idempotencyKey: idem(), version: v.version, draft: d },
     { authData: w.owner },
   );
-  return marketing.publishSiteV2(
-    { idempotencyKey: idem(), version: saved.version },
-    { authData: w.owner },
-  );
+  return publishSiteV2({ idempotencyKey: idem(), version: saved.version }, { authData: w.owner });
 }
 
 const registerPdf = (w: World, name = "winter-camp-timetable.pdf") =>

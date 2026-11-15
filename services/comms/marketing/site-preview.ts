@@ -34,6 +34,7 @@ import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
 import { brandedAppOf } from "./site-app";
 import { liveData, publicKey } from "./site-v2";
+import { siteExtrasFor } from "./site-words";
 import { tid } from "./tenant-sql";
 
 /*
@@ -670,6 +671,10 @@ export const sitePreview = api(
         g.tenant,
         staged,
       );
+      // The draft's words, trial and VAT terms and policies: what the member has written and not yet
+      // published shows (the overrides' draft text, the draft policy over the live one). A failure
+      // leaves them out and the preview falls back to the platform's defaults.
+      const extras = await siteExtrasFor(g.tenant, null, { draft: true }).catch(() => null);
       return {
         academy: shownAcademy,
         site: siteView,
@@ -677,7 +682,13 @@ export const sitePreview = api(
         primaryHost: primary ?? normalHost(host),
         publishedAt: null,
         moved: false,
-        live: { ...data, sections: data.sections.filter((s) => shown.has(s.sectionId)) },
+        live: {
+          ...data,
+          sections: data.sections.filter((s) => shown.has(s.sectionId)),
+          ...(extras
+            ? { words: extras.words, terms: extras.terms, policies: extras.policies }
+            : {}),
+        },
         consoleOrigin: g.consoleOrigin,
       };
     }),

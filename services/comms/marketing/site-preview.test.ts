@@ -23,6 +23,7 @@ import {
   tokenHash,
   type PreviewGrant,
 } from "./site-preview";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The Website editor's preview (plan sites-builder-2026-11-12 §10, review F8), "Shown on the
@@ -453,7 +454,7 @@ describe("GET /sites/data: the per-academy limiter counts only cache misses (rev
   it("a cached answer costs no budget; a miss costs one", async () => {
     const L = await world("pvl");
     const version = await saveDraft(L, "Limited");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
     const used = async () =>
       (await sendLimits.get(rateLimitKey(DATA_TENANT, L.tenantId)).catch(() => 0)) ?? 0;
     const before = await used();
@@ -511,6 +512,44 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     });
   });
 
+  it("carries the draft's words, trial terms and policies: what is not published yet shows", async () => {
+    const X = await world("pvw");
+    await saveDraft(X, "Words");
+    const MAIN = "content.bookTrial";
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: "Book a place" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteTerms(
+      { idempotencyKey: idem(), trial: { kind: "free" }, vatNote: null },
+      { authData: X.owner },
+    );
+    await marketing.startSitePolicy(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    const { token } = await mint(X.admin);
+    const p = await preview(X.host, token);
+    expect(p.live.words?.words.en[MAIN]).toBe("Book a place");
+    expect(p.live.terms?.trial).toEqual({ kind: "free" });
+    // Never published, yet the draft policy is what the preview draws.
+    expect(p.live.policies?.privacy?.sections.length).toBeGreaterThan(0);
+    // The public live data of the same academy has no words: it is not published.
+    expect(await code(marketing.siteData({ host: X.host }))).toBe("not_found");
+    // Taking the draft away shows the platform's words and no policy again.
+    await marketing.discardSitePolicyDraft(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: null },
+      { authData: X.owner },
+    );
+    const after = await preview(X.host, token);
+    expect(after.live.words?.words.en[MAIN]).not.toBe("Book a place");
+    expect(after.live.policies?.privacy).toBeUndefined();
+  });
+
   it("publishing ends the token; a new one shows the next draft", async () => {
     const D = await world("pvd");
     const version = await saveDraft(D, "First");
@@ -518,7 +557,7 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     expect((await preview(D.host, token)).site.pages[0]!.sections[0]).toMatchObject({
       title: { en: "First" },
     });
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
     expect(await code(preview(D.host, token))).toBe("not_found");
     await saveDraft(D, "Second");
     const next = await mint(D.admin);
@@ -563,7 +602,8 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
       for (const banned of [SENTINEL, "Haddad", "Omar", "Staff rate", "Downtown", "Hidden group"])
         expect(s, banned).not.toContain(banned);
       expect(s).not.toMatch(INTERNAL_ID);
-      expect(s).not.toMatch(/@|\+\d{6,}/);
+      // The platform's words ride along and hold the form placeholders ("name@example.com", "+971").
+      if (!s.startsWith("$.live.words.")) expect(s).not.toMatch(/@|\+\d{6,}/);
     }
   });
 
@@ -631,7 +671,7 @@ describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
     const E = await world("pve");
     // Publish first (it ends tokens), then live brand = baseline; stage a brand after.
     const version = await saveDraft(E, "Brand draft");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
     await saveDraft(E, "Brand draft 2");
     const live = await marketing.resolveSite({ host: E.host, accept: "v2" });
     const { baseVersion } = await tenancy.themeDraft({ authData: E.owner });
@@ -694,7 +734,7 @@ describe("GET /marketing/site/references (F1)", () => {
   beforeAll(async () => {
     R = await world("pvr");
     const version = await saveDraft(R, "Live");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
   });
 
   it("names the records the published site shows, to members who may read them", async () => {

@@ -22,6 +22,7 @@ import { normaliseWidgetSite } from "@academorix/domain";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import type { SeedNewsPost } from "../../lib/seed/site-content-elite";
+import { seedLegal } from "./dev-seed-website-legal";
 import { seedOffers } from "./dev-seed-website-offers";
 import {
   DAY,
@@ -243,6 +244,8 @@ class WebsiteRun {
     await this.block("news", () => this.news());
     await this.block("widget key", () => this.widgetKey());
     await this.block("app", () => this.brandedApp());
+    // Before the document goes live: a site needs a published privacy policy.
+    await this.block("policies and trial words", () => this.legal());
     await this.publish();
   }
 
@@ -384,6 +387,14 @@ class WebsiteRun {
     this.offerIds = r.offers;
     this.campIds = r.camps;
     return r.note;
+  }
+
+  private async legal(): Promise<string | null> {
+    return seedLegal(this.spec, {
+      tenantId: this.input.tenantId,
+      owner: this.owner,
+      key: (...p) => this.key(...p),
+    });
   }
 
   private async staffByUser(): Promise<Map<string, { id: string; hasApproved: boolean }>> {

@@ -28,6 +28,7 @@ import {
 } from "./site-forms";
 import { publicKey } from "./site-v2";
 import { catalogueSeed } from "./site-words-store";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * Website forms (plan sites-builder Stage 4 §9): the Worker-only bearer, the signed stamp, the
@@ -119,10 +120,7 @@ async function world(tag: string): Promise<World> {
     { authData: w.owner },
   );
   const v2 = await marketing.siteEditorV2({ authData: w.owner });
-  await marketing.publishSiteV2(
-    { idempotencyKey: idem(), version: v2.version },
-    { authData: w.owner },
-  );
+  await publishSiteV2({ idempotencyKey: idem(), version: v2.version }, { authData: w.owner });
   // people learns the academy's root from a member's request (the lead lands there).
   await people.leadBoard({}, { authData: w.owner }).catch(() => undefined);
   const salt = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {

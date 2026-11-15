@@ -33,6 +33,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { placedAiDrafts } from "./site-assistant";
+import { privacyPublished, requirePrivacyPolicy } from "./site-policies";
 import { purgeSiteCache } from "./site-purge";
 import { recheckChoices } from "./site-v2";
 import { recordSiteVersion } from "./site-version-store";
@@ -184,6 +185,8 @@ async function snapshot(
       "Save the website before publishing it",
     );
   if (site.version !== version) throw changed();
+  // A site goes live only with a published privacy policy, so a schedule can't be set without one.
+  await requirePrivacyPolicy(a);
   const draft = upgradeSite(site.draft);
   const problems = sitePublishProblems(draft);
   if (problems.length)
@@ -428,6 +431,8 @@ export async function runDueSchedule(
       return fail("offline");
     const doc = upgradeSite(due.document);
     if (sitePublishProblems(doc).length) return fail("error");
+    // The privacy policy was withdrawn since the schedule was set: nothing goes live.
+    if (!(await privacyPublished(em))) return fail("error");
     await em.execute(
       `UPDATE site_documents
           SET published = ?::jsonb, published_renderer = 'v2',

@@ -19,6 +19,7 @@ import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { getOrm } from "./orm";
 import type { PublicSiteWire } from "./site";
+import { platformExtras } from "./site-words";
 
 /*
  * The organisation hub page, marketing's side (sites revamp, board SiteOrgHub;
@@ -160,6 +161,9 @@ export async function publicHub(host: string, acceptV2: boolean): Promise<Public
   };
   const site = orgHubDocument(orgHub, orgHubLocales(locales));
   const first = cards[0]!;
+  // The platform's own words: the hub is no academy's page (no override, no trial or VAT claim, no
+  // academy policy). A catalogue that can not be read leaves them out and the site uses its last good copy.
+  const extras = await platformExtras().catch(() => null);
   return {
     academy: {
       slug: hub.slug,
@@ -173,6 +177,7 @@ export async function publicHub(host: string, acceptV2: boolean): Promise<Public
     },
     site,
     renderer: "v2",
+    ...(extras ? { words: extras.words, terms: extras.terms, policies: extras.policies } : {}),
     primaryHost: hub.host,
     publishedAt: null,
     moved: false,

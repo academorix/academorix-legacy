@@ -4,14 +4,26 @@ import {
   STARTER_LAYOUTS,
   STARTER_TEXT_MAX,
   STARTER_WORD_NAMES,
+  SITE_TEMPLATE_DEFAULT_COLOURS,
+  TEMPLATE_EXPORT_FORMAT,
+  TEMPLATE_EXPORT_VERSION,
   buildStarterDocument,
+  isSiteTemplateColour,
+  parseTemplateExport,
   starterReadiness,
-  starterReady,
   starterSectionKinds,
   suggestLayout,
+  templateChanges,
+  templateChecksPass,
+  templatePublishChecks,
   type SiteDocumentV2,
   type SiteLocale,
+  type SiteTemplateColour,
   type SiteText,
+  type TemplateChange,
+  type TemplateCheck,
+  type TemplateExportFile,
+  type TemplateVersionFacts,
   type StarterInput,
   type StarterLayout,
   type StarterNeeds,
@@ -30,7 +42,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
-import { trailWebsiteAction, websiteOperator } from "./site-ops-auth";
+import { opsGuard, trailWebsiteAction, websiteOperator } from "./site-ops-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -163,6 +175,7 @@ interface VersionRow {
   suits: string[];
   layout: StarterLayout;
   needs: StarterNeeds | null;
+  colour: SiteTemplateColour;
   words: Partial<StarterWords>;
   note: string | null;
   author_name: string;
@@ -171,7 +184,7 @@ interface VersionRow {
   published_at: Date | null;
 }
 
-const VERSION_COLUMNS = `key, version, state, name, description, suits, layout, needs, words, note,
+const VERSION_COLUMNS = `key, version, state, name, description, suits, layout, needs, colour, words, note,
   author_name, updated_at, published_name, published_at`;
 
 /** The four layouts' templates, added once when the catalogue has none. */
@@ -188,9 +201,9 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
     );
     await em.execute(
       `INSERT INTO site_template_versions
-         (key, version, state, name, description, suits, layout, needs, words, note, author_name,
+         (key, version, state, name, description, suits, layout, needs, colour, words, note, author_name,
           created_at, updated_at, published_name, published_at)
-       VALUES (?, 1, 'published', ?::jsonb, ?::jsonb, ?::text[], ?, ?::jsonb, ?::jsonb, 'First version',
+       VALUES (?, 1, 'published', ?::jsonb, ?::jsonb, ?::text[], ?, ?::jsonb, ?, ?::jsonb, 'First version',
                'Academorix', now(), now(), 'Academorix', now())`,
       [
         t.key,
@@ -199,6 +212,7 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
         pgArray(t.suits),
         t.key,
         t.needs ? JSON.stringify(t.needs) : null,
+        SITE_TEMPLATE_DEFAULT_COLOURS[t.key],
         JSON.stringify(SEED_WORDS),
       ],
     );
@@ -252,6 +266,8 @@ export interface OpsTemplateCard {
   /** Sport keys it suits, or `any`. */
   suits: string[];
   needs: StarterNeeds | null;
+  /** The card's colour (a fact of the version: frozen when published). */
+  colour: SiteTemplateColour;
   /** The section kinds it includes, hero first. */
   sections: string[];
   /** The version shown on the card: the draft when there is one, else the live one. */
@@ -277,6 +293,7 @@ function cardOf(t: TemplateRow, vs: VersionRow[], used: Map<string, number>): Op
     description: shown.description,
     suits: shown.suits,
     needs: shown.needs,
+    colour: shown.colour,
     sections: starterSectionKinds(shown.layout),
     shown: {
       version: shown.version,
@@ -318,7 +335,7 @@ export const opsSiteTemplates = api(
     sport?: Query<string>;
     q?: Query<string>;
   }): Promise<OpsTemplatesView> =>
-    guard(async () => {
+    opsGuard(async () => {
       await websiteOperator();
       const { templates, versions, used } = await withGlobal(await getOrm(), async (em) => ({
         ...(await loadAll(em)),
@@ -352,9 +369,26 @@ export const opsSiteTemplates = api(
     }),
 );
 
+/** The facts the diff and the checks read, from a stored version. */
+const factsOf = (v: VersionRow): TemplateVersionFacts => ({
+  name: v.name,
+  description: v.description,
+  suits: v.suits,
+  layout: v.layout,
+  needs: v.needs,
+  colour: v.colour,
+  words: v.words,
+});
+
 export interface OpsTemplateDetail {
   card: OpsTemplateCard;
   versions: OpsTemplateVersionView[];
+  /** The draft against the live version ("What changes"); empty without both. */
+  changes: TemplateChange[];
+  /** The publish checks the server makes, for the version shown (the draft when there is one). */
+  checks: TemplateCheck[];
+  /** Every check passes: Publish is open. */
+  ready: boolean;
   /** The draft's texts when there is one, else the live version's (what the editor shows). */
   texts: { version: number; state: "draft" | "published"; words: Partial<StarterWords> };
 }
@@ -362,7 +396,7 @@ export interface OpsTemplateDetail {
 export const opsSiteTemplate = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-templates/detail" },
   async (req: { key: Query<string> }): Promise<OpsTemplateDetail> =>
-    guard(async () => {
+    opsGuard(async () => {
       await websiteOperator();
       const { templates, versions, used } = await withGlobal(await getOrm(), async (em) => ({
         ...(await loadAll(em)),
@@ -373,8 +407,14 @@ export const opsSiteTemplate = api(
       if (!t || !vs.length)
         throw coded.notFound("marketing_template_not_found", "no such template");
       const shown = vs.find((v) => v.state === "draft") ?? vs[0]!;
+      const draft = vs.find((v) => v.state === "draft");
+      const live = vs.find((v) => v.state === "published");
+      const checks = templatePublishChecks(factsOf(shown));
       return {
         card: cardOf(t, vs, used),
+        changes: draft && live ? templateChanges(factsOf(draft), factsOf(live)) : [],
+        checks,
+        ready: templateChecksPass(checks),
         versions: vs.map((v) => ({
           version: v.version,
           state: v.state,
@@ -435,12 +475,15 @@ async function insertVersion(
   op: { name: string },
   key: string,
   version: number,
-  from: Pick<VersionRow, "name" | "description" | "suits" | "layout" | "needs" | "words">,
+  from: Pick<
+    VersionRow,
+    "name" | "description" | "suits" | "layout" | "needs" | "colour" | "words"
+  >,
 ): Promise<void> {
   await em.execute(
     `INSERT INTO site_template_versions
-       (key, version, state, name, description, suits, layout, needs, words, author_name, created_at, updated_at)
-     VALUES (?, ?, 'draft', ?::jsonb, ?::jsonb, ?::text[], ?, ?::jsonb, ?::jsonb, ?, now(), now())`,
+       (key, version, state, name, description, suits, layout, needs, colour, words, author_name, created_at, updated_at)
+     VALUES (?, ?, 'draft', ?::jsonb, ?::jsonb, ?::text[], ?, ?::jsonb, ?, ?::jsonb, ?, now(), now())`,
     [
       key,
       version,
@@ -449,6 +492,7 @@ async function insertVersion(
       pgArray(from.suits),
       from.layout,
       from.needs ? JSON.stringify(from.needs) : null,
+      from.colour,
       JSON.stringify(from.words),
       op.name,
     ],
@@ -462,12 +506,14 @@ export interface CreateTemplateRequest extends Idem {
   copyOf?: string;
   /** The page structure of a template that is not a copy. */
   layout?: StarterLayout;
+  /** The card's colour (a copy keeps the original's unless this is given). */
+  colour?: SiteTemplateColour;
 }
 
 export const opsCreateSiteTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates" },
   async (req: CreateTemplateRequest): Promise<{ key: string }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       const name = cleanText(req.name, STARTER_TEXT_MAX);
       if (!name?.en?.trim())
@@ -480,6 +526,8 @@ export const opsCreateSiteTemplate = api(
         throw coded.invalidArgument("marketing_template_invalid", "choose the sports it suits");
       if (req.layout && !(STARTER_LAYOUTS as readonly string[]).includes(req.layout))
         throw coded.invalidArgument("marketing_template_invalid", "unknown page structure");
+      if (req.colour !== undefined && !isSiteTemplateColour(req.colour))
+        throw coded.invalidArgument("marketing_template_invalid", "unknown card colour");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: "opsCreateSiteTemplate", key: req.idempotencyKey },
@@ -512,6 +560,7 @@ export const opsCreateSiteTemplate = api(
               suits,
               layout: base?.layout ?? req.layout ?? "one",
               needs: base?.needs ?? null,
+              colour: req.colour ?? base?.colour ?? "green",
               words: base?.words ?? SEED_WORDS,
             });
             return k;
@@ -534,6 +583,7 @@ export interface EditTemplateRequest extends Idem {
   suits?: string[];
   layout?: StarterLayout;
   needs?: StarterNeeds | null;
+  colour?: SiteTemplateColour;
   /** Words to set; a word not named is left as it is. A language's text may be "" to clear it. */
   words?: Partial<Record<StarterWordName, SiteText>>;
 }
@@ -541,7 +591,7 @@ export interface EditTemplateRequest extends Idem {
 export const opsEditSiteTemplate = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/ops/site-templates/draft" },
   async (req: EditTemplateRequest): Promise<{ card: OpsTemplateCard }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       const name = req.name === undefined ? undefined : cleanText(req.name, STARTER_TEXT_MAX);
       const description =
@@ -562,6 +612,8 @@ export const opsEditSiteTemplate = api(
           !(req.needs.min >= 1 && req.needs.min <= 20))
       )
         throw coded.invalidArgument("marketing_template_invalid", "check what the template needs");
+      if (req.colour !== undefined && !isSiteTemplateColour(req.colour))
+        throw coded.invalidArgument("marketing_template_invalid", "unknown card colour");
       const wordsGiven: Partial<StarterWords> = {};
       for (const [n, text] of Object.entries(req.words ?? {})) {
         if (!(STARTER_WORD_NAMES as readonly string[]).includes(n))
@@ -588,7 +640,7 @@ export const opsEditSiteTemplate = api(
             await em.execute(
               `UPDATE site_template_versions
                   SET name = ?::jsonb, description = ?::jsonb, suits = ?::text[], layout = ?, needs = ?::jsonb,
-                      words = ?::jsonb, updated_at = now()
+                      colour = ?, words = ?::jsonb, updated_at = now()
                 WHERE key = ? AND version = ?`,
               [
                 JSON.stringify({ ...draft.name, ...name }),
@@ -598,6 +650,7 @@ export const opsEditSiteTemplate = api(
                 (req.needs === undefined ? draft.needs : req.needs)
                   ? JSON.stringify(req.needs === undefined ? draft.needs : req.needs)
                   : null,
+                req.colour ?? draft.colour,
                 JSON.stringify(words),
                 req.key,
                 draft.version,
@@ -619,7 +672,7 @@ export const opsEditSiteTemplate = api(
 export const opsNewTemplateVersion = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/version" },
   async (req: Idem & { key: string }): Promise<{ version: number }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -647,7 +700,7 @@ export const opsNewTemplateVersion = api(
 export const opsRestoreTemplateVersion = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/restore" },
   async (req: Idem & { key: string; version: number }): Promise<{ version: number }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -685,7 +738,7 @@ export const opsRestoreTemplateVersion = api(
 export const opsDiscardTemplateDraft = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/discard" },
   async (req: Idem & { key: string }): Promise<{ discarded: boolean }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator();
       return idempotent(
         idempotencyStore,
@@ -720,7 +773,7 @@ export const opsDiscardTemplateDraft = api(
 export const opsPublishSiteTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/publish" },
   async (req: Idem & { key: string; note?: string }): Promise<{ version: number }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
       const note = (req.note ?? "").trim().slice(0, 500) || null;
       return idempotent(
@@ -735,15 +788,10 @@ export const opsPublishSiteTemplate = api(
                 "marketing_template_no_draft",
                 "there is no draft to publish",
               );
-            const r = starterReadiness({
-              name: draft.name,
-              description: draft.description,
-              words: draft.words,
-            });
-            if (!starterReady(r))
+            if (!templateChecksPass(templatePublishChecks(factsOf(draft))))
               throw coded.failedPrecondition(
                 "marketing_template_not_ready",
-                "every language must be complete before publishing",
+                "every language must be complete and every text within its limit before publishing",
               );
             await em.execute(
               `UPDATE site_template_versions SET state = 'published', published_name = ?, published_at = now(),
@@ -770,7 +818,7 @@ export const opsPublishSiteTemplate = api(
 export const opsRetireSiteTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/retire" },
   async (req: Idem & { key: string; reason: string }): Promise<{ retired: boolean }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
       const reason = (req.reason ?? "").trim();
       if (reason.length < 10 || reason.length > 500)
@@ -806,7 +854,7 @@ export const opsRetireSiteTemplate = api(
 export const opsBringBackSiteTemplate = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/bring-back" },
   async (req: Idem & { key: string }): Promise<{ status: "live" }> =>
-    guard(async () => {
+    opsGuard(async () => {
       const op = await websiteOperator({ stepUp: true });
       return idempotent(
         idempotencyStore,
@@ -827,6 +875,97 @@ export const opsBringBackSiteTemplate = api(
             `template ${req.key} brought back`,
           );
           return { status: "live" as const };
+        },
+      );
+    }),
+);
+
+// --- export and import ----------------------------------------------------------------------------------------------
+
+/** One template's newest version as a file: the page structure and its words, never an academy's data. */
+export const opsExportSiteTemplate = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/ops/site-templates/export" },
+  async (req: { key: Query<string> }): Promise<TemplateExportFile> =>
+    opsGuard(async () => {
+      const op = await websiteOperator();
+      const { vs } = await withGlobal(await getOrm(), async (em) => {
+        await ensureTemplates(em);
+        return templateAndVersions(em, req.key);
+      });
+      const v = vs[0];
+      if (!v) throw coded.notFound("marketing_template_not_found", "no such template");
+      await trailWebsiteAction(op, "site_template.exported", `template ${req.key} exported`);
+      return {
+        format: TEMPLATE_EXPORT_FORMAT,
+        formatVersion: TEMPLATE_EXPORT_VERSION,
+        name: v.name,
+        description: v.description,
+        suits: v.suits,
+        layout: v.layout,
+        needs: v.needs,
+        colour: v.colour,
+        words: Object.fromEntries(
+          STARTER_WORD_NAMES.filter((n) => v.words[n]).map((n) => [n, v.words[n]]),
+        ) as TemplateExportFile["words"],
+      };
+    }),
+);
+
+/**
+ * A template from a file: the same check the screen ran (`parseTemplateExport`), then a draft with
+ * no academies and nothing copied from (`key` comes from the English name). A word the file lacks
+ * starts as the first four templates' words, so the draft always builds.
+ */
+export const opsImportSiteTemplate = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/ops/site-templates/import" },
+  async (req: Idem & { file: TemplateExportFile }): Promise<{ key: string }> =>
+    opsGuard(async () => {
+      const op = await websiteOperator();
+      const parsed = parseTemplateExport(req.file);
+      if (!parsed.ok)
+        throw coded.invalidArgument(
+          "marketing_template_import_invalid",
+          `this file can not be imported (${parsed.problem})`,
+        );
+      const f = parsed.file;
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: "opsImportSiteTemplate", key: req.idempotencyKey },
+        async () => {
+          const key = await withGlobal(await getOrm(), async (em) => {
+            await ensureTemplates(em);
+            let k = slug(f.name.en!) || "template";
+            if (!KEY.test(k)) k = `t-${k}`.slice(0, 31);
+            const [taken] = await em.execute<{ n: string }[]>(
+              `SELECT count(*)::text AS n FROM site_templates WHERE key = ?`,
+              [k],
+            );
+            if (Number(taken?.n ?? 0) > 0)
+              throw coded.alreadyExists(
+                "marketing_template_exists",
+                "a template with that name exists",
+              );
+            await em.execute(
+              `INSERT INTO site_templates (key, status, copied_from, created_at) VALUES (?, 'draft', NULL, now())`,
+              [k],
+            );
+            await insertVersion(em, op, k, 1, {
+              name: f.name,
+              description: f.description,
+              suits: f.suits,
+              layout: f.layout,
+              needs: f.needs,
+              colour: f.colour,
+              words: { ...SEED_WORDS, ...f.words },
+            });
+            return k;
+          });
+          await trailWebsiteAction(
+            op,
+            "site_template.imported",
+            `template ${key} imported from a file`,
+          );
+          return { key };
         },
       );
     }),

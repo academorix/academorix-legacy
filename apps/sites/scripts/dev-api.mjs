@@ -563,6 +563,12 @@ const ELITE_DOC = {
             "الأسعار شاملة الضريبة. خصم 10% للإخوة.",
             "Цены с НДС. Скидка 10% для братьев и сестёр.",
           ),
+          // The academy's own words about its offers (SiteFeesSection.offersNote).
+          offersNote: t(
+            "Offers don't combine. We apply the best one to your invoice.",
+            "العروض لا تُجمع معًا. نطبّق الأفضل منها على فاتورتك.",
+            "Скидки не суммируются. В счёте мы применяем самую выгодную.",
+          ),
         },
       ],
     },
@@ -1285,7 +1291,11 @@ const ELITE_DATA = {
         {
           key: "o1",
           label: t("Sibling offer", "عرض الإخوة", "Скидка для братьев и сестёр"),
-          description: null,
+          description: t(
+            "On monthly and term fees.",
+            "على الرسوم الشهرية ورسوم الفصل.",
+            "На помесячную оплату и оплату за семестр.",
+          ),
           place: null,
           address: null,
           offer: {
@@ -1300,7 +1310,11 @@ const ELITE_DATA = {
         {
           key: "o2",
           label: t("Pay by term", "الدفع بالفصل", "Оплата за семестр"),
-          description: null,
+          description: t(
+            "Pay a term of 12 weeks at once.",
+            "ادفع فصلًا كاملًا من 12 أسبوعًا دفعة واحدة.",
+            "Оплатите семестр из 12 недель сразу.",
+          ),
           place: null,
           address: null,
           offer: {
@@ -1921,23 +1935,18 @@ ELITE_DOC.pages.push(
     id: "cmod",
     kind: "openday",
     date: "2026-12-05",
+    startTime: "10:00",
+    endTime: "13:00",
     title: t(
-      "Try every sport in one morning",
-      "جرّبوا كل الرياضات في صباح واحد",
-      "Попробуйте все виды спорта за одно утро",
+      "Come and try a session at our open day",
+      "تعالَ وجرّب حصة في يومنا المفتوح",
+      "Приходите на пробное занятие в день открытых дверей",
     ),
-    body: t(
-      "09:00 to 13:00 at Downtown Sports Park. Meet the coaches and see the groups. No need to book.",
-      "من 09:00 إلى 13:00 في حديقة داون تاون الرياضية. تعرّفوا على المدربين وشاهدوا المجموعات، دون حجز مسبق.",
-      "С 09:00 до 13:00 в Downtown Sports Park. Познакомьтесь с тренерами и посмотрите группы. Записываться не нужно.",
-    ),
+    // The place as the public sees it (the branch's words, never the record).
+    place: { label: t("Downtown Sports Park", "حديقة داون تاون الرياضية", "Downtown Sports Park") },
     cta: {
-      label: t("Get directions", "احصلوا على الاتجاهات", "Как добраться"),
-      href: "https://www.openstreetmap.org/#map=16/25.1972/55.2744",
-    },
-    secondary: {
-      label: t("See the plan for the day", "اطّلعوا على برنامج اليوم", "Программа дня"),
-      href: "/camps#s-cmf",
+      label: t("Book a free place", "احجز مكانًا مجانيًا", "Записаться бесплатно"),
+      href: "/trial",
     },
   });
   camps.sections.push(
@@ -2013,13 +2022,13 @@ ELITE_DOC.pages.push(
   about.sections.push({
     id: "apart",
     kind: "partners",
-    title: t("Who checks our work", "من يراجع عملنا", "Кто проверяет нашу работу"),
+    title: t("Who we work with", "مع من نعمل", "С кем мы работаем"),
+    // Board EditorSectionPartners: one list (no groups, no intro); a partner with an address links out.
     items: [
-      { name: t("Gulf Coaching Standards"), group: "accreditation" },
-      { name: t("Aquatic Teachers Guild"), group: "accreditation" },
-      { name: t("Youth Sport Safety Mark"), group: "accreditation" },
-      { name: t("Marina Community Trust"), group: "partner" },
-      { name: t("Northside Physio Clinic"), group: "partner" },
+      { name: t("Safe Hands UAE"), href: "https://safehands.example" },
+      { name: t("Marina Cup") },
+      { name: t("Desert Sports League"), href: "https://desertleague.example" },
+      { name: t("Marina Community Trust") },
     ],
   });
   const contact = page("/contact");
@@ -2027,8 +2036,32 @@ ELITE_DOC.pages.push(
     id: "cform",
     kind: "form",
     variant: "enquiry",
-    title: t("Send us a question", "أرسلوا سؤالكم", "Задайте вопрос"),
+    title: t("Ask us anything", "اسألنا عن أي شيء", "Спросите нас о чём угодно"),
+    intro: t(
+      "Questions about a group? Send us a message and we will reply.",
+      "هل لديك سؤال عن مجموعة؟ أرسل لنا رسالة وسنردّ عليك.",
+      "Вопрос о группе? Напишите нам, и мы ответим.",
+    ),
+    doneText: t(
+      "Thank you. We have your request and will be in touch tomorrow.",
+      "شكرًا لك. وصلنا طلبك وسنتواصل معك غدًا.",
+      "Спасибо. Мы получили заявку и свяжемся завтра.",
+    ),
   });
+  // The programmes the form section names (the live data's `forms`): three of the groups.
+  ELITE_DATA.forms = [
+    {
+      sectionId: "cform",
+      branch: null,
+      programmes: PROGRAMMES.slice(0, 3).map(({ key, label, description, place, address }) => ({
+        key,
+        label,
+        description,
+        place,
+        address,
+      })),
+    },
+  ];
   const home = page("/");
   home.sections.splice(home.sections.length - 1, 0, { id: "happ", kind: "app" });
   ELITE_DOC.app = {

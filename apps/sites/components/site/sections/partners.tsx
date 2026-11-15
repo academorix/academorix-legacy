@@ -28,9 +28,14 @@ function Item({ ctx, it }: { ctx: SiteCtx; it: PublicPartnerItem }) {
   );
   const cls = it.logo ? "st-logo-ph st-logo-img" : "st-logo-ph";
   return it.href ? (
-    <a className={cls} href={it.href} rel={OUTBOUND_REL} target="_blank">
+    <a
+      aria-label={`${name} (${ctx.v2.newTab})`}
+      className={cls}
+      href={it.href}
+      rel={OUTBOUND_REL}
+      target="_blank"
+    >
       {body}
-      <span className="sr"> {ctx.v2.newTab}</span>
     </a>
   ) : (
     <span className={cls}>{body}</span>
@@ -60,26 +65,27 @@ export function PartnersSection({
       ))}
     </div>
   );
-  const titled = !!t(ctx, s.title) || !!t(ctx, s.intro);
+  // Board EditorSectionPartners: the eyebrow "Partners" always, the academy's own title under it
+  // (a heading of the third size), no intro; an older document's intro still shows under it.
   return (
-    <Section ctx={ctx} s={s}>
+    <Section className="st-tight st-pt" ctx={ctx} s={s}>
       <BlocksSheet />
       <FallbackLine ctx={ctx} s={s} />
-      {titled ? (
-        <div className="st-sec-h">
-          <span className="st-eyebrow">{acc.length ? w.accreditations : w.partners}</span>
-          {t(ctx, s.title) ? (
-            <H className="st-h2">
-              <W ctx={ctx} v={s.title} />
-            </H>
-          ) : null}
-          {t(ctx, s.intro) ? (
-            <p className="st-lead st-muted">
-              <W ctx={ctx} v={s.intro} />
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="st-sec-h">
+        <span className="st-eyebrow">
+          {acc.length && !part.length ? w.accreditations : w.partners}
+        </span>
+        {t(ctx, s.title) ? (
+          <H className="st-h3">
+            <W ctx={ctx} v={s.title} />
+          </H>
+        ) : null}
+        {t(ctx, s.intro) ? (
+          <p className="st-lead st-muted">
+            <W ctx={ctx} v={s.intro} />
+          </p>
+        ) : null}
+      </div>
       {acc.length && part.length ? (
         <div className="st-split st-top">
           <div className="st-stack">

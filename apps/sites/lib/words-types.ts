@@ -249,8 +249,12 @@ export interface KindsStrings {
   openInMaps: string;
   opensMaps: string;
   // open day
-  /** "Open day · {date}" */
-  openDayOn: string;
+  /** The eyebrow and the strip's name: "Open day". */
+  openDay: string;
+  /** "{start} to {end} Dubai time", and the forms with only a start or only an end. */
+  openDayHours: string;
+  openDayFrom: string;
+  openDayUntil: string;
   // partners
   partners: string;
   accreditations: string;
@@ -261,6 +265,8 @@ export interface KindsStrings {
   trialStart: string;
   registerStart: string;
   askStart: string;
+  /** The eyebrow over a form section's title, by the form it places. */
+  formTag: { enquiry: string; register: string; trial: string };
   /** "The form opens on its own page." */
   formElsewhere: string;
   /** Forms are off or could not be loaded. */
@@ -408,6 +414,12 @@ export interface FormsStrings {
   leaveDetails: string;
   noDates: string;
   guardianName: string;
+  /** The form section's enquiry (board EditorSectionForm). */
+  programme: string;
+  programmeAny: string;
+  contactBoth: string;
+  sectionNote: string;
+  sendRequest: string;
   yourName: string;
   namePh: string;
   email: string;

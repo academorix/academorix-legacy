@@ -1,72 +1,87 @@
-import { openDayPast, type SiteOpenDaySection } from "@academorix/domain";
+import { openDayState, type PublicOpenDaySection } from "@academorix/domain";
 
 import { intl } from "@/lib/intl";
+import { fill } from "@/lib/words";
 
 import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Btn, Section } from "../kit";
-import { blockWords, fill } from "./blocks";
+import { blockWords, BlocksSheet } from "./blocks";
 
 /*
- * Open day banner (canvas SiteEvents, EditorLibrary "Your next open day with one button"): a brand
- * band with the slanted bars, "Open day · Saturday 5 December" as a boxed eyebrow, the academy's
- * heading and line at the start and its buttons at the end (the first light, the second a line).
- * Shown through its day in the academy's time zone and gone the day after.
+ * Open day banner (board EditorSectionOpenDay, "On the site"): a slim strip on the raised surface,
+ * wherever the academy put it, with the day as a date block, the "Open day" eyebrow, the academy's
+ * title, one line of the day, the hours (Dubai time) and the place, and the main button at the end
+ * (under the text on a phone). The academy's second button, when it wrote one, follows as a line
+ * button. It shows from `showFrom` and until `showUntil` or the end of its day, in Dubai time; the
+ * server leaves it out of the data outside that window and this re-checks against the request time
+ * (the editor's preview shows it whatever its dates say).
  */
 
-/** Today in the academy's zone as `YYYY-MM-DD`. */
-const dayIn = (now: Date, timeZone: string) => {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-};
+const DAY_ZONE = { timeZone: "UTC" } as const;
+
+/** The parts of the date block: weekday and month short (Arabic in full, as the board writes it). */
+function dateBlock(date: string, locale: SiteCtx["locale"]) {
+  const d = new Date(`${date}T12:00:00Z`);
+  const style = locale === "ar" ? "long" : "short";
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(intl(locale), { ...o, ...DAY_ZONE }).format(d);
+  return {
+    weekday: part({ weekday: style }),
+    day: part({ day: "numeric" }),
+    month: part({ month: style }),
+    long: part({ weekday: "long", day: "numeric", month: "long" }),
+  };
+}
 
 export function OpenDaySection({
   s,
   ctx,
-  first,
 }: {
-  s: SiteOpenDaySection;
+  s: PublicOpenDaySection;
   ctx: SiteCtx;
   first: boolean;
 }) {
-  const zone = ctx.live?.timeZone ?? "Asia/Dubai";
-  if (!s.date || openDayPast(s.date, dayIn(ctx.now, zone))) return null;
+  if (!s.date) return null;
+  if (!ctx.preview && openDayState(s, ctx.now) !== "live") return null;
   const w = blockWords(ctx);
-  const date = new Intl.DateTimeFormat(intl(ctx.locale), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${s.date}T12:00:00Z`));
-  const H = first ? "h1" : "h2";
+  const d = dateBlock(s.date, ctx.locale);
+  const hours =
+    s.startTime && s.endTime
+      ? fill(w.openDayHours, { start: s.startTime, end: s.endTime })
+      : s.startTime
+        ? fill(w.openDayFrom, { start: s.startTime })
+        : s.endTime
+          ? fill(w.openDayUntil, { end: s.endTime })
+          : "";
+  const place = t(ctx, s.place?.label);
+  const meta = [d.long, hours, place].filter(Boolean).join(" · ");
+  const body = t(ctx, s.body);
   return (
-    <Section className="st-tight" ctx={ctx} s={s} tone="brand">
-      <div aria-hidden="true" className="st-bars">
-        <span />
-        <span />
-        <span />
-      </div>
+    <Section className="st-tight sx-odsec" ctx={ctx} label={w.openDay} s={s} tone="alt">
+      <BlocksSheet />
       <FallbackLine ctx={ctx} s={s} />
-      <div className="st-split st-wide">
-        <div className="st-stack">
-          <span className="st-eyebrow st-boxed">{fill(w.openDayOn, { date })}</span>
-          {t(ctx, s.title) ? (
-            <H className="st-h2">
-              <W ctx={ctx} v={s.title} />
-            </H>
-          ) : null}
-          {t(ctx, s.body) ? (
-            <p className="st-lead">
+      <div className="sx-od">
+        <span aria-hidden="true" className="st-date">
+          <small>{d.weekday}</small>
+          <b>{d.day}</b>
+          <small>{d.month}</small>
+        </span>
+        <div className="sx-odb">
+          <span className="st-eyebrow">{w.openDay}</span>
+          <b className="st-h3">
+            <W ctx={ctx} v={s.title} />
+          </b>
+          <span className="st-meta">{meta}</span>
+          {body ? (
+            <span className="st-small st-muted">
               <W ctx={ctx} v={s.body} />
-            </p>
+            </span>
           ) : null}
         </div>
         {s.cta || s.secondary ? (
-          <div className="st-actions">
-            <Btn ctx={ctx} link={s.cta} look="light" />
+          <div className="sx-oda">
+            <Btn ctx={ctx} link={s.cta} />
             <Btn ctx={ctx} link={s.secondary} look="line" />
           </div>
         ) : null}

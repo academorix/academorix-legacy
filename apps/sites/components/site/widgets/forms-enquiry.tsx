@@ -19,6 +19,7 @@ export async function EnquiryWidgetBody({
   ctx,
   query,
   base = "/~embed/enquiry",
+  section,
 }: {
   ctx: WidgetCtx;
   query: Readonly<Record<string, string>>;
@@ -27,6 +28,12 @@ export async function EnquiryWidgetBody({
    * page's question form, the registration page): the post comes back there.
    */
   base?: string;
+  /**
+   * A form section placed on a page (board EditorSectionForm): the section's own look, the branch
+   * and the programmes it names (from the live data's `forms`, else every programme the site
+   * shows) and the words families read after sending.
+   */
+  section?: { id: string; doneText: string };
 }) {
   const cfg = await formsConfig("enquiry");
   if (!cfg?.on) return null;
@@ -44,7 +51,8 @@ export async function EnquiryWidgetBody({
           </span>
           <h3 className="st-h3">{s.eqDoneTitle}</h3>
           <p className="st-small">
-            {s.eqDoneBody.replace("{name}", ctx.academy.name).replace("{ref}", v.reference ?? "")}
+            {section?.doneText ||
+              s.eqDoneBody.replace("{name}", ctx.academy.name).replace("{ref}", v.reference ?? "")}
           </p>
           <a className="st-link" href={localizeHref(base, ctx.locale, ctx.fallback)}>
             {s.askAnother}
@@ -78,15 +86,29 @@ export async function EnquiryWidgetBody({
     .map((b) => ({ key: b.key, label: b.label[ctx.locale] ?? b.label[ctx.fallback] ?? "" }))
     // Each branch once: the live data carries one branches list per branches section.
     .filter((b, i, all) => b.label && all.findIndex((x) => x.key === b.key) === i);
+  const named = section ? ctx.live?.forms?.find((f) => f.sectionId === section.id) : undefined;
+  const label = (it: { label: Record<string, string | undefined> }) =>
+    it.label[ctx.locale] ?? it.label[ctx.fallback] ?? "";
+  const programmes = section
+    ? (
+        named?.programmes ??
+        (ctx.live?.sections ?? []).filter((x) => x.kind === "programmes").flatMap((x) => x.items)
+      )
+        .map((g) => ({ key: g.key, label: label(g) }))
+        .filter((g, i, all) => g.label && all.findIndex((x) => x.key === g.key) === i)
+    : undefined;
   return (
     <EnquiryForm
+      branch={named?.branch?.key ?? null}
       branches={branches}
       callHref={links.callHref}
       challengeKey={cfg.challengeKey}
       channels={cfg.channels}
       hidden={{ ...postFields(ctx, base), kind: "enquiry" }}
       locale={ctx.locale}
-      note={s.formNoteSelf.replace("{name}", ctx.academy.name)}
+      look={section ? "section" : "widget"}
+      note={(section ? s.sectionNote : s.formNoteSelf).replace("{name}", ctx.academy.name)}
+      programmes={programmes}
       phone={links.phone}
       privacyHref={links.privacy}
       s={s}

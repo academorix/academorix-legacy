@@ -1678,6 +1678,14 @@
     "limit": 40
   },
   {
+    "key": "forms.contactBoth",
+    "en": "Give an email, a mobile number or both. We answer on the one you prefer.",
+    "ar": "أدخل بريدًا إلكترونيًا أو رقم جوال أو كليهما. نردّ على الوسيلة التي تفضّلها.",
+    "ru": "Укажите почту, номер мобильного или оба. Мы ответим тем способом, который вам удобнее.",
+    "where": ["booking-forms/enquiry-form"],
+    "limit": 120
+  },
+  {
     "key": "forms.contactHint",
     "en": "Give an email, a mobile number or both.",
     "ar": "أدخل بريدًا إلكترونيًا أو رقم جوال أو كليهما.",
@@ -2599,6 +2607,22 @@
     "limit": 50
   },
   {
+    "key": "forms.programme",
+    "en": "Programme",
+    "ar": "البرنامج",
+    "ru": "Программа",
+    "where": ["booking-forms/enquiry-form"],
+    "limit": 40
+  },
+  {
+    "key": "forms.programmeAny",
+    "en": "Any programme",
+    "ar": "أي برنامج",
+    "ru": "Любая программа",
+    "where": ["booking-forms/enquiry-form"],
+    "limit": 40
+  },
+  {
     "key": "forms.programmes",
     "en": "Programmes",
     "ar": "البرامج",
@@ -2833,6 +2857,14 @@
     "limit": 40
   },
   {
+    "key": "forms.sectionNote",
+    "en": "Only {name} staff see these details, kept 12 months unless your child joins.",
+    "ar": "لا يرى هذه البيانات إلا فريق {name}، ونحتفظ بها 12 شهرًا ما لم ينضم طفلك.",
+    "ru": "Эти данные видит только персонал {name}. Мы храним их 12 месяцев, если ребёнок не присоединится.",
+    "where": ["booking-forms/enquiry-form"],
+    "limit": 130
+  },
+  {
     "key": "forms.sendAgain",
     "en": "Send again",
     "ar": "أعد الإرسال",
@@ -2877,6 +2909,14 @@
     "en": "Send question",
     "ar": "أرسل السؤال",
     "ru": "Отправить вопрос",
+    "where": ["booking-forms/enquiry-form"],
+    "limit": 40
+  },
+  {
+    "key": "forms.sendRequest",
+    "en": "Send my request",
+    "ar": "أرسل طلبي",
+    "ru": "Отправить заявку",
     "where": ["booking-forms/enquiry-form"],
     "limit": 40
   },
@@ -3817,6 +3857,38 @@
     "limit": 120
   },
   {
+    "key": "kinds.formTag.enquiry",
+    "en": "Enquiry",
+    "ar": "استفسار",
+    "ru": "Вопрос",
+    "where": ["sections/form"],
+    "limit": 40
+  },
+  {
+    "key": "kinds.formTag.register",
+    "en": "Registration",
+    "ar": "تسجيل",
+    "ru": "Запись",
+    "where": ["sections/form"],
+    "limit": 40
+  },
+  {
+    "key": "kinds.formTag.trial",
+    "en": "Trial",
+    "ar": "تجربة",
+    "ru": "Пробное занятие",
+    "where": ["sections/form"],
+    "limit": 40
+  },
+  {
+    "key": "kinds.formTag.trial.free",
+    "en": "Free trial",
+    "ar": "تجربة مجانية",
+    "ru": "Бесплатное пробное занятие",
+    "where": ["sections/form"],
+    "limit": 40
+  },
+  {
     "key": "kinds.freeForFamilies",
     "en": "Free for families",
     "ar": "مجاني للعائلات",
@@ -3993,12 +4065,36 @@
     "limit": 60
   },
   {
-    "key": "kinds.openDayOn",
-    "en": "Open day · {date}",
-    "ar": "اليوم المفتوح · {date}",
-    "ru": "День открытых дверей · {date}",
+    "key": "kinds.openDay",
+    "en": "Open day",
+    "ar": "يوم مفتوح",
+    "ru": "День открытых дверей",
     "where": ["sections/openday"],
-    "limit": 50
+    "limit": 40
+  },
+  {
+    "key": "kinds.openDayFrom",
+    "en": "From {start} Dubai time",
+    "ar": "ابتداءً من {start} بتوقيت دبي",
+    "ru": "с {start} по времени Дубая",
+    "where": ["sections/openday"],
+    "limit": 60
+  },
+  {
+    "key": "kinds.openDayHours",
+    "en": "{start} to {end} Dubai time",
+    "ar": "من {start} إلى {end} بتوقيت دبي",
+    "ru": "с {start} до {end} по времени Дубая",
+    "where": ["sections/openday"],
+    "limit": 60
+  },
+  {
+    "key": "kinds.openDayUntil",
+    "en": "Until {end} Dubai time",
+    "ar": "حتى {end} بتوقيت دبي",
+    "ru": "до {end} по времени Дубая",
+    "where": ["sections/openday"],
+    "limit": 60
   },
   {
     "key": "kinds.openInMaps",

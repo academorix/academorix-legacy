@@ -123,6 +123,9 @@ export function FeesOffers({ s, ctx }: { s: PublicFeesSection; ctx: SiteCtx }) {
   const camps = new Map(found.camps.map((c) => [c.key, t(ctx, c.label)]));
   const names = { programmes, camps };
   const head = `${s.id}-offers-h`;
+  // The academy's own words about its offers (board SiteOffers: "Offers don't combine. …"): a claim
+  // about its business, so only its text is shown, never one written here.
+  const note = t(ctx, s.offersNote);
   return (
     <Section
       ctx={ctx}
@@ -134,6 +137,7 @@ export function FeesOffers({ s, ctx }: { s: PublicFeesSection; ctx: SiteCtx }) {
         <h2 className="st-h2" id={head}>
           {w.offersTitle}
         </h2>
+        {note ? <p className="st-lead st-muted">{note}</p> : null}
       </div>
       {found.live.length ? (
         <div className="st-grid st-c3">

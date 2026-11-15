@@ -11,9 +11,13 @@ import { Challenge, type CheckState } from "./challenge";
 import { CallBlock, FieldError, fieldErrors } from "./form-bits";
 
 /*
- * The question form (canvas EmbedForms "Ask us a question", SiteContact): name, one field for an
- * email or a mobile number, the branch, the question; then a code like every website form. The
- * values stay in this form; the post answers enumerated errors only.
+ * The question form: name, how to reach the family, the branch, the question; then a code like
+ * every website form. Two looks. `widget` (canvas EmbedForms "Ask us a question"): one field for an
+ * email or a mobile number. `section` (board EditorSectionForm, a form section placed on a page):
+ * the guardian's name, an email and a mobile number side by side (one of them, or both), the
+ * branch (unless the section is for one), the programme (only those the academy ticked), the
+ * question (optional), and "Send my request". The values stay in this form; the post answers
+ * enumerated errors only.
  */
 
 const INITIAL: DetailsState = { error: null, fields: [], stamp: null, n: 0 };
@@ -28,12 +32,19 @@ export function EnquiryForm(p: {
   note: string;
   privacyHref: string | null;
   branches: { key: string; label: string }[];
+  /** `section` look only: the branch the section is for (the select is left out) and the programmes to pick. */
+  branch?: string | null;
+  programmes?: { key: string; label: string }[];
+  look?: "widget" | "section";
   phone: string | null;
   callHref: string | null;
 }) {
   const { s } = p;
   const [state, action, pending] = useActionState(sendDetails, INITIAL);
+  const section = p.look === "section";
   const [contact, setContact] = useState("");
+  const [mail, setMail] = useState("");
+  const [mobile, setMobile] = useState("");
   const [check, setCheck] = useState<{ state: CheckState; token: string | null }>({
     state: "idle",
     token: null,
@@ -44,7 +55,7 @@ export function EnquiryForm(p: {
   const errs = fieldErrors(state.fields);
   const msg = (code: string | undefined) =>
     code ? ((s.errors as Record<string, string>)[code] ?? null) : null;
-  const isEmail = contact.includes("@");
+  const isEmail = section ? !!mail : contact.includes("@");
   const channel: SiteFormChannel = isEmail || !p.channels.includes("sms") ? "email" : "sms";
   const send = () => {
     const el = form.current;
@@ -90,7 +101,8 @@ export function EnquiryForm(p: {
       ))}
       <input name="stamp" type="hidden" value={state.stamp ?? p.stamp} />
       <input name="channel" type="hidden" value={channel} />
-      <input name={isEmail ? "email" : "phone"} type="hidden" value={contact} />
+      {section ? null : <input name={isEmail ? "email" : "phone"} type="hidden" value={contact} />}
+      {section && p.branch ? <input name="branch" type="hidden" value={p.branch} /> : null}
       {state.error && !["invalid", "challenge_failed"].includes(state.error) ? (
         <div className="notice warn" role="alert">
           <Ic name="warning" size={18} />
@@ -104,31 +116,81 @@ export function EnquiryForm(p: {
         </div>
       ) : null}
       <label className="field">
-        <span>{s.yourName}</span>
+        <span>{section ? s.guardianName : s.yourName}</span>
         <input
           aria-invalid={errs.has("name") || undefined}
           autoComplete="name"
           className="input"
           maxLength={80}
           name="name"
+          placeholder={section ? s.namePh : undefined}
         />
         <FieldError text={msg(errs.get("name"))} />
       </label>
-      <label className="field">
-        <span>{s.emailOrMobile}</span>
-        <input
-          aria-invalid={!!contactErr || undefined}
-          autoComplete="email"
-          className="input"
-          maxLength={254}
-          onChange={(e) => setContact(e.target.value.trim())}
-          value={contact}
-        />
-        <FieldError text={msg(contactErr)} />
-      </label>
-      {p.branches.length > 1 ? (
+      {section ? (
+        <>
+          <div className="st-formrow">
+            <label className="field">
+              <span>{s.email}</span>
+              <input
+                aria-invalid={!!(errs.get("email") ?? errs.get("contact")) || undefined}
+                autoComplete="email"
+                className="input"
+                inputMode="email"
+                maxLength={254}
+                name="email"
+                onChange={(e) => setMail(e.target.value.trim())}
+                placeholder={s.emailPh}
+                type="email"
+                value={mail}
+              />
+              <FieldError text={msg(errs.get("email") ?? errs.get("contact"))} />
+            </label>
+            <label className="field">
+              <span>{s.phone}</span>
+              <input
+                aria-invalid={!!errs.get("phone") || undefined}
+                autoComplete="tel"
+                className="input"
+                dir="ltr"
+                inputMode="tel"
+                maxLength={32}
+                name="phone"
+                onChange={(e) => setMobile(e.target.value.trim())}
+                placeholder={s.phonePh}
+                type="tel"
+                value={mobile}
+              />
+              <FieldError text={msg(errs.get("phone"))} />
+            </label>
+          </div>
+          <span className="st-meta">{s.contactBoth}</span>
+        </>
+      ) : (
         <label className="field">
-          <span>{s.branch}</span>
+          <span>{s.emailOrMobile}</span>
+          <input
+            aria-invalid={!!contactErr || undefined}
+            autoComplete="email"
+            className="input"
+            maxLength={254}
+            onChange={(e) => setContact(e.target.value.trim())}
+            value={contact}
+          />
+          <FieldError text={msg(contactErr)} />
+        </label>
+      )}
+      {p.branches.length > 1 && !(section && p.branch) ? (
+        <label className="field">
+          <span>
+            {s.branch}
+            {section ? (
+              <>
+                {" "}
+                <span className="st-opt">{s.optional}</span>
+              </>
+            ) : null}
+          </span>
           <select className="input" defaultValue="" name="branch">
             <option value="">{s.allBranches}</option>
             {p.branches.map((b) => (
@@ -139,18 +201,42 @@ export function EnquiryForm(p: {
           </select>
         </label>
       ) : null}
+      {section && p.programmes?.length ? (
+        <label className="field">
+          <span>
+            {s.programme} <span className="st-opt">{s.optional}</span>
+          </span>
+          <select className="input" defaultValue="" name="programme">
+            <option value="">{s.programmeAny}</option>
+            {p.programmes.map((g) => (
+              <option key={g.key} value={g.key}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="field">
-        <span>{s.yourQuestion}</span>
+        <span>
+          {s.yourQuestion}
+          {section ? (
+            <>
+              {" "}
+              <span className="st-opt">{s.optional}</span>
+            </>
+          ) : null}
+        </span>
         <textarea
           aria-invalid={errs.has("message") || undefined}
           className="input area"
           maxLength={1000}
           name="message"
-          required
+          required={!section}
         />
         <FieldError text={msg(errs.get("message"))} />
       </label>
       <p className="st-formnote">
+        {section ? <Ic name="info" size={16} /> : null}
         <span>
           {p.note}{" "}
           {p.privacyHref ? (
@@ -183,8 +269,12 @@ export function EnquiryForm(p: {
         disabled={check.state === "ask" || check.state === "bad"}
         type="submit"
       >
-        {busy ? <span aria-hidden="true" className="w4-spin" /> : <Ic name="message" size={16} />}
-        {busy && p.challengeKey ? s.checking : s.sendQuestion}
+        {busy ? (
+          <span aria-hidden="true" className="w4-spin" />
+        ) : section ? null : (
+          <Ic name="message" size={16} />
+        )}
+        {busy && p.challengeKey ? s.checking : section ? s.sendRequest : s.sendQuestion}
       </button>
     </form>
   );

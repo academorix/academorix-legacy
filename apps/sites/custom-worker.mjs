@@ -59,9 +59,8 @@ export default {
   async fetch(request, env, ctx) {
     // One fetch for every path, always through the credential-stripping wrapper.
     const path = new URL(request.url).pathname;
-    let res = await openNext
-      .fetch(withoutCredentials(request), env, ctx)
-      .catch(() => new Response(null, { status: 500 }));
+    const served = openNext.fetch(withoutCredentials(request), env, ctx);
+    let res = await served.catch(() => new Response(null, { status: 500 }));
     // The API can not be reached and nothing is held to draw the site with (cold cache): a page a
     // person asked for gets the outage page, a 503 with the catalogue's last good words or the
     // minimal copy shipped in the build (lib/outage.ts), never an empty 500.

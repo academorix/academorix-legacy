@@ -3,8 +3,6 @@
 .ax .ap-g16{gap:16px}
 .ax .ap-g20{gap:20px}
 .ax .ap-g24{gap:24px}
-.ax .ap-sec-app{background:var(--st-ground-2)}
-.ax .ap-own{display:grid;grid-template-columns:minmax(0,1fr) 248px 280px;gap:48px;align-items:center}
 .ax .ap-page{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:center}
 .ax .ap-h1{max-width:18em}
 .ax .ap-ic.ap-lg{width:64px;height:64px;border-radius:calc(var(--radius-lg) * 2.4)}
@@ -43,7 +41,7 @@
 @media (hover: hover){.ax .ap-badge:hover{background:color-mix(in oklab,var(--ink) 86%,var(--paper))}}
 .ax .ap-badge:active{transform:scale(0.98)}
 .ax .ap-badge:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-@media (max-width: 767.98px){.ax.ax .ap-own,.ax.ax .ap-page{grid-template-columns:minmax(0,1fr);gap:32px}}
+@media (max-width: 767.98px){.ax.ax .ap-page{grid-template-columns:minmax(0,1fr);gap:32px}}
 @media (max-width: 767.98px){.ax.ax .ap-qr,.ax.ax .fr-iphone{display:none}}
 @media (max-width: 767.98px){.ax.ax .ap-feats,.ax.ax .ap-feats.ap-c4{grid-template-columns:minmax(0,1fr)}}
 .ax .fr-iphone{--fr-k:0.6;--fr-sw:390px;--fr-sh:844px;--fr-r:55px;--fr-bz:calc(14px * var(--fr-k));--fr-safe-top:59px;--fr-safe-bottom:34px;--fr-tabbar-h:62px;--fr-tabbar-gap:8px;--fr-ti:oklch(0.74 0.005 85);--fr-ti-2:oklch(0.57 0.005 85);--fr-bezel:oklch(0.16 0.004 90);--fr-edge:oklch(0.34 0.004 90);position:relative;flex:none;width:calc(var(--fr-sw) * var(--fr-k) + 2 * var(--fr-bz));height:calc(var(--fr-sh) * var(--fr-k) + 2 * var(--fr-bz));border-radius:calc(var(--fr-r) * var(--fr-k) + var(--fr-bz));background:var(--fr-bezel);box-shadow:inset 0 0 0 calc(var(--fr-bz) - 1px) var(--fr-bezel),inset 0 0 0 var(--fr-bz) var(--fr-edge),0 0 0 1.5px var(--fr-ti),0 0 0 2.5px var(--fr-ti-2),0 2px 6px -1px oklch(0.135 0.006 125 / 0.14),0 28px 56px -20px oklch(0.135 0.006 125 / 0.34)}
@@ -83,3 +81,8 @@
 .ax .fr-tab{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;border-radius:var(--radius-full);font:600 10px/1.1 var(--font-sans);white-space:nowrap}
 .ax .fr-tab .ic{width:26px;height:26px}
 .ax .fr-tab.on{color:var(--mark);background:color-mix(in oklch,var(--accent) 18%,transparent);font-weight:700}
+.ax .sx-adsec{padding-block:32px 28px}
+.ax .sx-adrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.ax .sx-adicon{display:none}
+@media (max-width: 767.98px){.ax.ax .sx-adrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width: 767.98px){.ax.ax .sx-adicon{display:block}}

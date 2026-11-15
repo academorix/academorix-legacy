@@ -1,4 +1,4 @@
-import type { SiteFormSection } from "@academorix/domain";
+import type { PublicFormSection } from "@academorix/domain";
 
 import { localizeHref } from "@/lib/site-url";
 
@@ -12,7 +12,7 @@ import { Ic } from "../icons";
 import { Section } from "../kit";
 import { EnquiryWidgetBody } from "../widgets/forms-enquiry";
 import { RegisterWidgetBody } from "../widgets/forms-register";
-import { blockWords } from "./blocks";
+import { blockWords, BlocksSheet } from "./blocks";
 
 /*
  * A public form placed as a section (canvas EditorLibrary "Get in touch", EditorForms "Book a
@@ -41,7 +41,7 @@ export async function FormSection({
   ctx,
   first,
 }: {
-  s: SiteFormSection;
+  s: PublicFormSection;
   ctx: SiteCtx;
   first: boolean;
 }) {
@@ -107,12 +107,13 @@ export async function FormSection({
 
   const kind = s.variant === "register" ? "register" : "enquiry";
   const home = HOME[kind];
+  // Board EditorSectionForm: the eyebrow names the form, the title is a third-size heading and the
+  // words above are a small muted line.
   const head = (
     <div className="st-sec-h">
-      <H className={ctx.page.path === home ? "st-h3" : "st-h2"}>
-        {title || (kind === "register" ? f.regTitle : w.askStart)}
-      </H>
-      {intro ? <p className="st-lead st-muted">{intro}</p> : null}
+      <span className="st-eyebrow">{w.formTag[kind]}</span>
+      <H className="st-h3">{title || (kind === "register" ? f.regTitle : w.askStart)}</H>
+      {intro ? <p className="st-small st-muted">{intro}</p> : null}
     </div>
   );
   // Another page: the start as a button to the form's own page.
@@ -142,12 +143,18 @@ export async function FormSection({
   const body = !cfg?.on ? null : kind === "register" ? (
     <RegisterWidgetBody base={home} ctx={wctx} query={query} />
   ) : (
-    <EnquiryWidgetBody base={home} ctx={wctx} query={query} />
+    <EnquiryWidgetBody
+      base={home}
+      ctx={wctx}
+      query={query}
+      section={{ id: s.id, doneText: t(ctx, s.doneText) }}
+    />
   );
   return (
     <Section className="st-formsec" ctx={ctx} s={s}>
+      <BlocksSheet />
       <FallbackLine ctx={ctx} s={s} />
-      <div className="st-form st-card">
+      <div className={kind === "register" ? "st-form st-card" : "sx-formbox"}>
         {head}
         {body ?? off}
       </div>

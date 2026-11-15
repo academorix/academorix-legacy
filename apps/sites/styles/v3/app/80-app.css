@@ -533,3 +533,24 @@
   background: color-mix(in oklch, var(--accent) 18%, transparent);
   font-weight: 700;
 }
+
+/* The app section (board EditorSectionAppDownload): words and badges at the start, the QR card at the
+   end; on a phone the icon sits above the words and the QR card is left out. */
+.ax .sx-adsec {
+  padding-block: 32px 28px;
+}
+.ax .sx-adrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+}
+.ax .sx-adicon {
+  display: none;
+}
+.ax .st-phone .sx-adrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ax .st-phone .sx-adicon {
+  display: block;
+}

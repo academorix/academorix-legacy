@@ -262,7 +262,7 @@ test("the API lookup forwards the host and the visitor IP only", () => {
   assert.equal(/\bnext:\s*\{|\bcache:/.test(call), false);
   assert.match(
     lib,
-    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\)\] \}/,
+    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\), WORDS_TAG\] \}/,
   );
 });
 

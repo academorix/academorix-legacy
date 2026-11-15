@@ -4,6 +4,8 @@ import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  // A second local server beside the shared one (own build folder): NEXT_DIST_DIR=.next-e2e.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // Each academy picks its own default language, unknown at build time: unprefixed paths go to
   // the `_` segment ("the site's default language"); /en, /ar, /ru pick a language explicitly.
   async rewrites() {

@@ -243,7 +243,7 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
       >
         <div className="mb-4 flex flex-wrap items-center gap-3">
           {page.score !== null ? (
-            <span className="text-4xl leading-none font-semibold">{n(page.score)}</span>
+            <span className="type-figure text-4xl leading-none">{n(page.score)}</span>
           ) : null}
           <BandChip band={page.band} />
         </div>

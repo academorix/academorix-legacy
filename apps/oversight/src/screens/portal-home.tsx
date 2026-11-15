@@ -272,7 +272,7 @@ function Home({ home }: { home: PortalHome }) {
           >
             <div className="space-y-2">
               <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="text-4xl leading-none font-semibold">
+                <span className="type-figure text-4xl leading-none">
                   {academy.score === null ? t("oversight.portal.score.none") : n(academy.score)}
                 </span>
                 <span className="font-medium">{band(academy.band)}</span>

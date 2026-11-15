@@ -142,7 +142,7 @@ function useCompareGroups(view: CompareView, remove: (id: string) => void) {
       cell: (c) =>
         c.score !== null ? (
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-3xl leading-none font-semibold">{n(c.score)}</span>
+            <span className="type-figure text-3xl leading-none">{n(c.score)}</span>
             <BandChip band={c.band} />
           </span>
         ) : (

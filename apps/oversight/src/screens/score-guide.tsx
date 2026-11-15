@@ -151,7 +151,7 @@ export function ScoreGuideBody({
         <Panel title={t("oversight.scoreGuide.part1")}>
           <div className="mb-3 flex flex-wrap items-center gap-3">
             {guide.academy.score !== null ? (
-              <span className="text-4xl leading-none font-semibold">{n(guide.academy.score)}</span>
+              <span className="type-figure text-4xl leading-none">{n(guide.academy.score)}</span>
             ) : null}
             <BandChip band={guide.academy.band} />
           </div>
@@ -455,7 +455,7 @@ export function ScoreGuideBody({
         </Panel>
         <Panel title={t("oversight.scoreGuide.hard.gate")}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="text-4xl leading-none font-semibold">{n(h.gateOverScore.score)}</span>
+            <span className="type-figure text-4xl leading-none">{n(h.gateOverScore.score)}</span>
             <BandChip band={h.gateOverScore.band} />
             <GateChip failed />
           </div>

@@ -34,7 +34,11 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    the rail, the sign-in panel and public pages, never in the band.
 7. **The strip** "Beta preview · sample data" is on every screen while the session's environment is
    `beta`.
-8. **Navigation** lives in `src/lib/nav.ts`; a section without a built screen is not listed.
+8. **Navigation** lives in `src/lib/nav.ts` and follows board CcRail: one unnamed group (Command
+   centre, Overview, Academies, Map, Alerts), Work, Insight; a role's own start page (call centre,
+   auditor, national view) comes first. A section without a built screen is not listed, nothing is
+   listed twice, each item shows its count from the session (hot with the words "serious" when one
+   is), and the Assistant opens from the top bar, never from the rail.
 9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
    from aggregated hexagons in a response, never from points for people.
 10. **Nothing loads from another address** except the map's tile host. `public/_headers` carries
@@ -66,6 +70,23 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
       is `IconButton` (its name is its tooltip), an empty list is `EmptyState`, a failed read is
       `ErrorState` (classed by the error; `QueryState` uses it).
 
+14. **Cross-surface rules of 15 Nov (owner), swept over every screen.**
+    - Every code is `components/code-field.tsx` (cells over one input; a code that arrives whole lands
+      90 ms per cell, a caret in the next cell, a success wave, one shake on a wrong code, settled under
+      reduced motion). No second code input.
+    - A link that leaves the app is an `ActionLink newTab` (the arrow leaving a box after the words,
+      mirrored in Arabic, new tab, "(opens in a new tab)" announced). No internal link carries it, and
+      an icon that looks like it is not used for anything else.
+    - A standalone link is an `ActionLink`: only its arrow moves 4 px on hover and focus, never an
+      underline; links inside a sentence stay underlined (`Pressable look="text"`).
+    - Chips in a row are one height (28 px, `styles.css`), buttons in a row one size, one primary
+      (accent) action per screen.
+    - Big figures (KPI, score, count) are `type-figure` or a KPI component (display face, 900, italic,
+      tabular); amounts are Barlow tabular; codes and references are `font-mono` (Geist Mono) inside
+      `dir="ltr"`; digits are Latin in Arabic too (`useFmt`).
+    - A point on a map is a button that names itself in a tooltip or card on hover and focus and opens
+      its drawer on press or tap.
+
 ## Known gaps of the beta
 
 - Russian is not offered (English and Arabic only). An authority's own local language beyond
@@ -91,7 +112,8 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   in for it), a passkey is a recorded choice, the federation's registration system is a link to an
   invented address, and the call centre has no telephony: its open call is always open. A committee
   member opens an appeal without the cases section; no inbox leads them there yet.
-- Not built: opening a case, scheduling a report, the search box of the rail, the academy page's Inspections and Cases tabs (the lists are the pages of those sections), the national view's Export, and Alert rules.
+- Sign-in has no digit code: the only code field is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what an SSO or sign-in code will use.
+- Not built: opening a case, scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), the national view's Export, and Alert rules.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),

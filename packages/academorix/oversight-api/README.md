@@ -12,7 +12,7 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 
 | Entry | What it gives |
 | --- | --- |
-| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages, the academies, inspections, cases, safeguarding, reports, requests, register, portal and assistant domains), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
+| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages and the calls of every domain in `OVERSIGHT_DOMAINS`: academies, inspections and the field app, cases and appeals, safeguarding, participation, calls, reports, requests, register, portal, assistant, set-up, standards, evidence, access, audit, settings, alerts, onboarding, the academy record and the academy's side), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
 | `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useAcademies`, `useScorecard`, `useInspections`, `usePlanInspection`, `useCases`, `useIssueCaseStep`, `useSafeguarding`, `useReports`, `useMinisterReport`, `useRequests`, `useRequestView`, `useRegisterSearch`, `usePortalHome`, `useAssistant`, `useStartSignIn`, `useDemo`, ...) |
 | `@academorix/oversight-api/fixture` | `createFixtureOversightApi`: the invented sample world behind the contract. It behaves like the server: session, reach, `not_found` outside reach, suppression, latency, forced errors, idempotent replay, writes kept in storage. Imported only by an app's backend file |
 | `@academorix/oversight-api/http` | `createHttpOversightApi`: the future Encore binding. Today every call answers `unavailable` |
@@ -47,9 +47,15 @@ once the view has arrived.
 3. Implement it in `src/fixture/<domain>.ts` through `rt.read` / `rt.write`, cut to the caller's
    reach before suppression.
 4. Add its hook in `src/react/<domain>.ts` with `useOversightRead` / `useOversightWrite`.
-5. Add its row to `docs/specs/oversight-api.md` and its cases to `src/contract.test.ts`.
+5. Add its row to `docs/specs/oversight-api.md` (and anything the fixture invents to its section 5) and
+   its cases to `src/contract.<domain>.test.ts`, in the style of `contract.test.ts`, run for both
+   sample authorities. `src/contract.registry.test.ts` fails when a call is missing from
+   `OVERSIGHT_METHOD_DOMAINS`, a write from `OVERSIGHT_WRITES`, or a domain has no call.
 
-A new domain also adds its name to `OVERSIGHT_DOMAINS` and its fixture to `src/fixture/index.ts`.
+A new domain also adds its name to `OVERSIGHT_DOMAINS` and its fixture to `src/fixture/index.ts`. What a
+domain keeps in the demo is a field of `FixtureState` (`src/fixture/runtime.ts`) with a default in
+`freshState`, so "Reset demo data" clears it; the registry test checks that the reset returns the
+whole state to a fresh one.
 
 A sentence the server chooses (a reason, a note, what would raise a standard) is sent as a
 `TextRef { key, params? }`, never as wording. Add its key to `OVERSIGHT_TEXT_KEYS`

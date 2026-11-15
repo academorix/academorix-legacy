@@ -14,6 +14,41 @@ grows with each milestone of the Oversight beta demo (`apps/oversight`).
 Product background: the design canvas "Academorix command centre" and its study files (concept,
 privacy and law, model). Nothing here is legal advice; the lawyer questions of the study stand.
 
+## Contents
+
+Every domain of `OVERSIGHT_DOMAINS` has one section of section 4 (its `VITE_OVERSIGHT_DATA_<DOMAIN>`
+switch) and, where the demo adapter invents something, one of section 5. The number of calls is
+`OVERSIGHT_METHOD_DOMAINS`; `src/contract.registry.test.ts` keeps this list, the registry and the
+adapter in step.
+
+| Domain | Calls | Writes |
+| --- | --- | --- |
+| SESSION | 4 | 2 |
+| OVERVIEW | 3 | 0 |
+| MAP | 6 | 1 |
+| ENTITIES | 1 | 0 |
+| ACADEMIES | 7 | 0 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 18 | 10 |
+| CASES (appeals and the ladder are in this domain) | 11 | 6 |
+| SAFEGUARDING (the referral hand-off is in this domain) | 3 | 1 |
+| PARTICIPATION (the pathway view) | 2 | 0 |
+| CALLS | 6 | 3 |
+| REPORTS (the national view and the compare page read the academies' figures too) | 5 | 2 |
+| REQUESTS | 8 | 4 |
+| REGISTER | 3 | 0 |
+| PORTAL (the import API guide) | 4 | 1 |
+| ASSISTANT | 3 | 2 |
+| SETUP | 2 | 1 |
+| STANDARDS | 12 | 5 |
+| EVIDENCE | 6 | 3 |
+| ACCESS | 6 | 4 |
+| AUDIT | 7 | 4 |
+| SETTINGS | 17 | 11 |
+| ALERTS | 4 | 3 |
+| ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
+| ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
+| ACADEMY SIDE | 26 | 15 |
+
 ## 1. Rules that hold for every endpoint
 
 1. **The authority, the official, their reach and what they may do come from the session, never from

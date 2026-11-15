@@ -4,6 +4,8 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow/700.css";
 import "@fontsource/barlow-condensed/800.css";
 import "@fontsource/barlow-condensed/800-italic.css";
+import "@fontsource/barlow-condensed/900-italic.css";
+import "@fontsource/barlow-condensed/900.css";
 import "@fontsource/geist/500.css";
 import "@fontsource/geist/600.css";
 import "@fontsource/geist/700.css";

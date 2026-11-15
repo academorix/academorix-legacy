@@ -317,7 +317,7 @@ function Card({ card }: { card: ScorecardView }) {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Panel aside={<AsOfLine at={card.workedOutAt} />} title={t("oversight.scorecard.score")}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-5xl leading-none font-semibold">{n(card.score)}</span>
+              <span className="type-figure text-5xl leading-none">{n(card.score)}</span>
               <span className="text-muted">{t("oversight.common.ofTotal", { total: n(100) })}</span>
               <BandChip band={card.band} />
             </div>

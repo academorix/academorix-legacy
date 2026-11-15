@@ -26,13 +26,59 @@ pnpm --filter @academorix/oversight build
 | Authority brand | `src/lib/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
 | Jurisdiction | `src/lib/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
 | Strings | `packages/figentra/i18n/locales/{en,ar}/oversight.json` (keys `oversight.*`) |
-| Navigation | `src/lib/nav.ts`: one entry per built section, filtered by the sections the server granted |
+| Navigation | `src/lib/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
+| Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic |
 | Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/lib/map-config.ts` |
 | Kit | `src/components/kit.tsx`: band and level chips, the privacy marks, bands bar, page states |
 
 The demo menu (top bar) signs in as another sample official, shows the sample world as the second
 invented authority, and resets the demo. It exists only while the session comes from the fixture
 adapter.
+
+## Routes
+
+Signed in, inside the shell (the rail of board CcRail: one unnamed group, then Work and Insight; a
+section the server does not grant is not listed, and an address of a section that is not theirs
+sends the official to the first page they may open). Every screen is its own lazy chunk.
+
+| Address | Screen | Section |
+| --- | --- | --- |
+| `/` | Command centre | wall |
+| `/wall` | The wall (1920 x 1080, outside the shell) | wall |
+| `/overview` | Overview | overview |
+| `/national` | National view | national |
+| `/academies`, `/academies/compare`, `/academies/:academyId/:tab?` | Academies, compare, an academy | academies |
+| `/map` | Map (a workspace) | map |
+| `/alerts` | Alerts | alerts |
+| `/calls` | Caller lookup | calls |
+| `/audit` | Audit workspace | audit |
+| `/standards`, `/standards/publish`, `/standards/score`, `/standards/:standardId`, `/rulebook` | Standards, publishing, how the score works, one standard, the rulebook | standards |
+| `/evidence`, `/evidence/:itemId` | Evidence queue and review | any official |
+| `/inspections`, `/inspections/route`, `/inspections/:inspectionId/checklist`, `/corrective`, `/corrective/:actionId` | Inspections, a day's route, the visit checklist, corrective actions | inspections |
+| `/cases`, `/cases/ladder`, `/cases/:caseId`, `/cases/:caseId/appeal` | Cases, the ladder, a case, an appeal | cases |
+| `/safeguarding`, `/safeguarding/referral` | Safeguarding, the referral hand-off | safeguarding |
+| `/participation` | Participation and the pathway view | participation |
+| `/reports`, `/reports/minister` | Reports, the minister's report | reports |
+| `/requests`, `/requests/new`, `/requests/:requestId`, `/requests/:requestId/view` | Named record requests | requests |
+| `/pilot/setup/:step?` | Pilot set-up (six steps) | settings |
+| `/pricing`, `/pilot/invite` | Open Settings "Plan and contract", the fifth set-up step | redirects |
+| `?settings=<section>` on any address | Settings window (officials, approvals, audit, brand, connections, boundaries, sign-in, plan) | settings |
+| `/assistant` | Lands on the official's home with the Assistant open | assistant |
+
+Outside the shell, with no sign-in or with the demo's:
+
+| Address | Screen |
+| --- | --- |
+| `/register`, `/register/:slug` | The public register |
+| `/portal`, `/portal/report`, `/portal/api` | The academy portal, the quarterly report, the import API guide |
+| `/academy-side/*` | The academy's side (sample pages of the academy's own console) |
+| `/inspector/*` | The inspector's app (visits, findings, outbox, account, a visit, a finding, a photo, the sign-off) |
+| `/beta`, `/beta/request`, `/beta/invitation` | The beta's own pages |
+
+The demo menu opens every side door above (register, portal, import API, academy's side, inspector
+app, beta, pilot set-up, pricing), lists every sample official of the authority shown, switches the
+authority, switches on the states of the product (first run and the others) and resets the demo:
+"Reset demo data" returns the whole stored state of every domain to a fresh one.
 
 ## What the build lane needs
 
@@ -63,7 +109,11 @@ domain to an API that does not exist yet, and every call would answer `unavailab
 `VITE_OVERSIGHT_DATA_ENTITIES`, `VITE_OVERSIGHT_DATA_ACADEMIES`, `VITE_OVERSIGHT_DATA_INSPECTIONS`,
 `VITE_OVERSIGHT_DATA_CASES`, `VITE_OVERSIGHT_DATA_SAFEGUARDING`, `VITE_OVERSIGHT_DATA_REPORTS`,
 `VITE_OVERSIGHT_DATA_REQUESTS`, `VITE_OVERSIGHT_DATA_REGISTER`, `VITE_OVERSIGHT_DATA_PORTAL`,
-`VITE_OVERSIGHT_DATA_ASSISTANT`.
+`VITE_OVERSIGHT_DATA_ASSISTANT`, `VITE_OVERSIGHT_DATA_SETUP`, `VITE_OVERSIGHT_DATA_ACCESS`,
+`VITE_OVERSIGHT_DATA_AUDIT`, `VITE_OVERSIGHT_DATA_SETTINGS`, `VITE_OVERSIGHT_DATA_STANDARDS`,
+`VITE_OVERSIGHT_DATA_EVIDENCE`, `VITE_OVERSIGHT_DATA_ALERTS`, `VITE_OVERSIGHT_DATA_ONBOARDING`,
+`VITE_OVERSIGHT_DATA_ACADEMYSIDE`, `VITE_OVERSIGHT_DATA_ACADEMY_RECORD`,
+`VITE_OVERSIGHT_DATA_PARTICIPATION`, `VITE_OVERSIGHT_DATA_CALLS`.
 
 What the pages load from outside their own address: the map's style from
 `basemaps.cartocdn.com` and its tiles, glyphs and sprite from `tiles.basemaps.cartocdn.com`

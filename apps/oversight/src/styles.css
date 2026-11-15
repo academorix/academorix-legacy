@@ -125,6 +125,11 @@
     border-radius: var(--radius-pill);
   }
 }
+/* Chips in a row are one height (owner, 15 Nov): 28 px, whatever their size prop says. */
+.chip.chip {
+  min-height: calc(var(--spacing) * 7);
+}
+
 /* HeroUI Pro ships compiled, unlayered corners (`calc(var(--radius) * N)`): the parts Oversight
    uses, by role. The doubled class outranks Pro's own rule whatever the import order. */
 .kpi.kpi,
@@ -215,6 +220,22 @@
   --verified-mark-ink: var(--ink);
 }
 
+/* Geist Mono for codes and references (SIL OFL 1.1, unmodified WOFF2 of @fontsource/geist-mono). */
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/files/geist-mono-latin-500-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/files/geist-mono-latin-600-normal.woff2) format("woff2");
+}
+
 /* Self-hosted faces (main.tsx, public/fonts/kit-arabic.css) behind the brand's font variables.
    Body type is always Barlow with Tajawal; the heading face comes from the authority's brand
    (lib/brand.tsx sets --font-display). */
@@ -222,6 +243,8 @@
   --font-sans: "Barlow", "Tajawal", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Changa", "Barlow", ui-sans-serif, system-ui, sans-serif;
   --font-endorse: "Geist", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  /* Codes and references (owner, 15 Nov): Geist Mono, set left to right by the screens. */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 :root:lang(ar) {
   --font-sans: "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
@@ -232,6 +255,7 @@
   --font-display: var(--font-display);
   --font-heading: var(--font-display);
   --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
   --color-mark: var(--mark);
 }
 
@@ -303,6 +327,28 @@ body {
 }
 @utility type-caption {
   font: var(--caption);
+}
+
+/* A big figure (a KPI, a score, a count; owner, 15 Nov): the display face, 900, italic, tabular.
+   Latin digits in every language; Arabic sets the display face upright. */
+@utility type-figure {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  &:lang(ar) {
+    font-style: normal;
+  }
+}
+.kpi__value,
+[data-slot="kpi-value"] {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+:lang(ar) :is(.kpi__value, [data-slot="kpi-value"]) {
+  font-style: normal;
 }
 
 /* Page and section titles in the authority's heading face. The Academorix display face keeps its

@@ -119,9 +119,7 @@ function CellCard({ cell, index, view }: { cell: HeatCell; index: number; view: 
       </p>
       {cell.state === "value" && cell.value !== undefined ? (
         <p className="mb-4">
-          <span className="text-4xl leading-none font-semibold">
-            {figure(cell.value, view.unit)}
-          </span>{" "}
+          <span className="type-figure text-4xl leading-none">{figure(cell.value, view.unit)}</span>{" "}
           <span className="text-sm text-muted">
             {t(`oversight.heat.unit.${view.unit}`)}
             {bin ? ` · ${words(bin)}` : ""}

@@ -58,7 +58,9 @@ export async function setFilter(page: Page, field: string, value: string | RegEx
   await expect(fields).toBeVisible();
   // A field with a value set reads "Type Friendly": match the field name at the start.
   await fields.getByRole("menuitem", { name: new RegExp(`^${escapeRe(field)}(\\s|$)`) }).click();
-  const values = page.getByRole("menu", { name: field, exact: true });
+  // The submenu is named like its item: the field, then its current value when one is set
+  // ("Type Friendly").
+  const values = page.getByRole("menu", { name: new RegExp(`^${escapeRe(field)}(\\s|$)`) });
   const exact = typeof value === "string";
   await values
     .getByRole("menuitemradio", { name: value, exact })

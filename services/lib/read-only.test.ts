@@ -11,17 +11,19 @@ import {
   refusedWhileReadOnly,
   refusedWhileSuspended,
   SAFETY_ALWAYS,
+  SAFETY_READ,
 } from "./read-only";
 
 /*
  * Owner rule (November 2026): child safety is never metered and never locked by a plan or by
- * billing. SAFETY_ALWAYS lifts the READ-ONLY refusal for the safety acts and nothing else: a
- * suspended academy, a read-only API key and a read-only AuthData are refused as before. The tag
- * list is pinned here: a new safety-always endpoint is a deliberate, reviewed change.
+ * billing. SAFETY_ALWAYS lifts the READ-ONLY refusal for the safety acts and, by the owner's
+ * decision of 2026-11-14, the SUSPENDED refusal too; SAFETY_READ lifts the suspension for the reads
+ * those acts need. A read-only API key and a read-only AuthData are refused as before. Both tag
+ * lists are pinned here: a new safety endpoint is a deliberate, reviewed change.
  */
 
-/** Every `api({ … })` in services/ whose options carry `tag` (path relative to services/ + name). */
-function taggedEndpoints(tag: string): string[] {
+/** Every exposed endpoint whose options carry `tag`, as "<service path> <name>". */
+function endpointsTagged(tag: string, opts: { methodNot?: string } = {}): string[] {
   const root = join(import.meta.dirname, "..");
   const found: string[] = [];
   const walk = (dir: string) => {
@@ -34,7 +36,11 @@ function taggedEndpoints(tag: string): string[] {
         const src = readFileSync(p, "utf8");
         const re = /export const (\w+)\s*=\s*api(?:\.\w+)?\(\s*\{([^}]*)\}/g;
         for (let m = re.exec(src); m; m = re.exec(src))
-          if (m[2]!.includes(`"${tag}"`)) found.push(`${relative(root, p)} ${m[1]}`);
+          if (
+            m[2]!.includes(`"${tag}"`) &&
+            (!opts.methodNot || !m[2]!.includes(`method: "${opts.methodNot}"`))
+          )
+            found.push(`${relative(root, p)} ${m[1]}`);
       }
     }
   };
@@ -54,7 +60,7 @@ describe("FAMILY_RELEASE (owner decision D5)", () => {
   });
 
   it("is carried by exactly the reviewed endpoints", () => {
-    expect(taggedEndpoints(FAMILY_RELEASE)).toEqual([
+    expect(endpointsTagged(FAMILY_RELEASE)).toEqual([
       // A family cancels its own child's session booking while the academy is read-only: it only
       // releases the seat and gives units or money back (the endpoint refuses managers itself).
       "academy/scheduling/bookings.ts cancelSessionBooking",
@@ -76,8 +82,32 @@ describe("SAFETY_ALWAYS", () => {
     expect(refusedWhileReadOnly({ method: "GET", tags: [], readOnly: true })).toBe(false);
   });
 
-  it("never lifts a suspension, a read-only API key or a read-only AuthData", () => {
-    expect(refusedWhileSuspended({ tags: [SAFETY_ALWAYS], tenantStatus: "suspended" })).toBe(true);
+  it("keeps child safety open while suspended, and nothing else", () => {
+    expect(SAFETY_READ).toBe("safety-read");
+    const suspended = "suspended";
+    expect(refusedWhileSuspended({ tags: [SAFETY_ALWAYS], tenantStatus: suspended })).toBe(false);
+    expect(
+      refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended, method: "GET" }),
+    ).toBe(false);
+    // The read tag opens reads only: a write carrying it, or a call with no method, stays refused.
+    expect(
+      refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended, method: "POST" }),
+    ).toBe(true);
+    expect(refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended })).toBe(true);
+    expect(refusedWhileSuspended({ tags: [READ_ONLY_EXEMPT], tenantStatus: suspended })).toBe(
+      false,
+    );
+    expect(refusedWhileSuspended({ tags: [], tenantStatus: suspended })).toBe(true);
+    expect(refusedWhileSuspended({ tags: ["financial"], tenantStatus: suspended })).toBe(true);
+    expect(refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: "active" })).toBe(false);
+    expect(refusedWhileSuspended({ tags: [], tenantStatus: "active" })).toBe(false);
+    // A safety read is still only a read: it never opens writes in a read-only academy.
+    expect(refusedWhileReadOnly({ method: "POST", tags: [SAFETY_READ], readOnly: true })).toBe(
+      true,
+    );
+  });
+
+  it("never lifts a read-only API key or a read-only AuthData", () => {
     expect(refusedForReadKey({ method: "POST", access: "read" })).toBe(true);
     expect(
       refusedForReadOnlyAuth({
@@ -90,29 +120,15 @@ describe("SAFETY_ALWAYS", () => {
   });
 
   it("is carried by exactly the reviewed child-safety endpoints", () => {
-    const root = join(import.meta.dirname, "..");
-    const found: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        if (["node_modules", "encore.gen", ".encore", "scripts", "migrations"].includes(name))
-          continue;
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts")) {
-          const src = readFileSync(p, "utf8");
-          const re = /export const (\w+)\s*=\s*api(?:\.\w+)?\(\s*\{([^}]*)\}/g;
-          for (let m = re.exec(src); m; m = re.exec(src))
-            if (m[2]!.includes(`"${SAFETY_ALWAYS}"`)) found.push(`${relative(root, p)} ${m[1]}`);
-        }
-      }
-    };
-    walk(root);
+    const found = endpointsTagged(SAFETY_ALWAYS);
     expect(found.sort()).toEqual(
       [
         "academy/attendance/api.ts correctMark",
         "academy/attendance/api.ts markAthlete",
         "academy/attendance/api.ts saveAttendance",
         "academy/attendance/credentials.ts checkIn",
+        "academy/attendance/credentials.ts reportCredentialLost",
+        "academy/attendance/credentials.ts revokeCredential",
         "academy/front-desk/reception.ts deskCheckIn",
         "academy/front-desk/reception.ts deskVerifyPickup",
         "academy/front-desk/station.ts stationCheckIn",
@@ -131,20 +147,74 @@ describe("SAFETY_ALWAYS", () => {
         "care/safety/coach.ts reportIncident",
         "care/safety/coach.ts verifyPickup",
         "care/safety/console.ts closeEmergencyBroadcast",
+        "care/safety/console.ts discardEmergencyBroadcast",
         "care/safety/console.ts recordRtpClearance",
+        "care/safety/console.ts resendEmergencyBroadcast",
         "care/safety/console.ts sendEmergencyBroadcast",
         "care/safety/console.ts updateSafeguardingCase",
         "care/safety/family.ts acknowledgeEmergency",
         "care/safety/family.ts cancelPickupCode",
         "care/safety/family.ts issuePickupCode",
         "care/safety/family.ts revokePickupPerson",
+        "care/safety/family.ts savePickupPerson",
         "care/safety/family.ts setConsent",
         "care/safety/family.ts signOffIncident",
         "comms/messaging/api.ts reportMessage",
         "platform/files/api.ts completeUpload",
         "platform/files/api.ts requestUpload",
+        "platform/notifications/api.ts markNotifications",
         "platform/notifications/api.ts registerPushDevice",
         "platform/notifications/api.ts unregisterPushDevice",
+      ].sort(),
+    );
+  });
+});
+
+describe("SAFETY_READ", () => {
+  it("is carried by exactly the reviewed reads the safety acts need, all of them GET", () => {
+    expect(endpointsTagged(SAFETY_READ, { methodNot: "GET" })).toEqual([]);
+    expect(endpointsTagged(SAFETY_READ)).toEqual(
+      [
+        "academy/attendance/api.ts attendance",
+        "academy/attendance/api.ts myRegistersToday",
+        "academy/attendance/api.ts registerSummaries",
+        "academy/attendance/credentials.ts listCredentials",
+        "academy/attendance/credentials.ts listGates",
+        "academy/front-desk/reception.ts receptionBoard",
+        "academy/front-desk/station.ts stationBoard",
+        "academy/front-desk/visitors.ts visitorLog",
+        "care/medical/api.ts medicalCard",
+        "care/medical/api.ts medicalProfile",
+        "care/medical/api.ts medicalRoster",
+        "care/medical/api.ts teamMedicalStatus",
+        "care/safety/coach.ts emergencyBroadcast",
+        "care/safety/coach.ts pickupPersonPhoto",
+        "care/safety/coach.ts safetyAthleteName",
+        "care/safety/coach.ts sessionSafety",
+        "care/safety/console.ts adminAccessLog",
+        "care/safety/console.ts adminIncidents",
+        "care/safety/console.ts adminPickupEvents",
+        "care/safety/console.ts caseEvidenceUrl",
+        "care/safety/console.ts consentReport",
+        "care/safety/console.ts credentialBoard",
+        "care/safety/console.ts emergencyBroadcasts",
+        "care/safety/console.ts emergencyCandidates",
+        "care/safety/console.ts safeguardingCase",
+        "care/safety/console.ts safeguardingCases",
+        "care/safety/family.ts accessLog",
+        "care/safety/family.ts consentCenter",
+        "care/safety/family.ts familySafety",
+        "care/safety/family.ts incident",
+        "care/safety/family.ts incidentAttachmentUrl",
+        "care/safety/family.ts incidents",
+        "care/safety/family.ts myEmergencyAlerts",
+        "care/safety/family.ts pickupOverview",
+        "care/safety/family.ts sessionTracker",
+        "platform/files/api.ts fileStatus",
+        "platform/notifications/api.ts notificationCounts",
+        "platform/notifications/api.ts notifications",
+        // Staff official photos stay on the safety screens of a suspended academy.
+        "platform/tenancy/staff-photos.ts staffPhotoLinks",
       ].sort(),
     );
   });

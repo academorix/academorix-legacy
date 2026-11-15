@@ -10,6 +10,7 @@ export * from "./seasons";
 export * from "./structure";
 export * from "./athletes";
 export * from "./staff-assignments";
+export * from "./staff-photos";
 export * from "./athlete-drafts";
 export * from "./team-import";
 export * from "./staff-import";

@@ -326,6 +326,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/sessions/:eventId",
     impl: (c) => (id) => wire(c.enc.safety.sessionSafety(id)),
   },
+  safetyAthleteName: {
+    service: "safety",
+    endpoint: "GET /safety/athletes/:athleteId/name",
+    impl: (c) => (id) => wire(c.enc.safety.safetyAthleteName(id)),
+  },
   pickupPersonPhoto: {
     service: "safety",
     endpoint: "GET /safety/sessions/:eventId/pickup-photo/:authorisationId",
@@ -464,6 +469,18 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "PUT /safety/emergency-broadcasts/:id/close",
     impl: (c) => (i) =>
       wire(c.enc.safety.closeEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  resendEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/resend",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.resendEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  discardEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/discard",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.discardEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
   },
 
   // --- medical (services/care/medical, its own database): status counts + clearance status only ------

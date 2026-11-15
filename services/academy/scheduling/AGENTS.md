@@ -6,6 +6,19 @@
 - Calendar feeds carry revocable tokens (hash + last 4 stored; token shown once at creation).
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
+- `sessionsBetween` (internal) returns every match, earliest first, paging by start + id in batches
+  of 300 (including ties at a page boundary; ordered and paged on `(starts_at to the
+  millisecond, id)`, the cursor carried from the row as read, so sub-millisecond times and a row
+  deleted between pages are safe). Never a short list read as
+  complete: over `SESSIONS_BETWEEN_CEILING` (5,000) matches it answers `resource_exhausted`
+  (`scheduling_too_many_sessions`). A caller that needs one day narrows
+  it: `startingToday` (the academy's local day), `teamIds`, `mine` (the caller's own grants, from
+  AuthData), `scheduledOnly`. Attendance's registers today and safety's family views do. A preview
+  asks for `first` (1 to 300, earliest first; safety's settings ratio preview asks for 8).
+  `sessionsInfo` (internal) reads up to 300 sessions by id, in the order asked, unknown ids left
+  out; more than 300 is `invalid_argument` (callers batch).
+  Payroll refuses a month over the ceiling (`finance_too_many_sessions_in_month`) or a schedule it
+  can't read (`finance_schedule_unavailable`) rather than paying it as no sessions.
 - Session coaches (`createSessions`, `moveSession` with `coachStaffIds`): a coach who isn't one of
   the team's coaches (and wasn't already on the session) passes safety's vetting gate
   (`lib/staff-clearance.ts`, row 2.56) — refused `failed_precondition`, audited as

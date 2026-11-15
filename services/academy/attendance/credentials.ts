@@ -157,7 +157,13 @@ async function insertCredential(
 
 /** The academy's credentials (optionally one holder's), newest first. */
 export const listCredentials = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/credentials" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/credentials",
+  },
   async (req: { holderId?: Query<"holderId"> }): Promise<{ credentials: CredentialWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -309,14 +315,27 @@ export const activateCredential = api(
 
 /** The holder lost it: taps are refused from now on; history stays. */
 export const reportCredentialLost = api(
-  { expose: true, auth: true, method: "PUT", path: "/attendance/credentials/:id/report-lost" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/attendance/credentials/:id/report-lost",
+    // A lost band must stop working at once, plan or no plan (lib/read-only.ts SAFETY_ALWAYS).
+    tags: ["safety-always"],
+  },
   async (req: TransitionRequest): Promise<CredentialWire> =>
     guard(() => transition("reportLost", req)),
 );
 
 /** Revoke (taps refused; history stays). A second call is a no-op. */
 export const revokeCredential = api(
-  { expose: true, auth: true, method: "PUT", path: "/attendance/credentials/:id/revoke" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/attendance/credentials/:id/revoke",
+    tags: ["safety-always"],
+  },
   async (req: TransitionRequest): Promise<CredentialWire> => guard(() => transition("revoke", req)),
 );
 
@@ -331,7 +350,7 @@ export const replaceCredential = api(
 
 /** Gates the caller can check in at. */
 export const listGates = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/gates" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/gates" },
   async (): Promise<{ gates: GateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

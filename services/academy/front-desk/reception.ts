@@ -44,17 +44,29 @@ import type {
 
 type SessionInfo = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
-type SafetyRoster = Awaited<ReturnType<typeof safety.sessionSafety>>["roster"];
+type SafetyRoster = Awaited<ReturnType<typeof safety.sessionRosters>>["rosters"][number]["roster"];
 
-/** Safety's roster per session (stages, pickup list, medical flag); absent when safety refuses. */
+/** Safety answers at most this many sessions' rosters per call. */
+const ROSTERS_PER_CALL = 300;
+
+/**
+ * Safety's roster per session (stages, pickup list, medical flag), read in batches of 300
+ * (`safety.sessionRosters`); absent for a session safety leaves out (reception.use without
+ * reception.checkin there) or when safety can't answer: the board falls back to its own stages.
+ */
 export async function safetyRosters(eventIds: string[]): Promise<Map<string, SafetyRoster>> {
   const out = new Map<string, SafetyRoster>();
+  const ids = [...new Set(eventIds)];
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += ROSTERS_PER_CALL)
+    chunks.push(ids.slice(i, i + ROSTERS_PER_CALL));
   await Promise.all(
-    eventIds.map(async (eventId) => {
+    chunks.map(async (chunk) => {
       try {
-        out.set(eventId, (await safety.sessionSafety({ eventId })).roster);
+        for (const r of (await safety.sessionRosters({ eventIds: chunk })).rosters)
+          out.set(r.eventId, r.roster);
       } catch {
-        // reception.use without reception.checkin, or safety unavailable: fall back.
+        // Safety unavailable: fall back.
       }
     }),
   );
@@ -166,7 +178,7 @@ export function sessionRow(
  * branch's subtree.
  */
 export const receptionBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/board" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/board" },
   async (q: {
     date?: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;

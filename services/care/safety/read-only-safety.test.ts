@@ -1,10 +1,12 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
-import { notifications, safety, scheduling } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { attendance, medical, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { coded } from "../../lib/errors";
 import { authAs, grant, idem } from "../../lib/testing";
-import { soonSession } from "../../academy/scheduling/test-world";
+import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
+import { intentsPort } from "./core";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*
@@ -12,7 +14,8 @@ import { careWorld, code, type CareWorld } from "./test-world";
  * academy is read-only (trial ended without a plan, or unpaid past the dunning threshold) the
  * safety acts tagged `safety-always` (lib/read-only.ts SAFETY_ALWAYS) still work through the real
  * guard, their notices still reach people, set-up stays refused with the read-only error, a
- * suspended academy is unchanged, and the tag never lets tenant B act on tenant A.
+ * suspended academy keeps the safety acts and their reads but nothing else (owner decision
+ * 2026-11-14), and the tag never lets tenant B act on tenant A.
  */
 
 let w: CareWorld;
@@ -264,34 +267,85 @@ describe("read-only academy: child-safety acts keep working", () => {
     );
   });
 
+  it("a guardian can still add a pickup person for their own child (owner decision 2026-11-14)", async () => {
+    const p = await safety.savePickupPerson(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        name: "Grandpa Yusuf",
+        relationship: "grandparent",
+        phone: null,
+        photoRef: null,
+        validFrom: "2020-01-01",
+        validUntil: null,
+        days: null,
+      },
+      ro(w.guardian),
+    );
+    expect(p.state).toBe("active");
+    // Only for their own child: another family's guardian gets nothing.
+    expect(
+      await code(
+        safety.savePickupPerson(
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            name: "Someone",
+            relationship: "other",
+            phone: null,
+            photoRef: null,
+            validFrom: "2020-01-01",
+            validUntil: null,
+            days: null,
+          },
+          ro(w.otherGuardian),
+        ),
+      ),
+    ).not.toBe("ok");
+  });
+
   it("set-up stays refused with today's read-only error", async () => {
     const ratio = await failure(
       safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, ro(w.owner)),
     );
-    const person = await failure(
-      safety.savePickupPerson(
+    // Staff pickup rules are set-up: refused while paused (the guardian's own list is not).
+    const policy = await failure(
+      safety.savePickupPolicy(
         {
           idempotencyKey: idem(),
-          athleteId: adam,
-          name: "Grandpa Yusuf",
-          relationship: "grandparent",
-          phone: null,
-          photoRef: null,
-          validFrom: "2020-01-01",
-          validUntil: null,
-          days: null,
+          policy: { requireCodeForNonGuardians: true, codeTtlMinutes: 60, alertUserId: null },
         },
-        ro(w.guardian),
+        ro(w.owner),
       ),
     );
-    for (const e of [ratio, person]) {
+    for (const e of [ratio, policy]) {
       expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
       expect(fields(e)).toEqual(READ_ONLY_FIELDS);
     }
   });
 
-  it("a suspended academy is unchanged: the tag lifts read-only only", async () => {
-    const e = await safety
+  it("a suspended academy keeps child safety, and nothing else", async () => {
+    const suspended = { authData: { ...w.headCoach, tenantStatus: "suspended" as const } };
+    // A safety act (safety-always) still works while the academy is suspended.
+    await expect(
+      safety.raiseConcern(
+        {
+          idempotencyKey: idem(),
+          athleteId: adam,
+          category: "welfare",
+          severity: "low",
+          summary: "Seemed withdrawn at the end of training today.",
+        },
+        suspended,
+      ),
+    ).resolves.toBeDefined();
+    // Set-up in the same service is not a safety act and stays refused with the suspension error.
+    const ownerSuspended = { authData: { ...w.owner, tenantStatus: "suspended" as const } };
+    const e = await safety.safetySettings(ownerSuspended).catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    // Another academy's member, suspended or not, still cannot act on this academy's child.
+    const cross = await safety
       .raiseConcern(
         {
           idempotencyKey: idem(),
@@ -300,39 +354,53 @@ describe("read-only academy: child-safety acts keep working", () => {
           severity: "low",
           summary: "Seemed withdrawn at the end of training today.",
         },
-        { authData: { ...w.headCoach, tenantStatus: "suspended" as const } },
+        { authData: { ...B.headCoach, tenantStatus: "suspended" as const } },
       )
       .catch((x: unknown) => x);
-    expect(e).toMatchObject({ code: "failed_precondition" });
-    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    expect(cross).toMatchObject({ code: "not_found" });
   });
 });
 
 describe("an emergency alert never waits for a session cancel", () => {
   it("a normal academy: one cancel fails, the alert still reaches families, the other is cancelled", async () => {
-    // A manager of the U10 team only: may send the alert (safety.manage) and cancel U10's session,
-    // but scheduling refuses to cancel U12's.
+    // A manager of the U10 team: may send the alert (safety.manage) and cancel U10's sessions.
+    // Scheduling refuses one cancel (here: it has started by the time the step runs). Another
+    // team's session can't be in the alert at all (outside the sender's safety scope).
     const manager = authAs({
       tenantID: w.tenantId,
       grants: [grant("branch_manager", w.u10.path)],
       name: "Mona Manager",
     });
     const later = await soonSession(w, 70);
-    const started = await soonSession(w, 75, { teamId: w.u12.id });
-    const b = await safety.sendEmergencyBroadcast(
-      {
-        idempotencyKey: idem(),
-        kind: "facility",
-        title: "Power cut — training stopped",
-        message: "The power is out. Training is stopped; collect your child from reception.",
-        eventIds: [started, later],
-        cancelSessions: true,
-      },
-      { authData: manager },
-    );
-    // Scheduling's coded refusal (the U12 session is outside the manager's reach) is passed on.
+    const started = await soonSession(w, 75);
+    const through = scheduling.cancelSession;
+    const refuse = vi.spyOn(scheduling, "cancelSession").mockImplementation(async (req, o) => {
+      if (req.eventId === started)
+        throw coded.failedPrecondition(
+          "scheduling_this_session_has_already_started",
+          "this session has already started",
+        );
+      return through(req, o);
+    });
+    let b: Awaited<ReturnType<typeof safety.sendEmergencyBroadcast>>;
+    try {
+      b = await safety.sendEmergencyBroadcast(
+        {
+          idempotencyKey: idem(),
+          kind: "facility",
+          title: "Power cut — training stopped",
+          message: "The power is out. Training is stopped; collect your child from reception.",
+          eventIds: [started, later],
+          cancelSessions: true,
+        },
+        { authData: manager },
+      );
+    } finally {
+      refuse.mockRestore();
+    }
+    // Scheduling's coded refusal is passed on.
     expect(b.notCancelled).toEqual([
-      { eventId: started, reason: "cancel_failed", message: "session not found" },
+      { eventId: started, reason: "cancel_failed", message: "this session has already started" },
     ]);
     expect(
       (await inbox(w.guardian)).some(
@@ -345,8 +413,8 @@ describe("an emergency alert never waits for a session cancel", () => {
   });
 });
 
-describe("a replayed alert", () => {
-  it("the same key sent twice: one broadcast, exactly one notice per recipient", async () => {
+describe("an alert that didn't go out", () => {
+  it("notifications fails once: the call fails; the retry with the same key sends one alert each", async () => {
     const eventId = await soonSession(w, 80);
     const req = {
       idempotencyKey: idem(),
@@ -356,13 +424,34 @@ describe("a replayed alert", () => {
       eventIds: [eventId],
       cancelSessions: false,
     };
-    const first = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+    const spy = vi
+      .spyOn(intentsPort, "emit")
+      .mockRejectedValueOnce(new Error("notifications unavailable"));
+    try {
+      const e = await failure(safety.sendEmergencyBroadcast(req, ro(w.owner)));
+      expect(e).toMatchObject({
+        code: "unavailable",
+        message: "The alert was not sent. Try again.",
+      });
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_not_sent" });
+    } finally {
+      spy.mockRestore();
+    }
+    // Nothing went out on the failed call.
+    const titled = async () =>
+      (await inbox(w.guardian)).filter(
+        (n) => n.kind === "emergency_alert" && n.title.includes("Gate closed"),
+      );
+    expect(await titled()).toEqual([]);
+
+    const sent = await safety.sendEmergencyBroadcast(req, ro(w.owner));
     const again = await safety.sendEmergencyBroadcast(req, ro(w.owner));
-    expect(again.id).toBe(first.id);
+    expect(again.id).toBe(sent.id);
     const mine = (await inbox(w.guardian)).filter(
-      (n) => n.kind === "emergency_alert" && n.data.broadcastId === first.id,
+      (n) => n.kind === "emergency_alert" && n.data.broadcastId === sent.id,
     );
     expect(mine).toHaveLength(1);
+    expect(await titled()).toHaveLength(1);
   });
 });
 
@@ -453,5 +542,113 @@ describe("tenant isolation: the tag never reaches another academy", () => {
     expect((await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.length).toBe(
       before + 1,
     );
+  });
+});
+
+describe("a suspended academy, end to end (L4, L6)", () => {
+  const sus = (a: AuthData) => ({ authData: { ...a, tenantStatus: "suspended" as const } });
+  const suspendedFields = [{ field: "tenant_status", message: "academy_suspended" }];
+
+  it("a coach marks a register", async () => {
+    // Later today at any hour of the run ("now + 20 min" is tomorrow just before midnight).
+    const eventId = await sessionLaterToday(w);
+    const kid = w.u10.athletes[3]!;
+    const today = await attendance.myRegistersToday(sus(w.headCoach));
+    expect(today.registers.map((r) => r.eventId)).toContain(eventId);
+    const sheet = await attendance.attendance({ eventId }, sus(w.headCoach));
+    expect(sheet.session).toMatchObject({ eventId, teamName: "U10 Boys" });
+    expect(sheet.settings?.defaultStatus).toBeDefined();
+    const marked = await attendance.markAthlete(
+      { idempotencyKey: idem(), eventId, athleteId: kid, status: "present" },
+      sus(w.headCoach),
+    );
+    expect(marked.marks.find((m) => m.athleteId === kid)?.status).toBe("present");
+  });
+
+  it("an emergency goes out and is acknowledged; its sessions aren't cancelled while suspended", async () => {
+    const eventId = await soonSession(w, 230);
+    const b = await safety.sendEmergencyBroadcast(
+      {
+        idempotencyKey: idem(),
+        kind: "lightning",
+        title: "Lightning — suspended academy",
+        message: "Lightning nearby. Training is paused; athletes are inside the clubhouse.",
+        eventIds: [eventId],
+        cancelSessions: true,
+      },
+      sus(w.owner),
+    );
+    expect(b.notifiedAt).not.toBeNull();
+    expect(b.notCancelled).toEqual([
+      { eventId, reason: "academy_suspended", message: expect.stringMatching(/suspended/) },
+    ]);
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b.id, status: "safe" },
+      sus(w.guardian),
+    );
+    expect(
+      (await safety.emergencyBroadcast({ id: b.id }, sus(w.owner))).rollCall.acknowledged,
+    ).toBe(1);
+    expect((await scheduling.sessionInfo({ eventId }, { authData: w.owner })).event.status).toBe(
+      "scheduled",
+    );
+  });
+
+  it("the medical card reads on duty, not off duty", async () => {
+    const eventId = await soonSession(w, 20);
+    const on = await medical.medicalCard({ athleteId: adam, eventId }, sus(w.headCoach));
+    expect(on.access.allowed).toBe(true);
+    // A coach of another team is never on duty for this child: no card.
+    const otherCoach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
+    const off = await medical.medicalCard({ athleteId: adam, eventId }, sus(otherCoach)).then(
+      (v) => (v.access.allowed ? "allowed" : "refused"),
+      () => "refused",
+    );
+    expect(off).toBe("refused");
+    // The same head coach, for a session of their own team outside its duty window: no card.
+    const later = await soonSession(w, 300);
+    const notYet = await medical
+      .medicalCard({ athleteId: adam, eventId: later }, sus(w.headCoach))
+      .then(
+        (v) => (v.access.allowed ? "allowed" : "refused"),
+        () => "refused",
+      );
+    expect(notYet).toBe("refused");
+  });
+
+  it("a safeguarding case is read by the DSL rota only", async () => {
+    const r = await safety.raiseConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        category: "welfare",
+        severity: "medium",
+        summary: "Seems worried about going home after training lately.",
+      },
+      sus(w.headCoach),
+    );
+    const id = (await safety.safeguardingCases(sus(w.dsl))).queue.find(
+      (c) => c.reference === r.reference,
+    )!.id;
+    expect((await safety.safeguardingCase({ id }, sus(w.dsl))).reference).toBe(r.reference);
+    expect(await code(safety.safeguardingCase({ id }, sus(w.owner)))).toBe("not_found");
+  });
+
+  it("untagged calls stay refused", async () => {
+    // Each refusal is caught as soon as the call starts (both run at once; a refusal that lands
+    // before its turn in the loop must not count as unhandled).
+    const settled = [
+      safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, sus(w.owner)),
+      safety.safetySettings(sus(w.owner)),
+    ].map((p) =>
+      p.then(
+        () => null,
+        (x: unknown) => x,
+      ),
+    );
+    for (const e of await Promise.all(settled)) {
+      expect(e).toMatchObject({ code: "failed_precondition" });
+      expect(fields(e)).toEqual(expect.arrayContaining(suspendedFields));
+    }
   });
 });

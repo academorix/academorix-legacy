@@ -133,6 +133,8 @@ export const OPS_ROUTE_SERVES = {
   acknowledgeEmergency:
     fits<Serves<Wire<"safety", "acknowledgeEmergency">, Out<"acknowledgeEmergency">>>(true),
   sessionSafety: fits<Serves<Wire<"safety", "sessionSafety">, Out<"sessionSafety">>>(true),
+  safetyAthleteName:
+    fits<Serves<Wire<"safety", "safetyAthleteName">, Out<"safetyAthleteName">>>(true),
   pickupPersonPhoto:
     fits<Serves<Wire<"safety", "pickupPersonPhoto">, Out<"pickupPersonPhoto">>>(true),
   advanceSession: fits<Serves<Wire<"safety", "advanceSession">, Out<"advanceSession">>>(true),
@@ -169,6 +171,12 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"safety", "sendEmergencyBroadcast">, Out<"sendEmergencyBroadcast">>>(true),
   closeEmergencyBroadcast:
     fits<Serves<Wire<"safety", "closeEmergencyBroadcast">, Out<"closeEmergencyBroadcast">>>(true),
+  resendEmergencyBroadcast:
+    fits<Serves<Wire<"safety", "resendEmergencyBroadcast">, Out<"resendEmergencyBroadcast">>>(true),
+  discardEmergencyBroadcast:
+    fits<Serves<Wire<"safety", "discardEmergencyBroadcast">, Out<"discardEmergencyBroadcast">>>(
+      true,
+    ),
   // medical (status only)
   medicalRoster: fits<Serves<Wire<"medical", "medicalRoster">, Out<"medicalRoster">>>(true),
   teamMedicalStatus:

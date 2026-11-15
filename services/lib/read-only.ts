@@ -30,14 +30,19 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     safeguarding, medical, incidents, emergency alerts and their messages"). Only the acts
  *     themselves carry it: marking and correcting a register, check-in / arrival at the desk,
  *     station, gate or by the coach, pickup release and code checks (a blocked pickup included),
- *     a guardian's pickup codes and revocations, the visitor log (who is on site, escorts),
+ *     a guardian's pickup codes, revocations and pickup people (`savePickupPerson`, their own
+ *     child only; owner decision 2026-11-14), reporting a lost or revoking a check-in band, the
+ *     visitor log (who is on site, escorts),
  *     raising a safeguarding concern and the DSL's case actions, incident and injury reports,
- *     return-to-play progress, clearance and sign-off, emergency broadcasts and roll-call
- *     acknowledgements, the medical card and profile (emergency plan), a guardian's consent
+ *     return-to-play progress, clearance and sign-off, emergency broadcasts, "Send again" and
+ *     "Discard" of an unsent alert (Discard sends nothing; it is the only way out of an unsent
+ *     alert) and roll-call acknowledgements, the medical card and profile (emergency plan), a
+ *     guardian's consent
  *     WITHDRAWALS (and a medical-sharing grant: `setConsent`), registering a phone for push (so
  *     an emergency alert reaches a new device), and the upload of a safety record's file (files
  *     checks the purpose itself). Set-up and administration in the same services (session
- *     templates, ratio / pickup / autonomy settings, credentials, exports, imports) stay refused.
+ *     templates, ratio / pickup / autonomy settings, issuing credentials, exports, imports) stay
+ *     refused.
  *     The billing rule (owner decision 2026-11-14): no NEW charge is created while the academy is
  *     paused — commerce raises no new extra or pay-as-you-go invoice for a register marked then
  *     (`money/commerce/billing-pause.ts`) — but releases and credits still happen: an excused
@@ -46,8 +51,9 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:
  *     cancelling is a bulk administrative act on the schedule, outside the safety list; the alert
  *     itself always goes out. The acts' notices are internal `emitIntents` calls and Pub/Sub,
- *     which this guard does not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
- *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
+ *     which this guard does not check. The tag lifts the read-only refusal and, since the owner's
+ *     decision of 2026-11-14, the suspension refusal (below); auth, permissions and RLS are
+ *     unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
  *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
  *     these acts exactly as that person would.
  *   - Endpoints tagged FAMILY_RELEASE stay open too (owner decision D5, 2026-11-14): a family's own
@@ -57,8 +63,15 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
- *     Only the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) stay open; identity
- *     (sign-in, `me`, switching academies) does not mount the guard, so the apps can explain.
+ *     Open while suspended: the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) and,
+ *     by the owner's decision of 2026-11-14, child safety: the SAFETY_ALWAYS acts and the
+ *     reads those acts need, tagged SAFETY_READ (today's registers and the register itself,
+ *     check-in boards and the station lookup, the visitor log, the medical card, profile, roster and team
+ *     status, the session's safety view and pickup photo, emergency alerts and their candidates,
+ *     safeguarding cases and their evidence, incidents, consents and the access logs, a family's
+ *     safety view, the notification inbox, an upload's status). A suspended academy keeps its
+ *     children safe; nothing else works. Identity (sign-in, `me`, switching academies) does not
+ *     mount the guard, so the apps can explain.
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */
@@ -67,9 +80,9 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
 export const READ_ONLY_EXEMPT = "read-only-exempt";
 
 /**
- * Tag for the child-safety acts that keep working while an academy is read-only (see the comment
- * above). Read-only only: a suspended academy still refuses them. Encore reads tags statically,
- * so endpoints spell it as the literal "safety-always".
+ * Tag for the child-safety acts that keep working while an academy is read-only or suspended (see
+ * the comment above). Encore reads tags statically, so endpoints spell it as the literal
+ * "safety-always".
  */
 export const SAFETY_ALWAYS = "safety-always";
 
@@ -79,6 +92,13 @@ export const SAFETY_ALWAYS = "safety-always";
  * tags statically, so endpoints spell it as the literal "family-release".
  */
 export const FAMILY_RELEASE = "family-release";
+
+/**
+ * Tag for the reads the child-safety acts need while an academy is suspended (a read-only academy
+ * reads everything anyway). Only lifts the suspension; auth, permissions and RLS are unchanged.
+ * Endpoints spell it as the literal "safety-read".
+ */
+export const SAFETY_READ = "safety-read";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -102,12 +122,24 @@ export function suspendedError(): APIError {
   );
 }
 
-/** Whether a call is refused because the academy is suspended (reads and writes alike). */
+/**
+ * Whether a call is refused because the academy is suspended (reads and writes alike). The ways
+ * out and child safety stay open (owner decision 2026-11-14).
+ */
 export function refusedWhileSuspended(call: {
   tags: readonly string[];
   tenantStatus: string | undefined;
+  /** The HTTP method; SAFETY_READ only opens GET / HEAD / OPTIONS. */
+  method?: string;
 }): boolean {
-  return call.tenantStatus === "suspended" && !call.tags.includes(READ_ONLY_EXEMPT);
+  const safeRead =
+    call.tags.includes(SAFETY_READ) && call.method !== undefined && SAFE_METHODS.has(call.method);
+  return (
+    call.tenantStatus === "suspended" &&
+    !call.tags.includes(READ_ONLY_EXEMPT) &&
+    !call.tags.includes(SAFETY_ALWAYS) &&
+    !safeRead
+  );
 }
 
 /** Whether a call is a write the read-only state refuses. */
@@ -196,7 +228,13 @@ export const readOnlyGuard = middleware(
     const meta = req.requestMeta;
     if (meta?.type === "api-call") {
       const a = getAuthData();
-      if (refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: a?.tenantStatus }))
+      if (
+        refusedWhileSuspended({
+          tags: meta.api.tags,
+          tenantStatus: a?.tenantStatus,
+          method: meta.method,
+        })
+      )
         throw suspendedError();
       if (refusedForReadKey({ method: meta.method, access: a?.apiKeyAccess }))
         throw coded.permissionDenied("api_key_read_only", "This API key is read-only");
@@ -223,7 +261,11 @@ export const suspendedGuard = middleware(
     const meta = req.requestMeta;
     if (
       meta?.type === "api-call" &&
-      refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: getAuthData()?.tenantStatus })
+      refusedWhileSuspended({
+        tags: meta.api.tags,
+        tenantStatus: getAuthData()?.tenantStatus,
+        method: meta.method,
+      })
     )
       throw suspendedError();
     return next(req);

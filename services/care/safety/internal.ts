@@ -4,6 +4,7 @@ import {
   checkRatio,
   checkStaffAssignment,
   leaderboardNameGranted,
+  photoBlockedMessage,
   skillsChallengesGranted,
   videoAnalysisGranted,
   type CredentialKind,
@@ -65,7 +66,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
-import { notifications } from "~encore/clients";
+import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
 /*
@@ -855,7 +856,10 @@ export const ratioCheck = api(
     }),
 );
 
-/** Which staff may be assigned today (required credentials valid + verified). */
+/**
+ * Which staff may be assigned today: required credentials valid + verified, and, when the academy
+ * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy).
+ */
 export const staffClearance = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-clearance" },
   async (req: {
@@ -863,7 +867,7 @@ export const staffClearance = api(
   }): Promise<{ staff: { staffId: string; ok: boolean; blockedReason: string | null }[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
+      const out = await withTenant(await getOrm(), a, async (em) => {
         const creds = await credentialsOf(em, req.staffIds);
         const names = new Map(
           (await em.find(StaffRow, { id: { $in: req.staffIds as never[] } })).map((s) => [
@@ -871,17 +875,29 @@ export const staffClearance = api(
             s.name,
           ]),
         );
-        return {
-          staff: req.staffIds.map((id) => {
-            const check = checkStaffAssignment(creds, id, today());
-            return {
-              staffId: id,
-              ok: check.ok,
-              blockedReason: assignmentBlockedMessage(names.get(id) ?? "This coach", check),
-            };
-          }),
-        };
+        return req.staffIds.map((id) => {
+          const check = checkStaffAssignment(creds, id, today());
+          const name = names.get(id) ?? "This coach";
+          return { id, name, ok: check.ok, reason: assignmentBlockedMessage(name, check) };
+        });
       });
+      // Staff official photos (2026-11-14): in `block` mode a staff member without an approved
+      // photo isn't cleared either. Fails closed: no answer from tenancy, no assignment.
+      const photos = req.staffIds.length
+        ? await tenancy.staffPhotoClearance({ staffIds: req.staffIds })
+        : { mode: "warn" as const, missingStaffIds: [] };
+      const missing = new Set(photos.mode === "block" ? photos.missingStaffIds : []);
+      return {
+        staff: out.map((s) => {
+          const reasons = [s.reason, missing.has(s.id) ? photoBlockedMessage(s.name) : null];
+          const blocked = reasons.filter((r): r is string => !!r);
+          return {
+            staffId: s.id,
+            ok: s.ok && !missing.has(s.id),
+            blockedReason: blocked.length ? blocked.join("; ") : null,
+          };
+        }),
+      };
     }),
 );
 

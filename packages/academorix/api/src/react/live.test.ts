@@ -69,6 +69,8 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("sport", queryKeys.adminStructure)).toBe(true);
     expect(hits("staff", queryKeys.adminStaff)).toBe(true);
     expect(hits("staff", ["admin", "branch-staff", "scp_1"])).toBe(true);
+    expect(hits("staff", ["staffPhoto", "ten_1", "usr_1", "256"])).toBe(true);
+    expect(hits("staff", ["admin", "staffPhotos", "ten_1", "needed"])).toBe(true);
     expect(hits("staff", queryKeys.team("tea_1"))).toBe(true);
     expect(hits("scope", ["admin", "branch-staff", "scp_1"])).toBe(true);
     expect(hits("transfer", queryKeys.adminTransfers())).toBe(true);

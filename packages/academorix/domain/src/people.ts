@@ -200,7 +200,10 @@ export interface Staff {
   displayName: string;
   title: StaffTitle;
   avatarUrl: string | null;
-  /** A `profile_photo` file (read via `useFileDownloadUrl`); set with `setStaffPhoto`. */
+  /**
+   * Deprecated (2026-11-14): always null from the server. Draw a staff member's approved official
+   * photo with `useStaffPhoto(userId)` instead.
+   */
   photoFileId?: Id<"file"> | null;
   sports: readonly SportKey[];
 }

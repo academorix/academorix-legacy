@@ -246,6 +246,20 @@ export namespace attendance {
          * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
          */
         canCorrect: boolean
+
+        /**
+         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+         */
+        session?: RegisterSessionWire
+
+        /**
+         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
+         */
+        settings?: {
+            defaultStatus: "rsvp" | "present" | "absent"
+            closeAfterHours: number
+        }
     }
 
     export interface CheckInResultWire {
@@ -352,6 +366,19 @@ export namespace attendance {
         lastName: string
     }
 
+    export interface RegisterSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
     export interface RegisterSummaryWire {
         eventId: string
         /**
@@ -380,6 +407,30 @@ export namespace attendance {
         version: number
 
         submit: boolean
+    }
+
+    /**
+     * One of the caller's registers today (`GET /attendance/today`).
+     */
+    export interface TodayRegisterWire {
+        /**
+         * The register's id (a register is keyed by its session).
+         */
+        registerId: string
+
+        state: string
+        marked: number
+        canTake: boolean
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
     }
 
     export interface TransitionRequest {
@@ -411,6 +462,7 @@ export namespace attendance {
             this.listGates = this.listGates.bind(this)
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
+            this.myRegistersToday = this.myRegistersToday.bind(this)
             this.registerSummaries = this.registerSummaries.bind(this)
             this.rejectAttendance = this.rejectAttendance.bind(this)
             this.replaceCredential = this.replaceCredential.bind(this)
@@ -674,6 +726,22 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}/marks`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        /**
+         * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+         * session's own time zone) whose register they may take, with the register's state. What the
+         * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+         * academy is suspended). Safety read.
+         */
+        public async myRegistersToday(): Promise<{
+    registers: TodayRegisterWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/today`)
+            return await resp.json() as {
+    registers: TodayRegisterWire[]
+}
         }
 
         /**
@@ -7925,9 +7993,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }
@@ -8039,9 +8106,14 @@ export namespace scheduling {
 
         currency: string
         /**
-         * The hold ends then: unpaid, the booking is cancelled and the seat goes back.
+         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
          */
         payBy: string
+
+        /**
+         * Staff kept an attended session whose invoice is still owed; absent for a held place.
+         */
+        attended?: boolean
     }
 
     export interface BookingSettingsRequest {
@@ -8693,9 +8765,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }
@@ -11207,6 +11278,54 @@ export namespace safety {
         sentAt: string
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
+        /**
+         * When the first recipients were handed off: from then on the alert is live for coaches and
+         * families. Null = "Not sent" (nobody was told: Send again or Discard; no roll-call).
+         */
+        notifiedAt: string | null
+
+        /**
+         * Recipients handed off so far, of `recipients.length` ("Sending: n of N").
+         */
+        handedOff: number
+
+        /**
+         * Every recipient was handed off ("Sent"); null while sending or not sent.
+         */
+        handoffCompletedAt: string | null
+
+        /**
+         * Staff discarded the alert before anyone was told (it is closed and never went out).
+         */
+        discardedAt: string | null
+
+        /**
+         * Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be).
+         */
+        sessionsCancelled: number
+
+        /**
+         * Sessions it was asked to cancel but left as they were, with the reason.
+         */
+        notCancelled: SessionNotCancelledWire[]
+
+        /**
+         * The sender asked to cancel the sessions, the alert went out, and the step has no result yet.
+         * The console offers "Cancel the sessions" (it runs on Send again), disabled while cancelRunning.
+         */
+        cancelPending: boolean
+
+        /**
+         * The cancel step has no result yet and another run still holds its five-minute lease.
+         */
+        cancelRunning: boolean
+
+        /**
+         * On a send / Send again answer only: false when recipients are left and the job that hands
+         * them off couldn't be staged (staff: "Send to the rest").
+         */
+        restQueued?: boolean
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }
@@ -11561,34 +11680,21 @@ export namespace safety {
     }
 
     /**
-     * What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were.
+     * What `sendEmergencyBroadcast` / "Send again" answer: the broadcast as it stands now.
      */
-    export interface SentEmergencyBroadcastWire {
-        notCancelled: SessionNotCancelledWire[]
-        id: string
-        kind: string
-        title: string
-        message: string
-        eventIds: string[]
-        sentBy: string
-        sentByName: string
-        sentAt: string
-        recipients: EmergencyRecipientWire[]
-        closedAt: string | null
-        rollCall: RollCallWire
-        sessions: SessionRefWire[]
-    }
+    export type SentEmergencyBroadcastWire = EmergencyBroadcastWire
 
     /**
      * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
      * regardless; the console says "Alert sent. N sessions could not be cancelled".
      * academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
      * schedule, outside the safety acts, so nothing is cancelled
+     * academy_suspended  the same, while the academy is suspended
      * cancel_failed      scheduling refused or failed; `message` is its answer
      */
     export interface SessionNotCancelledWire {
         eventId: string
-        reason: "academy_read_only" | "cancel_failed"
+        reason: "academy_read_only" | "academy_suspended" | "cancel_failed"
         message: string
     }
 
@@ -11687,6 +11793,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
@@ -11701,9 +11808,11 @@ export namespace safety {
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
+            this.resendEmergencyBroadcast = this.resendEmergencyBroadcast.bind(this)
             this.revokePickupPerson = this.revokePickupPerson.bind(this)
             this.safeguardingCase = this.safeguardingCase.bind(this)
             this.safeguardingCases = this.safeguardingCases.bind(this)
+            this.safetyAthleteName = this.safetyAthleteName.bind(this)
             this.safetySettings = this.safetySettings.bind(this)
             this.saveAutonomyPolicy = this.saveAutonomyPolicy.bind(this)
             this.saveCredential = this.saveCredential.bind(this)
@@ -11929,6 +12038,26 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        /**
+         * "Discard" an alert nobody was told about: it is closed and kept for the record
+         * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
+         * while a hand-off attempt is running; the hand-off takes the same row lock, so neither can slip
+         * past the other. Tagged `safety-always`: it sends nothing, and in a read-only academy it is the
+         * only way out of an unsent alert.
+         */
+        public async discardEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
         public async emergencyBroadcast(id: string): Promise<EmergencyBroadcastWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts/${encodeURIComponent(id)}`)
@@ -12142,6 +12271,24 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * "Send again" an alert that is not yet sent to everyone ("Not sent", or "Sending: n of N"):
+         * hands the remaining recipients off (keyed per recipient, so nobody hears it twice). If this
+         * call makes the alert live, it runs the "cancel sessions" step the first send asked for, once.
+         */
+        public async resendEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<SentEmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/resend`, undefined, {headers})
+            return await resp.json() as SentEmergencyBroadcastWire
+        }
+
         public async revokePickupPerson(id: string, params: {
     idempotencyKey: string
 }): Promise<PickupPersonWire> {
@@ -12165,6 +12312,32 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases`)
             return await resp.json() as SafeguardingQueueWire
+        }
+
+        /**
+         * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+         * incident) when it was opened for one child and not from a session: first name, last initial,
+         * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+         * and an incident report are open to them whenever), owners, admins and any other role with
+         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * Anyone else, another academy and an unknown id get the same not_found. The team is the
+         * caller's own team with the child where there is one, else the child's first team by name.
+         * Safety read (it works while an academy is suspended, where people's profile does not).
+         */
+        public async safetyAthleteName(athleteId: string): Promise<{
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/athletes/${encodeURIComponent(athleteId)}/name`)
+            return await resp.json() as {
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}
         }
 
         public async safetySettings(): Promise<SafetySettingsWire> {
@@ -36396,6 +36569,9 @@ export namespace notifications {
 
         /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+         * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+         * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+         * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
          */
         public async markNotifications(params: {
     idempotencyKey: string
@@ -41863,6 +42039,43 @@ export namespace tenancy {
         amountMinor: number
     }
 
+    export interface MyStaffPhotoWire {
+        /**
+         * The caller holds a staff role in this academy (only then may they add a photo).
+         */
+        eligible: boolean
+
+        /**
+         * Their staff record here; null until their first photo creates it (a founding owner).
+         */
+        staffId: string | null
+
+        status: src.StaffPhotoStatus
+        /**
+         * The approved photo (1024 px copy), while they hold a staff role here.
+         */
+        approved: {
+            url: string
+            expiresAt: string
+            approvedAt: string
+        } | null
+
+        /**
+         * The waiting photo: `url` once it is checked and its copy made (1024 px).
+         */
+        pending: {
+            url: string | null
+            state: "checking" | "ready" | "failed"
+            submittedAt: string
+        } | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        mode: src.StaffPhotoMode
+    }
+
     export interface OnboardingStructureResult {
         branchScopeIds: string[]
         seasonId: string
@@ -42433,6 +42646,62 @@ export namespace tenancy {
         }
     }
 
+    export interface StaffPhotoLinkWire {
+        userId: string
+        staffId: string
+        url: string
+        expiresAt: string
+    }
+
+    export interface StaffPhotoQueueWire {
+        mode: src.StaffPhotoMode
+        counts: {
+            staff: number
+            approved: number
+            needed: number
+            pending: number
+        }
+        rows: StaffPhotoRowWire[]
+    }
+
+    export interface StaffPhotoRowWire {
+        staffId: string
+        userId: string
+        name: string
+        title: string
+        /**
+         * Their drawn character (preset ids): the picture to show while there is no photo.
+         */
+        avatar: lib.MemberAvatar | null
+
+        status: src.StaffPhotoStatus
+        hasApproved: boolean
+        submittedAt: string | null
+        /**
+         * The waiting file the reviewer saw; send it back with the decision (optimistic check).
+         */
+        pendingFileId: string | null
+
+        /**
+         * The waiting photo, 1024 px (null while it is checked).
+         */
+        pendingUrl: string | null
+
+        /**
+         * The approved photo, 256 px.
+         */
+        approvedUrl: string | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        /**
+         * Active teams they coach.
+         */
+        onTeams: number
+    }
+
     export interface StaffSearchHitWire {
         kind: "staff"
         /**
@@ -42474,7 +42743,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -42821,6 +43091,7 @@ export namespace tenancy {
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
@@ -42836,6 +43107,7 @@ export namespace tenancy {
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
+            this.reviewStaffPhoto = this.reviewStaffPhoto.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
@@ -42861,9 +43133,12 @@ export namespace tenancy {
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
+            this.staffPhotoQueue = this.staffPhotoQueue.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
+            this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
@@ -43175,6 +43450,15 @@ export namespace tenancy {
          */
         avatar?: lib.MemberAvatar | null
 
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
+
         email: string
         phone: string | null
         teams: {
@@ -43196,6 +43480,15 @@ export namespace tenancy {
          * The member's character avatar (preset ids); absent / null = their default.
          */
         avatar?: lib.MemberAvatar | null
+
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
 
         email: string
         phone: string | null
@@ -44156,6 +44449,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy.
+         */
+        public async myStaffPhoto(): Promise<MyStaffPhotoWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/me/photo`)
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments).
          */
         public async myTeams(): Promise<{
@@ -44392,6 +44694,37 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ops/reset-demo`, JSON.stringify(body), {headers})
             return await resp.json() as DemoRunQueued
+        }
+
+        /**
+         * `POST /tenancy/staff/:staffId/photo/review` — approve or reject the waiting photo
+         * (`staff.photos.review`). `pendingFileId` is the waiting file the reviewer saw: a newer one is
+         * `failed_precondition` (`tenancy_staff_photo_changed`). Approving one's own photo is refused
+         * unless the caller is the academy's only reviewer (then audited `selfApproved`). A photo still
+         * being checked can't be approved yet. Rejecting needs a reason and deletes the waiting file.
+         * The answer is the row as it is now (a retry included).
+         */
+        public async reviewStaffPhoto(staffId: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "reject"
+    pendingFileId: string
+    reason?: string | null
+}): Promise<StaffPhotoRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision:      params.decision,
+                pendingFileId: params.pendingFileId,
+                reason:        params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/${encodeURIComponent(staffId)}/photo/review`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffPhotoRowWire
         }
 
         /**
@@ -44802,11 +45135,15 @@ export namespace tenancy {
         }
 
         /**
-         * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
-         * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
-         * files attaches it to the staff record, which makes it readable across the academy (rosters, the
-         * family app's coach card, the front desk). A second call with the same value is a no-op. The
-         * audit records that the photo changed, never the file id.
+         * `PUT /tenancy/staff/:staffId/photo` (`staff.photos.review`) — `null` removes the staff member's
+         * official photo (approved and waiting files deleted, audited `staff_photo.removed`). A `fileId`
+         * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready, not
+         * already another staff member's) adds a photo on their behalf: it becomes the approved photo at
+         * once, replacing any approved or waiting one, audited `staff_photo.approved` with
+         * `addedByReviewer`. Only for someone who holds a staff role here now
+         * (`tenancy_staff_photo_not_staff` otherwise: a leaver, a guardian-only login). One's own photo
+         * this way follows the self-approval rule. The answer keeps its old shape; `photoFileId` is always
+         * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
          */
         public async setStaffPhoto(staffId: string, params: {
     idempotencyKey: string
@@ -44871,6 +45208,60 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/photos/links?userIds=…&size=` — 5-minute links to the approved official
+         * photos of these users in the caller's academy (any member: staff, guardian, athlete). Only
+         * active staff records
+         * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
+         * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
+         * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
+         * no-store`: the links are signed for one viewer for 5 minutes.
+         */
+        public async staffPhotoLinks(params: {
+    userIds: string[]
+    size?: string
+}): Promise<{
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                size:    params.size,
+                userIds: params.userIds.map((v) => v),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos/links`, undefined, {query})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        /**
+         * `GET /tenancy/staff/photos?status=needed|pending|approved|all` (default `needed`) — the review
+         * queue with counts (`staff.photos.review`). Waiting photos first, then by name; active staff
+         * records with a login only; each row carries the person's drawn avatar for the fallback. Photos
+         * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
+         */
+        public async staffPhotoQueue(params: {
+    status?: string
+}): Promise<StaffPhotoQueueWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos`, undefined, {query})
+            return await resp.json() as StaffPhotoQueueWire
+        }
+
+        /**
          * `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish.
          */
         public async stageThemeDraft(params: StageThemeRequest): Promise<ThemeDraftWire> {
@@ -44916,6 +45307,33 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: an image the caller
+         * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
+         * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
+         * dates apply); the staff record is made on the first photo if there is none (a founding owner).
+         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
+         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+         */
+        public async submitMyStaffPhoto(params: {
+    idempotencyKey: string
+    fileId: string | null
+}): Promise<MyStaffPhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/me/photo`, JSON.stringify(body), {headers})
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `POST /tenancy/billing/subscribe` — start the subscription, or move it to another plan.
          */
         public async subscribeAcademyPlan(params: SubscribeRequest): Promise<SubscribeResponse> {
@@ -44952,7 +45370,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -44974,7 +45393,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -49907,6 +50327,13 @@ export namespace src {
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "volleyball" | "handball" | "padel" | "athletics" | "gymnastics" | "generic"
 
     export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     */
+    export type StaffPhotoMode = "warn" | "block"
+
+    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
 
     /**
      * What a step asks of the member — the renderer picks the screen shape from it.

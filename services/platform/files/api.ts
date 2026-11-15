@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 
 import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { ObjectNotFound } from "encore.dev/storage/objects";
 import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -12,7 +14,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
-import { readOnlyError } from "../../lib/read-only";
+import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
@@ -103,6 +105,10 @@ const PURPOSES = [
   // by anyone but its uploader: the community service signs the EXIF-free derived variant only,
   // after its own audience and photo-consent checks (`ownedFileUrl` with `variant`).
   "community_media",
+  // tenancy (2026-11-14): a staff official photo. Tenancy attaches it to the staff record and
+  // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
+  // except by its uploader.
+  "staff_official_photo",
   // marketing (sites revamp, content contract §2): a picture on the academy's public website.
   // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
   // derived widths (480 / 960 / 1600) for `GET /sites/image`, after its own consent check.
@@ -111,9 +117,13 @@ const PURPOSES = [
 
 /**
  * Purposes whose original is never signed by `ownedFileUrl`: only a derived variant, so EXIF /
- * GPS never leaves (community photos, website pictures).
+ * GPS never leaves (community photos, staff official photos, website pictures).
  */
-const VARIANT_ONLY: ReadonlySet<string> = new Set(["community_media", SITE_IMAGE_PURPOSE]);
+const VARIANT_ONLY: ReadonlySet<string> = new Set([
+  "community_media",
+  "staff_official_photo",
+  SITE_IMAGE_PURPOSE,
+]);
 
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
@@ -659,7 +669,7 @@ export const downloadUrl = api(
  * this while a file is checked, so a file still scanning is an answer, not an error.
  */
 export const fileStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/files/:fileId/status" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/files/:fileId/status" },
   async ({ fileId }: { fileId: string }): Promise<StoredFileWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -668,11 +678,38 @@ export const fileStatus = api(
         em.findOne(FileRow, { id: fileId as never }),
       );
       if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      // Suspended: the status of a safety record's file only (an upload a safety act needs);
+      // anything else answers like every other call of a suspended academy.
+      if (a.tenantStatus === "suspended" && !SAFETY_UPLOAD_PURPOSES.has(f.purpose))
+        throw suspendedError();
       return fileWire(f);
     }),
 );
 
 // --- internal (owner services) --------------------------------------------------------------------
+
+/** Purposes whose file, once attached to a record, is never attached to another. */
+const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
+  "community_media",
+  "staff_official_photo",
+  SITE_IMAGE_PURPOSE,
+]);
+
+/**
+ * Purposes whose `removeOwnedFiles` reports a failed object deletion instead of logging it and
+ * dropping the row (other purposes keep their best-effort removal, unchanged).
+ */
+const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set(["staff_official_photo"]);
+
+/** Remove one object; already gone counts as removed, anything else throws. */
+async function removeObjectStrict(key: string) {
+  try {
+    await careFiles.remove(key);
+  } catch (e) {
+    if (e instanceof ObjectNotFound || (e as Error | undefined)?.name === "ObjectNotFound") return;
+    throw e;
+  }
+}
 
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
 export const attachFiles = api(
@@ -701,7 +738,13 @@ export const attachFiles = api(
         const out: FileEntity[] = [];
         for (const id of req.fileIds) {
           fromPublicId("file", id);
-          const f = await em.findOne(FileRow, { id: id as never });
+          // Locked, so two attaches of one file to different records can't both pass the
+          // one-owner check below.
+          const f = await em.findOne(
+            FileRow,
+            { id: id as never },
+            { lockMode: LockMode.PESSIMISTIC_WRITE },
+          );
           // Only the uploader's own files can be attached by their request.
           if (!f || f.uploadedBy !== a.userID)
             throw coded.notFound("files_file_not_found", "file not found");
@@ -728,8 +771,11 @@ export const attachFiles = api(
           // A community photo belongs to one post for good (review 2026-11-12, H1): attaching it
           // to another record would stop it signing for the post it is evidence on, take it out
           // of that post's purge and publish it again. Indistinguishable from a missing file.
-          // A website picture likewise belongs to its academy's site for good.
-          if (VARIANT_ONLY.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
+          // A staff official photo likewise belongs to one staff record (review 2026-11-14, M3):
+          // re-attached elsewhere it would stop signing for the first record while that record
+          // still counted as having an approved photo. A second record needs its own upload. A
+          // website picture belongs to its academy's site for good.
+          if (ONE_OWNER_PURPOSES.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
             throw coded.notFound("files_file_not_found", "file not found");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
@@ -791,10 +837,19 @@ export const removeOwnedFiles = api(
           // A match video is stored in parts (video-storage.ts).
           if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
             await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          await careFiles
-            .remove(f.objectKey)
-            .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
-          await removeVariants(f.objectKey, f.variants);
+          if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {
+            // Reported, not swallowed: the error rolls back and every row stays, so the owner
+            // keeps its record of the deletion and retries; an object already gone counts as
+            // removed, so the retry finishes (review 2026-11-14, H4).
+            await removeObjectStrict(f.objectKey);
+            for (const v of f.variants.filter(isVariant))
+              await removeObjectStrict(variantKey(f.objectKey, v));
+          } else {
+            await careFiles
+              .remove(f.objectKey)
+              .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
+            await removeVariants(f.objectKey, f.variants);
+          }
           await dequeueScan(f.objectKey);
         }
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
@@ -998,9 +1053,10 @@ export const ownedFileUrl = api(
     purpose: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
-     * original is signed while it has none. A community photo (`community_media`) and a website
-     * picture (`site_image`) are the exception: only ever the variant asked for (a website picture
-     * must ask for one), so while it isn't made yet the answer is `failed_precondition`, never the
+     * original is signed while it has none. A community photo (`community_media`), a staff
+     * official photo (`staff_official_photo`) and a website picture (`site_image`) are the
+     * exception: only ever a variant, so while it isn't made yet (or none is asked for) the
+     * answer is `failed_precondition`, never the
      * original's URL.
      */
     variant?: string;
@@ -1019,6 +1075,9 @@ export const ownedFileUrl = api(
       );
       if (!f) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
+      // A staff official photo is only ever its derived copy, never the original.
+      if (req.variant == null && f.purpose === "staff_official_photo")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       if (
         (req.variant != null && VARIANT_ONLY.has(f.purpose) && !f.variants.includes(req.variant)) ||

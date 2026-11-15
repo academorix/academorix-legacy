@@ -1,11 +1,15 @@
 import {
+  addDays,
+  localDateOf,
   planSubdivision,
   toFreeBusy,
   validateRatioRules,
+  zonedWallToUtc,
   type Id,
   type RatioRule,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { raw } from "@mikro-orm/core";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
@@ -425,6 +429,39 @@ export const sessionInfo = api(
     }),
 );
 
+/** The most sessions one `sessionsBetween` read returns; a window holding more is refused. */
+export const SESSIONS_BETWEEN_CEILING = 5_000;
+/** One page of sessions: `sessionsBetween` reads in pages of this size; `sessionsInfo` takes at most this many. */
+const SESSIONS_PAGE = 300;
+
+/**
+ * Up to 300 sessions by id, each as `sessionInfo` gives it, in the order asked (duplicates once).
+ * An unknown id, or another academy's, is left out (RLS + the tenant filter), never an error.
+ * More than 300 is refused (the caller batches), never cut short.
+ */
+export const sessionsInfo = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-info" },
+  async (req: { eventIds: string[] }): Promise<{ sessions: SessionInfo[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.eventIds)];
+      if (ids.length > SESSIONS_PAGE)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_300_sessions",
+          "Ask for at most 300 sessions at a time",
+        );
+      if (!ids.length) return { sessions: [] };
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(EventRow, { id: { $in: ids as never[] } });
+        const byId = new Map(
+          (await sessionInfos(em, a.tenantID, rows)).map((s) => [s.event.id as string, s]),
+        );
+        return { sessions: ids.flatMap((id) => byId.get(id) ?? []) };
+      });
+    }),
+);
+
 export interface ImportedSessionWire {
   externalId: string;
   eventId: string;
@@ -597,20 +634,110 @@ export const staffUsers = api(
     }),
 );
 
-/** Sessions overlapping [from, to) (front desk's day board). */
+/**
+ * Sessions overlapping [from, to) (front desk's day board), earliest first. Read every page
+ * in batches of 300, ordered by start and id so equal start times cannot drop sessions. The next
+ * page starts after the previous page's last `(start to the millisecond, id)`, the same pair the
+ * order uses, carried from the row as read (never re-read): sub-millisecond start times can't
+ * repeat or skip a row at a page boundary, and a row deleted between pages can't end the read.
+ *
+ * Never a short list read as complete: a window holding more than `SESSIONS_BETWEEN_CEILING`
+ * sessions is refused (`resource_exhausted`). Only `first` asks for a prefix, and says so.
+ *
+ * Callers narrow the read to avoid loading unrelated sessions:
+ *   - `startingToday`: only sessions that start on the academy's local today (its calendar time
+ *     zone), so yesterday's sessions in a wide window don't come first;
+ *   - `teamIds`: only these teams' sessions (the caller resolved them from its own records);
+ *   - `mine`: only sessions under the caller's own grants (AuthData, never input): a coach's
+ *     teams. Every session the caller may act on lies under one of its grants;
+ *   - `scheduledOnly`: only sessions still scheduled (not cancelled or done);
+ *   - `first`: only the first 1 to 300 matches, earliest first (a preview, never the whole list).
+ */
 export const sessionsBetween = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-between" },
-  async (req: { from: string; to: string }): Promise<{ sessions: SessionInfo[] }> =>
+  async (req: {
+    from: string;
+    to: string;
+    teamIds?: string[];
+    mine?: boolean;
+    startingToday?: boolean;
+    scheduledOnly?: boolean;
+    first?: number;
+  }): Promise<{ sessions: SessionInfo[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          EventRow,
-          { startsAt: { $lt: new Date(req.to) }, endsAt: { $gt: new Date(req.from) } },
-          { orderBy: { startsAt: "asc" }, limit: 300 },
+      if (
+        req.first !== undefined &&
+        !(Number.isInteger(req.first) && req.first >= 1 && req.first <= SESSIONS_PAGE)
+      )
+        throw coded.invalidArgument(
+          "scheduling_ask_for_1_to_300_sessions",
+          "Ask for the first 1 to 300 sessions",
         );
-        return { sessions: await sessionInfos(em, a.tenantID, rows) };
+      const orm = await getOrm();
+      const teamIds = req.teamIds ? [...new Set(req.teamIds)] : null;
+      if (teamIds && !teamIds.length) return { sessions: [] };
+      let startsAt: Record<string, Date> = { $lt: new Date(req.to) };
+      if (req.startingToday) {
+        const { timeZone } = await loadCalendar(a.tenantID);
+        const day = localDateOf(new Date(), timeZone);
+        const dayStart = zonedWallToUtc(`${day}T00:00`, timeZone);
+        const dayEnd = zonedWallToUtc(`${addDays(day, 1)}T00:00`, timeZone);
+        const to = new Date(req.to);
+        startsAt = { $gte: dayStart, $lt: dayEnd < to ? dayEnd : to };
+      }
+      const pageSize = req.first ?? SESSIONS_PAGE;
+      return withTenant(orm, a, async (em) => {
+        const sessions: SessionInfo[] = [];
+        let read = 0;
+        // The previous page's last row as it was read: its start (milliseconds, exactly as the
+        // order below uses it) and id. Carried, never re-read, so a deleted row can't end the read.
+        let after: { startsAt: Date; id: string } | undefined;
+        for (;;) {
+          const rows = await em.find(
+            EventRow,
+            {
+              startsAt,
+              endsAt: { $gt: new Date(req.from) },
+              ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
+              ...(req.scheduledOnly ? { status: "scheduled" } : {}),
+              ...(after
+                ? {
+                    $and: [
+                      {
+                        [raw(
+                          (al) =>
+                            `(date_trunc('milliseconds', ${al}.starts_at), ${al}.id) > (?::timestamptz, ?::uuid)`,
+                          [after.startsAt.toISOString(), fromPublicId("event", after.id)],
+                        )]: [],
+                      },
+                    ],
+                  }
+                : {}),
+            },
+            {
+              // Ordered on the start to the millisecond (what a JS Date carries), then id: the
+              // cursor compares the same pair, so sub-millisecond starts can't repeat or skip.
+              orderBy: {
+                [raw((al) => `date_trunc('milliseconds', ${al}.starts_at)`)]: "asc",
+                id: "asc",
+              },
+              limit: pageSize,
+              // The caller's own grants only (never the active scope view filter, never input).
+              ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
+            },
+          );
+          read += rows.length;
+          if (read > SESSIONS_BETWEEN_CEILING)
+            throw coded.resourceExhausted(
+              "scheduling_too_many_sessions",
+              `More than ${SESSIONS_BETWEEN_CEILING.toLocaleString("en")} sessions fall in this window. Ask for a shorter window or fewer teams.`,
+            );
+          sessions.push(...(await sessionInfos(em, a.tenantID, rows)));
+          if (req.first !== undefined || rows.length < pageSize) return { sessions };
+          const last = rows[rows.length - 1]!;
+          after = { startsAt: last.startsAt, id: last.id as string };
+        }
       });
     }),
 );

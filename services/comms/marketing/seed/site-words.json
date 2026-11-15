@@ -6985,6 +6985,14 @@
     "limit": 40
   },
   {
+    "key": "sections.policyVersion",
+    "en": "Version {version}, published {date}",
+    "ar": "الإصدار {version}، نُشر في {date}",
+    "ru": "Версия {version}, опубликована {date}",
+    "where": ["generated/policy"],
+    "limit": 80
+  },
+  {
     "key": "sections.until",
     "en": "to {day}",
     "ar": "حتى {day}",

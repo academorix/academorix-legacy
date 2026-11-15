@@ -307,12 +307,13 @@ element per widget. **On in every deployed environment from day 1** (`SITES_WIDG
 | URL | Serves |
 | --- | --- |
 | `/~embed/<widget>?v=1&look=&theme=&id=` (`/ar/…`, `/en/…`, `/ru/…`) | the frame: `timetable`, `programmes`, `open-day`, `trial`, `branches` |
-| `/embed/v1/loader.js` | the loader (plain script, no dependencies, under 6 KB gzipped) |
+| `/embed/v1/loader.js` | the loader (plain script, no dependencies, under 6 KB gzipped); version 1.1.0 and later ask the site for their words |
+| `/embed/v1/words?lang=` | the loader's own words (buttons, the panel that says why a frame did not open) in one language, from the word catalogue; public, no cookie |
 | `/embed/v1/frame.js` | the frame's script: height and ready messages, theme message |
 
 - **Display only.** Each widget reads the first section of its kind on the academy's published site
   and the same `GET /sites/data` as the site (`components/site/widgets`), in its theme, `WidgetShell`
-  and words (`lib/strings/widgets.ts`). The trial widget is the hand-off: the next dates and a
+  and words (the site's word catalogue, `widgets` group). The trial widget is the hand-off: the next dates and a
   button to the academy's own booking link (or its `/trial` page) in a new tab, never a form. A 429
   from the API shows "too many requests" with the academy's phone; an outage the quiet line.
 - **Framing (`lib/embed.ts`).** The Worker sends embed paths down their own branch
@@ -336,3 +337,44 @@ element per widget. **On in every deployed environment from day 1** (`SITES_WIDG
   (`pnpm preview:cf` with both variables set): under `next dev` every path keeps the site's
   `frame-ancestors 'none'`, so the page shows the fallback panels.
 - **Checks.** `scripts/site-embed.test.mjs`.
+
+## Content control: every word comes from the backend (15 Nov 2026)
+
+Code holds structure and behaviour only. Every word, fact, price or claim a visitor reads comes from
+the backend: the academy's own document and records, or the platform's **word catalogue**
+(`services/comms/marketing`, edited by Academorix staff in Ops, with a fixed list of phrases an
+academy may reword in the Website editor).
+
+- **Served with the site.** `/sites/resolve` (and `/sites/data`) carry `words` (per language, every
+  phrase by its dotted key, the academy's own words and its trial setting already applied), `terms`
+  (the trial free or priced, the VAT note: from the academy's records) and `policies`.
+  `lib/site.ts` keeps the last good copy for an outage; `lib/words.ts` builds the groups the
+  components read (`ctx.words.content`, `.forms`, `.live` …; `wordsFor(site.words, locale)`).
+- **Keys.** `<area>.<path>` as the domain documents (`SITE_WORD_KEY`): the area is the group
+  (`frame`, `labels`, `v2`, `live`, `content`, `booking`, `forms`, `widgets`, `news`, `results`,
+  `sections`, `kinds`, `org`), a list item is its index, a counted word ends `.other` / `.few` …
+  `lib/words-types.ts` holds the shapes only; the test `scripts/site-words.test.mjs` pins that the
+  catalogue (`services/comms/marketing/seed/site-words.json`, the first content) has every phrase
+  the types declare, in en, ar and ru, with the same placeholders.
+- **Claims.** A plain phrase never says "free", a price or a rate. A claim-bearing phrase has a
+  neutral form and a `<key>.free` form; the server serves the free one only to an academy whose trial
+  setting says free. A price is read from the record (`formatMoney`, `siteMoney`), the VAT note from
+  `terms.vat`, a trial price from `terms.trial`.
+- **Guard.** `scripts/check-no-copy.mjs` (part of `lint`) fails on a visible literal in JSX text, `alt`,
+  `aria-label`, `title` or `placeholder`; a deliberate exception is a `no-copy: <reason>` comment.
+- **The local stand-in** (`scripts/dev-api.mjs`) serves the same shape, built from the seed file.
+
+## Offers, the announcement bar and the visitor's theme
+
+- **Offers** (`components/site/sections/fees-offers.tsx`, `lib/offers.ts`): the fees section shows the
+  offers the academy chose under the plans, as the API serves their terms (`SiteLiveSection.offers`):
+  a card per offer with its pictogram, the academy's own name, the terms as one sentence, an
+  "Applies to" chip and (while it runs) an "Ends" chip; an offer whose last day has passed sits under
+  "Recently ended". The site never works a discount out.
+- **Announcement bar**: checked against the request's time (`announcementState`), so a bar that has
+  not started or has ended is not drawn; a link to an offer opens its card (`#offer-<key>`).
+- **Visitor theme control** (`components/site/theme-switch.tsx`, `lib/site-theme.ts`): a System /
+  Light / Dark control in the footer beside the languages and as a row in the phone menu, only while
+  the academy's mode is `system`, the preset is not Night and `design.visitorThemeSwitch` is not off.
+  The choice lives in `localStorage` only (never a cookie) and a tiny inline script applies it before
+  first paint.

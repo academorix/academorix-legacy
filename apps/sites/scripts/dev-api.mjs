@@ -67,10 +67,62 @@ const TERMS = {
   dunes: { trial: { kind: "priced", priceMinor: 5000, currency: "AED" }, vat: { note: "none" } },
   horizon: { trial: null, vat: null },
 };
+/** The policies the sample academies published (their text is the sample's own, made up). */
+const POLICIES = {
+  elite: {
+    refunds: {
+      kind: "refunds",
+      version: 2,
+      publishedAt: "2026-11-02T08:00:00.000Z",
+      title: t(
+        "Refund and cancellation policy",
+        "سياسة الاسترداد والإلغاء",
+        "Политика возврата и отмены",
+      ),
+      sections: [
+        {
+          id: "cancel",
+          heading: t("Cancelling a place", "إلغاء المكان", "Отмена места"),
+          paragraphs: {
+            en: [
+              "Tell the academy in writing before the term starts and the place is released.",
+              "Fees for a term already started are not returned.",
+            ],
+            ar: [
+              "أبلغوا الأكاديمية كتابةً قبل بداية الفصل ويُلغى المكان.",
+              "لا تُردّ رسوم فصل بدأ بالفعل.",
+            ],
+            ru: [
+              "Сообщите академии письменно до начала семестра, и место освободится.",
+              "Оплата за начавшийся семестр не возвращается.",
+            ],
+          },
+        },
+        {
+          id: "refunds",
+          heading: t("Refunds", "الاسترداد", "Возвраты"),
+          paragraphs: {
+            en: [
+              "A refund goes back to the card that paid, within 14 days of the academy agreeing to it.",
+            ],
+            ar: ["يعود المبلغ إلى البطاقة التي دُفع بها خلال 14 يومًا من موافقة الأكاديمية."],
+            ru: [
+              "Возврат поступает на карту, с которой платили, в течение 14 дней после согласия академии.",
+            ],
+          },
+        },
+      ],
+    },
+  },
+};
 /** The extras `/sites/resolve` and `/sites/data` add: words, money terms, published policies. */
 const extras = (slug) => {
   const terms = TERMS[slug] ?? { trial: null, vat: null };
-  return { words: wordsFor({ free: terms.trial?.kind === "free" }), terms, policies: {} };
+  return {
+    words: wordsFor({ free: terms.trial?.kind === "free" }),
+    terms,
+    policies: POLICIES[slug] ?? {},
+  };
 };
 
 // The sample's pictures (content contract §6): the fictional cast from the design's photo set,

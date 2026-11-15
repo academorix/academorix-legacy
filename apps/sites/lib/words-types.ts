@@ -597,6 +597,8 @@ export interface SectionStrings {
   contactUs: string;
   /** A long text page's side contents list. */
   onThisPage: string;
+  /** A policy page's line under its title: "Version {version}, published {date}". */
+  policyVersion: string;
   /** The card under that list. */
   aQuestion: string;
   writeToUs: string;

@@ -11,6 +11,7 @@ import { appPage } from "./app";
 import { branchPage } from "./branch";
 import { newsPage } from "./news";
 import { orgPage } from "./org";
+import { policyPage } from "./policy";
 import { programmePage } from "./programme";
 import { registerPage } from "./register";
 import { trialPage } from "./trial";
@@ -29,6 +30,7 @@ export const GENERATED: readonly GeneratedPage[] = [
   programmePage,
   newsPage,
   orgPage,
+  policyPage,
 ];
 
 async function inputFor(o: {

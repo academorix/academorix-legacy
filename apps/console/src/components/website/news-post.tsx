@@ -1,34 +1,22 @@
-import { isApiError } from "@academorix/api";
-import {
-  useAdminStaff,
-  useAdminTeams,
-  usePublishSiteNews,
-  useSaveSiteNews,
-} from "@academorix/api/react";
+import { useAdminStaff, useAdminTeams } from "@academorix/api/react";
 import {
   newsBodyImageKeys,
-  siteNewsProblems,
   sport,
   SITE_NEWS_LIMITS,
   SITE_NEWS_TOPIC_WORDS,
   type SiteLocale,
   type SiteNewsPostInput,
-  type SiteNewsPostWire,
   type SiteText,
 } from "@academorix/domain";
-import { Calendar, Xmark } from "@gravity-ui/icons";
 import { Button, DateField, Description, Label, Modal } from "@heroui/react";
 import { parseDateTime, toZoned, type CalendarDateTime } from "@internationalized/date";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
-import { newsTime, useStatusWord } from "./news-words";
+import { type LangProps } from "./fields";
 import { NewsRichText } from "./news-rich-text";
-import { ImageField } from "./panel-pictures";
 import { withText } from "./website-model";
 
 /*
@@ -44,7 +32,7 @@ import { withText } from "./website-model";
  * only while their own "Show me on the academy website" answer is yes (the server decides).
  */
 
-const AUTOSAVE_MS = 800;
+export const AUTOSAVE_MS = 800;
 
 /** What the editor holds of a post (only the input; ids and versions stay with the server's copy). */
 export const inputOf = (p: SiteNewsPostInput): SiteNewsPostInput => ({
@@ -58,223 +46,21 @@ export const inputOf = (p: SiteNewsPostInput): SiteNewsPostInput => ({
 });
 
 /** Pictures no language of the post names any more leave it. */
-function pruned(p: SiteNewsPostInput): SiteNewsPostInput {
+export function pruned(p: SiteNewsPostInput): SiteNewsPostInput {
   const used = new Set(newsBodyImageKeys(p.body));
   return { ...p, images: p.images.filter((i) => used.has(i.key)) };
-}
-
-type SaveState = "saved" | "saving" | "failed";
-
-export function NewsPostEditor({
-  post,
-  lang,
-  defaultLocale,
-  locales,
-  timeZone,
-  onClose,
-}: LangProps & {
-  post: SiteNewsPostWire;
-  locales: readonly SiteLocale[];
-  timeZone: string;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const save = useSaveSiteNews();
-  const publish = usePublishSiteNews();
-  const statusWord = useStatusWord();
-  const [draft, setDraft] = useState<SiteNewsPostInput>(() => inputOf(post));
-  const [dirty, setDirty] = useState(false);
-  const [state, setState] = useState<SaveState>("saved");
-  const [scheduling, setScheduling] = useState(false);
-  // The server's copy this editor last agreed with (its version is the save guard).
-  const server = useRef(post);
-  server.current = post.version >= server.current.version ? post : server.current;
-  const live = post.status !== "draft";
-  const lp: LangProps = { lang, defaultLocale };
-
-  const edit = (next: SiteNewsPostInput) => {
-    setDraft(next);
-    setDirty(true);
-  };
-
-  /** Saves the editor's copy; resolves to the saved post (or the current one when nothing changed). */
-  const flush = async (): Promise<SiteNewsPostWire | null> => {
-    if (!dirty) return server.current;
-    setState("saving");
-    try {
-      const saved = await save.mutateAsync({
-        id: post.id,
-        version: server.current.version,
-        post: pruned(draft),
-      });
-      server.current = saved;
-      setDirty(false);
-      setState("saved");
-      return saved;
-    } catch (e) {
-      setState("failed");
-      if (isApiError(e) && e.code === "aborted") notify.warning(t("console.website.news.changed"));
-      else notify.apiError(e);
-      return null;
-    }
-  };
-
-  // A draft saves itself after a quiet moment; a live post waits for "Save changes".
-  useEffect(() => {
-    if (!dirty || live) return;
-    const timer = window.setTimeout(() => void flush(), AUTOSAVE_MS);
-    return () => window.clearTimeout(timer);
-    // flush reads the latest draft through state; re-arm on every change.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, dirty, live]);
-
-  const missing = siteNewsProblems(pruned(draft), { complete: true, defaultLocale }).length > 0;
-
-  const goLive = async (at: string | null) => {
-    const saved = await flush();
-    if (!saved) return false;
-    try {
-      const done = await publish.mutateAsync({ id: post.id, version: saved.version, at });
-      server.current = done;
-      notify.success(
-        at
-          ? t("console.website.news.scheduledFor", { time: newsTime(at, timeZone, "when") })
-          : t("console.website.news.publishedDone"),
-      );
-      return true;
-    } catch (e) {
-      notify.apiError(e);
-      return false;
-    }
-  };
-
-  const savedWord =
-    state === "saving"
-      ? t("console.website.news.saving")
-      : state === "failed"
-        ? t("console.website.news.saveFailed")
-        : t("console.website.news.savedAt", {
-            time: newsTime(server.current.updatedAt, timeZone, "clock"),
-          });
-  const heading = draft.title[lang]?.trim() || t("console.website.news.untitled");
-
-  return (
-    <section
-      aria-label={t("console.website.news.editorLabel")}
-      className="grid overflow-hidden rounded-lg border border-separator bg-surface"
-    >
-      <header className="flex items-start gap-2 border-b border-separator px-3 py-2.5">
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <b className="type-body truncate font-semibold">{heading}</b>
-          <span className="type-caption text-muted">
-            {t("console.website.news.editorCaption", {
-              status: statusWord(post.shownStatus),
-              saved: savedWord,
-            })}
-          </span>
-        </span>
-        <Button
-          isIconOnly
-          aria-label={t("console.website.news.close")}
-          size="sm"
-          variant="ghost"
-          onPress={() => {
-            void flush().then(() => onClose());
-          }}
-        >
-          <Xmark aria-hidden className="size-4" />
-        </Button>
-      </header>
-
-      <div className="grid gap-4 p-3">
-        <LangText
-          {...lp}
-          isRequired
-          label={t("console.website.news.field.title")}
-          maxLength={SITE_NEWS_LIMITS.title}
-          value={draft.title}
-          onChange={(title) => edit({ ...draft, title })}
-        />
-        <TopicField value={draft.topic} onChange={(topic) => edit({ ...draft, topic })} />
-        <PostField {...lp} draft={draft} locales={locales} onChange={edit} />
-        <ImageField
-          {...lp}
-          crumb={t("console.website.news.panelTitle")}
-          image={draft.cover}
-          label={t("console.website.news.field.cover")}
-          locales={locales}
-          onChange={(cover) => edit({ ...draft, cover })}
-        />
-        <AuthorField
-          locales={locales}
-          value={draft.author?.ref ?? null}
-          onChange={(author) => edit({ ...draft, author })}
-        />
-        {missing ? (
-          <p className="type-small text-muted">
-            {t("console.website.news.notReady", { language: NATIVE_LANGUAGE[defaultLocale] })}
-          </p>
-        ) : null}
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-separator px-3 py-2.5">
-        {live && post.shownStatus === "published" ? (
-          <Button
-            isDisabled={!dirty || missing}
-            isPending={save.isPending}
-            size="sm"
-            variant="primary"
-            onPress={() => {
-              void flush().then((s) => s && notify.success(t("console.website.news.savedDone")));
-            }}
-          >
-            {t("console.website.news.saveChanges")}
-          </Button>
-        ) : (
-          <>
-            <Button
-              isDisabled={missing}
-              size="sm"
-              variant="ghost"
-              onPress={() => setScheduling(true)}
-            >
-              <Calendar aria-hidden className="size-4" />
-              {post.status === "scheduled"
-                ? t("console.website.news.changeTime")
-                : t("console.website.news.schedule")}
-            </Button>
-            <Button
-              isDisabled={missing}
-              isPending={publish.isPending}
-              size="sm"
-              variant="primary"
-              onPress={() => void goLive(null)}
-            >
-              {post.status === "scheduled"
-                ? t("console.website.news.publishNow")
-                : t("console.website.news.publishPost")}
-            </Button>
-          </>
-        )}
-      </footer>
-
-      <ScheduleDialog
-        initial={post.publishAt}
-        isOpen={scheduling}
-        timeZone={timeZone}
-        onConfirm={async (at) => {
-          if (await goLive(at)) setScheduling(false);
-        }}
-        onOpenChange={setScheduling}
-      />
-    </section>
-  );
 }
 
 // --- fields --------------------------------------------------------------------------------------
 
 /** The topic: the four words, then the academy's sports from the registry (by its teams). */
-function TopicField({ value, onChange }: { value: string; onChange: (topic: string) => void }) {
+export function TopicField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (topic: string) => void;
+}) {
   const t = useT();
   const teams = useAdminTeams();
   const options = useMemo(() => {
@@ -305,7 +91,7 @@ function TopicField({ value, onChange }: { value: string; onChange: (topic: stri
 }
 
 /** The author: a member of staff (their name as the label in every language), or none. */
-function AuthorField({
+export function AuthorField({
   value,
   onChange,
   locales,
@@ -347,7 +133,7 @@ function AuthorField({
 }
 
 /** The post in the rich text editor: Bold, Heading, Link, Picture (canvas: one rich text editor). */
-function PostField({
+export function PostField({
   draft,
   onChange,
   lang,
@@ -389,7 +175,7 @@ function PostField({
 // --- schedule ------------------------------------------------------------------------------------
 
 /** "Schedule this post": a time in the academy's zone, in the future and within a year. */
-function ScheduleDialog({
+export function ScheduleDialog({
   isOpen,
   onOpenChange,
   onConfirm,

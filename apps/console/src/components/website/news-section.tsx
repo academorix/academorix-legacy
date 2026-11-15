@@ -22,7 +22,7 @@ import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Segmented, type LangProps } from "./fields";
-import { NewsPostEditor } from "./news-post";
+import { NewsPostScreen } from "./news-post-screen";
 import { NewsStatusChip, newsTime } from "./news-words";
 
 /*
@@ -83,19 +83,6 @@ export function NewsPosts({
   const [deleting, setDeleting] = useState<SiteNewsPostWire | null>(null);
   const timeZone = q.data?.timeZone ?? "UTC";
   const open = q.data?.posts.find((p) => p.id === openId) ?? null;
-
-  if (open)
-    return (
-      <NewsPostEditor
-        key={open.id}
-        defaultLocale={q.data?.defaultLocale ?? defaultLocale}
-        lang={lang}
-        locales={locales}
-        post={open}
-        timeZone={timeZone}
-        onClose={() => setOpenId(null)}
-      />
-    );
 
   const titleOf = (p: SiteNewsPostWire) =>
     p.title[lang]?.trim() || p.title[defaultLocale]?.trim() || t("console.website.news.untitled");
@@ -205,6 +192,18 @@ export function NewsPosts({
           {t("console.website.news.newPost")}
         </Button>
       </footer>
+      <NewsPostScreen
+        creating={create.isPending}
+        defaultLocale={q.data?.defaultLocale ?? defaultLocale}
+        lang={lang}
+        locales={locales}
+        openId={open ? open.id : null}
+        posts={q.data?.posts ?? []}
+        timeZone={timeZone}
+        onClose={() => setOpenId(null)}
+        onNew={() => void newPost()}
+        onOpen={setOpenId}
+      />
       <ConfirmDialog
         isOpen={deleting !== null}
         spec={

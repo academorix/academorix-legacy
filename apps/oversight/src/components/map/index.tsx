@@ -1,28 +1,52 @@
 import { Skeleton } from "@heroui/react";
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import type { MapCluster, MapPin, MapShape, OversightMapProps } from "./oversight-map";
+import type { MapBounds, MapCluster, MapPin, MapShape, OversightMapProps } from "./oversight-map";
 
-export type { MapCluster, MapPin, MapShape, OversightMapProps };
+export type { MapBounds, MapCluster, MapPin, MapShape, OversightMapProps };
 export { heatStrength } from "./heat-scale";
 
 const MapChunk = lazy(async () => ({ default: (await import("./oversight-map")).OversightMap }));
 
+/**
+ * A map that cannot be drawn (no WebGL, or its chunk did not arrive) shows what the screen gives
+ * it instead; the lists beside a map hold the same places, so nothing is out of reach.
+ */
+class MapBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 /** OversightMap behind its own chunk (MapLibre is large) with a skeleton while it loads. */
-export function LazyOversightMap(props: OversightMapProps) {
+export function LazyOversightMap({
+  fallback,
+  ...props
+}: OversightMapProps & {
+  /** Shown in the map's place when it cannot be drawn. Without one the failure is the page's. */
+  fallback?: ReactNode;
+}) {
   const t = useT();
-  return (
+  const map = (
     <Suspense
       fallback={
         <Skeleton
           aria-label={t("oversight.map.loading")}
-          className="h-full min-h-64 w-full rounded-lg"
+          className={props.flush ? "h-full min-h-64 w-full" : "h-full min-h-64 w-full rounded-lg"}
         />
       }
     >
       <MapChunk {...props} />
     </Suspense>
   );
+  return fallback === undefined ? map : <MapBoundary fallback={fallback}>{map}</MapBoundary>;
 }

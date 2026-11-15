@@ -328,3 +328,10 @@ body {
     break-after: auto;
   }
 }
+
+/* A map mark with its card open (pointed at, or holding the keyboard focus) sits over the marks
+   beside it: each MapLibre marker is its own layer, so the lift is set on the marker. */
+.oversight-map .maplibregl-marker:has(:hover),
+.oversight-map .maplibregl-marker:has(:focus-visible) {
+  z-index: 5;
+}

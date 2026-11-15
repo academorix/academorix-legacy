@@ -30,6 +30,9 @@ export function Picker({
   isRequired,
   isDisabled,
   isInvalid,
+  chip = false,
+  placeholder,
+  emptyMessage,
 }: {
   label: string;
   options: readonly PickerOption[];
@@ -41,6 +44,15 @@ export function Picker({
   isRequired?: boolean;
   isDisabled?: boolean;
   isInvalid?: boolean;
+  /**
+   * A filter chip in a row of filters: no label above, the field itself reads "Label: value"
+   * (the label still names the control for a screen reader).
+   */
+  chip?: boolean;
+  /** What the closed field says while nothing is chosen. */
+  placeholder?: string;
+  /** What the list says when nothing fits the search, in place of "No matches". */
+  emptyMessage?: ReactNode;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -54,7 +66,7 @@ export function Picker({
       isDisabled={isDisabled}
       isInvalid={isInvalid}
       isRequired={isRequired}
-      placeholder={t("oversight.picker.choose")}
+      placeholder={placeholder ?? t("oversight.picker.choose")}
       selectionMode="single"
       value={value}
       onChange={(k: Key | Key[] | null) =>
@@ -64,11 +76,19 @@ export function Picker({
         if (open && query) setQuery("");
       }}
     >
-      <Label>{label}</Label>
-      <Autocomplete.Trigger>
+      <Label className={chip ? "sr-only" : undefined}>{label}</Label>
+      <Autocomplete.Trigger className={chip ? "min-h-8 py-1 text-sm" : undefined}>
         <Autocomplete.Value className="min-w-0">
           {({ defaultChildren }) =>
-            selected ? <span className="block truncate">{selected.label}</span> : defaultChildren
+            selected ? (
+              <span className="block truncate">
+                {chip
+                  ? t("oversight.picker.chip", { label, value: selected.label })
+                  : selected.label}
+              </span>
+            ) : (
+              defaultChildren
+            )
           }
         </Autocomplete.Value>
         <Autocomplete.Indicator />
@@ -96,7 +116,7 @@ export function Picker({
             className="max-h-80 overflow-y-auto"
             renderEmptyState={() => (
               <div className="px-3 py-2 text-sm text-muted" role="status">
-                {t("oversight.picker.noMatches")}
+                {emptyMessage ?? t("oversight.picker.noMatches")}
               </div>
             )}
           >

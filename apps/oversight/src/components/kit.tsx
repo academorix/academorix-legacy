@@ -228,6 +228,22 @@ const LICENCE: Record<LicenceStatus, { tone: Tone; icon: Icon }> = {
   applicant: { tone: "default", icon: FileText },
 };
 
+const TONE_TEXT: Record<Tone, string> = {
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  accent: "text-mark",
+  default: "text-muted",
+};
+
+/** A licence's state as its icon alone, for a mark on a map (the word is in the mark's name). */
+export function LicenceMark({ status }: { status: LicenceStatus }) {
+  const Glyph = LICENCE[status].icon;
+  return (
+    <Glyph aria-hidden className={clsx("size-3.5 shrink-0", TONE_TEXT[LICENCE[status].tone])} />
+  );
+}
+
 /** A licence's state: the same icon and word in every authority's brand. */
 export function LicenceChip({ status }: { status: LicenceStatus }) {
   const t = useT();

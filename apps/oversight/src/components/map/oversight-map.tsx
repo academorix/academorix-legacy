@@ -1,14 +1,15 @@
-import type { Band, BandMix, LngLat } from "@academorix/oversight-api";
-import { ListCheck, TriangleExclamation } from "@gravity-ui/icons";
+import type { Band, BandMix, LicenceStatus, LngLat } from "@academorix/oversight-api";
+import { ListCheck, MapPin as PlaceIcon, TriangleExclamation } from "@gravity-ui/icons";
 import { Map, useMap } from "@heroui-pro/react/map";
+import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import type { GeoJSONSource, MapMouseEvent } from "maplibre-gl";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 // MapLibre v6 can't find its ESM worker once bundled: the build emits it as a chunk sharing the
 // map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
 import mapWorkerUrl from "virtual:maplibre-worker-url";
 
-import { BandShape } from "@/components/kit";
+import { BandShape, LicenceMark } from "@/components/kit";
 import { useMode } from "@/lib/brand";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -21,9 +22,9 @@ import { heatStrength } from "./heat-scale";
  * (`LazyOversightMap` in ./index) so MapLibre stays out of every page chunk until a map shows.
  *
  * It draws places and aggregates, never people: a cluster of academies with its band mix, a
- * branch, a venue, an inspection, an emergency alert, a cell or an outline the server worked out.
- * Every mark arrives ready from a response; nothing here counts, suppresses or measures.
- * Geography never mirrors in a right-to-left language; only the controls change side.
+ * branch, a venue, an office, an inspection, an emergency alert, a cell or an outline the server
+ * worked out. Every mark arrives ready from a response; nothing here counts, suppresses or
+ * measures. Geography never mirrors in a right-to-left language; only the controls change side.
  */
 
 export interface MapCluster {
@@ -32,7 +33,7 @@ export interface MapCluster {
   at: LngLat;
   /** The number behind the ring: its size against the others, and its text unless `text` is given. */
   count: number;
-  /** What the ring prints when it is not the whole number (a rate with its decimal). */
+  /** What the ring prints when it is not the whole number (a rate with its decimal, a band). */
   text?: string;
   /**
    * The ring's accessible name, from the screen: only the screen knows what its layer counts.
@@ -41,21 +42,34 @@ export interface MapCluster {
   label?: string;
   /** The band mix around it. Absent on a layer whose ring would say nothing. */
   bands?: BandMix;
+  /** Short lines under the name: what the marker layers add to this group ("12 open findings"). */
+  notes?: readonly string[];
 }
 
 export interface MapPin {
   id: string;
   at: LngLat;
-  /** `branch` wears its academy's band shape; `venue` and `gap` are plain marks. */
-  kind: "branch" | "venue" | "gap" | "inspection" | "emergency";
+  /**
+   * `branch` wears its academy's band shape (or its licence's mark); `venue`, `gap` and `office`
+   * are plain marks; `label` is a place's name on the map.
+   */
+  kind: "branch" | "venue" | "gap" | "inspection" | "emergency" | "office" | "label";
   band?: Band;
+  /** A branch drawn by its licence's state instead of its band. */
+  licence?: LicenceStatus;
   /** The accessible name and the tooltip. */
   label: string;
+  /** The words of a `label` or an `office` mark. */
+  text?: string;
   /** A number inside a gap's mark (its rank). */
   rank?: number;
   selected?: boolean;
   /** False for a mark that opens nothing: it is drawn as an image with its label, not a button. */
   pressable?: boolean;
+  /** The id of the ring that already names this place: while that ring shows, the mark does not. */
+  namedBy?: string;
+  /** A small card shown while the mark is pointed at or has the keyboard focus. */
+  card?: ReactNode;
 }
 
 export interface MapShape {
@@ -66,6 +80,9 @@ export interface MapShape {
   level: number | "hidden" | "empty" | "reach";
   selected?: boolean;
 }
+
+/** West, south, east, north. */
+export type MapBounds = readonly [number, number, number, number];
 
 export interface OversightMapProps {
   view: { centre: LngLat; zoom: number };
@@ -82,6 +99,22 @@ export interface OversightMapProps {
   ariaLabel: string;
   /** Larger marks, no zoom buttons, band counts in words: the wall has no pointer. */
   wall?: boolean;
+  /**
+   * A working map keeps where the person put it: the marks are fitted when this changes (a new
+   * office in view), not each time a layer adds or removes a mark. Without it every change of
+   * the marks fits them again.
+   */
+  fitKey?: string;
+  /** Room kept free round the fitted marks, for panels that float over the map. */
+  padding?: { top: number; bottom: number; start: number; end: number };
+  /** Where to fly to; a new `key` flies again. */
+  focus?: { key: string; at: LngLat; zoom?: number } | null;
+  /** What the map shows after each move, for a list that follows it. */
+  onBounds?: (bounds: MapBounds) => void;
+  /** Zoom buttons at the bottom instead of the top (panels float over the top). */
+  controls?: "top" | "bottom";
+  /** No rounded corners: the map fills its region edge to edge. */
+  flush?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -99,27 +132,60 @@ function FitView({
   zoom,
   points,
   wall,
+  fitKey,
+  padding,
+  focus,
   onZoom,
+  onBounds,
 }: {
   centre: LngLat;
   zoom: number;
   points: readonly LngLat[];
   wall: boolean;
+  fitKey?: string;
+  padding?: { top: number; bottom: number; left: number; right: number };
+  focus?: OversightMapProps["focus"];
   onZoom: (zoom: number) => void;
+  onBounds?: (bounds: MapBounds) => void;
 }) {
   const { map, isLoaded } = useMap();
   const key = points.map((p) => p.join(",")).join("|");
   const [lng, lat] = centre;
+  // The newest marks and room, read when a fit is due: they do not ask for one themselves.
+  const latest = useRef({ points, padding, onBounds });
+  latest.current = { points, padding, onBounds };
+  const fitOn = fitKey ?? key;
+  // With a fit key the first marks may arrive after the map: fit once they are there.
+  const hasPoints = points.length > 1;
+  // True once the person moved the map themselves: from then on it keeps its place.
+  const moved = useRef(false);
   useEffect(() => {
     if (!map || !isLoaded) return;
+    moved.current = false;
+    let fitting = false;
     const fit = () => {
+      fitting = true;
+      try {
+        place();
+      } finally {
+        fitting = false;
+      }
+    };
+    const place = () => {
       map.resize();
-      if (points.length < 2) {
+      const { points: now, padding: room } = latest.current;
+      if (now.length < 2) {
         map.jumpTo({ center: [lng, lat], zoom });
         return;
       }
-      const lngs = points.map((p) => p[0]);
-      const lats = points.map((p) => p[1]);
+      const lngs = now.map((p) => p[0]);
+      const lats = now.map((p) => p[1]);
+      const box = map.getContainer().getBoundingClientRect();
+      // Room for floating panels only while the map is wide and tall enough to keep a middle.
+      const roomy =
+        room &&
+        box.width - room.left - room.right > 240 &&
+        box.height - room.top - room.bottom > 200;
       map.fitBounds(
         [
           [Math.min(...lngs), Math.min(...lats)],
@@ -127,7 +193,13 @@ function FitView({
         ],
         {
           // On the wall the words panel sits over the top of the map: leave it room.
-          padding: wall ? { top: 260, bottom: 120, left: 140, right: 140 } : 72,
+          padding: wall
+            ? { top: 260, bottom: 120, left: 140, right: 140 }
+            : roomy
+              ? room
+              : room
+                ? 48
+                : 72,
           maxZoom: 10,
           duration: 0,
         },
@@ -137,14 +209,49 @@ function FitView({
     const report = () => onZoom(map.getZoom());
     report();
     map.on("zoomend", report);
-    const observer = new ResizeObserver(fit);
+    const byPerson = () => {
+      if (!fitting) moved.current = true;
+    };
+    map.on("movestart", byPerson);
+    // A working map keeps where the person put it when its box changes (a panel beside it
+    // opens): it only tells MapLibre the new size. Until they move it, the marks are fitted
+    // again, so the first view is right whenever the box settles.
+    const observer = new ResizeObserver(() =>
+      fitKey === undefined || !moved.current ? fit() : map.resize(),
+    );
     observer.observe(map.getContainer());
     return () => {
       map.off("zoomend", report);
+      map.off("movestart", byPerson);
       observer.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` summarises `points`
-  }, [map, isLoaded, key, lng, lat, zoom, wall]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `fitOn` stands for the marks
+  }, [map, isLoaded, fitOn, hasPoints, lng, lat, zoom, wall]);
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    const report = () => {
+      const b = map.getBounds();
+      latest.current.onBounds?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+    };
+    report();
+    map.on("moveend", report);
+    return () => {
+      map.off("moveend", report);
+    };
+  }, [map, isLoaded]);
+
+  const focusKey = focus?.key;
+  useEffect(() => {
+    if (!map || !isLoaded || !focus) return;
+    const target = {
+      center: [focus.at[0], focus.at[1]] as [number, number],
+      zoom: Math.max(map.getZoom(), focus.zoom ?? 11),
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) map.jumpTo(target);
+    else map.flyTo({ ...target, duration: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
+  }, [map, isLoaded, focusKey]);
   return null;
 }
 
@@ -314,6 +421,17 @@ function ringOf(b: BandMix): string {
 
 const BANDS = ["meets", "improving", "below", "provisional"] as const;
 
+/*
+ * A mark that opens something is a HeroUI Button with nothing of a button's look: the mark
+ * inside it is the shape. Pointing at it, pressing it and focusing it each show (ui.md "Every
+ * interactive element has every state").
+ */
+const MARK_BUTTON =
+  "group/mark h-auto min-h-0 min-w-0 gap-1 rounded-md bg-transparent p-0 font-normal hover:bg-transparent data-[hovered=true]:bg-transparent data-[pressed=true]:bg-transparent";
+/** The lift a mark's shape takes under the pointer and while pressed. */
+const MARK_STATES =
+  "transition-shadow group-data-[hovered=true]/mark:ring-[3px] group-data-[hovered=true]/mark:ring-foreground group-data-[pressed=true]/mark:ring-[3px] group-data-[pressed=true]/mark:ring-mark";
+
 function Cluster({
   c,
   largest,
@@ -344,12 +462,13 @@ function Cluster({
         c.text && "px-1.5",
         !c.bands && "bg-muted",
         selected && "outline-2 outline-offset-2 outline-mark",
+        onPress && MARK_STATES,
       )}
       style={c.bands ? { background: ringOf(c.bands) } : undefined}
     >
       <b
         className={clsx(
-          "grid place-items-center rounded-full bg-foreground font-bold text-background",
+          "grid place-items-center rounded-full bg-foreground font-bold whitespace-nowrap text-background",
           wall
             ? {
                 l: "h-14 min-w-14 text-2xl",
@@ -361,7 +480,7 @@ function Cluster({
               ],
           c.text && "px-1.5",
         )}
-        dir="ltr"
+        dir={c.text ? undefined : "ltr"}
       >
         {c.text ?? n(c.count)}
       </b>
@@ -377,24 +496,39 @@ function Cluster({
       {c.name}
     </span>
   );
-  const label = c.label ?? t("oversight.map.cluster", { name: c.name, count: c.count, mix });
+  const notes = c.notes?.length ? (
+    <span className="flex flex-col items-center gap-0.5">
+      {c.notes.map((note) => (
+        <span
+          key={note}
+          className="rounded-sm bg-overlay/90 px-1.5 text-[11px] whitespace-nowrap text-muted shadow-sm"
+        >
+          {note}
+        </span>
+      ))}
+    </span>
+  ) : null;
+  const base = c.label ?? t("oversight.map.cluster", { name: c.name, count: c.count, mix });
+  const label = c.notes?.length ? `${base}. ${c.notes.join(". ")}` : base;
   return (
     <span className="flex items-center gap-2">
       {onPress ? (
-        <button
+        <Button
           aria-haspopup="dialog"
           aria-label={label}
-          className="flex flex-col items-center gap-1 rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-          type="button"
-          onClick={onPress}
+          className={clsx(MARK_BUTTON, "flex-col items-center")}
+          variant="ghost"
+          onPress={onPress}
         >
           {ring}
           {name}
-        </button>
+          {notes}
+        </Button>
       ) : (
         <span aria-label={label} className="flex flex-col items-center gap-1" role="img">
           {ring}
           {name}
+          {notes}
         </span>
       )}
     </span>
@@ -404,12 +538,14 @@ function Cluster({
 function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () => void }) {
   const { n } = useFmt();
   const box = wall ? "size-10" : pin.kind === "venue" ? "size-3.5" : "size-6";
+  const states = onPress ? MARK_STATES : undefined;
   const mark =
     pin.kind === "emergency" ? (
       <span
         className={clsx(
           "grid place-items-center rounded-md bg-danger text-danger-foreground shadow-md ring-2 ring-surface",
           box,
+          states,
         )}
       >
         <TriangleExclamation aria-hidden className={wall ? "size-5" : "size-3.5"} />
@@ -419,18 +555,40 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
         className={clsx(
           "grid place-items-center rounded-md bg-overlay text-foreground shadow-md ring-[1.5px] ring-foreground",
           box,
+          states,
         )}
       >
         <ListCheck aria-hidden className={wall ? "size-5" : "size-3.5"} />
       </span>
     ) : pin.kind === "venue" ? (
       <span className={clsx("block rounded-full bg-foreground ring-2 ring-surface", box)} />
+    ) : pin.kind === "office" ? (
+      <span
+        className={clsx(
+          "flex items-center gap-1 rounded-md bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-md ring-2 ring-surface",
+          states,
+        )}
+      >
+        <PlaceIcon aria-hidden className="size-3.5" />
+        {pin.text}
+      </span>
+    ) : pin.kind === "label" ? (
+      <span
+        className={clsx(
+          "block rounded-sm border border-transparent bg-overlay/85 px-1.5 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap text-muted uppercase",
+          onPress &&
+            "group-data-[hovered=true]/mark:border-foreground group-data-[hovered=true]/mark:text-foreground group-data-[pressed=true]/mark:border-mark",
+        )}
+      >
+        {pin.text}
+      </span>
     ) : pin.kind === "gap" ? (
       <span
         className={clsx(
           "grid place-items-center rounded-md border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-md",
           box,
           pin.selected && "outline-2 outline-offset-2 outline-mark",
+          states,
         )}
       >
         {pin.rank !== undefined ? n(pin.rank) : null}
@@ -440,30 +598,52 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
         className={clsx(
           "grid place-items-center rounded-full bg-overlay shadow-md ring-[1.5px] ring-foreground",
           box,
+          pin.selected && "outline-2 outline-offset-2 outline-mark",
+          states,
         )}
       >
-        <BandShape
-          band={
-            pin.band === "meets" || pin.band === "improving" || pin.band === "below"
-              ? pin.band
-              : "provisional"
-          }
-        />
+        {pin.licence ? (
+          <LicenceMark status={pin.licence} />
+        ) : (
+          <BandShape
+            band={
+              pin.band === "meets" || pin.band === "improving" || pin.band === "below"
+                ? pin.band
+                : "provisional"
+            }
+          />
+        )}
       </span>
     );
-  return onPress ? (
-    <button
+  const body = onPress ? (
+    <Button
       aria-haspopup="dialog"
       aria-label={pin.label}
-      className="rounded-md outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
-      type="button"
-      onClick={onPress}
+      className={MARK_BUTTON}
+      variant="ghost"
+      onPress={onPress}
     >
       {mark}
-    </button>
+    </Button>
   ) : (
     <span aria-label={pin.label} role="img">
       {mark}
+    </span>
+  );
+  if (!pin.card) return body;
+  // The card shows while the mark is pointed at or focused (styles.css lifts its marker over the
+  // others). It is a picture of what the drawer holds: the mark's own name already says it aloud.
+  return (
+    <span className="group/pin relative block">
+      {body}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-full z-10 hidden justify-center pb-2 group-focus-within/pin:flex group-hover/pin:flex"
+      >
+        <span className="block w-64 shrink-0 rounded-lg bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
+          {pin.card}
+        </span>
+      </span>
     </span>
   );
 }
@@ -479,6 +659,12 @@ export function OversightMap({
   onSelect,
   ariaLabel,
   wall = false,
+  fitKey,
+  padding,
+  focus,
+  onBounds,
+  controls = "top",
+  flush = false,
   className,
   children,
 }: OversightMapProps) {
@@ -491,12 +677,45 @@ export function OversightMap({
   const shown = grouped ? wide : clusters;
   const largest = Math.max(1, ...shown.map((c) => c.count));
   // Branch pins would sit under the rings while the map is far out.
+  const ringed = new Set(shown.map((c) => c.id));
+  // A place's name would sit on a ring drawn at the same point (an office's ring is drawn at one
+  // of its areas): the ring wins.
+  const ringAt = new Set(shown.map((c) => c.at.join()));
   const shownPins = pins.filter(
-    (p) => p.kind !== "branch" || shown.length === 0 || zoom >= AREA_ZOOM,
+    (p) =>
+      (p.kind !== "branch" || shown.length === 0 || zoom >= AREA_ZOOM) &&
+      !(p.namedBy !== undefined && ringed.has(p.namedBy)) &&
+      !(p.kind === "label" && ringAt.has(p.at.join())),
   );
+  // Names are drawn first, so a ring or a pin beside one is never under it.
+  const names = shownPins.filter((p) => p.kind === "label");
+  const marks = shownPins.filter((p) => p.kind !== "label");
+  const pinMarker = (p: MapPin) => (
+    <Map.Marker key={p.id} latitude={p.at[1]} longitude={p.at[0]}>
+      <Map.MarkerContent>
+        <Pin
+          pin={p}
+          wall={wall}
+          onPress={
+            onSelect && !wall && p.pressable !== false ? () => onSelect("pin", p.id) : undefined
+          }
+        />
+      </Map.MarkerContent>
+      {p.card || p.kind === "label" || p.kind === "office" ? null : (
+        <Map.MarkerTooltip>{p.label}</Map.MarkerTooltip>
+      )}
+    </Map.Marker>
+  );
+  const rtl = dir === "rtl";
 
   return (
-    <div className={clsx("relative h-full min-h-64 w-full overflow-hidden rounded-lg", className)}>
+    <div
+      className={clsx(
+        "oversight-map relative h-full min-h-64 w-full overflow-hidden",
+        !flush && "rounded-lg",
+        className,
+      )}
+    >
       <Map
         aria-label={ariaLabel}
         attributionControl={false}
@@ -508,6 +727,8 @@ export function OversightMap({
       >
         <FitView
           centre={view.centre}
+          fitKey={fitKey}
+          focus={focus}
           points={[
             ...clusters.map((c) => c.at),
             ...wide.map((c) => c.at),
@@ -516,6 +737,18 @@ export function OversightMap({
           ]}
           wall={wall}
           zoom={view.zoom}
+          // Geography never mirrors, the panels do: the start side is the right in Arabic.
+          padding={
+            padding
+              ? {
+                  top: padding.top,
+                  bottom: padding.bottom,
+                  left: rtl ? padding.end : padding.start,
+                  right: rtl ? padding.start : padding.end,
+                }
+              : undefined
+          }
+          onBounds={onBounds}
           onZoom={setZoom}
         />
         {shapes.length ? (
@@ -525,6 +758,7 @@ export function OversightMap({
             onSelect={onSelect ? (id) => onSelect("shape", id) : undefined}
           />
         ) : null}
+        {names.map(pinMarker)}
         {shown.map((c) => (
           <Map.Marker key={`${grouped ? "w" : "a"}-${c.id}`} latitude={c.at[1]} longitude={c.at[0]}>
             <Map.MarkerContent>
@@ -540,24 +774,19 @@ export function OversightMap({
             </Map.MarkerContent>
           </Map.Marker>
         ))}
-        {shownPins.map((p) => (
-          <Map.Marker key={p.id} latitude={p.at[1]} longitude={p.at[0]}>
-            <Map.MarkerContent>
-              <Pin
-                pin={p}
-                wall={wall}
-                onPress={
-                  onSelect && !wall && p.pressable !== false
-                    ? () => onSelect("pin", p.id)
-                    : undefined
-                }
-              />
-            </Map.MarkerContent>
-            <Map.MarkerTooltip>{p.label}</Map.MarkerTooltip>
-          </Map.Marker>
-        ))}
+        {marks.map(pinMarker)}
         {wall ? null : (
-          <Map.Controls position={dir === "rtl" ? "top-left" : "top-right"}>
+          <Map.Controls
+            position={
+              controls === "bottom"
+                ? rtl
+                  ? "bottom-left"
+                  : "bottom-right"
+                : rtl
+                  ? "top-left"
+                  : "top-right"
+            }
+          >
             <Map.ZoomControl />
           </Map.Controls>
         )}
@@ -587,7 +816,9 @@ export function OversightMap({
       ) : null}
       <p
         className={clsx(
-          "absolute end-2 bottom-1.5 z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-muted",
+          "absolute z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-muted",
+          // With the zoom buttons at the bottom end, the credit moves to the bottom middle.
+          controls === "bottom" ? "inset-x-0 bottom-1.5 mx-auto w-fit" : "end-2 bottom-1.5",
           wall ? "text-lg" : "text-[10.5px]",
         )}
       >

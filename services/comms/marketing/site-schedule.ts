@@ -435,7 +435,7 @@ export async function runDueSchedule(
                 WHEN published IS NOT NULL AND published->>'schema' IS NULL THEN published
                 ELSE classic_published END,
               data_salt = COALESCE(data_salt, ?),
-              published_by = ?::uuid, published_at = now()
+              published_by = ?::uuid, published_at = now(), draft_editors = '{}'
         WHERE tenant_id = ?::uuid`,
       [json(doc), randomBytes(24).toString("base64url"), due.set_by, tid(em)],
     );

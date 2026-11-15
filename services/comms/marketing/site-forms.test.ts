@@ -319,6 +319,47 @@ describe("site forms: the trial flow", () => {
     expect(left.every((r) => r.details === null)).toBe(true);
   });
 
+  it("a form in a widget frame counts started and sent for its key and site", async () => {
+    const k = await marketing.createWidgetKey(
+      { idempotencyKey: idem(), name: "Main website", kind: "live", sites: ["www.elite.example"] },
+      { authData: A.owner },
+    );
+    const embed = { key: k.key, parent: "https://www.elite.example" };
+    // Its own visitor address and family, so the other tests' rate limits stay untouched.
+    const own = {
+      forwardedFor: "198.51.100.23",
+      details: { ...details, email: "widget.family@family.example" },
+    };
+    const s = await start(A, { ...own, embed });
+    expect(s.ok).toBe(true);
+    const done = await marketing.confirmSiteForm({
+      forwardedFor: own.forwardedFor,
+      host: A.host,
+      handle: s.handle!,
+      code: "481973",
+      embed,
+    });
+    expect(done.ok).toBe(true);
+    // A junk key or origin is dropped without changing the family's answer.
+    const junk = await start(A, {
+      forwardedFor: "198.51.100.24",
+      details: { ...details, email: "widget.other@family.example" },
+      embed: { key: "pk_live_nope", parent: "javascript:x" },
+    });
+    expect(junk.ok).toBe(true);
+    const counts = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ event: string; n: number; origin: string; listed: boolean }[]>(
+        `SELECT event, n, origin, listed FROM site_widget_counts
+          WHERE tenant_id = ?::uuid AND key_id = ? AND widget = 'trial' ORDER BY event`,
+        [fromPublicId("tenant", A.tenantId), k.id],
+      ),
+    );
+    expect(counts).toEqual([
+      { event: "sent", n: 1, origin: "https://www.elite.example", listed: true },
+      { event: "started", n: 1, origin: "https://www.elite.example", listed: true },
+    ]);
+  });
+
   it("a double submit of the same form is one request", async () => {
     const cfg = await marketing.siteFormsConfig({ host: A.host, kind: "trial" });
     const key = `dbl${Date.now()}`;

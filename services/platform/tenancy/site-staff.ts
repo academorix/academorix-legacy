@@ -45,7 +45,7 @@ interface TeamInputJson {
   teamId: string;
   sportKey: string;
   status: string;
-  coaches?: { staffId: string }[];
+  coaches?: { staffId: string; role?: string }[];
 }
 
 const SPORT_KEY = /^[a-z_]{2,30}$/;
@@ -89,19 +89,21 @@ export const siteStaff = api(
         });
         const archived = new Set(nodes.filter((n) => n.status === "archived").map((n) => n.id));
         const uuidOf = (ref: string) => tryFromPublicId("staff", ref);
-        const sportsOf = (staffUuid: string) => [
-          ...new Set(
-            teams
-              .map((t) => t.input)
-              .filter(
-                (t) =>
-                  !archived.has(teamScope(t.teamId) ?? "") &&
-                  (t.coaches ?? []).some((c) => uuidOf(c.staffId) === staffUuid) &&
-                  SPORT_KEY.test(t.sportKey),
-              )
-              .map((t) => t.sportKey),
-          ),
-        ];
+        // Sorted, so the answer never depends on the order Postgres returns the teams in.
+        const sportsOf = (staffUuid: string) =>
+          [
+            ...new Set(
+              teams
+                .map((t) => t.input)
+                .filter(
+                  (t) =>
+                    !archived.has(teamScope(t.teamId) ?? "") &&
+                    (t.coaches ?? []).some((c) => uuidOf(c.staffId) === staffUuid) &&
+                    SPORT_KEY.test(t.sportKey),
+                )
+                .map((t) => t.sportKey),
+            ),
+          ].sort();
         const byUuid = new Map(active.map((p) => [uuidOf(p.staffId), p]));
         return {
           // The academy's order, as chosen.
@@ -148,5 +150,69 @@ export const siteStaffChoicesAllowed = api(
       );
       const ok = new Set(rows.map((r) => toPublicId("staff", r.staff_id)));
       return { allowed: req.refs.filter((r) => ok.has(r)) };
+    }),
+);
+
+/** A team's coach as the Website editor's Results panel shows it ("enters the score"). */
+export interface TeamCoachFacts {
+  teamRef: string;
+  staffId: string;
+  /** usr_… (the console draws their approved official photo with it). */
+  userId: string;
+  /** The staff record's name as the academy keeps it (console staff only, never public). */
+  name: string;
+}
+
+/**
+ * `POST /internal/tenancy/team-coaches` — the first active coach of each team with an account,
+ * the head coach first (canvas EditorResults "On the team's page": who enters the score after each
+ * match). Internal, no caller: the calling service passes the tenant from its own caller's session
+ * and team refs it already read. Never sent to the public site.
+ */
+export const teamCoaches = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/team-coaches" },
+  async (req: { tenantId: string; teamRefs: string[] }): Promise<{ coaches: TeamCoachFacts[] }> =>
+    guard(async () => {
+      const ids = [...new Set(req.teamRefs)]
+        .slice(0, 200)
+        .flatMap((r) => tryFromPublicId("team", r) ?? []);
+      if (!ids.length) return { coaches: [] };
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const tenant = fromPublicId("tenant", req.tenantId);
+        const teams = await em.execute<{ input: TeamInputJson }[]>(
+          `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid AND team_id = ANY(?::uuid[])`,
+          [tenant, pgArray(ids)],
+        );
+        const staffIds = [
+          ...new Set(
+            teams.flatMap((t) =>
+              (t.input.coaches ?? []).flatMap((c) => tryFromPublicId("staff", c.staffId) ?? []),
+            ),
+          ),
+        ];
+        if (!staffIds.length) return { coaches: [] };
+        const people = await em.execute<{ profile: Profile }[]>(
+          `SELECT profile FROM structure_staff WHERE tenant_id = ?::uuid AND staff_id = ANY(?::uuid[])`,
+          [tenant, pgArray(staffIds)],
+        );
+        const byUuid = new Map(
+          people
+            .map((r) => r.profile)
+            .filter((p) => (p.status ?? "active") === "active" && !!p.userId)
+            .map((p) => [tryFromPublicId("staff", p.staffId), p]),
+        );
+        const head = (r?: string) => (r === "head_coach" ? 0 : 1);
+        return {
+          coaches: teams.flatMap(({ input: t }) => {
+            const p = [...(t.coaches ?? [])]
+              .sort((x, y) => head(x.role) - head(y.role))
+              .map((c) => byUuid.get(tryFromPublicId("staff", c.staffId) ?? ""))
+              .find((x) => !!x);
+            return p?.userId
+              ? [{ teamRef: t.teamId, staffId: p.staffId, userId: p.userId, name: p.name }]
+              : [];
+          }),
+        };
+      });
     }),
 );

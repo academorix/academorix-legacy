@@ -8,6 +8,7 @@ import {
   sitePublishProblems,
   siteSafetyProblems,
   upgradeSite,
+  withoutUnapprovedAiDrafts,
   type SiteChoice,
   type SiteDocument,
   type SiteDocumentV2,
@@ -18,10 +19,10 @@ import {
   type SiteLiveSection,
   type SiteSectionV2,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, config, scheduling, tenancy } from "~encore/clients";
+import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
@@ -30,11 +31,13 @@ import { hit, hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
-import { inTenant, me, rootOf, type Caller } from "./shared";
+import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { coachesLive } from "./site-coaches";
+import { placedAiDrafts } from "./site-assistant";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
 import { recordSiteVersion } from "./site-version-store";
+import { authAs } from "../../lib/synthetic-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -82,10 +85,23 @@ interface Row {
   classic_published: SiteDocument | null;
   classic_draft: SiteDocument | null;
   data_salt: string | null;
+  draft_template: string | null;
+  draft_editors: string[] | null;
 }
 
 const COLUMNS = `draft, published, version, updated_at, published_at, published_renderer,
-  classic_published, classic_draft, data_salt`;
+  classic_published, classic_draft, data_salt, draft_template, draft_editors`;
+
+/**
+ * SQL: the saver joins the draft's editors since it last went live (first saver first, at most
+ * 20). Two parameters: the saver's user uuid, twice.
+ */
+export const JOIN_DRAFT_EDITORS = `draft_editors = CASE
+    WHEN ?::text = ANY(draft_editors) OR cardinality(draft_editors) >= 20 THEN draft_editors
+    ELSE array_append(draft_editors, ?::text) END`;
+
+/** A template id as the editor's Start sends it (`one`, `branches`, …); anything else is dropped. */
+const TEMPLATE_ID = /^[a-z][a-z0-9-]{1,30}$/;
 
 async function readRow(em: EntityManager): Promise<Row | null> {
   const [r] = await em.execute<Row[]>(
@@ -111,6 +127,35 @@ export interface SiteEditorV2Wire {
   /** The caller may choose fee plans and show fees (commerce decides, F6). */
   canShowFees: boolean;
   canEdit: boolean;
+  /** The template the draft was started from (the Design tab's template card); null when none. */
+  template: string | null;
+  /**
+   * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
+   * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
+   */
+  editedBy: { name: string | null; you: boolean }[];
+  /**
+   * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
+   * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
+   * can, or when unknown.
+   */
+  brandPublishers: string[];
+}
+
+/** Up to three members who can publish the brand, by name (best effort; empty on any doubt). */
+async function brandPublishers(a: Caller): Promise<string[]> {
+  if (can(a, "settings.tenant.edit", null)) return [];
+  try {
+    const { holders } = await iam.permissionHolders(
+      { permission: "settings.tenant.edit" },
+      { authData: authAs({ tenantID: a.tenantID, name: "Website" }) },
+    );
+    const ids = [...new Set(holders.map((h) => h.userId))].slice(0, 3);
+    const names = await namesOf(ids);
+    return ids.flatMap((id) => names.get(id) ?? []);
+  } catch {
+    return [];
+  }
 }
 
 async function view(
@@ -126,17 +171,25 @@ async function view(
       ? "v2"
       : "classic";
   const { fees } = await commerce.siteChoicesAllowed({ refs: [] });
+  const unpublishedChanges = json(draft) !== json(published) || renderer !== "v2";
+  const editors = unpublishedChanges
+    ? (r?.draft_editors ?? []).map((u) => toPublicId("user", u))
+    : [];
+  const [names, publishers] = await Promise.all([namesOf(editors), brandPublishers(a)]);
   return {
     draft,
     published,
     renderer,
-    unpublishedChanges: json(draft) !== json(published) || renderer !== "v2",
+    unpublishedChanges,
     version: r?.version ?? 0,
     updatedAt: r ? new Date(r.updated_at).toISOString() : null,
     publishedAt: r?.published_at ? new Date(r.published_at).toISOString() : null,
     canRevert: !!r?.classic_published,
     canShowFees: fees,
     canEdit: can(a, "site.content.edit", null),
+    template: r?.draft_template ?? null,
+    editedBy: editors.map((u) => ({ name: names.get(u) ?? null, you: u === a.userID })),
+    brandPublishers: publishers,
   };
 }
 
@@ -223,6 +276,8 @@ interface SaveV2Request extends Idem {
   /** The version the editor loaded (0 for a site never saved). */
   version: number;
   draft: SiteDocumentV2;
+  /** Start only: the template this draft is made from (kept until another Start). */
+  template?: string | null;
 }
 
 /** An editing session: the first save after 30 minutes idle, or the first after a publish. */
@@ -247,6 +302,10 @@ export const saveSiteV2 = api(
           inTenant(a, async (em) => {
             const t = tid(em);
             const user = fromPublicId("user", a.userID);
+            const template =
+              typeof req.template === "string" && TEMPLATE_ID.test(req.template)
+                ? req.template
+                : null;
             const prev = await readRow(em);
             if ((prev?.version ?? 0) !== req.version)
               throw coded.aborted(
@@ -258,17 +317,20 @@ export const saveSiteV2 = api(
                   // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
                   `UPDATE site_documents SET draft = ?::jsonb, version = version + 1, updated_by = ?,
                      updated_at = now(),
-                     classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END
+                     classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END,
+                     draft_template = COALESCE(?, draft_template),
+                     ${JOIN_DRAFT_EDITORS}
                    WHERE tenant_id = ?::uuid AND version = ?
                    RETURNING ${COLUMNS}`,
-                  [json(req.draft), user, t, req.version],
+                  [json(req.draft), user, template, user, user, t, req.version],
                 )
               : await em.execute<Row[]>(
-                  `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
-                   VALUES (?::uuid, ?::jsonb, 1, ?, now())
+                  `INSERT INTO site_documents
+                     (tenant_id, draft, version, updated_by, updated_at, draft_template, draft_editors)
+                   VALUES (?::uuid, ?::jsonb, 1, ?, now(), ?, ARRAY[?::text])
                    ON CONFLICT (tenant_id) DO NOTHING
                    RETURNING ${COLUMNS}`,
-                  [t, json(req.draft), user],
+                  [t, json(req.draft), user, template, user],
                 );
             if (!row)
               throw coded.aborted(
@@ -333,7 +395,9 @@ async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
         "marketing_site_not_allowed_now",
       );
     await recheckChoices(doc);
-    return doc;
+    // A section still showing an unapproved AI draft stays off the live site (decision 06-K),
+    // as the scheduled publish does; the draft keeps it.
+    return withoutUnapprovedAiDrafts(doc, await placedAiDrafts(em));
   });
 }
 
@@ -372,7 +436,7 @@ async function publishDocument(
                 WHEN published IS NOT NULL AND published->>'schema' IS NULL THEN published
                 ELSE classic_published END,
               data_salt = COALESCE(data_salt, ?),
-              published_by = ?, published_at = now()
+              published_by = ?, published_at = now(), draft_editors = '{}'
         WHERE tenant_id = ?::uuid AND version = ?
         RETURNING ${COLUMNS}`,
       [

@@ -305,6 +305,22 @@ describe("where widgets opened", () => {
       parent: "https://www.elitesports.example",
       event: "sent",
     });
+    // "Book a place" pressed in the frame: ten counted here, one through the Worker's endpoint.
+    for (let i = 0; i < 10; i++)
+      await countWidgetEvent({
+        host: A.host,
+        key: k.key,
+        widget: "trial",
+        parent: "https://www.elitesports.example",
+        event: "book",
+      });
+    await marketing.widgetSeen({
+      host: A.host,
+      key: k.key,
+      widget: "trial",
+      parent: "https://www.elitesports.example",
+      event: "book",
+    });
     // Junk is dropped: a made-up widget word, not an origin, another academy's host.
     await countWidgetEvent({
       host: A.host,
@@ -346,7 +362,7 @@ describe("where widgets opened", () => {
     const blog = usage.bySite.find((s) => s.host === "blog.elitesports.example")!;
     expect(blog).toMatchObject({ views: 0, listed: false, linkShown: null });
     expect(usage.byWidget).toEqual([
-      { widget: "trial", views: 12, started: 0, sent: null, filtered: 0 },
+      { widget: "trial", views: 12, started: 0, sent: null, filtered: 0, booked: 11 },
     ]);
     expect(JSON.stringify(usage)).not.toMatch(/\d+\.\d+\.\d+\.\d+|usr_|ath_|@/);
 

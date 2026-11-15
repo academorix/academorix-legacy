@@ -371,17 +371,44 @@ export interface SiteImageWire {
   state: SiteImageState;
   /** Set when the picture was deleted: unused for 30 days, or a family withdrew photo consent. */
   removed: "unused" | "withdrawn" | null;
+  /**
+   * For a picture of athletes, the photo-consent answers checked at this read ("Checked at save:
+   * 2 of 3"): `shown` of the `tagged` athletes may be shown now. The picture stays off the public
+   * site until every one may (counts only, never who). Null when no athlete is tagged.
+   */
+  consent: { shown: number; tagged: number } | null;
 }
 
-const wire = (r: ImageRow, state: SiteImageState | undefined): SiteImageWire => ({
-  key: r.key,
-  people: r.people,
-  athletes: [...(r.athletes ?? [])],
-  width: r.width ?? null,
-  height: r.height ?? null,
-  state: r.purged_at ? "failed" : (state ?? "checking"),
-  removed: r.purged_at ? (r.purge_reason ?? "unused") : null,
-});
+const wire = (
+  r: ImageRow,
+  state: SiteImageState | undefined,
+  consent: ReadonlyMap<string, boolean> = new Map(),
+): SiteImageWire => {
+  const athletes = [...(r.athletes ?? [])];
+  return {
+    key: r.key,
+    people: r.people,
+    athletes,
+    width: r.width ?? null,
+    height: r.height ?? null,
+    state: r.purged_at ? "failed" : (state ?? "checking"),
+    removed: r.purged_at ? (r.purge_reason ?? "unused") : null,
+    consent:
+      r.people === "athletes" && athletes.length && !r.purged_at
+        ? {
+            shown: athletes.filter((id) => consent.get(id) === true).length,
+            tagged: athletes.length,
+          }
+        : null,
+  };
+};
+
+/** The photo-consent answers for every athlete the rows tag (one read; fails closed to "no"). */
+const consentOf = (tenantId: string, rows: readonly ImageRow[]) =>
+  consentsFor(
+    tenantId,
+    rows.filter((r) => r.people === "athletes" && !r.purged_at).flatMap((r) => r.athletes ?? []),
+  ).catch(() => new Map<string, boolean>());
 
 const editor = (): Caller => {
   const a = me();
@@ -485,7 +512,7 @@ export const registerSiteImage = api(
               idempotencyKey: req.idempotencyKey,
             });
           const state = await settleSizes(a.tenantID, [row.row]);
-          return wire(row.row, state.get(row.row.key));
+          return wire(row.row, state.get(row.row.key), await consentOf(a.tenantID, [row.row]));
         },
       );
     }),
@@ -538,7 +565,7 @@ export const updateSiteImage = api(
           // A picture can become hidden (a new tag without consent): the next render follows.
           await purgeSiteCache(a.tenantID);
           const state = await settleSizes(a.tenantID, [after]);
-          return wire(after, state.get(after.key));
+          return wire(after, state.get(after.key), await consentOf(a.tenantID, [after]));
         },
       );
     }),
@@ -558,8 +585,11 @@ export const listSiteImages = api(
           [tid(em)],
         ),
       );
-      const state = await settleSizes(a.tenantID, rows);
-      return { images: rows.map((r) => wire(r, state.get(r.key))) };
+      const [state, consent] = await Promise.all([
+        settleSizes(a.tenantID, rows),
+        consentOf(a.tenantID, rows),
+      ]);
+      return { images: rows.map((r) => wire(r, state.get(r.key), consent)) };
     }),
 );
 

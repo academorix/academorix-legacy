@@ -341,7 +341,7 @@ export const siteNewsPost = api(
     }),
 );
 
-interface CreateRequest {
+interface NewsCreateRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   post: SiteNewsPostInput;
 }
@@ -349,7 +349,7 @@ interface CreateRequest {
 /** `POST /marketing/site/v2/news` — a new draft. */
 export const createSiteNews = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/news" },
-  async (req: CreateRequest): Promise<SiteNewsPostWire> =>
+  async (req: NewsCreateRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
       await requireBuilder();
@@ -403,7 +403,7 @@ export const createSiteNews = api(
     }),
 );
 
-interface SaveRequest {
+interface NewsSaveRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
   /** The version the editor holds (the save guard). */
@@ -419,7 +419,7 @@ interface SaveRequest {
  */
 export const saveSiteNews = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/news/:id" },
-  async (req: SaveRequest): Promise<SiteNewsPostWire> =>
+  async (req: NewsSaveRequest): Promise<SiteNewsPostWire> =>
     guard(async () => {
       const a = editor();
       await requireBuilder();

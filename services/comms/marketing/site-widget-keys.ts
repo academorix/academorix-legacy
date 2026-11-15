@@ -349,7 +349,7 @@ export const listWidgetKeys = api(
     }),
 );
 
-interface CreateRequest {
+interface WidgetKeyCreateRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   name: string;
   kind: WidgetKeyKind;
@@ -360,7 +360,7 @@ interface CreateRequest {
 /** `POST /marketing/site/widget-keys` — a new key (at most 5 working ones). */
 export const createWidgetKey = api(
   { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-keys" },
-  async (req: CreateRequest): Promise<WidgetKeyWire> =>
+  async (req: WidgetKeyCreateRequest): Promise<WidgetKeyWire> =>
     guard(async () => {
       const a = editor();
       await requireWidgets();
@@ -694,6 +694,7 @@ export function usageView(
         started: t("started"),
         sent: t("sent"),
         filtered: t("filter"),
+        booked: t("book"),
       };
     })
     .sort((x, y) => y.views - x.views)
@@ -703,6 +704,7 @@ export function usageView(
       started: widgetCount(w.started),
       sent: widgetCount(w.sent),
       filtered: widgetCount(w.filtered),
+      booked: widgetCount(w.booked),
     }));
   const total = (before: boolean, e: WidgetEvent) =>
     widgetCount(sum((r) => r.before === before && r.listed && r.event === e));
@@ -993,7 +995,8 @@ interface SeenRequest {
   key: string;
   widget: string;
   parent: string;
-  event?: "view" | "filter";
+  /** "filter": a timetable filter used; "book": "Book a place" pressed in the frame. */
+  event?: "view" | "filter" | "book";
 }
 
 /**
@@ -1014,7 +1017,7 @@ export const widgetSeen = api(
         key,
         widget: String(req.widget ?? ""),
         parent: String(req.parent ?? ""),
-        event: req.event === "filter" ? "filter" : "view",
+        event: req.event === "filter" || req.event === "book" ? req.event : "view",
       });
       return { ok: true };
     }),

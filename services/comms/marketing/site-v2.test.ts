@@ -208,6 +208,39 @@ describe("website v2: editor endpoints kept apart (F4)", () => {
     ).toBe("failed_precondition");
   });
 
+  it("keeps the Start template and who changed the draft since it went live", async () => {
+    const W = await world("swt");
+    const admin = authAs({ tenantID: W.tenantId, grants: [grant("admin", W.rootPath)] });
+    const v = await marketing.siteEditorV2({ authData: W.owner });
+    const one = await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: v.version, draft: doc(W), template: "sports" },
+      { authData: W.owner },
+    );
+    expect(one.template).toBe("sports");
+    expect(one.editedBy.map((e) => e.you)).toEqual([true]);
+    // The owner can publish the brand: no one to ask.
+    expect(one.brandPublishers).toEqual([]);
+    // An autosave without a template keeps it; a second member joins the list, once.
+    const two = await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: one.version, draft: doc(W) },
+      { authData: admin },
+    );
+    const three = await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: two.version, draft: doc(W), template: "<b>" },
+      { authData: admin },
+    );
+    expect(three.template).toBe("sports");
+    expect(three.editedBy.map((e) => e.you)).toEqual([false, true]);
+    // A publish empties the list; the template stays.
+    const live = await marketing.publishSiteV2(
+      { idempotencyKey: idem(), version: three.version },
+      { authData: W.owner },
+    );
+    expect(live.editedBy).toEqual([]);
+    expect(live.template).toBe("sports");
+    expect(JSON.stringify(live.editedBy)).not.toMatch(/usr_/);
+  });
+
   it("refuses an unsafe draft, and choices the caller can't read (F6)", async () => {
     const v = await marketing.siteEditorV2({ authData: A.owner });
     const bad = doc(A);

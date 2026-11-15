@@ -370,6 +370,18 @@ export interface SiteFormChoice {
   sport: string | null;
 }
 
+/**
+ * A form step sent from a widget frame (the Worker sets it from the frame's own address): the
+ * publishable key and the embedding page's origin, so the academy's Usage tab counts "started",
+ * "sent" and "confirmed" per site. Never a person.
+ */
+export interface SiteFormEmbed {
+  /** `pk_live_…` / `pk_test_…` (public). */
+  key: string;
+  /** The embedding page's origin, `https://www.example.com`. */
+  parent: string;
+}
+
 export interface SiteFormStartRequest {
   host: string;
   kind: SiteFormKind;
@@ -388,6 +400,8 @@ export interface SiteFormStartRequest {
   questionsKey?: string | null;
   questionsVersion?: number | null;
   consent?: boolean;
+  /** Set when the form runs in a widget frame. */
+  embed?: SiteFormEmbed | null;
 }
 
 /** Why a form step did not go through (the page shows a state for each; enumerated, no echo). */

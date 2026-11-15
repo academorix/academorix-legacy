@@ -260,6 +260,8 @@ export interface WidgetUsageWire {
     started: WidgetUsageCount;
     sent: WidgetUsageCount;
     filtered: WidgetUsageCount;
+    /** "pressed Book a place" in the frame (the hand-off to the academy's booking page). */
+    booked: WidgetUsageCount;
   }[];
 }
 
@@ -271,11 +273,87 @@ export interface WidgetAccessWire {
 }
 
 /** What a widget frame counts (`POST /sites/widget-seen`; forms count their own steps). */
-export type WidgetEvent = "view" | "filter" | "started" | "sent" | "confirmed";
+export type WidgetEvent = "view" | "filter" | "book" | "started" | "sent" | "confirmed";
 export const WIDGET_EVENTS: readonly WidgetEvent[] = [
   "view",
   "filter",
+  "book",
   "started",
   "sent",
   "confirmed",
 ];
+
+// --- saved widgets (canvas EmbedSetup step 6 "Save widget", the Widgets tab's rows) -----------------
+
+/** Every widget a saved widget may be (the boards' list; the frames render each by its id). */
+export type SavedWidgetKind =
+  | "trial"
+  | "timetable"
+  | "open-day"
+  | "branches"
+  | "programmes"
+  | "register"
+  | "enquiry"
+  | "results";
+export const SAVED_WIDGET_KINDS: readonly SavedWidgetKind[] = [
+  "trial",
+  "timetable",
+  "open-day",
+  "branches",
+  "programmes",
+  "register",
+  "enquiry",
+  "results",
+];
+
+/** Saved widgets per academy, and the name's length. */
+export const SAVED_WIDGET_LIMIT = 50;
+export const SAVED_WIDGET_NAME_MAX = 60;
+
+/** What the set-up steps chose (the snippet is rebuilt from it). */
+export interface SavedWidgetSettings {
+  look: "card" | "plain" | "compact";
+  mode: "inline" | "button";
+  theme: "auto" | "light" | "dark";
+  lang: "auto" | "en" | "ar" | "ru";
+  /** The key the code carries (`wk_…`), or null for the first working live key. */
+  keyId: string | null;
+  /** Narrowed to one branch (`scp_…`), or null for every branch. */
+  branch: string | null;
+}
+
+export interface SavedWidgetWire {
+  id: string;
+  name: string;
+  widget: SavedWidgetKind;
+  settings: SavedWidgetSettings;
+  updatedAt: string;
+  /** Who saved it last (name read now; null when unknown). */
+  updatedBy: string | null;
+}
+
+export interface SavedWidgetsWire {
+  widgets: SavedWidgetWire[];
+  limit: number;
+  canManage: boolean;
+}
+
+const pickOf = <T extends string>(v: unknown, allowed: readonly T[], dflt: T): T =>
+  typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : dflt;
+
+/** A saved widget's settings, checked field by field; anything unknown falls back (pure). */
+export function savedWidgetSettings(raw: unknown): SavedWidgetSettings {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    look: pickOf(r.look, ["card", "plain", "compact"] as const, "card"),
+    mode: pickOf(r.mode, ["inline", "button"] as const, "inline"),
+    theme: pickOf(r.theme, ["auto", "light", "dark"] as const, "auto"),
+    lang: pickOf(r.lang, ["auto", "en", "ar", "ru"] as const, "auto"),
+    keyId: typeof r.keyId === "string" && /^wk_[A-Za-z0-9_-]{12}$/.test(r.keyId) ? r.keyId : null,
+    branch:
+      typeof r.branch === "string" && /^scp_[A-Za-z0-9]{6,40}$/.test(r.branch) ? r.branch : null,
+  };
+}
+
+export const isSavedWidgetKind = (v: unknown): v is SavedWidgetKind =>
+  typeof v === "string" && (SAVED_WIDGET_KINDS as readonly string[]).includes(v);

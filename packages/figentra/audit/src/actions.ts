@@ -175,6 +175,7 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
+  | "workflow_run"
   | "webhook_endpoint"
   | "form_definition"
   // academy community (spec 055, services/comms/community)
@@ -329,6 +330,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   region: "Region",
   short_link: "Short link",
   site: "Website",
+  workflow_run: "Background workflow",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   community_post: "Community post",
@@ -2075,6 +2077,64 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site_image.registered": a("Website picture added", "settings", "site", "create"),
   "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
   "site_image.updated": a("Website picture details changed", "settings", "site", "update"),
+  // sites revamp (15 Nov): news posts, the Assistant's drafts, scheduled publishing, widget keys,
+  // the booking forms and the Results switches. Ids, enums and key prefixes only.
+  "site.news_created": a("Website news post created", "settings", "site", "create"),
+  "site.news_published": a("Website news post published", "settings", "site", "transition"),
+  "site.news_scheduled": a("Website news post scheduled", "settings", "site", "transition"),
+  "site.news_unpublished": a("Website news post taken off", "settings", "site", "transition"),
+  "site.news_deleted": a("Website news post deleted", "settings", "site", "delete"),
+  "site.assistant_drafted": a("Website Assistant draft made", "settings", "site", "create"),
+  "site.assistant_placed": a("Website Assistant draft put in", "settings", "site", "update"),
+  "site.assistant_approved": a(
+    "Website Assistant draft approved",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.assistant_discarded": a("Website Assistant draft discarded", "settings", "site", "delete"),
+  "site.publish_scheduled": a("Website publish scheduled", "settings", "site", "create"),
+  "site.publish_schedule_updated": a("Scheduled publish changed", "settings", "site", "update"),
+  "site.publish_schedule_cancelled": a(
+    "Scheduled publish cancelled",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_restored": a(
+    "Scheduled publish restored",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_failed": a(
+    "Scheduled publish didn't run",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.widget_key_created": a("Widget key created", "settings", "site", "create"),
+  "site.widget_key_sites_changed": a(
+    "Widget key allowed sites changed",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.widget_key_rotated": a("Widget key rotated", "settings", "site", "transition"),
+  "site.widget_key_revoked": a("Widget key revoked", "settings", "site", "transition"),
+  "site.widget_host_dismissed": a("Widget site marked not ours", "settings", "site", "update"),
+  "site.widget_saved": a("Website widget saved", "settings", "site", "update"),
+  "site.widget_deleted": a("Website widget deleted", "settings", "site", "delete"),
+  "site_forms.updated": a("Website form settings changed", "settings", "site", "update"),
+  "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
+  "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
+  // services/lib/workflow-runs.ts: an operator cancels a background workflow run
+  "workflow_run.cancelled": a(
+    "Background workflow cancelled",
+    "settings",
+    "workflow_run",
+    "transition",
+  ),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",

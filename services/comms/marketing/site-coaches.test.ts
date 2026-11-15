@@ -1,7 +1,7 @@
 import type { SiteDocumentV2 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, iam, identity, settings, tenancy } from "~encore/clients";
+import { files, iam, identity, marketing, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -91,9 +91,10 @@ async function coaches(t: Academy, staffIds: string[], sportKey = "football") {
     { idempotencyKey: idem(), type: "team", parentId: t.branch.id, name: `Team ${sportKey}` },
     as(t.owner),
   );
+  const teamId = toPublicId("team", fromPublicId("scope", node.id));
   await tenancy.saveTeam(
     {
-      teamId: toPublicId("team", fromPublicId("scope", node.id)),
+      teamId,
       name: `Team ${sportKey}`,
       sportKey,
       ageGroup: "U10",
@@ -108,6 +109,7 @@ async function coaches(t: Academy, staffIds: string[], sportKey = "football") {
     },
     as(t.owner),
   );
+  return teamId;
 }
 
 const answer = (p: Person, value: boolean) =>
@@ -293,6 +295,49 @@ describe("coachesLive", () => {
       en: "Zaid",
       ar: "زيد",
     });
+  });
+});
+
+describe("the editor's chips: each chosen coach's own answer", () => {
+  it("Shown, Said no, Asked waiting; only this academy's staff; editors only", async () => {
+    const yes = await person(A, "coach", "Yara Yes");
+    const no = await person(A, "coach", "Nabil No");
+    const waiting = await person(A, "coach", "Wafa Waiting");
+    await answer(yes, true);
+    await answer(no, false);
+    const refs = [yes.staffId, no.staffId, waiting.staffId, "stf_notarealone1", "<x>"].join(",");
+    const { answers } = await marketing.siteCoachAnswers({ refs }, as(A.owner));
+    expect(answers.map((x) => [x.ref, x.shows])).toEqual([
+      [yes.staffId, true],
+      [no.staffId, false],
+      [waiting.staffId, null],
+    ]);
+    expect(answers[0]!.answeredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(answers[2]!.answeredAt).toBeNull();
+    expect(JSON.stringify(answers)).not.toMatch(/usr_|@/);
+    // Another academy learns nothing about A's staff.
+    expect((await marketing.siteCoachAnswers({ refs }, as(B.owner))).answers).toEqual([]);
+    // A coach without site.content.edit can't read the chips.
+    await expect(marketing.siteCoachAnswers({ refs }, as(yes.auth))).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+});
+
+describe("a team's coach for the editor's Results panel (tenancy teamCoaches)", () => {
+  it("names the team's coach with an account; another academy's teams answer nothing", async () => {
+    const hana = await person(A, "coach", "Hana Head");
+    const team = await coaches(A, [hana.staffId]);
+    const { coaches: found } = await tenancy.teamCoaches({
+      tenantId: A.tenantId,
+      teamRefs: [team],
+    });
+    expect(found).toEqual([
+      { teamRef: team, staffId: hana.staffId, userId: hana.userId, name: "Hana Head" },
+    ]);
+    expect((await tenancy.teamCoaches({ tenantId: B.tenantId, teamRefs: [team] })).coaches).toEqual(
+      [],
+    );
   });
 });
 

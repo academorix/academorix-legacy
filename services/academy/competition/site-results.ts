@@ -8,6 +8,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { api, type Header } from "encore.dev/api";
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
+import { warn } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { toIamGrants, tenantCaller } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
@@ -279,6 +281,28 @@ export interface TeamSiteWire {
   /** The caller may change the switches. */
   editable: boolean;
   updatedAt: string | null;
+  /**
+   * The coach who enters the score after each match (canvas EditorResults "On the team's page"):
+   * the team's head coach, else its first coach with an account; the console draws their approved
+   * official photo from `userId`. Null when the team has none. Console only, never public.
+   */
+  coach: { userId: string; name: string } | null;
+}
+
+/** The wires with each team's coach (tenancy; none on any doubt: the row then shows no coach). */
+async function withCoaches(tenantId: string, wires: TeamSiteWire[]): Promise<TeamSiteWire[]> {
+  if (!wires.length) return wires;
+  try {
+    const { coaches } = await tenancy.teamCoaches({
+      tenantId,
+      teamRefs: wires.map((w) => w.teamId),
+    });
+    const by = new Map(coaches.map((c) => [c.teamRef, { userId: c.userId, name: c.name }]));
+    return wires.map((w) => ({ ...w, coach: by.get(w.teamId) ?? null }));
+  } catch (e) {
+    warn("site results: team coaches unreadable", { code: (e as { code?: string }).code ?? "" });
+    return wires;
+  }
 }
 
 function wireOf(
@@ -304,6 +328,7 @@ function wireOf(
     matches: season?.fixtures.length ?? 0,
     editable: mayChange(a, t),
     updatedAt: at ? new Date(at).toISOString() : null,
+    coach: null,
   };
 }
 
@@ -330,7 +355,7 @@ export const siteResultTeams = api(
           "competition_permission_denied",
           "Only website editors and competition staff see this",
         );
-      return withTenant(await getOrm(), a, async (em) => {
+      const out = await withTenant(await getOrm(), a, async (em) => {
         const ctx = await context(em, a);
         const teams = [...ctx.teamRows.values()]
           .filter((t) => t.status === "active" && (ctx.teams === "all" || ctx.teams.has(t.id)))
@@ -341,8 +366,9 @@ export const siteResultTeams = api(
           seasonOf(em, teams, new Date(), () => false),
         ]);
         const byTeam = new Map(season.teams.map((s) => [s.team.id as string, s]));
-        return { teams: teams.map((t) => wireOf(a, t, rows, byTeam.get(t.id as string))) };
+        return teams.map((t) => wireOf(a, t, rows, byTeam.get(t.id as string)));
       });
+      return { teams: await withCoaches(a.tenantID, out) };
     }),
 );
 
@@ -354,7 +380,7 @@ export const teamSite = api(
       const a = tenantCaller();
       if (!mayRead(a))
         throw coded.notFound("competition_that_team_is_not_active", "team not found");
-      return withTenant(await getOrm(), a, async (em) => {
+      const wire = await withTenant(await getOrm(), a, async (em) => {
         const t = await visibleTeam(em, a, teamId);
         const [rows, season] = await Promise.all([
           readSwitches(em, a.tenantID, [t.id as string]),
@@ -362,6 +388,7 @@ export const teamSite = api(
         ]);
         return wireOf(a, t, rows, season.teams[0]);
       });
+      return (await withCoaches(a.tenantID, [wire]))[0]!;
     }),
 );
 
@@ -445,7 +472,7 @@ export const saveTeamSite = api(
               teamId: req.teamId,
               occurredAt: new Date().toISOString(),
             });
-          return out.wire;
+          return (await withCoaches(a.tenantID, [out.wire]))[0]!;
         },
       );
     }),

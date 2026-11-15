@@ -33,7 +33,7 @@ export interface World {
   coach: AuthData;
   otherCoach: AuthData;
   guardian: AuthData;
-  u10: { id: string; athletes: string[] };
+  u10: { id: string; path: string; athletes: string[] };
   u12: { id: string; athletes: string[] };
   swim: { id: string; athletes: string[] };
 }

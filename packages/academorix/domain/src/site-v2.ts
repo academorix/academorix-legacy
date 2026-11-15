@@ -35,6 +35,7 @@ import {
   type PublicSiteImage,
   type SiteImage,
 } from "./site-image";
+import { SITE_TYPE_PAIRINGS, isSiteTypePairing, type SiteTypePairing } from "./site-extras";
 import { SITE_NEWS_SHOW, type SiteNewsSection } from "./site-news";
 import {
   siteResultsProblems,
@@ -60,6 +61,11 @@ export interface SiteDesign {
   preset: SitePreset;
   /** Light or dark: follow the visitor (`system`), or always one. */
   mode: "system" | "light" | "dark";
+  /**
+   * The heading and text faces (canvas EditorTypeInvoice "Type pairings"); none = the preset's
+   * own (`defaultTypePairing`: Bold → sport, Clean and Night → clean).
+   */
+  type?: SiteTypePairing;
 }
 
 export interface SiteAnnouncement {
@@ -812,6 +818,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
   else {
     oneOf("design.preset", doc.design.preset, ["bold", "clean", "night"]);
     oneOf("design.mode", doc.design.mode, ["system", "light", "dark"]);
+    oneOf("design.type", doc.design.type, SITE_TYPE_PAIRINGS);
   }
   if (doc.announcement) {
     text("announcement.text", doc.announcement.text, SITE_V2_LIMITS.announcement, true);
@@ -1383,7 +1390,11 @@ export function publicSiteView(
     schema: 2,
     defaultLocale: doc.defaultLocale,
     locales: doc.locales,
-    design: { preset: doc.design.preset, mode: doc.design.mode },
+    design: {
+      preset: doc.design.preset,
+      mode: doc.design.mode,
+      ...(isSiteTypePairing(doc.design.type) ? { type: doc.design.type } : {}),
+    },
     announcement: a && !a.hidden ? { text: a.text, link: cleanLink(a.link) } : null,
     header: {
       links: doc.header.links.map((l) => cleanLink(l)!),

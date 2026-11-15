@@ -179,6 +179,18 @@ describe("the runner", () => {
     expect(await titles(A)).toEqual(["With a draft"]);
   });
 
+  it("a member's Publish leaves the unapproved AI draft out too", async () => {
+    const v = await save(A, doc([hero("Published by hand"), text("The AI's words")]));
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version: v }, { authData: A.owner });
+    expect(await titles(A)).toEqual(["Published by hand"]);
+    // The draft keeps the section for the member to approve or change.
+    const ed = await marketing.siteEditorV2({ authData: A.owner });
+    expect((ed.draft as SiteDocumentV2).pages[0]!.sections.map((s) => s.id)).toEqual([
+      "hero",
+      "intro",
+    ]);
+  });
+
   it("doesn't run when the website was taken offline after scheduling", async () => {
     const v = await save(A, doc([hero("Never live")]));
     await schedule(A, v, inMinutes(5));

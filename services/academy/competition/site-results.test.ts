@@ -99,6 +99,9 @@ describe("team website switches", () => {
       editable: true,
     });
     expect(u10.matches).toBeGreaterThan(0);
+    // The coach row: the team's coach with an account, or none; never more than id and name.
+    expect(u10).toHaveProperty("coach");
+    if (u10.coach) expect(Object.keys(u10.coach).sort()).toEqual(["name", "userId"]);
   });
 
   it("a team under 9 has scores hidden and cannot show them", async () => {

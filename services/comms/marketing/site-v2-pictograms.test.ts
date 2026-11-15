@@ -65,7 +65,9 @@ describe("feature pictograms", () => {
       { authData: W.owner },
     );
     const r = await marketing.resolveSite({ host: W.host, accept: "v2" });
-    const why = r.site!.pages[0]!.sections.find((s) => s.id === "why") as unknown as {
+    const why = (r.site!.pages[0]!.sections as unknown as { id?: string }[]).find(
+      (s) => s.id === "why",
+    ) as unknown as {
       items: Record<string, unknown>[];
     };
     expect(why.items[0]!.icon).toBe("programme-team");

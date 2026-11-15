@@ -14,6 +14,7 @@ import { sendLimits } from "./cache";
 import { namedRefs } from "./site-references";
 import { DATA_TENANT } from "./site-v2";
 import {
+  DOCUMENT_HANDLE_TTL_SECONDS,
   PREVIEW_TTL_SECONDS,
   VIEW_HANDLE_TTL_SECONDS,
   previewConsoleOrigin,
@@ -297,6 +298,7 @@ describe("preview token: minting (plan §10)", () => {
     // References and the presence room answer nothing either.
     expect(await marketing.siteReferences({ kind: "team" }, { authData: E.owner })).toEqual({
       ids: [],
+      refs: [],
     });
     expect(await marketing.siteRecordAccess({ id: E.tenantId }, { authData: E.admin })).toEqual({
       readable: false,
@@ -326,6 +328,35 @@ describe("preview view handles (review H1)", () => {
       { grant: tokenHash(token), expiresAt: Date.now() - 1 },
     );
     expect(await code(rawPreview(A.host, handle))).toBe("not_found");
+  });
+
+  it("a document that is not saved (Start's template) previews through its own handle", async () => {
+    const { token } = await mint(A.admin);
+    const unsaved = doc(A, "Template words");
+    const { handle, expiresAt } = await marketing.mintPreviewDocument(
+      { token, document: unsaved },
+      { authData: A.admin },
+    );
+    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(
+      DOCUMENT_HANDLE_TTL_SECONDS * 1000,
+    );
+    const shown = await rawPreview(A.host, handle);
+    expect(JSON.stringify(shown.site)).toContain("Template words");
+    // The saved draft is untouched.
+    const ed = await marketing.siteEditorV2({ authData: A.owner });
+    expect(JSON.stringify(ed.draft)).not.toContain("Template words");
+    // Checked like a save; refused without a live token of the caller's own; another host: nothing.
+    const bad = doc(A);
+    bad.header.links.push({ label: { en: "x" }, href: "javascript:alert(1)" });
+    expect(
+      await code(marketing.mintPreviewDocument({ token, document: bad }, { authData: A.admin })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.mintPreviewDocument({ token, document: unsaved }, { authData: B.admin }),
+      ),
+    ).toBe("not_found");
+    expect(await code(rawPreview(B.host, handle))).toBe("not_found");
   });
 
   it("a raw token at /sites/preview is not_found: the long-lived token never works through a URL", async () => {
@@ -670,6 +701,12 @@ describe("GET /marketing/site/references (F1)", () => {
     const ids = async (kind: string, a: AuthData) =>
       (await marketing.siteReferences({ kind }, { authData: a })).ids;
     expect(await ids("team", R.owner)).toEqual([R.u10.id]);
+    // The chip's words: the label the site gives the team and the visible pages showing it.
+    const team = await marketing.siteReferences({ kind: "team" }, { authData: R.owner });
+    expect(team.refs).toHaveLength(1);
+    expect(team.refs[0]).toMatchObject({ id: R.u10.id });
+    expect(team.refs[0]!.pages.length).toBeGreaterThan(0);
+    expect(team.refs[0]!.pages[0]).toMatchObject({ path: expect.stringMatching(/^\//) });
     expect(await ids("branch", R.owner)).toEqual([R.branch.id]);
     // The fees section's plan, and the programme's own plan (the same one here).
     expect(await ids("plan", R.owner)).toEqual([R.plan]);

@@ -25,6 +25,7 @@ import {
   type SiteFormChannel,
   type SiteFormChoice,
   type SiteFormDetails,
+  type SiteFormEmbed,
   type SiteFormError,
   type SiteFormKind,
   type SiteFormOutcome,
@@ -64,6 +65,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
+import { countWidgetEvent } from "./site-widget-keys";
 import { tid } from "./tenant-sql";
 
 /*
@@ -577,6 +579,8 @@ interface StartRequest {
   questionsKey?: string | null;
   questionsVersion?: number | null;
   consent?: boolean | null;
+  /** Set by the Worker when the form runs in a widget frame. */
+  embed?: SiteFormEmbed | null;
 }
 
 const KEY_RE = /^[A-Za-z0-9_-]{6,64}$/;
@@ -752,6 +756,7 @@ export const startSiteForm = api(
       const to = channel === "sms" ? phone! : details.email!;
       if (!(await sendCode(site, r, to, code)))
         return step("unavailable", { handle, view: viewOf(r, channels) });
+      await countFormStep(host, req.embed, kind, "started");
       return step(null, { handle, view: viewOf(r, channels) });
     }),
 );
@@ -874,6 +879,25 @@ interface HandleRequest {
   forwardedFor?: Header<"X-Forwarded-For">;
   host: string;
   handle: string;
+  /** Set by the Worker when the form runs in a widget frame (the frame's key and embedding page). */
+  embed?: SiteFormEmbed | null;
+}
+
+/**
+ * A form step from a widget frame (EmbedUsage "N started · N sent"): counted per key and
+ * embedding origin on the Keys and Usage tabs. Ids and an origin only; a bad key or origin is
+ * dropped without a word (the count never changes the family's answer).
+ */
+async function countFormStep(
+  host: string,
+  embed: SiteFormEmbed | null | undefined,
+  kind: string,
+  event: "started" | "sent" | "confirmed",
+): Promise<void> {
+  if (!embed || typeof embed.key !== "string" || typeof embed.parent !== "string") return;
+  await countWidgetEvent({ host, key: embed.key, widget: kind, parent: embed.parent, event }).catch(
+    () => undefined,
+  );
 }
 
 const HANDLE_RE = /^[A-Za-z0-9_-]{32}$/;
@@ -1061,6 +1085,9 @@ export const confirmSiteForm = api(
         },
         scopePath,
       );
+      const host = (req.host ?? "").toLowerCase();
+      await countFormStep(host, req.embed, r.kind, "sent");
+      if (lead.outcome === "booked") await countFormStep(host, req.embed, r.kind, "confirmed");
       return step(null, { handle: req.handle, view: viewOf(r, channels) });
     }),
 );

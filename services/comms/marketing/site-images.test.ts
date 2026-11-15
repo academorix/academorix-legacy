@@ -192,6 +192,8 @@ describe("registering pictures", () => {
     const img = await register(A, "athletes", [kid]);
     expect(img.key).toMatch(/^img_[A-Za-z0-9_-]{16}$/);
     expect(img).toMatchObject({ people: "athletes", athletes: [kid], state: "ready", width: 1600 });
+    // "Checked at save": no Consent Centre yes for this child yet, so 0 of 1 may be shown.
+    expect(img.consent).toEqual({ shown: 0, tagged: 1 });
     // Untagged children, a stranger's child, a tag on a staff picture: refused.
     for (const bad of [
       { people: "athletes" as const, athletes: [] },
@@ -217,6 +219,9 @@ describe("registering pictures", () => {
     ).toBe("permission_denied");
     const list = await marketing.listSiteImages({ authData: A.owner });
     expect(list.images.map((i) => i.key)).toContain(img.key);
+    expect(list.images.find((i) => i.key === img.key)!.consent).toEqual({ shown: 0, tagged: 1 });
+    // A picture with no athletes has no consent line.
+    expect((await register(A, "none")).consent).toBeNull();
   });
 
   it("isolation: B never sees, changes or links A's pictures; RLS fails closed", async () => {

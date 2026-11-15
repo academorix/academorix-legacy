@@ -31,9 +31,90 @@ export interface SiteTextSection {
   body: SiteText;
 }
 
+/**
+ * A feature item's pictogram: a name of the brand pictogram set (`PICTOGRAMS` in
+ * `@academorix/brand/pictograms`, without `symbol`, the Academorix mark), never an uploaded icon.
+ * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
+ */
+export type SitePictogram =
+  | "programme-aquatic"
+  | "programme-academic"
+  | "programme-elite"
+  | "programme-team"
+  | "programme-individual"
+  | "programme-combat"
+  | "programme-youth"
+  | "programme-community"
+  | "session"
+  | "attendance"
+  | "athlete"
+  | "coach"
+  | "guardian"
+  | "invoice"
+  | "schedule"
+  | "venue"
+  | "report"
+  | "message"
+  | "payment"
+  | "next"
+  | "sport-football"
+  | "sport-swimming"
+  | "sport-basketball"
+  | "sport-martial-arts"
+  | "sport-tennis"
+  | "sport-gymnastics"
+  | "sport-athletics"
+  | "sport-volleyball"
+  | "sport-handball"
+  | "sport-padel"
+  | "sport-other"
+  | "class"
+  | "exam";
+
+export const SITE_PICTOGRAMS = [
+  "programme-aquatic",
+  "programme-academic",
+  "programme-elite",
+  "programme-team",
+  "programme-individual",
+  "programme-combat",
+  "programme-youth",
+  "programme-community",
+  "session",
+  "attendance",
+  "athlete",
+  "coach",
+  "guardian",
+  "invoice",
+  "schedule",
+  "venue",
+  "report",
+  "message",
+  "payment",
+  "next",
+  "sport-football",
+  "sport-swimming",
+  "sport-basketball",
+  "sport-martial-arts",
+  "sport-tennis",
+  "sport-gymnastics",
+  "sport-athletics",
+  "sport-volleyball",
+  "sport-handball",
+  "sport-padel",
+  "sport-other",
+  "class",
+  "exam",
+] as const satisfies readonly SitePictogram[];
+
+export const isSitePictogram = (v: unknown): v is SitePictogram =>
+  typeof v === "string" && (SITE_PICTOGRAMS as readonly string[]).includes(v);
+
 export interface SiteFeatureItem {
   title: SiteText;
   body: SiteText;
+  /** An optional pictogram drawn above the title (canvas SiteSectionsText "Features, with pictograms"). */
+  icon?: SitePictogram | null;
 }
 
 export interface SiteFeaturesSection {
@@ -454,6 +535,8 @@ export function validateSite(doc: SiteDocument): string[] {
         for (const [k, it] of (Array.isArray(s.items) ? s.items : []).entries()) {
           text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
           text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+          if (it?.icon !== undefined && it.icon !== null && !isSitePictogram(it.icon))
+            out.push(`${where}.items[${k}].icon: choose a pictogram from the list`);
         }
         return;
       case "cta":

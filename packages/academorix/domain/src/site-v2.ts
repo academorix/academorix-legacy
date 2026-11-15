@@ -20,6 +20,7 @@ import {
   SITE_LIMITS,
   SITE_LOCALES,
   isSiteEventTime,
+  isSitePictogram,
   type SiteDocument,
   type SiteEventItem,
   type SiteFeatureItem,
@@ -952,6 +953,8 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         ).entries()) {
           text(`${where}.items[${k}].title`, it?.title, SITE_LIMITS.title, true);
           text(`${where}.items[${k}].body`, it?.body, SITE_LIMITS.body / 4, false);
+          if (it?.icon !== undefined && it.icon !== null && !isSitePictogram(it.icon))
+            out.push(`${where}.items[${k}].icon: choose a pictogram from the list`);
         }
         return;
       case "numbers":
@@ -1224,7 +1227,7 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
 const LINK_KEYS = ["label", "href"] as const;
 const LINK_FIELDS = new Set(["cta", "secondary", "link", "register", "booking"]);
 const ITEM_KEYS: Partial<Record<SiteSectionKindV2, readonly string[]>> = {
-  features: ["title", "body"],
+  features: ["title", "body", "icon"],
   numbers: ["value", "label"],
   faq: ["question", "answer"],
   quotes: ["quote", "role"],
@@ -1290,6 +1293,8 @@ function cleanSection(s: SiteSectionV2, images: SiteImageLookup): PublicSiteSect
       const item = only(it, itemKeys) as Record<string, unknown>;
       if (item.price && typeof item.price === "object")
         item.price = only(item.price as object, ["amountMinor", "currency"]);
+      // A feature's pictogram leaves only as a name of the brand set (none otherwise).
+      if (s.kind === "features" && !isSitePictogram(item.icon)) delete item.icon;
       return item;
     });
   if (s.kind === "gallery")

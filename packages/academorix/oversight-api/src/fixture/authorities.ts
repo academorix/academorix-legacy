@@ -79,8 +79,8 @@ export interface AuthorityDefinition {
   officials: Record<OfficialKey, { name: LocalizedText; initials: string; reach: LocalizedText }>;
   /**
    * How each named adult above is drawn, by their name in English: an approved official photo
-   * or a drawn character. The files are the app's `public/people/`. A name that is not listed
-   * is drawn as `DRAWN_FALLBACK`, never as initials.
+   * or their own drawn character. The files are the app's `public/people/`. A name that is not
+   * listed has no picture (the answer carries none); a file is never used for two people.
    */
   pictures: Readonly<Record<string, PersonPicture>>;
   academies: Record<
@@ -101,57 +101,8 @@ const photo = (id: string): PersonPicture => ({
   verified: true,
 });
 
-/** The drawn characters of the brand set that the demo ships. */
-const DRAWN = {
-  mariam: "avatar-admin-mariam",
-  sara: "avatar-coach-sara",
-  fatima: "avatar-guardian-fatima",
-  leila: "avatar-medical-leila",
-  noor: "avatar-desk-noor",
-  omar: "avatar-coach-omar",
-  khalid: "avatar-owner-khalid",
-  ahmed: "avatar-guardian-ahmed",
-} as const;
-type Drawn = keyof typeof DRAWN;
-
-const drawn = (who: Drawn): PersonPicture => ({ kind: "drawn", src: `/people/${DRAWN[who]}.svg` });
-
-/** What a named adult with no file of their own is drawn as. */
-export const DRAWN_FALLBACK: PersonPicture = drawn("ahmed");
-
-/** The people shown together on one screen (the officials, one academy's staff). */
-interface CastGroup {
-  women: readonly string[];
-  men: readonly string[];
-  /** The characters the group draws from, in turn; the defaults of the cast when left out. */
-  womenAs?: readonly Drawn[];
-  menAs?: readonly Drawn[];
-}
-
-/**
- * A picture for every named adult. A portrait where the cast has one, the person's own drawn
- * character where the brand set has one, and otherwise a drawn character taken in turn from
- * the group's list, so the people of one screen differ as far as the set allows. A person in
- * two groups keeps the first.
- */
-function cast(def: {
-  photos?: Record<string, string>;
-  own?: Record<string, Drawn>;
-  womenAs: readonly Drawn[];
-  menAs: readonly Drawn[];
-  groups: readonly CastGroup[];
-}): Record<string, PersonPicture> {
-  const out: Record<string, PersonPicture> = {};
-  for (const [name, id] of Object.entries(def.photos ?? {})) out[name] = photo(id);
-  for (const [name, who] of Object.entries(def.own ?? {})) out[name] = drawn(who);
-  for (const group of def.groups) {
-    const turn = (names: readonly string[], from: readonly Drawn[]) =>
-      names.forEach((name, i) => (out[name] ??= drawn(from[i % from.length]!)));
-    turn(group.women, group.womenAs ?? def.womenAs);
-    turn(group.men, group.menAs ?? def.menAs);
-  }
-  return out;
-}
+/** A person's own drawn character, by the key the design boards draw them with. */
+const drawn = (key: string): PersonPicture => ({ kind: "drawn", src: `/people/drawn-${key}.svg` });
 
 const NYSA: AuthorityDefinition = {
   authority: {
@@ -456,54 +407,31 @@ const NYSA: AuthorityDefinition = {
       reach: { en: "Academies and alerts only", ar: "الأكاديميات والتنبيهات فقط" },
     },
   },
-  pictures: cast({
-    photos: {
-      "Khalid Al Mansoori": "033",
-      "Mariam Saleh": "035",
-      "Omar Haddad": "037",
-      "Sara Nasser": "039",
-      "Tariq Al Hammadi": "057",
-      "Yousef Amin": "063",
-    },
-    own: { "Dr Leila Farouk": "leila", "Noor Kareem": "noor" },
-    womenAs: ["mariam", "sara", "fatima"],
-    menAs: ["omar", "khalid", "ahmed"],
-    groups: [
-      // The officials.
-      {
-        women: ["Huda Nasser", "Latifa Omar", "Dr Samira Qasim"],
-        men: ["Rashid Karim", "Karim Saad", "Tamer Aziz"],
-        womenAs: ["mariam", "fatima", "sara"],
-        menAs: ["khalid", "ahmed", "omar"],
-      },
-      // One group per academy. The first has four portraits: nobody beside them is drawn as
-      // the character of a person whose photo is on the same screen.
-      {
-        women: ["Lina Yousef", "Rana Khoury", "Dana Salem"],
-        men: ["Faisal Rahman", "Hamad Ali", "Adel Mansour", "Ziad Hakim"],
-        womenAs: ["fatima"],
-        menAs: ["ahmed"],
-      },
-      { women: ["Hala Darwish", "Reem Jaber"], men: ["Nabil Fahmy", "Sami Aboud", "Majed Zaki"] },
-      { women: ["Yasmin Taha", "Salma Rashed"], men: ["Fadi Naim", "Basel Odeh"] },
-      { women: ["Maya Sabbagh", "Hind Asfour"], men: ["Walid Shami", "Jad Barakat", "Rami Tawil"] },
-      {
-        women: ["Ghada Nassar", "Tala Hamdan", "Lama Shahin", "Suha Bitar"],
-        men: ["Iyad Qabbani"],
-      },
-      { women: ["Mona Rizk"], men: ["Hassan Jundi", "Anas Khalil", "Wael Sharif", "Samer Daher"] },
-      { women: ["Yara Nabil"], men: ["Bilal Hassan"] },
-      { women: ["Amal Fares", "Nour Sweid", "Rasha Mourad"], men: ["Zaid Hourani", "Hani Kanaan"] },
-      {
-        women: ["Ruba Saba"],
-        men: ["Mazen Ghanem", "Osama Halabi", "Fares Dib", "Nizar Atallah"],
-      },
-      { women: ["Dima Arar"], men: ["Jamil Saadeh", "Kamal Bishara"] },
-      { women: ["Sahar Najjar", "Layan Karam"], men: ["Imad Zein", "Munir Yazbek"] },
-      // Owners who are not on a staff list.
-      { women: [], men: ["Hamad Saif", "Nasser Obaid"] },
-    ],
-  }),
+  // Each person exactly as the design boards draw them: the portrait of the cast where they have
+  // one, their own drawn character where a board draws one, and nothing for everybody else (the
+  // app then shows their initials). No picture is ever shared by two people.
+  pictures: {
+    "Khalid Al Mansoori": photo("033"),
+    "Mariam Saleh": photo("035"),
+    "Omar Haddad": photo("037"),
+    "Sara Nasser": photo("039"),
+    "Dr Leila Farouk": photo("041"),
+    "Noor Kareem": photo("047"),
+    "Tariq Al Hammadi": photo("057"),
+    "Yousef Amin": photo("063"),
+    "Rashid Karim": drawn("rashid"),
+    "Huda Nasser": drawn("huda"),
+    "Latifa Omar": drawn("latifa"),
+    "Dr Samira Qasim": drawn("samira"),
+    "Karim Saad": drawn("karims"),
+    "Tamer Aziz": drawn("tamer"),
+    "Faisal Rahman": drawn("faisal"),
+    "Hamad Saif": drawn("hamads"),
+    "Hamad Ali": drawn("hamada"),
+    "Lina Yousef": drawn("linay"),
+    "Bilal Hassan": drawn("bilal"),
+    "Yara Nabil": drawn("yaran"),
+  },
   academies: {
     elite: {
       name: { en: "Elite Sports Academy", ar: "أكاديمية النخبة الرياضية" },
@@ -886,58 +814,9 @@ const CRYSO: AuthorityDefinition = {
       reach: { en: "Academies and alerts only" },
     },
   },
-  // No person of this authority has a file of their own yet: each borrows a drawn character of
-  // the brand set, another one than the first authority's person in the same place where the
-  // set allows.
-  pictures: cast({
-    womenAs: ["sara", "noor", "leila"],
-    menAs: ["ahmed", "omar", "khalid"],
-    groups: [
-      {
-        women: ["Elena Marsh", "Hanna Voss", "Lena Costa", "Dr Sofia Lind"],
-        men: ["Jonas Riedel", "Mark Devlin", "Tom Asher"],
-        womenAs: ["fatima", "sara", "noor", "leila"],
-      },
-      {
-        women: [
-          "Marta Silva",
-          "Sara Nilsen",
-          "Dr Lea Farrow",
-          "Lina Jost",
-          "Nora Kerr",
-          "Rita Kohl",
-          "Dana Selm",
-        ],
-        men: [
-          "Carl Brandt",
-          "Oskar Hale",
-          "Tomas Reyes",
-          "Felix Rahn",
-          "Hugo Alm",
-          "Aron Mann",
-          "Zeno Hack",
-        ],
-        womenAs: ["sara", "noor", "leila", "mariam", "fatima"],
-      },
-      {
-        women: ["Hana Dorn", "Rhea Jarvis"],
-        men: ["Theo Sander", "Neil Fenn", "Sam Abel", "Max Zeller"],
-      },
-      { women: ["Jana Thal", "Selma Rask"], men: ["Finn Naumann", "Bastian Ode"] },
-      { women: ["Maya Sand", "Heidi Asp"], men: ["Will Shaw", "Jude Barrett", "Remy Tull"] },
-      { women: ["Greta Nash", "Tara Hamm", "Lara Shane", "Susan Bitter"], men: ["Ivo Quint"] },
-      { women: ["Mona Risk"], men: ["Hans Juul", "Anders Kiel", "Wim Scharf", "Simon Dahl"] },
-      { women: ["Yara Nobel"], men: ["Ben Hasse"] },
-      { women: ["Amy Farr", "Nora Swift", "Rosa Murr"], men: ["Zack Horn", "Henry Kane"] },
-      {
-        women: ["Ruby Sabin"],
-        men: ["Frank Rowe", "Mats Gahn", "Oscar Hallam", "Fred Dibb", "Nils Atwood"],
-      },
-      { women: ["Dina Arden", "Kim Bishop"], men: ["Jamie Sadler"] },
-      { women: ["Sandra Nagel", "Leah Karr"], men: ["Ian Zane", "Milo Yates"] },
-      { women: [], men: ["Holger Stein", "Nils Oberg"] },
-    ],
-  }),
+  // The design boards draw no person of this authority: nobody has a picture, and nobody
+  // borrows another person's.
+  pictures: {},
   academies: {
     elite: {
       name: { en: "Elite Sports Academy" },

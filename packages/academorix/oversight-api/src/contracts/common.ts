@@ -191,8 +191,8 @@ export interface PersonPicture {
 export interface OfficialRef {
   id: string;
   name: LocalizedText;
-  /** Two letters, for text-only places (an export, a file name). Never drawn in place of a person. */
+  /** Two letters, for text-only places (an export, a file name). */
   initials: string;
-  /** Absent only when the server has nothing: the app then draws its drawn fallback. */
+  /** Absent when the person has no picture: the app then shows their initials. */
   picture?: PersonPicture;
 }

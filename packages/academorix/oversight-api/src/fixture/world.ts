@@ -17,7 +17,7 @@ import type {
   JurisdictionProfile,
   OfficialRole,
 } from "../contracts/session";
-import { AUTHORITY_DEFINITIONS, DRAWN_FALLBACK, type AuthorityDefinition } from "./authorities";
+import { AUTHORITY_DEFINITIONS, type AuthorityDefinition } from "./authorities";
 import {
   ACADEMY_KEYS,
   BASE_ACADEMIES,
@@ -91,8 +91,8 @@ export interface World {
   academyRef(key: AcademyKey): AcademyRef;
   official(key: OfficialKey): WorldOfficial;
   officialRef(key: OfficialKey): OfficialRef;
-  /** How a named adult of this authority is drawn: never initials, a drawn character at least. */
-  pictureOf(name: LocalizedText): PersonPicture;
+  /** How a named adult of this authority is drawn, or nothing when they have no picture. */
+  pictureOf(name: LocalizedText): PersonPicture | undefined;
   /**
    * The smallest areas an office id or an area id stands for, or `null` when the id is neither.
    */
@@ -101,7 +101,7 @@ export interface World {
 
 function build(def: AuthorityDefinition): World {
   const at = (local: string) => `${local}${def.utcOffset}`;
-  const pictureOf = (name: LocalizedText): PersonPicture => def.pictures[name.en] ?? DRAWN_FALLBACK;
+  const pictureOf = (name: LocalizedText): PersonPicture | undefined => def.pictures[name.en];
   const leafLevel = def.profile.levels.length;
 
   const areas: AdminArea[] = [

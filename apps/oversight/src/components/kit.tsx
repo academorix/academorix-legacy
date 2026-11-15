@@ -357,16 +357,24 @@ export function useFindingsText() {
 }
 
 /**
- * The drawn character for an adult the server sent no picture for, or whose picture did not
- * load. A person is never drawn as initials, a grey circle or a person glyph (ui.md "Real
- * people, never stand-ins").
+ * The two letters shown for an adult who has no picture, from the name as it is written in
+ * Latin letters (a title such as "Dr" is not a name).
  */
-const DRAWN_FALLBACK = "/people/avatar-guardian-ahmed.svg";
+function initialsOf(name: LocalizedText): string {
+  const words = name.en
+    .split(/\s+/)
+    .filter((word) => word.length > 0 && !/^(dr|mr|mrs|ms|prof)\.?$/i.test(word));
+  const first = words[0]?.[0] ?? "";
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
+}
 
 /**
  * An adult (an official, an academy's staff member or owner) as the server says they are drawn:
- * the approved official photo with the small verified mark, or their drawn character. The image
- * is named after the person. Never used for a child: a child has no picture.
+ * the approved official photo with the small verified mark, or their own drawn character. An
+ * adult the server sent no picture for, or whose picture did not load, shows their initials:
+ * never another person's picture and never an invented face. The image is named after the
+ * person. Never used for a child: a child has no picture.
  */
 export function PersonAvatar({
   person,
@@ -376,13 +384,13 @@ export function PersonAvatar({
   size?: "sm" | "md" | "lg";
 }) {
   const { t, text } = useI18n();
-  const wanted = person.picture?.src ?? DRAWN_FALLBACK;
+  const wanted = person.picture?.src;
   // The picture that did not load, so a new picture is tried again.
   const [failed, setFailed] = useState<string | null>(null);
-  const src = failed === wanted ? DRAWN_FALLBACK : wanted;
+  const src = wanted !== undefined && failed !== wanted ? wanted : undefined;
   const name = text(person.name);
   const verified =
-    person.picture?.kind === "photo" && person.picture.verified === true && src === wanted;
+    person.picture?.kind === "photo" && person.picture.verified === true && src !== undefined;
   return (
     <span className="relative inline-flex shrink-0 align-middle">
       <Avatar
@@ -393,16 +401,30 @@ export function PersonAvatar({
           size === "lg" && "size-14",
         )}
       >
-        <Avatar.Image
-          alt={name}
-          className="object-cover"
-          src={src}
-          onLoadingStatusChange={(status) => {
-            if (status === "error" && src !== DRAWN_FALLBACK) setFailed(src);
-          }}
-        />
-        {/* While the picture loads: the empty round surface (a loading skeleton). */}
-        <Avatar.Fallback aria-hidden />
+        {src !== undefined ? (
+          <Avatar.Image
+            alt={name}
+            className="object-cover"
+            src={src}
+            onLoadingStatusChange={(status) => {
+              if (status === "error") setFailed(src);
+            }}
+          />
+        ) : null}
+        {/* With a picture: the empty round surface while it loads. Without: the initials. */}
+        <Avatar.Fallback
+          aria-hidden={src !== undefined ? true : undefined}
+          aria-label={src === undefined ? name : undefined}
+          className={clsx(
+            "font-medium",
+            size === "sm" && "text-[10px]",
+            size === "md" && "text-xs",
+            size === "lg" && "text-base",
+          )}
+          role={src === undefined ? "img" : undefined}
+        >
+          {src === undefined ? <span dir="ltr">{initialsOf(person.name)}</span> : null}
+        </Avatar.Fallback>
       </Avatar>
       {verified ? (
         <VerifiedMark

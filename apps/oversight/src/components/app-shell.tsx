@@ -34,7 +34,7 @@ import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { InitialsTile } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { AccountMenu } from "@/components/preferences";
 import {
   ASSISTANT_PANEL_ID,
   ASSISTANT_TOGGLE_ID,
@@ -82,13 +82,13 @@ function useRail(): boolean {
 }
 
 function NavPanel({ session }: { session: OversightSession }) {
-  const { t, td, text } = useI18n();
+  const { t, text } = useI18n();
   const { n } = useFmt();
   const { pathname } = useLocation();
   const rail = useRail();
   const assistant = useAssistantPanel();
   const current = locate(pathname)?.section;
-  const { authority, official } = session;
+  const { authority } = session;
   return (
     <>
       {/* The band: the authority's colour behind its own name (board CcBrandSystem). */}
@@ -153,19 +153,7 @@ function NavPanel({ session }: { session: OversightSession }) {
         })}
       </Sidebar.Content>
       <Sidebar.Footer className="space-y-3 border-t border-separator pt-3">
-        <div className="flex items-center gap-2.5 px-2">
-          <InitialsTile initials={official.initials} />
-          {rail ? (
-            <span className="sr-only">{text(official.name)}</span>
-          ) : (
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-semibold">{text(official.name)}</p>
-              <p className="truncate text-xs text-muted">
-                {td(`oversight.role.${official.role}`, official.role)}
-              </p>
-            </div>
-          )}
-        </div>
+        <AccountMenu rail={rail} session={session} />
         {rail ? null : (
           <div className="space-y-1.5 px-2">
             <p className="text-xs text-muted">{t("oversight.shell.recorded")}</p>
@@ -233,8 +221,6 @@ function TopBar({
           </Button>
         ) : null}
         <DemoMenu />
-        <ThemeToggle />
-        <LanguageMenu />
       </div>
     </div>
   );

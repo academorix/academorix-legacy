@@ -45,7 +45,8 @@ const WIDTHS: Record<Exclude<OverlayWidth, "full">, number> = {
 const STEP_BACK = 28;
 const PHONE = "(max-width: 899px)";
 
-function usePhone() {
+/** Phone width (below 900 px): drawers are sheets from the bottom, and so are menus. */
+export function usePhone() {
   return useSyncExternalStore(
     (onChange) => {
       const media = window.matchMedia(PHONE);

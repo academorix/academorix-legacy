@@ -5,6 +5,7 @@ import { Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { MenuButton } from "@/components/menu-button";
 import { Pressable } from "@/components/pressable";
 
 /*
@@ -104,24 +105,24 @@ export function KpiTile({
         </KPI.Title>
         {onPress && isSelected ? <Check aria-hidden className="size-4 shrink-0" /> : null}
         {menu && menu.items.length ? (
-          <Dropdown>
-            <KPI.Actions aria-label={menu.label} className="z-10" />
-            <Dropdown.Popover placement="bottom end">
-              <Dropdown.Menu aria-label={menu.label}>
-                {menu.items.map((item) => (
-                  <Dropdown.Item
-                    key={item.id}
-                    id={item.id}
-                    textValue={item.label}
-                    onAction={item.onAction}
-                  >
-                    {item.icon}
-                    <Label>{item.label}</Label>
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+          <MenuButton
+            label={menu.label}
+            renderTrigger={(open) => (
+              <KPI.Actions aria-label={menu.label} className="z-10" onPress={open} />
+            )}
+          >
+            {menu.items.map((item) => (
+              <Dropdown.Item
+                key={item.id}
+                id={item.id}
+                textValue={item.label}
+                onAction={item.onAction}
+              >
+                {item.icon}
+                <Label>{item.label}</Label>
+              </Dropdown.Item>
+            ))}
+          </MenuButton>
         ) : null}
       </KPI.Header>
       <KPI.Content className="grid-cols-1">

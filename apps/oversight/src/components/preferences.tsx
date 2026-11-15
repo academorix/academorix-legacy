@@ -1,11 +1,124 @@
-import { Globe, Moon, Sun } from "@gravity-ui/icons";
-import { Button, Dropdown, Label } from "@heroui/react";
+import type { OversightSession } from "@academorix/oversight-api";
+import { useSignOut } from "@academorix/oversight-api/react";
+import { ArrowRightFromSquare, ChevronsExpandVertical, Globe, Moon, Sun } from "@gravity-ui/icons";
+import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
+import { useNavigate } from "react-router";
 
+import { InitialsTile } from "@/components/kit";
+import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
 import { OVERSIGHT_LOCALES, useI18n, useOfferedLocales } from "@/lib/i18n";
-import { otherMode } from "@/lib/theme";
+import { otherMode, type Mode } from "@/lib/theme";
 
-/* The two per-browser preferences: language (in its own script, never a flag) and light / dark. */
+/*
+ * The two per-browser preferences: language (in its own script, never a flag) and light / dark.
+ * Signed in, they live in the account menu at the foot of the rail (docs/standards/ui.md 5e: "an
+ * account menu at the foot of the rail"; the top bar carries no language switch). The public
+ * pages and the sign-in have no rail: there the two controls sit in the header.
+ */
+
+const MODES: readonly Mode[] = ["light", "dark"];
+
+/** The account block at the foot of the rail: it opens the account menu, above it. */
+export function AccountMenu({ session, rail }: { session: OversightSession; rail: boolean }) {
+  const { t, td, text, locale, setLocale } = useI18n();
+  const { mode, setMode } = useMode();
+  const offered = useOfferedLocales();
+  const navigate = useNavigate();
+  const { signOut } = useSignOut();
+  const { official } = session;
+  const name = text(official.name);
+  const role = td(`oversight.role.${official.role}`, official.role);
+
+  return (
+    <MenuButton
+      className="min-w-60"
+      label={t("oversight.shell.account")}
+      placement="top start"
+      renderTrigger={(open) => (
+        <Button
+          aria-label={rail ? `${t("oversight.shell.account")}: ${name}, ${role}` : undefined}
+          className={
+            rail
+              ? "h-auto w-full justify-center px-0 py-1.5"
+              : "h-auto w-full justify-start gap-2.5 px-2 py-1.5 text-start"
+          }
+          variant="ghost"
+          onPress={open}
+        >
+          <InitialsTile initials={official.initials} />
+          {rail ? null : (
+            <>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-sm font-semibold">{name}</span>
+                <span className="block truncate text-xs font-normal text-muted">{role}</span>
+              </span>
+              <ChevronsExpandVertical aria-hidden className="size-4 shrink-0 text-muted" />
+            </>
+          )}
+        </Button>
+      )}
+    >
+      <Dropdown.Section
+        selectedKeys={new Set([mode])}
+        selectionMode="single"
+        onSelectionChange={(keys) => {
+          const next = keys === "all" ? null : [...keys][0];
+          const found = MODES.find((m) => m === next);
+          if (found) setMode(found);
+        }}
+      >
+        <Header>{t("oversight.prefs.theme")}</Header>
+        {MODES.map((m) => {
+          const word = t(m === "light" ? "oversight.prefs.light" : "oversight.prefs.dark");
+          return (
+            <Dropdown.Item key={m} id={m} textValue={word}>
+              <Dropdown.ItemIndicator />
+              <Label>{word}</Label>
+            </Dropdown.Item>
+          );
+        })}
+      </Dropdown.Section>
+      {offered.length > 1 ? (
+        <>
+          <Separator />
+          <Dropdown.Section
+            selectedKeys={new Set([locale])}
+            selectionMode="single"
+            onSelectionChange={(keys) => {
+              const next = keys === "all" ? null : [...keys][0];
+              const found = offered.find((l) => l === next);
+              if (found) setLocale(found);
+            }}
+          >
+            <Header>{t("oversight.prefs.language")}</Header>
+            {offered.map((l) => {
+              const native = OVERSIGHT_LOCALES.get(l).nativeLabel;
+              return (
+                <Dropdown.Item key={l} id={l} textValue={native}>
+                  <Dropdown.ItemIndicator />
+                  <Label lang={l}>{native}</Label>
+                </Dropdown.Item>
+              );
+            })}
+          </Dropdown.Section>
+        </>
+      ) : null}
+      <Separator />
+      <Dropdown.Section>
+        <Dropdown.Item
+          id="sign-out"
+          textValue={t("oversight.shell.signOut")}
+          variant="danger"
+          onAction={() => void signOut().then(() => navigate("/"))}
+        >
+          <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+          <Label>{t("oversight.shell.signOut")}</Label>
+        </Dropdown.Item>
+      </Dropdown.Section>
+    </MenuButton>
+  );
+}
 
 export function LanguageMenu() {
   const { t, locale, setLocale } = useI18n();
@@ -13,33 +126,37 @@ export function LanguageMenu() {
   // An authority that works in one language has nothing to switch.
   if (offered.length < 2) return null;
   return (
-    <Dropdown>
-      <Button isIconOnly aria-label={t("oversight.prefs.language")} size="sm" variant="ghost">
-        <Globe aria-hidden className="size-4" />
-      </Button>
-      <Dropdown.Popover placement="bottom end">
-        <Dropdown.Menu
+    <MenuButton
+      label={t("oversight.prefs.language")}
+      selectedKeys={new Set([locale])}
+      selectionMode="single"
+      renderTrigger={(open) => (
+        <Button
+          isIconOnly
           aria-label={t("oversight.prefs.language")}
-          selectedKeys={new Set([locale])}
-          selectionMode="single"
-          onSelectionChange={(keys) => {
-            const next = keys === "all" ? null : [...keys][0];
-            const found = offered.find((l) => l === next);
-            if (found) setLocale(found);
-          }}
+          size="sm"
+          variant="ghost"
+          onPress={open}
         >
-          {offered.map((l) => {
-            const name = OVERSIGHT_LOCALES.get(l).nativeLabel;
-            return (
-              <Dropdown.Item key={l} id={l} textValue={name}>
-                <Dropdown.ItemIndicator />
-                <Label lang={l}>{name}</Label>
-              </Dropdown.Item>
-            );
-          })}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+          <Globe aria-hidden className="size-4" />
+        </Button>
+      )}
+      onSelectionChange={(keys) => {
+        const next = keys === "all" ? null : [...keys][0];
+        const found = offered.find((l) => l === next);
+        if (found) setLocale(found);
+      }}
+    >
+      {offered.map((l) => {
+        const name = OVERSIGHT_LOCALES.get(l).nativeLabel;
+        return (
+          <Dropdown.Item key={l} id={l} textValue={name}>
+            <Dropdown.ItemIndicator />
+            <Label lang={l}>{name}</Label>
+          </Dropdown.Item>
+        );
+      })}
+    </MenuButton>
   );
 }
 

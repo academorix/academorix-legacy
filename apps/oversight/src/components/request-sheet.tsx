@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { Facts, Fact, InitialsTile, QueryState } from "@/components/kit";
+import { Facts, Fact, OrgTile, PersonAvatar, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
@@ -390,19 +390,30 @@ function Form({
             <p className="text-xs text-muted">{t("oversight.requestNew.previewWhen")}</p>
           </header>
           <div className="flex items-center gap-2.5">
-            <InitialsTile initials={session.authority.brand.markInitials} tone="brand" />
+            <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
             <p className="font-semibold">
               {t("oversight.requestNew.previewFrom", { authority: text(session.authority.name) })}
             </p>
           </div>
           <Facts>
             <Fact label={t("oversight.requestNew.previewAskedBy")}>
-              {text(session.official.name)},{" "}
-              {td(`oversight.role.${session.official.role}`, session.official.role)}
+              <span className="inline-flex items-center gap-2">
+                <PersonAvatar person={session.official} size="sm" />
+                <span>
+                  {text(session.official.name)},{" "}
+                  {td(`oversight.role.${session.official.role}`, session.official.role)}
+                </span>
+              </span>
             </Fact>
             <Fact label={t("oversight.requestNew.previewApprover")}>
               {approver ? (
-                `${text(approver.official.name)}, ${td(`oversight.role.${approver.role}`, approver.role)}`
+                <span className="inline-flex items-center gap-2">
+                  <PersonAvatar person={approver.official} size="sm" />
+                  <span>
+                    {text(approver.official.name)},{" "}
+                    {td(`oversight.role.${approver.role}`, approver.role)}
+                  </span>
+                </span>
               ) : (
                 <span className="text-muted">{t("oversight.requestNew.previewEmpty")}</span>
               )}

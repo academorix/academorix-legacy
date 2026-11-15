@@ -13,7 +13,9 @@ import { DataTable, type Column } from "@/components/data-table";
 import {
   BandsBar,
   CountValue,
-  InitialsTile,
+  OrgTile,
+  PersonAvatar,
+  PersonLine,
   LoadError,
   Loading,
   RateValue,
@@ -94,7 +96,7 @@ function PageHead({
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-foreground pb-4">
       <div className="flex min-w-0 items-center gap-3">
-        <InitialsTile initials={session.authority.brand.markInitials} tone="brand" />
+        <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
         <div className="min-w-0">
           <p className="font-semibold">{text(session.authority.name)}</p>
           {r.footer.sampleData ? (
@@ -223,7 +225,7 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
     {
       id: "inspector",
       header: t("oversight.minister.col.inspector"),
-      render: (v) => text(v.inspector.name),
+      render: (v) => <PersonLine person={v.inspector} />,
     },
     {
       id: "status",
@@ -703,7 +705,7 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
           ] as const
         ).map(([key, official]) => (
           <span key={key} className="inline-flex items-center gap-2">
-            <InitialsTile initials={official.initials} size="sm" />
+            <PersonAvatar person={official} size="sm" />
             {t(key, { name: text(official.name) })}
           </span>
         ))}

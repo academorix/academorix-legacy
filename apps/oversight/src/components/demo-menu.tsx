@@ -4,6 +4,7 @@ import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import { PersonAvatar } from "@/components/kit";
 import { MenuButton } from "@/components/menu-button";
 import { OverlayConfirm } from "@/components/overlay";
 import { useI18n } from "@/lib/i18n";
@@ -75,6 +76,7 @@ export function DemoMenu() {
             return (
               <Dropdown.Item key={o.id} id={o.id} textValue={`${text(o.name)}, ${role}`}>
                 <Dropdown.ItemIndicator />
+                <PersonAvatar person={o} />
                 <div className="flex min-w-0 flex-col">
                   <Label>{text(o.name)}</Label>
                   <span className="truncate text-xs text-muted">

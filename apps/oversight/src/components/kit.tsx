@@ -7,6 +7,8 @@ import type {
   FindingSeverity,
   InspectionStatus,
   LicenceStatus,
+  LocalizedText,
+  PersonPicture,
   PillarScore,
   Rate,
 } from "@academorix/oversight-api";
@@ -23,14 +25,15 @@ import {
   EyeSlash,
   FileText,
   OctagonXmark,
+  SealCheck,
   TriangleExclamation,
   ArrowUpRight,
   Xmark,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, Chip, Skeleton } from "@heroui/react";
+import { Avatar, Button, Chip, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 import { KpiTile } from "@/components/kpi";
 import { useFmt } from "@/lib/format";
@@ -38,7 +41,8 @@ import { useI18n, useT } from "@/lib/i18n";
 
 /*
  * The Oversight kit (design canvas, board CcKit, on HeroUI parts): band and level chips, the
- * privacy marks, the bands bar, initials tiles, the "worked out at" line and the page states.
+ * privacy marks, the bands bar, the person avatar and the organisation tile, the "worked out at"
+ * line and the page states.
  * Status and privacy marks keep the Academorix colours in every authority's brand, and each has
  * an icon or a shape and a word, never colour alone.
  */
@@ -351,8 +355,100 @@ export function useFindingsText() {
   };
 }
 
-/** Initials for an adult named on their own authority's screens. Never a photograph. */
-export function InitialsTile({
+/**
+ * The drawn character for an adult the server sent no picture for, or whose picture did not
+ * load. A person is never drawn as initials, a grey circle or a person glyph (ui.md "Real
+ * people, never stand-ins").
+ */
+const DRAWN_FALLBACK = "/people/avatar-guardian-ahmed.svg";
+
+/**
+ * An adult (an official, an academy's staff member or owner) as the server says they are drawn:
+ * the approved official photo with the small verified mark, or their drawn character. The image
+ * is named after the person. Never used for a child: a child has no picture.
+ */
+export function PersonAvatar({
+  person,
+  size = "md",
+}: {
+  person: { name: LocalizedText; picture?: PersonPicture };
+  size?: "sm" | "md" | "lg";
+}) {
+  const { t, text } = useI18n();
+  const wanted = person.picture?.src ?? DRAWN_FALLBACK;
+  // The picture that did not load, so a new picture is tried again.
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = failed === wanted ? DRAWN_FALLBACK : wanted;
+  const name = text(person.name);
+  const verified =
+    person.picture?.kind === "photo" && person.picture.verified === true && src === wanted;
+  return (
+    <span className="relative inline-flex shrink-0 align-middle">
+      <Avatar
+        className={clsx(
+          "rounded-full",
+          size === "sm" && "size-6",
+          size === "md" && "size-8",
+          size === "lg" && "size-14",
+        )}
+      >
+        <Avatar.Image
+          alt={name}
+          className="object-cover"
+          src={src}
+          onLoadingStatusChange={(status) => {
+            if (status === "error" && src !== DRAWN_FALLBACK) setFailed(src);
+          }}
+        />
+        {/* While the picture loads: the empty round surface (a loading skeleton). */}
+        <Avatar.Fallback aria-hidden />
+      </Avatar>
+      {verified ? (
+        <span
+          aria-label={t("oversight.people.photoVerified")}
+          className={clsx(
+            "absolute -end-0.5 -bottom-0.5 grid place-items-center rounded-full bg-background text-success",
+            size === "sm" && "size-3",
+            size === "md" && "size-3.5",
+            size === "lg" && "size-5",
+          )}
+          role="img"
+          title={t("oversight.people.photoVerified")}
+        >
+          <SealCheck aria-hidden className="size-full" />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** An adult's avatar and name on one line, with an optional muted detail after the name. */
+export function PersonLine({
+  person,
+  detail,
+  size = "sm",
+}: {
+  person: { name: LocalizedText; picture?: PersonPicture };
+  detail?: ReactNode;
+  size?: "sm" | "md";
+}) {
+  const { text } = useI18n();
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <PersonAvatar person={person} size={size} />
+      <span className="min-w-0">
+        {text(person.name)}
+        {detail ? <span className="text-muted"> · {detail}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The initials of an organisation (the authority, an academy). A person never gets this tile:
+ * a person is drawn with `PersonAvatar`.
+ */
+export function OrgTile({
   initials,
   size = "md",
   tone = "default",

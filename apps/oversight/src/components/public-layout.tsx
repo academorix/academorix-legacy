@@ -5,7 +5,7 @@ import { Suspense, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
-import { InitialsTile, Loading, LoadError } from "@/components/kit";
+import { OrgTile, PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
 import { Pressable } from "@/components/pressable";
@@ -96,7 +96,7 @@ function Header({
           href={kind === "register" ? "/register" : "/portal"}
           label={t("oversight.public.home", { authority: authority.shortName, page })}
         >
-          <InitialsTile initials={authority.brand.markInitials} tone="brand" />
+          <OrgTile initials={authority.brand.markInitials} tone="brand" />
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-semibold">{text(authority.name)}</span>
             <span className="block truncate text-sm text-muted">{page}</span>
@@ -121,7 +121,7 @@ function Footer({ context }: { context: RegisterContext }) {
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <InitialsTile initials={authority.brand.markInitials} tone="brand" />
+            <OrgTile initials={authority.brand.markInitials} tone="brand" />
             <div className="min-w-0 leading-tight">
               <p className="font-semibold">{text(authority.name)}</p>
               <p className="text-sm text-muted">{t("oversight.public.registerName")}</p>
@@ -182,7 +182,7 @@ function Footer({ context }: { context: RegisterContext }) {
   );
 }
 
-/** The portal's own bar: its built sections, and the adult signed in (initials, never a photo). */
+/** The portal's own bar: its built sections, and the adult signed in, drawn as the server says. */
 function PortalBar() {
   const { t, text } = useI18n();
   const { pathname } = useLocation();
@@ -206,7 +206,7 @@ function PortalBar() {
         </nav>
         {home.data ? (
           <div className="flex min-h-11 min-w-0 items-center gap-2">
-            <InitialsTile initials={home.data.owner.initials} size="sm" />
+            <PersonAvatar person={home.data.owner} size="sm" />
             <p className="min-w-0 truncate text-sm">
               <span className="font-semibold">{text(home.data.owner.name)}</span>{" "}
               <span className="text-muted">

@@ -12,7 +12,7 @@ import { CredentialChip } from "@/components/academy-kit";
 import { Ltr } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import { InitialsTile, QueryState, ToneChip, usePrivacyText } from "@/components/kit";
+import { PersonAvatar, QueryState, ToneChip, usePrivacyText } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -77,7 +77,7 @@ function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
       header: t("oversight.people.col.member"),
       render: (m) => (
         <span className="flex min-w-44 items-center gap-2.5">
-          <InitialsTile initials={m.initials} />
+          <PersonAvatar person={m} />
           <span className="min-w-0">
             <span className="block font-semibold">{text(m.name)}</span>
             <span className="block text-xs font-normal text-muted">

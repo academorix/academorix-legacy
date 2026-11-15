@@ -27,7 +27,7 @@ import { Timeline } from "@heroui-pro/react/timeline";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { EntityLink } from "@/components/entity-link";
-import { InitialsTile, ToneChip } from "@/components/kit";
+import { PersonAvatar, ToneChip } from "@/components/kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTextRef } from "@/lib/text-ref";
@@ -116,7 +116,7 @@ export function OfficialLine({ official, role }: { official: OfficialRef; role?:
   const { text } = useI18n();
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <InitialsTile initials={official.initials} size="sm" />
+      <PersonAvatar person={official} size="sm" />
       <span className="min-w-0">
         {text(official.name)}
         {role ? <span className="text-muted"> · {role}</span> : null}

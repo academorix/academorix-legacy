@@ -4,7 +4,7 @@ import { ArrowRightFromSquare, ChevronsExpandVertical, Globe, Moon, Sun } from "
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { InitialsTile } from "@/components/kit";
+import { PersonAvatar } from "@/components/kit";
 import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
 import { OVERSIGHT_LOCALES, useI18n, useOfferedLocales } from "@/lib/i18n";
@@ -46,7 +46,7 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
           variant="ghost"
           onPress={open}
         >
-          <InitialsTile initials={official.initials} />
+          <PersonAvatar person={official} />
           {rail ? null : (
             <>
               <span className="min-w-0 flex-1 leading-tight">

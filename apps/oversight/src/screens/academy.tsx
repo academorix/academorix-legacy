@@ -30,7 +30,9 @@ import {
   CountValue,
   Fact,
   Facts,
-  InitialsTile,
+  OrgTile,
+  PersonAvatar,
+  PersonLine,
   LicenceChip,
   Loading,
   LoadError,
@@ -92,7 +94,7 @@ function Head({
       </Button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <InitialsTile initials={page.initials} size="lg" />
+          <OrgTile initials={page.initials} size="lg" />
           <div className="min-w-0 space-y-1.5">
             <h1 className="type-page-title">{text(page.academy.name)}</h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -346,7 +348,7 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
                     className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <InitialsTile initials={s.initials} />
+                      <PersonAvatar person={s} />
                       <span className="min-w-0">
                         <span className="block font-medium">{text(s.name)}</span>
                         <span className="block text-xs text-muted">
@@ -411,8 +413,10 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
           </Fact>
           {page.licence.issuedBy ? (
             <Fact label={t("oversight.academy.issuedBy")}>
-              {names.office(page.licence.issuedBy.officeId)} ·{" "}
-              {text(page.licence.issuedBy.official.name)}
+              <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{names.office(page.licence.issuedBy.officeId)}</span>
+                <PersonLine person={page.licence.issuedBy.official} />
+              </span>
             </Fact>
           ) : null}
           <Fact label={t("oversight.academy.conditions")}>

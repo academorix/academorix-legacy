@@ -12,7 +12,8 @@ import {
   BandShape,
   BandsBar,
   CountValue,
-  InitialsTile,
+  OrgTile,
+  PersonAvatar,
   LevelChip,
   QueryState,
   RateValue,
@@ -308,7 +309,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
                 >
                   {td(`oversight.visit.kind.${i.kind}`, i.kind)}
                   <span aria-hidden>·</span>
-                  {wall ? null : <InitialsTile initials={i.inspector.initials} size="sm" />}
+                  <PersonAvatar person={i.inspector} size={wall ? "md" : "sm"} />
                   {text(i.inspector.name)}
                 </p>
               </div>
@@ -580,7 +581,7 @@ export function WallScreen({ session }: { session: OversightSession }) {
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <InitialsTile initials={session.authority.brand.markInitials} size="lg" tone="brand" />
+            <OrgTile initials={session.authority.brand.markInitials} size="lg" tone="brand" />
             <div className="min-w-0">
               <p className="truncate text-lg text-muted">{text(session.authority.name)}</p>
               <h1 className="type-page-title text-4xl">{t("oversight.wall.title")}</h1>

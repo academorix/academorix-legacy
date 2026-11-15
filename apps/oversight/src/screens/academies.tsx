@@ -25,7 +25,7 @@ import {
   AsOfLine,
   BandChip,
   CountValue,
-  InitialsTile,
+  OrgTile,
   LicenceChip,
   QueryState,
   ToneChip,
@@ -137,7 +137,7 @@ function useColumns(): Column<RegisterRow>[] {
       header: t("oversight.drawer.academy.label"),
       render: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <InitialsTile initials={row.initials} />
+          <OrgTile initials={row.initials} />
           <span className="min-w-0">
             <EntityLink className="font-semibold" entity={{ kind: "academy", id: row.academy.id }}>
               {text(row.academy.name)}

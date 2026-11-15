@@ -34,7 +34,7 @@ import {
   CountValue,
   Fact,
   Facts,
-  InitialsTile,
+  PersonAvatar,
   LevelChip,
   LicenceChip,
   Loading,
@@ -367,7 +367,11 @@ function AlertBody({ e }: { e: AlertEntity }) {
           {date(e.since)} · <span dir="ltr">{time(e.since)}</span>
         </Fact>
         <Fact label={t("oversight.drawer.alert.assigned")}>
-          {e.assignedTo ? text(e.assignedTo.name) : t("oversight.drawer.alert.unassigned")}
+          {e.assignedTo ? (
+            <OfficialLine official={e.assignedTo} />
+          ) : (
+            t("oversight.drawer.alert.unassigned")
+          )}
         </Fact>
       </Facts>
     </Section>
@@ -408,7 +412,7 @@ function InspectionBody({ e }: { e: InspectionEntity }) {
           </Fact>
           <Fact label={t("oversight.drawer.inspection.inspector")}>
             <span className="inline-flex items-center gap-2">
-              <InitialsTile initials={e.inspector.initials} size="sm" />
+              <PersonAvatar person={e.inspector} size="sm" />
               {text(e.inspector.name)}
             </span>
           </Fact>

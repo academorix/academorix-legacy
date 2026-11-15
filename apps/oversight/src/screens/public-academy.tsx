@@ -12,7 +12,7 @@ import {
   BandChip,
   Fact,
   Facts,
-  InitialsTile,
+  OrgTile,
   LicenceChip,
   Loading,
   LoadError,
@@ -471,7 +471,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
               <Panel title={t("oversight.public.academy.badge.title")}>
                 <p className="text-sm text-muted">{t("oversight.public.academy.badge.body")}</p>
                 <div className="mt-3 inline-flex items-center gap-2.5 rounded-lg border border-separator p-2.5 pe-3.5">
-                  <InitialsTile initials={context.authority.brand.markInitials} tone="brand" />
+                  <OrgTile initials={context.authority.brand.markInitials} tone="brand" />
                   <div className="min-w-0 text-sm leading-tight">
                     <p className="font-semibold">
                       {t("oversight.public.academy.badge.line", {

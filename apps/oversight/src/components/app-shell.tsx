@@ -32,7 +32,7 @@ import { useLocation, useNavigate } from "react-router";
 import { BetaStrip } from "@/components/beta-strip";
 import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
-import { InitialsTile } from "@/components/kit";
+import { OrgTile } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
 import { AccountMenu } from "@/components/preferences";
 import {
@@ -94,7 +94,7 @@ function NavPanel({ session }: { session: OversightSession }) {
       {/* The band: the authority's colour behind its own name (board CcBrandSystem). */}
       <Sidebar.Header className="bg-accent pb-3 text-accent-foreground">
         <div className="flex min-h-12 items-center gap-2.5 px-2">
-          <InitialsTile initials={authority.brand.markInitials} tone="brand-reversed" />
+          <OrgTile initials={authority.brand.markInitials} tone="brand-reversed" />
           {rail ? null : (
             <div className="min-w-0 leading-tight">
               <p className="type-section-title truncate">

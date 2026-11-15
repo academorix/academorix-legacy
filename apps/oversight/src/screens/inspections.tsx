@@ -20,7 +20,7 @@ import { useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
 import {
-  InitialsTile,
+  PersonAvatar,
   Panel,
   QueryState,
   ToneChip,
@@ -112,7 +112,7 @@ function Visit({ visit }: { visit: InspectionRow }) {
       </span>
       <span className="col-start-2 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:col-start-3 sm:mt-0 sm:justify-end">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-          <InitialsTile initials={visit.inspector.initials} size="sm" />
+          <PersonAvatar person={visit.inspector} size="sm" />
           {text(visit.inspector.name)}
         </span>
         <VisitChip status={visit.status} />
@@ -307,7 +307,7 @@ function Inspectors({ view }: { view: InspectionsView }) {
           key={i.inspector.id}
           className="flex items-start gap-2.5 py-2.5 text-sm first:pt-0 last:pb-0"
         >
-          <InitialsTile initials={i.inspector.initials} />
+          <PersonAvatar person={i.inspector} />
           <span className="min-w-0">
             <span className="block font-semibold">{text(i.inspector.name)}</span>
             <span className="block text-xs text-muted">

@@ -17,7 +17,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { Ltr } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
-import { Fact, Facts, InitialsTile, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
+import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
@@ -60,6 +60,21 @@ function useAdult() {
       name: text(a.name),
       role: td(`oversight.staffRole.${a.role}`, a.role),
     });
+}
+
+/** The adults of the academy named in a shared record, each drawn as the server says. */
+function Adults({ adults }: { adults: readonly RecordAdult[] }) {
+  const adult = useAdult();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      {adults.map((a, i) => (
+        <span key={i} className="inline-flex items-center gap-2">
+          <PersonAvatar person={a} size="sm" />
+          {adult(a)}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function Body({ record }: { record: SharedRecord }) {
@@ -112,7 +127,7 @@ function Body({ record }: { record: SharedRecord }) {
             <AthleteRef athlete={r.athlete} />
           </Fact>
           <Fact label={t("oversight.requestView.staff")}>
-            {r.staffOnDuty.map(adult).join(" · ")}
+            <Adults adults={r.staffOnDuty} />
           </Fact>
           <Fact label={t("oversight.requestView.atTheTime")}>{ratio(r.atTheTime)}</Fact>
           <Fact label={t("oversight.requestView.firstAid")}>
@@ -195,7 +210,7 @@ function Body({ record }: { record: SharedRecord }) {
             })}
           </Fact>
           <Fact label={t("oversight.requestView.staff")}>
-            {r.staffOnDuty.map(adult).join(" · ")}
+            <Adults adults={r.staffOnDuty} />
           </Fact>
           <Fact label={t("oversight.requestView.atTheTime")}>{ratio(r.atTheTime)}</Fact>
         </Facts>
@@ -215,7 +230,9 @@ function Body({ record }: { record: SharedRecord }) {
     const none = <span className="text-muted">{t("oversight.requestView.notOnRecord")}</span>;
     return (
       <Facts>
-        <Fact label={t("oversight.requestView.staffMember")}>{adult(r.staff)}</Fact>
+        <Fact label={t("oversight.requestView.staffMember")}>
+          <Adults adults={[r.staff]} />
+        </Fact>
         <Fact label={t("oversight.requestView.credential")}>
           {t(`oversight.credential.${r.credential}`)}
         </Fact>
@@ -416,7 +433,7 @@ function Shared({ view }: { view: RequestView }) {
                   ] as const
                 ).map(([official, label, at]) => (
                   <li key={official.id} className="flex items-center gap-2">
-                    <InitialsTile initials={official.initials} size="sm" />
+                    <PersonAvatar person={official} size="sm" />
                     <span>
                       {label}: {text(official.name)}
                       {at ? <span className="text-muted"> · {date(at)}</span> : null}

@@ -11,7 +11,7 @@ import { useState } from "react";
 
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { InitialsTile } from "@/components/kit";
+import { OrgTile } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { SuccessState } from "@/components/success-state";
@@ -331,7 +331,7 @@ export function IssueStepSheet({
           <section className="space-y-2 rounded-lg border border-separator p-3 text-sm">
             <h3 className="text-xs font-semibold text-muted">{t("oversight.issue.preview")}</h3>
             <div className="flex items-center gap-2.5">
-              <InitialsTile initials={session.authority.brand.markInitials} tone="brand" />
+              <OrgTile initials={session.authority.brand.markInitials} tone="brand" />
               <p className="font-semibold">
                 {t("oversight.issue.previewFrom", {
                   step: kind ? stepWord(kind) : t("oversight.issue.previewStep"),

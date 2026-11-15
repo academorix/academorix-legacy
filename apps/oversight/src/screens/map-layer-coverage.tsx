@@ -3,7 +3,7 @@ import { useCoverageArea, useSaveLicencePlan } from "@academorix/oversight-api/r
 import { Button, Checkbox } from "@heroui/react";
 
 import { EntityLink } from "@/components/entity-link";
-import { CountValue, InitialsTile, QueryState, Stat } from "@/components/kit";
+import { CountValue, PersonAvatar, QueryState, Stat } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import type { MapPin, MapShape } from "@/components/map";
 import { Notice } from "@/components/notice";
@@ -307,7 +307,7 @@ export function CoverageFigures({
             })}
           </p>
           <p className="mt-2 flex items-center gap-2 text-xs text-muted">
-            <InitialsTile initials={data.plan.savedBy.initials} size="sm" />
+            <PersonAvatar person={data.plan.savedBy} size="sm" />
             {t("oversight.coverage.plan.savedBy", {
               name: text(data.plan.savedBy.name),
               date: date(data.plan.savedAt),

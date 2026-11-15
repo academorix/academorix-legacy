@@ -1,6 +1,13 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import { useSignOut } from "@academorix/oversight-api/react";
-import { ArrowRightFromSquare, ChevronsExpandVertical, Globe, Moon, Sun } from "@gravity-ui/icons";
+import {
+  ArrowRightFromSquare,
+  ChevronsExpandVertical,
+  Gear,
+  Globe,
+  Moon,
+  Sun,
+} from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
@@ -9,6 +16,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { useMode } from "@/lib/brand";
 import { OVERSIGHT_LOCALES, useI18n, useOfferedLocales } from "@/lib/i18n";
+import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
 import { otherMode, type Mode } from "@/lib/theme";
 
 /*
@@ -28,6 +36,8 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
   const navigate = useNavigate();
   const { signOut } = useSignOut();
   const { official } = session;
+  const settings = useSettingsWindow();
+  const settingsSections = settingsSectionsFor(session.can);
   const name = text(official.name);
   const role = td(`oversight.role.${official.role}`, official.role);
 
@@ -102,6 +112,21 @@ export function AccountMenu({ session, rail }: { session: OversightSession; rail
                 </Dropdown.Item>
               );
             })}
+          </Dropdown.Section>
+        </>
+      ) : null}
+      {settingsSections.length > 0 ? (
+        <>
+          <Separator />
+          <Dropdown.Section>
+            <Dropdown.Item
+              id="settings"
+              textValue={t("oversight.settings.title")}
+              onAction={() => settings.open(settingsSections[0]!)}
+            >
+              <Gear aria-hidden className="size-4" />
+              <Label>{t("oversight.settings.title")}</Label>
+            </Dropdown.Item>
           </Dropdown.Section>
         </>
       ) : null}

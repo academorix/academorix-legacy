@@ -8,6 +8,8 @@ import {
   BookOpen,
   FileCheck,
   FileText,
+  Eye,
+  Gear,
   LayoutList,
   LayoutSideContentLeft,
   ListCheck,
@@ -47,6 +49,7 @@ import {
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { locate, visibleNav, type NavIcon } from "@/lib/nav";
+import { settingsSectionsFor, useSettingsWindow } from "@/lib/settings-window";
 
 /*
  * The officials' shell (design canvas, part CcRail): the beta strip, a collapsible HeroUI Pro
@@ -63,9 +66,15 @@ const AssistantPanel = lazy(async () => ({
   default: (await import("@/components/assistant-panel")).AssistantPanel,
 }));
 
+// Settings is one window over the page; its chunk is asked for only once it is open.
+const SettingsWindow = lazy(async () => ({
+  default: (await import("@/components/settings/window")).SettingsWindow,
+}));
+
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 const ICONS: Record<NavIcon, Icon> = {
+  audit: Eye,
   wall: Display,
   overview: ChartColumn,
   register: LayoutList,
@@ -92,6 +101,8 @@ function NavPanel({ session }: { session: OversightSession }) {
   const { pathname } = useLocation();
   const rail = useRail();
   const assistant = useAssistantPanel();
+  const settings = useSettingsWindow();
+  const settingsSections = settingsSectionsFor(session.can);
   const current = locate(pathname)?.section;
   const { authority } = session;
   return (
@@ -158,6 +169,22 @@ function NavPanel({ session }: { session: OversightSession }) {
         })}
       </Sidebar.Content>
       <Sidebar.Footer className="space-y-3 border-t border-separator pt-3">
+        {settingsSections.length > 0 ? (
+          <Sidebar.Menu aria-label={t("oversight.settings.title")}>
+            <Sidebar.MenuItem
+              id="settings"
+              isCurrent={settings.isOpen}
+              textValue={t("oversight.settings.title")}
+              onAction={() => settings.open(settingsSections[0]!)}
+            >
+              <Sidebar.MenuIcon>
+                <Gear aria-hidden className="size-4" />
+                {rail ? <span className="sr-only">{t("oversight.settings.title")}</span> : null}
+              </Sidebar.MenuIcon>
+              <Sidebar.MenuLabel>{t("oversight.settings.title")}</Sidebar.MenuLabel>
+            </Sidebar.MenuItem>
+          </Sidebar.Menu>
+        ) : null}
         <AccountMenu rail={rail} session={session} />
         {rail ? null : (
           <div className="space-y-1.5 px-2">
@@ -244,6 +271,12 @@ function DockedAssistant({ session }: { session: OversightSession }) {
   return isOpen ? <AssistantPanel session={session} /> : null;
 }
 
+/** The Settings window's chunk is asked for only once the address names it. */
+function DockedSettings({ session }: { session: OversightSession }) {
+  const { isOpen } = useSettingsWindow();
+  return isOpen ? <SettingsWindow session={session} /> : null;
+}
+
 export function AppShell({
   session,
   children,
@@ -312,6 +345,9 @@ export function AppShell({
           )}
           <Suspense fallback={null}>
             <DockedAssistant session={session} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <DockedSettings session={session} />
           </Suspense>
         </div>
       </AppLayout>

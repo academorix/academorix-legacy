@@ -10,6 +10,7 @@ import type { AppKey } from "./i18n";
  */
 
 export type NavIcon =
+  | "audit"
   | "wall"
   | "overview"
   | "register"
@@ -57,6 +58,8 @@ export const NAV: readonly NavGroup[] = [
     id: "main",
     labelKey: null,
     items: [
+      // The internal auditor's own start page (board CcAuditor): read only, every page logged.
+      { section: "audit", to: "/audit", labelKey: "oversight.nav.audit", icon: "audit" },
       { section: "wall", to: "/", labelKey: "oversight.nav.wall", icon: "wall" },
       {
         section: "overview",

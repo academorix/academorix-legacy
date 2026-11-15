@@ -87,6 +87,9 @@ const ReportsScreen = lazy(async () => ({
 const MinisterReportScreen = lazy(async () => ({
   default: (await import("./screens/minister-report")).MinisterReportScreen,
 }));
+const AuditorScreen = lazy(async () => ({
+  default: (await import("./screens/auditor")).AuditorScreen,
+}));
 const StandardsScreen = lazy(async () => ({
   default: (await import("./screens/standards")).StandardsScreen,
 }));
@@ -318,6 +321,10 @@ const router = createBrowserRouter([
               {
                 path: "/map",
                 element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
+              },
+              {
+                path: "/audit",
+                element: <Section section="audit">{(s) => <AuditorScreen session={s} />}</Section>,
               },
               {
                 path: "/standards",

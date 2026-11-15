@@ -1,13 +1,14 @@
 import type { PictogramName } from "@academorix/brand/pictograms";
-import type { SiteSectionKindV2 } from "@academorix/domain";
-import { Database, Xmark } from "@gravity-ui/icons";
-import { Button, Chip, Modal, SearchField } from "@heroui/react";
-import { clsx } from "clsx";
+import { SITE_EMBED_KINDS, type SiteFormKind, type SiteSectionKindV2 } from "@academorix/domain";
+import { Xmark } from "@gravity-ui/icons";
+import { Button, Modal, SearchField } from "@heroui/react";
 import { useState } from "react";
 
-import { Pictogram } from "@/components/dashboard/pictogram";
-import { Notice, StatusChip } from "@/components/platform";
+import { Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+
+import { EMBED_PICTOGRAM, EmbedLibraryGroup } from "./editor-extras-embed";
+import { LibraryCard } from "./library-card";
 
 /*
  * The section library (canvas EditorLibrary; ui.md §5d "Section library"): "+ Add section" opens
@@ -21,7 +22,7 @@ import { useT } from "@/lib/i18n";
  */
 
 /** The brand pictogram each kind wears (decorative; the name says what it is). */
-export const KIND_PICTOGRAM: Partial<Record<SiteSectionKindV2, PictogramName>> = {
+export const KIND_PICTOGRAM: Record<SiteSectionKindV2, PictogramName> = {
   hero: "programme-elite",
   text: "report",
   features: "class",
@@ -40,22 +41,31 @@ export const KIND_PICTOGRAM: Partial<Record<SiteSectionKindV2, PictogramName>> =
   coaches: "coach",
   results: "exam",
   news: "report",
+  openday: "session",
+  partners: "symbol",
+  form: "athlete",
+  app: "next",
+  ...EMBED_PICTOGRAM,
 };
 
-/** A card that is not a section kind yet (shown as "Coming"). */
-type ComingId = "openDay" | "partners" | "register" | "enquiry" | "appDownload";
+/** The pictogram of a form section's card, per form. */
+const FORM_PICTOGRAM: Record<SiteFormKind, PictogramName> = {
+  trial: "athlete",
+  register: "guardian",
+  enquiry: "message",
+};
 
-/**
- * A card that opens settings instead of adding a section: the booking form is the built-in
- * `/trial` page (generated, decision G), so its card opens the form's settings.
- */
-export type LibraryAction = "trialForm";
+/** The card words of a form section, per form (the board's "Book a trial", "Register" …). */
+const FORM_WORDS: Record<SiteFormKind, string> = {
+  trial: "trialForm",
+  register: "register",
+  enquiry: "enquiry",
+};
 
 type Card =
   | { type: "kind"; kind: SiteSectionKindV2; live?: boolean }
-  | { type: "announcement" }
-  | { type: "action"; id: LibraryAction; pictogram: PictogramName }
-  | { type: "coming"; id: ComingId; pictogram: PictogramName; live?: boolean };
+  | { type: "form"; variant: SiteFormKind }
+  | { type: "announcement" };
 
 type GroupId = "start" | "about" | "live" | "touch" | "media";
 
@@ -67,7 +77,7 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
       { type: "kind", kind: "hero" },
       { type: "kind", kind: "cta" },
       { type: "announcement" },
-      { type: "coming", id: "openDay", pictogram: "session" },
+      { type: "kind", kind: "openday" },
     ],
   },
   {
@@ -78,7 +88,7 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
       { type: "kind", kind: "numbers" },
       { type: "kind", kind: "coaches" },
       { type: "kind", kind: "quotes" },
-      { type: "coming", id: "partners", pictogram: "symbol" },
+      { type: "kind", kind: "partners" },
     ],
   },
   {
@@ -96,12 +106,12 @@ const GROUPS: readonly { id: GroupId; cards: readonly Card[] }[] = [
   {
     id: "touch",
     cards: [
-      { type: "action", id: "trialForm", pictogram: "athlete" },
-      { type: "coming", id: "register", pictogram: "guardian" },
-      { type: "coming", id: "enquiry", pictogram: "message" },
+      { type: "form", variant: "trial" },
+      { type: "form", variant: "register" },
+      { type: "form", variant: "enquiry" },
       { type: "kind", kind: "contact" },
       { type: "kind", kind: "faq" },
-      { type: "coming", id: "appDownload", pictogram: "next" },
+      { type: "kind", kind: "app" },
     ],
   },
   {
@@ -118,7 +128,6 @@ export function SectionLibrary({
   onOpenChange,
   onChoose,
   onChooseAnnouncement,
-  onChooseAction,
   isFull,
   pageName,
   afterName,
@@ -127,11 +136,10 @@ export function SectionLibrary({
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onChoose: (kind: SiteSectionKindV2) => void;
+  /** Add a section (a form section with its form). */
+  onChoose: (kind: SiteSectionKindV2, variant?: SiteFormKind) => void;
   /** The announcement bar card: open the bar's settings. */
   onChooseAnnouncement: () => void;
-  /** A card that opens settings (the booking form). */
-  onChooseAction: (id: LibraryAction) => void;
   /** The page has the most sections it may have. */
   isFull: boolean;
   /** The page the section goes on. */
@@ -155,10 +163,9 @@ export function SectionLibrary({
         name: t("console.website.frame.announcement"),
         help: t("console.website.library.announcementHelp"),
       };
-    // An action card keeps the words it had as a "coming" card (the board's name and line).
     return {
-      name: t.dynamic(`console.website.library.coming.${c.id}`, c.id),
-      help: t.dynamic(`console.website.library.comingHelp.${c.id}`, ""),
+      name: t.dynamic(`console.website.library.coming.${FORM_WORDS[c.variant]}`, c.variant),
+      help: t.dynamic(`console.website.library.comingHelp.${FORM_WORDS[c.variant]}`, ""),
     };
   };
   const close = () => {
@@ -170,6 +177,13 @@ export function SectionLibrary({
     : afterName
       ? t("console.website.library.whereAfter", { page: pageName, name: afterName })
       : t("console.website.library.whereEnd", { page: pageName });
+  const embedKinds = SITE_EMBED_KINDS.filter(
+    (k) =>
+      !q ||
+      `${t.dynamic(`console.website.embed.${k}`, k)} ${t.dynamic(`console.website.embed.${k}Help`, "")}`
+        .toLocaleLowerCase()
+        .includes(q),
+  );
   const groups = GROUPS.map((g) => ({
     ...g,
     cards: g.cards.filter((c) => {
@@ -217,7 +231,7 @@ export function SectionLibrary({
           </Modal.Header>
           <Modal.Body className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto p-5">
             {isFull ? <Notice kind="warning">{t("console.website.library.full")}</Notice> : null}
-            {groups.length === 0 ? (
+            {groups.length === 0 && embedKinds.length === 0 ? (
               <p className="type-small text-muted">{t("console.website.library.none")}</p>
             ) : null}
             {groups.map((g) => (
@@ -241,20 +255,19 @@ export function SectionLibrary({
                     const key =
                       c.type === "kind"
                         ? c.kind
-                        : c.type === "coming" || c.type === "action"
-                          ? c.id
+                        : c.type === "form"
+                          ? `form-${c.variant}`
                           : "announcement";
                     const pictogram =
                       c.type === "kind"
-                        ? (KIND_PICTOGRAM[c.kind] ?? "report")
-                        : c.type === "coming" || c.type === "action"
-                          ? c.pictogram
+                        ? KIND_PICTOGRAM[c.kind]
+                        : c.type === "form"
+                          ? FORM_PICTOGRAM[c.variant]
                           : "message";
-                    const off = c.type === "coming" || (c.type === "kind" && isFull);
+                    const off = c.type !== "announcement" && isFull;
                     return (
                       <li key={key} className="flex">
                         <LibraryCard
-                          coming={c.type === "coming"}
                           help={w.help}
                           isDisabled={off}
                           live={!!("live" in c && c.live)}
@@ -262,8 +275,8 @@ export function SectionLibrary({
                           pictogram={pictogram}
                           onPress={() => {
                             if (c.type === "kind") onChoose(c.kind);
-                            else if (c.type === "announcement") onChooseAnnouncement();
-                            else if (c.type === "action") onChooseAction(c.id);
+                            else if (c.type === "form") onChoose("form", c.variant);
+                            else onChooseAnnouncement();
                             close();
                           }}
                         />
@@ -273,62 +286,19 @@ export function SectionLibrary({
                 </ul>
               </section>
             ))}
+            {embedKinds.length > 0 ? (
+              <EmbedLibraryGroup
+                isFull={isFull}
+                kinds={embedKinds}
+                onChoose={(kind) => {
+                  onChoose(kind);
+                  close();
+                }}
+              />
+            ) : null}
           </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>
-  );
-}
-
-/** One card: a pressable button with every state (hover, pressed, focus, disabled). */
-function LibraryCard({
-  name,
-  help,
-  pictogram,
-  live,
-  coming,
-  isDisabled,
-  onPress,
-}: {
-  name: string;
-  help: string;
-  pictogram: PictogramName;
-  live: boolean;
-  coming: boolean;
-  isDisabled: boolean;
-  onPress: () => void;
-}) {
-  const t = useT();
-  return (
-    <button
-      aria-disabled={isDisabled || undefined}
-      className={clsx(
-        "flex w-full min-w-0 items-start gap-2.5 rounded-surface border border-field-border bg-field-background px-3 py-2.5 text-start text-foreground outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        isDisabled
-          ? "cursor-not-allowed opacity-50"
-          : "hover:bg-surface-secondary active:scale-[0.97] motion-reduce:active:scale-100",
-      )}
-      disabled={isDisabled}
-      type="button"
-      onClick={onPress}
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-surface bg-surface-tertiary text-accent">
-        <Pictogram name={pictogram} size={20} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="type-small font-semibold">{name}</span>
-          {live ? (
-            <StatusChip icon={Database} label={t("console.website.liveData")} tone="accent" />
-          ) : null}
-          {coming ? (
-            <Chip size="sm" variant="secondary">
-              <Chip.Label>{t("console.website.library.comingChip")}</Chip.Label>
-            </Chip>
-          ) : null}
-        </span>
-        {help ? <span className="type-caption text-muted">{help}</span> : null}
-      </span>
-    </button>
   );
 }

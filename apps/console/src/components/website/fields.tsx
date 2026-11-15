@@ -522,8 +522,9 @@ export function ItemList<T>({
   max: number;
   /** The accessible name of item `i` ("Question 2"). */
   name: (item: T, i: number) => string;
-  addLabel: string;
-  newItem: () => T;
+  /** "Add …" (absent with `newItem`: items come from elsewhere, no Add button). */
+  addLabel?: string;
+  newItem?: () => T;
   onChange: (items: T[]) => void;
   children: (item: T, set: (next: T) => void, i: number) => ReactNode;
 }) {
@@ -574,17 +575,19 @@ export function ItemList<T>({
           </FieldGroup>
         );
       })}
-      <Button
-        className="justify-self-start"
-        isDisabled={items.length >= max}
-        size="sm"
-        variant="secondary"
-        onPress={() => onChange([...items, newItem()])}
-      >
-        <Plus aria-hidden />
-        {addLabel}
-      </Button>
-      {items.length >= max ? (
+      {addLabel && newItem ? (
+        <Button
+          className="justify-self-start"
+          isDisabled={items.length >= max}
+          size="sm"
+          variant="secondary"
+          onPress={() => onChange([...items, newItem()])}
+        >
+          <Plus aria-hidden />
+          {addLabel}
+        </Button>
+      ) : null}
+      {addLabel && newItem && items.length >= max ? (
         <p className="type-small text-muted">{t("console.website.field.atMost", { count: max })}</p>
       ) : null}
     </div>

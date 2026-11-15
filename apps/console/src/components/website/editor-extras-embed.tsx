@@ -1,11 +1,20 @@
 import type { PictogramName } from "@academorix/brand/pictograms";
-import { embedLinkProblem, type SiteEmbedKind, SITE_EMBED_KINDS } from "@academorix/domain";
+import {
+  embedLinkProblem,
+  SITE_BLOCK_LIMITS,
+  SITE_EMBED_KINDS,
+  SITE_LIMITS,
+  type SiteEmbedKind,
+  type SiteText,
+} from "@academorix/domain";
 import { CircleExclamation } from "@gravity-ui/icons";
 import { FieldError, Input, Label, TextField } from "@heroui/react";
 
-import { Pictogram } from "@/components/dashboard/pictogram";
 import { Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+
+import { LangText, type LangProps } from "./fields";
+import { LibraryCard } from "./library-card";
 
 /*
  * Blocks from other services, vetted (canvas EditorEmbedBlocks): Video, Download, Map link and
@@ -16,7 +25,7 @@ import { useT } from "@/lib/i18n";
  *
  *   EmbedLibraryGroup   the section library's "From other services" cards and the notice
  *   EmbedLinkField      a block's link field with the embed-code refusal
- *   EmbedBlockFields    a block's settings: its link and its title (80 characters)
+ *   EmbedBlockFields    a block's settings: its link and its title per language (80 characters)
  */
 
 export const EMBED_PICTOGRAM: Record<SiteEmbedKind, PictogramName> = {
@@ -30,38 +39,34 @@ export const EMBED_PICTOGRAM: Record<SiteEmbedKind, PictogramName> = {
 export function EmbedLibraryGroup({
   onChoose,
   isFull,
+  kinds = SITE_EMBED_KINDS,
 }: {
   onChoose: (kind: SiteEmbedKind) => void;
   /** The page has the most sections it may have. */
   isFull: boolean;
+  /** The blocks to show (a search narrows them); all four by default. */
+  kinds?: readonly SiteEmbedKind[];
 }) {
   const t = useT();
   return (
-    <section aria-labelledby="library-embed" className="grid gap-2">
-      <h4 className="type-small font-semibold" id="library-embed">
+    <section aria-labelledby="library-embed" className="flex flex-col gap-2">
+      <h3
+        className="type-caption font-semibold tracking-wide text-muted uppercase"
+        id="library-embed"
+      >
         {t("console.website.embed.group")}
-      </h4>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {SITE_EMBED_KINDS.map((kind) => (
-          <li key={kind}>
-            <button
-              className="flex w-full items-start gap-3 rounded-lg border border-separator bg-surface p-3 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={isFull}
-              type="button"
-              onClick={() => onChoose(kind)}
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-mark">
-                <Pictogram name={EMBED_PICTOGRAM[kind]} size={20} />
-              </span>
-              <span className="min-w-0">
-                <span className="type-small block font-semibold">
-                  {t.dynamic(`console.website.embed.${kind}`, kind)}
-                </span>
-                <span className="type-caption block text-muted">
-                  {t.dynamic(`console.website.embed.${kind}Help`, "")}
-                </span>
-              </span>
-            </button>
+      </h3>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {kinds.map((kind) => (
+          <li key={kind} className="flex">
+            <LibraryCard
+              help={t.dynamic(`console.website.embed.${kind}Help`, "")}
+              isDisabled={isFull}
+              live={false}
+              name={t.dynamic(`console.website.embed.${kind}`, kind)}
+              pictogram={EMBED_PICTOGRAM[kind]}
+              onPress={() => onChoose(kind)}
+            />
           </li>
         ))}
       </ul>
@@ -97,7 +102,12 @@ export function EmbedLinkField({
   const t = useT();
   const problem = useLinkProblem()(kind, value);
   return (
-    <TextField isInvalid={!!problem} value={value} onChange={onChange}>
+    <TextField
+      isInvalid={!!problem}
+      maxLength={SITE_LIMITS.url}
+      value={value}
+      onChange={(v) => onChange(v.trim())}
+    >
       <Label>{t.dynamic(`console.website.embed.${kind}Link`, kind)}</Label>
       <Input className="font-mono" inputMode="url" />
       <FieldError className="flex items-center gap-1.5">
@@ -108,35 +118,35 @@ export function EmbedLinkField({
   );
 }
 
-export const EMBED_TITLE_MAX = 80;
-
-/** A block's settings: its link (Download picks a file elsewhere) and its title with the count. */
+/**
+ * A link block's settings (video, map link, social post): its link with the embed-code refusal and
+ * its title per language (80 characters, "31 / 80"). A download picks its PDF elsewhere.
+ */
 export function EmbedBlockFields({
   kind,
   link,
   title,
   onLink,
   onTitle,
-}: {
-  kind: SiteEmbedKind;
+  ...lp
+}: LangProps & {
+  kind: Exclude<SiteEmbedKind, "download">;
   link: string;
-  title: string;
+  title: SiteText | undefined;
   onLink: (value: string) => void;
-  onTitle: (value: string) => void;
+  onTitle: (value: SiteText) => void;
 }) {
   const t = useT();
   return (
     <div className="grid gap-4">
-      {kind !== "download" ? <EmbedLinkField kind={kind} value={link} onChange={onLink} /> : null}
-      <TextField maxLength={EMBED_TITLE_MAX} value={title} onChange={onTitle}>
-        <span className="flex justify-between gap-3">
-          <Label>{t("console.website.embed.title")}</Label>
-          <span aria-hidden className="type-caption text-muted tabular-nums">
-            {title.length} / {EMBED_TITLE_MAX}
-          </span>
-        </span>
-        <Input />
-      </TextField>
+      <EmbedLinkField kind={kind} value={link} onChange={onLink} />
+      <LangText
+        {...lp}
+        label={t("console.website.embed.title")}
+        maxLength={SITE_BLOCK_LIMITS.blockTitle}
+        value={title}
+        onChange={onTitle}
+      />
     </div>
   );
 }

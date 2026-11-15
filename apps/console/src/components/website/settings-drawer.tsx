@@ -1,6 +1,7 @@
 import type { SiteEditorV2View } from "@academorix/api";
 import {
   revokeAttemptKey,
+  useAcademyAddOns,
   useCustomDomains,
   useRevertSiteV2,
   useUnpublishSite,
@@ -32,12 +33,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { formatDate } from "@/components/dashboard/format";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
+import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
 import { PublishConfirm, type PublishConfirmSpec } from "./publish-confirm";
 import { chosenCount, missingByPlace, missingTranslations, pageAtPath } from "./publish-model";
@@ -55,6 +58,7 @@ import { ConfirmItsYou, needsStepUp } from "./widgets/confirm-its-you";
  *                       with the texts one press away, the default language
  *   Address             the free address on <slug>.sites.academorix.com, the academy's own
  *                       website domains, and the Own domain add-on line from the price book
+ *   App                 which app the site promotes and where (canvas EditorApp, editor-app.tsx)
  *   Generated pages     the switches of the document's `generated` block
  *   Going back          take the website offline; back to the classic site (both confirmed, both
  *                       with a fresh second factor)
@@ -62,8 +66,8 @@ import { ConfirmItsYou, needsStepUp } from "./widgets/confirm-its-you";
  */
 
 type Mode = "site" | "page";
-type Jump = "seo" | "languages" | "address" | "generated" | "back";
-const JUMPS: readonly Jump[] = ["seo", "languages", "address", "generated", "back"];
+type Jump = "seo" | "languages" | "address" | "app" | "generated" | "back";
+const JUMPS: readonly Jump[] = ["seo", "languages", "address", "app", "generated", "back"];
 
 export function SettingsDrawer({
   isOpen,
@@ -74,8 +78,11 @@ export function SettingsDrawer({
   siteHost,
   onReverted,
   onBeforeRevert,
+  onGoToSection,
   ...lp
 }: LangProps & {
+  /** Close the settings and select a section (App: "Open in Pages"). */
+  onGoToSection?: (id: string) => void;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   doc: SiteDocumentV2;
@@ -138,6 +145,7 @@ export function SettingsDrawer({
             siteHost={siteHost}
             view={view}
             onBeforeRevert={onBeforeRevert}
+            onGoToSection={onGoToSection}
             onReverted={onReverted}
           />
         ) : page ? (
@@ -168,8 +176,10 @@ function WholeSite({
   siteHost,
   onReverted,
   onBeforeRevert,
+  onGoToSection,
   ...lp
 }: LangProps & {
+  onGoToSection?: (id: string) => void;
   doc: SiteDocumentV2;
   view: SiteEditorV2View;
   edit: (f: (d: SiteDocumentV2) => SiteDocumentV2, key?: string) => void;
@@ -255,6 +265,18 @@ function WholeSite({
           "address",
           t("console.website.settings.domain"),
           <Address siteHost={siteHost} view={view} />,
+        )}
+        {part(
+          "app",
+          t("console.website.app.title"),
+          <AppSettings
+            doc={doc}
+            edit={edit}
+            lang={lp.lang}
+            siteHost={siteHost}
+            view={view}
+            onGoToSection={onGoToSection}
+          />,
         )}
         {part(
           "generated",
@@ -547,20 +569,25 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
   const domains = useCustomDomains();
   const website = (domains.data?.domains ?? []).filter((d) => d.purpose === "website");
   const line = useOwnDomainLine();
+  // The Own domain add-on as tenancy keeps it (EditorDomain "active since 2 Nov 2026").
+  const addOns = useAcademyAddOns();
+  const ownDomain = addOns.data?.addOns.find((a) => a.id === "own_domain");
   const example = `www.${tenant?.slug ?? "academy"}.example`;
   const offer =
-    website.length > 0
-      ? t("console.website.settings.addOnActive")
-      : line.kind === "price"
-        ? t(
-            line.everyPlan
-              ? "console.website.settings.addOnPriceEveryPlan"
-              : "console.website.settings.addOnPrice",
-            { price: formatMoney({ amountMinor: line.amountMinor, currency: line.currency }) },
-          )
-        : line.kind === "included"
-          ? t("console.website.settings.addOnIncluded")
-          : t("console.website.settings.addOnInApps");
+    ownDomain?.active && ownDomain.since
+      ? t("console.website.settings.addOnActiveSince", { date: formatDate(ownDomain.since) })
+      : ownDomain?.active || website.length > 0
+        ? t("console.website.settings.addOnActive")
+        : line.kind === "price"
+          ? t(
+              line.everyPlan
+                ? "console.website.settings.addOnPriceEveryPlan"
+                : "console.website.settings.addOnPrice",
+              { price: formatMoney({ amountMinor: line.amountMinor, currency: line.currency }) },
+            )
+          : line.kind === "included"
+            ? t("console.website.settings.addOnIncluded")
+            : t("console.website.settings.addOnInApps");
   const row = "flex items-start gap-3 py-3 first:pt-0 last:pb-0";
   return (
     <div className="grid gap-3">

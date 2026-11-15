@@ -5,6 +5,7 @@ import {
   SITE_V2_LIMITS,
   siteChanges,
   type SiteDocumentV2,
+  type SiteFormKind,
   type SiteLocale,
   type SiteSectionKindV2,
 } from "@academorix/domain";
@@ -42,6 +43,7 @@ import {
   SchedulePublishDialog,
   ScheduleTopBarItems,
 } from "./editor-extras-schedule";
+import { OpenFormsSettings } from "./editor-blocks-fields";
 import { FormsSettingsDrawer } from "./forms-settings";
 import { AnnouncementForm, FooterForm, HeaderForm, PageForm } from "./frame-forms";
 import { WebsiteHistory } from "./history";
@@ -207,6 +209,7 @@ function EditorBody({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [formsOpen, setFormsOpen] = useState(false);
+  const openForms = useCallback(() => setFormsOpen(true), []);
   const preview = useSitePreview(!!siteOrigin);
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
@@ -316,7 +319,7 @@ function EditorBody({
     setSelection({ type: "page", id: r.pageId });
   };
 
-  const onAddSection = (kind: SiteSectionKindV2) => {
+  const onAddSection = (kind: SiteSectionKindV2, variant?: SiteFormKind) => {
     if (!page) return;
     const after = selectedSection?.page.id === page.id ? selectedSection.section.id : null;
     const r = addSection(
@@ -327,6 +330,7 @@ function EditorBody({
       SITE_LIMITS.sectionsPerPage,
       idTag,
       draft.shared?.takenIds(),
+      variant,
     );
     if (!r) return;
     edit(() => r.doc);
@@ -384,18 +388,20 @@ function EditorBody({
   }, [doc, lang, t]);
 
   const endPanel = (
-    <LinkPagesProvider value={linkPages}>
-      <EndPanel
-        canShowFees={view.canShowFees}
-        doc={doc}
-        edit={edit}
-        lang={lang}
-        selection={selection}
-        slots={slots}
-        onSectionAction={onSectionAction}
-        onSelect={setSelection}
-      />
-    </LinkPagesProvider>
+    <OpenFormsSettings.Provider value={openForms}>
+      <LinkPagesProvider value={linkPages}>
+        <EndPanel
+          canShowFees={view.canShowFees}
+          doc={doc}
+          edit={edit}
+          lang={lang}
+          selection={selection}
+          slots={slots}
+          onSectionAction={onSectionAction}
+          onSelect={setSelection}
+        />
+      </LinkPagesProvider>
+    </OpenFormsSettings.Provider>
   );
   const Surface = surface === "website" ? null : slots.surfaces?.[surface];
   const Provider = slots.Provider ?? PassThrough;
@@ -653,7 +659,6 @@ function EditorBody({
           max={SITE_LIMITS.sectionsPerPage}
           pageName={pageName}
           onChoose={onAddSection}
-          onChooseAction={() => setFormsOpen(true)}
           onChooseAnnouncement={() => {
             setTab("pages");
             setSelection({ type: "frame", part: "announcement" });
@@ -667,6 +672,10 @@ function EditorBody({
           isOpen={settingsOpen}
           siteHost={siteHost}
           view={view}
+          onGoToSection={(id) => {
+            setSettingsOpen(false);
+            onPreviewSelect(id);
+          }}
           onOpenChange={setSettingsOpen}
           onBeforeRevert={draft.pauseSaves}
           onReverted={onReverted}

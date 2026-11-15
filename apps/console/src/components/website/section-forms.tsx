@@ -37,6 +37,16 @@ import {
   Toggle,
   type LangProps,
 } from "./fields";
+import {
+  AppFields,
+  FormFields,
+  MapFields,
+  OpenDayFields,
+  PartnersFields,
+  SocialFields,
+  VideoFields,
+} from "./editor-blocks-fields";
+import { DownloadFields } from "./editor-downloads";
 import { LiveItems as CoachItems, type PanelLiveSection } from "./live-items";
 import { NewsFields } from "./news-section";
 import { PictogramPicker, type FeaturePictogram } from "./panel-pictogram";
@@ -61,8 +71,9 @@ import { newLink } from "./website-model";
  * chosen records to the `LiveItems` slot. Pictures (hero photo, text picture, gallery) go through
  * the picture drawer, with who is in each one declared and every child tagged.
  *
- * Long texts are plain text areas: the console has no shared rich text editor, and the site
- * draws paragraphs from line breaks.
+ * Long texts are plain text areas (the site draws paragraphs from line breaks); a news post's
+ * words use the rich text editor (news-rich-text.tsx). The wave 3f kinds (link blocks, open day,
+ * partners, forms, app) have their fields in editor-blocks-fields.tsx and editor-downloads.tsx.
  */
 
 export interface SectionFormProps extends EditorLanguage {
@@ -557,6 +568,22 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
     case "branches":
     case "coaches":
       return <LiveFields {...p} section={s} onChange={onChange} />;
+    case "video":
+      return <VideoFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "social":
+      return <SocialFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "map":
+      return <MapFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "download":
+      return <DownloadFields {...lp} section={s} onChange={onChange} />;
+    case "openday":
+      return <OpenDayFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "partners":
+      return <PartnersFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "form":
+      return <FormFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
+    case "app":
+      return <AppFields {...lp} locales={p.locales} section={s} onChange={onChange} />;
   }
 }
 

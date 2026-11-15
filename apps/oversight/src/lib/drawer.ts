@@ -51,6 +51,7 @@ export function pushDrawer(stack: readonly EntityRef[], ref: EntityRef): EntityR
  */
 export const RECORD_LISTS = {
   academy: "academies",
+  alert: "alerts",
   case: "cases",
   request: "requests",
   inspection: "inspections",

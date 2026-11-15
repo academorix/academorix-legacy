@@ -1,6 +1,5 @@
 import type {
   AcademyEntity,
-  AlertEntity,
   CaseEntity,
   EntityRef,
   EntityView,
@@ -12,7 +11,7 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -25,6 +24,8 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { AlertDrawerBody, AlertDrawerFooter } from "@/components/alert-drawer";
+import { AssignAlertSheet, DismissAlertSheet, useAlertsWords } from "@/components/alert-kit";
 import { OverlaySheet } from "@/components/overlay";
 import { PublicRegisterLink } from "@/components/public-register-link";
 import { EntityLink } from "@/components/entity-link";
@@ -35,7 +36,6 @@ import {
   Fact,
   Facts,
   PersonAvatar,
-  LevelChip,
   LicenceChip,
   Loading,
   LoadError,
@@ -52,7 +52,7 @@ import { RecordPagerControl } from "@/components/kit-console/record-pager";
 import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { useAlertText, useNames } from "@/lib/names";
+import { useNames } from "@/lib/names";
 import { useTextRef } from "@/lib/text-ref";
 import { isBuilt } from "@/lib/nav";
 import { RequestFacts, RequestPeople } from "@/screens/request";
@@ -339,46 +339,6 @@ function PlaceBody({ e }: { e: PlaceEntity }) {
   );
 }
 
-function AlertBody({ e }: { e: AlertEntity }) {
-  const { t, text } = useI18n();
-  const { date, time } = useFmt();
-  const names = useNames();
-  const words = useAlertText();
-  const { detail } = words({ ...e, canOpen: true, pinned: false });
-  return (
-    <Section title={t("oversight.drawer.alert.what")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <LevelChip level={e.level} />
-        <span className="text-sm">{detail}</span>
-      </div>
-      <Facts>
-        {e.academy ? (
-          <Fact label={t("oversight.drawer.academy.label")}>
-            <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
-              {text(e.academy.name)}
-            </EntityLink>
-          </Fact>
-        ) : null}
-        {e.areaId ? (
-          <Fact label={t("oversight.drawer.where")}>
-            <EntityLink entity={{ kind: "area", id: e.areaId }}>{names.area(e.areaId)}</EntityLink>
-          </Fact>
-        ) : null}
-        <Fact label={t("oversight.drawer.alert.since")}>
-          {date(e.since)} · <span dir="ltr">{time(e.since)}</span>
-        </Fact>
-        <Fact label={t("oversight.drawer.alert.assigned")}>
-          {e.assignedTo ? (
-            <OfficialLine official={e.assignedTo} />
-          ) : (
-            t("oversight.drawer.alert.unassigned")
-          )}
-        </Fact>
-      </Facts>
-    </Section>
-  );
-}
-
 function InspectionBody({ e }: { e: InspectionEntity }) {
   const { t, td, text } = useI18n();
   const { date, n } = useFmt();
@@ -537,7 +497,7 @@ function RequestBody({ e }: { e: RequestEntity }) {
 
 function useTitle() {
   const { t, text } = useI18n();
-  const words = useAlertText();
+  const alertWords = useAlertsWords();
   return (e: EntityView): { title: string; kicker: string } => {
     switch (e.kind) {
       case "academy":
@@ -548,8 +508,11 @@ function useTitle() {
         return { title: text(e.name), kicker: t("oversight.drawer.office.label") };
       case "alert":
         return {
-          title: words({ ...e, canOpen: true, pinned: false }).title,
-          kicker: t("oversight.drawer.alert.label"),
+          title: alertWords.title(e),
+          // The number is Latin: isolated, so it keeps its own direction in Arabic.
+          kicker: `${t("oversight.drawer.alert.label")} \u2066${e.number}\u2069${
+            e.academy ? ` · ${text(e.academy.name)}` : ""
+          }`,
         };
       case "inspection":
         return { title: text(e.academy.name), kicker: t("oversight.drawer.inspection.label") };
@@ -581,7 +544,7 @@ function Body({ e }: { e: EntityView }) {
     case "office":
       return <PlaceBody e={e} />;
     case "alert":
-      return <AlertBody e={e} />;
+      return <AlertDrawerBody e={e} />;
     case "inspection":
       return <InspectionBody e={e} />;
     case "case":
@@ -610,6 +573,8 @@ function Layer({ depth }: { depth: number }) {
   );
   const entity = useEntity(ref ?? null);
   const titleOf = useTitle();
+  // An alert's two sheets stack on its drawer: the written reason, and who takes it.
+  const [sheet, setSheet] = useState<"dismiss" | "assign" | null>(null);
   if (!ref) return null;
 
   const head = entity.data ? titleOf(entity.data) : null;
@@ -627,11 +592,19 @@ function Layer({ depth }: { depth: number }) {
   // Escape, the close button, the scrim and Back all close one level: this one.
   const close = () => closeFrom(depth);
 
+  const alert = data?.kind === "alert" ? data : null;
+  const caseId = alert?.detail.story.find((x) => x.opens?.kind === "case")?.opens?.id;
   return (
     <OverlaySheet
-      above={stack.length - 1 - depth}
+      above={stack.length - 1 - depth + (sheet ? 1 : 0)}
       footer={
-        page && isBuilt(page) ? (
+        alert ? (
+          <AlertDrawerFooter
+            e={alert}
+            onAssign={() => setSheet("assign")}
+            onDismiss={() => setSheet("dismiss")}
+          />
+        ) : page && isBuilt(page) ? (
           <Button size="sm" variant="primary" onPress={() => void navigate(page)}>
             {t("oversight.drawer.openPage")}
           </Button>
@@ -653,7 +626,29 @@ function Layer({ depth }: { depth: number }) {
       }
       kicker={head?.kicker ?? ""}
       level={depth}
-      stacked={<Layer depth={depth + 1} />}
+      stacked={
+        <>
+          <Layer depth={depth + 1} />
+          {alert && sheet === "dismiss" ? (
+            <DismissAlertSheet
+              alert={alert}
+              caseId={caseId}
+              level={depth + 1}
+              total={depth + 1}
+              onBack={() => setSheet(null)}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+          {alert && sheet === "assign" ? (
+            <AssignAlertSheet
+              alert={alert}
+              current={alert.assignedTo?.id ?? null}
+              level={depth + 1}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+        </>
+      }
       title={head?.title ?? t("oversight.drawer.loading")}
       width="standard"
       onBack={depth > 0 ? close : undefined}

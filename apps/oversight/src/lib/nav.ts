@@ -15,6 +15,7 @@ export type NavIcon =
   | "overview"
   | "register"
   | "map"
+  | "alerts"
   | "inspections"
   | "cases"
   | "requests"
@@ -81,6 +82,13 @@ export const NAV: readonly NavGroup[] = [
         icon: "register",
       },
       { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map", workspace: true },
+      {
+        section: "alerts",
+        to: "/alerts",
+        labelKey: "oversight.nav.alerts",
+        icon: "alerts",
+        count: "alerts",
+      },
     ],
   },
   {

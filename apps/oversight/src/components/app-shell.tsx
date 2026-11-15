@@ -1,6 +1,7 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import {
   Bars,
+  Bell,
   Briefcase,
   ChartColumn,
   Display,
@@ -79,6 +80,7 @@ const ICONS: Record<NavIcon, Icon> = {
   overview: ChartColumn,
   register: LayoutList,
   map: MapPin,
+  alerts: Bell,
   inspections: ListCheck,
   cases: Briefcase,
   requests: Envelope,

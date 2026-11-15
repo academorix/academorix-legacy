@@ -107,6 +107,8 @@ export interface AlertDetail {
   rule: TextRef;
   /** The standard the signal watches, when it watches one. */
   standardKey?: StandardKey;
+  /** The pack version the standard is in. */
+  packVersion?: string;
   figures: readonly AlertFigure[];
   /** Sessions and adults are counted, never children: the age band is the sessions' own. */
   byAgeBand: readonly { band: AgeBand; below: number; of: number }[];

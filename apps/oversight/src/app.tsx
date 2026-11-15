@@ -139,6 +139,9 @@ const PortalHomeScreen = lazy(async () => ({
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
 }));
+const AlertsScreen = lazy(async () => ({
+  default: (await import("./screens/alerts")).AlertsScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -363,6 +366,10 @@ const router = createBrowserRouter([
               {
                 path: "/map",
                 element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
+              },
+              {
+                path: "/alerts",
+                element: <Section section="alerts">{(s) => <AlertsScreen session={s} />}</Section>,
               },
               {
                 path: "/audit",

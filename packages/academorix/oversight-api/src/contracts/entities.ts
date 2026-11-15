@@ -153,7 +153,11 @@ export interface AlertEntity {
   assignedTo: OfficialRef | null;
   acknowledged: { by: OfficialRef; at: IsoDateTime } | null;
   /** Set once the alert was dismissed. A dismissed alert still opens for the officials who may. */
-  dismissed: { by: OfficialRef; at: IsoDateTime } | null;
+  dismissed: {
+    by: OfficialRef;
+    at: IsoDateTime;
+    reason: "handled_in_case" | "figures_wrong" | "not_a_risk" | "other";
+  } | null;
   /** The rule, figures, history and story of the signal. */
   detail: AlertDetail;
   related: readonly EntityRef[];

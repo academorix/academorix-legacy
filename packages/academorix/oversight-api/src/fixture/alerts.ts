@@ -9,6 +9,7 @@ import type {
 import type { AlertEntity } from "../contracts/entities";
 import type { AlertLevel, OfficialRef } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { PACK } from "./academies-data";
 import { recordAudit } from "./admin-state";
 import {
   ALERT_SEEDS,
@@ -323,9 +324,15 @@ function detailOf(caller: Caller, seed: AlertSeed, state: FixtureState): AlertDe
   }
 
   return {
-    rule: { key: RULE_KEY[seed.signal] },
+    rule: {
+      key: RULE_KEY[seed.signal],
+      ...(seed.signal === "sessions_below_ratio" ? { params: { pct: 5 } } : {}),
+    },
     ...(seed.signal === "sessions_below_ratio"
-      ? { standardKey: "health_safety.sessions_within_ratio" as const }
+      ? {
+          standardKey: "health_safety.sessions_within_ratio" as const,
+          packVersion: PACK.version,
+        }
       : {}),
     figures,
     byAgeBand,
@@ -368,7 +375,7 @@ export function alertEntity(caller: Caller, id: string, state: FixtureState): Al
     restricted: false,
     assignedTo: row.assignedTo,
     acknowledged: row.acknowledged,
-    dismissed: row.dismissed ? { by: row.dismissed.by, at: row.dismissed.at } : null,
+    dismissed: row.dismissed,
     detail: detailOf(caller, seed, state),
     related: [
       ...(seed.academy ? [{ kind: "academy" as const, id: world.academy(seed.academy).id }] : []),

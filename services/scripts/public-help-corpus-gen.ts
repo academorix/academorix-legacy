@@ -10,18 +10,30 @@ import { writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AI_PAGES } from "../../apps/web/lib/marketing/content/docs/ai";
-import { PRICING_PAGES } from "../../apps/web/lib/marketing/content/docs/pricing";
-import { PRODUCT_PAGES } from "../../apps/web/lib/marketing/content/docs/product";
-import { SAFETY_PAGES } from "../../apps/web/lib/marketing/content/docs/safety";
+import type { PageDoc } from "../../apps/web/lib/marketing/content";
+import { DOCS as AI_DOCS } from "../../apps/web/lib/marketing/content/docs/land/ai";
+import { DOCS as DEMO_DOCS } from "../../apps/web/lib/marketing/content/docs/land/demo";
+import { DOCS as PLATFORM_DOCS } from "../../apps/web/lib/marketing/content/docs/land/platform";
+import { PRICING_PAGES } from "../../apps/web/lib/marketing/content/docs/land/pricing";
+import { DOCS as SAFETY_DOCS } from "../../apps/web/lib/marketing/content/docs/land/safety";
 import { specialTerms } from "../insights/assistant/checks";
 import { buildPublicHelpCorpus } from "../insights/assistant/public-help-build";
+
+/** The page documents of a land area (its `DOCS` also hold other document types). */
+const pagesOf = (docs: { _type: string }[]): PageDoc[] =>
+  docs.filter((d) => d._type === "page") as PageDoc[];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const target = resolve(here, "../insights/assistant/generated/public-help-corpus.ts");
 
 const corpus = buildPublicHelpCorpus(
-  [...PRODUCT_PAGES, ...AI_PAGES, ...PRICING_PAGES, ...SAFETY_PAGES],
+  [
+    ...pagesOf(PLATFORM_DOCS),
+    ...pagesOf(DEMO_DOCS),
+    ...pagesOf(AI_DOCS),
+    ...PRICING_PAGES,
+    ...pagesOf(SAFETY_DOCS),
+  ],
   (t) => specialTerms(t).length > 0,
 );
 

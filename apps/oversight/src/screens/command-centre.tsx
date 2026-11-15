@@ -24,6 +24,7 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
+import { ActionLink } from "@/components/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useAddressValue } from "@/lib/address";
@@ -214,14 +215,35 @@ function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall
           {alert.restricted ? t("oversight.alert.restricted") : detail}
         </p>
       </div>
-      <span className={clsx("whitespace-nowrap text-muted", wall ? "text-lg" : "text-xs")}>
-        {sameDay(alert.since, now) ? time(alert.since) : day(alert.since)}
+      <span
+        className={clsx(
+          "flex flex-col items-end whitespace-nowrap text-muted",
+          wall ? "text-lg" : "text-xs",
+        )}
+      >
+        <span>{sameDay(alert.since, now) ? time(alert.since) : day(alert.since)}</span>
+        <span className="font-medium text-foreground">
+          {alert.restricted
+            ? t("oversight.wall.alertStatusLead")
+            : t("oversight.wall.alertStatusOpen")}
+        </span>
       </span>
     </li>
   );
 }
 
-function AlertsFeed({ data, now, wall }: { data: WallView; now: string; wall: boolean }) {
+function AlertsFeed({
+  data,
+  now,
+  wall,
+  seeAll = false,
+}: {
+  data: WallView;
+  now: string;
+  wall: boolean;
+  /** The official may open the alerts page: the feed links to it. */
+  seeAll?: boolean;
+}) {
   const { t } = useI18n();
   const { n } = useFmt();
   return (
@@ -234,12 +256,20 @@ function AlertsFeed({ data, now, wall }: { data: WallView; now: string; wall: bo
       >
         <h2 className={clsx("type-section-title", wall && "text-2xl")}>
           {t("oversight.wall.alerts")}
+          {wall ? null : (
+            <span className="ms-2 text-muted tabular-nums">{n(data.alerts.open)}</span>
+          )}
         </h2>
-        <p className={clsx("text-muted", wall ? "text-lg" : "text-xs")}>
-          {t("oversight.wall.alertsOpen", {
-            open: n(data.alerts.open),
-            serious: n(data.alerts.serious),
-          })}
+        <p className={clsx("flex items-baseline gap-3 text-muted", wall ? "text-lg" : "text-xs")}>
+          <span>
+            {t("oversight.wall.alertsOpen", {
+              open: n(data.alerts.open),
+              serious: n(data.alerts.serious),
+            })}
+          </span>
+          {!wall && seeAll ? (
+            <ActionLink href="/alerts">{t("oversight.wall.allAlerts")}</ActionLink>
+          ) : null}
         </p>
       </header>
       {data.alerts.top.length ? (
@@ -563,7 +593,12 @@ function WallBody({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {map}
         <div className="space-y-4">
-          <AlertsFeed data={data} now={session.now} wall={false} />
+          <AlertsFeed
+            data={data}
+            now={session.now}
+            seeAll={session.can.sections.includes("alerts")}
+            wall={false}
+          />
           <InspectionsToday data={data} wall={false} />
         </div>
       </div>

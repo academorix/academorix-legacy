@@ -850,6 +850,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff.updated": a("Staff member updated", "structure", "staff", "update"),
   "staff.photo_set": a("Staff photo set", "structure", "staff", "update"),
   "staff.photo_removed": a("Staff photo removed", "structure", "staff", "update"),
+  // Staff official photos (2026-11-14): status words and booleans only, never a file id.
+  "staff_photo.submitted": a(
+    "Staff official photo sent for approval",
+    "structure",
+    "staff",
+    "update",
+  ),
+  "staff_photo.withdrawn": a("Staff official photo withdrawn", "structure", "staff", "update"),
+  "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
+  "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
+  "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
   "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
   "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
   "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),

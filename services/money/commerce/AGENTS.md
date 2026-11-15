@@ -47,6 +47,9 @@
   second `payment_pending` is raised. A later payment settles that same live invoice once
   (`confirmPaidPaygBooking` finds no held row). A mark corrected to absent / excused instead lets
   the hold expire and the invoice be voided as before.
+  Until it is paid or voided the booking stays in `bookingsAwaitingPayment` (and so in the awaiting-payment
+  list on `GET /events/:id/bookings`) with `attended: true`: "attended, still owed", `payBy` the invoice's
+  due date, no countdown and no seat release. `amountMinor` there is what is still outstanding.
 - People unreachable during a payer check answers `unavailable`
   (`commerce_payer_check_unavailable`), never a guessed yes and never "not the guardian"; only a
   definite answer from people is a refusal (final review 4, `guardians.ts`).

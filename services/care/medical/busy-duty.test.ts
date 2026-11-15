@@ -50,9 +50,9 @@ describe("the on-duty medical card in a busy academy", () => {
       },
       { authData: w.owner },
     );
-    // The unnarrowed read is full of other sessions and misses the coach's (the old failure).
-    expect(all.sessions).toHaveLength(300);
-    expect(all.sessions.map((s) => s.event.id)).not.toContain(onDuty);
+    // Even the unnarrowed internal read now pages through every matching session.
+    expect(all.sessions.length).toBeGreaterThan(300);
+    expect(all.sessions.map((s) => s.event.id)).toContain(onDuty);
 
     const open = await medical.medicalCard(
       { athleteId: adam, eventId: onDuty },

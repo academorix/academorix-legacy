@@ -26,6 +26,7 @@ import {
   splitName,
 } from "@/components/safety/labels";
 import { Avatar } from "@/components/ui/avatar";
+import { StaffAvatar } from "@/components/ui/staff-avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -438,6 +439,14 @@ function HistoryRow({ event: h }: { event: PickupEventView }) {
         </Text>
         {blocked ? <Text className="font-body text-xs text-foreground">{h.reason}</Text> : null}
       </View>
+      {/* The staff member who checked the collector at the gate: their official photo once approved. */}
+      <StaffAvatar
+        userId={h.verifiedBy}
+        role="coach"
+        size="sm"
+        seed={h.verifiedBy}
+        {...splitName(h.verifiedByName)}
+      />
     </View>
   );
 }

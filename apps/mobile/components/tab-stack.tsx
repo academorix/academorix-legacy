@@ -6,10 +6,12 @@ import { Platform, Pressable, View } from "react-native";
 
 import { useScript, useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { isStaffPersona } from "@/lib/staff-photo";
 import { scriptFonts } from "@/lib/typography";
 
 import { AssistantButton } from "./ai/assistant-button";
 import { Avatar } from "./ui/avatar";
+import { StaffAvatar } from "./ui/staff-avatar";
 
 type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
 
@@ -56,27 +58,36 @@ export function useTabHeaderOptions(): StackOptions {
  */
 export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 
-/** Header avatar → profile switcher sheet (roles, academy, sign out). */
+/**
+ * Header avatar → profile switcher sheet (roles, academy, sign out). In a staff persona it shows
+ * the member's own approved official photo in this academy, else their character (never the
+ * sign-in picture); in the family or athlete app, never an official photo.
+ */
 export function ProfileAvatarButton() {
-  const { me } = useSession();
+  const { me, persona } = useSession();
   const t = useT();
   if (!me) return null;
+  const person = {
+    role: avatarRoleForAny(me.grants.map((g) => g.role)),
+    firstName: me.user.firstName,
+    lastName: me.user.lastName,
+    size: "md" as const,
+    seed: me.user.id,
+    avatar: me.user.avatar,
+  };
   return (
     <Pressable
+      testID="header.profile"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.shell.switchProfile")}
       hitSlop={8}
       onPress={() => router.push("/switch-profile")}
     >
-      <Avatar
-        role={avatarRoleForAny(me.grants.map((g) => g.role))}
-        firstName={me.user.firstName}
-        lastName={me.user.lastName}
-        photoUrl={me.user.avatarUrl}
-        size="md"
-        seed={me.user.id}
-        avatar={me.user.avatar}
-      />
+      {isStaffPersona(persona) ? (
+        <StaffAvatar {...person} userId={me.user.id} />
+      ) : (
+        <Avatar {...person} photoUrl={me.user.avatarUrl} />
+      )}
     </Pressable>
   );
 }

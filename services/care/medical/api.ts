@@ -134,8 +134,8 @@ async function decide(
     const from = new Date(Date.now() - 3 * 3_600_000);
     const to = new Date(Date.now() + 7 * 86_400_000);
     const teamIds = new Set(coached.map((t) => t.teamId));
-    // Only the coached teams' sessions: scheduling's read stops at 300, so a busy academy's other
-    // sessions must not push the coach's own out of it (the window itself stays as it is).
+    // Only the coached teams' sessions: narrowed to avoid loading unrelated sessions (the internal
+    // read pages every match; the window itself stays as it is).
     const r = await scheduling.sessionsBetween({
       from: from.toISOString(),
       to: to.toISOString(),

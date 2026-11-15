@@ -5,6 +5,8 @@ import type { Locator, Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
+import { uniqueSurname } from "../support/people";
+import { ownerApi, startedTrialSession } from "../support/trials";
 
 /*
  * The six console pages that left "planned" on 2026-09-29: Regions, Rosters, Trials, Private
@@ -174,9 +176,17 @@ test.describe("console pages — owner", () => {
   });
 
   test("trials: record an outcome and convert to a registration", async ({ page }) => {
+    // The seed has only upcoming trials: this test's child has attended a session that started.
+    const child = { firstName: "Outcome", lastName: uniqueSurname("Trial") };
+    const api = await ownerApi();
+    try {
+      await startedTrialSession(api, "U12 Girls", [], [child]);
+    } finally {
+      await api.dispose();
+    }
     await openConsole(page, "/teams/trials");
     const attended = page.getByRole("grid", { name: "Attended trialists" });
-    await attended.getByRole("row").first().click();
+    await attended.getByRole("row").filter({ hasText: child.lastName }).click();
     const drawer = page.getByRole("dialog").last();
     await drawer.getByRole("button", { name: "Offer a place" }).click();
     await drawer.getByRole("button", { name: "Save outcome" }).click();
@@ -185,9 +195,19 @@ test.describe("console pages — owner", () => {
   });
 
   test("trials: drag a trialist Invited → Attended → Offer, then convert", async ({ page }) => {
+    // A walk-in came to a session that has started, with attendance not yet recorded.
+    const walkIn = { firstName: "Walk-in", lastName: uniqueSurname("Trial") };
+    const api = await ownerApi();
+    try {
+      await startedTrialSession(api, "U12 Girls", [walkIn]);
+    } finally {
+      await api.dispose();
+    }
     await openConsole(page, "/teams/trials");
-    // The seed's walk-in came to a past session with attendance not yet recorded.
-    const card = column(page, "Invited").getByRole("row").filter({ hasText: "Walk-in" }).first();
+    const card = column(page, "Invited")
+      .getByRole("row")
+      .filter({ hasText: walkIn.lastName })
+      .first();
     const { key } = await cardOf(card);
 
     await dragCard(page, card, "Attended");
@@ -205,10 +225,17 @@ test.describe("console pages — owner", () => {
   });
 
   test("trials: declining by drag asks for the family's reason", async ({ page }) => {
+    const child = { firstName: "Decline", lastName: uniqueSurname("Trial") };
+    const api = await ownerApi();
+    try {
+      await startedTrialSession(api, "U12 Girls", [], [child]);
+    } finally {
+      await api.dispose();
+    }
     await openConsole(page, "/teams/trials");
     const card = column(page, "Attended")
       .getByRole("row")
-      .filter({ hasText: "Awaiting outcome" })
+      .filter({ hasText: child.lastName })
       .first();
     const { key, name } = await cardOf(card);
 
@@ -279,6 +306,14 @@ test.describe("console pages — coach", () => {
   });
 
   test("trials: moves his role can't make snap back with the reason", async ({ page }) => {
+    // Daniel coaches U12 Girls: a child there who has attended is his to judge.
+    const child = { firstName: "Judged", lastName: uniqueSurname("Trial") };
+    const api = await ownerApi();
+    try {
+      await startedTrialSession(api, "U12 Girls", [], [child]);
+    } finally {
+      await api.dispose();
+    }
     await openConsole(page, "/teams/trials");
     // An upcoming trial: attendance waits for the session.
     const upcoming = column(page, "Invited")
@@ -294,7 +329,7 @@ test.describe("console pages — coach", () => {
     await expect(trialist(page, "Attended", key)).toHaveCount(0);
 
     // Nothing goes back to Invited — inviting stays with the front desk.
-    const judged = column(page, "Attended").getByRole("row").first();
+    const judged = column(page, "Attended").getByRole("row").filter({ hasText: child.lastName });
     const { key: judgedKey } = await cardOf(judged);
     await dragCard(page, judged, "Invited");
     await expect(page.getByText(/Inviting stays with the front desk/)).toBeVisible();

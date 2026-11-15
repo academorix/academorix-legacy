@@ -21,6 +21,7 @@ import { dunningSweep } from "./dunning";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
+import { staffPhotoPurgeSweep } from "./staff-photos";
 import { workflowTick } from "./events";
 import { workflows } from "./workflows";
 
@@ -64,6 +65,13 @@ export const _staffTransferSweep = new CronJob("tenancy-staff-transfer-sweep", {
   title: "Complete approved staff transfers on their effective date",
   every: "1h",
   endpoint: staffTransferSweep,
+});
+
+/** Official photos of people with no staff role for 30 days are deleted (staff-photos.ts). */
+export const _staffPhotoPurge = new CronJob("tenancy-staff-photo-purge", {
+  title: "Delete official photos of people who left 30 days ago",
+  every: "6h",
+  endpoint: staffPhotoPurgeSweep,
 });
 
 /*

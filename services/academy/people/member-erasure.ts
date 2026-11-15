@@ -4,6 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
+import type { AuditInput } from "../../lib/audit";
 import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 
@@ -42,6 +43,7 @@ export interface PeopleErasureCounts {
   invites: number;
   invitesRevoked: number;
   athleteLogins: number;
+  root: string;
 }
 
 async function count(em: EntityManager, sql: string, params: unknown[]): Promise<number> {
@@ -50,6 +52,23 @@ async function count(em: EntityManager, sql: string, params: unknown[]): Promise
     params,
   );
   return r[0]?.n ?? 0;
+}
+
+/** The audit event of one academy's erasure: the user id and counts only. */
+export function erasureAudit(tenantID: string, userId: string, c: PeopleErasureCounts): AuditInput {
+  return {
+    action: "people_member.erased",
+    scopePath: c.root,
+    target: { type: "user", id: userId, label: null },
+    changes: [
+      { field: "guardianRecordsCleared", after: c.guardians, class: "internal" },
+      { field: "registrationCopiesCleared", after: c.registrations, class: "internal" },
+      { field: "inviteAddressesCleared", after: c.invites, class: "internal" },
+      { field: "invitesRevoked", after: c.invitesRevoked, class: "internal" },
+      { field: "athleteLoginsUnlinked", after: c.athleteLogins, class: "internal" },
+    ],
+    dedupeKey: `people.erased:${tenantID}:${userId}`,
+  };
 }
 
 export async function onAccountErased(
@@ -134,7 +153,19 @@ export async function onAccountErased(
               AND user_id = ?::uuid`,
           [u],
         );
-        return { guardians, registrations, invites, invitesRevoked, athleteLogins };
+        const root = (
+          await em.execute<{ path: string | null }[]>(
+            `SELECT path::text AS path FROM tenant_roots LIMIT 1`,
+          )
+        )[0]?.path;
+        return {
+          guardians,
+          registrations,
+          invites,
+          invitesRevoked,
+          athleteLogins,
+          root: root ?? "",
+        };
       });
     } catch (e) {
       logError("people member erasure failed for a tenant", {
@@ -147,19 +178,7 @@ export async function onAccountErased(
     if (total === 0) continue;
     tenants++;
     rows += total;
-    await recordSystemAudit(tenantID, "Account erasure", {
-      action: "people_member.erased",
-      scopePath: "",
-      target: { type: "user", id: msg.userId, label: null },
-      changes: [
-        { field: "guardianRecordsCleared", after: c.guardians, class: "internal" },
-        { field: "registrationCopiesCleared", after: c.registrations, class: "internal" },
-        { field: "inviteAddressesCleared", after: c.invites, class: "internal" },
-        { field: "invitesRevoked", after: c.invitesRevoked, class: "internal" },
-        { field: "athleteLoginsUnlinked", after: c.athleteLogins, class: "internal" },
-      ],
-      dedupeKey: `people.erased:${tenantID}:${msg.userId}`,
-    });
+    await recordSystemAudit(tenantID, "Account erasure", erasureAudit(tenantID, msg.userId, c));
   }
 
   // The invite inbox is global (ids only): which academy holds an invite for which user.

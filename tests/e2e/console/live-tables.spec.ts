@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 
+import { API_URL } from "../api/support/env";
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
 import { storageStatePath } from "../support/personas";
@@ -61,20 +64,35 @@ test.describe("@live invoice table", () => {
     await pinClock(pageB);
 
     try {
+      // An invoice of this test's own to void: an order's invoice can't be voided ("cancel the
+      // order instead"), so issue a one-off one for an athlete the seed has billed.
+      const listed = await pageB.request.get(`${API_URL}/commerce/admin/invoices`);
+      expect(listed.ok(), `invoices: ${listed.status()}`).toBe(true);
+      const athleteId = (
+        (await listed.json()) as { invoices: { athleteId: string | null }[] }
+      ).invoices
+        .map((i) => i.athleteId)
+        .find((id) => id !== null);
+      expect(athleteId, "an athlete the seed has invoiced").toBeTruthy();
+      const issued = await pageB.request.post(`${API_URL}/commerce/admin/invoices`, {
+        headers: { "Idempotency-Key": `e2e-live-invoice-${randomUUID()}` },
+        data: {
+          athleteId,
+          description: "E2E live-tables invoice",
+          amountMinor: 5_000,
+          dueOn: "2031-01-15",
+        },
+      });
+      expect(issued.ok(), `issue invoice: ${issued.status()} ${await issued.text()}`).toBe(true);
+      const invoiceMatch = [((await issued.json()) as { number: string }).number];
+
       // Page B opens the invoices list.
       await openConsole(pageB, "/finance/invoices");
       const grid = pageB.getByRole("grid", { name: "Invoices" });
       await expect(grid.getByRole("row").nth(1)).toBeVisible();
-
-      // Pick a Due/Overdue invoice row (the seeded fixtures have them).
-      const openRow = grid
-        .getByRole("row")
-        .filter({ has: pageB.getByRole("button", { name: /^Actions for / }) })
-        .filter({ hasText: /Due|Overdue/ })
-        .first();
-      const rowText = (await openRow.textContent()) ?? "";
-      const invoiceMatch = rowText.match(/INV-\d+/);
-      expect(invoiceMatch, "an open invoice to void").toBeTruthy();
+      await expect(
+        grid.getByRole("row").filter({ hasText: invoiceMatch[0]! }).first(),
+      ).toBeVisible();
 
       // Page A opens invoices and voids that same invoice.
       await openConsole(pageA, "/finance/invoices");

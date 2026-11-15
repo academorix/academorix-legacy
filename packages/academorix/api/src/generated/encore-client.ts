@@ -7993,9 +7993,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }
@@ -8107,9 +8106,14 @@ export namespace scheduling {
 
         currency: string
         /**
-         * The hold ends then: unpaid, the booking is cancelled and the seat goes back.
+         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
          */
         payBy: string
+
+        /**
+         * Staff kept an attended session whose invoice is still owed; absent for a held place.
+         */
+        attended?: boolean
     }
 
     export interface BookingSettingsRequest {
@@ -8761,9 +8765,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }
@@ -41904,6 +41907,43 @@ export namespace tenancy {
         amountMinor: number
     }
 
+    export interface MyStaffPhotoWire {
+        /**
+         * The caller holds a staff role in this academy (only then may they add a photo).
+         */
+        eligible: boolean
+
+        /**
+         * Their staff record here; null until their first photo creates it (a founding owner).
+         */
+        staffId: string | null
+
+        status: src.StaffPhotoStatus
+        /**
+         * The approved photo (1024 px copy), while they hold a staff role here.
+         */
+        approved: {
+            url: string
+            expiresAt: string
+            approvedAt: string
+        } | null
+
+        /**
+         * The waiting photo: `url` once it is checked and its copy made (1024 px).
+         */
+        pending: {
+            url: string | null
+            state: "checking" | "ready" | "failed"
+            submittedAt: string
+        } | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        mode: src.StaffPhotoMode
+    }
+
     export interface OnboardingStructureResult {
         branchScopeIds: string[]
         seasonId: string
@@ -42474,6 +42514,62 @@ export namespace tenancy {
         }
     }
 
+    export interface StaffPhotoLinkWire {
+        userId: string
+        staffId: string
+        url: string
+        expiresAt: string
+    }
+
+    export interface StaffPhotoQueueWire {
+        mode: src.StaffPhotoMode
+        counts: {
+            staff: number
+            approved: number
+            needed: number
+            pending: number
+        }
+        rows: StaffPhotoRowWire[]
+    }
+
+    export interface StaffPhotoRowWire {
+        staffId: string
+        userId: string
+        name: string
+        title: string
+        /**
+         * Their drawn character (preset ids): the picture to show while there is no photo.
+         */
+        avatar: lib.MemberAvatar | null
+
+        status: src.StaffPhotoStatus
+        hasApproved: boolean
+        submittedAt: string | null
+        /**
+         * The waiting file the reviewer saw; send it back with the decision (optimistic check).
+         */
+        pendingFileId: string | null
+
+        /**
+         * The waiting photo, 1024 px (null while it is checked).
+         */
+        pendingUrl: string | null
+
+        /**
+         * The approved photo, 256 px.
+         */
+        approvedUrl: string | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        /**
+         * Active teams they coach.
+         */
+        onTeams: number
+    }
+
     export interface StaffSearchHitWire {
         kind: "staff"
         /**
@@ -42515,7 +42611,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -42862,6 +42959,7 @@ export namespace tenancy {
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
@@ -42877,6 +42975,7 @@ export namespace tenancy {
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
+            this.reviewStaffPhoto = this.reviewStaffPhoto.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
@@ -42902,9 +43001,12 @@ export namespace tenancy {
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
+            this.staffPhotoQueue = this.staffPhotoQueue.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
+            this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
@@ -43216,6 +43318,15 @@ export namespace tenancy {
          */
         avatar?: lib.MemberAvatar | null
 
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
+
         email: string
         phone: string | null
         teams: {
@@ -43237,6 +43348,15 @@ export namespace tenancy {
          * The member's character avatar (preset ids); absent / null = their default.
          */
         avatar?: lib.MemberAvatar | null
+
+        /**
+         * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
+         */
+        officialPhoto?: {
+            status: src.StaffPhotoStatus
+            hasApproved: boolean
+        }
 
         email: string
         phone: string | null
@@ -44197,6 +44317,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy.
+         */
+        public async myStaffPhoto(): Promise<MyStaffPhotoWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/me/photo`)
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments).
          */
         public async myTeams(): Promise<{
@@ -44433,6 +44562,37 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ops/reset-demo`, JSON.stringify(body), {headers})
             return await resp.json() as DemoRunQueued
+        }
+
+        /**
+         * `POST /tenancy/staff/:staffId/photo/review` — approve or reject the waiting photo
+         * (`staff.photos.review`). `pendingFileId` is the waiting file the reviewer saw: a newer one is
+         * `failed_precondition` (`tenancy_staff_photo_changed`). Approving one's own photo is refused
+         * unless the caller is the academy's only reviewer (then audited `selfApproved`). A photo still
+         * being checked can't be approved yet. Rejecting needs a reason and deletes the waiting file.
+         * The answer is the row as it is now (a retry included).
+         */
+        public async reviewStaffPhoto(staffId: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "reject"
+    pendingFileId: string
+    reason?: string | null
+}): Promise<StaffPhotoRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision:      params.decision,
+                pendingFileId: params.pendingFileId,
+                reason:        params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/${encodeURIComponent(staffId)}/photo/review`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffPhotoRowWire
         }
 
         /**
@@ -44843,11 +45003,15 @@ export namespace tenancy {
         }
 
         /**
-         * `PUT /tenancy/staff/:staffId/photo` — set (`fileId`) or remove (`null`) a staff member's profile
-         * photo (owners / admins, `structure.edit`). The file is a `profile_photo` the caller uploaded;
-         * files attaches it to the staff record, which makes it readable across the academy (rosters, the
-         * family app's coach card, the front desk). A second call with the same value is a no-op. The
-         * audit records that the photo changed, never the file id.
+         * `PUT /tenancy/staff/:staffId/photo` (`staff.photos.review`) — `null` removes the staff member's
+         * official photo (approved and waiting files deleted, audited `staff_photo.removed`). A `fileId`
+         * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready, not
+         * already another staff member's) adds a photo on their behalf: it becomes the approved photo at
+         * once, replacing any approved or waiting one, audited `staff_photo.approved` with
+         * `addedByReviewer`. Only for someone who holds a staff role here now
+         * (`tenancy_staff_photo_not_staff` otherwise: a leaver, a guardian-only login). One's own photo
+         * this way follows the self-approval rule. The answer keeps its old shape; `photoFileId` is always
+         * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
          */
         public async setStaffPhoto(staffId: string, params: {
     idempotencyKey: string
@@ -44912,6 +45076,60 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/staff/photos/links?userIds=…&size=` — 5-minute links to the approved official
+         * photos of these users in the caller's academy (any member: staff, guardian, athlete). Only
+         * active staff records
+         * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
+         * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
+         * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
+         * no-store`: the links are signed for one viewer for 5 minutes.
+         */
+        public async staffPhotoLinks(params: {
+    userIds: string[]
+    size?: string
+}): Promise<{
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                size:    params.size,
+                userIds: params.userIds.map((v) => v),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos/links`, undefined, {query})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
+    links: StaffPhotoLinkWire[]
+    cacheControl: string
+}
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
+        }
+
+        /**
+         * `GET /tenancy/staff/photos?status=needed|pending|approved|all` (default `needed`) — the review
+         * queue with counts (`staff.photos.review`). Waiting photos first, then by name; active staff
+         * records with a login only; each row carries the person's drawn avatar for the fallback. Photos
+         * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
+         */
+        public async staffPhotoQueue(params: {
+    status?: string
+}): Promise<StaffPhotoQueueWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos`, undefined, {query})
+            return await resp.json() as StaffPhotoQueueWire
+        }
+
+        /**
          * `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish.
          */
         public async stageThemeDraft(params: StageThemeRequest): Promise<ThemeDraftWire> {
@@ -44957,6 +45175,33 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: an image the caller
+         * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
+         * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
+         * dates apply); the staff record is made on the first photo if there is none (a founding owner).
+         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
+         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+         */
+        public async submitMyStaffPhoto(params: {
+    idempotencyKey: string
+    fileId: string | null
+}): Promise<MyStaffPhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/me/photo`, JSON.stringify(body), {headers})
+            return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
          * `POST /tenancy/billing/subscribe` — start the subscription, or move it to another plan.
          */
         public async subscribeAcademyPlan(params: SubscribeRequest): Promise<SubscribeResponse> {
@@ -44993,7 +45238,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -45015,7 +45261,8 @@ export namespace tenancy {
         title: string
         avatarUrl: string | null
         /**
-         * The staff member's profile photo (a `profile_photo` file; read it via `files.downloadUrl`).
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -49639,6 +49886,13 @@ export namespace src {
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "volleyball" | "handball" | "padel" | "athletics" | "gymnastics" | "generic"
 
     export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     */
+    export type StaffPhotoMode = "warn" | "block"
+
+    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
 
     /**
      * What a step asks of the member — the renderer picks the screen shape from it.

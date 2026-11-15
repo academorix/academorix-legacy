@@ -3,7 +3,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
-import { writeOp, systemActor } from "./op";
+import { writeOp, systemActor, tenantRoot } from "./op";
 import { knownTenants } from "./outbox";
 import { getOrm } from "./orm";
 
@@ -25,6 +25,15 @@ import { getOrm } from "./orm";
  * something of the user get a write (one `writeOp`, keyed by the user, so a redelivery replays
  * and changes nothing) and one audit event with counts only.
  */
+/** The audit changes of one academy's erasure: counts only. */
+export const erasureAuditChanges = (
+  cards: number,
+  customers: number,
+): { field: string; after: number; class: "internal" }[] => [
+  { field: "savedCardsCleared", after: cards, class: "internal" },
+  { field: "providerCustomersCleared", after: customers, class: "internal" },
+];
+
 export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: number }> {
   if (msg.version !== 1) return { tenants: 0 };
   const u = fromPublicId("user", msg.userId);
@@ -74,12 +83,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           const nCustomers = customers[0]?.n ?? 0;
           await tx.audit({
             action: "commerce_member.erased",
-            scopePath: "",
+            scopePath: await tenantRoot(tx),
             target: { type: "user", id: msg.userId, label: null },
-            changes: [
-              { field: "savedCardsCleared", after: nCards, class: "internal" },
-              { field: "providerCustomersCleared", after: nCustomers, class: "internal" },
-            ],
+            changes: erasureAuditChanges(nCards, nCustomers),
             dedupeKey: `commerce.erased:${tenantID}:${msg.userId}`,
           });
           return { cards: nCards, customers: nCustomers };

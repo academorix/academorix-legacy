@@ -21,7 +21,7 @@ import {
   type SitePolicySection,
   type SiteTrialTerms,
 } from "@academorix/domain";
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { commerce } from "~encore/clients";
@@ -140,11 +140,17 @@ const POLICY_COLUMNS = `kind, version, status, content, template_version, base_t
   created_at, updated_at`;
 
 async function policyRows(em: EntityManager, kind?: SitePolicyRecordKind): Promise<PolicyRow[]> {
-  return em.execute<PolicyRow[]>(
+  const rows = await em.execute<PolicyRow[]>(
     `SELECT ${POLICY_COLUMNS} FROM site_policy_versions
       WHERE tenant_id = ?::uuid ${kind ? "AND kind = ?" : ""} ORDER BY kind, version DESC`,
     kind ? [tid(em), kind] : [tid(em)],
   );
+  // Stored as uuids; the rest of the product (names, audit) speaks public ids.
+  return rows.map((r) => ({
+    ...r,
+    author_id: toPublicId("user", r.author_id),
+    published_by: r.published_by ? toPublicId("user", r.published_by) : null,
+  }));
 }
 
 const trimmed = (v: unknown, max: number): string | null =>

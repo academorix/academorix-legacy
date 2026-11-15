@@ -1,0 +1,344 @@
+import {
+  STARTER_WORD_NAMES,
+  errorCodeOf,
+  siteV2Problems,
+  type StarterInput,
+} from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { marketing, support } from "~encore/clients";
+
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, idem } from "../../lib/testing";
+import { asOperator } from "../../platform/settings/test-fixtures";
+
+/*
+ * The starter template catalogue (sites revamp wave 3g, boards OpsStarterTemplates, EditorStart):
+ * versions are frozen, a new version never changes a site already made from the template, a
+ * template is published only when every language is complete, retired templates are not offered, and
+ * only operators with the website capability edit any of it.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    const err = e as { code?: string; details?: unknown };
+    return errorCodeOf(err.details) ?? err.code ?? String(e);
+  }
+};
+
+let A: OpsWorld;
+let B: OpsWorld;
+let op: AuthData;
+let outsider: AuthData;
+
+beforeAll(async () => {
+  A = await opsWorld("tmpla");
+  B = await opsWorld("tmplb");
+  op = asOperator(authAs({ tenantID: null, name: "Lina Haddad" }));
+  outsider = asOperator(authAs({ tenantID: null, name: "Sami Support" }));
+  await support.devAddOperator({ userId: op.userID, capabilities: ["website_content"] });
+  await support.devAddOperator({ userId: outsider.userID, capabilities: ["support"] });
+});
+
+const input = (over: Partial<StarterInput> = {}): StarterInput => ({
+  defaultLocale: "en",
+  locales: ["en", "ar", "ru"],
+  preset: "bold",
+  mode: "system",
+  headline: "Train with us",
+  eyebrow: { en: "Football" },
+  branchRefs: [],
+  email: null,
+  phone: null,
+  fees: false,
+  ...over,
+});
+
+const use = (w: OpsWorld, key: string, over: Partial<StarterInput> = {}) =>
+  marketing.useSiteTemplate(
+    { idempotencyKey: idem(), key, input: input(over) },
+    { authData: w.owner },
+  );
+const opsList = (filter: { status?: string; q?: string } = {}) =>
+  marketing.opsSiteTemplates(filter, { authData: op });
+
+describe("the seeded templates", () => {
+  it("offers the four layouts, live, with their sections and every language ready", async () => {
+    const l = await opsList();
+    for (const key of ["one", "branches", "sports", "full"]) {
+      const c = l.templates.find((t) => t.key === key)!;
+      expect(c, key).toBeDefined();
+      expect(c).toMatchObject({ status: "live", layout: key });
+      expect(c.sections[0]).toBe("hero");
+      expect(c.readiness.percent).toEqual({ en: 100, ar: 100, ru: 100 });
+      expect(c.live?.version).toBe(1);
+    }
+    expect(l.counts.all).toBeGreaterThanOrEqual(4);
+    expect(l.counts.live).toBeGreaterThanOrEqual(4);
+    const found = await opsList({ q: "multi-sport" });
+    expect(found.templates.map((t) => t.key)).toContain("sports");
+  });
+
+  it("without the website capability the routes do not exist", async () => {
+    expect(await code(marketing.opsSiteTemplates({}, { authData: outsider }))).toBe(
+      "marketing_site_not_found",
+    );
+    expect(
+      await code(
+        marketing.opsCreateSiteTemplate(
+          { idempotencyKey: idem(), name: { en: "X" } },
+          { authData: outsider },
+        ),
+      ),
+    ).toBe("marketing_site_not_found");
+    expect(await code(marketing.opsSiteTemplate({ key: "one" }, { authData: A.owner }))).toBe(
+      "marketing_site_not_found",
+    );
+  });
+
+  it("an academy lists the live ones and is suggested by its shape", async () => {
+    const small = await marketing.siteTemplates({ branches: 1, sports: 1 }, { authData: A.owner });
+    expect(small.suggested).toBe("one");
+    expect(small.templates.find((t) => t.key === "branches")!.offered).toBe(false);
+    expect(small.templates.find((t) => t.key === "one")!.offered).toBe(true);
+    const many = await marketing.siteTemplates({ branches: 3, sports: 1 }, { authData: A.owner });
+    expect(many.suggested).toBe("branches");
+    expect(many.templates.find((t) => t.key === "branches")!.offered).toBe(true);
+    const coach = authAs({ tenantID: A.tenantId, grants: [] });
+    expect(await code(marketing.siteTemplates({}, { authData: coach }))).toBe("missing_permission");
+  });
+});
+
+describe("using a template", () => {
+  it("builds a draft document that passes the draft check, in the site's languages, without a claim", async () => {
+    for (const key of ["one", "branches", "sports", "full"]) {
+      const used = await use(A, key, { branchRefs: ["scp_abcdef", "scp_ghijkl"], fees: true });
+      expect(used.template).toEqual({ key, version: 1 });
+      expect(siteV2Problems(used.document, { complete: false }), key).toEqual([]);
+      expect(JSON.stringify(used.document)).not.toMatch(/free/i);
+    }
+    const en = await use(A, "one", { locales: ["en"] });
+    expect(en.document.locales).toEqual(["en"]);
+    expect(JSON.stringify(en.document)).not.toContain("احجز");
+    expect(await code(use(A, "no-such"))).toBe("marketing_template_not_found");
+    expect(await code(use(A, "one", { locales: ["en"], defaultLocale: "ar" }))).toBe(
+      "marketing_template_invalid",
+    );
+  });
+});
+
+describe("Ops: a template's life", () => {
+  let key = "";
+
+  it("a copy is a draft with no academies; Publish stays off until every language is complete", async () => {
+    const made = await marketing.opsCreateSiteTemplate(
+      {
+        idempotencyKey: idem(),
+        name: { en: "Football club, youth" },
+        copyOf: "sports",
+        suits: ["football", "futsal"],
+      },
+      { authData: op },
+    );
+    key = made.key;
+    expect(key).toBe("football-club-youth");
+    const d = await marketing.opsSiteTemplate({ key }, { authData: op });
+    expect(d.card).toMatchObject({
+      status: "draft",
+      copiedFrom: "sports",
+      suits: ["football", "futsal"],
+      academies: 0,
+    });
+    expect(d.card.draft?.version).toBe(1);
+    // The copy has no Arabic or Russian name yet: not ready.
+    expect(d.card.readiness.gaps.ar).toContain("name");
+    expect(
+      await code(
+        marketing.opsPublishSiteTemplate({ idempotencyKey: idem(), key }, { authData: op }),
+      ),
+    ).toBe("marketing_template_not_ready");
+    // The same name again is refused.
+    expect(
+      await code(
+        marketing.opsCreateSiteTemplate(
+          { idempotencyKey: idem(), name: { en: "Football club, youth" } },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_exists");
+    await marketing.opsEditSiteTemplate(
+      {
+        idempotencyKey: idem(),
+        key,
+        name: { ar: "نادي كرة القدم للناشئين", ru: "Футбольный клуб, дети" },
+        description: {
+          en: "A football club for young players.",
+          ar: "نادٍ لكرة القدم للاعبين الصغار.",
+          ru: "Футбольный клуб для юных игроков.",
+        },
+        words: { trial: { en: "Book a trial session" } },
+      },
+      { authData: op },
+    );
+    const edited = await marketing.opsSiteTemplate({ key }, { authData: op });
+    expect(edited.card.readiness.gaps).toEqual({ en: [], ar: [], ru: [] });
+    expect(edited.texts.words.trial).toMatchObject({ en: "Book a trial session" });
+    // A word far beyond its limit is refused rather than quietly cut.
+    expect(
+      await code(
+        marketing.opsEditSiteTemplate(
+          { idempotencyKey: idem(), key, words: { trial: { en: "x".repeat(400) } } },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_invalid");
+    // Publishing needs a fresh second factor.
+    const stale = { ...op, secondFactorAt: new Date(Date.now() - 11 * 60_000).toISOString() };
+    expect(
+      await code(
+        marketing.opsPublishSiteTemplate({ idempotencyKey: idem(), key }, { authData: stale }),
+      ),
+    ).toBe("operator_step_up_required");
+    const pub = await marketing.opsPublishSiteTemplate(
+      { idempotencyKey: idem(), key, note: "First version" },
+      { authData: op },
+    );
+    expect(pub.version).toBe(1);
+    const live = await marketing.opsSiteTemplate({ key }, { authData: op });
+    expect(live.card).toMatchObject({ status: "live", draft: null });
+    expect(live.versions[0]).toMatchObject({
+      version: 1,
+      state: "published",
+      publishedByName: "Lina Haddad",
+      note: "First version",
+    });
+    expect(STARTER_WORD_NAMES.length).toBeGreaterThan(10);
+  });
+
+  it("a new version never changes a site already made from the template", async () => {
+    const used = await use(A, key);
+    expect(used.template.version).toBe(1);
+    const v = await marketing.opsNewTemplateVersion(
+      { idempotencyKey: idem(), key },
+      { authData: op },
+    );
+    expect(v.version).toBe(2);
+    // Starting again returns the same draft.
+    expect(
+      (await marketing.opsNewTemplateVersion({ idempotencyKey: idem(), key }, { authData: op }))
+        .version,
+    ).toBe(2);
+    await marketing.opsEditSiteTemplate(
+      {
+        idempotencyKey: idem(),
+        key,
+        words: { trial: { en: "Try a session", ar: "جرّب حصة", ru: "Попробуйте занятие" } },
+      },
+      { authData: op },
+    );
+    // Until published, academies still get version 1.
+    expect((await use(B, key)).template.version).toBe(1);
+    await marketing.opsPublishSiteTemplate({ idempotencyKey: idem(), key }, { authData: op });
+    const d = await marketing.opsSiteTemplate({ key }, { authData: op });
+    // A used v1 (A's), a used v1 again (B's started before v2): both stay on v1; new academies get v2.
+    expect(d.versions.find((x) => x.version === 1)!.academies).toBe(2);
+    expect(d.versions.find((x) => x.version === 2)!.academies).toBe(0);
+    expect(JSON.stringify(used.document)).toContain("Book a trial session");
+    const fresh = await use(A, key);
+    expect(fresh.template.version).toBe(2);
+    expect(JSON.stringify(fresh.document)).toContain("Try a session");
+    // A's record moved to v2 (one template at a time); B stays on v1.
+    const after = await marketing.opsSiteTemplate({ key }, { authData: op });
+    expect(after.versions.find((x) => x.version === 1)!.academies).toBe(1);
+    expect(after.versions.find((x) => x.version === 2)!.academies).toBe(1);
+    expect(after.card.academies).toBe(2);
+  });
+
+  it("restore makes an older version the new draft; discarding the draft keeps the live ones", async () => {
+    const r = await marketing.opsRestoreTemplateVersion(
+      { idempotencyKey: idem(), key, version: 1 },
+      { authData: op },
+    );
+    expect(r.version).toBe(3);
+    const d = await marketing.opsSiteTemplate({ key }, { authData: op });
+    expect(d.texts).toMatchObject({ version: 3, state: "draft" });
+    expect(d.texts.words.trial).toMatchObject({ en: "Book a trial session" });
+    expect(
+      await code(
+        marketing.opsRestoreTemplateVersion(
+          { idempotencyKey: idem(), key, version: 9 },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_version_not_found");
+    expect(
+      (await marketing.opsDiscardTemplateDraft({ idempotencyKey: idem(), key }, { authData: op }))
+        .discarded,
+    ).toBe(true);
+    expect((await marketing.opsSiteTemplate({ key }, { authData: op })).card.draft).toBeNull();
+  });
+
+  it("retire needs a reason; a retired template is not offered or usable; bring it back", async () => {
+    expect(
+      await code(
+        marketing.opsRetireSiteTemplate(
+          { idempotencyKey: idem(), key, reason: "old" },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_reason_required");
+    await marketing.opsRetireSiteTemplate(
+      { idempotencyKey: idem(), key, reason: "Replaced by Multi-sport academy." },
+      { authData: op },
+    );
+    const card = (await marketing.opsSiteTemplate({ key }, { authData: op })).card;
+    expect(card).toMatchObject({
+      status: "retired",
+      retired: { reason: "Replaced by Multi-sport academy.", byName: "Lina Haddad" },
+    });
+    expect(
+      (await marketing.siteTemplates({}, { authData: A.owner })).templates.map((t) => t.key),
+    ).not.toContain(key);
+    expect(await code(use(A, key))).toBe("marketing_template_retired");
+    // The sites made from it keep their record.
+    expect(card.academies).toBe(2);
+    expect(
+      await code(
+        marketing.opsRetireSiteTemplate(
+          { idempotencyKey: idem(), key, reason: "Again, for no reason" },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_retired");
+    await marketing.opsBringBackSiteTemplate({ idempotencyKey: idem(), key }, { authData: op });
+    expect(
+      (await marketing.siteTemplates({}, { authData: A.owner })).templates.map((t) => t.key),
+    ).toContain(key);
+    expect(
+      await code(
+        marketing.opsBringBackSiteTemplate({ idempotencyKey: idem(), key }, { authData: op }),
+      ),
+    ).toBe("marketing_template_not_retired");
+  });
+
+  it("a template that was never published goes away with its only draft", async () => {
+    const made = await marketing.opsCreateSiteTemplate(
+      { idempotencyKey: idem(), name: { en: "Scratch template" }, layout: "one" },
+      { authData: op },
+    );
+    expect(
+      (
+        await marketing.opsDiscardTemplateDraft(
+          { idempotencyKey: idem(), key: made.key },
+          { authData: op },
+        )
+      ).discarded,
+    ).toBe(true);
+    expect(await code(marketing.opsSiteTemplate({ key: made.key }, { authData: op }))).toBe(
+      "marketing_template_not_found",
+    );
+  });
+});

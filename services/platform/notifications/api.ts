@@ -28,7 +28,7 @@ import { config, iam, identity, people, scheduling, settings, tenancy } from "~e
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
@@ -302,7 +302,12 @@ export const markNotifications = api(
       const a = me();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "markNotifications", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "markNotifications",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             const where: Record<string, unknown> = { recipientUserId: a.userID };
@@ -359,7 +364,12 @@ export const actOnNotification = api(
       const a = me();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "actOnNotification", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "actOnNotification",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             fromPublicId("notification", req.id);
@@ -540,7 +550,12 @@ export const updateNotificationPreferences = api(
       const moduleOn = await categoryModulesOn();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updatePreferences",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -604,7 +619,12 @@ export const registerPushDevice = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerPushDevice",
+          key: req.idempotencyKey,
+        },
         () =>
           read(a, async (em) => {
             await rememberTenant(em, a.tenantID);
@@ -790,7 +810,12 @@ export const updateNotificationDefaults = api(
       checkFallback(req.fallback);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateDefaults",
+          key: req.idempotencyKey,
+        },
         async () => {
           const next = await read(a, async (em) => {
             const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -1126,7 +1151,12 @@ export const sendAnnouncement = api(
           throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendAnnouncement",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { userIds } = await resolveAudience(a, req.audience);
           const audienceLabel = describeAudience(req.audience as never, await audienceNames());
@@ -1367,7 +1397,12 @@ export const retryDelivery = api(
       fromPublicId("delivery", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "retryDelivery",
+          key: req.idempotencyKey,
+        },
         async () => {
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
           if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");

@@ -7,7 +7,7 @@ import { commerce, identity, safety, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -313,6 +313,7 @@ async function changeTenantStatus(
     idempotencyStore,
     {
       tenant: null,
+      actor: idempotencyActor(a),
       op: `${suspend ? "suspendTenant" : "reinstateTenant"}:${a.userID}:${req.id}`,
       key: req.idempotencyKey,
     },
@@ -392,7 +393,12 @@ export const holdDunning = api(
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `dunningHold:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await tenancy.opsDunningHold({ id: req.id, until: req.until ?? null, reason });
           await recordAudit(a, req.id, {
@@ -456,6 +462,7 @@ export const resolveCountryReview = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: idempotencyActor(a),
           op: `resolveCountryReview:${a.userID}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -529,9 +536,18 @@ export const enterGrant = api(
     guard(async () => {
       // Starting an Impersonation Session: `support` and a fresh second factor.
       const a = await operatorWith("support", { stepUp: true });
-      return idempotent(
+      // The bearer token is a credential: it never goes into the idempotency body. The stored
+      // outcome is the non-secret part; the call that actually ran hands back the token it minted,
+      // and a replay mints a fresh one for the same session (below), if it is still open.
+      let minted: string | undefined;
+      const stored = await idempotent(
         idempotencyStore,
-        { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `enterGrant:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const g = await anyGrantPrivileged(req.id);
           if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
@@ -635,15 +651,41 @@ export const enterGrant = api(
               "support_session.entered",
               `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
             );
+          minted = token;
           return {
             sessionId,
-            token,
             expiresAt: g.expiresAt.toISOString(),
             grantId: g.id,
             memberName: g.impersonatedName,
           };
         },
       );
+      if (minted !== undefined) return { ...stored, token: minted };
+      // A replay: the same session, a new token, only while the caller's own session and the
+      // grant behind it are still open.
+      const s = await withGlobal(await getOrm(), (em) =>
+        em.findOne(ImpersonationSessionRow, { id: stored.sessionId as never }),
+      );
+      const g = await anyGrantPrivileged(stored.grantId);
+      if (
+        !s ||
+        s.status !== "active" ||
+        (s.operatorUserId as string) !== a.userID ||
+        !(s.expiresAt.getTime() > Date.now()) ||
+        !g ||
+        effectiveStatus(g.status, g.expiresAt) !== "active"
+      )
+        throw coded.failedPrecondition(
+          "support_session_has_ended",
+          "This support session has ended. Start a new one from the grant.",
+        );
+      const { token } = await identity.impersonate({
+        userId: g.impersonatedUserId,
+        tenantId: g.scope === "academy" ? g.tenantId : null,
+        impersonationId: stored.sessionId,
+        expiresAt: s.expiresAt.toISOString(),
+      });
+      return { ...stored, token };
     }),
 );
 

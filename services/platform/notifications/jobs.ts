@@ -21,7 +21,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { jobConflictError } from "../../lib/queued-jobs";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import {
@@ -389,7 +389,12 @@ export const retryBackgroundJob = api(
       fromPublicId("backgroundJob", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "retryBackgroundJob", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "retryBackgroundJob",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
@@ -639,7 +644,7 @@ export const cancelWorkflowRun = api(
       const tenant = scope === "system" ? null : scope.tenantID;
       return idempotent(
         idempotencyStore,
-        { tenant, op: "cancelWorkflowRun", key: req.idempotencyKey },
+        { tenant, actor: idempotencyActor(a), op: "cancelWorkflowRun", key: req.idempotencyKey },
         async () => {
           const out = await cancelWorkflowRunIn(SERVICE, await workflows(), scope, req.id, a);
           if (tenant) await recordAudit(a, tenant, cancelAudit(a, req.id, out, req.idempotencyKey));

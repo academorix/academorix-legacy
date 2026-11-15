@@ -17,7 +17,7 @@ import { files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "./entities";
@@ -190,7 +190,12 @@ export const submitJob = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `submitJob:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `submitJob:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { files: found } = await files.fileInfo({ fileIds: [req.fileId] });
           const f = found[0];
@@ -271,7 +276,12 @@ export const editField = api(
         throw coded.invalidArgument("ocr_value_is_too_long", "value is too long");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `editField:${req.id}:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `editField:${req.id}:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const j = await loadJob(em, a, req.id);
@@ -329,7 +339,12 @@ export const confirmJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `confirmJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `confirmJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const r = await withTenant(await getOrm(), a, async (em) => {
@@ -392,7 +407,12 @@ export const discardJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `discardJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `discardJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await withTenant(await getOrm(), a, async (em) => {
             const j = await loadJob(em, a, req.id);
@@ -434,7 +454,12 @@ export const retryJob = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `retryJob:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `retryJob:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const r = await withTenant(await getOrm(), a, async (em) => {

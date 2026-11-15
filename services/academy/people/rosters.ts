@@ -5,7 +5,7 @@ import { medical, people, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import type { Caller } from "./access";
@@ -314,7 +314,12 @@ export const addToRoster = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addToRoster", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "addToRoster",
+          key: req.idempotencyKey,
+        },
         async () => {
           await assertNumberFree(a, t.id, req.jerseyNumber, null);
           const en = await people.enrollAthlete({
@@ -372,7 +377,12 @@ export const updateRosterEntry = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateRosterEntry", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateRosterEntry",
+          key: req.idempotencyKey,
+        },
         async () => {
           await assertNumberFree(a, t.id, req.jerseyNumber, e.id);
           await applyDetails(a, e.id, req);
@@ -414,7 +424,12 @@ export const removeFromRoster = api(
       needEnroll(a, t);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "removeFromRoster", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "removeFromRoster",
+          key: req.idempotencyKey,
+        },
         async () => {
           await people.endEnrollment({
             idempotencyKey: `roster.${req.idempotencyKey}`.slice(0, 128),

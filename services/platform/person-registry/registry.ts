@@ -21,7 +21,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { allowedOn, type Relations } from "../../lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -118,7 +118,12 @@ export const registerPerson = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "registerPerson", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "registerPerson",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withGlobal(orm, async (em) => {
@@ -374,7 +379,12 @@ export const requestLink = api(
       if (req.requesterAthleteId) fromPublicId("athlete", req.requesterAthleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestLink", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestLink",
+          key: req.idempotencyKey,
+        },
         async () => {
           const person = await checkedLookup(a, req);
           if (!person)
@@ -537,7 +547,12 @@ export const decideLinkRequest = api(
       fromPublicId("personLink", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `decideLink:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `decideLink:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { link, home } = await withGlobal(orm, async (em) => {
@@ -596,7 +611,12 @@ export const endLinkRequest = api(
       fromPublicId("personLink", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `endLink:${req.id}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `endLink:${req.id}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { link, side, home } = await withGlobal(orm, async (em) => {

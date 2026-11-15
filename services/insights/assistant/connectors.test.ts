@@ -170,6 +170,24 @@ describe("outside assistant consent (on)", () => {
     });
   });
 
+  it("the token never goes into the idempotency store: a replayed request says it was shown once", async () => {
+    const req = {
+      idempotencyKey: idem(),
+      clientId: "replay-app",
+      clientName: "Replay app",
+      scopes: ["billing.read"],
+    };
+    const first = await assistant.createConnectorGrant(req, { authData: w.guardian });
+    expect(first.token).toMatch(/^acn_/);
+    await expect(
+      assistant.createConnectorGrant(req, { authData: w.guardian }),
+    ).rejects.toMatchObject({ code: "already_exists" });
+    // Still one live grant for the app, and the first token still works.
+    const live = await assistant.connectorGrants({ authData: w.guardian });
+    expect(live.grants.filter((g) => g.clientId === "replay-app")).toHaveLength(1);
+    expect(await toolNames(first.token)).toContain("child_balances");
+  });
+
   it("a revoked or expired grant is refused; Connected apps lists only live grants", async () => {
     const live = await grant(["billing.read", "bookings.with_confirmation"], w.guardian, "chatgpt");
     expect(await toolNames(live.token)).toHaveLength(5);

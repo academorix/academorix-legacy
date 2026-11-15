@@ -14,7 +14,7 @@ import { can, caller, tenantCaller } from "../../lib/authz";
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../../platform/live/events";
@@ -568,7 +568,12 @@ export const acceptFamilyInvite = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: tenantId, op: `acceptFamilyInvite:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: tenantId,
+          actor: idempotencyActor(a),
+          op: `acceptFamilyInvite:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
@@ -732,7 +737,12 @@ export const declineFamilyInvite = api(
       const tenantId = await routeOf(req.id, a.userID);
       return idempotent(
         idempotencyStore,
-        { tenant: tenantId, op: `declineFamilyInvite:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: tenantId,
+          actor: idempotencyActor(a),
+          op: `declineFamilyInvite:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
@@ -926,7 +936,12 @@ export const resendFamilyInvite = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "resendFamilyInvite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "resendFamilyInvite",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -1003,7 +1018,12 @@ export const sendHeldFamilyInvites = api(
         : null;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "sendHeldFamilyInvites", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "sendHeldFamilyInvites",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -1082,7 +1102,12 @@ export const revokeFamilyInvite = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeFamilyInvite", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeFamilyInvite",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { inv, scopePath } = await withTenant(orm, a, async (em) => {
@@ -1137,7 +1162,12 @@ export const changeFamilyInviteEmail = api(
         throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "changeFamilyInviteEmail", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "changeFamilyInviteEmail",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const before = await withTenant(orm, a, async (em) => {
@@ -1261,7 +1291,12 @@ export const confirmFamilyInviteOnPaper = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "confirmFamilyInviteOnPaper", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "confirmFamilyInviteOnPaper",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -1328,7 +1363,12 @@ async function setLinkStatus(
   const from = to === "suspended" ? "active" : "suspended";
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: `guardianLink:${to}`, key: req.idempotencyKey },
+    {
+      tenant: a.tenantID,
+      actor: idempotencyActor(a),
+      op: `guardianLink:${to}`,
+      key: req.idempotencyKey,
+    },
     async () => {
       const orm = await getOrm();
       const athlete = await withTenant(orm, a, async (em) => {

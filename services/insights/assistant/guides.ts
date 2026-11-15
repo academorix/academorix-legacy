@@ -13,7 +13,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import type { GuideWire } from "./blocks";
 import { idempotencyStore } from "./cache";
@@ -167,7 +167,12 @@ export const saveGuide = api(
       const plan = checkSavedGuide(req.guide, app);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `saveGuide:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `saveGuide:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const row = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
             const n = await em.count(AssistantSavedGuideRow, { archivedAt: null });

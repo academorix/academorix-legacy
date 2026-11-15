@@ -30,7 +30,7 @@ import { api, type Header } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -119,11 +119,14 @@ import type {
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
-    withTenant(await getOrm(), a, async (em) => {
-      await rememberTenant(em, a.tenantID);
-      return fn(em);
-    }),
+  idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
+    async () =>
+      withTenant(await getOrm(), a, async (em) => {
+        await rememberTenant(em, a.tenantID);
+        return fn(em);
+      }),
   );
 
 function sessionAccess(a: AuthData, s: Session) {

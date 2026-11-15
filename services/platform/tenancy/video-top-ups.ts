@@ -14,7 +14,7 @@ import { api, type Header } from "encore.dev/api";
 import type { AuditInput } from "../../lib/audit";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { billingProvider } from "./billing-provider";
 import { idempotencyStore } from "./cache";
@@ -197,7 +197,12 @@ export const buyVideoTopUp = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "buyVideoTopUp", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "buyVideoTopUp",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { row, currency } = await withTenant(orm, a, async (em) => {

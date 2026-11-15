@@ -5,7 +5,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
@@ -87,7 +87,12 @@ export const changeWorkspaceSlug = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "changeWorkspaceSlug", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "changeWorkspaceSlug",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           let before = "";

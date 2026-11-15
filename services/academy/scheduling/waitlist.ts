@@ -9,7 +9,7 @@ import { commerce, notifications, people, settings } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import {
@@ -282,7 +282,12 @@ export const joinSessionWaitlist = api(
       fromPublicId("athlete", req.athleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "joinSessionWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "joinSessionWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const e = await em.findOne(
@@ -364,7 +369,12 @@ export const leaveSessionWaitlist = api(
       fromPublicId("sessionWaitlist", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "leaveSessionWaitlist", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "leaveSessionWaitlist",
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const w = await em.findOne(

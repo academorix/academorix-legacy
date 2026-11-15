@@ -15,6 +15,7 @@ import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
+import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -151,9 +152,71 @@ export const requestVideoUpload = api(
         objectKey,
         mime: req.mime,
         sizeBytes: req.sizeBytes,
+        fileId: f.id as string,
+        tenantId: a.tenantID,
       });
       return {
         file: fileWire(f),
+        uploadId: up.uploadId,
+        partSize: up.partSize,
+        parts: up.parts,
+        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+      };
+    }),
+);
+
+/**
+ * Fresh part links for the caller's own upload (a match or trial video, or a skill clip) while it
+ * is still `pending`; `pending: false` and no parts once it is complete or gone. Video-analysis
+ * signs after its idempotency helper with this, so a replayed request never returns an expired
+ * link from the cache and never mints one for a finished file (the row decides).
+ */
+export const resignVideoUpload = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/video-uploads/resign",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    ownerId: string;
+    fileId: string;
+  }): Promise<{
+    pending: boolean;
+    uploadId: string;
+    partSize: number;
+    parts: VideoUploadPart[];
+    expiresAt: string;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, {
+          id: req.fileId as never,
+          ownerId: req.ownerId,
+          uploadedBy: a.userID as never,
+          purpose: { $in: [MATCH_VIDEO_PURPOSE, SKILL_CLIP_PURPOSE] },
+        }),
+      );
+      if (!f || f.status !== "pending")
+        return {
+          pending: false,
+          uploadId: "",
+          partSize: FAKE_PART_BYTES,
+          parts: [],
+          expiresAt: new Date().toISOString(),
+        };
+      const up = await videoStorage().createUpload({
+        objectKey: f.objectKey,
+        mime: f.mime,
+        sizeBytes: f.sizeBytes,
+        fileId: f.id as string,
+        tenantId: a.tenantID,
+      });
+      return {
+        pending: true,
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,

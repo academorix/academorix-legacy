@@ -16,7 +16,7 @@ import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
@@ -199,7 +199,12 @@ export const setFlagOverride = api(
       await communityGate(a, req, who.tenantID);
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setFlagOverride", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setFlagOverride",
+          key: req.idempotencyKey,
+        },
         async (): Promise<WriteOverrideResult> => {
           const { before } = await inLayer(req.layer, who.tenantID, (em) =>
             writeOverride(em, {
@@ -324,7 +329,12 @@ export const setReleasePolicy = api(
         throw coded.invalidArgument("config_updateurl_must_be_https", "updateUrl must be https");
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setReleasePolicy", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setReleasePolicy",
+          key: req.idempotencyKey,
+        },
         async () => {
           const policy: ReleasePolicy = {
             platform: req.platform,
@@ -371,7 +381,12 @@ export const setPlatformStatus = api(
         throw coded.invalidArgument("config_until_must_be_iso_time", "until must be an ISO time");
       return idempotent(
         idempotencyStore,
-        { tenant: a.userID, op: "setPlatformStatus", key: req.idempotencyKey },
+        {
+          tenant: a.userID,
+          actor: idempotencyActor(a),
+          op: "setPlatformStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const status: PlatformStatus = {
             state: req.state,

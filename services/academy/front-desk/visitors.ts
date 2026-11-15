@@ -21,7 +21,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -152,7 +152,12 @@ export const checkInVisitor = api(
       if (first) throw coded.invalidArgument("front_desk_invalid_argument", first);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkInVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkInVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const escort = req.escortUserId ?? null;
           const escortN = escort ? await escortName(a, escort) : null;
@@ -245,7 +250,12 @@ export const checkOutVisitor = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkOutVisitor", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkOutVisitor",
+          key: req.idempotencyKey,
+        },
         async () => {
           const now = new Date();
           const v = await visitorWrite(a, req.visitorId, (v) => {
@@ -290,7 +300,12 @@ export const assignVisitorEscort = api(
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assignVisitorEscort", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignVisitorEscort",
+          key: req.idempotencyKey,
+        },
         async () => {
           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
           let before: string | null = null;

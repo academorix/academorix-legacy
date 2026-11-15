@@ -17,8 +17,12 @@ import { getOrm } from "./orm";
  * a caption or a name.
  */
 
+// A FIXED user id: the idempotency key is per caller (C-37), so a retried hand-off under a fresh
+// random id would open a second case and notify the rota twice.
+const NIL_USER = toPublicId("user", "00000000-0000-0000-0000-000000000000");
+
 const system = (tenantId: string) => ({
-  authData: authAs({ tenantID: tenantId, name: "Community" }),
+  authData: authAs({ tenantID: tenantId, userID: NIL_USER, name: "Community" }),
 });
 
 export const reportSummary = (targetType: string, targetId: string) =>

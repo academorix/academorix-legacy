@@ -12,6 +12,7 @@ import { commerce } from "~encore/clients";
 import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
 import { auditMessage, type AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
+import { idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { getOrm } from "./orm";
 
@@ -44,6 +45,9 @@ export interface Tx {
   post(p: StagedPosting): Promise<void>;
 }
 
+/** `actorKey` for a day- or tenant-derived key any member or job may retry (the replay is shared). */
+export const DERIVED_KEY = "derived-key";
+
 const KEY = /^[A-Za-z0-9_.:-]{8,160}$/;
 
 function canonical(v: unknown): string {
@@ -57,9 +61,25 @@ function canonical(v: unknown): string {
     .join(",")}}`;
 }
 
+/*
+ * The request hash carries the CALLER (issue register C-37, review M3): the durable row is looked
+ * up by (tenant, op, key), so without the caller another member of the academy who reuses a key
+ * with an identical body would get the first member's stored answer. A different caller now
+ * meets the ordinary "key used for a different request" refusal and learns nothing. A system or
+ * job caller must keep a STABLE identity across retries (a fixed label / user id), or its own
+ * redelivery would be refused. `actorKey` names a shared identity on purpose (an internal
+ * endpoint keyed by a content-derived key that any delivering member or job may retry).
+ * Rows written before this change carry the caller-less hash: they still replay for the same
+ * request, whoever asks (the writer is unknown), and age out with the table.
+ */
+const hashOf = (actorId: string | null, request: unknown) =>
+  createHash("sha256")
+    .update(actorId === null ? canonical(request) : `${actorId}\u0000${canonical(request)}`)
+    .digest("hex");
+
 export async function writeOp<T>(
   a: Caller,
-  spec: { op: string; key: string | undefined; request: unknown },
+  spec: { op: string; key: string | undefined; request: unknown; actorKey?: string },
   fn: (tx: Tx) => Promise<T>,
 ): Promise<T> {
   if (!spec.key)
@@ -70,7 +90,8 @@ export async function writeOp<T>(
       "Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]",
     );
   const key = spec.key;
-  const hash = createHash("sha256").update(canonical(spec.request)).digest("hex");
+  const hash = hashOf(spec.actorKey ?? idempotencyActor(a), spec.request);
+  const legacyHash = hashOf(null, spec.request);
   const out = await withTenant(await getOrm(), a, async (em) => {
     await em.execute(
       `INSERT INTO known_tenants (tenant_id, root_path, first_seen_at) VALUES (?, ?::ltree, now()) ON CONFLICT DO NOTHING`,
@@ -85,7 +106,7 @@ export async function writeOp<T>(
       [spec.op, key],
     );
     if (hit[0]) {
-      if (hit[0].request_hash !== hash)
+      if (hit[0].request_hash !== hash && hit[0].request_hash !== legacyHash)
         throw coded.failedPrecondition(
           "finance_this_idempotency_key_was_used",
           "This Idempotency-Key was used for a different request",

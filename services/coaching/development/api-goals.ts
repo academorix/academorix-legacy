@@ -29,7 +29,7 @@ import { error as logError } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
@@ -371,7 +371,12 @@ export const createGoal = api(
         throw coded.permissionDenied("development_you_cannot_set_goals", "You can't set goals");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createGoal", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createGoal",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -538,37 +543,41 @@ async function coachWrite(
   op: string,
   fn: (em: Em, g: GoalRec, v: Viewer) => Promise<GoalOutbox | null>,
 ): Promise<GoalDetailWire> {
-  return idempotent(idempotencyStore, { tenant: a.tenantID, op, key: idempotencyKey }, async () => {
-    const orm = await getOrm();
-    const out = await withTenant(orm, a, async (em) => {
-      const v = await loadViewer(em, a);
-      const g = await visibleGoal(em, v, goalId);
-      const ens = await activeEnrollments(em, [g.athleteId]);
-      const teams = await teamsById(
-        em,
-        ens.map((e) => e.teamId),
-      );
-      if (!canManageGoals(a, g.athleteId, ens, teams))
-        throw coded.permissionDenied(
-          "development_only_athlete_s_coaches_can_do",
-          "Only the athlete's coaches can do that",
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, actor: idempotencyActor(a), op, key: idempotencyKey },
+    async () => {
+      const orm = await getOrm();
+      const out = await withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const g = await visibleGoal(em, v, goalId);
+        const ens = await activeEnrollments(em, [g.athleteId]);
+        const teams = await teamsById(
+          em,
+          ens.map((e) => e.teamId),
         );
-      const step = await fn(em, g, v);
-      await em.flush();
-      return { step, detail: await goalDetail(em, v, g) };
-    });
-    if (out.step) {
-      await publishGoalOutbox(a.tenantID, [out.step], async (s) => {
-        await audit(a, s, idempotencyKey);
-        await announce(
-          recordChanged.publish(
-            recordChange(a.tenantID, s.scopePath || rootOf(a), "goal", s.msg.goalId, "update"),
-          ),
-        );
+        if (!canManageGoals(a, g.athleteId, ens, teams))
+          throw coded.permissionDenied(
+            "development_only_athlete_s_coaches_can_do",
+            "Only the athlete's coaches can do that",
+          );
+        const step = await fn(em, g, v);
+        await em.flush();
+        return { step, detail: await goalDetail(em, v, g) };
       });
-    }
-    return out.detail;
-  });
+      if (out.step) {
+        await publishGoalOutbox(a.tenantID, [out.step], async (s) => {
+          await audit(a, s, idempotencyKey);
+          await announce(
+            recordChanged.publish(
+              recordChange(a.tenantID, s.scopePath || rootOf(a), "goal", s.msg.goalId, "update"),
+            ),
+          );
+        });
+      }
+      return out.detail;
+    },
+  );
 }
 
 interface DecideGoalRequest {
@@ -645,7 +654,12 @@ export const checkInGoal = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "checkInGoal", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "checkInGoal",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -758,7 +772,12 @@ export const cheerGoal = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cheerGoal", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cheerGoal",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -959,7 +978,12 @@ export const saveGoalSettings = api(
       if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveGoalSettings",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const current = await withTenant(orm, a, (em) => devSettings(em));

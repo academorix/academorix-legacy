@@ -29,7 +29,7 @@ import { activity } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, logInternal, rowFailureReason, withCode } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -604,7 +604,12 @@ export const createAthlete = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createAthlete",
+          key: req.idempotencyKey,
+        },
         () => createAthleteFlow(a, req),
       );
     }),
@@ -791,7 +796,12 @@ export const updateAthlete = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateAthlete", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateAthlete",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { athlete, before } = await withTenant(orm, a, async (em) => {
@@ -992,7 +1002,12 @@ export const setAthleteStatus = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setAthleteStatus", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setAthleteStatus",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const r = await withTenant(orm, a, async (em) => {
@@ -1062,7 +1077,12 @@ export const bulkUpdateAthletes = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "bulkUpdateAthletes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "bulkUpdateAthletes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const updated: string[] = [];
@@ -1171,7 +1191,12 @@ export const importAthletes = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "importAthletes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const report = await athleteImportReport(a, req.csv);
           const wire = reportWire(report);
@@ -1539,7 +1564,12 @@ export const archiveAthletes = api(
         throw coded.invalidArgument("people_most_at_time", `at most ${MAX_BULK} at a time`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveAthletes", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveAthletes",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const archived: string[] = [];

@@ -4,7 +4,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people, scheduling, settings, tenancy } from "~encore/clients";
 
-import { forgetLocalIdempotency } from "../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "../../lib/idempotency";
 import { idem } from "../../lib/testing";
 import { onAttendanceRecorded } from "../../money/commerce/entitlements/consumption";
 import { expireHolds, PAY_SHEET } from "../../money/commerce/entitlements/funding";
@@ -103,8 +103,12 @@ describe("D4: pay as you go online at booking", () => {
     expect(await fundingOf(b.id)).toBe("held");
 
     // S9: a retry whose stored answer was lost finds the booking made and answers the same payment.
-    forgetLocalIdempotency(idempotencyStore);
-    await idempotencyStore.delete({ tenant: w.tenantId, op: "bookSession", key });
+    await forgetIdempotency(idempotencyStore, {
+      tenant: w.tenantId,
+      actor: idempotencyActor(w.guardian),
+      op: "bookSession",
+      key,
+    });
     const again = await scheduling.bookSession(request, { authData: w.guardian });
     expect(again.id).toBe(b.id);
     expect(again.paymentDue).toEqual(b.paymentDue);

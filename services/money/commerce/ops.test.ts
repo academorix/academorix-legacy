@@ -456,3 +456,48 @@ describe("case note files (row 15.30)", () => {
     ).rejects.toMatchObject({ code: "not_found" });
   });
 });
+
+describe("the durable idempotency row is per caller (C-37, review M3)", () => {
+  const product = (key: string, who: AuthData) =>
+    commerce.upsertProduct(
+      {
+        idempotencyKey: key,
+        kind: "kit",
+        name: "Shared-key kit",
+        description: "x",
+        priceMinor: 1_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: who },
+    );
+
+  it("the same caller replays; another member with the same key and body is refused and learns nothing", async () => {
+    const key = idem();
+    const first = await product(key, W.owner);
+    expect((await product(key, W.owner)).id).toBe(first.id);
+    const refused = await product(key, W.admin).then(
+      () => null,
+      (e: { code?: string; message?: string }) => e,
+    );
+    expect(refused?.code).toBe("failed_precondition");
+    expect(JSON.stringify(refused)).not.toContain(first.id);
+  });
+
+  it("a provider webhook retry (a system actor with a stable label) still replays", async () => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      object: "event",
+      type: "ping.retry_test",
+      created: Math.floor(Date.now() / 1000),
+      livemode: false,
+      data: { object: {} },
+    });
+    const sig = signStripePayload(body, SECRET);
+    await handleStripeWebhook(body, sig, SECRET);
+    await expect(handleStripeWebhook(body, sig, SECRET)).resolves.toBeDefined();
+  });
+});

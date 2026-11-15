@@ -8,7 +8,7 @@ import { InvoiceRow, OrderRow, type Order } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { invoicePayments } from "./ledger";
 import { loadNames } from "./names";
-import { userActor, writeOp, type Tx } from "./op";
+import { DERIVED, userActor, writeOp, type Tx } from "./op";
 import { createOrder } from "./orders";
 import { loadSettings } from "./settings";
 import { createRefund, voidInvoice } from "./refunds";
@@ -125,7 +125,7 @@ export const placeExternalOrder = api(
       const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
       const id = await writeOp(
         actor,
-        { op: "externalOrder", key: req.externalRef, request: req },
+        { op: "externalOrder", key: req.externalRef, request: req, actorKey: DERIVED },
         async (tx) => {
           const existing = await tx.em.findOne(
             OrderRow,
@@ -206,7 +206,12 @@ export const cancelExternalOrder = api(
         );
       const cancelled = await writeOp(
         userActor(a),
-        { op: "cancelExternalOrder", key: req.externalRef, request: { ref: req.externalRef } },
+        {
+          op: "cancelExternalOrder",
+          key: req.externalRef,
+          request: { ref: req.externalRef },
+          actorKey: DERIVED,
+        },
         (tx) => voidExternalOrder(tx, req.externalRef, req.reason),
       );
       return { cancelled };

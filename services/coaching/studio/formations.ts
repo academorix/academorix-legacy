@@ -11,7 +11,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { FormationRow, type FormationEntity, type FormationShape } from "./entities";
@@ -135,7 +135,12 @@ export const createStudioFormation = api(
       const d = validDraft(req.sportKey, req.format, req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createStudioFormation", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createStudioFormation",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const f = await withTenant(orm, a, async (em) => {
@@ -178,7 +183,12 @@ export const updateStudioFormation = api(
       requireStaff(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateStudioFormation", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateStudioFormation",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const f = await withTenant(orm, a, async (em) => {

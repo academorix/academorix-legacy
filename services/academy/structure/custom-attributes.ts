@@ -16,7 +16,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CustomAttributeRow, type CustomAttribute } from "./entities";
@@ -142,7 +142,12 @@ export const createCustomAttribute = api(
       const draft = clean(req);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCustomAttribute", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCustomAttribute",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const row = await withTenant(orm, a, async (em) => {
@@ -196,7 +201,12 @@ export const updateCustomAttribute = api(
       const id = parseId("customAttribute", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateCustomAttribute", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateCustomAttribute",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { row, before } = await withTenant(orm, a, async (em) => {
@@ -281,7 +291,12 @@ export const archiveCustomAttribute = api(
       const id = parseId("customAttribute", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "archiveCustomAttribute", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "archiveCustomAttribute",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { row, changed } = await withTenant(orm, a, async (em) => {

@@ -12,7 +12,7 @@ import { config, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
@@ -364,9 +364,16 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
-      return idempotent(
+      // The stored outcome carries no link (a replay would hand back an expired one): the upload
+      // URL is signed after the helper returns, for the caller who is asking.
+      const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "requestUpload", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "requestUpload",
+          key: req.idempotencyKey,
+        },
         async () => {
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
@@ -381,21 +388,10 @@ export const requestUpload = api(
           if (prior)
             return {
               file: fileWire(prior),
-              uploadUrl: await issueUploadUrl({
-                objectKey: prior.objectKey,
-                mime: prior.mime,
-                sizeBytes: prior.sizeBytes,
-              }),
-              expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+              upload: { objectKey: prior.objectKey, mime: prior.mime, sizeBytes: prior.sizeBytes },
             };
           const reused = await reuseEarlier(a, req, id, key, allowance);
-          if (reused)
-            return {
-              file: fileWire(reused),
-              uploadUrl: null,
-              expiresAt: new Date().toISOString(),
-              reused: true,
-            };
+          if (reused) return { file: fileWire(reused), upload: null, reused: true };
           const f = await withTenant(await getOrm(), a, async (em) => {
             // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
             // concurrent uploads can pass the last few MB together — fine for a storage allowance.
@@ -423,18 +419,41 @@ export const requestUpload = api(
               scannedAt: null,
             });
           });
-          const uploadUrl = await issueUploadUrl({
-            objectKey: key,
-            mime: req.mime,
-            sizeBytes: req.sizeBytes,
-          });
           return {
             file: fileWire(f),
-            uploadUrl,
-            expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+            upload: { objectKey: key, mime: req.mime, sizeBytes: req.sizeBytes },
           };
         },
       );
+      if (!out.upload)
+        return {
+          file: out.file,
+          uploadUrl: null,
+          expiresAt: new Date().toISOString(),
+          ...(out.reused ? { reused: true } : {}),
+        };
+      // A replay may come after the file was completed (and scanned): the link is signed only
+      // while the caller's own row is still pending, else the answer is the file as it stands now.
+      const row = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: out.file.id as never, uploadedBy: a.userID as never }),
+      );
+      if (!row || row.status !== "pending")
+        return {
+          file: row ? fileWire(row) : out.file,
+          uploadUrl: null,
+          expiresAt: new Date().toISOString(),
+        };
+      return {
+        file: fileWire(row),
+        uploadUrl: await issueUploadUrl({
+          objectKey: row.objectKey,
+          mime: row.mime,
+          sizeBytes: row.sizeBytes,
+          fileId: row.id as string,
+          tenantId: a.tenantID,
+        }),
+        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+      };
     }),
 );
 

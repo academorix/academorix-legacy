@@ -10,7 +10,7 @@ import { ai, config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { assertNotMinorAthlete } from "./minors";
 import { assertCapabilityPermitted } from "./permissions";
@@ -151,7 +151,12 @@ export const assistantRun = api(
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "assistantRun", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assistantRun",
+          key: req.idempotencyKey,
+        },
         async () => {
           // assistant.ask: a free question about the record on screen (the mobile sheet).
           const ctx = def

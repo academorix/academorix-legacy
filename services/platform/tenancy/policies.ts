@@ -4,7 +4,7 @@ import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
@@ -210,7 +210,12 @@ export const savePolicyDraft = api(
       checkBody(req.body);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `savePolicyDraft:${kind}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `savePolicyDraft:${kind}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const [row] = await withTenant(await getOrm(), a, async (em) => {
             const [prev] = await em.execute<{ origin: PolicyOrigin }[]>(
@@ -269,7 +274,12 @@ export const startPolicyFromStarter = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `policyStarter:${kind}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `policyStarter:${kind}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const body = starterText(kind, await academyFacts(a.tenantID));
           const [row] = await withTenant(await getOrm(), a, (em) =>
@@ -306,7 +316,12 @@ export const publishPolicy = api(
       const kind = kindOf(req.kind);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `publishPolicy:${kind}`, key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `publishPolicy:${kind}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const [draft] = await em.execute<DraftRow[]>(

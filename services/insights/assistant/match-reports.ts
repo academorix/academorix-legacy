@@ -6,7 +6,7 @@ import { ai, competition, config, notifications, people } from "~encore/clients"
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { aiAllowedAthletes } from "./ai-consent";
 import { recordAudit } from "./audit-publish";
@@ -156,7 +156,12 @@ export const generateMatchReports = api(
       ];
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "generateMatchReports", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "generateMatchReports",
+          key: req.idempotencyKey,
+        },
         async () => {
           const s = await staffOf(req.fixtureId);
           if (!s) throw notFound();
@@ -396,7 +401,12 @@ async function decide(
   if (!(await flagOn(REPORTS_FLAG))) throw notFound();
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: `matchReport.${verdict}`, key: idempotencyKey },
+    {
+      tenant: a.tenantID,
+      actor: idempotencyActor(a),
+      op: `matchReport.${verdict}`,
+      key: idempotencyKey,
+    },
     async () => {
       const orm = await getOrm();
       const row = await withTenant(orm, a, (em) => em.findOne(MatchReportRow, { id: id as never }));

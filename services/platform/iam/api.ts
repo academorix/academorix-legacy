@@ -27,7 +27,7 @@ import {
 } from "../../lib/authz";
 import { raw } from "@mikro-orm/core";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { GrantRow } from "./entities";
 import {
@@ -144,7 +144,12 @@ export const createGrant = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createGrant", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createGrant",
+          key: req.idempotencyKey,
+        },
         async () => {
           const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
           requirePermission(a, "iam.grants.manage", scope.path);
@@ -261,7 +266,12 @@ export const updateGrant = api(
       if (req.expiresAt) parseIsoDateTime(req.expiresAt, "expiresAt");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateGrant", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateGrant",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { g, before } = await withScope(orm, a, async (em) => {

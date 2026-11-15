@@ -18,7 +18,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
 import { checkInNeedsCode } from "./settings-read";
 import { idempotencyStore } from "./cache";
@@ -355,7 +355,7 @@ export async function performDeskCheckIn(
     throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");
   return idempotent(
     idempotencyStore,
-    { tenant: a.tenantID, op: "deskCheckIn", key: req.idempotencyKey },
+    { tenant: a.tenantID, actor: idempotencyActor(a), op: "deskCheckIn", key: req.idempotencyKey },
     async () => {
       const s = await visibleSession(a, req.eventId);
       if (!canCheckInAt(a, s.scopePath))

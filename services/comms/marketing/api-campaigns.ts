@@ -30,7 +30,7 @@ import { notifications, tenancy } from "~encore/clients";
 import { can, requirePermission } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audiences";
@@ -455,7 +455,12 @@ export const createCampaign = api(
       const content = checkContent(req.content);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createCampaign",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const aud = await audienceFrom(em, a, req);
@@ -524,7 +529,12 @@ export const updateCampaign = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updateCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "updateCampaign",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
@@ -676,7 +686,12 @@ export const scheduleCampaign = api(
       await hit(sendLimits, SCHEDULE_LIMIT, a.tenantID);
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "scheduleCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "scheduleCampaign",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
@@ -764,7 +779,12 @@ export const approveCampaign = api(
       requirePermission(a, "marketing.approve", null);
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "approveCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "approveCampaign",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
@@ -829,7 +849,12 @@ export const cancelCampaign = api(
       manage(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelCampaign",
+          key: req.idempotencyKey,
+        },
         () =>
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
@@ -901,7 +926,12 @@ export const testSendCampaign = api(
       await hit(sendLimits, TEST_LIMIT, `${a.tenantID}:${a.userID}`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "testSendCampaign", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "testSendCampaign",
+          key: req.idempotencyKey,
+        },
         async () => {
           const { c, settings } = await inTenant(a, async (em) => ({
             c: await mustLoad(em, req.campaignId),

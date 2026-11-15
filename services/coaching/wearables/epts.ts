@@ -14,7 +14,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -117,7 +117,12 @@ export const fetchEpts = api(
       fromPublicId("wearableSession", req.wearableSessionId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "fetchEpts", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "fetchEpts",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const { view, scopePath, athleteId, id } = await withTenant(orm, a, async (em) => {

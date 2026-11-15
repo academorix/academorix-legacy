@@ -5,7 +5,7 @@ import { info } from "encore.dev/log";
 import { config, identity, settings, tenancy } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
 import { capabilitiesOf, operatorWith } from "./authority";
@@ -88,7 +88,12 @@ export const setOperatorRelease = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `setOperatorRelease:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `setOperatorRelease:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const r = await config.setReleasePolicy({
             idempotencyKey: req.idempotencyKey,
@@ -152,7 +157,12 @@ export const setOperatorRoster = api(
       const a = await operatorWith("roster", { stepUp: true });
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `setOperatorRoster:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `setOperatorRoster:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const [name] = (await namesOf([req.userId])).values();
           return rosterAdd(a.userID, {
@@ -173,7 +183,12 @@ export const removeOperatorRoster = api(
       const a = await operatorWith("roster", { stepUp: true });
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `removeOperatorRoster:${a.userID}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `removeOperatorRoster:${a.userID}`,
+          key: req.idempotencyKey,
+        },
         () => rosterRemove(a.userID, { userId: req.userId, reason: req.reason }),
       );
     }),
@@ -211,6 +226,7 @@ export const resetOperatorFactor = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: idempotencyActor(a),
           op: `resetOperatorFactor:${a.userID}:${req.userId}`,
           key: req.idempotencyKey,
         },

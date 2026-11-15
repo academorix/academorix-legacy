@@ -14,7 +14,7 @@ import { commerce, tenancy } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { billingPausedNow } from "../../lib/billing-pause";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { sessionBookingRelease, type SessionBookingReleaseV1 } from "../../money/commerce/events";
 import { recordAudit } from "./audit-publish";
@@ -210,7 +210,12 @@ export const setSessionBooking = api(
       fromPublicId("event", req.id);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setSessionBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "setSessionBooking",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -369,7 +374,12 @@ export const bookSession = api(
       fromPublicId("athlete", req.athleteId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "bookSession", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "bookSession",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           let invoiceToCollect: BookedSessionWire["invoiceToCollect"] = null;
@@ -701,7 +711,12 @@ export const cancelSessionBooking = api(
         throw coded.invalidArgument("scheduling_keep_reason_short", "Keep the reason short");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "cancelSessionBooking", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "cancelSessionBooking",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

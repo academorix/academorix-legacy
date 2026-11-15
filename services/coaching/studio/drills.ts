@@ -4,7 +4,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow } from "./entities";
@@ -69,7 +69,12 @@ export const saveStudioDrill = api(
       const { title, category, ...rest } = v.draft;
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveStudioDrill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveStudioDrill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const now = new Date();
@@ -168,7 +173,12 @@ export const forkStudioDrill = api(
       requireStaff(a);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "forkStudioDrill", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "forkStudioDrill",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const drill = await withTenant(orm, a, async (em) => {

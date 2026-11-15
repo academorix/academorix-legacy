@@ -19,7 +19,7 @@ import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
@@ -494,7 +494,12 @@ export const confirmFullTime = api(
       if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "confirmFullTime", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "confirmFullTime",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {

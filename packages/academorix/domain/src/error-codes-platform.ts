@@ -373,6 +373,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_scope_must_be_account_or_academy",
   "support_screenshot_must_be_uploaded_file",
   "support_session_not_found",
+  "support_session_has_ended",
   "support_surface_must_be_console_or_mobile",
   "support_that_person_is_not_member",
   "support_this_request_is_closed",

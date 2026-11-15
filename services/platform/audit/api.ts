@@ -20,7 +20,7 @@ import { actorOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { chainStatus, verifyTenantChain } from "./chain";
 import { AuditEventRow } from "./entities";
@@ -222,7 +222,7 @@ export const revealAuditEvent = api(
         throw coded.invalidArgument("audit_reason_required", "a reason is required");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reveal", key: req.idempotencyKey },
+        { tenant: a.tenantID, actor: idempotencyActor(a), op: "reveal", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
           const e = await withScope(orm, a, async (em: EntityManager) => {

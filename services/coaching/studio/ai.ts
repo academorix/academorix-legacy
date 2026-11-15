@@ -4,7 +4,7 @@ import { ai, safety } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { boardFacts, linkedAthleteIds } from "./ai-facts";
 import { idempotencyStore } from "./cache";
 import { requireStaff, validContent } from "./shared";
@@ -129,7 +129,12 @@ export const proposeStudioBoardChanges = api(
         );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "proposeStudioBoardChanges", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "proposeStudioBoardChanges",
+          key: req.idempotencyKey,
+        },
         async () => {
           // C9: a linked athlete's name and shirt number go to the model only with a current AI
           // "yes" (asked on every call, so a withdrawal counts at once); otherwise the slot role.

@@ -15,7 +15,7 @@ import { config, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -523,6 +523,7 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
     idempotencyStore,
     {
       tenant: chain.tenantId,
+      actor: idempotencyActor(a),
       op: `put:${a.userID}:${selector}:${def.key}:${input.reset ? "reset" : "set"}`,
       key: input.idempotencyKey,
     },

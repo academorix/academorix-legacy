@@ -15,7 +15,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
@@ -217,15 +217,20 @@ export const saveAwardTemplate = api(
   async (req: SaveTemplateRequest): Promise<AwardTemplateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (!canManageAwards(a))
+        throw coded.permissionDenied(
+          "development_only_owners_admins_and_branch_managers_can",
+          "Only owners, admins and branch managers can edit award templates",
+        );
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "saveAwardTemplate", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "saveAwardTemplate",
+          key: req.idempotencyKey,
+        },
         async () => {
-          if (!canManageAwards(a))
-            throw coded.permissionDenied(
-              "development_only_owners_admins_and_branch_managers_can",
-              "Only owners, admins and branch managers can edit award templates",
-            );
           const levels = req.levels.map((l) => l.trim()).filter(Boolean);
           const errors = validateAwardTemplate({
             name: req.name,
@@ -334,7 +339,12 @@ export const issueAward = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "issueAward", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "issueAward",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
@@ -461,7 +471,12 @@ export const revokeAward = api(
       const a = tenantCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "revokeAward", key: req.idempotencyKey },
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "revokeAward",
+          key: req.idempotencyKey,
+        },
         async () => {
           const orm = await getOrm();
           const view = await withTenant(orm, a, async (em) => {

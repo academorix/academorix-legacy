@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { idempotent } from "../../lib/idempotency";
+import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireVideoOn } from "./access";
 import { idempotencyStore } from "./cache";
 import {
@@ -42,7 +42,7 @@ async function caller(): Promise<Caller> {
 }
 
 const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
-  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+  idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key }, fn);
 
 /** Cut (or cut again, for players without a live reel) the reels of an approved match. */
 export const cutMatchHighlights = api(

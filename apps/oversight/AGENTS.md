@@ -96,8 +96,10 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 - Map tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's
   data region. Place names on the map are the tile provider's and stay in Latin script.
 - The brand is the sample authorities' colour, heading face and initials, edited in Settings with
-  a live preview. There is no logo file (the mark is one to three letters); emails and PDF
-  letterheads are drawn only as previews.
+  a live preview. The logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from
+  its own memory in the preview, the email and the report letterhead, and the draft keeps only its name and
+  size (nothing is uploaded or stored), so the mark is the one to three letters again after a reload until the
+  file is chosen again; emails and PDF letterheads are drawn only as previews.
 - Settings is one window over the page (`?settings=<section>`, `components/settings/window.tsx`),
   opened from the rail foot and the account menu, never a rail section. Officials and roles,
   approvals and the audit log read the server's answers; sign-in and directory, connections and

@@ -124,13 +124,32 @@ export interface SignInSettings {
 
 /* ───────────────────────────────────── Brand ───────────────────────────────────── */
 
+/** The three logo files a brand can carry (board CcBrandSetup). */
+export type BrandLogoSlot = "light" | "dark" | "tab";
+
+/** What the draft keeps of a chosen logo file: its name and size. The image is not kept. */
+export interface BrandLogoFile {
+  name: string;
+  bytes: number;
+}
+
+/** A logo is an SVG or a PNG of at most 2 MB. */
+export const BRAND_LOGO_MAX_BYTES = 2_000_000;
+export const BRAND_LOGO_EXTENSIONS = [".svg", ".png"] as const;
+
 /** What a brand is made of. Values only: the app derives tokens, with its contrast gate. */
 export interface BrandValues {
   /** `#rrggbb`. */
   colour: string;
   headingFont: AuthorityBrand["headingFont"];
-  /** One to three letters for the authority's tile. An authority has no logo image here. */
+  /** One to three letters for the authority's tile; it stands in wherever no logo file is. */
   markInitials: string;
+  /**
+   * The logo files chosen for this draft, by version: on light backgrounds, on dark backgrounds,
+   * and the tab icon. Only the name and size are kept, nothing is uploaded, and a file absent
+   * here means the initials are used. Absent for a brand with no logo.
+   */
+  logo?: Partial<Record<BrandLogoSlot, BrandLogoFile>>;
   /** The two lines of the letterhead on reports and letters. */
   letterhead: { address: string; contact: string };
   /** Use the brand on the public register and on the academy portal. */

@@ -3,6 +3,8 @@ import type {
   BoundariesView,
   BoundaryFileCheck,
   BoundarySet,
+  BrandLogoFile,
+  BrandLogoSlot,
   BrandSettings,
   BrandValues,
   Connection,
@@ -17,6 +19,7 @@ import type {
   SignInSettings,
   SignInTest,
 } from "../contracts/settings";
+import { BRAND_LOGO_EXTENSIONS, BRAND_LOGO_MAX_BYTES } from "../contracts/settings";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { adminOf, recordAudit, type StoredBoundarySet, type StoredBrand } from "./admin-state";
 import {
@@ -298,8 +301,12 @@ const BRAND_FIELDS = [
   (b: BrandValues) => b.onPortal,
 ] as const;
 
+const logosOf = (b: BrandValues | null) => JSON.stringify(b?.logo ?? {});
+
+/** The fields of the draft that differ from what is published; the logo files count as one. */
 const brandChanges = (draft: BrandValues, published: BrandValues | null) =>
-  BRAND_FIELDS.filter((f) => published === null || f(draft) !== f(published)).length;
+  BRAND_FIELDS.filter((f) => published === null || f(draft) !== f(published)).length +
+  (logosOf(draft) !== logosOf(published) ? 1 : 0);
 
 function brandOf(rt: FixtureRuntime, world: World): StoredBrand {
   const admin = adminOf(rt);
@@ -374,6 +381,34 @@ function brand(caller: Caller, rt: FixtureRuntime): BrandSettings {
   };
 }
 
+const LOGO_SLOTS: readonly BrandLogoSlot[] = ["light", "dark", "tab"];
+
+/** The logo files of a draft: SVG or PNG by name, 2 MB at most, nothing else about them is kept. */
+function cleanLogos(input: unknown, details: ApiFieldError[]): BrandValues["logo"] | undefined {
+  if (input === undefined || input === null) return undefined;
+  if (typeof input !== "object" || Array.isArray(input)) {
+    details.push({ field: "logo", message: "Logo files are expected." });
+    return undefined;
+  }
+  const out: Partial<Record<BrandLogoSlot, BrandLogoFile>> = {};
+  for (const [slot, file] of Object.entries(input as Record<string, unknown>)) {
+    if (file === undefined || file === null) continue;
+    const field = `logo.${slot}`;
+    const { name: given, bytes } = file as Partial<BrandLogoFile>;
+    const name = typeof given === "string" ? given.trim() : "";
+    if (!LOGO_SLOTS.includes(slot as BrandLogoSlot))
+      details.push({ field, message: "Choose the light, dark or tab version." });
+    else if (!name || name.length > 80 || /[\\/]/.test(name))
+      details.push({ field, message: "A file name of up to 80 characters." });
+    else if (!BRAND_LOGO_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext)))
+      details.push({ field, message: "A logo is an SVG or a PNG." });
+    else if (!Number.isInteger(bytes) || !bytes || bytes < 1 || bytes > BRAND_LOGO_MAX_BYTES)
+      details.push({ field, message: "A logo is at most 2 MB." });
+    else out[slot as BrandLogoSlot] = { name, bytes };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function cleanBrand(input: BrandValues): BrandValues {
   const details: ApiFieldError[] = [];
   const colour = String(input.colour ?? "").trim();
@@ -390,11 +425,13 @@ function cleanBrand(input: BrandValues): BrandValues {
     details.push({ field: "letterhead.address", message: "Up to 80 characters." });
   if (!contact || contact.length > 80)
     details.push({ field: "letterhead.contact", message: "Up to 80 characters." });
+  const logo = cleanLogos(input.logo, details);
   if (details.length) throw invalid(details);
   return {
     colour: colour.toUpperCase(),
     headingFont: input.headingFont,
     markInitials: initials.toUpperCase(),
+    ...(logo ? { logo } : {}),
     letterhead: { address, contact },
     onRegister: input.onRegister === true,
     onPortal: input.onPortal === true,

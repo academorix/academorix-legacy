@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
 import { ChoiceCards } from "@/components/fields";
-import { OrgTile, QueryState } from "@/components/kit";
+import { QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";
 import { Block, Field, Ltr, SettingsPage, StateChip, useFail } from "@/components/settings/parts";
@@ -34,6 +34,8 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 import { currentMode, type Mode } from "@/lib/theme";
+
+import { LOGO_SLOTS, LogoBlock, LogoMark, useLogoUrls, type LogoUrls } from "./settings-brand-logo";
 
 /*
  * Settings: brand (design canvas, boards CcBrandSetup and CcBrandStates). Two panes as the
@@ -85,6 +87,7 @@ function Preview({
   published,
   surface,
   mode,
+  logos,
   previewRef,
 }: {
   values: BrandValues;
@@ -92,6 +95,8 @@ function Preview({
   published: boolean;
   surface: Surface;
   mode: Mode;
+  /** The logo files chosen in this editor, shown from the unsaved draft. */
+  logos: LogoUrls;
   previewRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const { t, text } = useI18n();
@@ -110,7 +115,7 @@ function Preview({
       })}
     >
       <div className="flex items-center gap-2.5 border-b border-separator bg-surface px-4 py-3">
-        <OrgTile initials={values.markInitials || "?"} tone="brand" />
+        <LogoMark initials={values.markInitials} mode={mode} tone="brand" urls={logos} />
         <span className="font-display text-sm font-semibold">{name}</span>
         {published ? null : (
           <span className="ms-auto text-xs text-muted">
@@ -151,6 +156,7 @@ function Preview({
           </ul>
         ) : surface === "email" ? (
           <>
+            <LogoMark initials={values.markInitials} mode={mode} size="lg" urls={logos} />
             <p className="text-xs text-muted">
               {t("oversight.settings.brand.preview.email.from", { sender: name })}
             </p>
@@ -163,8 +169,13 @@ function Preview({
           </>
         ) : surface === "report" ? (
           <>
-            <p className="text-xs text-muted">{values.letterhead.address}</p>
-            <p className="text-xs text-muted">{values.letterhead.contact}</p>
+            <div className="flex items-center gap-3 border-b border-separator pb-3">
+              <LogoMark initials={values.markInitials} mode={mode} size="lg" urls={logos} />
+              <div className="min-w-0">
+                <p className="text-xs text-muted">{values.letterhead.address}</p>
+                <p className="text-xs text-muted">{values.letterhead.contact}</p>
+              </div>
+            </div>
             <h3 className="type-section-title font-display">
               {t("oversight.settings.brand.preview.report.title")}
             </h3>
@@ -310,6 +321,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
   const { ref, used } = useUsed(values.colour, values.headingFont, mode);
+  const logos = useLogoUrls();
 
   const dirty = !same(values, settings.draft);
   const rgb = hexToRgb(values.colour);
@@ -374,6 +386,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
         </Segment>
       </div>
       <Preview
+        logos={logos.urls}
         mode={mode}
         previewRef={ref}
         published={settings.published !== null}
@@ -421,6 +434,7 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
                   {
                     onSuccess: (s) => {
                       setValues(s.draft);
+                      for (const slot of LOGO_SLOTS) logos.drop(slot);
                       setErrors([]);
                       notify.success(t("oversight.settings.brand.discarded"));
                     },
@@ -489,6 +503,16 @@ function Editor({ settings, session }: { settings: BrandSettings; session: Overs
       ) : null}
       <div className={clsx("gap-6", wide && "grid grid-cols-[minmax(0,1fr)_minmax(0,28rem)]")}>
         <div className="min-w-0 space-y-5">
+          <LogoBlock
+            canEdit={edit}
+            invalid={LOGO_SLOTS.filter((slot) => errors.includes(`logo.${slot}`))}
+            urls={logos.urls}
+            values={values}
+            onChange={(logo) => set({ logo })}
+            onDrop={logos.drop}
+            onPick={logos.put}
+          />
+
           <Block title={t("oversight.settings.brand.mark.title")}>
             <TextField
               className="w-full max-w-48"

@@ -91,6 +91,8 @@ export * from "./marketing";
 export * from "./site";
 export * from "./site-v2";
 export * from "./site-image";
+export * from "./site-assistant";
+export * from "./site-extras";
 export * from "./site-org";
 export * from "./site-news";
 export * from "./coach-insights";

@@ -655,6 +655,73 @@ child is returned unread and taken out of the authority's store.
 Capabilities: `reviewEvidence` (head of licensing, inspectors) and `resolveEscalatedEvidence`
 (head of licensing). `session.counts.evidence` is the number waiting inside reach.
 
+### ACCESS (`VITE_OVERSIGHT_DATA_ACCESS`)
+
+Who signs in, what each role may do, who approves what, who covers for whom (boards CcRoles and
+CcApprovalChain). Adults who work for the authority, by name, on their own authority's screens.
+Nothing here is about a child. Opened from the Settings window, never a rail section.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getAccess()` | `GET /oversight/access` | B | `can.viewAccess` (`settings` section) | no | officials with main role, extra roles (reviewer, approver), reach, sign-in method keys and whether a passkey exists (never a credential), last active, `blocked` (no second factor left), status (`active`, `waiting_approval`, `removal_waiting`), per-row `can.remind` / `can.remove`; the one official who needs someone (`attention`); the roles with how many people hold each; the matrix (15 abilities by 10 roles, each cell yes / no / a limit / one sport); what the invite form may offer (email domains, roles, days an invitation works, offices with how many academies each oversees); `can.invite`, `can.export` |
+| `inviteOfficial(input)` | `POST /oversight/access/invitations` | B | `can.manageAccess` | yes | email, role, reach (an office id or `all`), extra roles. Goes to the approver first (`waiting_approval`). `invalid_argument` (fields `email`, `role`, `reach`): only the authority's own domains; `failed_precondition` reason `already_invited` |
+| `remindOfficial({ officialId })` | `POST /oversight/access/officials/{id}/reminders` | B | `can.manageAccess` | yes | reminds an official with no second factor; one a day. `failed_precondition` reason `not_blocked` or `already_reminded`; unknown id `not_found` |
+| `removeOfficial({ officialId })` | `POST /oversight/access/officials/{id}/removal` | B | `can.manageAccess` | yes | withdraws an invitation, or sends a removal for approval (the person keeps access until it is approved). `failed_precondition` reason `last_holder` (the only head of licensing, chairman or safeguarding lead), `own_account`, `already_waiting` |
+| `getApprovals()` | `GET /oversight/access/approvals` | B | `can.viewAccess` | no | the six chains (warning, fine up to and over the threshold, measure, suspension or revocation, publishing a pack) with their steps and how many different people each needs; people with more than one role; recent approvals **cut to reach**; covering and delegations; what the caller may delegate (`null` unless they hold the approver role) |
+| `delegateApprovals(input)` | `POST /oversight/access/delegations` | B | `can.delegateApprovals` and the approver role | yes | to another approver, scopes (`fine_small`, `warning`, `measure`), from, to, reason. `failed_precondition` reason `not_an_approver`, `own_account`, `scope_not_allowed` (already theirs, or a suspension: never delegated), `too_long` (30 days at most); `invalid_argument` per field |
+
+**One place for the second-approver rules.** The chains are read from the same rule the cases
+enforce when a step is issued (`secondApproverFor` of the authority) and the rule the requests
+enforce (never the person who asked). The backend keeps one table of chains per authority and
+both services read it; a delegation changes who may fill a step, never how many people it needs.
+
+### AUDIT (`VITE_OVERSIGHT_DATA_AUDIT`)
+
+The authority's audit log and the internal auditor's workspace (boards CcAudit and CcAuditor).
+Read only: no call edits or deletes a line. A masked value is stored and sent masked, for every
+role. A line about safeguarding carries `academy: hidden` and no reference. No line names a child.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listAuditEntries(query?)` | `GET /oversight/audit/entries?q=&kind=&officialId=&academyId=&from=&to=&cursor=&limit=` | B | `can.viewAudit` (chairman, auditor) | no | newest first, paged; each line: its own reference, instant, actor (an official with role, an adult of an academy, or the system), kind, what and detail as `TextRef`s, the academy (`one` / `all` / `hidden`), a reference already masked, `changes` (field, before, after) on a settings line, the sign-in method key. Lines about an academy outside reach are left out. A filter by an official or academy that is not in the options answers `not_found` |
+| `getAuditOptions()` | `GET /oversight/audit/options` | B | `can.viewAudit` | no | officials, academies the lines name inside reach, kinds, the days the log holds; the auditor's access (who, granted and approved by, window, reads so far, ended) for whoever granted or approved it, `null` for everyone else and for the auditor; `can.export`, `can.manageAccess` |
+| `recordAuditExport({ from, to, format, reason })` | `POST /oversight/audit/exports` | B | `can.viewAudit` | yes | records the export and answers its line (`EXP-…`); the file keeps masked values masked. `invalid_argument` (fields `from`, `to`, `reason`) |
+| `setAuditAccessEnd({ until? })` | `PUT /oversight/audit/access/end` | B | who granted or approved the access | yes | changes the last day, or ends the access now when `until` is absent. `permission_denied` for anyone else; `invalid_argument` for a past day; `failed_precondition` reason `already_ended` |
+| `getAuditWorkspace()` | `GET /oversight/audit/workspace` | B | `audit` section (the auditor) | no | the access (granted by, approved by, why, window, day n of m), what is and is not in it, the auditor's reads of today, the sample of enforcement cases with the result of each check, the working papers. `permission_denied` once the access ended |
+| `addAuditNote({ text, result })` | `POST /oversight/audit/workspace/notes` | B | the auditor | yes | a note of 3 to 500 characters in the working papers; seen by the auditor only until shared |
+| `shareAuditPapers()` | `POST /oversight/audit/workspace/share` | B | the auditor | yes | shares the working papers with whoever granted the access; a line of the log |
+
+The auditor role: sections `audit`, `inspections`, `cases`, `reports` and `settings` with every
+write capability false, `can.viewAccess` and `can.viewAudit`. The window is enforced by the
+server: after its last day (or once ended) every call answers `permission_denied`.
+
+### SETTINGS (`VITE_OVERSIGHT_DATA_SETTINGS`)
+
+Sign-in and the directory, the brand, connections and the map's own boundaries (boards
+CcSsoSetup, CcBrandSetup, CcConnections, CcGisImport). A secret is never part of an answer: a
+token is its last four characters and its dates, a certificate its subject and the end of its
+fingerprint. Every write is a line of the audit log.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getSignInSettings()` | `GET /oversight/settings/sign-in` | B | `can.manageSettings` | no | the five set-up steps with their state (done / to finish / current / upcoming), the connection (provider, protocol, metadata link and when it was read, their entity id and sign-in address), what the authority's IT team needs from us, the signing certificate (subject, fingerprint ending, validity, days left, whether the next one is in the metadata), attribute mapping with the last test's masked values, the last test, the policy, covered domains, outside reviewers, directory groups mapped to roles and reach, provisioning (last sync, joiners and leavers, address, token ending), break-glass accounts, recent changes |
+| `saveSignInPolicy(policy)` | `PUT /oversight/settings/sign-in/policy` | B | `can.manageSettings` | yes | single sign-on required, session length (4, 8 or 12 hours), sign in again for a named record. `invalid_argument` (field `sessionHours`) |
+| `runSignInTest()` | `POST /oversight/settings/sign-in/tests` | B | `can.manageSettings` | yes | signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded |
+| `getBrandSettings()` | `GET /oversight/settings/brand` | A | `can.manageSettings` | no | what is published (`null` while none is), the draft, how many fields differ, the allowed heading faces, the authority's own address with its set-up steps and DNS records, the email sender, versions, how many officials a publish reaches, `can.edit` / `can.publish` |
+| `saveBrandDraft(values)` | `PUT /oversight/settings/brand/draft` | A | `can.manageSettings` | yes | colour (`#rrggbb`), heading face, one to three initials, the two letterhead lines, use on the register and the portal. Nothing changes for anyone. `invalid_argument` per field |
+| `publishBrand()` | `POST /oversight/settings/brand/publish` | A | `can.manageSettings` | yes | the draft becomes the authority's brand: `getSession().authority.brand` carries it from the next answer. `failed_precondition` reason `nothing_to_publish` |
+| `discardBrandDraft()` | `DELETE /oversight/settings/brand/draft` | A | `can.manageSettings` | yes | back to what is published |
+| `checkBrandAddress()` | `POST /oversight/settings/brand/address/check` | A | `can.manageSettings` | yes | looks for the address's DNS records again |
+| `getConnections()` | `GET /oversight/settings/connections` | B | `can.manageSettings` | no | one card per other system: its own name and purpose (the authority's words), status (connected / failed / not connected), the last thing that happened on a date, the day figures are from after a failed check, an academy late on the import link **only inside reach** |
+| `getConnection({ id })` | `GET /oversight/settings/connections/{id}` | B | `can.manageSettings` | no | when and by whom it was connected, the agreement's reference and end, the nightly time, the last checks (academies checked, valid / lapsed, or no answer and the retry), academies inside reach that need a look. Unknown id `not_found` |
+| `retryConnection({ id })` | `POST /oversight/settings/connections/{id}/checks` | B | `can.manageSettings` | yes | runs the check again now. `failed_precondition` reason `not_connected` |
+| `askToConnect({ id })` | `POST /oversight/settings/connections/{id}/requests` | B | `can.manageSettings` | yes | asks for a connection that does not exist yet. `failed_precondition` reason `already_connected` |
+| `getBoundaries()` | `GET /oversight/settings/boundaries` | A | `can.manageSettings` | no | the authority's own boundary sets (file name, shapes, when, by whom), the limits (megabytes, shapes), a sample file's name |
+| `inspectBoundaryFile({ fileName, sizeBytes })` | `POST /oversight/settings/boundaries/inspect` (multipart) | A | `can.manageSettings` | yes | reads a file and says in words what it holds: status (`ready`, `needs_you`, `rejected` with why), the parts found, shapes, problems (projection missing, shapes outside the jurisdiction, shapes that cross themselves), projections offered, name columns, how many shapes an import would bring in. Stores nothing |
+| `importBoundaries(input)` | `POST /oversight/settings/boundaries` | A | `can.manageSettings` | yes | the projection when the file does not say it, the name column, whether to repair. `failed_precondition` reason `projection_needed` or `file_rejected`; `invalid_argument` (field `nameColumn`) |
+| `removeBoundaries({ id })` | `DELETE /oversight/settings/boundaries/{id}` | A | `can.manageSettings` | yes | unknown id `not_found` |
+| `getPlanningZones()` | `GET /oversight/settings/boundaries/zones` | A | `map` section, or `can.manageSettings` | no | the imported outlines **inside the caller's reach**, for the map's "Planning zones" layer: id, name, a closed polygon. Places, never a person |
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -811,6 +878,43 @@ academy. The checks beside a document are a fixed list per kind of evidence and 
 by the server. A decision moves the academy's requirement counts and the queue; it does not
 change the academy's score (the nightly figures job owns it). "Self-declared items count half"
 is a sentence, not a computation.
+
+Access, audit and settings on sample data. Nothing is sent, checked or contacted: an invitation
+and a removal wait for an approver for ever (there is no approval call for them yet: the
+backend adds one for the chairman), a reminder is a date, a delegation is recorded but does not
+yet change who the cases and requests accept as second approver (the backend reads delegations
+in the one chain table). The officials list is the board's nine: the eight sample officials
+(the internal auditor is new, for both authorities) and the invited reviewer of another
+organisation, who is a row of the list and of the log but cannot be signed in as. The extra
+roles, each official's sign-in method and last-active time, the two sample delegations and the
+two recent approvals are the board's; an invited person's name is made from the address until
+they accept. The fine threshold of the second sample authority is the fixture's. The audit log
+holds the boards' fifteen lines of 9, 13 and 14 Nov plus one line per write made in the demo's
+access, audit and settings screens (other domains' writes do not reach it yet: the backend
+writes a line for every opening, request, decision and export); the board's "1 to 5 of 213" and
+"212 reads" are sent as the access's `reads`, not as lines; line numbers `AUD-…` and export
+numbers `EXP-…` beyond the boards' are the fixture's. The auditor's window is not enforced by
+the sample clock: only "End access now" closes it. The sample of cases names the fixture's own
+case numbers for the board's four academies. Single sign-on: no directory is contacted; the
+connection, certificate, attribute mapping, the twelve groups, the sync and the break-glass
+accounts are the board's sample with each authority's own host and names, the unique id and
+the token are endings only, and a "test sign-in" answers the board's result. "Add a mapping",
+"Replace token", "Test the account", uploading metadata and copying a note for the IT team have
+no call. The brand: a draft and a publish are kept in the demo state and a published brand
+really becomes the authority's brand of the session (colour, heading face, initials); the two
+logo files, the tab icon, the app name, the start language, the DNS check ("Check DNS now"
+moves the checked time only), the email sender and the letterhead on real reports are states
+or values only, and the contrast gate is the app's theme engine, not the server's. Connections:
+the eight cards are the board's with each authority's own names for its systems (the sign-in
+card is the authority's staff directory: no national identity scheme is named); "Try again"
+answers connected and "Ask to connect" records the day; "Add a connection", "Disconnect", the
+check log beyond four nights, references, "What is sent" and keys have no call. Boundaries: a
+chosen file is never read or uploaded. Its name and size decide what the check says (a
+`.zip` gets the board's findings: 48 shapes, no projection file, 3 outside, 2 that cross; a
+`.geojson` is ready with 45; anything else is refused in words, as is a file over 50 MB), and
+an import draws that many sample hexagonal outlines on the landward side of two areas (62 % and
+38 % of the shapes), which the map shows as "Planning zones" inside the caller's reach. Counting
+figures inside an imported boundary is not built.
 
 ## 6. Later milestones
 

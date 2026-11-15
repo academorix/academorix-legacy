@@ -1,0 +1,350 @@
+import type { AccessRole } from "./access";
+import type {
+  AcademyRef,
+  Idempotent,
+  IsoDate,
+  IsoDateTime,
+  LngLat,
+  LocalizedText,
+  OfficialRef,
+  TextRef,
+} from "./common";
+import type { AuthorityBrand } from "./session";
+
+/*
+ * SETTINGS domain (design canvas, boards CcSsoSetup, CcBrandSetup, CcConnections, CcGisImport):
+ * how officials sign in, the authority's own look, its links to other systems, and the
+ * boundaries it brings to the map.
+ *
+ * Nothing here is about a child. A secret is never part of an answer: a token is its last four
+ * characters and its dates, a certificate its subject and the end of its fingerprint. Oversight
+ * never asks a directory for a national identity number, a phone number or a photo.
+ */
+
+/* ───────────────────────────── Sign-in and directory ───────────────────────────── */
+
+/** The four states of a step of a guided set-up (docs/standards/ui.md "Guided journeys"). */
+export type SetupStepState = "done" | "to_finish" | "current" | "upcoming";
+
+export type SignInStep = "connection" | "service" | "attributes" | "test" | "policy";
+
+export type DirectoryField = "unique_id" | "email" | "name" | "department" | "groups";
+
+export interface SignInPolicy {
+  /** Addresses at the authority's domains must use single sign-on. */
+  requireSso: boolean;
+  sessionHours: 4 | 8 | 12;
+  /** Sign in again within ten minutes before asking for, approving or opening a named record. */
+  reauthForRecords: boolean;
+}
+
+export interface SignInTest {
+  passed: boolean;
+  at: IsoDateTime;
+  by: OfficialRef;
+  /** What was checked, each passed or not. */
+  checks: readonly {
+    check: "signature" | "audience" | "clock" | "second_factor";
+    passed: boolean;
+  }[];
+  /** What the directory sent, masked where it identifies a person beyond their work address. */
+  received: readonly { field: DirectoryField; values: readonly string[] }[];
+  /** What the person would get in Oversight. */
+  gets: { roles: readonly AccessRole[]; reach: "all" | { officeId: string } };
+}
+
+export interface DirectoryGroup {
+  group: string;
+  role: AccessRole;
+  reach: { kind: "all" } | { kind: "office"; officeId: string } | { kind: "area"; areaId: string };
+  people: number;
+  /** A mapping to a sensitive role needs two administrators. */
+  twoAdministrators: boolean;
+}
+
+export interface SignInSettings {
+  /** Where the guided set-up stands, step by step. */
+  steps: readonly { step: SignInStep; state: SetupStepState }[];
+  connection: {
+    provider: LocalizedText;
+    protocol: "saml" | "oidc";
+    connectedOn: IsoDate;
+    metadataUrl: string;
+    metadataReadAt: IsoDateTime;
+    refreshHours: number;
+    entityId: string;
+    signInUrl: string;
+  };
+  /** What the authority's IT team needs from Oversight. */
+  service: { entityId: string; replyUrl: string; signOutUrl: string };
+  certificate: {
+    subject: string;
+    fingerprintEnding: string;
+    validFrom: IsoDate;
+    validTo: IsoDate;
+    daysLeft: number;
+    /** The next certificate is already in the metadata. */
+    nextInMetadata: boolean;
+  };
+  attributes: readonly {
+    field: DirectoryField;
+    attribute: string;
+    optional: boolean;
+    /** The value of the last test, masked. */
+    lastTest: string;
+  }[];
+  test: SignInTest | null;
+  policy: SignInPolicy;
+  /** The authority's domains single sign-on covers. */
+  domains: readonly string[];
+  /** Invited reviewers from other organisations: a passkey, for a limited time. */
+  outside: { people: number; maxDays: number };
+  groups: readonly DirectoryGroup[];
+  provisioning: {
+    on: boolean;
+    lastSyncAt: IsoDateTime;
+    everyMinutes: number;
+    joinersThisWeek: number;
+    leaversThisWeek: number;
+    address: string;
+    token: { ending: string; madeOn: IsoDate; by: OfficialRef; endsOn: IsoDate };
+    events: readonly { at: IsoDateTime; kind: "joiner" | "leaver" | "changed"; detail: TextRef }[];
+  };
+  breakGlass: readonly {
+    id: string;
+    address: string;
+    ready: boolean;
+    keeper: OfficialRef;
+    lastUsedAt: IsoDateTime | null;
+  }[];
+  /** Recent changes of these settings, newest first. Each is a line of the audit log. */
+  changes: readonly { at: IsoDateTime; by: OfficialRef | null; what: TextRef }[];
+  can: { manage: boolean };
+}
+
+/* ───────────────────────────────────── Brand ───────────────────────────────────── */
+
+/** What a brand is made of. Values only: the app derives tokens, with its contrast gate. */
+export interface BrandValues {
+  /** `#rrggbb`. */
+  colour: string;
+  headingFont: AuthorityBrand["headingFont"];
+  /** One to three letters for the authority's tile. An authority has no logo image here. */
+  markInitials: string;
+  /** The two lines of the letterhead on reports and letters. */
+  letterhead: { address: string; contact: string };
+  /** Use the brand on the public register and on the academy portal. */
+  onRegister: boolean;
+  onPortal: boolean;
+}
+
+export interface BrandSettings {
+  /** What officials see now: the published brand, or `null` while none is (the Academorix look). */
+  published: BrandValues | null;
+  /** The draft the editor opens with: the saved draft, else the published brand. */
+  draft: BrandValues;
+  /** How many fields of the draft differ from what is published. */
+  changes: number;
+  fonts: readonly AuthorityBrand["headingFont"][];
+  /** The authority's own address for officials, and how far its set-up is. */
+  address: {
+    host: string;
+    /** The address officials use until the authority's own is live. */
+    current: string;
+    steps: readonly { step: "added" | "dns" | "certificate" | "live"; state: SetupStepState }[];
+    records: readonly { type: "TXT" | "CNAME"; name: string; value: string; found: boolean }[];
+    checkedAt: IsoDateTime;
+  };
+  sender: {
+    replyTo: string;
+    confirmedOn: IsoDate;
+    from: string;
+    /** The sending address is signed for the authority's domain. */
+    signed: boolean;
+    fallback: string;
+  };
+  versions: readonly {
+    version: number;
+    publishedAt: IsoDateTime;
+    by: OfficialRef;
+    colour: string;
+  }[];
+  /** How many officials a publish reaches. */
+  officials: number;
+  hosts: { register: string; portal: string };
+  can: { edit: boolean; publish: boolean };
+}
+
+/* ─────────────────────────────────── Connections ─────────────────────────────────── */
+
+export type ConnectionKind =
+  | "sign_in"
+  | "business_registry"
+  | "permit_register"
+  | "coach_register"
+  | "background_checks"
+  | "fines"
+  | "federation"
+  | "import_api";
+
+export type ConnectionStatus = "connected" | "failed" | "not_connected";
+
+export interface Connection {
+  id: string;
+  kind: ConnectionKind;
+  /** The other system's own name and what it is for, in the authority's words. */
+  name: LocalizedText;
+  purpose: LocalizedText;
+  status: ConnectionStatus;
+  /** The last thing that happened on it. A check on a date, never a live claim. */
+  last:
+    | { kind: "sign_in" | "checked" | "success" | "sent" | "file"; at: IsoDateTime; count?: number }
+    | { kind: "reference"; at: IsoDate; reference: string }
+    | { kind: "none" };
+  /** A failed check: the day the figures it feeds are from. */
+  figuresFrom?: IsoDate;
+  /** "Ask to connect" was sent, and when. */
+  askedOn?: IsoDate;
+  /** For the import link: an academy that is late this cycle. */
+  late?: { academy: AcademyRef; days: number };
+}
+
+export interface ConnectionsView {
+  checkedAt: IsoDateTime;
+  connections: readonly Connection[];
+  can: { manage: boolean };
+}
+
+export interface ConnectionCheck {
+  at: IsoDateTime;
+  checked: number;
+  /** Absent when the other system did not answer. */
+  result?: { valid: number; lapsed: number };
+  status: "done" | "no_answer";
+  retriedAt?: IsoDateTime;
+}
+
+export interface ConnectionDetail extends Connection {
+  connectedOn: IsoDate | null;
+  connectedBy: OfficialRef | null;
+  agreement: { reference: string; until: IsoDate } | null;
+  everyNightAt: string | null;
+  checks: readonly ConnectionCheck[];
+  /** Academies inside the caller's reach the last check points at. */
+  needsLook: readonly { academy: AcademyRef; note: TextRef }[];
+}
+
+/* ─────────────────────────────────── Boundaries ─────────────────────────────────── */
+
+export interface BoundarySet {
+  id: string;
+  fileName: string;
+  shapes: number;
+  importedAt: IsoDateTime;
+  by: OfficialRef;
+}
+
+export interface BoundariesView {
+  own: readonly BoundarySet[];
+  limits: { megabytes: number; shapes: number };
+  /** A sample file's name, to try the import with. */
+  sampleFile: string;
+  can: { import: boolean };
+}
+
+export type BoundaryProblem =
+  | { kind: "projection_missing" }
+  | { kind: "outside"; shapes: readonly number[] }
+  | { kind: "self_crossing"; shapes: readonly number[] };
+
+/** What reading a file found, before anything is imported. */
+export interface BoundaryFileCheck {
+  fileName: string;
+  sizeBytes: number;
+  readAt: IsoDateTime;
+  status: "ready" | "needs_you" | "rejected";
+  /** Why a file is not read at all. */
+  rejected?: "unsupported_format" | "too_large";
+  /** The parts of a zipped shapefile that were found. */
+  parts: readonly string[];
+  shapes: number;
+  problems: readonly BoundaryProblem[];
+  projections: readonly { id: string; label: string }[];
+  /** The projection most files of this authority use. */
+  usualProjection: string;
+  nameColumns: readonly string[];
+  /** The column other-language names come from, when the file has one. */
+  otherNameColumn?: string;
+  /** How many shapes an import would bring in. */
+  importable: number;
+}
+
+export interface ImportBoundariesInput extends Idempotent {
+  fileName: string;
+  sizeBytes: number;
+  /** Needed when the file does not say its projection. */
+  projection?: string;
+  nameColumn: string;
+  /** Redraw the outline of shapes that cross over themselves. */
+  repair: boolean;
+}
+
+/** An imported boundary inside the caller's reach, for the map's "Planning zones" layer. */
+export interface PlanningZone {
+  id: string;
+  name: string;
+  /** A closed outline. */
+  polygon: readonly LngLat[];
+}
+
+export interface SettingsApi {
+  /** `permission_denied` without `can.manageSettings` (every call of this group but the zones). */
+  getSignInSettings(): Promise<SignInSettings>;
+  /** Saves the sign-in policy and answers the settings. `invalid_argument` (field `sessionHours`). */
+  saveSignInPolicy(input: SignInPolicy & Idempotent): Promise<SignInSettings>;
+  /** Runs a test sign-in: it signs no one in and changes nothing, and it is recorded. */
+  runSignInTest(input: Idempotent): Promise<SignInTest>;
+
+  getBrandSettings(): Promise<BrandSettings>;
+  /**
+   * Keeps a draft. Nothing changes for anyone until it is published. `invalid_argument`
+   * (fields `colour`, `markInitials`, `headingFont`, `letterhead.address`, `letterhead.contact`).
+   */
+  saveBrandDraft(input: BrandValues & Idempotent): Promise<BrandSettings>;
+  /**
+   * Publishes the draft: the session's authority carries the new brand from the next answer.
+   * `failed_precondition` with reason `nothing_to_publish`.
+   */
+  publishBrand(input: Idempotent): Promise<BrandSettings>;
+  discardBrandDraft(input: Idempotent): Promise<BrandSettings>;
+  /** Looks for the address's DNS records again. */
+  checkBrandAddress(input: Idempotent): Promise<BrandSettings>;
+
+  getConnections(): Promise<ConnectionsView>;
+  /** `not_found` for an id that is not a connection of this authority. */
+  getConnection(query: { id: string }): Promise<ConnectionDetail>;
+  /** Runs the check again now. `failed_precondition` with reason `not_connected`. */
+  retryConnection(input: { id: string } & Idempotent): Promise<ConnectionDetail>;
+  /** Asks for a connection that does not exist yet. `failed_precondition` `already_connected`. */
+  askToConnect(input: { id: string } & Idempotent): Promise<ConnectionDetail>;
+
+  getBoundaries(): Promise<BoundariesView>;
+  /**
+   * Reads a chosen file and says what it holds. A file that cannot be read answers
+   * `status: "rejected"` in words, never an error code alone. Nothing is stored.
+   */
+  inspectBoundaryFile(
+    input: { fileName: string; sizeBytes: number } & Idempotent,
+  ): Promise<BoundaryFileCheck>;
+  /**
+   * Imports the shapes of a file that was read. `failed_precondition` with reason
+   * `projection_needed` or `file_rejected`; `invalid_argument` (field `nameColumn`).
+   */
+  importBoundaries(input: ImportBoundariesInput): Promise<BoundarySet>;
+  removeBoundaries(input: { id: string } & Idempotent): Promise<BoundariesView>;
+  /**
+   * The imported boundaries inside the caller's reach, as outlines. For the `map` section and
+   * for whoever manages settings. Level A: places, never a person.
+   */
+  getPlanningZones(): Promise<{ zones: readonly PlanningZone[] }>;
+}

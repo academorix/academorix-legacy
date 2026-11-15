@@ -1,0 +1,135 @@
+import type { DelegationScope, ExtraRole } from "../contracts/access";
+import type { AuditChange, AuditKind } from "../contracts/audit";
+import type { TextRef } from "../contracts/common";
+import type { OfficialRole } from "../contracts/session";
+import type { BrandValues, SignInPolicy } from "../contracts/settings";
+import type { AcademyKey, OfficialKey } from "./base";
+import type { Caller, FixtureRuntime } from "./runtime";
+
+/*
+ * What the demo remembers of the ACCESS, AUDIT and SETTINGS domains: one field of the fixture's
+ * state (`admin`), so the three domains add one line to `FixtureState`. Every write of these
+ * domains also appends a line to `auditLog`, which the audit log then shows: a demo flow leaves
+ * the trace a real one would. "Reset demo data" clears all of it.
+ */
+
+export interface StoredInvite {
+  id: string;
+  email: string;
+  role: OfficialRole;
+  /** An office id, or `all`. */
+  reach: string;
+  extraRoles: ExtraRole[];
+  by: OfficialKey;
+  /** Local instant. */
+  at: string;
+}
+
+export interface StoredDelegation {
+  id: string;
+  /** Official ids. */
+  to: string;
+  from: string;
+  scopes: DelegationScope[];
+  starts: string;
+  ends: string;
+  reason: string;
+}
+
+export interface StoredAuditLine {
+  id: string;
+  /** Local instant of the sample world. */
+  at: string;
+  actor: OfficialKey;
+  kind: AuditKind;
+  what: TextRef;
+  detail?: TextRef;
+  academy?: AcademyKey | "all";
+  reference?: string;
+  changes?: AuditChange[];
+}
+
+export interface StoredBrand {
+  draft: BrandValues | null;
+  published: BrandValues | null;
+  versions: { version: number; at: string; by: OfficialKey; colour: string }[];
+}
+
+export interface StoredBoundarySet {
+  id: string;
+  fileName: string;
+  shapes: number;
+  at: string;
+  by: OfficialKey;
+}
+
+export interface AdminState {
+  invites: StoredInvite[];
+  /** The day a reminder went to an official who cannot sign in, by official id. */
+  reminders: Record<string, string>;
+  /** Removals sent for approval, by official id. */
+  removals: Record<string, { by: OfficialKey; on: string }>;
+  delegations: StoredDelegation[];
+  auditLog: StoredAuditLine[];
+  /** A change to the day the auditor's access ends. */
+  auditAccess: { until: string | null; ended: boolean } | null;
+  auditNotes: { id: string; text: string; result: "question" | "done"; at: string }[];
+  auditPapersShared: boolean;
+  signInPolicy: SignInPolicy | null;
+  signInTest: { at: string; by: OfficialKey } | null;
+  /** By authority id: a brand belongs to one authority. */
+  brands: Record<string, StoredBrand>;
+  brandAddressCheckedAt: string | null;
+  /** By connection id. */
+  connections: Record<string, { retriedAt?: string; askedOn?: string }>;
+  boundaries: StoredBoundarySet[];
+}
+
+export const freshAdminState = (): AdminState => ({
+  invites: [],
+  reminders: {},
+  removals: {},
+  delegations: [],
+  auditLog: [],
+  auditAccess: null,
+  auditNotes: [],
+  auditPapersShared: false,
+  signInPolicy: null,
+  signInTest: null,
+  brands: {},
+  brandAddressCheckedAt: null,
+  connections: {},
+  boundaries: [],
+});
+
+/** The demo's admin state, whole even when it was stored before a field existed. */
+export function adminOf(rt: FixtureRuntime): AdminState {
+  const stored = rt.state.admin as Partial<AdminState> | undefined;
+  const whole = { ...freshAdminState(), ...stored };
+  rt.state.admin = whole;
+  return whole;
+}
+
+/** One second after the last line written in the demo, so new lines stay newest first. */
+function nextInstant(log: readonly StoredAuditLine[], now: string): string {
+  const base = new Date(`${now}Z`).getTime();
+  return new Date(base + (log.length + 1) * 1000).toISOString().slice(0, 19);
+}
+
+/** Appends a line to the audit log for something the caller just did in the demo. */
+export function recordAudit(
+  rt: FixtureRuntime,
+  { official }: Caller,
+  localNow: string,
+  line: Omit<StoredAuditLine, "id" | "at" | "actor">,
+): StoredAuditLine {
+  const admin = adminOf(rt);
+  const stored: StoredAuditLine = {
+    ...line,
+    id: `AUD-2026-${118300 + admin.auditLog.length + 1}`,
+    at: nextInstant(admin.auditLog, localNow),
+    actor: official.key,
+  };
+  admin.auditLog.push(stored);
+  return stored;
+}

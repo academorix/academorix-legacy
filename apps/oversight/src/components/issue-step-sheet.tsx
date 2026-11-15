@@ -89,6 +89,16 @@ export function IssueStepSheet({
   const corrective = kind === "notice" || kind === "warning";
   const needsApprover = kind !== null && view.approverNeededFor.includes(kind);
   const correctBy = corrective && period ? addDays(session.now.slice(0, 10), Number(period)) : null;
+  // The window to appeal the step is the authority's own (its profile), never a number here.
+  const windows = session.profile.appealWindowDays;
+  const appealDays =
+    kind === "warning"
+      ? windows.warning
+      : kind === "measure"
+        ? windows.measure
+        : kind === "fine_reference"
+          ? windows.fine
+          : null;
   const fieldError = (field: string) =>
     fieldErrors.includes(field)
       ? td(`oversight.issue.error.field.${field}`, t("oversight.issue.error.generic"))
@@ -358,6 +368,14 @@ export function IssueStepSheet({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            {appealDays !== null ? (
+              <p className="text-xs text-muted">
+                {t("oversight.issue.previewAppeal", {
+                  days: appealDays,
+                  date: longDate(addDays(session.now.slice(0, 10), appealDays)),
+                })}
+              </p>
+            ) : null}
             <p className="text-xs text-muted">
               <Ltr>{view.id}</Ltr> · {t("oversight.issue.previewNote")}
             </p>

@@ -16,7 +16,7 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { AppealFileSheet } from "@/components/appeal-file-sheet";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
-import { BandChip, Fact, Facts, LicenceChip, Loading, Panel } from "@/components/kit";
+import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -33,7 +33,24 @@ import { useNames } from "@/lib/names";
  * authority's rules ask for one.
  */
 
-function Side({ view }: { view: CaseView }) {
+/** Two letters for an academy's tile: its first two words, a leading article left out. */
+function tileInitials(name: string) {
+  const words = name
+    .split(/\s+/)
+    .filter((w, i, all) => !(i === 0 && all.length > 2 && w.length <= 2));
+  return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? words[0]?.[1] ?? ""}`.toUpperCase();
+}
+
+/** Whole days from the server's clock to a day (never negative). */
+const daysUntil = (now: string, day: string) =>
+  Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${now.slice(0, 10)}T00:00:00Z`)) / 86_400_000,
+    ),
+  );
+
+function Side({ view, session }: { view: CaseView; session: OversightSession }) {
   const { t, text, band } = useI18n();
   const { n, date } = useFmt();
   const words = useCaseWords();
@@ -97,8 +114,21 @@ function Side({ view }: { view: CaseView }) {
         {view.deadlines.length || view.appeal?.hearing ? (
           <ul className="space-y-2 text-sm">
             {view.deadlines.map((d) => (
-              <li key={`${d.kind}-${d.date}`}>
+              <li key={`${d.kind}-${d.date}`} className="space-y-0.5">
                 <DeadlineLine deadline={d} />
+                {d.kind === "appeal_decision" ? (
+                  <span className="block text-xs text-muted">
+                    {t("oversight.case.deadline.decisionWindow", {
+                      version: view.legal.packVersion,
+                      days: session.profile.appealDecisionDays,
+                    })}
+                  </span>
+                ) : null}
+                {!d.passed ? (
+                  <span className="block text-xs text-muted">
+                    {t("oversight.case.deadline.inDays", { days: daysUntil(session.now, d.date) })}
+                  </span>
+                ) : null}
               </li>
             ))}
             {view.appeal?.hearing ? (
@@ -190,6 +220,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
         />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
+            <OrgTile initials={tileInitials(text(view.academy.name))} size="lg" />
             <div className="min-w-0 space-y-1.5">
               <p className="font-medium">{words.title(view.titleKey)}</p>
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -218,6 +249,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
                     name: text(view.openedBy.name),
                   })}
                 </span>
+                <span>· {t("oversight.case.ownerLine", { name: text(view.owner.name) })}</span>
               </p>
             </div>
           </div>
@@ -242,7 +274,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
           <CaseTimeline entries={entries} label={t("oversight.case.timeline")} />
           <p className="mt-3 text-xs text-muted">{t("oversight.case.academySees")}</p>
         </Panel>
-        <Side view={view} />
+        <Side session={session} view={view} />
       </div>
 
       {recordingAppeal && view.can.issueStep && !view.appeal ? (

@@ -1837,6 +1837,8 @@ for (const adapter of ADAPTERS) {
           byStep: { notice: 6, warning: 4, fine_reference: 2, measure: 2 },
           appeals: 1,
           measuresInForce: 2,
+          measureKinds: { pause_new_members: 1, suspension: 1 },
+          lateAppeals: 1,
           closedThisYear: 31,
         });
         expect(list.total).toBe(14);

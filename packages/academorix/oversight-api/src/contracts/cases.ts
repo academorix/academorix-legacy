@@ -101,6 +101,10 @@ export interface CasesSummary {
   /** Appeals in progress. */
   appeals: number;
   measuresInForce: number;
+  /** How the measures in force split: pauses on new members, and suspensions of activities. */
+  measureKinds: { pause_new_members: number; suspension: number };
+  /** Appeals filed after their window that wait for the committee chair to accept or decline. */
+  lateAppeals: number;
   closedThisYear: number;
 }
 

@@ -1,5 +1,6 @@
 import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-api";
-import { useCases } from "@academorix/oversight-api/react";
+import { useCases, useRecordReportExport } from "@academorix/oversight-api/react";
+import { Button, Tabs } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -26,6 +27,7 @@ import { RECORD_LISTS } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
+import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -42,6 +44,9 @@ const STEPS: readonly CaseStep[] = [
   "appeal",
   "closed",
 ];
+/** The tabs of the board: all open cases, then each step of the ladder with its count. */
+const TAB_STEPS = ["notice", "warning", "fine_reference", "measure"] as const;
+const ALL_TAB = "all";
 /** The table's key: its saved layout, and the order a case's drawer steps through. */
 const CASES_TABLE = RECORD_LISTS.case;
 const rowId = (row: CaseRow) => row.id;
@@ -141,12 +146,14 @@ function useColumns(): ResourceColumn<CaseRow>[] {
 }
 
 export function CasesScreen({ session }: { session: OversightSession }) {
-  const { t, text } = useI18n();
+  const { t, td, text } = useI18n();
   const { n } = useFmt();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const step = STEPS.find((s) => s === params.get("step"));
   const scope = params.get("scope") ?? undefined;
+  const ownerId = params.get("owner") ?? undefined;
+  const record = useRecordReportExport();
   const columns = useColumns();
   const offices = useOffices(session);
   // "Show more" asks for a longer first page of the same list; a changed filter starts over.
@@ -169,18 +176,22 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const cases = useCases({
     ...(step ? { step } : {}),
     ...(scope ? { scope } : {}),
+    ...(ownerId ? { ownerId } : {}),
     limit: paging.limit,
   });
   const s = cases.data?.summary;
+  // The owners to choose from: whoever owns a listed case, and the signed-in official first.
+  const owners = new Map<string, string>([[session.official.id, text(session.official.name)]]);
+  for (const row of cases.data?.items ?? []) owners.set(row.owner.id, text(row.owner.name));
 
   const filters: ResourceFilter[] = [
     {
-      id: "step",
-      label: t("oversight.cases.col.step"),
-      allLabel: t("oversight.cases.allOpen"),
-      options: STEPS.map((x) => ({ id: x, label: t(`oversight.case.step.${x}`) })),
-      value: step ?? ALL,
-      onChange: (value) => set({ step: value === ALL ? null : value }),
+      id: "owner",
+      label: t("oversight.cases.filter.owner"),
+      allLabel: t("oversight.cases.filter.owner.all"),
+      options: [...owners].map(([id, label]) => ({ id, label })),
+      value: ownerId ?? ALL,
+      onChange: (value) => set({ owner: value === ALL ? null : value }),
     },
     ...(offices.length > 1
       ? [
@@ -208,7 +219,37 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   return (
     <PageShell variant="list">
       <PageHeader
-        actions={<ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
+            {session.can.exportReports ? (
+              <Button
+                isPending={record.isPending}
+                size="sm"
+                variant="secondary"
+                onPress={() =>
+                  record.mutate(
+                    { reportId: "cases_enforcement", format: "csv" },
+                    {
+                      onSuccess: () =>
+                        notify.success(
+                          t("oversight.cases.export.recorded", {
+                            report: td(
+                              "oversight.report.cases_enforcement.title",
+                              "cases_enforcement",
+                            ),
+                          }),
+                        ),
+                      onError: () => notify.error(t("oversight.cases.export.failed")),
+                    },
+                  )
+                }
+              >
+                {t("oversight.cases.export")}
+              </Button>
+            ) : null}
+          </div>
+        }
         description={t("oversight.cases.subtitle")}
         title={t("oversight.nav.cases")}
       />
@@ -226,21 +267,57 @@ export function CasesScreen({ session }: { session: OversightSession }) {
             value={n(s.open)}
           />
           <KpiTile
-            hint={t("oversight.cases.kpi.appealsHint")}
+            hint={
+              s.lateAppeals
+                ? t("oversight.cases.kpi.appealsLate", { late: s.lateAppeals })
+                : t("oversight.cases.kpi.appealsHint")
+            }
+            isSelected={step === "appeal"}
             label={t("oversight.cases.kpi.appeals")}
             value={n(s.appeals)}
+            onPress={() => set({ step: step === "appeal" ? null : "appeal" })}
           />
           <KpiTile
-            hint={t("oversight.cases.kpi.measuresHint")}
+            hint={t("oversight.cases.kpi.measuresKinds", {
+              pause: s.measureKinds.pause_new_members,
+              suspension: s.measureKinds.suspension,
+            })}
             label={t("oversight.cases.kpi.measures")}
             value={n(s.measuresInForce)}
           />
           <KpiTile
             hint={t("oversight.cases.kpi.closedHint")}
+            isSelected={step === "closed"}
             label={t("oversight.cases.kpi.closed")}
             value={n(s.closedThisYear)}
+            onPress={() => set({ step: step === "closed" ? null : "closed" })}
           />
         </KpiTiles>
+      ) : null}
+
+      {s ? (
+        <Tabs
+          // Appeals and closed cases are chosen by their figures: no tab is the current one then.
+          selectedKey={step && TAB_STEPS.some((x) => x === step) ? step : step ? "" : ALL_TAB}
+          onSelectionChange={(key) => set({ step: key === ALL_TAB ? null : String(key) })}
+        >
+          <Tabs.ListContainer className="max-w-full overflow-x-auto">
+            <Tabs.List aria-label={t("oversight.cases.tabs.label")}>
+              <Tabs.Tab id={ALL_TAB}>
+                {t("oversight.cases.tab.all")}{" "}
+                <span className="ms-1 text-muted tabular-nums">{n(s.open)}</span>
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              {TAB_STEPS.map((x) => (
+                <Tabs.Tab key={x} id={x}>
+                  {t(`oversight.case.step.${x}`)}{" "}
+                  <span className="ms-1 text-muted tabular-nums">{n(s.byStep[x])}</span>
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
       ) : null}
 
       <ResourceTable
@@ -276,7 +353,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
             : undefined
         }
         tableId={CASES_TABLE}
-        onClearAll={() => set({ step: null, scope: null })}
+        onClearAll={() => set({ step: null, scope: null, owner: null })}
       />
       <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
     </PageShell>

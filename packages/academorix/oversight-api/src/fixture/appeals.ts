@@ -15,10 +15,9 @@ import { ApiError, type ApiFieldError } from "../core/errors";
 import { AGREEMENTS_NEEDED, appealPending, COMMITTEE_SIZE } from "./appeals-data";
 import { committeeOf } from "./appeals-parts";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
-import { caseIdOf, caseTimeline } from "./cases";
+import { caseIdOf, casesSummary, caseTimeline } from "./cases";
 import {
   CASE_SEEDS,
-  caseFigures,
   caseLeaf,
   caseStanding,
   licenceAfterAppeal,
@@ -488,7 +487,6 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
                     ? p.enforcement.measureMaxMonths.ban
                     : undefined,
           });
-        const f = caseFigures(rt.state, official.leaves);
         const example = ((): LadderExample | null => {
           for (const seed of CASE_SEEDS) {
             if (!official.leaves.includes(caseLeaf(seed)) || !seed.shownSince) continue;
@@ -551,18 +549,7 @@ export function appealsFixture(rt: FixtureRuntime): AppealsApi {
             secondApproverFor: second.filter((k): k is CaseLadderStep => k !== "close"),
           },
           example,
-          summary: {
-            open: f.open,
-            byStep: {
-              notice: f.notice,
-              warning: f.warning,
-              fine_reference: f.fineReference,
-              measure: f.measure,
-            },
-            appeals: f.appeals,
-            measuresInForce: f.measure,
-            closedThisYear: f.closedThisYear,
-          },
+          summary: casesSummary(rt.state, official.leaves),
         };
       }),
   };

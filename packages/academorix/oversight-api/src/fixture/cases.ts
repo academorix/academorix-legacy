@@ -406,6 +406,33 @@ function validate(input: IssueCaseStepInput): ApiFieldError[] {
   return problems;
 }
 
+/** The figures of the head of the list (and of the ladder page): one place builds them. */
+export function casesSummary(state: FixtureState, leaves: readonly LeafSlot[]) {
+  const f = caseFigures(state, leaves);
+  const named = CASE_SEEDS.filter((s) => leaves.includes(caseLeaf(s))).map((s) =>
+    caseStanding(state, s),
+  );
+  const pauses = named.filter((c) => !c.closed && c.measure?.kind === "pause_new_members").length;
+  return {
+    open: f.open,
+    byStep: {
+      notice: f.notice,
+      warning: f.warning,
+      fine_reference: f.fineReference,
+      measure: f.measure,
+    },
+    appeals: f.appeals,
+    measuresInForce: f.measure,
+    // The sample world names its pauses; the measures it does not name are suspensions.
+    measureKinds: {
+      pause_new_members: Math.min(pauses, f.measure),
+      suspension: Math.max(0, f.measure - pauses),
+    },
+    lateAppeals: named.filter((c) => !c.closed && c.appeal?.status === "late_waiting").length,
+    closedThisYear: f.closedThisYear,
+  };
+}
+
 export function casesFixture(rt: FixtureRuntime): CasesApi {
   return {
     listCases: ({ scope, step, ownerId, cursor, limit = 25 } = {}) =>
@@ -449,18 +476,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           // Every case of the view counts; the sample world can name only some of them. A filter
           // by owner counts the named ones only.
           total: ownerId ? named.length : Math.max(named.length, counted),
-          summary: {
-            open: f.open,
-            byStep: {
-              notice: f.notice,
-              warning: f.warning,
-              fine_reference: f.fineReference,
-              measure: f.measure,
-            },
-            appeals: f.appeals,
-            measuresInForce: f.measure,
-            closedThisYear: f.closedThisYear,
-          },
+          summary: casesSummary(rt.state, leaves),
           canIssueSteps: caller.official.can.issueCaseSteps,
         };
       }),

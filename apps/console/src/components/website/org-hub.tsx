@@ -11,6 +11,7 @@ import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { Toggle } from "./fields";
+import { HubAddress } from "./hub-domain";
 import { WebsiteStrings } from "./website-strings";
 
 /*
@@ -65,7 +66,10 @@ function OrgHubPage() {
       ) : q.isError || !q.data ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <OrgHubPanel key={q.data.organization.id} view={q.data} />
+        <>
+          <OrgHubPanel key={q.data.organization.id} view={q.data} />
+          <HubAddress key={`${q.data.organization.id}:address`} view={q.data} />
+        </>
       )}
     </div>
   );

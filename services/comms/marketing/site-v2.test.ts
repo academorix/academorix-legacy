@@ -373,7 +373,14 @@ describe("website v2: way back and take-down (F4, F5)", () => {
     expect((await marketing.siteEditor({ authData: C.owner })).draft.pages[0]!.title.en).toBe(
       "Classic",
     );
-    const back = await marketing.revertSite({ idempotencyKey: idem() }, { authData: C.owner });
+    // Going back replaces what visitors see: a fresh second factor first (step-up).
+    expect(
+      await code(marketing.revertSite({ idempotencyKey: idem() }, { authData: C.owner })),
+    ).toBe("permission_denied");
+    const back = await marketing.revertSite(
+      { idempotencyKey: idem() },
+      { authData: { ...C.owner, secondFactorAt: new Date().toISOString() } },
+    );
     expect(back.renderer).toBe("classic");
     const after = await marketing.resolveSite({ host: C.host, accept: "v2" });
     expect(after.renderer).toBeUndefined();
@@ -389,8 +396,16 @@ describe("website v2: way back and take-down (F4, F5)", () => {
     );
     await marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: D.owner });
     expect((await marketing.siteData({ host: D.host })).sections.length).toBeGreaterThan(0);
+    // Taking the site offline needs a fresh second factor (step-up); nothing changes without it.
     expect(
-      await marketing.unpublishSite({ idempotencyKey: idem() }, { authData: D.owner }),
+      await code(marketing.unpublishSite({ idempotencyKey: idem() }, { authData: D.owner })),
+    ).toBe("permission_denied");
+    expect((await marketing.siteData({ host: D.host })).sections.length).toBeGreaterThan(0);
+    expect(
+      await marketing.unpublishSite(
+        { idempotencyKey: idem() },
+        { authData: { ...D.owner, secondFactorAt: new Date().toISOString() } },
+      ),
     ).toEqual({
       unpublished: true,
     });

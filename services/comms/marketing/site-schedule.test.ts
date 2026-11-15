@@ -194,7 +194,10 @@ describe("the runner", () => {
   it("doesn't run when the website was taken offline after scheduling", async () => {
     const v = await save(A, doc([hero("Never live")]));
     await schedule(A, v, inMinutes(5));
-    await marketing.unpublishSite({ idempotencyKey: idem() }, { authData: A.owner });
+    await marketing.unpublishSite(
+      { idempotencyKey: idem() },
+      { authData: { ...A.owner, secondFactorAt: new Date().toISOString() } },
+    );
     const out = await runDueSchedule(A.tenantId, new Date(Date.now() + 3_600_000));
     expect(out?.outcome).toBe("offline");
     const view = await marketing.siteSchedule({ authData: A.owner });

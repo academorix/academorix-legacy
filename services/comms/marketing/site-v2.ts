@@ -28,6 +28,7 @@ import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
+import { requireFreshSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
@@ -526,13 +527,18 @@ export const publishSiteV2 = api(
     }),
 );
 
-/** `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft. */
+/**
+ * `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft. Needs a
+ * second factor proved in the last 10 minutes (`step_up_required` otherwise; the console's
+ * Confirm-it's-you dialog), like revoking a widget key: it replaces what every visitor sees.
+ */
 export const revertSite = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/revert" },
   async (req: Idem): Promise<SiteEditorV2Wire> =>
     guard(async () => {
       const a = editor();
       await requireBuilder();
+      requireFreshSecondFactor(a);
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "revertSite", key: req.idempotencyKey },
@@ -571,12 +577,15 @@ export const revertSite = api(
  * `PUT /marketing/site/unpublish` — take the website offline now: visitors get the same
  * `not_found` as for a site that never existed. The draft and the classic copies stay.
  * Works for either editor (no `sites.builder` needed: taking a site down must always be possible).
+ * Needs a second factor proved in the last 10 minutes (`step_up_required` otherwise), checked after
+ * the permission so a member without it learns nothing about the rule.
  */
 export const unpublishSite = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/site/unpublish" },
   async (req: Idem): Promise<{ unpublished: boolean }> =>
     guard(async () => {
       const a = editor();
+      requireFreshSecondFactor(a);
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "unpublishSite", key: req.idempotencyKey },

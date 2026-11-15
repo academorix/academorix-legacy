@@ -718,6 +718,26 @@ export const siteSettings = defineType({
           strings(["panel", "clipLength"], { panel: "{menu}", clipLength: "{seconds}" }),
         ),
         group("sticky", "Phone action bar", strings(["label"])),
+        group(
+          "pbar",
+          "Product bar",
+          strings(["overview", "help", "helpLabel", "more", "switchLabel", "label", "close"], {
+            helpLabel: "{name}",
+            switchLabel: "{name} {group}",
+            label: "{name}",
+          }),
+        ),
+        group(
+          "next",
+          "Previous and next cards",
+          strings(["heading", "previous", "next"], { heading: "{group}" }),
+        ),
+        group("oversight", "Oversight lockup", strings(["word", "label"])),
+        group("footer", "Mega footer", strings(["tagline", "short"], {}, ["tagline"])),
+        str("opens", {
+          required: true,
+          description: "Note on a link that leaves for another site. Tokens: {host}",
+        }),
       ],
       {
         title: "2026-11 design",

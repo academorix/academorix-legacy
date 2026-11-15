@@ -169,11 +169,32 @@ export interface NavModule {
  */
 export interface NavBanner {
   key: string;
-  visual: "assistant" | "photo" | "residency";
+  /**
+   * `oversight` (the 15 Nov header): the second-product band under the Product menu's columns,
+   * on night, with the Oversight lockup, its status chip, one line and one action.
+   */
+  visual: "assistant" | "photo" | "residency" | "oversight";
   /** Library photo id when `visual` is `photo`. */
   photo?: string;
   title: string;
   link: LinkRef;
+  /** One line beside the lockup (the `oversight` band). */
+  body?: string;
+  /** Status chip words, e.g. "Beta · by invitation" (the `oversight` band). */
+  badge?: string;
+  /** A short line under the action, e.g. "A call with our public-sector team". */
+  note?: string;
+}
+
+/**
+ * One link of a menu's own footer row (the Product menu: platform overview, what's new, where data
+ * is stored). `latest: "changelog"` adds the newest changelog entry's title and date beside it.
+ */
+export interface NavFootLink {
+  label: string;
+  href: string;
+  glyph?: IconKey;
+  latest?: "changelog";
 }
 
 /**
@@ -230,6 +251,62 @@ export interface NavMenu {
   featured?: NavFeatured;
   /** Picture cards on the far side of the open menu (the 2026-11 header). */
   banners?: NavBanner[];
+  /** The feature card on the far side of the columns (the 15 Nov Product menu: Coach Studio). */
+  feature?: NavModule;
+  /** The menu's own footer row of links, under the columns. */
+  foot?: NavFootLink[];
+  /** A one-line job under each item's title is drawn (`true`) or left out for plain links. */
+  plain?: boolean;
+}
+
+/** A link of the product bar's sibling menu or its group's See all. */
+export interface NavBarLink {
+  name: string;
+  href: string;
+  coming?: boolean;
+}
+
+/** One topic of a product bar: an anchor on the same page (`id`) or another page (`href`). */
+export interface NavBarTopic {
+  label: string;
+  id?: string;
+  href?: string;
+  coming?: boolean;
+  external?: boolean;
+}
+
+/**
+ * The product bar of one page (PAGE-TYPES section 3; data generated into
+ * `lib/marketing/product-bar.ts` from the design kit's `pages.json`).
+ */
+export interface NavProductBar {
+  /** The page's own address. */
+  href: string;
+  name: string;
+  /** Sibling group key, e.g. `money-and-growth`. */
+  group: string;
+  groupLabel: string;
+  siblings: NavBarLink[];
+  seeAll: NavBarLink;
+  topics: NavBarTopic[];
+  /** Key of the header menu lit on the page (`product`, `solutions`, `pricing`, `resources`). */
+  menu: string;
+  /** The Help Centre article (an outside link). */
+  help?: { href: string };
+  /** One-line job, for the previous / next cards. */
+  brief?: string;
+  /** Status chip words beside the name ("Beta · by invitation"). */
+  status?: string;
+  /** A page on night. */
+  dark?: boolean;
+  /** PAGE-TYPES has no row for the page yet: the topics' words are proposals. */
+  topicsProposed?: boolean;
+  /** Replaces "Book a demo" in the header on this page. */
+  headerCta?: LinkRef;
+  /** Replaces "Book a demo" in the stuck bar. */
+  barCta?: LinkRef;
+  /** The name is drawn with a product lockup. */
+  lockup?: "oversight";
 }
 
 /** Singleton `siteSettings.navigation`: header menus, the menus' footer bar, footer columns, CTAs. */
@@ -239,7 +316,15 @@ export interface NavigationDoc {
   menus: NavMenu[];
   /** Shown along the bottom of every open menu. */
   footerLinks: LinkRef[];
-  footer: { heading: string; items: NavItem[] }[];
+  /**
+   * Footer columns. A column longer than twelve links runs over two tracks on desktop (Product);
+   * `extra` links sit under a hairline at its foot (Pricing, Download).
+   */
+  footer: { heading: string; items: NavItem[]; extra?: NavItem[] }[];
+  /** The legal row's links (Privacy, Terms, Cookies, Delete account), beside Privacy choices. */
+  legal?: NavItem[];
+  /** The product bar of every page that has one (looked up by the page's address). */
+  productBar?: NavProductBar[];
   /**
    * Header and mobile-menu actions. `startTrial` is the primary action (the console's self-serve
    * sign-up that starts the free trial, `console:/sign-up`); `dashboard` replaces sign in and

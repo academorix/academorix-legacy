@@ -512,6 +512,23 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     uaeFlag: "Flag of the United Arab Emirates",
     menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
     sticky: { label: "Next step" },
+    pbar: {
+      overview: "Overview",
+      help: "Help",
+      helpLabel: "Help for {name} (opens help.academorix.com)",
+      more: "More",
+      switchLabel: "{name}: switch to another page in {group}",
+      label: "{name}",
+      close: "Close",
+    },
+    next: { heading: "Keep exploring {group}", previous: "Previous", next: "Next" },
+    oversight: { word: "Oversight", label: "Academorix Oversight" },
+    footer: {
+      tagline:
+        "The operating system for sports academies. Schedules, registers, families, safety and payments, for every sport and every branch.",
+      short: "The operating system for sports academies.",
+    },
+    opens: "opens {host}",
   },
   // Careers is hidden until there are roles to list (owner decision, 2026-09-29).
   careersVisible: false,

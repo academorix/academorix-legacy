@@ -140,6 +140,8 @@ export interface CtaSection extends SectionBase {
   body: string;
   primary: Cta;
   secondary?: Cta;
+  /** One fine line under the actions ("The trial needs no card."). */
+  fine?: string;
 }
 
 /** One block of running text. Paragraphs render first, then the bullets. */

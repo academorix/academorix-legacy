@@ -1,23 +1,30 @@
 import { AE } from "country-flag-icons/react/3x2";
+import { ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
-import type { NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
+import type { NavItem, NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
 import { Wordmark } from "../brand/wordmark";
-import { Status } from "../kit/base";
+import { More, Status } from "../kit/base";
 import {
   CURRENCY_PICKER_ID,
   CurrencyPicker,
   LanguageSwitch,
   PrivacyChoicesButton,
 } from "../util/preferences";
-import { FooterLink } from "./footer-link";
+import { isExternal } from "../util/smart-link";
+import { FooterFrame, FooterLink } from "./footer-link";
+import { statusKind } from "./mega-panel";
 import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
+/** A column longer than this runs over two tracks on desktop (Product, 21 pages); Solutions'
+ * fourteen links stay one column (LandFooterMega). */
+const LONG = 16;
 
 /** "Personal data stored in the UAE", with the flag (a country, so a flag is right here). */
 export function DataResidencyLine({
@@ -28,11 +35,9 @@ export function DataResidencyLine({
   locale: Locale;
 }) {
   return (
-    <Link
-      className="flex items-center gap-2 self-start rounded-(--radius) text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      href={localePath("/trust", locale)}
-    >
-      <span className="block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
+    // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
+    <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
+      <span className="lk-flag">
         <AE aria-label={settings.land.uaeFlag} className="block size-full" role="img" />
       </span>
       {settings.land.dataResidency}
@@ -40,106 +45,178 @@ export function DataResidencyLine({
   );
 }
 
+/** One footer link: words, its status chip, and the outward arrow when it leaves the site. */
+function FootItem({ item, settings }: { item: NavItem; settings: SiteSettingsDoc }) {
+  const out = isExternal(item.href);
+  return (
+    <FooterLink
+      aria-label={
+        out
+          ? `${item.title} (${fill(settings.land.opens, { host: new URL(item.href).host })})`
+          : undefined
+      }
+      href={item.href}
+    >
+      {item.title}
+      {item.badge ? (
+        <Status kind={statusKind(item.badge, settings.land.status)}>{item.badge}</Status>
+      ) : null}
+      {out ? (
+        // rtl-physical: mirrored with rtl:-scale-x-100
+        <ArrowUpRight aria-hidden="true" className="lk-foot-out rtl:-scale-x-100" />
+      ) : null}
+    </FooterLink>
+  );
+}
+
 /**
- * Site footer: the brand column (wordmark, what Academorix is, where data is stored, contact and
- * social links from `siteSettings`), the link columns from the `navigation` document, then the
- * legal row with privacy choices and the language, currency and theme controls.
+ * The mega footer (board LandFooterMega; the kit's footer snippets): the brand row (wordmark, what
+ * Academorix is, where personal data is stored, Book a demo), seven columns on eight tracks
+ * (Product runs over two), then the legal row with privacy choices and the language, currency and
+ * theme controls. On a phone every column is an accordion (native disclosure, closed at rest) whose
+ * open state lists its links in two columns. Dark pages (Enterprise) get the same markup on night.
  */
 export function LandFooter({
   nav,
   locale,
   settings,
+  darkPaths = [],
 }: {
   nav: NavigationDoc;
   locale: Locale;
   settings: SiteSettingsDoc;
+  /** Pages on night: the footer flips with them. */
+  darkPaths?: readonly string[];
 }) {
-  const { chrome, footer, contact, social } = settings;
+  const { chrome, footer, land } = settings;
+  const columns = nav.footer;
+  const tracks: ReactNode[] = [];
+  for (const col of columns) {
+    const split = col.items.length > LONG ? Math.ceil(col.items.length / 2) : col.items.length;
+    const first = col.items.slice(0, split);
+    const rest = col.items.slice(split);
+    tracks.push(
+      <div key={col.heading} className="ld-fcol">
+        <h2 className="ld-label">{col.heading}</h2>
+        <ul>
+          {first.map((l) => (
+            <li key={l.href + l.title}>
+              <FootItem item={l} settings={settings} />
+            </li>
+          ))}
+          {!rest.length && col.extra?.length ? (
+            <ExtraLinks items={col.extra} settings={settings} />
+          ) : null}
+        </ul>
+      </div>,
+    );
+    if (rest.length) {
+      tracks.push(
+        <div key={`${col.heading}-2`} className="ld-fcol">
+          <span aria-hidden="true" className="ld-label">
+            &nbsp;
+          </span>
+          <ul>
+            {rest.map((l) => (
+              <li key={l.href + l.title}>
+                <FootItem item={l} settings={settings} />
+              </li>
+            ))}
+            {col.extra?.length ? <ExtraLinks items={col.extra} settings={settings} /> : null}
+          </ul>
+        </div>,
+      );
+    }
+  }
+
   return (
-    <footer className="ld-footer">
-      <div className="ld-wrap flex flex-col gap-12">
-        <div className="ld-fcols">
-          <div className="flex min-w-0 flex-col gap-4">
+    <FooterFrame className="ld-footer lk-foot" darkPaths={darkPaths}>
+      <div className="ld-wrap flex flex-col gap-10 max-md:gap-5">
+        <div className="lk-foot-top">
+          <div className="flex min-w-0 flex-col gap-4 max-md:gap-3">
             <Link
               aria-label={chrome.homeLabel}
-              className="self-start hover:opacity-80 active:opacity-70 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="self-start rounded-(--radius) hover:opacity-80 active:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               href={localePath("/", locale)}
             >
               <Wordmark className="h-7 w-auto" locale={locale} />
             </Link>
-            <p className="max-w-xs text-sm leading-relaxed text-muted">{footer.tagline}</p>
-            <DataResidencyLine locale={locale} settings={settings} />
-            <address className="flex flex-col gap-1 text-sm not-italic">
-              <a
-                className="self-start rounded-(--radius) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                href={`mailto:${contact.email}`}
-              >
-                {contact.email}
-              </a>
-              {contact.phone ? (
-                <a
-                  className="self-start rounded-(--radius) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  dir="ltr"
-                  href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-                >
-                  {contact.phone}
-                </a>
-              ) : null}
-              {contact.address ? (
-                <span className="whitespace-pre-line text-muted">{contact.address}</span>
-              ) : null}
-            </address>
-            {social?.length ? (
-              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                {social.map((s) => (
-                  <li key={s.url}>
-                    <a
-                      aria-label={s.label}
-                      className="rounded-(--radius) text-muted hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                      href={s.url}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {s.platform === "x"
-                        ? "X"
-                        : s.platform.charAt(0).toUpperCase() + s.platform.slice(1)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <p className="lk-foot-tag max-md:hidden">{land.footer.tagline}</p>
+            <p className="lk-foot-tag md:hidden">{land.footer.short}</p>
           </div>
-          <nav aria-label={chrome.footerNavLabel} className="contents">
-            {nav.footer.map((col) => (
-              <div key={col.heading} className="ld-fcol">
-                <h2 className="ld-label">{col.heading}</h2>
-                <ul>
-                  {col.items.map((l) => (
+          <div className="lk-foot-end">
+            <DataResidencyLine locale={locale} settings={settings} />
+            <More className="max-md:hidden" href={nav.ctas.demo.href}>
+              {nav.ctas.demo.label}
+            </More>
+          </div>
+        </div>
+
+        <nav aria-label={chrome.footerNavLabel}>
+          <div className="lk-foot-cols max-md:hidden">{tracks}</div>
+          {/* Phone: one accordion per column, closed at rest. */}
+          <div className="lk-foot-acc md:hidden">
+            {columns.map((col) => (
+              <details key={col.heading} className="lk-foot-d">
+                {/* states: styled by `.lk-foot-q` in land.css (hover, pressed, focus, open) */}
+                <summary className="lk-foot-q">
+                  {col.heading}
+                  <ChevronDown aria-hidden="true" />
+                </summary>
+                <ul className="lk-foot-sub">
+                  {[...col.items, ...(col.extra ?? [])].map((l) => (
                     <li key={l.href + l.title}>
-                      <FooterLink href={l.href}>
-                        {l.title}
-                        {l.badge ? <Status kind="beta">{l.badge}</Status> : null}
-                      </FooterLink>
+                      <FootItem item={l} settings={settings} />
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             ))}
-          </nav>
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="ld-legal">
-            <p>{fill(footer.copyright, { year: COPYRIGHT_YEAR })}</p>
-            <PrivacyChoicesButton />
-            <div className="ms-auto flex flex-wrap items-center gap-2 max-md:ms-0">
+          </div>
+        </nav>
+
+        <div className="flex flex-col gap-3">
+          <div className="ld-legal lk-foot-legal">
+            <p className="max-md:order-last">{fill(footer.copyright, { year: COPYRIGHT_YEAR })}</p>
+            <ul className="lk-foot-ll">
+              {(nav.legal ?? []).slice(0, 3).map((l) => (
+                <li key={l.href}>
+                  <FooterLink href={l.href}>{l.title}</FooterLink>
+                </li>
+              ))}
+              <li>
+                <PrivacyChoicesButton />
+              </li>
+              {(nav.legal ?? []).slice(3).map((l) => (
+                <li key={l.href}>
+                  <FooterLink href={l.href}>{l.title}</FooterLink>
+                </li>
+              ))}
+            </ul>
+            <div className="lk-foot-prefs">
               <LanguageSwitch />
               <CurrencyPicker id={CURRENCY_PICKER_ID} />
-              <ThemeSwitch />
+              <ThemeSwitch className="max-md:hidden" />
+              <ThemeSwitch compact className="ms-auto md:hidden" />
             </div>
           </div>
-          <p className="ld-fine">{footer.legalNotice}</p>
+          <p className="ld-fine text-muted">{footer.legalNotice}</p>
         </div>
       </div>
-    </footer>
+    </FooterFrame>
+  );
+}
+
+/** Links under a hairline at a column's foot (Pricing, Download). */
+function ExtraLinks({ items, settings }: { items: NavItem[]; settings: SiteSettingsDoc }) {
+  return (
+    <>
+      <li aria-hidden="true" className="lk-foot-sep" />
+      {items.map((l) => (
+        <li key={l.href + l.title}>
+          <FootItem item={l} settings={settings} />
+        </li>
+      ))}
+    </>
   );
 }

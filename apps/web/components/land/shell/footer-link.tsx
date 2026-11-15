@@ -1,18 +1,60 @@
 "use client";
 
+import { cn } from "@heroui/styles";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { isActiveHref } from "../util/nav-utils";
-import { SmartLink } from "../util/smart-link";
+import { SmartLink, isExternal } from "../util/smart-link";
 
 /** A footer link that marks the current page (`aria-current`; styled by `.ld-fcol a` in land.css). */
-export function FooterLink({ href, children }: { href: string; children: ReactNode }) {
+export function FooterLink({
+  href,
+  children,
+  "aria-label": ariaLabel,
+}: {
+  href: string;
+  children: ReactNode;
+  "aria-label"?: string;
+}) {
   const pathname = usePathname() ?? "/";
+  if (isExternal(href)) {
+    return (
+      // states: styled by `.ld-fcol a` / `.lk-foot a` in land.css (hover, pressed, focus)
+      <a aria-label={ariaLabel} href={href} rel="noopener noreferrer" target="_blank">
+        {children}
+      </a>
+    );
+  }
   return (
-    // states: styled by `.ld-fcol a` in land.css (hover, pressed, focus, current)
-    <SmartLink aria-current={isActiveHref(pathname, href) ? "page" : undefined} href={href}>
+    // states: styled by `.ld-fcol a` / `.lk-foot a` in land.css (hover, pressed, focus, current)
+    <SmartLink
+      aria-current={isActiveHref(pathname, href) ? "page" : undefined}
+      aria-label={ariaLabel}
+      href={href}
+      icon={false}
+    >
       {children}
     </SmartLink>
+  );
+}
+
+/**
+ * The footer element: on a page drawn on night (Enterprise, Oversight, Data residency) it takes the
+ * dark tokens with the page. Decided while rendering (the path is known on the server too), so the
+ * first paint is already right.
+ */
+export function FooterFrame({
+  darkPaths,
+  className,
+  children,
+}: {
+  darkPaths: readonly string[];
+  className?: string;
+  children: ReactNode;
+}) {
+  const pathname = (usePathname() ?? "/").replace(/(.)\/+$/, "$1");
+  return (
+    <footer className={cn(className, darkPaths.includes(pathname) && "dark")}>{children}</footer>
   );
 }

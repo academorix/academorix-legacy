@@ -25,6 +25,7 @@ import { isActiveHref } from "../util/nav-utils";
 import { useSiteCopy } from "../util/site-copy";
 import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
+import { useOtherVolt } from "./volt";
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
@@ -35,39 +36,18 @@ function menuActive(pathname: string, menu: NavMenu) {
   return menu.groups?.some((g) => g.items.some((i) => isActiveHref(pathname, i.href))) ?? false;
 }
 
-/**
- * One lime action per view: the header's "Book a demo" is lime only while no other lime action (a
- * `data-volt` call to action in the page) is on screen and no menu is open; otherwise it steps
- * down to an outline button. Starts stepped down so the first paint never shows two.
- */
+/** The header's lime action steps down while a menu is open or the page's own lime is in view. */
 function useHeaderVolt(pathname: string, menuOpen: boolean) {
-  const [others, setOthers] = useState(true);
-  useEffect(() => {
-    const main = document.getElementById("main");
-    if (!main) return;
-    const visible = new Set<Element>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) visible.add(e.target);
-          else visible.delete(e.target);
-        }
-        setOthers(visible.size > 0);
-      },
-      { rootMargin: "-72px 0px 0px 0px" },
-    );
-    const observeAll = () => main.querySelectorAll("[data-volt]").forEach((el) => io.observe(el));
-    observeAll();
-    const mo = new MutationObserver(observeAll);
-    mo.observe(main, { childList: true, subtree: true });
-    const t = setTimeout(() => setOthers(visible.size > 0), 250);
-    return () => {
-      clearTimeout(t);
-      io.disconnect();
-      mo.disconnect();
-    };
-  }, [pathname]);
+  const others = useOtherVolt(pathname);
   return !menuOpen && !others;
+}
+
+/** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
+export interface HeaderPage {
+  href: string;
+  menu: string;
+  dark?: boolean;
+  cta?: { label: string; href: string };
 }
 
 /**
@@ -87,11 +67,17 @@ export function LandHeader({
   nav,
   locale,
   panels,
+  pages = [],
+  phonePanels = {},
 }: {
   nav: NavigationDoc;
   locale: Locale;
   /** menu key → its panel content, rendered by the server shell. */
   panels: Readonly<Record<string, ReactNode>>;
+  /** Pages with a product bar: the menu they light, night pages, a page's own header action. */
+  pages?: readonly HeaderPage[];
+  /** menu key → extra content for the phone menu's section (the Product menu's card and band). */
+  phonePanels?: Readonly<Record<string, ReactNode>>;
 }) {
   // Hrefs in the navigation carry the locale prefix, and so does this path.
   const pathname = usePathname() ?? "/";
@@ -104,6 +90,8 @@ export function LandHeader({
   const { chrome, land } = useSiteCopy().settings;
   const volt = useHeaderVolt(pathname, open !== null);
   const href = (path: string) => localePath(path, locale);
+  const page = pages.find((p) => p.href === pathname.replace(/(.)\/+$/, "$1"));
+  const demo = page?.cta ?? nav.ctas.demo;
 
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -180,7 +168,8 @@ export function LandHeader({
   const openMenu = nav.menus.find((m) => m.key === open && m.groups);
 
   return (
-    <header className="ld-header">
+    // No translate or transition on .ld-header: a page hides the header through this class.
+    <header className={cn("ld-header lk-head", page?.dark && "dark")}>
       {openMenu ? <div aria-hidden="true" className="ld-mega-dim max-[1099px]:hidden" /> : null}
       <div className="ld-header-in">
         <Link
@@ -201,7 +190,7 @@ export function LandHeader({
         >
           <div className="ld-menu">
             {nav.menus.map((menu) => {
-              const active = menuActive(pathname, menu);
+              const active = page ? page.menu === menu.key : menuActive(pathname, menu);
               if (!menu.groups) {
                 return (
                   // states: styled by `.ld-menu > *` in land.css
@@ -278,16 +267,24 @@ export function LandHeader({
               {nav.ctas.signIn.label}
             </Link>
           ) : null}
+          {/* Same size in both steps: only the colour changes (no layout shift). */}
           <Cta
-            className="max-md:hidden"
-            href={nav.ctas.demo.href}
+            className="lk-head-cta max-md:hidden"
+            href={demo.href}
             size="sm"
             track="cta.header.demo"
             variant={volt ? "primary" : "outline"}
+            volt={false}
           >
-            {nav.ctas.demo.label}
+            {demo.label}
           </Cta>
-          <MobileMenu locale={locale} nav={nav} pathname={pathname} />
+          <MobileMenu
+            demo={demo}
+            locale={locale}
+            nav={nav}
+            panels={phonePanels}
+            pathname={pathname}
+          />
         </div>
       </div>
     </header>

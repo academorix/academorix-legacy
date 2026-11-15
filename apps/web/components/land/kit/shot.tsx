@@ -7,7 +7,16 @@ import { sanityLoader, urlFor } from "@/lib/sanity/image";
 import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 
 import { Cap, Status } from "./base";
-import { BrowserFrame, PhoneFrame, Stage, TabletFrame, WindowFrame } from "./frames";
+import { LiveShot, liveShotKey } from "./live-shot";
+import {
+  BrowserFrame,
+  PhoneCrop,
+  PhoneFrame,
+  Stage,
+  TabletFrame,
+  WindowFrame,
+  type FrameFlush,
+} from "./frames";
 
 /** The words of the status chips, from `siteSettings.land.status`. */
 export interface StatusWords {
@@ -36,6 +45,9 @@ export function Shot({
   priority,
   className,
   caption = true,
+  tray,
+  flush,
+  crop,
 }: {
   shot: ProductShot;
   /** Status words; without them no status chip is drawn. */
@@ -47,11 +59,26 @@ export function Shot({
   className?: string;
   /** Draw `shot.caption` under the frame. */
   caption?: boolean;
+  /** Browser and window frames: a screen that stands alone sits in the pale tray. */
+  tray?: boolean;
+  /** Browser and window frames: edges the section cuts (straight, no shadow). */
+  flush?: FrameFlush;
+  /**
+   * Phone frames: the zoomed phone cut by its card's bottom edge (PAGE-TYPES section 7 item 6);
+   * `true` shows the top 58% of the phone, a number sets that share.
+   */
+  crop?: boolean | number;
 }) {
   const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
-  const img = (
+  const alt = shot.image?.alt || shot.alt;
+  // A screen captured from the design canvas is drawn live (HTML, sharp, follows the theme); the
+  // picture stays the fallback, and an image uploaded in Sanity always wins.
+  const live = sanity ? null : liveShotKey(shot.src);
+  const img = live ? (
+    <LiveShot alt={alt} name={live} theme={shot.theme} />
+  ) : (
     <Image
-      alt={shot.image?.alt || shot.alt}
+      alt={alt}
       height={shot.height}
       loader={sanity ? sanityLoader : undefined}
       priority={priority}
@@ -66,16 +93,27 @@ export function Shot({
     <figure className={cn("ld-shot", className)}>
       {shot.frame === "browser" ? (
         <div className="relative">
-          <BrowserFrame theme={theme} url={shot.url}>
+          <BrowserFrame flush={flush} theme={theme} tray={tray} url={shot.url}>
             {img}
           </BrowserFrame>
           {corner}
         </div>
       ) : shot.frame === "window" ? (
         <div className="relative">
-          <WindowFrame theme={theme} title={shot.url}>
+          <WindowFrame flush={flush} theme={theme} title={shot.url} tray={tray}>
             {img}
           </WindowFrame>
+          {corner}
+        </div>
+      ) : (shot.frame === "phone" || shot.frame === "android") && crop ? (
+        <div className="relative">
+          <PhoneCrop
+            platform={shot.frame === "android" ? "android" : "ios"}
+            show={typeof crop === "number" ? crop : undefined}
+            theme={theme}
+          >
+            {img}
+          </PhoneCrop>
           {corner}
         </div>
       ) : shot.frame === "phone" || shot.frame === "android" ? (

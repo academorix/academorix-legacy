@@ -1,326 +1,320 @@
 /**
- * `siteSettings.navigation` — the one content model for the desktop mega-menu, the
- * full-screen mobile menu and the footer. menus → groups → items, plus a featured rail per
- * menu and the footer bar shared by every menu.
+ * `siteSettings.navigation`: the one content model for the header's menus, the phone menu and the
+ * footer (boards LandNavMega, LandNavMegaPhone, LandFooterMega, LandOversightIdentity; the kit of
+ * canvas-v21-2). Menus and footer follow CONTENT-MAP.md section (d), with the header order the UI
+ * standard fixes (docs/standards/ui.md: Product · AI · Solutions (by role, organisation, sport) ·
+ * Pricing · Resources · Company; language · Sign in · Book a demo): the board's Sports menu is the
+ * Solutions menu's "By sport" column and Company keeps its menu.
+ *
+ * Owner rules of 15 Nov: no case studies or webinars, the Help Centre is the separate docs app (an
+ * outside link), System status carries Coming, Oversight is "Beta · by invitation", no figures.
+ * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
+ * instead), `/sports/other` (its anchor on /sports is linked).
  */
 import {
   CONSOLE_HOME_HREF,
   DEMO_HREF,
+  DOWNLOAD_HREF,
   SIGN_IN_CONTENT_HREF,
   START_TRIAL_HREF,
   STATUS_URL,
 } from "../site";
-import { SPORT_DOCS } from "./docs/sports";
-import type { NavItem, NavigationDoc } from "./schema";
+import { PRODUCT_BAR_DEFAULTS, PRODUCT_BAR_PAGES, type ProductBarPage } from "../product-bar";
+import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections";
+import { LOCAL_LIBRARY } from "./library";
+import type { LibraryDoc, NavItem, NavProductBar, NavigationDoc } from "./schema";
 
-const ROLES: NavItem[] = [
-  {
-    title: "Academy owners",
-    description: "Every branch, every invoice, one console",
-    href: "/solutions/academy-owners",
-    icon: "report",
-    preview: {
-      kind: "screen",
-      screen: "owner-overview",
-      proof: "Collected, due and overdue on one screen — no month-end spreadsheet.",
-      alt: "The console overview: active athletes, attendance, money collected and overdue, and a 12-week attendance chart",
-    },
-  },
-  {
-    title: "Coaches",
-    description: "Run the session, not the admin",
-    href: "/solutions/coaches",
-    icon: "coach",
-    preview: {
-      kind: "screen",
-      screen: "coach-today",
-      proof: "The register in a few taps at the poolside, even with no signal.",
-      alt: "The coach app's Today screen: the next training session, who is going, and registers due",
-    },
-  },
-  {
-    title: "Front desk",
-    description: "Check-in, visitors and pickup at the busiest hour",
-    href: "/solutions/front-desk",
-    glyph: "console",
-  },
-  {
-    title: "Medical staff",
-    description: "Health records only the right people open",
-    href: "/solutions/medical-staff",
-    glyph: "heartPulse",
-  },
-  {
-    title: "Families",
-    description: "Every child, one calm app",
-    href: "/solutions/families",
-    icon: "guardian",
-    preview: {
-      kind: "screen",
-      screen: "family-home",
-      proof: "Both children's weeks, one-tap replies and every receipt together.",
-      alt: "The family app's home screen: each child's team and attendance, and open invoices",
-    },
-  },
-  {
-    title: "Athletes",
-    description: "Your card, your progress, your goals",
-    href: "/solutions/athletes",
-    icon: "athlete",
-    preview: {
-      kind: "screen",
-      screen: "athlete-card",
-      proof: "A progress card shaped by your sport, updated after every assessment.",
-      alt: "An athlete's profile in the app: attendance and a gold football progress card",
-    },
-  },
-];
+/* ------------------------------------------------------------------------- Product menu */
 
-const ORGANISATIONS: NavItem[] = [
-  {
-    title: "Sports academies",
-    description: "Multi-branch pathways from U6 to elite",
-    href: "/solutions/sports-academies",
-    icon: "programme-elite",
-    preview: {
-      kind: "screen",
-      screen: "structure",
-      proof: "Every branch, team and season in one tree, with the right currency and tax for each.",
-      alt: "The console's organisations and branches: regions, branches, teams and athletes per branch",
-    },
-  },
-  {
-    title: "Clubs",
-    description: "Squads, fixtures and memberships",
-    href: "/solutions/clubs",
-    icon: "programme-team",
-    preview: {
-      kind: "screen",
-      screen: "fixtures",
-      proof: "Fixtures, competitions and results, entered by coaches and published to families.",
-      alt: "The console's fixtures list: upcoming matches by competition and date",
-    },
-  },
-  {
-    title: "Schools",
-    description: "Term timetables, invoices to the school",
-    href: "/solutions/schools",
-    icon: "programme-academic",
-    preview: {
-      kind: "screen",
-      screen: "schedule",
-      proof: "Term timetables on one calendar, with every venue and coach in view.",
-      alt: "The console's week calendar with recurring swim and football sessions",
-    },
-  },
-  {
-    title: "Swim schools",
-    description: "Lanes, sets, PB times and levels",
-    href: "/solutions/swim-schools",
-    icon: "programme-aquatic",
-    preview: {
-      kind: "screen",
-      screen: "registers",
-      proof: "Every session's register, with late ones flagged before they're forgotten.",
-      alt: "The console's attendance registers: open, late, submitted and confirmed sessions",
-    },
-  },
-  {
-    title: "Multi-sport centres",
-    description: "Every programme, one family account",
-    href: "/solutions/multi-sport-centres",
-    icon: "programme-community",
-    preview: {
-      kind: "screen",
-      screen: "families",
-      proof: "One household per family, whatever each child trains in.",
-      alt: "The console's families and guardians: households, guardians, balances and consents",
-    },
-  },
-  {
-    title: "Gyms and activity centres",
-    description: "Classes, capacity and passes",
-    href: "/solutions/gyms-and-activity-centres",
-    icon: "programme-individual",
-    preview: {
-      kind: "screen",
-      screen: "facilities",
-      proof: "Spaces, capacity, opening hours and hire prices in one list.",
-      alt: "The console's facilities and resources: venues, pitches and courts with capacity and hire prices",
-    },
-  },
-  {
-    title: "Academy groups",
-    description: "Several academies under one organisation",
-    href: "/solutions/academy-groups",
-    glyph: "branches",
-  },
-  {
-    title: "Sports authorities",
-    description: "Licences, coaches and inspections across an area",
-    href: "/solutions/sports-authorities",
-    glyph: "flag",
-    badge: "Beta",
-  },
-];
-
-/** The parts of the platform, as the Product menu and the footer list them. */
-const MODULES: NavItem[] = [
+const RUN_THE_DAY: NavItem[] = [
   {
     title: "Schedule and attendance",
-    description: "Timetables, registers, check-in",
+    description: "Timetables and registers",
     href: "/product/schedule",
-    icon: "schedule",
+    glyph: "calendar",
   },
   {
     title: "Front desk",
-    description: "Check-in station, visitors, printing",
+    description: "Check-in, visitors and till",
     href: "/product/front-desk",
     glyph: "console",
   },
   {
-    title: "Safety",
-    description: "Pickup codes, medical cards, roll-call",
-    href: "/product/safety",
+    title: "Enrolment and people",
+    description: "Leads, trials, registration",
+    href: "/product/enrolment",
+    glyph: "file",
+  },
+  {
+    title: "Guardian safety",
+    description: "Pickup codes, medical cards",
+    href: "/safety",
     glyph: "shield",
   },
   {
-    title: "Coaching and player cards",
-    description: "Assessments and cards by sport",
-    href: "/product/coaching",
-    icon: "coach",
-  },
-  {
-    title: "Money",
-    description: "Invoices, card payments, payroll",
-    href: "/product/money",
-    icon: "payment",
-  },
-  {
-    title: "Families",
-    description: "The family app, messages, community",
-    href: "/product/families",
+    title: "Staff and workforce",
+    description: "Roles, credentials, photos",
+    href: "/product/staff",
     glyph: "persons",
   },
+];
+
+const MONEY_AND_GROWTH: NavItem[] = [
   {
-    title: "Marketing and websites",
-    description: "Campaigns and a site for your academy",
+    title: "Academorix Pay",
+    description: "Memberships and invoices",
+    href: "/product/payments",
+    glyph: "card",
+  },
+  {
+    title: "Finance",
+    description: "Payroll, WPS file, expenses",
+    href: "/product/finance",
+    glyph: "chart",
+  },
+  {
+    title: "Messages and community",
+    description: "Guardians copied on threads",
+    href: "/product/messaging",
+    glyph: "comments",
+  },
+  {
+    title: "Academy websites",
+    description: "A free site for your academy",
+    href: "/product/websites",
+    glyph: "globe",
+  },
+  {
+    title: "Marketing",
+    description: "Campaigns, with consent",
     href: "/product/marketing",
     glyph: "megaphone",
   },
   {
-    title: "Apps",
-    description: "Payments, texts, accounting, connected once",
+    title: "Reports and dashboards",
+    description: "Dashboards for every role",
+    href: "/product/reports",
+    glyph: "chartLine",
+  },
+];
+
+const COACHING_AND_THE_APP: NavItem[] = [
+  {
+    title: "Coaching and player cards",
+    description: "Assessments and cards",
+    href: "/product/coaching",
+    glyph: "medal",
+  },
+  {
+    title: "Coach Studio",
+    description: "Drills and session plans",
+    href: "/product/coach-studio",
+    glyph: "target",
+  },
+  {
+    title: "The Academorix app",
+    description: "Families, coaches, staff",
+    href: "/product/app",
+    glyph: "phone",
+  },
+  // The AI item is drawn with the Academorix AI mark (the menu link of `/ai`).
+  { title: "Academorix AI", description: "Answers with their sources", href: "/ai" },
+];
+
+const PLATFORM_AND_SCALE: NavItem[] = [
+  {
+    title: "Branches",
+    description: "Every site side by side",
+    href: "/product/branches",
+    glyph: "branches",
+  },
+  {
+    title: "Enterprise",
+    description: "Academy groups, federations",
+    href: "/enterprise",
+    glyph: "briefcase",
+  },
+  {
+    title: "Apps and integrations",
+    description: "Connect the tools you use",
     href: "/product/apps",
     glyph: "layers",
   },
+  {
+    title: "Branding and white label",
+    description: "Your crest, colours, domain",
+    href: "/white-label",
+    glyph: "tag",
+  },
+  {
+    title: "Set up and switch",
+    description: "Import, practise, go live",
+    href: "/product/setup",
+    glyph: "rocket",
+  },
+  {
+    title: "Data residency",
+    description: "Your data kept in the UAE",
+    href: "/trust/data-residency",
+    glyph: "pin",
+  },
 ];
 
-/** Academorix Oversight (for sports authorities), shown as a beta by invitation. */
-const OVERSIGHT: NavItem[] = [
+/* ----------------------------------------------------------------------- Solutions menu */
+
+const ROLES: NavItem[] = [
+  { title: "Academy owners", href: "/solutions/academy-owners" },
+  { title: "Coaches", href: "/solutions/coaches" },
+  { title: "Front desk", href: "/solutions/front-desk" },
+  { title: "Medical staff", href: "/solutions/medical-staff" },
+  { title: "Families", href: "/solutions/families" },
+  { title: "Athletes", href: "/solutions/athletes" },
+];
+
+const ORGANISATIONS: NavItem[] = [
+  { title: "Sports academies", href: "/solutions/sports-academies" },
+  { title: "Clubs", href: "/solutions/clubs" },
+  { title: "Schools", href: "/solutions/schools" },
+  { title: "Swim schools", href: "/solutions/swim-schools" },
+  { title: "Multi-sport centres", href: "/solutions/multi-sport-centres" },
+  { title: "Gyms and activity centres", href: "/solutions/gyms-and-activity-centres" },
+  { title: "Academy groups and federations", href: "/enterprise" },
+];
+
+/** The ten sports built in (CONTENT-MAP section d), then any other sport. */
+const SPORTS: NavItem[] = [
+  { title: "Football", href: "/sports/football" },
+  { title: "Swimming", href: "/sports/swimming" },
+  { title: "Tennis", href: "/sports/tennis" },
+  { title: "Basketball", href: "/sports/basketball" },
+  { title: "Karate and martial arts", href: "/sports/karate" },
+  { title: "Volleyball", href: "/sports/volleyball" },
+  { title: "Handball", href: "/sports/handball" },
+  { title: "Padel", href: "/sports/padel" },
+  { title: "Athletics", href: "/sports/athletics" },
+  { title: "Gymnastics", href: "/sports/gymnastics" },
+  { title: "Any other sport", href: "/sports#any-sport" },
+];
+
+/** Academorix Oversight: drawn with its own lockup and the "Beta · by invitation" chip. */
+const OVERSIGHT_ITEM: NavItem = {
+  title: "Academorix Oversight",
+  description: "Licences, standards and inspections",
+  href: "/oversight",
+  badge: "Beta · by invitation",
+};
+
+/* ----------------------------------------------------------------------- Resources menu */
+
+/**
+ * Where a library type is listed, decided from the snapshot's items when the site is built
+ * (PAGE-TYPES section 6, `hubMode` in ./collections): its own index from six items, else its shelf
+ * on /resources.
+ */
+const listed = (collection: Parameters<typeof hubHref>[0]) => {
+  const docs = LOCAL_LIBRARY[COLLECTIONS[collection].type].en as readonly LibraryDoc[];
+  return hubHref(collection, itemsOf(collection, docs).length);
+};
+
+const RESOURCES: NavItem[] = [
   {
-    title: "Command centre",
-    description: "Live figures across academies",
-    href: "/solutions/sports-authorities#command-centre",
-    glyph: "chart",
+    title: "Blog",
+    description: "Notes from academies and our team",
+    href: listed("blog"),
+    glyph: "book",
   },
   {
-    title: "Licences and standards",
-    description: "Renewals, findings, bands",
-    href: "/solutions/sports-authorities#licences",
-    glyph: "file",
-  },
-  {
-    title: "Inspections",
-    description: "Visits planned and done",
-    href: "/solutions/sports-authorities#inspections",
+    title: "Guides and playbooks",
+    description: "How to run a term, step by step",
+    href: listed("guides"),
     glyph: "checklist",
   },
   {
-    title: "Public register",
-    description: "Families search licensed academies",
-    href: "/solutions/sports-authorities#register",
-    glyph: "search",
-  },
-];
-
-const SPORTS: NavItem[] = SPORT_DOCS.map((d) => ({
-  title: d.title,
-  description: d.tagline,
-  href: `/sports/${d.slug}`,
-  icon: d.pictogram,
-  motif: d.theme.motif,
-  badge: d.status === "roadmap" ? "Planned" : undefined,
-  preview: { kind: "sport", sport: d.slug },
-}));
-
-const LEARN: NavItem[] = [
-  { title: "Blog", description: "Notes on running an academy", href: "/resources/blog" },
-  {
-    title: "Guides and playbooks",
-    description: "Step-by-step for owners and coaches",
-    href: "/resources/guides",
-  },
-  {
     title: "Templates",
-    description: "Session plans, waivers, consent forms",
-    href: "/resources/templates",
+    description: "Forms, letters and timetables",
+    href: listed("templates"),
+    glyph: "file",
   },
-  {
-    title: "Case studies",
-    description: "Published with the academy's permission",
-    href: "/resources/case-studies",
-  },
-  { title: "Webinars", description: "Live walkthroughs and Q&A", href: "/resources/webinars" },
-  { title: "Changelog", description: "What shipped, and when", href: "/resources/changelog" },
-];
-
-const HELP: NavItem[] = [
   {
     title: "Help centre",
-    description: "Answers for every persona",
-    href: "/resources/help",
-    icon: "message",
+    description: "Answers for staff and families",
+    // The Help Centre app (apps/docs): an outside link.
+    href: HELP_CENTRE_URL,
+    glyph: "comments",
   },
   {
-    title: "Contact support",
-    description: "Reach the right person",
-    href: "/contact",
-    icon: "coach",
+    title: "What's new",
+    description: "The changelog, every release",
+    href: listed("changelog"),
+    glyph: "bell",
   },
   {
     title: "System status",
-    description: "Live uptime and incident history",
+    description: "Is it down or is it me",
     href: STATUS_URL,
-    icon: "report",
+    glyph: "pulse",
+    badge: "Coming",
   },
 ];
+
+/* ------------------------------------------------------------------------- Company menu */
 
 const COMPANY: NavItem[] = [
-  { title: "About", description: "Why we build Academorix", href: "/about", icon: "symbol" },
-  { title: "Careers", description: "Build for the touchline", href: "/careers", icon: "coach" },
-  {
-    title: "Contact",
-    description: "Sales, help and data questions",
-    href: "/contact",
-    icon: "message",
-  },
-  {
-    title: "Trust centre",
-    description: "Where data is stored, security and the DPA",
-    href: "/trust",
-    glyph: "lock",
-  },
-  {
-    title: "Guardian safety",
-    description: "Safe pickup, consent and access logs",
-    href: "/safety",
-    glyph: "shield",
-  },
-  { title: "Legal", description: "Terms, privacy, DPA and cookies", href: "/legal", icon: "exam" },
+  { title: "About", href: "/about" },
+  { title: "Careers", href: "/careers" },
+  { title: "Contact", href: "/contact" },
+  { title: "Press kit", href: "/press" },
+  { title: "Founding academies", href: "/founding" },
 ];
 
-/** Footer-safe copy of an item list (title + href only, with its badge). */
+const TRUST: NavItem[] = [
+  { title: "Trust centre", href: "/trust" },
+  { title: "Data residency", href: "/trust/data-residency" },
+  { title: "Security", href: "/security" },
+  { title: "Guardian safety", href: "/safety" },
+  { title: "System status", href: STATUS_URL, badge: "Coming" },
+  { title: "Legal", href: "/legal" },
+];
+
+/** Platform-and-scale pages the footer lists under Scale instead of Product. */
+const SCALE_HREFS: ReadonlySet<string> = new Set([
+  "/product/branches",
+  "/enterprise",
+  "/trust/data-residency",
+]);
+
+/** The header menu each product-bar page lights (the kit names menus; Sports sits in Solutions). */
+const BAR_MENU: Record<string, string> = {
+  Product: "product",
+  Solutions: "solutions",
+  Sports: "solutions",
+  Pricing: "pricing",
+  Resources: "resources",
+};
+
+/** A product-bar entry in the navigation document's shape (`href` keys, so they are localised). */
+function bar(p: ProductBarPage): NavProductBar {
+  return {
+    href: p.address,
+    name: p.name,
+    group: p.group,
+    groupLabel: p.groupLabel,
+    siblings: p.siblings.map((s) => ({ name: s.name, href: s.address, coming: s.coming })),
+    seeAll: { name: p.seeAll.name, href: p.seeAll.address },
+    topics: p.topics.map((t) => ({ ...t })),
+    menu: BAR_MENU[p.active] ?? "product",
+    help: p.help ? { href: `${HELP_CENTRE_URL}/${p.help}` } : undefined,
+    brief: p.brief,
+    status: p.status,
+    dark: p.dark,
+    topicsProposed: p.topicsProposed,
+    headerCta: p.headerCta,
+    barCta: p.pbarCta ?? { label: PRODUCT_BAR_DEFAULTS.cta.label, href: DEMO_HREF },
+    lockup: p.lockup,
+  };
+}
+
+/** Footer-safe copy of an item list (title + href, with its badge). */
 const links = (items: NavItem[]) => items.map(({ title, href, badge }) => ({ title, href, badge }));
 
 export const NAVIGATION: NavigationDoc = {
@@ -342,55 +336,49 @@ export const NAVIGATION: NavigationDoc = {
       key: "product",
       title: "Product",
       groups: [
+        { key: "run-the-day", title: "Run the day", layout: "list", items: RUN_THE_DAY },
         {
-          key: "academies",
-          title: "Academorix for academies",
-          tagline: "Run every session, family and payment from one place.",
-          icon: "symbol",
+          key: "money-and-growth",
+          title: "Money and growth",
           layout: "list",
-          columns: 2,
-          items: MODULES,
-          module: {
-            title: "Coach Studio",
-            badge: "Module",
-            body: "Draw drills, plan the session and share it to the touchline, for every sport you coach.",
-            link: { label: "Explore Coach Studio", href: "/product/coach-studio" },
-            photo: "img-004",
-            seconds: 12,
-          },
-          link: { label: "See the whole platform", href: "/features" },
+          items: MONEY_AND_GROWTH,
         },
         {
-          key: "oversight",
-          title: "Academorix Oversight",
-          tagline:
-            "For sports authorities and federations: every academy's licence, standards and inspections, as one national picture.",
-          badge: "Beta · by invitation",
-          icon: "report",
+          key: "coaching-and-the-app",
+          title: "Coaching and the app",
           layout: "list",
-          items: OVERSIGHT,
-          link: { label: "Request a briefing", href: "/contact?topic=oversight" },
+          items: COACHING_AND_THE_APP,
+        },
+        {
+          key: "platform-and-scale",
+          title: "Platform and scale",
+          layout: "list",
+          items: PLATFORM_AND_SCALE,
         },
       ],
+      feature: {
+        title: "Coach Studio",
+        badge: "Module",
+        body: "Draw drills on your sport's own surface, plan the session and share it to the touchline.",
+        link: { label: "Explore Coach Studio", href: "/product/coach-studio" },
+        photo: "img-004",
+        seconds: 12,
+      },
+      foot: [
+        { label: "See the platform overview", href: "/product", glyph: "layers" },
+        { label: "What's new", href: listed("changelog"), glyph: "bell", latest: "changelog" },
+        { label: "Your data stays in the UAE", href: "/trust/data-residency", glyph: "lock" },
+      ],
+      // The second product, on its own night band under the columns (LandOversightIdentity a).
       banners: [
         {
-          key: "assistant",
-          visual: "assistant",
-          title: "The Assistant answers with its sources and drafts what you confirm.",
-          link: { label: "Meet the Assistant", href: "/ai" },
-        },
-        {
-          key: "whats-new",
-          visual: "photo",
-          photo: "img-037",
-          title: "What shipped lately, in plain words.",
-          link: { label: "See what's new", href: "/resources/changelog" },
-        },
-        {
-          key: "residency",
-          visual: "residency",
-          title: "Your academy's data stays in the UAE.",
-          link: { label: "Visit the Trust centre", href: "/trust" },
+          key: "oversight",
+          visual: "oversight",
+          title: "Academorix Oversight",
+          body: "For sports authorities and federations: every academy's licence, standards and inspections, as one national picture.",
+          badge: "Beta · by invitation",
+          link: { label: "Request a briefing", href: "/oversight#request-a-briefing" },
+          note: "A call with our public-sector team",
         },
       ],
     },
@@ -398,15 +386,10 @@ export const NAVIGATION: NavigationDoc = {
     {
       key: "solutions",
       title: "Solutions",
+      plain: true,
       groups: [
         { key: "roles", title: "By role", layout: "list", items: ROLES },
-        {
-          key: "organisations",
-          title: "By organisation",
-          layout: "list",
-          items: ORGANISATIONS,
-          link: { label: "All solutions", href: "/solutions" },
-        },
+        { key: "organisations", title: "By organisation", layout: "list", items: ORGANISATIONS },
         {
           key: "sports",
           title: "By sport",
@@ -415,84 +398,96 @@ export const NAVIGATION: NavigationDoc = {
           items: SPORTS,
           link: { label: "All sports", href: "/sports" },
         },
+        {
+          key: "authorities",
+          title: "For authorities",
+          layout: "list",
+          items: [OVERSIGHT_ITEM],
+          link: { label: "All solutions", href: "/solutions" },
+        },
       ],
     },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",
       title: "Resources",
-      groups: [
-        { key: "learn", title: "Learn", layout: "list", columns: 2, items: LEARN },
-        { key: "help", title: "Get help", layout: "list", items: HELP },
-      ],
-      banners: [
-        {
-          key: "whats-new",
-          visual: "photo",
-          photo: "img-039",
-          title: "What shipped lately, in plain words.",
-          link: { label: "See what's new", href: "/resources/changelog" },
-        },
-      ],
+      groups: [{ key: "resources", layout: "list", columns: 2, items: RESOURCES }],
     },
     {
       key: "company",
       title: "Company",
-      groups: [{ key: "company", title: "Company", layout: "list", columns: 2, items: COMPANY }],
-      banners: [
-        {
-          key: "residency",
-          visual: "residency",
-          title: "Your academy's data stays in the UAE.",
-          link: { label: "Visit the Trust centre", href: "/trust" },
-        },
+      plain: true,
+      groups: [
+        { key: "company", title: "Company", layout: "list", items: COMPANY },
+        { key: "trust", title: "Trust", layout: "list", items: TRUST },
       ],
     },
   ],
   footer: [
     {
       heading: "Product",
+      // Two tracks on desktop (the footer splits a long column); kit order.
       items: [
-        { title: "Platform overview", href: "/features" },
-        { title: "Schedule and attendance", href: "/product/schedule" },
-        { title: "Front desk", href: "/product/front-desk" },
-        { title: "Coaching and player cards", href: "/product/coaching" },
-        { title: "Coach Studio", href: "/product/coach-studio" },
-        { title: "Safety", href: "/product/safety" },
-        { title: "Money and payroll", href: "/product/money" },
-        { title: "Messages and community", href: "/product/families" },
-        { title: "Marketing and websites", href: "/product/marketing" },
-        { title: "AI", href: "/ai" },
-        { title: "Apps", href: "/product/apps" },
+        { title: "Platform overview", href: "/product" },
+        ...links(RUN_THE_DAY),
+        ...links(MONEY_AND_GROWTH.slice(0, 2)),
+        ...links(COACHING_AND_THE_APP.slice(0, 2)),
+        ...links(COACHING_AND_THE_APP.slice(2, 3)),
+        ...links(MONEY_AND_GROWTH.slice(2)),
+        ...links(COACHING_AND_THE_APP.slice(3)),
+        ...links(PLATFORM_AND_SCALE.filter((i) => !SCALE_HREFS.has(i.href))),
+      ],
+      extra: [
         { title: "Pricing", href: "/pricing" },
-        { title: "Download the apps", href: "/download" },
-        { title: "Oversight (Beta)", href: "/solutions/sports-authorities" },
+        { title: "Download", href: DOWNLOAD_HREF },
       ],
     },
-    { heading: "Solutions", items: links([...ROLES, ...ORGANISATIONS]) },
+    {
+      heading: "Scale",
+      items: [
+        { title: "Branches", href: "/product/branches" },
+        { title: "Enterprise", href: "/enterprise" },
+        { title: "Data residency", href: "/trust/data-residency" },
+      ],
+    },
+    {
+      heading: "Solutions",
+      items: [
+        ...links(ROLES),
+        ...links(ORGANISATIONS.filter((i) => i.href !== "/enterprise")),
+        { title: "Oversight", href: "/oversight", badge: "Beta · by invitation" },
+      ],
+    },
     {
       heading: "Sports",
       items: [
-        ...SPORTS.map(({ title, href }) => ({ title, href })),
-        { title: "Any other sport", href: "/sports#any-sport" },
+        ...links(SPORTS.filter((i) => i.href.startsWith("/sports/"))).map((i) =>
+          i.href === "/sports/karate" ? { ...i, title: "Karate" } : i,
+        ),
         { title: "All sports", href: "/sports" },
       ],
     },
-    { heading: "Resources", items: links([...LEARN, HELP[0]!, HELP[2]!]) },
     {
-      heading: "Company",
+      heading: "Resources",
       items: [
-        { title: "About", href: "/about" },
-        { title: "Careers", href: "/careers" },
-        { title: "Contact", href: "/contact" },
-        { title: "Trust centre", href: "/trust" },
-        { title: "Guardian safety", href: "/safety" },
-        { title: "Legal", href: "/legal" },
-        { title: "Privacy", href: "/legal/privacy" },
-        { title: "Terms", href: "/legal/terms" },
-        { title: "Cookies", href: "/legal/cookies" },
-        { title: "Delete account", href: "/legal/delete-account" },
+        { title: "Blog", href: listed("blog") },
+        { title: "Guides", href: listed("guides") },
+        { title: "Templates", href: listed("templates") },
+        { title: "Help centre", href: HELP_CENTRE_URL },
+        { title: "What's new", href: listed("changelog") },
       ],
     },
+    {
+      heading: "Company",
+      items: [...links(COMPANY), { title: "Book a demo", href: DEMO_HREF }],
+    },
+    { heading: "Trust", items: links(TRUST) },
   ],
+  legal: [
+    { title: "Privacy", href: "/legal/privacy" },
+    { title: "Terms", href: "/legal/terms" },
+    { title: "Cookies", href: "/legal/cookies" },
+    { title: "Delete account", href: "/legal/delete-account" },
+  ],
+  productBar: PRODUCT_BAR_PAGES.map(bar),
 };

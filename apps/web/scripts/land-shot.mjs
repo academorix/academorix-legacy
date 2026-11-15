@@ -22,7 +22,14 @@
  * Run from the repository root. Needs the Playwright browsers the e2e tests use.
  */
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +38,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
 const CANVAS =
   process.env.LAND_CANVAS ??
-  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v19/project";
+  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-1/project";
 const require = createRequire(join(REPO, "tests/e2e/package.json"));
 const { chromium } = require("@playwright/test");
 // sharp comes with Next (its image optimiser), not as a dependency of this app.
@@ -191,6 +198,23 @@ if (cmd === "list") {
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });
+  // Record where the frame came from, so the frame can later be rendered as live
+  // HTML (owner rule of 15 Nov: frames are components, not pictures) without capturing again.
+  {
+    mkdirSync(join(WEB, "scripts", "land-shots-src"), { recursive: true });
+    appendFileSync(
+      join(WEB, "scripts", "land-shots-src", "manifest.jsonl"),
+      JSON.stringify({
+        target,
+        board,
+        canvas: CANVAS,
+        index: positional[0] ?? null,
+        selector,
+        nth: opt("--nth", "0"),
+        kind: meta.kind,
+      }) + "\n",
+    );
+  }
   const info = await sharp(png)
     .resize({ width: 1600, withoutEnlargement: true })
     .webp({ quality: 82 })

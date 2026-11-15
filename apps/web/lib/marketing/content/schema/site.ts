@@ -579,6 +579,46 @@ export interface LandCopy {
   };
   /** The phone's sticky bar. */
   sticky: { label: string };
+  /** The product bar under the header (board LandProductBar; PAGE-TYPES section 3). */
+  pbar: {
+    /** The first topic, the top of the page. */
+    overview: string;
+    /** The Help Centre link at the end of the topics. */
+    help: string;
+    /** Accessible name of the Help link: `{name}` is the page's name. */
+    helpLabel: string;
+    /** The menu that holds the topics that do not fit. */
+    more: string;
+    /** Accessible name of the page-name button: `{name}`, `{group}`. */
+    switchLabel: string;
+    /** Accessible name of the bar: `{name}` is the page's name. */
+    label: string;
+    /** Close button of the phone sheet. */
+    close: string;
+  };
+  /** The previous / next cards that end a page (LandModuleTemplate, the kit's prevnext). */
+  next: {
+    /** `{group}` is the sibling group, e.g. "Money and growth". */
+    heading: string;
+    previous: string;
+    next: string;
+  };
+  /** Academorix Oversight's lockup (LandOversightIdentity). */
+  oversight: {
+    /** The product word set beside the Academorix wordmark. */
+    word: string;
+    /** The lockup's accessible name. */
+    label: string;
+  };
+  /** The mega footer (LandFooterMega). */
+  footer: {
+    /** What Academorix is, under the wordmark. */
+    tagline: string;
+    /** The same, shorter, for phones. */
+    short: string;
+  };
+  /** Accessible note on a link that leaves for another site: `{host}` is filled in. */
+  opens: string;
 }
 
 export interface SiteSettingsDoc {

@@ -18,6 +18,9 @@
 @import "./land.css";
 /* One file per area of the redesign, for what utilities and land.css do not cover. */
 @import "./land/home.css";
+@import "./land/integrations.css";
+@import "./land/oversight.css";
+@import "./land/modules.css";
 @import "./land/pricing.css";
 @import "./land/founding.css";
 @import "./land/platform.css";
@@ -36,6 +39,8 @@
 @import "./land/apps.css";
 @import "./land/library.css";
 @import "./land/flows.css";
+/* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
+@import "./land/live-shots.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

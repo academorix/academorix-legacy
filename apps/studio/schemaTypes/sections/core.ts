@@ -212,6 +212,7 @@ export const cta = defineSection(
     text("body", { required: true }),
     typed("primary", "ctaLink", { required: true }),
     typed("secondary", "ctaLink"),
+    text("fine"),
   ],
   { requireTitle: true },
 );

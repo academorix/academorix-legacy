@@ -560,7 +560,9 @@ body {
     --overlay-scrim-blur: none;
   }
 }
+/* The rail as a drawer on a phone is HeroUI Pro's own sheet: it takes the same scrim. */
 .overlay-scrim.sheet__backdrop::before,
+.sheet__backdrop.sheet__backdrop--blur:has(.sidebar__mobile-sheet)::before,
 .overlay-scrim.alert-dialog__backdrop {
   background-color: var(--overlay-scrim);
   -webkit-backdrop-filter: var(--overlay-scrim-blur);

@@ -1,6 +1,7 @@
 import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
 import { Button, Spinner } from "@heroui/react";
+import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState, ErrorState } from "@/components/platform";
@@ -44,6 +45,8 @@ export function PreviewFrame({
   savedVersion,
   selectedSectionId,
   onSelect,
+  address = null,
+  compact = false,
 }: {
   /** The academy site's origin; null when this console has none configured. */
   origin: string | null;
@@ -59,6 +62,10 @@ export function PreviewFrame({
   savedVersion: number;
   selectedSectionId: string | null;
   onSelect: (sectionId: string) => void;
+  /** The page's public address without the scheme (`elite.sites.academorix.com/camps`). */
+  address?: string | null;
+  /** Phone width: no address line, the short draft strip. */
+  compact?: boolean;
 }) {
   const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -109,14 +116,22 @@ export function PreviewFrame({
     if (origin && ready) frame.current?.contentWindow?.postMessage(msg, origin);
   };
 
-  // The column's size, for the scale.
+  // The column's width and the height under the draft strip, for the scale.
+  const area = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
+    const below = area.current;
     if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry) setBoxSize({ w: entry.contentRect.width, h: entry.contentRect.height });
-    });
+    const measure = () =>
+      setBoxSize((was) => {
+        const w = el.clientWidth;
+        const h = below?.clientHeight ?? el.clientHeight;
+        return was.w === w && was.h === h ? was : { w, h };
+      });
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if (below) ro.observe(below);
+    measure();
     return () => ro.disconnect();
   }, []);
 
@@ -217,24 +232,50 @@ export function PreviewFrame({
       />
     );
 
+  const deviceName = t.dynamic(`console.website.device.${device}`, device);
+  const fit =
+    !width || scale < 1
+      ? t("console.website.preview.fitted", { device: deviceName })
+      : t("console.website.preview.actual", { device: deviceName, width });
+
   return (
-    // Left to right around the frame on purpose: the scaled frame is anchored at its top-left
-    // corner; the page inside keeps its own direction. The empty, error and loading states are
-    // console text and follow the console's direction.
-    <div
-      ref={box}
-      className="flex h-full min-h-0 w-full justify-center overflow-hidden"
-      dir={framed ? "ltr" : undefined}
-    >
+    <div className="flex min-h-0 w-full flex-1 flex-col">
+      {compact || !origin ? null : (
+        <div className="mb-2 flex min-w-0 items-center gap-2">
+          <span className="type-caption min-w-0 truncate font-mono text-muted" dir="ltr">
+            {address}
+          </span>
+          <span className="min-w-0 flex-1" />
+          <span className="type-caption shrink-0 text-muted">{fit}</span>
+        </div>
+      )}
+      {/* Left to right around the frame on purpose: the scaled frame is anchored at its top-left
+          corner; the page inside keeps its own direction. The empty, error and loading states are
+          console text and follow the console's direction. */}
       <div
-        className={
-          width
-            ? "h-full overflow-hidden rounded-lg border border-separator bg-background shadow-sm"
-            : "h-full w-full overflow-hidden bg-background"
-        }
-        style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}
+        ref={box}
+        className="flex min-h-0 w-full flex-1 justify-center overflow-hidden"
+        dir={framed ? "ltr" : undefined}
       >
-        {body}
+        <div
+          className={clsx(
+            "flex h-full flex-col overflow-hidden rounded-surface bg-background ring-1 ring-separator",
+            !width && "w-full",
+          )}
+          style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}
+        >
+          {framed ? (
+            <div
+              className="type-caption flex min-h-8 shrink-0 items-center justify-center bg-warning-soft px-4 py-1 text-center text-warning-soft-foreground"
+              role="status"
+            >
+              {t(compact ? "console.website.preview.stripShort" : "console.website.preview.strip")}
+            </div>
+          ) : null}
+          <div ref={area} className="relative min-h-0 flex-1 overflow-hidden">
+            {body}
+          </div>
+        </div>
       </div>
     </div>
   );

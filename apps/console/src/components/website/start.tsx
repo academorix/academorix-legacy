@@ -1,4 +1,4 @@
-import { isApiError, type SiteEditorV2View } from "@academorix/api";
+import { isApiError, type SiteEditorV2View, type SiteTemplateChoice } from "@academorix/api";
 import {
   useAdminEvents,
   useAdminSports,
@@ -12,10 +12,13 @@ import {
 import {
   SITE_GROUP_FLOOR,
   SITE_V2_LIMITS,
+  buildStarterDocument,
   shareSportName,
   siteSafetyProblems,
   siteV2Problems,
+  starterOffered,
   type SiteDesign,
+  type StarterLayout,
   type SiteDocumentV2,
   type SiteLocale,
   type SitePreset,
@@ -65,17 +68,8 @@ import { LangText, PictureChoice } from "./fields";
 import { teamOptions, trialOptions } from "./live-choices";
 import { PreviewFrame } from "./preview-frame";
 import { PublishConfirm } from "./publish-confirm";
-import {
-  TEMPLATES,
-  TEMPLATE_NEEDS,
-  startDocument,
-  startPages,
-  suggestTemplate,
-  templateOffered,
-  type AcademyShape,
-  type StartPageRow,
-  type TemplateId,
-} from "./publish-templates";
+import { startPages, type StartPageRow } from "./start-pages";
+import { useSiteTemplates } from "./wording-api";
 import { useOwnDomainPrice } from "./publish-words";
 import { siteOrigin, type Device } from "./website-model";
 
@@ -88,7 +82,7 @@ import { siteOrigin, type Device } from "./website-model";
  *                         above it (the sports' names in each language by default)
  *   3 From your records   what is filled from the academy's own records and what needs a look,
  *                         the free address and the Own domain add-on line from the price book
- * "Create the draft" builds a client-side starting document (`publish-templates.ts`, checked by
+ * "Create the draft" builds the starting document from the template's words the server sent (`buildStarterDocument`, checked by
  * the domain's draft check) and saves it through the same draft save and version guard as the
  * autosave; nothing is public until someone publishes. A saved draft is replaced only after
  * "Replace your draft?".
@@ -166,7 +160,7 @@ function WithPane({ pane, children }: { pane: ReactNode; children: ReactNode }) 
 
 /** The academy's records the start reads (each from its owning service's own console list). */
 interface Records {
-  shape: AcademyShape;
+  shape: { branches: number; sports: number };
   branches: { ref: string; name: string; hasLocation: boolean }[];
   sports: SportKey[];
   programmes: number;
@@ -265,6 +259,8 @@ function StartBody({
   const editor = useSiteEditorV2();
   const records = useRecords();
   const view = editor.data;
+  // The starter templates come from the server (their words, pages and what each one needs).
+  const templates = useSiteTemplates(records.data?.shape ?? {}, !!records.data);
   // Until the steps are ready, the pane keeps its place (an empty stage), so nothing jumps.
   const hold = (drawer: ReactNode) =>
     side ? (
@@ -282,7 +278,7 @@ function StartBody({
       drawer
     );
 
-  if (editor.isPending || records.pending)
+  if (editor.isPending || records.pending || (!!records.data && templates.isPending))
     return hold(
       <ResourceDrawer title={t("console.website.start.title")}>
         <div aria-busy className="grid gap-3">
@@ -308,11 +304,19 @@ function StartBody({
         <ErrorState error={records.error} onRetry={records.retry} />
       </ResourceDrawer>,
     );
+  if (templates.isError || !templates.data || templates.data.templates.length === 0)
+    return hold(
+      <ResourceDrawer title={t("console.website.start.title")}>
+        <ErrorState error={templates.error} onRetry={() => void templates.refetch()} />
+      </ResourceDrawer>,
+    );
   return (
     <Wizard
       beforeCreate={beforeCreate}
       records={records.data}
       side={side}
+      templates={templates.data.templates}
+      suggestedKey={templates.data.suggested}
       view={view}
       onClose={onClose}
       onCreated={onCreated}
@@ -323,6 +327,8 @@ function StartBody({
 function Wizard({
   view,
   records,
+  templates,
+  suggestedKey,
   onClose,
   onCreated,
   beforeCreate,
@@ -330,6 +336,8 @@ function Wizard({
 }: {
   view: SiteEditorV2View;
   records: Records;
+  templates: readonly SiteTemplateChoice[];
+  suggestedKey: string | null;
   side: Side | null;
   onClose: () => void;
   onCreated?: () => void;
@@ -340,13 +348,17 @@ function Wizard({
   const save = useSaveSiteV2();
   const d = view.draft.defaultLocale;
   const locales = view.draft.locales;
-  const suggested = suggestTemplate(records.shape);
+  const suggested =
+    templates.find((c) => c.key === suggestedKey && c.offered)?.key ??
+    templates.find((c) => c.offered)?.key ??
+    templates[0]!.key;
   const homeHero = view.draft.pages
     .find((p) => p.path === "/")
     ?.sections.find((s) => s.kind === "hero");
 
   const [step, setStep] = useState<Step>(0);
-  const [template, setTemplate] = useState<TemplateId>(suggested);
+  const [template, setTemplate] = useState<string>(suggested);
+  const choice = templates.find((c) => c.key === template) ?? templates[0]!;
   const [preset, setPreset] = useState<SitePreset>(view.draft.design.preset);
   const [mode, setMode] = useState<SiteDesign["mode"]>(view.draft.design.mode);
   const [headline, setHeadline] = useState(
@@ -359,8 +371,7 @@ function Wizard({
 
   const doc = useMemo(
     () =>
-      startDocument({
-        template,
+      buildStarterDocument(choice.layout, choice.words, {
         defaultLocale: d,
         locales,
         preset,
@@ -372,7 +383,7 @@ function Wizard({
         phone: records.phone,
         fees: view.canShowFees,
       }),
-    [template, d, locales, preset, mode, headline, ownLine, autoLine, records, view.canShowFees],
+    [choice, d, locales, preset, mode, headline, ownLine, autoLine, records, view.canShowFees],
   );
   const pages = startPages(doc);
   const slug = tenant?.slug ?? "academy";
@@ -467,6 +478,7 @@ function Wizard({
           records={records}
           suggested={suggested}
           template={template}
+          templates={templates}
           onTemplate={setTemplate}
         >
           <PagesList doc={doc} pages={pages} />
@@ -676,6 +688,7 @@ function TemplateStep({
   records,
   suggested,
   template,
+  templates,
   onTemplate,
   defaultLocale,
   locales,
@@ -686,16 +699,19 @@ function TemplateStep({
   locales: readonly SiteLocale[];
   host: string | null;
   records: Records;
-  suggested: TemplateId;
-  template: TemplateId;
-  onTemplate: (t: TemplateId) => void;
+  suggested: string;
+  template: string;
+  templates: readonly SiteTemplateChoice[];
+  onTemplate: (key: string) => void;
   children: ReactNode;
 }) {
   const t = useT();
   const { locale: uiLocale } = useI18n();
   const { tenant, branding } = useTenant();
   const { branches, sports } = records.shape;
-  const name = (id: TemplateId) => t.dynamic(`console.website.start.template.${id}`, id);
+  const words = (x: SiteText): string =>
+    x[uiLocale as SiteLocale] ?? x[defaultLocale] ?? x.en ?? Object.values(x)[0] ?? "";
+  const suggestedLayout = templates.find((c) => c.key === suggested)?.layout ?? "one";
   const others = locales.filter((l) => l !== defaultLocale);
   const langName = (l: SiteLocale) => t.dynamic(`console.settings.website.lang.${l}`, l);
   const list = (xs: string[]) =>
@@ -744,7 +760,7 @@ function TemplateStep({
           {t("console.website.start.templateLabel")}
         </span>
         <span className="type-caption text-muted">
-          {t.dynamic(`console.website.start.why.${suggested}`, "", {
+          {t.dynamic(`console.website.start.why.${suggestedLayout}`, "", {
             branches,
             sports,
           })}
@@ -756,24 +772,25 @@ function TemplateStep({
           value={template}
           variant="secondary"
           onChange={(v) => {
-            const next = TEMPLATES.find((x) => x === v);
-            if (next) onTemplate(next);
+            const next = templates.find((x) => x.key === v);
+            if (next) onTemplate(next.key);
           }}
         >
-          {TEMPLATES.map((id) => {
-            const offered = templateOffered(id, records.shape);
-            const need = TEMPLATE_NEEDS[id];
+          {templates.map((c) => {
+            const id = c.key;
+            const offered = c.offered && starterOffered(c.needs, records.shape);
+            const need = c.needs;
             return (
               <Radio key={id} className="mt-0! min-w-0" isDisabled={!offered} value={id}>
                 <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-separator p-3 transition-[background-color,border-color,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
-                  <TemplateMini template={id} />
+                  <TemplateMini template={c.layout} />
                   <span className="flex min-w-0 items-start gap-2">
                     <Radio.Control className="mt-0.5">
                       <Radio.Indicator />
                     </Radio.Control>
                     <span className="grid min-w-0 flex-1 gap-1">
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <b className="type-small">{name(id)}</b>
+                        <b className="type-small">{words(c.name)}</b>
                         {id === suggested && offered ? (
                           <StatusChip
                             icon={CircleCheck}
@@ -784,7 +801,7 @@ function TemplateStep({
                       </span>
                       <span className="type-caption text-muted">
                         {offered || !need
-                          ? t.dynamic(`console.website.start.templateHelp.${id}`, "")
+                          ? words(c.description)
                           : t.dynamic(`console.website.start.needs.${need.what}`, "", {
                               count: need.min,
                             })}
@@ -806,7 +823,7 @@ function TemplateStep({
  * The template's wireframe (decorative; canvas `w6-mini`): bars for one page, three marked
  * blocks for a page per branch, four tiles with one picked for sports, a full grid for Full.
  */
-function TemplateMini({ template }: { template: TemplateId }) {
+function TemplateMini({ template }: { template: StarterLayout }) {
   const bar = "block h-1 shrink-0 rounded-sm bg-surface-tertiary";
   const top = "block h-1 w-[46%] shrink-0 rounded-sm bg-muted/55";
   const tile = "block h-[11px] rounded-sm bg-surface shadow-[inset_0_0_0_1px_var(--border)]";
@@ -865,7 +882,7 @@ function PagesList({
   doc,
   pages,
 }: {
-  doc: ReturnType<typeof startDocument>;
+  doc: SiteDocumentV2;
   pages: { rows: StartPageRow[]; count: number };
 }) {
   const t = useT();

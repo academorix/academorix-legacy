@@ -2,7 +2,8 @@
 /*
  * Settings, Publish, History and Start in the Website editor (canvas EditorSettings, EditorPublish,
  * EditorHistory, EditorStart, SiteTemplates): the pure parts in `publish-model.ts` and
- * `publish-templates.ts`. Texts not translated yet, the change list grouped by page, the own-domain
+ * `start-pages.ts` (the starting documents themselves are the domain's `buildStarterDocument`, built
+ * from the words the server sends with each template). Texts not translated yet, the change list grouped by page, the own-domain
  * add-on line read from the price book only, a kept version compared with what is live, and the
  * four starting documents: each passes the domain's draft and safety checks, creates the board's
  * page counts, and is suggested from the academy's shape.
@@ -13,9 +14,14 @@ import { test } from "node:test";
 
 import {
   ADD_ONS,
+  STARTER_LAYOUTS,
+  STARTER_WORD_NAMES,
+  buildStarterDocument,
   siteChanges,
   siteSafetyProblems,
   siteV2Problems,
+  starterOffered,
+  suggestLayout,
 } from "../../../packages/academorix/domain/src/index.ts";
 import {
   changeCountOf,
@@ -27,14 +33,18 @@ import {
   ownDomainLine,
   pageAtPath,
 } from "../src/components/website/publish-model.ts";
-import {
-  POLICY_PATHS,
-  TEMPLATES,
-  startDocument,
-  startPages,
-  suggestTemplate,
-  templateOffered,
-} from "../src/components/website/publish-templates.ts";
+import { startPages } from "../src/components/website/start-pages.ts";
+
+const POLICY_PATHS = ["/privacy", "/terms", "/refunds", "/safeguarding"];
+const TEMPLATES = STARTER_LAYOUTS;
+// The words a template carries come from the server; any words in every language do for the shape.
+const WORDS = Object.fromEntries(
+  STARTER_WORD_NAMES.map((n) => [n, { en: `${n} en`, ar: `${n} ar`, ru: `${n} ru` }]),
+);
+const NEEDS = { branches: { what: "branches", min: 2 }, sports: { what: "sports", min: 3 } };
+const suggestTemplate = suggestLayout;
+const templateOffered = (id, shape) => starterOffered(NEEDS[id] ?? null, shape);
+const startDocument = ({ template, ...input }) => buildStarterDocument(template, WORDS, input);
 
 const base = () => ({
   schema: 2,

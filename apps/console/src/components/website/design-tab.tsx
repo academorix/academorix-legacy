@@ -14,7 +14,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { TypePairingPicker } from "./editor-extras-type";
 import { PictureChoice, Toggle } from "./fields";
-import { TEMPLATES, suggestTemplate } from "./publish-templates";
+import { useSiteTemplates } from "./wording-api";
 
 /*
  * The Design tab (plan §3, §7.3; canvas EditorDesign): the site-only look, for every page. The
@@ -50,16 +50,8 @@ export function useDesignTemplate(
   const { locale } = useI18n();
   const structure = useAdminStructure();
   const sports = useAdminSports();
-  const known = TEMPLATES.find((x) => x === id) ?? null;
-  if (!known) return null;
-  const pages: string[] = [];
-  for (const p of doc.pages) {
-    if (p.hidden) continue;
-    pages.push(p.title[lang] || p.title[doc.defaultLocale] || p.path);
-    if (p.path === "/branches" && doc.generated?.branch)
-      pages.push(t("console.website.design.eachBranch"));
-  }
-  const list = new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(pages);
+  // Which shape the academy has decides what the server suggests; the card names the template the
+  // draft was made from with the name the platform gives it (never a word written here).
   let branches = 0;
   const sportKeys = new Set<string>();
   for (const o of structure.data?.organizations ?? [])
@@ -69,10 +61,23 @@ export function useDesignTemplate(
     }
   const enabled = sports.data?.sports.filter((x) => x.enabled).length ?? 0;
   const shape = { branches, sports: enabled || sportKeys.size };
-  const suggested = !!structure.data && suggestTemplate(shape) === known;
-  const why = suggested ? t.dynamic(`console.website.design.suggestedWhy.${known}`, "", shape) : "";
+  const templates = useSiteTemplates(shape, !!id && !!structure.data);
+  const known = templates.data?.templates.find((c) => c.key === id) ?? null;
+  if (!known) return null;
+  const pages: string[] = [];
+  for (const p of doc.pages) {
+    if (p.hidden) continue;
+    pages.push(p.title[lang] || p.title[doc.defaultLocale] || p.path);
+    if (p.path === "/branches" && doc.generated?.branch)
+      pages.push(t("console.website.design.eachBranch"));
+  }
+  const list = new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(pages);
+  const suggested = !!structure.data && templates.data?.suggested === known.key;
+  const why = suggested
+    ? t.dynamic(`console.website.design.suggestedWhy.${known.layout}`, "", shape)
+    : "";
   return {
-    name: t.dynamic(`console.website.start.template.${known}`, known),
+    name: known.name[lang] || known.name[doc.defaultLocale] || known.name.en || known.key,
     detail: [list ? `${list}.` : "", why].filter(Boolean).join(" "),
     suggested,
   };

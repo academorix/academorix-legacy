@@ -103,11 +103,19 @@ const POLICIES = {
           heading: t("Refunds", "الاسترداد", "Возвраты"),
           paragraphs: {
             en: [
-              "A refund goes back to the card that paid, within 14 days of the academy agreeing to it.",
+              "A refund goes back to the card that paid, within **14 days** of the academy agreeing to it.",
+              "### What we ask for\n- The name of the child\n- The group and the term\n- Why you are cancelling",
+              "Questions? Read the [terms](/terms) or write to [the front desk](mailto:hello@elite.example).",
             ],
-            ar: ["يعود المبلغ إلى البطاقة التي دُفع بها خلال 14 يومًا من موافقة الأكاديمية."],
+            ar: [
+              "يعود المبلغ إلى البطاقة التي دُفع بها خلال **14 يومًا** من موافقة الأكاديمية.",
+              "### ما نطلبه\n- اسم الطفل\n- المجموعة والفصل\n- سبب الإلغاء",
+              "أسئلة؟ اقرؤوا [الشروط](/terms) أو راسلوا [مكتب الاستقبال](mailto:hello@elite.example).",
+            ],
             ru: [
-              "Возврат поступает на карту, с которой платили, в течение 14 дней после согласия академии.",
+              "Возврат поступает на карту, с которой платили, в течение **14 дней** после согласия академии.",
+              "### Что мы просим указать\n- Имя ребёнка\n- Группу и семестр\n- Причину отмены",
+              "Вопросы? Прочитайте [условия](/terms) или напишите [на ресепшен](mailto:hello@elite.example).",
             ],
           },
         },

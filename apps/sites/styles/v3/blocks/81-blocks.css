@@ -216,3 +216,11 @@
 .ax .st-phone .sx-dl {
   flex-wrap: wrap;
 }
+
+/* A policy's smaller heading and list sit apart from the paragraphs around them. */
+.ax .st-prose h3 {
+  margin-block: 14px 2px;
+}
+.ax .st-prose p + ul {
+  margin-block-start: 8px;
+}

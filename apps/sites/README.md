@@ -378,3 +378,29 @@ academy may reword in the Website editor).
   the academy's mode is `system`, the preset is not Night and `design.visitorThemeSwitch` is not off.
   The choice lives in `localStorage` only (never a cookie) and a tiny inline script applies it before
   first paint.
+
+## Sections the boards redrew in wave 3h
+
+- Open day (`sections/openday.tsx`, board EditorSectionOpenDay): a slim strip on the raised surface, the day
+  as a date block, the "Open day" eyebrow, the title, one line with the day, the hours (Dubai time) and the
+  place, the button at the end (under the words on a phone). The server leaves it out of the data outside
+  its window (`showFrom`, `showUntil`, the end of its day) and the page re-checks against the request time.
+- Form (`sections/form.tsx`, board EditorSectionForm): the eyebrow names the form, the title is a third-size
+  heading, the words above are a small muted line. The enquiry form is drawn in place on `/contact` only (the
+  security check's script is allowed on the form paths only, `security-headers.mjs`); on any other page the
+  section shows the same head and a button to the form's page. In place, the enquiry form has the guardian's
+  name, an email and a mobile number side by side (one of them, or both), the branch (not asked when the
+  section is for one branch), the programmes the academy ticked (`SiteLiveData.forms`; none named = every
+  programme the site shows), an optional question, and "Send my request". The words after sending are the
+  section's `doneText`.
+- App (`sections/app.tsx`, board EditorSectionAppDownload): a compact band, words and badges at the start,
+  the QR card at the end on computers; the app's icon above the words on phones. The full page with what
+  families do in the app is the generated `/app` page.
+- Download and social post are one link card each; a download with no file is not shown.
+- Policy pages draw the safe subset (`lib/policy-text.ts`): `### heading`, `- list`, `**bold**`,
+  `[words](https://… | mailto: | tel: | /page)`; never HTML.
+- A priced trial shows its price under the Book a trial heading and in the sticky bar; a free one says
+  nothing of money (the words are the catalogue's `.free` forms).
+- A second local server beside the shared one: `NEXT_DIST_DIR=.next-e2e next dev --port 3170` with its own
+  `node scripts/dev-api.mjs 3171` (no upstream), so the stand-in's sample data can be looked at without
+  touching the shared server.

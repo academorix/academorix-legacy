@@ -10,6 +10,7 @@ import { bookingMetadata, bookingTrail } from "../booking/meta";
 import { bookingLocales } from "../booking/model";
 import type { SiteCtx } from "../ctx";
 import { Section } from "../kit";
+import { BlocksSheet } from "../sections/blocks";
 import { AcademyShell, generatedCtx } from "../page";
 import type { GeneratedInput, GeneratedPage } from "./types";
 
@@ -111,6 +112,7 @@ export const policyPage: GeneratedPage = {
               {fill(w.policyVersion, { version: hit.policy.version, date: published })}
             </p>
           </div>
+          <BlocksSheet />
           <div className="st-doc">
             <nav aria-label={w.onThisPage} className="st-doc-side">
               <span className="st-eyebrow">{w.onThisPage}</span>

@@ -210,6 +210,8 @@ export interface EnvConfig {
       readonly configurationSet: string;
       /** The AWS account id that owns the SNS topic; with `region` it is the only topic the webhook trusts. "" = webhook answers 503. */
       readonly accountId: string;
+      /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
+      readonly topic: string;
     };
   };
 }
@@ -218,25 +220,49 @@ export type EmailProviderId = "resend" | "ses";
 
 // --- Email provider (owner switch, one line per environment) -------------------------------
 /**
- * `email.provider`: "resend" | "ses". Change one line and deploy to move that environment's email.
- * Local and test stay on "resend" (test never reaches a provider; local uses Mailpit).
+ * The email switch is keyed on the ENCORE ENVIRONMENT NAME, so the AWS environments move alone:
+ * `staging-aws` and `prod-aws` each have a line of their own, apart from Encore Cloud's `staging`
+ * and `production` (and dev / preview, which follow `staging`). Local and test are never keyed
+ * here: they stay on "resend" with nothing set (test never reaches a provider; local uses Mailpit).
  */
-const EMAIL_PROVIDER: Record<"staging" | "production", EmailProviderId> = {
+export type EmailEnvKey = "staging" | "production" | "stagingAws" | "prodAws";
+const PROD_AWS_ENCORE_ENV = "prod-aws";
+export function emailEnvKey(name: EnvName, encoreEnvName: string): EmailEnvKey {
+  const env = encoreEnvName.trim().toLowerCase();
+  if (env === STAGING_AWS_ENCORE_ENV) return "stagingAws";
+  if (env === PROD_AWS_ENCORE_ENV) return "prodAws";
+  return name === "production" ? "production" : "staging";
+}
+/** `email.provider`: "resend" | "ses". Change one line and deploy to move that environment's email. */
+const EMAIL_PROVIDER: Record<EmailEnvKey, EmailProviderId> = {
   staging: "resend",
   production: "resend",
+  stagingAws: "resend",
+  prodAws: "resend",
 };
 /** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
 const EMAIL_SES_REGION = "me-central-1";
 /** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
-const EMAIL_SES_CONFIGURATION_SET = {
+const EMAIL_SES_CONFIGURATION_SET: Record<EmailEnvKey, string> = {
   staging: "",
   production: "",
-} as const;
+  stagingAws: "",
+  prodAws: "",
+};
 /** The AWS account id (12 digits, not a secret) that owns the SES SNS topic, per environment. "" = off. */
-const EMAIL_SES_ACCOUNT_ID = {
+const EMAIL_SES_ACCOUNT_ID: Record<EmailEnvKey, string> = {
   staging: "",
   production: "",
-} as const;
+  stagingAws: "",
+  prodAws: "",
+};
+/** The SNS topic NAME the webhook trusts, per environment. "" = any topic of the account. */
+const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
+  staging: "",
+  production: "",
+  stagingAws: "",
+  prodAws: "",
+};
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
@@ -629,6 +655,7 @@ export function configFor(
   const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
   const origins = originsFor(hosts, encoreEnvName, apiBaseUrl);
   const sandbox = name === "local" || name === "test";
+  const emailKey = emailEnvKey(name, encoreEnvName);
   const footbarClientId = sandbox
     ? FOOTBAR_LOCAL_CLIENT_ID
     : name === "staging"
@@ -696,17 +723,12 @@ export function configFor(
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
     email: {
-      provider: sandbox
-        ? "resend"
-        : EMAIL_PROVIDER[name === "production" ? "production" : "staging"],
+      provider: sandbox ? "resend" : EMAIL_PROVIDER[emailKey],
       ses: {
         region: EMAIL_SES_REGION,
-        configurationSet: sandbox
-          ? ""
-          : EMAIL_SES_CONFIGURATION_SET[name === "production" ? "production" : "staging"],
-        accountId: sandbox
-          ? ""
-          : EMAIL_SES_ACCOUNT_ID[name === "production" ? "production" : "staging"],
+        configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],
+        accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
+        topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
     },
     // Never from a developer machine or a test run.

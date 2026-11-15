@@ -23,13 +23,15 @@ export interface SigV4Input {
   service: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /** Temporary credentials (STS / task role): sent as the signed header `x-amz-security-token`. */
+  sessionToken?: string;
   now: Date;
 }
 
 /** `20150830T123600Z`. */
 export const amzDate = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
-/** The headers to send: `content-type`, `x-amz-date`, `authorization` (the caller sets `host`). */
+/** The headers to send: `content-type`, `x-amz-date`, `x-amz-security-token` (with a session token), `authorization` (the caller sets `host`). */
 export function signV4(i: SigV4Input): Record<string, string> {
   const date = amzDate(i.now);
   const day = date.slice(0, 8);
@@ -37,6 +39,7 @@ export function signV4(i: SigV4Input): Record<string, string> {
     "content-type": i.contentType,
     host: i.host,
     "x-amz-date": date,
+    ...(i.sessionToken ? { "x-amz-security-token": i.sessionToken } : {}),
   };
   const names = Object.keys(headers).sort();
   const canonicalHeaders = names.map((n) => `${n}:${headers[n]!.trim()}\n`).join("");
@@ -59,6 +62,7 @@ export function signV4(i: SigV4Input): Record<string, string> {
   return {
     "content-type": i.contentType,
     "x-amz-date": date,
+    ...(i.sessionToken ? { "x-amz-security-token": i.sessionToken } : {}),
     authorization: `AWS4-HMAC-SHA256 Credential=${i.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
   };
 }

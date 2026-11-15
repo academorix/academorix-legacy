@@ -8,7 +8,7 @@ vi.mock("encore.dev/log", () => ({
   debug: (...a: unknown[]) => void logged.push(a),
 }));
 
-import { configFor } from "../../../lib/env-config";
+import { configFor, emailEnvKey } from "../../../lib/env-config";
 import { emailRoute, sendEmail } from "../channels";
 import type { EmailInput } from "./email";
 import { fakeSes, FAKE_SES_CONFIG } from "./fake-ses";
@@ -44,7 +44,56 @@ describe("SigV4", () => {
   });
 });
 
+describe("SigV4 session token", () => {
+  const input = {
+    method: "POST",
+    host: "email.me-central-1.amazonaws.com",
+    path: "/v2/email/outbound-emails",
+    contentType: "application/json",
+    body: "{}",
+    region: "me-central-1",
+    service: "ses",
+    accessKeyId: "AKIDEXAMPLE",
+    secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+    now: new Date("2015-08-30T12:36:00Z"),
+  };
+  it("sends x-amz-security-token as a signed header, and nothing without one", () => {
+    const plain = signV4(input);
+    expect(plain["x-amz-security-token"]).toBeUndefined();
+    expect(plain.authorization).toContain("SignedHeaders=content-type;host;x-amz-date,");
+    const withToken = signV4({ ...input, sessionToken: "sentinel-ses-session-0a1b-never-printed" });
+    expect(withToken["x-amz-security-token"]).toBe("sentinel-ses-session-0a1b-never-printed");
+    expect(withToken.authorization).toContain(
+      "SignedHeaders=content-type;host;x-amz-date;x-amz-security-token,",
+    );
+    expect(withToken.authorization).not.toBe(plain.authorization);
+  });
+});
+
 describe("provider selection is configuration", () => {
+  it("the AWS environments are switched alone, by Encore environment name", () => {
+    for (const [n, env] of [
+      ["staging", "staging-aws"],
+      ["production", "prod-aws"],
+    ] as const) {
+      const c = configFor(n, "https://x.test", env).email;
+      expect(c.provider).toBe("resend");
+      expect(c.ses).toMatchObject({ accountId: "", configurationSet: "", topic: "" });
+    }
+    expect(emailEnvKey("staging", "staging-aws")).toBe("stagingAws");
+    expect(emailEnvKey("production", "prod-aws")).toBe("prodAws");
+    expect(emailEnvKey("staging", "staging")).toBe("staging");
+    expect(emailEnvKey("staging", "dev")).toBe("staging");
+    expect(emailEnvKey("staging", "pr12")).toBe("staging");
+    expect(emailEnvKey("production", "production")).toBe("production");
+    expect(emailEnvKey("production", "")).toBe("production");
+    // Local and test never carry a topic, an account or a set.
+    for (const n of ["local", "test"] as const)
+      expect(configFor(n, "https://x.test", "staging-aws").email).toMatchObject({
+        provider: "resend",
+        ses: { accountId: "", configurationSet: "", topic: "" },
+      });
+  });
   it("defaults to resend in every environment", () => {
     for (const n of ["local", "test", "staging", "production"] as const)
       expect(configFor(n, "https://x.test").email.provider).toBe("resend");
@@ -158,6 +207,8 @@ describe("SES errors map to ProviderError codes and outcomes", () => {
     ],
     [400, "AccountSuspendedException", "", "SENDER_INVALID"],
     [400, "MessageRejected", "Illegal address", "RECIPIENT_INVALID"],
+    [400, "BadRequestException", "Invalid address: parent@", "RECIPIENT_INVALID"],
+    [400, "BadRequestException", "Something else is wrong", "UNKNOWN"],
     [429, "TooManyRequestsException", "", "RATE_LIMIT"],
     [500, "InternalFailure", "", "UNKNOWN"],
   ])("%i %s -> %s", async (status, type, message, code) => {

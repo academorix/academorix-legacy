@@ -125,7 +125,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    SES only sends to verified addresses.
 3. **Configuration set + event destination (this is how bounces reach us).** SES → **Configuration** →
    **Configuration sets** → **Create set** → name `academorix-<staging|prod>` → open it → **Event destinations**
-   → **Add destination** → events **Delivery, Bounce, Complaint** → destination **Amazon SNS** → create a topic
+   → **Add destination** → events **Delivery, Bounce, Complaint** (and, for the marketing results, **Open** and **Click**: the webhook maps them to *opened* / *clicked* like Resend's) → destination **Amazon SNS** → create a topic
    `academorix-ses-events-<env>` (Standard) in the same region. Note the **account id** (12 digits).
 4. **SNS topic.** SNS console (same region) → **Topics** → the topic → **Edit** → set **Signature version** to **2**
    (SHA256) → Save. **Create subscription** → protocol **HTTPS** → endpoint `{API}/notifications/webhooks/ses`
@@ -145,9 +145,17 @@ offered there, stop and ask which region to use. Never pick one without deciding
    value as "SES off"; the sync skips empty values, so use `off`). Then sync:
    `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws SesAccessKeyId SesSecretAccessKey`
    (production: `prod env=prod-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
-7. **The switch (the only one).** In `services/lib/env-config.ts`: set that environment's line of
-   `EMAIL_PROVIDER` to `"ses"`; fill `EMAIL_SES_CONFIGURATION_SET` (`academorix-<env>`) and
-   `EMAIL_SES_ACCOUNT_ID` (the 12-digit account id) for it; `EMAIL_SES_REGION` is the region. Deploy.
+7. **The switch (the only one).** In `services/lib/env-config.ts` each of these has ONE line per Encore
+   environment name, so the AWS environments move on their own, apart from Encore Cloud's `staging` /
+   `production` (dev and previews follow `staging`). Per environment, set:
+   - `EMAIL_PROVIDER` → `"ses"` (default `"resend"`);
+   - `EMAIL_SES_CONFIGURATION_SET` → `academorix-<env>` (default `""`);
+   - `EMAIL_SES_ACCOUNT_ID` → the 12-digit account id (default `""` = the webhook answers 503);
+   - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
+     set it, so no other topic of the account can talk to the webhook).
+   The lines, one per environment: `staging-aws`, `prod-aws`, `staging` (Encore Cloud), `production`
+   (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
+   Deploy.
    Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the
    confirmation if it was refused earlier).
 8. **Test send.** Console → Settings → Branding → email → **Send test** (to a verified address while in the

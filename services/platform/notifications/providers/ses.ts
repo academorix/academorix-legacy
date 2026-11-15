@@ -198,6 +198,12 @@ export function mapSesError(status: number, type: string, message: string): Prov
       ["TooManyRequestsException", "ThrottlingException", "LimitExceededException"].includes(type)
     )
       return "RATE_LIMIT";
+    // A 400 BadRequestException naming a bad address is the twin of Resend's 422: final, not retried.
+    if (
+      type === "BadRequestException" &&
+      /illegal address|invalid address|invalid email/i.test(message)
+    )
+      return "RECIPIENT_INVALID";
     if (type === "MessageRejected") {
       // Both are 400s whose text tells them apart; the text is matched, never logged.
       if (/illegal address|invalid address|invalid email/i.test(message))

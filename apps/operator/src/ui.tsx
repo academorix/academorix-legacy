@@ -393,7 +393,8 @@ export function Choice<T extends string>({
 }: {
   label: string;
   value: T | null;
-  options: readonly { id: T; label: string }[];
+  /** `mark` is a small picture before the word (a colour swatch): never the only signal, the word stays. */
+  options: readonly { id: T; label: string; mark?: ReactNode }[];
   onChange: (v: T) => void;
 }) {
   return (
@@ -414,6 +415,7 @@ export function Choice<T extends string>({
         {options.map((o, i) => (
           <ToggleButton key={o.id} id={o.id}>
             {i > 0 ? <ToggleButtonGroup.Separator /> : null}
+            {o.mark}
             {o.label}
           </ToggleButton>
         ))}

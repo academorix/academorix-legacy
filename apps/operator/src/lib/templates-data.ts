@@ -83,6 +83,10 @@ export function planOf(d: OpsTemplateDetailView): PublishPlan {
           ? { state: "ready", code: "limits_ok" }
           : { state: "gap", code: "limits", names: c.names },
       );
+    } else if (c.check !== "language_ready") {
+      // A check added on the server after this screen was written: shown by its name, never dropped.
+      const other = c as { check: string; ok: boolean };
+      checks.push({ state: other.ok ? "ready" : "gap", code: "other", name: other.check });
     } else if (c.ok) {
       done.push(c.locale);
     } else {

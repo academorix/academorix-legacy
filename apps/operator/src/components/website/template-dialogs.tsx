@@ -64,6 +64,11 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
       }
       case "limits_ok":
         return t("ops.templates.check.limitsOk");
+      case "other":
+        return t.dynamic(
+          `ops.templates.check.other.${check.name}.${ready ? "ok" : "gap"}`,
+          check.name,
+        );
       case "limits":
         return t("ops.templates.check.limitsOver", {
           names: check.names.map((n) => t.dynamic(`ops.templates.word.${n}`, n)).join(", "),

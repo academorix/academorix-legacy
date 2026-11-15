@@ -1,4 +1,9 @@
-import { SITE_TEMPLATE_COLOURS, type SiteTemplateColour } from "@academorix/domain";
+import {
+  SITE_TEMPLATE_COLOURS,
+  STARTER_DESCRIPTION_MAX,
+  STARTER_TEXT_MAX,
+  type SiteTemplateColour,
+} from "@academorix/domain";
 import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
@@ -7,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
 import {
   TEMPLATE_LAYOUTS,
+  TEMPLATE_TINTS,
   type TemplateCard,
   type TemplateDraft,
   type TemplateLayout,
@@ -127,7 +133,7 @@ function EditForm({
           onChange={(v) => set("name", l, v)}
         >
           <Label>{t("ops.templates.nameIn", { language: t(`ops.words.lang.${l}`) })}</Label>
-          <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={80} />
+          <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={STARTER_TEXT_MAX} />
         </TextField>
       ))}
       {WORD_LOCALES.map((l) => (
@@ -138,7 +144,12 @@ function EditForm({
           onChange={(v) => set("description", l, v)}
         >
           <Label>{t("ops.templates.descriptionIn", { language: t(`ops.words.lang.${l}`) })}</Label>
-          <TextArea dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={300} rows={2} />
+          <TextArea
+            dir={l === "ar" ? "rtl" : "ltr"}
+            lang={l}
+            maxLength={STARTER_DESCRIPTION_MAX}
+            rows={2}
+          />
         </TextField>
       ))}
       <MultiChoice
@@ -158,6 +169,13 @@ function EditForm({
         options={SITE_TEMPLATE_COLOURS.map((c) => ({
           id: c,
           label: t(`ops.templates.colour.${c}`),
+          mark: (
+            <span
+              aria-hidden
+              className="size-3 rounded-full border border-separator"
+              style={{ background: TEMPLATE_TINTS[c].accent }}
+            />
+          ),
         }))}
         value={draft.colour}
         onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
@@ -221,7 +239,7 @@ function EditForm({
                     }))
                   }
                 >
-                  <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={120} />
+                  <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={STARTER_TEXT_MAX} />
                 </TextField>
               ))}
             </div>

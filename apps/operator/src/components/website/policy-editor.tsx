@@ -14,6 +14,7 @@ import {
   type SitePolicyContent,
   type SitePolicyRecordKind,
 } from "@academorix/domain";
+import { stableErrorCode } from "@academorix/api";
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
@@ -32,6 +33,7 @@ import {
   type PolicyVersion,
 } from "@/lib/policies-view";
 import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { PolicyTextField } from "@/components/website/policy-text-field";
 import { ActionError } from "@/ui";
 
 /*
@@ -279,7 +281,7 @@ function EditorForm({
         </div>
       ) : null}
       {unchanged ? <p className="text-xs text-muted">{t("ops.policies.nothingChanged")}</p> : null}
-      <ActionError error={failure} />
+      <PublishFailure error={failure} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="tertiary" onPress={onClose}>
           {t("ops.tenants.cancel")}
@@ -320,20 +322,44 @@ function SectionLanguage({
         <Label>{t("ops.policies.heading")}</Label>
         <Input dir={rtl ? "rtl" : "ltr"} lang={locale} maxLength={SITE_POLICY_HEADING_MAX + 20} />
       </TextField>
-      <TextField
-        isInvalid={bad}
+      <PolicyTextField
+        error={issueText(t, issues[0])}
+        hint={t("ops.policies.paragraphsHint", { max: SITE_POLICY_PARAGRAPH_MAX })}
+        invalid={bad}
+        locale={locale}
         name={`paragraphs-${section.id}-${locale}`}
         value={section.paragraphs[locale]}
         onChange={(v) => onChange({ paragraphs: { ...section.paragraphs, [locale]: v } })}
-      >
-        <Label>{t("ops.policies.paragraphs")}</Label>
-        <TextArea dir={rtl ? "rtl" : "ltr"} lang={locale} rows={5} />
-        <Description>
-          {t("ops.policies.paragraphsHint", { max: SITE_POLICY_PARAGRAPH_MAX })}
-        </Description>
-        <FieldError>{issueText(t, issues[0])}</FieldError>
-      </TextField>
+      />
     </div>
+  );
+}
+
+/**
+ * A refused publish. The server names the first problem it found ("a template is written in all
+ * three languages: link_unsafe"); a problem the screen has words for is said in them, anything
+ * else (a step-up that failed, a network error) is the general failure with its request id.
+ */
+function PublishFailure({ error }: { error: unknown }) {
+  const { t } = useI18n();
+  if (!error) return null;
+  const problem =
+    stableErrorCode(error) === "marketing_policy_invalid" && error instanceof Error
+      ? (error.message.split(": ").pop() ?? "")
+      : "";
+  if (!/^[a-z_]+$/.test(problem) || problem === "text_missing")
+    return <ActionError error={error} />;
+  return (
+    <p className="text-sm text-danger" role="alert">
+      {t.dynamic(`ops.policies.problem.${problem}`, problem, {
+        max:
+          problem === "title_long"
+            ? SITE_POLICY_TITLE_MAX
+            : problem === "heading_long"
+              ? SITE_POLICY_HEADING_MAX
+              : SITE_POLICY_PARAGRAPH_MAX,
+      })}
+    </p>
   );
 }
 

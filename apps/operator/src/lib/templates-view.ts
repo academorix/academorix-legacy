@@ -61,7 +61,9 @@ export type TemplateCheck =
   | { state: "gap"; code: "language_gap"; locale: WordLocale; phrases: number; titles: number }
   | { state: "ready"; code: "languages_ready"; locales: readonly WordLocale[] }
   | { state: "gap"; code: "limits"; names: readonly string[] }
-  | { state: "ready"; code: "limits_ok" };
+  | { state: "ready"; code: "limits_ok" }
+  /** A check the server makes that this screen has no wording for yet: said by its name. */
+  | { state: "gap" | "ready"; code: "other"; name: string };
 
 export interface PublishPlan {
   from: number | null;

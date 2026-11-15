@@ -1,12 +1,13 @@
 import { ArrowRight, ArrowRotateRight, CircleExclamation, Lock } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Skeleton } from "@heroui/react";
 import { Link } from "react-router";
 
 import { requestIdOf } from "@academorix/api";
 import { useOpsRosterAdmins } from "@academorix/api/react";
 
 import { useI18n } from "@/lib/i18n";
+import { accessMailto } from "@/lib/website-access";
 
 /*
  * The states the Website pages share (boards: loading keeps the shape of the page, an error says
@@ -55,12 +56,24 @@ export function LoadFailed({
   );
 }
 
-/** The operator's roster has no website capability (a deep link, or the capability was removed). */
+/** A roster administrator as the screen reads one: the name, and an address when the server gives it. */
+interface RosterAdmin {
+  name: string;
+  email?: string | null;
+}
+
+/**
+ * The operator's roster has no website capability (a deep link, or the capability was removed).
+ * Board: "Ask <name> for access" and "Back to Health". The name is the roster's first
+ * administrator (oldest first), and the button opens a mail to them; without an address the
+ * button is not offered (a dead button helps nobody) and the name is said as a line.
+ */
 export function NoWebsiteAccess({ title }: { title: string }) {
   const { t, format } = useI18n();
-  // Who can add the capability: the roster's administrators, by name (a read any operator may make).
   const admins = useOpsRosterAdmins();
-  const names = (admins.data?.admins ?? []).map((a) => a.name);
+  const list: readonly RosterAdmin[] = admins.data?.admins ?? [];
+  const first = list[0];
+  const others = list.slice(1).map((a) => a.name);
   return (
     <EmptyState role="status">
       <EmptyState.Header>
@@ -71,18 +84,36 @@ export function NoWebsiteAccess({ title }: { title: string }) {
         <EmptyState.Description>{t("ops.website.noAccessBody")}</EmptyState.Description>
       </EmptyState.Header>
       <EmptyState.Content>
-        {names.length > 0 ? (
-          <p className="mb-3 text-sm font-semibold">
-            {t("ops.website.askFor", { names: format.list(names, "disjunction") })}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {first?.email ? (
+            <a
+              className={buttonVariants({ size: "sm", variant: "ghost" })}
+              href={accessMailto(
+                first.email,
+                t("ops.website.askMailSubject"),
+                t("ops.website.askMailBody", { name: first.name }),
+              )}
+            >
+              {t("ops.website.askFor", { names: first.name })}
+            </a>
+          ) : first ? (
+            <p className="text-sm font-semibold">
+              {t("ops.website.askFor", { names: first.name })}
+            </p>
+          ) : null}
+          <Link
+            className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
+            to="/health"
+          >
+            {t("ops.website.backToHealth")}
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Link>
+        </div>
+        {others.length > 0 ? (
+          <p className="mt-3 text-xs text-muted">
+            {t("ops.website.askOthers", { names: format.list(others, "disjunction") })}
           </p>
         ) : null}
-        <Link
-          className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
-          to="/health"
-        >
-          {t("ops.website.backToHealth")}
-          <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-        </Link>
       </EmptyState.Content>
     </EmptyState>
   );

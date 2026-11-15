@@ -158,7 +158,7 @@ const FOUNDING: PageDoc = {
         frame: "browser",
         src: "/shots/founding/plan-step.webp",
         width: 1600,
-        height: 891,
+        height: 1086,
         theme: "dark",
         url: "app.academorix.com",
         alt: `The plan step in set-up: Pro with your founding offer and its monthly price, locked for ${OFFER.lockMonths} months`,

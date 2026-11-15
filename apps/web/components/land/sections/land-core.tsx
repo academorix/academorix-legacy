@@ -4,6 +4,7 @@
  * and a band for a product shown before launch (`productBand`). Server components.
  */
 import { cn } from "@heroui/styles";
+import Image from "next/image";
 
 import type {
   FeatureRowSection,
@@ -11,11 +12,13 @@ import type {
   ModuleGridSection,
   ModuleTourSection,
   ProductBandSection,
+  ProductShot,
   RoleKey,
   ShipStatus,
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
 import type { Locale } from "@/lib/i18n/locale";
+import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 
 import { Checks, Eyebrow, More, MoreLabel, Picto, Section, Status, Title } from "../kit/base";
 import { Cta } from "../kit/cta";
@@ -147,6 +150,44 @@ export function FeatureRow({ section, site }: SectionProps<FeatureRowSection>) {
   );
 }
 
+/**
+ * The picture at the top of a platform card. Every card gets the same box (fixed ratio), the same
+ * window (browser chrome, 12px top corners, one shadow) and the same crop (from the top), whatever
+ * the capture is: a full page fills the window; a fragment sits inside it on the window's surface.
+ * So a row of cards lines up, and nothing moves when a picture loads.
+ */
+function CardShot({ shot, theme }: { shot: ProductShot; theme?: "light" | "dark" }) {
+  const fragment = shot.frame === "detail" || shot.frame === "stage";
+  const t = shot.theme ?? theme;
+  return (
+    <span className="relative block aspect-[16/10] w-full overflow-hidden bg-surface-secondary">
+      <span
+        className={cn(
+          "ld-browser absolute inset-x-6 top-5 bottom-0 rounded-b-none!",
+          t === "dark" ? "dark" : t === "light" ? "light" : "",
+        )}
+      >
+        <span aria-hidden="true" className="ld-bbar" dir="ltr">
+          <span className="ld-windots">
+            <i />
+            <i />
+            <i />
+          </span>
+        </span>
+        <span className="relative block min-h-0 flex-1 bg-background">
+          <Image
+            fill
+            alt={shot.image?.alt || shot.alt}
+            className={fragment ? "object-contain object-top p-3" : "object-cover object-top"}
+            sizes="(max-width: 767px) 86vw, 340px"
+            src={shot.src}
+          />
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /** `moduleGrid` — home: the parts of the platform as cards, each with a shot, who it is for and its tour. */
 export function ModuleGrid({ section, site }: SectionProps<ModuleGridSection>) {
   return (
@@ -165,17 +206,7 @@ export function ModuleGrid({ section, site }: SectionProps<ModuleGridSection>) {
         {section.items.map((m) => (
           <li key={m.module} className="contents">
             <SmartLink className="ld-feat overflow-hidden p-0!" href={m.href} icon={false}>
-              {m.shot ? (
-                <span className="relative block w-full bg-surface-secondary px-8 pt-6">
-                  <Shot
-                    caption={false}
-                    className="[&_.ld-browser]:rounded-b-none [&_.ld-detail]:rounded-b-none"
-                    shot={m.shot}
-                    sizes="(max-width: 767px) 86vw, 340px"
-                    words={site.settings.land.status}
-                  />
-                </span>
-              ) : null}
+              {m.shot ? <CardShot shot={m.shot} theme={SHOT_THEMES[m.shot.src]} /> : null}
               <span className="flex w-full flex-1 flex-col items-start gap-3 p-6 max-md:p-5">
                 <span className="flex w-full items-center gap-3">
                   <Picto icon={m.icon} pictogram={m.pictogram} size="sm" />

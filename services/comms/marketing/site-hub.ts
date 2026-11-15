@@ -2,7 +2,7 @@ import {
   isSiteV2,
   orgHubDocument,
   orgHubLocales,
-  SITE_LIVE_KINDS,
+  type SITE_LIVE_KINDS,
   type PublicOrgHub,
   type PublicOrgHubAcademy,
   type SiteChoice,

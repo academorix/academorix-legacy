@@ -198,8 +198,8 @@ describe("organisation hub page", () => {
         { authData: other.auth },
       );
     expect(await code(take(slug))).toBe("already_exists");
-    const { academy } = await tenancy.academyProfile({ tenantId: a2 });
-    expect(await code(take(academy!.slug))).toBe("already_exists");
+    const { academy: bravo } = await tenancy.academyProfile({ tenantId: a2 });
+    expect(await code(take(bravo!.slug))).toBe("already_exists");
     // Client-supplied academy ids of another organisation are refused.
     expect(
       await code(

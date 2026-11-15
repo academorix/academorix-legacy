@@ -12,8 +12,14 @@ import { coded } from "./errors";
  * movements must also keep their own durable idempotency table.
  *
  * Rules for callers (issue register C-37):
- *  1. AUTHORISE BEFORE calling `idempotent()`. A replay returns the stored body without running
- *     `run()`, so any permission, scope or tenant check inside `run()` is skipped on a replay.
+ *  1. AUTHORISE BEFORE calling `idempotent()` in NEW code, and always where the stored body is
+ *     sensitive. A replay returns the stored body without running `run()`, so a check inside
+ *     `run()` is skipped on a replay. Because the key is per caller (rule 2), a replay only ever
+ *     returns the caller's OWN earlier answer, which makes a check left inside the callback a
+ *     weaker problem (a member whose rights were since withdrawn re-reads their own earlier
+ *     answer within 24 h), not a cross-member leak. About 180 older callbacks still authorise
+ *     inside: they are listed by `node tools/scripts/idem-sweep.mjs` (heuristic) and are swept
+ *     later; grep for "idem-sweep" to find this note. Do not add to that list.
  *  2. The key is per caller. `scope.actor` is required (use `idempotencyActor(a)` with the
  *     AuthData; `"-"` only for a genuinely actor-less system call). Two members who send the same
  *     Idempotency-Key for the same operation never see each other's stored response. The actor and

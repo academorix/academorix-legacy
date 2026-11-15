@@ -58,15 +58,6 @@ export function UsageTab({ query }: { query: Query }) {
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const u = query.data!;
   const quiet = u.views === null || u.views === 0;
-  // The second row (canvas EmbedUsage G3): the branch filter and "Book a place" are counted per
-  // widget; the total is their sum, "Under 10" only when every widget is.
-  const total = (pick: (r: WidgetUsageWire["byWidget"][number]) => WidgetUsageCount) => {
-    const parts = u.byWidget.map(pick);
-    const known = parts.filter((n): n is number => n !== null);
-    return known.length === 0 ? null : known.reduce((a, b) => a + b, 0);
-  };
-  const filtered = total((r) => r.filtered);
-  const booked = total((r) => r.booked);
   const pct =
     u.requests && u.confirmed !== null && u.requests > 0
       ? Math.round((u.confirmed / u.requests) * 100)
@@ -111,14 +102,18 @@ export function UsageTab({ query }: { query: Query }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
-          display={filtered === null ? count(null) : undefined}
+          comparison={w("console.website.widgets.usage.against", { days: u.days })}
+          display={u.filtered === null ? count(null) : undefined}
           label={w("console.website.widgets.usage.filteredKpi")}
-          value={filtered}
+          previous={u.filtered === null ? null : u.filteredBefore}
+          value={u.filtered}
         />
         <Kpi
-          display={booked === null ? count(null) : undefined}
+          comparison={w("console.website.widgets.usage.against", { days: u.days })}
+          display={u.booked === null ? count(null) : undefined}
           label={w("console.website.widgets.usage.bookedKpi")}
-          value={booked}
+          previous={u.booked === null ? null : u.bookedBefore}
+          value={u.booked}
         />
       </div>
 

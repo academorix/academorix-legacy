@@ -1,7 +1,19 @@
 import { isApiError, stableErrorCode } from "@academorix/api";
-import { useConfirmSecondFactor, useMe, useMySecurity } from "@academorix/api/react";
+import {
+  useConfirmSecondFactor,
+  useMe,
+  useMySecurity,
+  useRequestSecondFactorCode,
+} from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
-import { CircleInfo, Fingerprint, Key, Smartphone, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  CircleInfo,
+  Envelope,
+  Fingerprint,
+  Key,
+  Smartphone,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Button, InputOTP, Modal, REGEXP_ONLY_DIGITS, Spinner } from "@heroui/react";
 import { useEffect, useState } from "react";
 
@@ -34,6 +46,12 @@ export const needsStepUp = (e: unknown): boolean => stableErrorCode(e) === "step
  * is per person and the page only mirrors it: the server's `resource_exhausted` locks it too.
  */
 export const STEP_UP_TRIES = 5;
+
+/** "0:42": the time left before a new code may be asked for. */
+const resendClock = (ms: number): string => {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
 export const STEP_UP_LOCK_MINUTES = 15;
 /** How long a confirmation stands (lib/step-up.ts), in minutes. */
 export const STEP_UP_WINDOW_MINUTES = 10;
@@ -81,26 +99,41 @@ export function ConfirmItsYou({
   const me = useMe();
   const security = useMySecurity(isOpen);
   const stepUp = useConfirmSecondFactor();
+  const sendCode = useRequestSecondFactorCode();
+  // The emailed code: where it went (the address with its middle hidden), how long it works and
+  // when a new one may be asked for.
+  const [sent, setSent] = useState<{ to: string; minutes: number; resendAt: number } | null>(null);
   const [view, setView] = useState<"choose" | "code" | "waiting">("choose");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
-  const [, tick] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const user = me.data?.user;
   const hasPasskey =
     (security.data?.passkeys ?? 0) > 0 && typeof window.PublicKeyCredential !== "undefined";
   const hasCode = security.data?.totp === true;
   const locked = lockMinutesLeft();
 
+  // "Send a new code in 0:42" counts down by the second while a code is waiting.
+  useEffect(() => {
+    if (!sent || sent.resendAt <= now) return;
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= sent.resendAt) window.clearInterval(id);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sent]);
+
   // The lock counts down in whole minutes while the dialog is open.
   useEffect(() => {
     if (!isOpen || !locked) return;
-    const id = window.setInterval(() => tick((n) => n + 1), 15_000);
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(id);
   }, [isOpen, locked]);
 
   const reset = () => {
+    setSent(null);
     setView("choose");
     setCode("");
     setError(null);
@@ -135,6 +168,29 @@ export function ConfirmItsYou({
       );
     }
     setView("choose");
+  }
+
+  /** Email a code to the member's own address, then ask for it (the other way besides a passkey). */
+  async function emailCode() {
+    if (lockMinutesLeft()) return setView("code");
+    setError(null);
+    setWrong(false);
+    setCode("");
+    try {
+      const r = await sendCode.mutateAsync({});
+      setSent({
+        to: r.sentTo,
+        minutes: r.expiresInMinutes,
+        resendAt: Date.now() + r.resendAfterSeconds * 1000,
+      });
+      setView("code");
+    } catch (e) {
+      setError(
+        isApiError(e, "resource_exhausted")
+          ? t("console.website.stepUp.sendLimit")
+          : t("console.website.stepUp.sendFailed"),
+      );
+    }
   }
 
   async function withCode() {
@@ -242,18 +298,14 @@ export function ConfirmItsYou({
                 <span className="type-small text-muted">
                   {t("console.website.stepUp.waitingBody")}
                 </span>
-                {hasCode ? (
-                  <Button
-                    fullWidth
-                    className="mt-2"
-                    variant="outline"
-                    onPress={() => {
-                      setView("code");
-                    }}
-                  >
-                    {t("console.website.stepUp.codeInstead")}
-                  </Button>
-                ) : null}
+                <Button
+                  fullWidth
+                  className="mt-2"
+                  variant="outline"
+                  onPress={() => void emailCode()}
+                >
+                  {t("console.website.stepUp.emailInstead")}
+                </Button>
               </div>
             ) : view === "code" ? (
               <div className="flex flex-col gap-3">
@@ -264,6 +316,10 @@ export function ConfirmItsYou({
                       <span>{t("console.website.stepUp.lockedBody", { minutes: locked })}</span>
                     </span>
                   </Notice>
+                ) : sent ? (
+                  <p className="type-small">
+                    {t("console.website.stepUp.sentIntro", { to: sent.to, minutes: sent.minutes })}
+                  </p>
                 ) : (
                   <p className="type-small">{t("console.website.stepUp.codeIntro")}</p>
                 )}
@@ -278,6 +334,26 @@ export function ConfirmItsYou({
                   <p className="type-small text-danger" role="alert">
                     {error}
                   </p>
+                ) : null}
+                {!locked && sent ? (
+                  <span className="type-small flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {sent.resendAt > now ? (
+                      <span className="text-muted" role="status">
+                        {t("console.website.stepUp.resendIn", {
+                          time: resendClock(sent.resendAt - now),
+                        })}
+                      </span>
+                    ) : (
+                      <button
+                        className={textButton}
+                        disabled={sendCode.isPending}
+                        type="button"
+                        onClick={() => void emailCode()}
+                      >
+                        {t("console.website.stepUp.sendNew")}
+                      </button>
+                    )}
+                  </span>
                 ) : null}
                 {hasPasskey ? (
                   locked ? (
@@ -302,16 +378,22 @@ export function ConfirmItsYou({
                     {w("console.website.widgets.confirm.passkey")}
                   </Button>
                 ) : null}
+                <Button
+                  fullWidth
+                  isPending={sendCode.isPending}
+                  variant={hasPasskey ? "outline" : "primary"}
+                  onPress={() => void emailCode()}
+                >
+                  <Envelope aria-hidden className="size-4" />
+                  {user?.email
+                    ? t("console.website.stepUp.sendTo", { email: user.email })
+                    : t("console.website.stepUp.send")}
+                </Button>
                 {hasCode ? (
                   <Button fullWidth variant="outline" onPress={() => setView("code")}>
                     <Smartphone aria-hidden className="size-4" />
                     {w("console.website.widgets.confirm.code")}
                   </Button>
-                ) : null}
-                {!hasPasskey && !hasCode ? (
-                  <p className="type-small text-danger" role="alert">
-                    {w("console.website.widgets.confirm.noFactor")}
-                  </p>
                 ) : null}
                 {error ? (
                   <p className="type-small text-danger" role="alert">

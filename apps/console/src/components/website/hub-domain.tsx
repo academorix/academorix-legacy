@@ -2,7 +2,9 @@ import type { CustomDomainStage, CustomDomainView } from "@academorix/api";
 import {
   useAddOrgHubDomain,
   useOrgHubDomains,
+  useEmailOrgHubDomainSteps,
   useRemoveOrgHubDomain,
+  useSetOrgHubDomainMain,
   useVerifyOrgHubDomain,
 } from "@academorix/api/react";
 import type { OrgHubSettingsWire } from "@academorix/domain";
@@ -193,6 +195,7 @@ function AddHubDomainDrawer({
   const add = useAddOrgHubDomain();
   const [host, setHost] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [main, setMain] = useState(true);
   const clean = host
     .trim()
     .toLowerCase()
@@ -208,16 +211,19 @@ function AddHubDomainDrawer({
   const submit = () => {
     if (!looksLikeHost(clean)) return setProblem(t("console.website.hubDomain.hostShape"));
     setProblem(null);
-    add.mutate({ organizationId, hostname: clean } as Parameters<typeof add.mutate>[0], {
-      onSuccess: () => {
-        notify.success(t("console.website.hubDomain.added"));
-        close(false);
+    add.mutate(
+      { organizationId, hostname: clean, main },
+      {
+        onSuccess: () => {
+          notify.success(t("console.website.hubDomain.added"));
+          close(false);
+        },
+        onError: (e) =>
+          setProblem(
+            e instanceof Error && e.message ? e.message : t("console.website.hubDomain.addFailed"),
+          ),
       },
-      onError: (e) =>
-        setProblem(
-          e instanceof Error && e.message ? e.message : t("console.website.hubDomain.addFailed"),
-        ),
-    });
+    );
   };
   return (
     <OverlaySheet
@@ -274,10 +280,9 @@ function AddHubDomainDrawer({
           </fieldset>
           <Toggle
             help={t("console.website.hubDomain.mainHelp", { free })}
-            isDisabled
-            isSelected
+            isSelected={main}
             label={t("console.website.hubDomain.main")}
-            onChange={() => undefined}
+            onChange={setMain}
           />
         </div>
       </ResourceDrawer>
@@ -315,6 +320,8 @@ function HubDomainCard({
   const t = useT();
   const verify = useVerifyOrgHubDomain();
   const remove = useRemoveOrgHubDomain();
+  const setMain = useSetOrgHubDomainMain();
+  const emailSteps = useEmailOrgHubDomainSteps();
   const [removing, setRemoving] = useState(false);
   const standing = standingOf(d);
   const reached = STAGES.indexOf(d.stage);
@@ -328,15 +335,26 @@ function HubDomainCard({
     standing === "failed" ? (d.stage === "added" ? "dns_verified" : "certificate_issued") : null;
 
   const check = () =>
-    verify.mutate({ organizationId, domainId: d.id } as Parameters<typeof verify.mutate>[0], {
-      onError: (e) => notify.apiError(e),
-    });
+    verify.mutate(
+      { organizationId, domainId: d.id },
+      {
+        onError: (e) => notify.apiError(e),
+      },
+    );
 
   const sub = (s: CustomDomainStage): string => {
     const when = at[s];
     const done = STAGES.indexOf(s) <= reached && !(failedAt === s);
     const waitingDns = standing === "waiting" || standing === "failed";
-    if (s === "added") return when ? formatDateTime(when) : "";
+    if (s === "added")
+      return when
+        ? d.createdByName
+          ? t("console.website.hubDomain.step.addedBy", {
+              when: formatDateTime(when),
+              name: d.createdByName,
+            })
+          : formatDateTime(when)
+        : "";
     if (s === "dns_verified")
       return done && when
         ? formatDateTime(when)
@@ -375,14 +393,19 @@ function HubDomainCard({
       />
     );
 
-  const mail = () => {
-    const body = d.records.map((r) => `${r.type}\t${r.name}\t${r.value}`).join("\n");
-    return `mailto:?subject=${encodeURIComponent(
-      t("console.website.hubDomain.mailSubject", { host: d.hostname }),
-    )}&body=${encodeURIComponent(`${t("console.website.hubDomain.mailBody", { host: d.hostname })}\n\n${body}`)}`;
-  };
-
   const reason = fixFor(d, t);
+  const kindLine = d.isMain
+    ? t("console.website.hubDomain.kind")
+    : t("console.website.hubDomain.kindNotMain");
+  const sendSteps = () =>
+    emailSteps.mutate(
+      { organizationId, domainId: d.id },
+      {
+        onSuccess: (r) =>
+          notify.success(t("console.website.hubDomain.stepsSent", { to: r.sentTo })),
+        onError: (e) => notify.apiError(e),
+      },
+    );
 
   return (
     <article
@@ -400,8 +423,8 @@ function HubDomainCard({
                 ? t("console.website.hubDomain.checkedDaily", {
                     when: formatDateTime(d.lastCheckedAt),
                   })
-                : t("console.website.hubDomain.kind")
-              : t("console.website.hubDomain.kind")}
+                : kindLine
+              : kindLine}
           </span>
         </span>
         {chip}
@@ -514,6 +537,79 @@ function HubDomainCard({
         </dl>
       ) : null}
 
+      {(standing === "live" || standing === "attention") && d.health ? (
+        <section aria-label={t("console.website.hubDomain.health.title")} className="grid gap-2">
+          <ul className="grid divide-y divide-separator rounded-lg border border-separator bg-surface">
+            <li className="flex items-start justify-between gap-3 p-3">
+              <span className="grid min-w-0 gap-0.5">
+                <b className="type-small">{t("console.website.hubDomain.health.records")}</b>
+                <span className="type-caption text-muted">
+                  {d.health.dns === "found"
+                    ? t("console.website.hubDomain.health.recordsFound")
+                    : d.health.dns === "changed"
+                      ? t("console.website.hubDomain.health.recordsChanged")
+                      : t("console.website.hubDomain.health.recordsMissing")}
+                </span>
+              </span>
+              <StatusChip
+                icon={d.health.dns === "found" ? CircleCheck : TriangleExclamation}
+                label={
+                  d.health.dns === "found"
+                    ? t("console.website.hubDomain.found")
+                    : t("console.website.hubDomain.health.changed")
+                }
+                tone={d.health.dns === "found" ? "success" : "danger"}
+              />
+            </li>
+            <li className="flex items-start justify-between gap-3 p-3">
+              <span className="grid min-w-0 gap-0.5">
+                <b className="type-small">{t("console.website.hubDomain.health.certificate")}</b>
+                <span className="type-caption text-muted">
+                  {d.health.certificate === "valid" && d.certificateValidUntil
+                    ? t("console.website.hubDomain.health.validUntil", {
+                        date: formatDate(d.certificateValidUntil),
+                      })
+                    : d.health.certificate === "valid"
+                      ? t("console.website.hubDomain.step.renews")
+                      : t("console.website.hubDomain.step.certFailed")}
+                </span>
+              </span>
+              <StatusChip
+                icon={d.health.certificate === "valid" ? CircleCheck : TriangleExclamation}
+                label={
+                  d.health.certificate === "valid"
+                    ? t("console.website.hubDomain.health.valid")
+                    : t("console.website.hubDomain.chip.failed")
+                }
+                tone={d.health.certificate === "valid" ? "success" : "danger"}
+              />
+            </li>
+          </ul>
+          {d.health.opensUntil ? (
+            <p className="type-caption text-muted">
+              {t("console.website.hubDomain.health.opensUntil", {
+                date: formatDate(d.health.opensUntil),
+              })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {canManage && standing === "live" ? (
+        <Toggle
+          help={t("console.website.hubDomain.mainHelp", { free })}
+          isDisabled={setMain.isPending}
+          isSelected={d.isMain}
+          label={t("console.website.hubDomain.main")}
+          onChange={(main) =>
+            setMain.mutate(
+              { organizationId, domainId: d.id, main },
+              { onError: (e) => notify.apiError(e) },
+            )
+          }
+        />
+      ) : null}
+
       {canManage ? (
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
           {standing === "live" || standing === "attention" ? (
@@ -528,12 +624,9 @@ function HubDomainCard({
               <span />
             )
           ) : (
-            <a
-              className="type-small font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              href={mail()}
-            >
+            <Button isPending={emailSteps.isPending} size="sm" variant="ghost" onPress={sendSteps}>
               {t("console.website.hubDomain.sendSteps")}
-            </a>
+            </Button>
           )}
           <span className="flex flex-wrap items-center gap-2">
             {standing !== "live" ? (
@@ -566,9 +659,7 @@ function HubDomainCard({
         }}
         onConfirm={async () => {
           try {
-            await remove.mutateAsync({ organizationId, domainId: d.id } as Parameters<
-              typeof remove.mutateAsync
-            >[0]);
+            await remove.mutateAsync({ organizationId, domainId: d.id });
             notify.success(t("console.website.hubDomain.removed"));
           } catch (e) {
             notify.apiError(e);
@@ -598,8 +689,20 @@ function fixFor(
   return {
     what:
       d.stage === "live"
-        ? t("console.website.hubDomain.fix.changed", { type: missing?.type ?? "CNAME", label })
-        : t("console.website.hubDomain.fix.missing", { type: missing?.type ?? "CNAME", label }),
+        ? d.foundCname
+          ? t("console.website.hubDomain.fix.changedFound", {
+              type: missing?.type ?? "CNAME",
+              label,
+              found: d.foundCname,
+            })
+          : t("console.website.hubDomain.fix.changed", { type: missing?.type ?? "CNAME", label })
+        : d.foundCname
+          ? t("console.website.hubDomain.fix.missingFound", {
+              type: missing?.type ?? "CNAME",
+              label,
+              found: d.foundCname,
+            })
+          : t("console.website.hubDomain.fix.missing", { type: missing?.type ?? "CNAME", label }),
     steps: [
       t("console.website.hubDomain.fix.step1", { root }),
       t("console.website.hubDomain.fix.step2", {

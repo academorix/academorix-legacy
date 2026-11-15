@@ -20591,6 +20591,22 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface CreateTemplateRequest {
+        name: src.SiteText
+        suits?: string[]
+        /**
+         * A copy of this template's newest version (words, layout, facts), as a draft with no academies.
+         */
+        copyOf?: string
+
+        /**
+         * The page structure of a template that is not a copy.
+         */
+        layout?: src.StarterLayout
+
+        idempotencyKey: string
+    }
+
     export interface DeleteRequest {
         idempotencyKey: string
     }
@@ -20598,6 +20614,51 @@ export namespace marketing {
     export interface DismissRequest {
         idempotencyKey: string
         host: string
+    }
+
+    export interface EditTemplateRequest {
+        key: string
+        name?: src.SiteText
+        description?: src.SiteText
+        suits?: string[]
+        layout?: src.StarterLayout
+        needs?: src.StarterNeeds | null
+        /**
+         * Words to set; a word not named is left as it is. A language's text may be "" to clear it.
+         */
+        words?: {
+            home?: src.SiteText
+            programmes?: src.SiteText
+            bySport?: src.SiteText
+            timetable?: src.SiteText
+            branches?: src.SiteText
+            trial?: src.SiteText
+            seeTimetable?: src.SiteText
+            contact?: src.SiteText
+            coaches?: src.SiteText
+            fees?: src.SiteText
+            events?: src.SiteText
+            news?: src.SiteText
+            about?: src.SiteText
+            privacy?: src.SiteText
+            terms?: src.SiteText
+            refunds?: src.SiteText
+            safeguarding?: src.SiteText
+            trialsTitle?: src.SiteText
+            ctaTitle?: src.SiteText
+        }
+
+        idempotencyKey: string
+    }
+
+    export interface EditWordRequest {
+        key: string
+        /**
+         * The languages to change; a language not named is left as it is in the draft.
+         */
+        text: src.SiteWordText
+
+        idempotencyKey: string
     }
 
     export interface HandleRequest {
@@ -20609,6 +20670,18 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
          */
         embed?: src.SiteFormEmbed | null
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
     }
 
     export interface Idem {
@@ -20737,6 +20810,259 @@ export namespace marketing {
         post: src.SiteNewsPostInput
     }
 
+    export interface OpsDraftChange {
+        key: string
+        kind: src.SiteWordKind
+        /**
+         * The languages the draft changes, with live and draft side by side.
+         */
+        locales: {
+            locale: src.SiteWordLocale
+            live: string | null
+            draft: string
+        }[]
+
+        problems: src.SiteWordCheck[]
+        overrides: number
+    }
+
+    export interface OpsDraftDiff {
+        draft: OpsDraftView | null
+        changes: OpsDraftChange[]
+        /**
+         * Phrases the draft lacks a language for (the warning, never a block).
+         */
+        missing: number
+
+        /**
+         * True when sending is blocked until a problem is fixed.
+         */
+        blocked: boolean
+    }
+
+    export interface OpsDraftView {
+        version: number
+        status: "draft" | "waiting" | "rejected"
+        authorName: string
+        submittedName: string | null
+        submittedAt: string | null
+        decidedName: string | null
+        decidedAt: string | null
+        rejectReason: string | null
+        note: string | null
+        restoredFrom: number | null
+        /**
+         * How many phrases the draft changes.
+         */
+        changes: number
+
+        /**
+         * The caller sent it, so cannot approve it.
+         */
+        sentByYou: boolean
+
+        /**
+         * Waiting, and the caller is not who sent it.
+         */
+        canApprove: boolean
+    }
+
+    export interface OpsPolicyTemplateView {
+        kind: src.SitePolicyRecordKind
+        version: number
+        publishedAt: string
+        publishedByName: string
+        note: string | null
+        content: src.SitePolicyContent
+    }
+
+    export interface OpsPolicyTemplatesView {
+        /**
+         * The newest version of each template, then older ones, newest first.
+         */
+        templates: OpsPolicyTemplateView[]
+    }
+
+    export interface OpsTemplateCard {
+        key: string
+        status: "live" | "draft" | "retired"
+        layout: src.StarterLayout
+        name: src.SiteText
+        description: src.SiteText
+        /**
+         * Sport keys it suits, or `any`.
+         */
+        suits: string[]
+
+        needs: src.StarterNeeds | null
+        /**
+         * The section kinds it includes, hero first.
+         */
+        sections: string[]
+
+        /**
+         * The version shown on the card: the draft when there is one, else the live one.
+         */
+        shown: {
+            version: number
+            state: "draft" | "published"
+            at: string
+        }
+
+        live: {
+            version: number
+            publishedAt: string
+            publishedByName: string
+        } | null
+        draft: {
+            version: number
+            updatedAt: string
+        } | null
+        readiness: src.StarterReadiness
+        copiedFrom: string | null
+        retired: {
+            reason: string
+            at: string
+            byName: string
+        } | null
+        /**
+         * Academies on any version of it.
+         */
+        academies: number
+    }
+
+    export interface OpsTemplateDetail {
+        card: OpsTemplateCard
+        versions: OpsTemplateVersionView[]
+        /**
+         * The draft's texts when there is one, else the live version's (what the editor shows).
+         */
+        texts: {
+            version: number
+            state: "draft" | "published"
+            words: {
+                home?: src.SiteText
+                programmes?: src.SiteText
+                bySport?: src.SiteText
+                timetable?: src.SiteText
+                branches?: src.SiteText
+                trial?: src.SiteText
+                seeTimetable?: src.SiteText
+                contact?: src.SiteText
+                coaches?: src.SiteText
+                fees?: src.SiteText
+                events?: src.SiteText
+                news?: src.SiteText
+                about?: src.SiteText
+                privacy?: src.SiteText
+                terms?: src.SiteText
+                refunds?: src.SiteText
+                safeguarding?: src.SiteText
+                trialsTitle?: src.SiteText
+                ctaTitle?: src.SiteText
+            }
+        }
+    }
+
+    export interface OpsTemplateVersionView {
+        version: number
+        state: "draft" | "published"
+        authorName: string
+        publishedByName: string | null
+        at: string
+        note: string | null
+        /**
+         * Academies that started from this version and have not changed template since.
+         */
+        academies: number
+    }
+
+    export interface OpsTemplatesView {
+        templates: OpsTemplateCard[]
+        counts: {
+            all: number
+            live: number
+            draft: number
+            retired: number
+        }
+    }
+
+    export interface OpsWordCounts {
+        all: number
+        button: number
+        eyebrow: number
+        sticky: number
+        form: number
+        email: number
+        other: number
+        missing: number
+        changed: number
+    }
+
+    export interface OpsWordRow {
+        key: string
+        kind: src.SiteWordKind
+        area: string
+        usedIn: string[]
+        /**
+         * The editor's group and places when academies may reword the phrase; else null / empty.
+         */
+        group: src.SiteWordGroup | null
+
+        places: src.SiteWordPlace[]
+        overridable: boolean
+        max: {
+            en: number
+            ar: number
+            ru: number
+        }
+        live: src.SiteWordText
+        /**
+         * The draft's words (live where the draft changes nothing); null when the draft does not touch it.
+         */
+        draft: src.SiteWordText | null
+
+        /**
+         * The languages that still lack their words, in the draft when it touches the phrase, else live.
+         */
+        missing: src.SiteWordLocale[]
+
+        problems: src.SiteWordCheck[]
+        /**
+         * How many academies reword this phrase ("3 academies override this").
+         */
+        overrides: number
+    }
+
+    export interface OpsWordVersionView {
+        version: number
+        status: Status
+        authorName: string
+        submittedName: string | null
+        decidedName: string | null
+        at: string
+        changes: number
+        restoredFrom: number | null
+        /**
+         * The newest published version.
+         */
+        live: boolean
+
+        rejectReason: string | null
+    }
+
+    export interface OpsWordsView {
+        rows: OpsWordRow[]
+        /**
+         * Phrases matching the filters (before the page).
+         */
+        total: number
+
+        counts: OpsWordCounts
+        draft: OpsDraftView | null
+        liveVersion: number
+    }
+
     export interface OverviewWire {
         campaigns: {
             scheduled: number
@@ -20799,6 +21125,21 @@ export namespace marketing {
         renderer?: "v2"
 
         /**
+         * v2 only: the platform's words with this academy's own over the fixed list (site-words.ts).
+         */
+        words?: src.SiteWordsPayload
+
+        /**
+         * v2 only: the trial and VAT words the academy chose, from its records.
+         */
+        terms?: src.SiteTerms
+
+        /**
+         * v2 only: the policies the academy has published (privacy, refunds, terms).
+         */
+        policies?: src.PublicPolicies
+
+        /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
          * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
          * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
@@ -20815,6 +21156,17 @@ export namespace marketing {
          * answers a permanent redirect to `primaryHost` instead of the page.
          */
         moved: boolean
+    }
+
+    export interface PublishPolicyTemplateRequest {
+        kind: src.SitePolicyRecordKind
+        content: src.SitePolicyContent
+        /**
+         * What changed, shown beside the version (at most 500 characters).
+         */
+        note?: string
+
+        idempotencyKey: string
     }
 
     export interface PublishRequest {
@@ -20933,8 +21285,27 @@ export namespace marketing {
         version: number
     }
 
+    export interface RestoreSitePolicyRequest {
+        version: number
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
     export interface RestoreVersionWire {
         version: number
+        idempotencyKey: string
+    }
+
+    export interface ReviewSitePolicyRequest {
+        /**
+         * Per differing section: keep the academy's text or use the new template's.
+         */
+        choices: {
+            id: string
+            use: "mine" | "template"
+        }[]
+
+        kind: src.SitePolicyRecordKind
         idempotencyKey: string
     }
 
@@ -20954,6 +21325,12 @@ export namespace marketing {
         grace: boolean
     }
 
+    export interface SaveSitePolicyRequest {
+        kind: src.SitePolicyRecordKind
+        content: src.SitePolicyContent
+        idempotencyKey: string
+    }
+
     export interface SaveSiteRequest {
         /**
          * The version the editor loaded (0 for a site never saved).
@@ -20961,6 +21338,31 @@ export namespace marketing {
         version: number
 
         draft: src.SiteDocument
+        idempotencyKey: string
+    }
+
+    export interface SaveSiteTermsRequest {
+        /**
+         * "A trial is free" / "A trial costs ..."; null = not chosen (no claim).
+         */
+        trial: src.SiteTrialTerms | null
+
+        /**
+         * "Prices include VAT" / "No VAT charged"; null = no note.
+         */
+        vatNote: "included" | "none" | null
+
+        idempotencyKey: string
+    }
+
+    export interface SaveSiteWordRequest {
+        key: string
+        locale: src.SiteWordLocale
+        /**
+         * The academy's words, or null (or blank) for "Back to default".
+         */
+        text: string | null
+
         idempotencyKey: string
     }
 
@@ -21122,6 +21524,17 @@ export namespace marketing {
          * The branch's public name, as the site's branches section shows it.
          */
         label: src.SiteText
+    }
+
+    export interface SiteCampChoiceView {
+        /**
+         * `prd_…`
+         */
+        ref: string
+
+        name: string
+        amountMinor: number
+        currency: string
     }
 
     export interface SiteCoachAnswerWire {
@@ -21324,6 +21737,146 @@ export namespace marketing {
             shown: number
             tagged: number
         } | null
+    }
+
+    export interface SiteOfferChoiceView {
+        /**
+         * `sibling` or `dsc_…`.
+         */
+        ref: string
+
+        type: "sibling" | "promotion" | "early_bird"
+        /**
+         * The name staff gave it; empty for the sibling rule.
+         */
+        name: string
+
+        /**
+         * `live` and `upcoming` can be chosen; `ended` and `off` cannot.
+         */
+        status: "live" | "upcoming" | "ended" | "off"
+
+        siblings: {
+            secondChildBps: number
+            thirdPlusBps: number
+        } | null
+        discount: {
+            kind: "percent" | "fixed"
+            value: number
+            currency: string | null
+        } | null
+        startsOn: string | null
+        endsOn: string | null
+        appliesTo: {
+            scope: src.SiteOfferScope
+            /**
+             * For `programmes`: the names of the groups it is limited to, as staff know them.
+             */
+            names: string[]
+        }
+    }
+
+    export interface SiteOfferChoicesWire {
+        /**
+         * False for staff who may not change offers (the drawer is closed; the panel says why).
+         */
+        allowed: boolean
+
+        /**
+         * How many offers and camps one fees section can show.
+         */
+        limits: {
+            offers: number
+            camps: number
+        }
+
+        offers: SiteOfferChoiceView[]
+        camps: SiteCampChoiceView[]
+    }
+
+    export interface SitePoliciesView {
+        policies: SitePolicySummary[]
+        terms: SiteTermsView
+        /**
+         * A site goes live only with a published privacy policy.
+         */
+        canGoLive: boolean
+    }
+
+    export interface SitePolicyDetail {
+        kind: src.SitePolicyRecordKind
+        template: {
+            version: number
+            publishedAt: string
+            content: src.SitePolicyContent
+        }
+        live: {
+            version: number
+            content: src.SitePolicyContent
+        } | null
+        draft: {
+            version: number
+            content: src.SitePolicyContent
+        } | null
+        versions: SitePolicyVersionView[]
+        /**
+         * Live against the newest template, section by section (only the sections that differ).
+         */
+        review: src.SitePolicyReviewRow[]
+
+        /**
+         * The languages the academy's site is written in: a publish needs all of them.
+         */
+        locales: src.SiteLocale[]
+    }
+
+    export interface SitePolicyKindRequest {
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface SitePolicyKindRequest {
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface SitePolicySummary {
+        kind: src.SitePolicyRecordKind
+        path: string
+        /**
+         * `draft` (never published), `published` (live, the template has not moved or the academy
+         * took its changes), `review` (live, and the template changed in a way to look at) or
+         * `editing` (live, with a newer draft).
+         */
+        state: "draft" | "published" | "review" | "editing"
+
+        live: SitePolicyVersionView | null
+        draft: SitePolicyVersionView | null
+        /**
+         * The platform template's newest version and when it was published.
+         */
+        template: {
+            version: number
+            publishedAt: string
+        }
+
+        /**
+         * Sections where the platform template and this academy differ (empty when nothing to review).
+         */
+        differing: number
+
+        shownIn: string[]
+    }
+
+    export interface SitePolicyVersionView {
+        version: number
+        status: "draft" | "published" | "superseded"
+        templateVersion: number | null
+        restoredFrom: number | null
+        authorName: string | null
+        publishedByName: string | null
+        publishedAt: string | null
+        updatedAt: string
     }
 
     export interface SitePreviewTokenWire {
@@ -21572,6 +22125,46 @@ export namespace marketing {
         brandedApp: src.SiteBrandedApp
     }
 
+    export interface SiteTemplateChoice {
+        key: string
+        version: number
+        layout: src.StarterLayout
+        name: src.SiteText
+        description: src.SiteText
+        suits: string[]
+        needs: src.StarterNeeds | null
+        /**
+         * The section kinds it creates, hero first.
+         */
+        sections: string[]
+
+        /**
+         * False when the academy's own shape does not fit ("Not offered: needs 2 branches").
+         */
+        offered: boolean
+    }
+
+    export interface SiteTemplatesView {
+        templates: SiteTemplateChoice[]
+        /**
+         * The one the academy's shape suggests, when it is among the live templates.
+         */
+        suggested: string | null
+    }
+
+    export interface SiteTermsView {
+        trial: src.SiteTrialTerms | null
+        vatNote: "included" | "none" | null
+        /**
+         * Finance's answer, read now: what a VAT note may say.
+         */
+        finance: {
+            status: "unconfirmed" | "not_registered" | "registered"
+            rateBps: number | null
+            currency: string
+        } | null
+    }
+
     export interface SiteText {
         en?: string
         ar?: string
@@ -21637,6 +22230,65 @@ export namespace marketing {
         live: boolean
     }
 
+    export interface SiteWordPhraseView {
+        key: string
+        group: src.SiteWordGroup
+        slot: string
+        places: src.SiteWordPlace[]
+        /**
+         * Characters allowed per language.
+         */
+        max: {
+            en: number
+            ar: number
+            ru: number
+        }
+
+        /**
+         * The platform's words per language, as a visitor would read them without the academy's own.
+         */
+        defaults: {
+            en: string
+            ar: string
+            ru: string
+        }
+
+        /**
+         * The academy's own words (the draft): a language is absent when it has none.
+         */
+        words: src.SiteWordText
+
+        /**
+         * What visitors read now (absent = the platform's). Differs from `words` until the site is published.
+         */
+        live: src.SiteWordText
+
+        /**
+         * Problems of the saved words (a limit that moved since); empty normally.
+         */
+        problems: src.SiteWordCheck[]
+    }
+
+    export interface SiteWordsView {
+        phrases: SiteWordPhraseView[]
+        /**
+         * How many phrases the academy changed, per language (board: "3 of 14 changed").
+         */
+        changed: {
+            en: number
+            ar: number
+            ru: number
+        }
+
+        /**
+         * Phrases the academy changed in one language but not another (board "missing in Arabic").
+         */
+        missingIn: {
+            locale: src.SiteWordLocale
+            keys: string[]
+        }[]
+    }
+
     export interface SitesRequest {
         idempotencyKey: string
         /**
@@ -21680,6 +22332,18 @@ export namespace marketing {
          */
         embed?: src.SiteFormEmbed | null
     }
+
+    export interface StartSitePolicyRequest {
+        kind: src.SitePolicyRecordKind
+        /**
+         * `template` (default; the newest platform template) or `live` (a copy of the published text).
+         */
+        from?: "template" | "live"
+
+        idempotencyKey: string
+    }
+
+    export type Status = "draft" | "waiting" | "rejected" | "published"
 
     export interface TemplateInputWire {
         name: string
@@ -21748,6 +22412,20 @@ export namespace marketing {
         locale: string
 
         idempotencyKey: string
+    }
+
+    export interface UseTemplateRequest {
+        key: string
+        input: src.StarterInput
+        idempotencyKey: string
+    }
+
+    export interface UsedTemplate {
+        document: src.SiteDocumentV2
+        template: {
+            key: string
+            version: number
+        }
     }
 
     export interface VersionedRequest {
@@ -21879,6 +22557,7 @@ export namespace marketing {
             this.deleteSavedWidget = this.deleteSavedWidget.bind(this)
             this.deleteSiteNews = this.deleteSiteNews.bind(this)
             this.discardSiteDraft = this.discardSiteDraft.bind(this)
+            this.discardSitePolicyDraft = this.discardSitePolicyDraft.bind(this)
             this.dismissWidgetHost = this.dismissWidgetHost.bind(this)
             this.draftSiteSection = this.draftSiteSection.bind(this)
             this.draftSiteTranslation = this.draftSiteTranslation.bind(this)
@@ -21902,6 +22581,29 @@ export namespace marketing {
             this.myQuoteAsks = this.myQuoteAsks.bind(this)
             this.myReferral = this.myReferral.bind(this)
             this.myWebsiteProfile = this.myWebsiteProfile.bind(this)
+            this.opsApproveSiteWords = this.opsApproveSiteWords.bind(this)
+            this.opsBringBackSiteTemplate = this.opsBringBackSiteTemplate.bind(this)
+            this.opsCreateSiteTemplate = this.opsCreateSiteTemplate.bind(this)
+            this.opsDiscardSiteWords = this.opsDiscardSiteWords.bind(this)
+            this.opsDiscardTemplateDraft = this.opsDiscardTemplateDraft.bind(this)
+            this.opsEditSiteTemplate = this.opsEditSiteTemplate.bind(this)
+            this.opsEditSiteWord = this.opsEditSiteWord.bind(this)
+            this.opsNewTemplateVersion = this.opsNewTemplateVersion.bind(this)
+            this.opsPolicyTemplates = this.opsPolicyTemplates.bind(this)
+            this.opsPublishPolicyTemplate = this.opsPublishPolicyTemplate.bind(this)
+            this.opsPublishSiteTemplate = this.opsPublishSiteTemplate.bind(this)
+            this.opsRejectSiteWords = this.opsRejectSiteWords.bind(this)
+            this.opsRestoreSiteWords = this.opsRestoreSiteWords.bind(this)
+            this.opsRestoreTemplateVersion = this.opsRestoreTemplateVersion.bind(this)
+            this.opsRetireSiteTemplate = this.opsRetireSiteTemplate.bind(this)
+            this.opsRevertSiteWord = this.opsRevertSiteWord.bind(this)
+            this.opsSiteTemplate = this.opsSiteTemplate.bind(this)
+            this.opsSiteTemplates = this.opsSiteTemplates.bind(this)
+            this.opsSiteWordVersions = this.opsSiteWordVersions.bind(this)
+            this.opsSiteWords = this.opsSiteWords.bind(this)
+            this.opsSiteWordsDraft = this.opsSiteWordsDraft.bind(this)
+            this.opsSubmitSiteWords = this.opsSubmitSiteWords.bind(this)
+            this.opsWithdrawSiteWords = this.opsWithdrawSiteWords.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.placeSiteDraft = this.placeSiteDraft.bind(this)
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
@@ -21910,6 +22612,7 @@ export namespace marketing {
             this.publicNewsPostBySlug = this.publicNewsPostBySlug.bind(this)
             this.publishSite = this.publishSite.bind(this)
             this.publishSiteNews = this.publishSiteNews.bind(this)
+            this.publishSitePolicy = this.publishSitePolicy.bind(this)
             this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
@@ -21919,10 +22622,12 @@ export namespace marketing {
             this.resolveShortLink = this.resolveShortLink.bind(this)
             this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
+            this.restoreSitePolicy = this.restoreSitePolicy.bind(this)
             this.restoreSiteSchedule = this.restoreSiteSchedule.bind(this)
             this.restoreSiteVersion = this.restoreSiteVersion.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
             this.revertSite = this.revertSite.bind(this)
+            this.reviewSitePolicy = this.reviewSitePolicy.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
             this.revokeWidgetKey = this.revokeWidgetKey.bind(this)
             this.rotateWidgetKey = this.rotateWidgetKey.bind(this)
@@ -21931,7 +22636,10 @@ export namespace marketing {
             this.saveSite = this.saveSite.bind(this)
             this.saveSiteFormSettings = this.saveSiteFormSettings.bind(this)
             this.saveSiteNews = this.saveSiteNews.bind(this)
+            this.saveSitePolicy = this.saveSitePolicy.bind(this)
+            this.saveSiteTerms = this.saveSiteTerms.bind(this)
             this.saveSiteV2 = this.saveSiteV2.bind(this)
+            this.saveSiteWord = this.saveSiteWord.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
@@ -21950,13 +22658,20 @@ export namespace marketing {
             this.siteImage = this.siteImage.bind(this)
             this.siteImagePreviewUrl = this.siteImagePreviewUrl.bind(this)
             this.siteNewsPost = this.siteNewsPost.bind(this)
+            this.siteOfferChoices = this.siteOfferChoices.bind(this)
+            this.sitePolicies = this.sitePolicies.bind(this)
+            this.sitePolicyDetail = this.sitePolicyDetail.bind(this)
             this.sitePreview = this.sitePreview.bind(this)
             this.siteQuoteAsks = this.siteQuoteAsks.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
             this.siteSchedule = this.siteSchedule.bind(this)
+            this.siteTemplates = this.siteTemplates.bind(this)
             this.siteVersion = this.siteVersion.bind(this)
             this.siteVersions = this.siteVersions.bind(this)
+            this.siteWords = this.siteWords.bind(this)
+            this.siteWordsView = this.siteWordsView.bind(this)
             this.startSiteForm = this.startSiteForm.bind(this)
+            this.startSitePolicy = this.startSitePolicy.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
@@ -21969,6 +22684,7 @@ export namespace marketing {
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
             this.updateSiteImage = this.updateSiteImage.bind(this)
+            this.useSiteTemplate = this.useSiteTemplate.bind(this)
             this.validateCampaignReadiness = this.validateCampaignReadiness.bind(this)
             this.viewSiteForm = this.viewSiteForm.bind(this)
             this.widgetAccess = this.widgetAccess.bind(this)
@@ -22554,6 +23270,26 @@ export namespace marketing {
             return await resp.json() as src.SiteAssistantDraftWire
         }
 
+        public async discardSitePolicyDraft(params: SitePolicyKindRequest): Promise<{
+    discarded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind: params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/policies/discard`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    discarded: boolean
+}
+        }
+
         /**
          * `POST /marketing/site/widget-keys/:id/dismiss` — "Not ours": stop warning about a host.
          */
@@ -22891,6 +23627,460 @@ export namespace marketing {
             return await resp.json() as WebsiteProfileWire
         }
 
+        public async opsApproveSiteWords(params: Idem): Promise<{
+    version: number
+    phrases: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/approve`, undefined, {headers})
+            return await resp.json() as {
+    version: number
+    phrases: number
+}
+        }
+
+        public async opsBringBackSiteTemplate(params: {
+    idempotencyKey: string
+    key: string
+}): Promise<{
+    status: "live"
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key: params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/bring-back`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: "live"
+}
+        }
+
+        public async opsCreateSiteTemplate(params: CreateTemplateRequest): Promise<{
+    key: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                copyOf: params.copyOf,
+                layout: params.layout,
+                name:   params.name,
+                suits:  params.suits,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    key: string
+}
+        }
+
+        public async opsDiscardSiteWords(params: Idem): Promise<{
+    discarded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/discard`, undefined, {headers})
+            return await resp.json() as {
+    discarded: boolean
+}
+        }
+
+        public async opsDiscardTemplateDraft(params: {
+    idempotencyKey: string
+    key: string
+}): Promise<{
+    discarded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key: params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/discard`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    discarded: boolean
+}
+        }
+
+        public async opsEditSiteTemplate(params: EditTemplateRequest): Promise<{
+    card: OpsTemplateCard
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                key:         params.key,
+                layout:      params.layout,
+                name:        params.name,
+                needs:       params.needs,
+                suits:       params.suits,
+                words:       params.words,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/ops/site-templates/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    card: OpsTemplateCard
+}
+        }
+
+        public async opsEditSiteWord(params: EditWordRequest): Promise<{
+    row: OpsWordRow
+    draft: OpsDraftView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:  params.key,
+                text: params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/ops/site-words/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    row: OpsWordRow
+    draft: OpsDraftView
+}
+        }
+
+        public async opsNewTemplateVersion(params: {
+    idempotencyKey: string
+    key: string
+}): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key: params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/version`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
+        }
+
+        public async opsPolicyTemplates(): Promise<OpsPolicyTemplatesView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-policy-templates`)
+            return await resp.json() as OpsPolicyTemplatesView
+        }
+
+        public async opsPublishPolicyTemplate(params: PublishPolicyTemplateRequest): Promise<{
+    kind: src.SitePolicyRecordKind
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content: params.content,
+                kind:    params.kind,
+                note:    params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-policy-templates`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    kind: src.SitePolicyRecordKind
+    version: number
+}
+        }
+
+        public async opsPublishSiteTemplate(params: {
+    idempotencyKey: string
+    key: string
+    note?: string
+}): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:  params.key,
+                note: params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
+        }
+
+        public async opsRejectSiteWords(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    draft: OpsDraftView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    draft: OpsDraftView
+}
+        }
+
+        public async opsRestoreSiteWords(params: {
+    idempotencyKey: string
+    version: number
+}): Promise<{
+    draft: OpsDraftView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/versions/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    draft: OpsDraftView
+}
+        }
+
+        public async opsRestoreTemplateVersion(params: {
+    idempotencyKey: string
+    key: string
+    version: number
+}): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:     params.key,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
+        }
+
+        public async opsRetireSiteTemplate(params: {
+    idempotencyKey: string
+    key: string
+    reason: string
+}): Promise<{
+    retired: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:    params.key,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-templates/retire`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    retired: boolean
+}
+        }
+
+        public async opsRevertSiteWord(params: {
+    idempotencyKey: string
+    key: string
+}): Promise<{
+    draft: OpsDraftView | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key: params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/revert`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    draft: OpsDraftView | null
+}
+        }
+
+        public async opsSiteTemplate(params: {
+    key: string
+}): Promise<OpsTemplateDetail> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                key: params.key,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-templates/detail`, undefined, {query})
+            return await resp.json() as OpsTemplateDetail
+        }
+
+        public async opsSiteTemplates(params: {
+    status?: string
+    sport?: string
+    q?: string
+}): Promise<OpsTemplatesView> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                q:      params.q,
+                sport:  params.sport,
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-templates`, undefined, {query})
+            return await resp.json() as OpsTemplatesView
+        }
+
+        public async opsSiteWordVersions(): Promise<{
+    versions: OpsWordVersionView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-words/versions`)
+            return await resp.json() as {
+    versions: OpsWordVersionView[]
+}
+        }
+
+        public async opsSiteWords(params: {
+    q?: string
+    kind?: string
+    missing?: boolean
+    changed?: boolean
+    offset?: number
+    limit?: number
+}): Promise<OpsWordsView> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                changed: params.changed === undefined ? undefined : String(params.changed),
+                kind:    params.kind,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                missing: params.missing === undefined ? undefined : String(params.missing),
+                offset:  params.offset === undefined ? undefined : String(params.offset),
+                q:       params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-words`, undefined, {query})
+            return await resp.json() as OpsWordsView
+        }
+
+        public async opsSiteWordsDraft(): Promise<OpsDraftDiff> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-words/draft`)
+            return await resp.json() as OpsDraftDiff
+        }
+
+        public async opsSubmitSiteWords(params: {
+    idempotencyKey: string
+    note?: string
+}): Promise<{
+    draft: OpsDraftView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note: params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/submit`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    draft: OpsDraftView
+}
+        }
+
+        public async opsWithdrawSiteWords(params: Idem): Promise<{
+    draft: OpsDraftView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-words/draft/withdraw`, undefined, {headers})
+            return await resp.json() as {
+    draft: OpsDraftView
+}
+        }
+
         /**
          * `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history.
          */
@@ -23018,6 +24208,26 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/news/${encodeURIComponent(id)}/publish`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteNewsPostWire
+        }
+
+        public async publishSitePolicy(params: SitePolicyKindRequest): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind: params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/policies/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
         }
 
         /**
@@ -23216,6 +24426,27 @@ export namespace marketing {
             return await resp.json() as PublicSiteWire
         }
 
+        public async restoreSitePolicy(params: RestoreSitePolicyRequest): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:    params.kind,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/policies/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
+        }
+
         /**
          * `POST /marketing/site/v2/schedule/:id/restore` — "Undo cancel".
          */
@@ -23284,6 +24515,27 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/revert`, undefined, {headers})
             return await resp.json() as SiteEditorV2Wire
+        }
+
+        public async reviewSitePolicy(params: ReviewSitePolicyRequest): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                choices: params.choices,
+                kind:    params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/policies/review`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
         }
 
         /**
@@ -23448,6 +24700,44 @@ export namespace marketing {
             return await resp.json() as src.SiteNewsPostWire
         }
 
+        public async saveSitePolicy(params: SaveSitePolicyRequest): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content: params.content,
+                kind:    params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/policies/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
+        }
+
+        public async saveSiteTerms(params: SaveSiteTermsRequest): Promise<SiteTermsView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                trial:   params.trial,
+                vatNote: params.vatNote,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/trial-terms`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteTermsView
+        }
+
         /**
          * `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors.
          */
@@ -23467,6 +24757,24 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2`, JSON.stringify(body), {headers})
             return await resp.json() as SiteEditorV2Wire
+        }
+
+        public async saveSiteWord(params: SaveSiteWordRequest): Promise<SiteWordPhraseView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:    params.key,
+                locale: params.locale,
+                text:   params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/words`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteWordPhraseView
         }
 
         /**
@@ -23742,6 +25050,37 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/site/offers` — what the Choose offers drawer lists (canvas EditorSectionFees): the
+         * sibling rule, promotions and early-bird offers of Finance, ended ones marked, and the camps an
+         * offer can name. Only for staff who may change fees (`discounts.manage` / `finance.manage`, asked
+         * of commerce); every other editor gets `allowed: false` and nothing else.
+         */
+        public async siteOfferChoices(): Promise<SiteOfferChoicesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/offers`)
+            return await resp.json() as SiteOfferChoicesWire
+        }
+
+        public async sitePolicies(): Promise<SitePoliciesView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/policies`)
+            return await resp.json() as SitePoliciesView
+        }
+
+        public async sitePolicyDetail(params: {
+    kind: string
+}): Promise<SitePolicyDetail> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind: params.kind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/policies/detail`, undefined, {query})
+            return await resp.json() as SitePolicyDetail
+        }
+
+        /**
          * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
          * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
          * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
@@ -23813,6 +25152,21 @@ export namespace marketing {
             return await resp.json() as src.SiteScheduleViewWire
         }
 
+        public async siteTemplates(params: {
+    branches?: number
+    sports?: number
+}): Promise<SiteTemplatesView> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branches: params.branches === undefined ? undefined : String(params.branches),
+                sports:   params.sports === undefined ? undefined : String(params.sports),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/templates`, undefined, {query})
+            return await resp.json() as SiteTemplatesView
+        }
+
         /**
          * `GET /marketing/site/v2/versions/:id`
          */
@@ -23829,6 +25183,28 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/versions`)
             return await resp.json() as SiteVersionListWire
+        }
+
+        /**
+         * `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss.
+         */
+        public async siteWords(params: {
+    host: string
+}): Promise<src.SiteWordsExtras> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/words`, undefined, {query})
+            return await resp.json() as src.SiteWordsExtras
+        }
+
+        public async siteWordsView(): Promise<SiteWordsView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/words`)
+            return await resp.json() as SiteWordsView
         }
 
         public async startSiteForm(params: StartRequest): Promise<src.SiteFormStepResult> {
@@ -23860,6 +25236,27 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteFormStepResult
+        }
+
+        public async startSitePolicy(params: StartSitePolicyRequest): Promise<{
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from: params.from,
+                kind: params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/policies/start`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    version: number
+}
         }
 
         /**
@@ -24111,6 +25508,23 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/site/v2/images/${encodeURIComponent(key)}`, JSON.stringify(body), {headers})
             return await resp.json() as SiteImageWire
+        }
+
+        public async useSiteTemplate(params: UseTemplateRequest): Promise<UsedTemplate> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                input: params.input,
+                key:   params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/templates/use`, JSON.stringify(body), {headers})
+            return await resp.json() as UsedTemplate
         }
 
         /**
@@ -51317,7 +52731,7 @@ export namespace src {
         defaultLocale: SiteLocale
         locales: SiteLocale[]
         design: SiteDesign
-        announcement: SiteAnnouncement | null
+        announcement: PublicSiteAnnouncement | null
         header: {
             links: SiteLink[]
             button: SiteLink | null
@@ -51759,6 +53173,26 @@ export namespace src {
     }
 
     /**
+     * The published policies of an academy, only the kinds it has published.
+     */
+    export interface PublicPolicies {
+        privacy?: PublicPolicy
+        refunds?: PublicPolicy
+        terms?: PublicPolicy
+    }
+
+    /**
+     * The policy as the public site shows it: the text in one language, `{academy}` filled in.
+     */
+    export interface PublicPolicy {
+        kind: SitePolicyRecordKind
+        version: number
+        publishedAt: string
+        title: SiteWordText
+        sections: SitePolicySection[]
+    }
+
+    /**
      * A programmes section as the public sees it (the academy's choice of teams removed).
      */
     export interface PublicProgrammesSection {
@@ -51858,6 +53292,21 @@ export namespace src {
     }
 
     /**
+     * The announcement as a visitor gets it: dates for the page to re-check, a live offer's key.
+     */
+    export interface PublicSiteAnnouncement {
+        text: SiteText
+        link: SiteLink | null
+        startsAt: string | null
+        endsAt: string | null
+        /**
+         * The key (`SiteLiveItem.key`) of the offer in this site's fees section the link points at,
+         * only while that offer is on the site now; absent otherwise (the link then opens the section).
+         */
+        offer?: string
+    }
+
+    /**
      * The app a public site promotes (in `PublicSiteDocument.app`): the academy's own app once it is
      * live in both stores, else the Academorix app with the academy chosen (`academy` = the site's
      * slug, for `academorix.com/app?academy=<slug>`). The switches are resolved (defaults applied).
@@ -51885,7 +53334,7 @@ export namespace src {
         defaultLocale: SiteLocale
         locales: SiteLocale[]
         design: SiteDesign
-        announcement: SiteAnnouncement | null
+        announcement: PublicSiteAnnouncement | null
         header: {
             links: SiteLink[]
             button: SiteLink | null
@@ -52098,6 +53547,20 @@ export namespace src {
         text: SiteText
         link: SiteLink | null
         hidden?: boolean
+        /**
+         * When the bar starts and stops showing: ISO instants in UTC (`2026-11-16T05:00:00.000Z` is
+         * Mon 16 Nov, 09:00 Dubai time). The editor shows and takes them in Dubai time (UTC+4, no
+         * summer time). Empty = no start (shows now) / no end (until taken off).
+         */
+        startsAt?: string | null
+
+        endsAt?: string | null
+        /**
+         * An offer of the fees section the link points at (`sibling` or `dsc_…`, one of that section's
+         * `offers`). The link opens Fees and offers at that offer; once the offer ends it opens the
+         * section alone. Internal: the public sees `PublicSiteAnnouncement.offer`, a per-site key.
+         */
+        offerRef?: string | null
     }
 
     /**
@@ -52309,7 +53772,8 @@ export namespace src {
     export interface SiteChoice {
         /**
          * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches),
-         * `stf_…` (coaches: the staff member).
+         * `stf_…` (coaches: the staff member). A fees section's `offers`: `sibling` or `dsc_…`; its
+         * `camps`: `prd_…`.
          */
         ref: string
 
@@ -52449,6 +53913,13 @@ export namespace src {
          * own (`defaultTypePairing`: Bold → sport, Clean and Night → clean).
          */
         type?: SiteTypePairing
+
+        /**
+         * Whether a visitor may switch the site between light and dark (canvas SiteThemeSwitch: the
+         * System / Light / Dark control in the footer and the phone menu). Absent = on. It only shows
+         * while `mode` is `system`; a fixed mode never has the control.
+         */
+        visitorThemeSwitch?: boolean
     }
 
     export interface SiteDocument {
@@ -52678,6 +54149,19 @@ export namespace src {
 
     export interface SiteFeesSection {
         items: SiteChoice[]
+        /**
+         * The offers shown under the plans (canvas EditorSectionFees): the academy's sibling rule
+         * (`sibling`) and discounts of its Finance records (`dsc_…`), each with the words the academy
+         * typed. Only staff who may change fees choose them. Never a code, never a family's price.
+         */
+        offers?: SiteChoice[]
+
+        /**
+         * Camps whose price an offer can name ("AED 540 instead of AED 600"): products of kind camp
+         * (`prd_…`), with the camp's public name. Chosen with the offers, by the same staff.
+         */
+        camps?: SiteChoice[]
+
         kind: "fees"
         title?: SiteText
         /**
@@ -53104,6 +54588,21 @@ export namespace src {
          * Fixtures and results, one entry per `results` section a visitor can see (site-results.ts).
          */
         results?: SiteLiveResults[]
+
+        /**
+         * The platform's words with this academy's own over the fixed-list ones (site-words.ts).
+         */
+        words?: SiteWordsPayload
+
+        /**
+         * The trial and VAT words the academy chose, from its records (site-words.ts).
+         */
+        terms?: SiteTerms
+
+        /**
+         * The policies the academy has published (privacy, refunds, terms).
+         */
+        policies?: PublicPolicies
     }
 
     /**
@@ -53142,9 +54641,14 @@ export namespace src {
         slots?: SiteWeeklySlot[]
 
         /**
-         * Programmes (when shown), fees.
+         * Programmes (when shown), fees (plans, camps).
          */
         fee?: SiteLiveFee | null
+
+        /**
+         * Fees' offers: the terms (an item of `SiteLiveSection.offers`).
+         */
+        offer?: SiteLiveOffer | null
 
         /**
          * Programmes: only for groups of at least `SITE_GROUP_FLOOR`.
@@ -53227,6 +54731,43 @@ export namespace src {
     }
 
     /**
+     * An offer as a public term (never a code, a redemption count or a family's price). The site
+     * shows these numbers; it never works a discount out. Days are `YYYY-MM-DD` in the academy's zone
+     * (`SiteLiveData.timeZone`); `endsOn` is the last day the offer is on.
+     */
+    export interface SiteLiveOffer {
+        type: SiteOfferType
+        state: SiteOfferState
+        /**
+         * `sibling`: the share off the second child and off each child after, in basis points.
+         */
+        siblings?: {
+            secondChildBps: number
+            thirdPlusBps: number
+        }
+
+        /**
+         * `promotion` and `early_bird`.
+         */
+        discount?: SiteOfferDiscount
+
+        startsOn: string | null
+        endsOn: string | null
+        appliesTo: {
+            scope: SiteOfferScope
+            /**
+             * `programmes`: the keys of the programmes shown on this site that the offer covers.
+             */
+            programmes: string[]
+
+            /**
+             * `camps`: the camps of this section the offer covers, with their prices.
+             */
+            camps: SiteOfferCamp[]
+        }
+    }
+
+    /**
      * A picture in the live payload: its key for `/sites/image` and its size (no layout shift).
      */
     export interface SiteLivePhoto {
@@ -53287,6 +54828,15 @@ export namespace src {
 
         kind: SiteLiveKind
         items: SiteLiveItem[]
+        /**
+         * Fees: the offers chosen and on the site today, in the academy's order; absent = none.
+         */
+        offers?: SiteLiveItem[]
+
+        /**
+         * Fees: the chosen camps with their price, for the offers that name one; absent = none.
+         */
+        camps?: SiteLiveItem[]
     }
 
     /**
@@ -53538,6 +55088,48 @@ export namespace src {
     }
 
     /**
+     * A camp an offer names: its list price and the price with this offer alone (never a family's).
+     */
+    export interface SiteOfferCamp {
+        /**
+         * `SiteLiveItem.key` of the camp in this fees section's `camps`.
+         */
+        key: string
+
+        listMinor: number
+        afterMinor: number
+        currency: string
+    }
+
+    /**
+     * What an offer takes off: a share (basis points: 1000 = 10 %) or a fixed amount.
+     */
+    export interface SiteOfferDiscount {
+        kind: "percent" | "fixed"
+        /**
+         * `percent`: basis points (0 to 10000). `fixed`: integer minor units.
+         */
+        value: number
+
+        /**
+         * `fixed`: ISO 4217, uppercase; null for a share.
+         */
+        currency: string | null
+    }
+
+    /**
+     * What an offer applies to: every group, named programmes, camps, or other purchases.
+     */
+    export type SiteOfferScope = "all" | "programmes" | "camps" | "other"
+
+    export type SiteOfferState = "live" | "upcoming"
+
+    /**
+     * The three kinds of offer a fees section shows (canvas SiteOffers).
+     */
+    export type SiteOfferType = "sibling" | "promotion" | "early_bird"
+
+    /**
      * Open day banner (canvas EditorLibrary, SiteEvents): the next open day with its buttons.
      */
     export interface SiteOpenDaySection {
@@ -53653,6 +55245,54 @@ export namespace src {
      * Spelled out for Encore's schema parser; apps/sites' tests pin it to the brand set.
      */
     export type SitePictogram = "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-volleyball" | "sport-handball" | "sport-padel" | "sport-other" | "class" | "exam"
+
+    /**
+     * A policy page: the title and the sections, `{academy}` filled in when it is served.
+     */
+    export interface SitePolicyContent {
+        title: SiteWordText
+        sections: SitePolicySection[]
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SitePolicyRecordKind = "privacy" | "refunds" | "terms"
+
+    export interface SitePolicyReviewRow {
+        id: string
+        state: SitePolicyReviewState
+    }
+
+    /**
+     * How one section stands after the platform template moved on (board "The template changed:
+     * review needed"): the academy's version `mine` started from template section `base`; the template
+     * now has `latest`.
+     * same           nothing to decide
+     * changed_by_you the academy changed it, the template did not move
+     * template_only  the template changed it, the academy did not ("Template only")
+     * both           both changed it ("You changed this", the template changed too)
+     * added          the template has a new section the academy lacks
+     * removed        the template dropped a section the academy has
+     */
+    export type SitePolicyReviewState = "same" | "changed_by_you" | "template_only" | "both" | "added" | "removed"
+
+    /**
+     * One section of a policy: its own heading and paragraphs in each language.
+     */
+    export interface SitePolicySection {
+        /**
+         * Stable across versions and the template (`cancel`, `refunds`): how a review lines them up.
+         */
+        id: string
+
+        heading: SiteWordText
+        paragraphs: {
+            en?: string[]
+            ar?: string[]
+            ru?: string[]
+        }
+    }
 
     export type SitePreset = "bold" | "clean" | "night"
 
@@ -53938,6 +55578,14 @@ export namespace src {
     export type SiteSpacing = "compact" | "regular" | "roomy"
 
     /**
+     * What a visitor may be told about money, from the academy's records (served with the site).
+     */
+    export interface SiteTerms {
+        trial: SiteTrialTerms | null
+        vat: SiteVatNote | null
+    }
+
+    /**
      * Text per language; the site's `defaultLocale` is the one every required text must have.
      */
     export interface SiteText {
@@ -54013,6 +55661,17 @@ export namespace src {
      */
     export type SiteTrialMode = "staff" | "auto"
 
+    /**
+     * "A trial is free" or "A trial costs AED 50.00", or not chosen yet (no claim is made then).
+     */
+    export type SiteTrialTerms = {
+        kind: "free"
+    } | {
+        kind: "priced"
+        priceMinor: number
+        currency: string
+    }
+
     export interface SiteTrialsSection {
         items: SiteChoice[]
         kind: "trials"
@@ -54039,6 +55698,26 @@ export namespace src {
      * Spelled out for Encore. sport: slanted capitals; clean: upright headings; plain: Barlow only; modern: Geist headings.
      */
     export type SiteTypePairing = "sport" | "clean" | "plain" | "modern"
+
+    /**
+     * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+     */
+    export type SiteVatNote = {
+        /**
+         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         */
+        note: "included"
+
+        /**
+         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         */
+        rateBps: number
+    } | {
+        /**
+         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         */
+        note: "none"
+    }
 
     /**
      * Video (canvas EditorEmbedBlocks): the video's own link and the picture copied from it.
@@ -54091,6 +55770,74 @@ export namespace src {
         end: string
     }
 
+    export interface SiteWordCheck {
+        locale: SiteWordLocale
+        problem: SiteWordProblem
+        /**
+         * `too_long`: the limit and the count; `placeholder_*`: the names.
+         */
+        limit?: number
+
+        length?: number
+        names?: string[]
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteWordGroup = "buttons" | "eyebrows" | "sticky" | "form" | "emails"
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteWordKind = "button" | "eyebrow" | "sticky" | "form" | "email" | "heading" | "text" | "label" | "state"
+
+    export type SiteWordLocale = SiteLocale
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteWordPlace = "header" | "hero" | "footer" | "sticky" | "home" | "coaches" | "news" | "booking_form" | "confirmation" | "email"
+
+    /**
+     * What is wrong with a text, as a stable code the console words (never an echo of the text).
+     */
+    export type SiteWordProblem = "empty" | "too_long" | "placeholder_missing" | "placeholder_unknown" | "has_link" | "has_markup" | "has_line_break"
+
+    /**
+     * The text of a phrase per language (a language that does not need it is left out).
+     */
+    export interface SiteWordText {
+        en?: string
+        ar?: string
+        ru?: string
+    }
+
+    /**
+     * What `/sites/resolve` and `/sites/data` add for the sites app (words, money words, policies).
+     */
+    export interface SiteWordsExtras {
+        words: SiteWordsPayload
+        terms: SiteTerms
+        policies: PublicPolicies
+    }
+
+    /**
+     * The words the sites app reads: the platform's, the academy's own applied, per language.
+     */
+    export interface SiteWordsPayload {
+        /**
+         * `<catalogue version>.<academy stamp>`: changes whenever either changes (the edge key).
+         */
+        version: string
+
+        words: {
+            en: { [key: string]: string }
+            ar: { [key: string]: string }
+            ru: { [key: string]: string }
+        }
+    }
+
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
@@ -54106,6 +55853,75 @@ export namespace src {
     export type StaffPhotoMode = "warn" | "block"
 
     export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
+
+    export interface StarterInput {
+        defaultLocale: SiteLocale
+        /**
+         * The site's languages (includes the default).
+         */
+        locales: SiteLocale[]
+
+        preset: SitePreset
+        mode: "system" | "light" | "dark"
+        /**
+         * The owner's headline, in the default language.
+         */
+        headline: string
+
+        /**
+         * The small line above the headline, per language (the sports' names by default).
+         */
+        eyebrow: SiteText
+
+        /**
+         * The branches (`scp_…`), each with its own page; public names are typed by the owner later.
+         */
+        branchRefs: string[]
+
+        /**
+         * From the academy's profile; null leaves the field for the owner.
+         */
+        email: string | null
+
+        phone: string | null
+        /**
+         * The caller may show fees (commerce decides); without it no fees page.
+         */
+        fees: boolean
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type StarterLayout = "one" | "branches" | "sports" | "full"
+
+    /**
+     * What an academy needs for the template to be offered ("Not offered: needs ...").
+     */
+    export interface StarterNeeds {
+        what: "branches" | "sports"
+        min: number
+    }
+
+    export interface StarterReadiness {
+        /**
+         * 0 to 100 per language, rounded down: 100 only when nothing is missing.
+         */
+        percent: {
+            en: number
+            ar: number
+            ru: number
+        }
+
+        /**
+         * What is missing, per language: `name`, `description` or a word name.
+         */
+        gaps: {
+            en: string[]
+            ar: string[]
+            ru: string[]
+        }
+    }
 
     /**
      * What a step asks of the member — the renderer picks the screen shape from it.

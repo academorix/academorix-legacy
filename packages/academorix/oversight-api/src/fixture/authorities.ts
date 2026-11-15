@@ -79,6 +79,8 @@ export interface AuthorityDefinition {
     email: string;
     hours: { fromWeekday: number; toWeekday: number; from: string; to: string };
   };
+  /** The authority that approves a branch's premises, in its own words (invented). */
+  premisesAuthority: LocalizedText;
   /** The adult who owns each academy (invented): who shares or refuses a record request. */
   owners: Record<AcademyKey, { name: LocalizedText; initials: string }>;
   /** The authority's law: its standards pack and the articles a case can cite, in its own words. */
@@ -159,6 +161,8 @@ export interface AuthorityDefinition {
     providerRegion: string;
     /** Who each plan band is for, in the authority's words. */
     bandWho: Record<PlanBandId, LocalizedText>;
+    /** The support line of the plan: its languages, hours and days. */
+    supportLine: LocalizedText;
     /** Yearly fee of each band, set-up, dedicated cell (minor units of the profile's currency). */
     fees: {
       bands: Record<PlanBandId, number>;
@@ -373,6 +377,7 @@ const NYSA: AuthorityDefinition = {
     email: "register@nysa.example",
     hours: { fromWeekday: 1, toWeekday: 5, from: "07:30", to: "15:30" },
   },
+  premisesAuthority: { en: "Civil defence and municipality", ar: "الدفاع المدني والبلدية" },
   owners: {
     elite: { name: { en: "Khalid Al Mansoori", ar: "خالد المنصوري" }, initials: "KM" },
     ace_tennis: { name: { en: "Tariq Al Hammadi", ar: "طارق الحمادي" }, initials: "TH" },
@@ -656,6 +661,10 @@ const NYSA: AuthorityDefinition = {
     },
     cell: { en: "UAE cell", ar: "خلية الإمارات" },
     providerRegion: "me-central-1",
+    supportLine: {
+      en: "Support in Arabic and English, 08:00 to 20:00 Sunday to Thursday",
+      ar: "الدعم بالعربية والإنجليزية، من 08:00 إلى 20:00 من الأحد إلى الخميس",
+    },
     bandWho: {
       b250: {
         en: "Councils, school groups, a federation",
@@ -965,6 +974,7 @@ const CRYSO: AuthorityDefinition = {
     email: "register@cryso.example",
     hours: { fromWeekday: 1, toWeekday: 5, from: "09:00", to: "17:00" },
   },
+  premisesAuthority: { en: "Fire service and town council" },
   owners: {
     elite: { name: { en: "Carl Brandt" }, initials: "CB" },
     ace_tennis: { name: { en: "Theo Sander" }, initials: "TS" },
@@ -1195,6 +1205,7 @@ const CRYSO: AuthorityDefinition = {
     modelledOn: { en: "a regional sport provider registration" },
     cell: { en: "EU cell" },
     providerRegion: "eu-south-2",
+    supportLine: { en: "Support in English, 08:00 to 18:00 Monday to Friday" },
     bandWho: {
       b250: { en: "Municipal councils and school groups" },
       b1000: { en: "A coastal region or a national federation" },

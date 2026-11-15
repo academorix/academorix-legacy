@@ -19,6 +19,7 @@ export const SETTINGS_SECTIONS = [
   "connections",
   "boundaries",
   "audit",
+  "plan",
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
@@ -30,7 +31,9 @@ export function settingsSectionsFor(can: Capabilities): SettingsSection[] {
       ? can.viewAccess
       : s === "audit"
         ? can.viewAudit
-        : can.manageSettings,
+        : s === "plan"
+          ? can.managePlan
+          : can.manageSettings,
   );
 }
 

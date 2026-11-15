@@ -1,5 +1,6 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import {
+  CreditCard,
   Gear,
   Key,
   Layers,
@@ -64,6 +65,9 @@ const BoundariesSection = lazy(async () => ({
 const AuditSection = lazy(async () => ({
   default: (await import("@/screens/settings-audit")).AuditSection,
 }));
+const PlanSection = lazy(async () => ({
+  default: (await import("@/screens/settings-plan")).PlanSection,
+}));
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -75,6 +79,7 @@ const SECTIONS: Record<SettingsSection, { labelKey: AppKey; icon: Icon }> = {
   connections: { labelKey: "oversight.settings.nav.connections", icon: PlugConnection },
   boundaries: { labelKey: "oversight.settings.nav.boundaries", icon: Layers },
   audit: { labelKey: "oversight.settings.nav.audit", icon: ShieldCheck },
+  plan: { labelKey: "oversight.settings.nav.plan", icon: CreditCard },
 };
 
 function Section({ section, session }: { section: SettingsSection; session: OversightSession }) {
@@ -93,6 +98,8 @@ function Section({ section, session }: { section: SettingsSection; session: Over
       return <BoundariesSection session={session} />;
     case "audit":
       return <AuditSection session={session} />;
+    case "plan":
+      return <PlanSection session={session} />;
   }
 }
 

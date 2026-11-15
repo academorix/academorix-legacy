@@ -194,6 +194,7 @@ function planOf(caller: Caller, rt: FixtureRuntime): PlanView {
     band: band.id,
     bands,
     hosting,
+    supportLine: onboarding.supportLine,
     quote: {
       reference: QUOTE.reference,
       validTo: QUOTE.validTo,

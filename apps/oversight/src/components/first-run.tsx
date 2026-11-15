@@ -1,7 +1,9 @@
 import type { OversightSession } from "@academorix/oversight-api";
+import { useSession } from "@academorix/oversight-api/react";
 
 import { AsOfLine } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,11 +19,19 @@ type Setup = NonNullable<OversightSession["setup"]>;
 export function SetupStrip({ setup }: { setup: Setup }) {
   const { t } = useI18n();
   const { n } = useFmt();
+  const session = useSession();
   return (
     <Notice
       strip
       role="note"
-      title={t("oversight.firstRun.strip", { done: n(setup.done), of: n(setup.of) })}
+      title={
+        <span className="inline-flex flex-wrap items-center justify-center gap-x-3">
+          {t("oversight.firstRun.strip", { done: n(setup.done), of: n(setup.of) })}
+          {session.data?.can.setUpOversight ? (
+            <ActionLink href="/pilot/setup">{t("oversight.firstRun.setUp")}</ActionLink>
+          ) : null}
+        </span>
+      }
     />
   );
 }

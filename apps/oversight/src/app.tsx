@@ -148,6 +148,9 @@ const PortalReportScreen = lazy(async () => ({
 const AlertsScreen = lazy(async () => ({
   default: (await import("./screens/alerts")).AlertsScreen,
 }));
+const PilotSetupScreen = lazy(async () => ({
+  default: (await import("./screens/pilot-setup")).PilotSetupScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -516,6 +519,15 @@ const router = createBrowserRouter([
                   <Section section="requests">{(s) => <RequestViewScreen session={s} />}</Section>
                 ),
               },
+              {
+                path: "/pilot/setup/:step?",
+                element: (
+                  <Section section="settings">{(s) => <PilotSetupScreen session={s} />}</Section>
+                ),
+              },
+              // The invitations are the fifth step of the set-up; the plan is a Settings section.
+              { path: "/pilot/invite", element: <Navigate replace to="/pilot/setup/academies" /> },
+              { path: "/pricing", element: <Navigate replace to="/?settings=plan" /> },
               {
                 path: "/assistant",
                 element: (

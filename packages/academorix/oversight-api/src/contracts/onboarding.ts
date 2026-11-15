@@ -349,6 +349,8 @@ export interface PlanView {
   band: PlanBandId;
   bands: readonly PlanBand[];
   hosting: HostingView;
+  /** What the plan's support covers, in the authority's words (languages, hours, days). */
+  supportLine: LocalizedText;
   quote: PlanQuote;
   contract: {
     termMonths: number;

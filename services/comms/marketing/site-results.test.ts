@@ -1,0 +1,104 @@
+import type { SiteResultsSection } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { competition } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { draftFor, world, type World } from "../../academy/competition/test-world";
+import { resultsLive, resultsRefsOf } from "./site-results";
+import { publicKey, wallTime } from "./site-v2";
+
+/*
+ * Fixtures and results in `/sites/data` (decision 06-E): the academy's labels, public keys
+ * instead of ids, the score only while it shows, nothing about a person.
+ */
+
+let w: World;
+const SALT = "test-salt-results";
+
+beforeAll(async () => {
+  w = await world("mres");
+  const d = await competition.createCompetition(draftFor(w, { name: "Winter league" }), {
+    authData: w.owner,
+  });
+  const f = (
+    await competition.fixtures(
+      { competitionId: d.competition.id, oursOnly: true },
+      { authData: w.owner },
+    )
+  ).fixtures[0]!;
+  const home = f.ourSide === "home";
+  await competition.enterFixtureResult(
+    {
+      idempotencyKey: idem(),
+      fixtureId: f.id,
+      version: f.version,
+      result: { kind: "score", home: home ? 2 : 0, away: home ? 0 : 2, decider: null },
+    },
+    { authData: w.owner },
+  );
+});
+
+const section = (refs: string[]): SiteResultsSection => ({
+  id: "results",
+  kind: "results",
+  items: refs.map((ref) => ({ ref, label: { en: "Boys football, U10" } })),
+});
+
+const run = (s: SiteResultsSection) =>
+  resultsLive(
+    w.tenantId,
+    [s],
+    (ref) => publicKey(SALT, ref),
+    (iso) => wallTime(iso, "Asia/Dubai"),
+  );
+
+describe("results in the live data", () => {
+  it("labels, keys and the score from our side; no id and no name leaves", async () => {
+    const [r] = await run(section([w.u10.id, "tea_notarealteam00"]));
+    expect(r!.sectionId).toBe("results");
+    expect(r!.teams).toHaveLength(1);
+    const team = r!.teams[0]!;
+    expect(team).toMatchObject({
+      key: publicKey(SALT, w.u10.id),
+      label: { en: "Boys football, U10" },
+      sport: "football",
+      scoresHidden: false,
+      underNine: false,
+      competition: "Winter league",
+    });
+    expect(team.record).toMatchObject({ played: 1, won: 1, drew: 0, lost: 0 });
+    const played = r!.matches.find((m) => m.state === "played")!;
+    expect(played).toMatchObject({ score: { us: 2, them: 0 }, outcome: "won", team: team.key });
+    expect(played.startsAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    const json = JSON.stringify(r);
+    expect(json).not.toContain(w.u10.id);
+    expect(json).not.toMatch(/fxt_|ath_|P0/);
+  });
+
+  it("a hidden team's score and outcome never leave", async () => {
+    await competition.saveTeamSite(
+      { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores: true },
+      { authData: w.owner },
+    );
+    const [r] = await run(section([w.u10.id]));
+    expect(r!.teams[0]).toMatchObject({
+      scoresHidden: true,
+      record: { played: 1, won: null, drew: null, lost: null },
+    });
+    expect(r!.matches.every((m) => m.score === null && m.outcome === null)).toBe(true);
+    await competition.saveTeamSite(
+      { idempotencyKey: idem(), teamId: w.u10.id, showResults: true, hideScores: false },
+      { authData: w.owner },
+    );
+  });
+
+  it("refs of every results section, hidden ones included", () => {
+    const doc = {
+      pages: [
+        { sections: [section([w.u10.id]), { ...section([w.u12.id]), hidden: true }] },
+        { hidden: true, sections: [section([w.u10.id])] },
+      ],
+    };
+    expect(resultsRefsOf(doc as never).sort()).toEqual([w.u10.id, w.u12.id].sort());
+  });
+});

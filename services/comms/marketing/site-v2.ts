@@ -32,6 +32,7 @@ import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { coachesLive } from "./site-coaches";
+import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
 import { recordSiteVersion } from "./site-version-store";
 import { tid } from "./tenant-sql";
@@ -164,7 +165,10 @@ export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
         .flatMap((x) => (x.s.items as SiteChoice[]).map((c) => c.ref)),
     ),
   ];
-  const structural = refs(["programmes", "schedule", "branches"]);
+  // Results sections choose teams too: tenancy checks them like the programmes' teams.
+  const structural = [
+    ...new Set([...refs(["programmes", "schedule", "branches"]), ...resultsRefsOf(doc)]),
+  ];
   const trials = refs(["trials"]);
   const plans = refs(["fees"]);
   const staff = refs(["coaches"]);
@@ -616,6 +620,14 @@ export async function liveData(
   timeZone: string,
 ): Promise<SiteLiveData> {
   const sections = shownLiveSections(doc);
+  // Fixtures and results (site-results.ts): read beside the rest; a failed read leaves the
+  // results out (the section says the list is unavailable), never the whole payload.
+  const resultsP = resultsLive(
+    tenantId,
+    shownResultsSections(doc),
+    (ref) => publicKey(salt, ref),
+    (iso) => wallTime(iso, timeZone),
+  ).catch(() => []);
   const refsOf = (kinds: SiteLiveKind[]) => [
     ...new Set(
       sections
@@ -760,7 +772,8 @@ export async function liveData(
     });
     return { sectionId: s.id, kind: s.kind as SiteLiveKind, items };
   });
-  return { timeZone, sections: out };
+  const results = await resultsP;
+  return { timeZone, sections: out, ...(results.length ? { results } : {}) };
 }
 
 /** The published v2 document of the academy a host resolves to, with what keys its cache entry. */
@@ -784,7 +797,8 @@ async function publishedV2(
     return row ?? null;
   });
   if (!r?.published || !r.data_salt || !r.published_at || !isSiteV2(r.published)) return null;
-  if (liveSections(r.published).length === 0) return null;
+  if (liveSections(r.published).length === 0 && shownResultsSections(r.published).length === 0)
+    return null;
   return {
     tenantId: academy.id,
     doc: r.published,
@@ -852,7 +866,11 @@ async function publishedDocument(tenantId: string): Promise<SiteDocumentV2 | nul
 /** True when the academy's published v2 site chose `ref` (site-sources.ts). */
 export async function siteChose(tenantId: string, ref: string): Promise<boolean> {
   const doc = await publishedDocument(tenantId);
-  return !!doc && liveSections(doc).some((x) => x.s.items.some((c) => c.ref === ref));
+  return (
+    !!doc &&
+    (liveSections(doc).some((x) => x.s.items.some((c) => c.ref === ref)) ||
+      resultsRefsOf(doc).includes(ref))
+  );
 }
 
 /**

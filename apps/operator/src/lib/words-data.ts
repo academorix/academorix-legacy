@@ -5,10 +5,14 @@ import {
   useOpsApproveSiteWords,
   useOpsEditSiteWord,
   useOpsRejectSiteWords,
+  useOpsReseedSiteWords,
   useOpsRestoreSiteWords,
   useOpsRevertSiteWord,
+  useOpsSiteWordApprovers,
+  useOpsSiteWordOverriders,
   useOpsSiteWords,
   useOpsSiteWordsDraft,
+  useOpsSiteWordsReseed,
   useOpsSiteWordVersions,
   useOpsSubmitSiteWords,
   useOpsWithdrawSiteWords,
@@ -23,10 +27,13 @@ import {
   type WordChange,
   type WordFilter,
   type WordGroup,
+  type WordApprover,
+  type WordOverrider,
   type WordRow,
   type WordsActions,
   type WordsDraft,
   type WordsPage,
+  type WordsReseedPreview,
   type WordsVersion,
 } from "./words-view";
 
@@ -73,6 +80,8 @@ export function draftOf(d: OpsWordsDraftView): WordsDraft {
     reason: d.rejectReason,
     sentByYou: d.sentByYou,
     canApprove: d.canApprove,
+    approverId: d.approverId,
+    approverName: d.approverName,
   };
 }
 
@@ -101,6 +110,10 @@ export type WordsLoad =
       /** Phrases the draft has no words in some language for. */
       draftMissing: number;
       noteMax: number;
+      /** Operators who can be asked to approve (the signed-in one left out). */
+      approvers: readonly WordApprover[];
+      /** What reseeding would add, change and keep; null while it is being read. */
+      reseed: WordsReseedPreview | null;
       /** A page is loading in place of the last one. */
       isFetching: boolean;
       actions: WordsActions;
@@ -129,6 +142,10 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
   const diff = useOpsSiteWordsDraft(allowed && hasDraft);
   const versions = useOpsSiteWordVersions(allowed);
 
+  const approvers = useOpsSiteWordApprovers(allowed);
+  const reseedPreview = useOpsSiteWordsReseed(allowed);
+  const reseed = useOpsReseedSiteWords();
+
   const edit = useOpsEditSiteWord();
   const revert = useOpsRevertSiteWord();
   const submit = useOpsSubmitSiteWords();
@@ -141,7 +158,12 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
     () => ({
       saveText: async (key, text) => void (await edit.mutateAsync({ key, text })),
       backToLive: async (key) => void (await revert.mutateAsync({ key })),
-      send: async (note) => void (await submit.mutateAsync(note ? { note } : {})),
+      send: async (note, approverId) =>
+        void (await submit.mutateAsync({
+          ...(note ? { note } : {}),
+          ...(approverId ? { approverId } : {}),
+        })),
+      reseed: async () => (await reseed.mutateAsync()).version,
       withdraw: async () => void (await withdraw.mutateAsync()),
       approve: async () => void (await approve.mutateAsync()),
       reject: async (reason) => void (await reject.mutateAsync({ reason })),
@@ -228,7 +250,29 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
       ) ?? [],
     draftMissing: diff.data?.missing ?? 0,
     noteMax: 500,
+    approvers: (approvers.data?.operators ?? []).map((o) => ({ id: o.userId, name: o.name })),
+    reseed: reseedPreview.data ?? null,
     isFetching: words.isFetching,
     actions,
+  };
+}
+
+/** The academies that write their own words for one phrase (read when its drawer opens). */
+export function useOverriders(key: string | null): {
+  isPending: boolean;
+  error: unknown;
+  total: number;
+  academies: readonly WordOverrider[];
+} {
+  const q = useOpsSiteWordOverriders(key);
+  return {
+    isPending: key !== null && q.isPending,
+    error: q.isError ? q.error : null,
+    total: q.data?.total ?? 0,
+    academies: (q.data?.academies ?? []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      locales: a.locales,
+    })),
   };
 }

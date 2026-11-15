@@ -30,10 +30,11 @@ import {
   canPublish,
   type PublishPlan,
   type TemplateCard,
+  type TemplateChange,
   type TemplateCheck,
   type TemplateVersion,
 } from "@/lib/templates-view";
-import { WORD_LOCALES } from "@/lib/words-text";
+import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
 import { ActionError } from "@/ui";
 
 /*
@@ -61,35 +62,21 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
           ? t("ops.templates.check.allReady")
           : t("ops.templates.check.someReady", { names: names.join(", "), count: names.length });
       }
-      case "preview_renders":
-        return t("ops.templates.check.previewOk");
-      case "preview_fails":
-        return t("ops.templates.check.previewFails");
-      case "pictures_described":
-        return t("ops.templates.check.picturesOk");
-      case "picture_undescribed":
-        return t("ops.templates.check.pictureGap", {
-          what: check.what,
-          language: lang(check.locale),
+      case "limits_ok":
+        return t("ops.templates.check.limitsOk");
+      case "limits":
+        return t("ops.templates.check.limitsOver", {
+          names: check.names.map((n) => t.dynamic(`ops.templates.word.${n}`, n)).join(", "),
         });
     }
   })();
-  const Icon =
-    check.state === "gap"
-      ? CircleExclamation
-      : check.state === "warning"
-        ? TriangleExclamation
-        : Check;
+  const Icon = check.state === "gap" ? CircleExclamation : Check;
   return (
     <li className="flex items-center gap-3 text-sm">
       <span
         aria-hidden
         className={`grid size-6 shrink-0 place-items-center rounded-full ${
-          ready
-            ? "bg-success-soft text-success"
-            : check.state === "gap"
-              ? "bg-danger-soft text-danger"
-              : "bg-warning-soft text-warning"
+          ready ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
         }`}
       >
         <Icon className="size-3.5" />
@@ -97,7 +84,7 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
       <span>
         {text}
         <span className="sr-only">
-          {` (${t(ready ? "ops.templates.check.stateReady" : check.state === "gap" ? "ops.templates.check.stateGap" : "ops.templates.check.stateWarning")})`}
+          {` (${t(ready ? "ops.templates.check.stateReady" : "ops.templates.check.stateGap")})`}
         </span>
       </span>
       {check.code === "language_gap" ? (
@@ -126,8 +113,21 @@ function PlanBody({
   noteMax: number;
   onNote: (v: string) => void;
 }) {
-  const { t, format } = useI18n();
+  const { t, format, locale } = useI18n();
   const ok = canPublish(plan);
+  const changeText = (c: TemplateChange): string => {
+    const names = (c.names ?? [])
+      .map((n) =>
+        c.what === "suits" ? sportLabel(n, locale) : t.dynamic(`console.website.kind.${n}`, n),
+      )
+      .join(", ");
+    const languages = (c.locales ?? []).map((l) => t(`ops.words.lang.${l}`)).join(", ");
+    return t.dynamic(`ops.templates.changeText.${c.what}`, c.what, {
+      names,
+      languages,
+      count: format.number(c.count ?? 0),
+    });
+  };
   return (
     <>
       {ok ? (
@@ -164,7 +164,7 @@ function PlanBody({
                     <Chip size="sm" variant="secondary">
                       <Chip.Label>{t(`ops.templates.change.${c.kind}`)}</Chip.Label>
                     </Chip>
-                    <span dir="auto">{c.text}</span>
+                    <span dir="auto">{changeText(c)}</span>
                   </li>
                 ))}
               </ul>
@@ -446,7 +446,7 @@ export function VersionsDrawer({
   );
 }
 
-/** Start from a copy: a new draft, the original untouched. */
+/** Start from a copy: a new draft with a name in each language, the original untouched. */
 export function CopyDialog({
   template,
   isPending,
@@ -458,18 +458,28 @@ export function CopyDialog({
   isPending: boolean;
   error: unknown;
   onClose: () => void;
-  onConfirm: (input: { name: string; sport: string | null }) => void;
+  onConfirm: (input: { names: Readonly<Record<WordLocale, string>>; sport: string | null }) => void;
 }) {
   const { t, locale } = useI18n();
-  const [name, setName] = useState<string | null>(null);
+  const [names, setNames] = useState<Partial<Record<WordLocale, string>>>({});
   const [sport, setSport] = useState<string | null | undefined>(undefined);
   const close = () => {
-    setName(null);
+    setNames({});
     setSport(undefined);
     onClose();
   };
   const chosen = sport === undefined ? (template?.sports[0] ?? null) : sport;
-  const typed = name ?? (template ? t("ops.templates.copyName", { name: template.name }) : "");
+  // Each language starts from the source's own name in that language, marked as a copy.
+  const typed = (l: WordLocale): string =>
+    names[l] ??
+    (template?.names[l]
+      ? t.dynamic(`ops.templates.copyName.${l}`, "{name}", { name: template.names[l] })
+      : "");
+  const all = Object.fromEntries(WORD_LOCALES.map((l) => [l, typed(l).trim()])) as Record<
+    WordLocale,
+    string
+  >;
+  const complete = WORD_LOCALES.every((l) => all[l] !== "");
   return (
     <AlertDialog.Backdrop isOpen={template !== null} onOpenChange={(o) => (o ? null : close())}>
       <AlertDialog.Container>
@@ -486,10 +496,20 @@ export function CopyDialog({
                 </AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body className="space-y-4">
-                <TextField isRequired name="copy-name" value={typed} onChange={setName}>
-                  <Label>{t("ops.templates.copyNameLabel")}</Label>
-                  <Input maxLength={80} />
-                </TextField>
+                {WORD_LOCALES.map((l) => (
+                  <TextField
+                    key={l}
+                    isRequired
+                    name={`copy-name-${l}`}
+                    value={typed(l)}
+                    onChange={(v) => setNames((n) => ({ ...n, [l]: v }))}
+                  >
+                    <Label>
+                      {t("ops.templates.copyNameIn", { language: t(`ops.words.lang.${l}`) })}
+                    </Label>
+                    <Input dir={l === "ar" ? "rtl" : "ltr"} lang={l} maxLength={80} />
+                  </TextField>
+                ))}
                 <Picker
                   label={t("ops.templates.copySports")}
                   options={TEMPLATE_SPORTS.map((k) => ({ id: k, label: sportLabel(k, locale) }))}
@@ -504,10 +524,10 @@ export function CopyDialog({
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button
-                  isDisabled={typed.trim() === ""}
+                  isDisabled={!complete}
                   isPending={isPending}
                   variant="secondary"
-                  onPress={() => onConfirm({ name: typed.trim(), sport: chosen })}
+                  onPress={() => onConfirm({ names: all, sport: chosen })}
                 >
                   <Copy aria-hidden className="size-4" />
                   {t("ops.templates.makeCopy")}

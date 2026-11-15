@@ -53,6 +53,8 @@ const draft = (over: Partial<WordsDraft> = {}): WordsDraft => ({
   reason: null,
   sentByYou: false,
   canApprove: false,
+  approverId: null,
+  approverName: null,
   ...over,
 });
 
@@ -68,4 +70,12 @@ test("a draft can be sent only with changes, nobody deciding, and no phrase in e
 test("equal limits are named once", () => {
   assert.equal(sameLimit({ en: 40, ar: 40, ru: 40 }), true);
   assert.equal(sameLimit({ en: 40, ar: 40, ru: 50 }), false);
+});
+
+test("a request that asks one operator names them; any other operator is the default", () => {
+  assert.equal(draft().approverName, null);
+  assert.equal(
+    draft({ status: "waiting", approverId: "usr_1", approverName: "Omar Saleh" }).approverName,
+    "Omar Saleh",
+  );
 });

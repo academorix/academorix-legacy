@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  ArrowRotateRight,
   CircleExclamation,
   Clock,
   Pencil,
@@ -10,7 +11,12 @@ import { Button, Chip, SearchField, ToggleButton, ToggleButtonGroup, toast } fro
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { ApprovalDrawer, RestoreDialog } from "@/components/website/words-dialogs";
+import {
+  ApprovalDrawer,
+  OverridersDrawer,
+  ReseedDialog,
+  RestoreDialog,
+} from "@/components/website/words-dialogs";
 import { WordsEditor } from "@/components/website/words-editor";
 import { WordsList } from "@/components/website/words-list";
 import {
@@ -24,7 +30,7 @@ import { LoadFailed, NoWebsiteAccess, WordsSkeleton } from "@/components/website
 import { useI18n } from "@/lib/i18n";
 import { blockingOf, checksOf } from "@/lib/words-check";
 import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
-import { useWordsLoad, type WordsLoad } from "@/lib/words-data";
+import { useOverriders, useWordsLoad, type WordsLoad } from "@/lib/words-data";
 import {
   canSend,
   WORD_GROUPS,
@@ -116,10 +122,16 @@ function WordsReady({
   const [params, setParams] = useSearchParams();
   const [edits, setEdits] = useState<Edits>({});
   const [note, setNote] = useState("");
+  const [approverId, setApproverId] = useState<string | null>(null);
   const [restoring, setRestoring] = useState<WordsVersion | null>(null);
-  const [busy, setBusy] = useState<null | "send" | "withdraw" | "decide" | "restore">(null);
+  const [busy, setBusy] = useState<null | "send" | "withdraw" | "decide" | "restore" | "reseed">(
+    null,
+  );
   const [failure, setFailure] = useState<unknown>(null);
   const [exporting, setExporting] = useState(false);
+  const [seeWhich, setSeeWhich] = useState<{ key: string; text: string } | null>(null);
+  const overriders = useOverriders(seeWhich?.key ?? null);
+  const [reseeding, setReseeding] = useState(false);
 
   const current = draft ?? EMPTY_DRAFT;
   const locked = current.status === "waiting";
@@ -210,7 +222,9 @@ function WordsReady({
       <Chip color="warning" size="md" variant="soft">
         <Clock aria-hidden className="size-3" />
         <Chip.Label>
-          {t("ops.words.waitingFor", { name: t("ops.words.anotherOperator") })}
+          {t("ops.words.waitingFor", {
+            name: current.approverName ?? t("ops.words.anotherOperator"),
+          })}
         </Chip.Label>
       </Chip>
     ) : current.status === "rejected" ? (
@@ -253,6 +267,17 @@ function WordsReady({
             <ArrowDownToLine aria-hidden className="size-4" />
             {t("ops.words.export")}
           </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              setFailure(null);
+              setReseeding(true);
+            }}
+          >
+            <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("ops.words.reseed")}
+          </Button>
           {locked ? null : (
             <Button
               isDisabled={!sendable}
@@ -260,9 +285,11 @@ function WordsReady({
               size="sm"
               variant="primary"
               onPress={() =>
-                void run("send", () => actions.send(note.trim()), t("ops.words.sentToast")).then(
-                  (ok) => (ok ? setNote("") : null),
-                )
+                void run(
+                  "send",
+                  () => actions.send(note.trim(), approverId),
+                  t("ops.words.sentToast"),
+                ).then((ok) => (ok ? (setNote(""), setApproverId(null)) : null))
               }
             >
               {t("ops.words.sendForApproval")}
@@ -385,6 +412,7 @@ function WordsReady({
                     },
                   }))
                 }
+                onSeeWhich={() => setSeeWhich({ key: selected.key, text: selected.live.en })}
                 onShowMissing={() => setParam({ group: "missing", page: null })}
               />
               <div className="grid gap-4 xl:grid-cols-2">
@@ -401,7 +429,14 @@ function WordsReady({
               ) : (
                 <>
                   {current.status === "rejected" ? <RejectedCard draft={current} /> : null}
-                  <SendCard note={note} noteMax={noteMax} onNote={setNote} />
+                  <SendCard
+                    approverId={approverId}
+                    approvers={load.approvers}
+                    note={note}
+                    noteMax={noteMax}
+                    onApprover={setApproverId}
+                    onNote={setNote}
+                  />
                 </>
               )}
               <ActionError error={failure} />
@@ -432,6 +467,36 @@ function WordsReady({
           }
         />
       ) : null}
+      <OverridersDrawer
+        academies={overriders.academies}
+        error={overriders.error}
+        isLoading={overriders.isPending}
+        phrase={seeWhich}
+        total={overriders.total}
+        onClose={() => setSeeWhich(null)}
+      />
+      <ReseedDialog
+        error={reseeding ? failure : null}
+        isOpen={reseeding}
+        isPending={busy === "reseed"}
+        preview={load.reseed}
+        onClose={() => setReseeding(false)}
+        onConfirm={() =>
+          void (async () => {
+            let version: number | null = null;
+            const ok = await run("reseed", async () => {
+              version = await actions.reseed();
+            });
+            if (!ok) return;
+            setReseeding(false);
+            toast.success(
+              version === null
+                ? t("ops.words.reseedUnchanged")
+                : t("ops.words.reseedDone", { version }),
+            );
+          })()
+        }
+      />
       <RestoreDialog
         draftVersion={current.version}
         error={restoring ? failure : null}
@@ -461,6 +526,8 @@ const EMPTY_DRAFT: WordsDraft = {
   reason: null,
   sentByYou: false,
   canApprove: false,
+  approverId: null,
+  approverName: null,
 };
 
 /** Whether the words have a problem that stops a send (the domain's rules, as the server runs them). */

@@ -1,7 +1,8 @@
-import { ArrowUturnCcwLeft, CircleInfo } from "@gravity-ui/icons";
+import { ArrowUturnCcwLeft, CircleInfo, Person } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
+  Chip,
   Description,
   FieldError,
   Label,
@@ -15,7 +16,13 @@ import { useI18n } from "@/lib/i18n";
 import { moment } from "@/lib/website-dates";
 import { ActionError } from "@/ui";
 import { diffWords, type DiffPart, type WordLocale } from "@/lib/words-text";
-import type { WordChange, WordsDraft, WordsVersion } from "@/lib/words-view";
+import type {
+  WordChange,
+  WordOverrider,
+  WordsDraft,
+  WordsReseedPreview,
+  WordsVersion,
+} from "@/lib/words-view";
 
 /*
  * The two overlays of Ops → Website → Words: the second operator's approval (what changes, then
@@ -231,6 +238,152 @@ export function RestoreDialog({
               </AlertDialog.Footer>
             </>
           ) : null}
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}
+
+/** "3 academies override this: See which": who writes their own words for a phrase, in which languages. */
+export function OverridersDrawer({
+  phrase,
+  isLoading,
+  error,
+  total,
+  academies,
+  onClose,
+}: {
+  /** The phrase's key and its English words; null closes the drawer. */
+  phrase: { key: string; text: string } | null;
+  isLoading: boolean;
+  error: unknown;
+  total: number;
+  academies: readonly WordOverrider[];
+  onClose: () => void;
+}) {
+  const { t, format } = useI18n();
+  return (
+    <DetailDrawer
+      eyebrow={phrase?.key}
+      isOpen={phrase !== null}
+      title={t("ops.words.overridersTitle", { count: format.number(total) })}
+      onClose={onClose}
+    >
+      {phrase ? (
+        <p className="text-sm text-muted" dir="auto">
+          {`“${phrase.text}”`}
+        </p>
+      ) : null}
+      {error ? (
+        <ActionError error={error} />
+      ) : isLoading ? (
+        <p className="text-sm text-muted" role="status">
+          {t("ops.state.loading")}
+        </p>
+      ) : (
+        <>
+          <ul aria-label={t("ops.words.overridersLabel")} className="flex flex-col gap-1">
+            {academies.map((a) => (
+              <li
+                key={a.id}
+                className="flex items-center justify-between gap-3 rounded-control px-2 py-2"
+              >
+                <span className="flex min-w-0 items-center gap-3 text-sm font-semibold">
+                  <Person aria-hidden className="size-4 shrink-0 text-muted" />
+                  <span className="truncate" dir="auto">
+                    {a.name}
+                  </span>
+                </span>
+                <span className="flex shrink-0 gap-1">
+                  {a.locales.map((l) => (
+                    <Chip key={l} size="sm" variant="secondary">
+                      <Chip.Label>{t(`ops.words.lang.${l}`)}</Chip.Label>
+                    </Chip>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {total > academies.length ? (
+            <p className="text-xs text-muted">
+              {t("ops.words.overridersMore", {
+                shown: format.number(academies.length),
+                total: format.number(total),
+              })}
+            </p>
+          ) : null}
+          <p className="text-xs text-muted">{t("ops.words.overridersRule")}</p>
+        </>
+      )}
+    </DetailDrawer>
+  );
+}
+
+/**
+ * Reseed: put the code's phrases over the catalogue. A phrase an operator has reworded is kept; the
+ * rest are added or updated as one published version (a second run changes nothing). Asks for a
+ * fresh second factor when sent.
+ */
+export function ReseedDialog({
+  isOpen,
+  preview,
+  isPending,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean;
+  preview: WordsReseedPreview | null;
+  isPending: boolean;
+  error: unknown;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { t, format } = useI18n();
+  const nothing = preview !== null && preview.add === 0 && preview.update === 0;
+  return (
+    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : onClose())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[480px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status="accent" />
+            <AlertDialog.Heading>{t("ops.words.reseedTitle")}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            <p className="text-sm text-muted">{t("ops.words.reseedBody")}</p>
+            {preview ? (
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                <dt>{t("ops.words.reseedAdd")}</dt>
+                <dd className="font-semibold tabular-nums">{format.number(preview.add)}</dd>
+                <dt>{t("ops.words.reseedUpdate")}</dt>
+                <dd className="font-semibold tabular-nums">{format.number(preview.update)}</dd>
+                <dt>{t("ops.words.reseedKeep")}</dt>
+                <dd className="font-semibold tabular-nums">{format.number(preview.keep)}</dd>
+              </dl>
+            ) : (
+              <p className="text-sm text-muted" role="status">
+                {t("ops.state.loading")}
+              </p>
+            )}
+            {nothing ? (
+              <p className="text-sm font-semibold">{t("ops.words.reseedNothing")}</p>
+            ) : null}
+            <p className="text-xs text-muted">{t("ops.words.reseedRecorded")}</p>
+            <ActionError error={error} />
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary">
+              {t("ops.tenants.cancel")}
+            </Button>
+            <Button
+              isDisabled={preview === null || nothing}
+              isPending={isPending}
+              variant="primary"
+              onPress={onConfirm}
+            >
+              {t("ops.words.reseedConfirm")}
+            </Button>
+          </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>
     </AlertDialog.Backdrop>

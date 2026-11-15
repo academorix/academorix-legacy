@@ -31,6 +31,7 @@ export function WordsEditor({
   onChange,
   onBackToLive,
   onShowMissing,
+  onSeeWhich,
 }: {
   row: WordRow;
   /** The words as edited now (the draft, or what is being typed). */
@@ -42,6 +43,8 @@ export function WordsEditor({
   onChange: (locale: WordLocale, value: string) => void;
   onBackToLive: () => void;
   onShowMissing: () => void;
+  /** Open the list of academies that reword this phrase. */
+  onSeeWhich: () => void;
 }) {
   const { t, format } = useI18n();
   const limits = row.limits;
@@ -120,6 +123,12 @@ export function WordsEditor({
           <Person aria-hidden className="size-4" />
           {t("ops.words.overridden", { count: row.overrides })}
         </span>
+        {row.overrides > 0 ? (
+          <Button size="sm" variant="ghost" onPress={onSeeWhich}>
+            {t("ops.words.seeWhich")}
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Button>
+        ) : null}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

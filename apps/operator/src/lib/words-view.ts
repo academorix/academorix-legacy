@@ -54,8 +54,31 @@ export interface WordsDraft {
   reason: string | null;
   /** The signed-in operator sent it, so cannot approve it. */
   sentByYou: boolean;
-  /** It waits, and the signed-in operator is not who sent it. */
+  /** It waits, and the signed-in operator is not who sent it (and is the one asked, when one was). */
   canApprove: boolean;
+  /** The operator asked to decide ("Waiting for Omar Saleh"), or null when any other may. */
+  approverId: string | null;
+  approverName: string | null;
+}
+
+/** An operator who can be asked to approve (website capability, not the signed-in one). */
+export interface WordApprover {
+  id: string;
+  name: string;
+}
+
+/** An academy that writes its own words for a phrase. */
+export interface WordOverrider {
+  id: string;
+  name: string;
+  locales: readonly WordLocale[];
+}
+
+/** What the code's seed would do to the catalogue (counts of phrases). */
+export interface WordsReseedPreview {
+  add: number;
+  update: number;
+  keep: number;
 }
 
 export type VersionState = "draft" | "live" | "older";
@@ -112,7 +135,10 @@ export interface WordsActions {
   saveText(key: string, text: Partial<Record<WordLocale, string>>): Promise<void>;
   /** Put one phrase's draft back to what is live. */
   backToLive(key: string): Promise<void>;
-  send(note: string): Promise<void>;
+  /** Send the draft to a second operator: any other one (`approverId` null) or the one asked. */
+  send(note: string, approverId: string | null): Promise<void>;
+  /** Put the seed's phrases over the catalogue (never over a phrase an operator reworded); resolves with the version it made, or null when nothing changed. */
+  reseed(): Promise<number | null>;
   withdraw(): Promise<void>;
   approve(): Promise<void>;
   reject(reason: string): Promise<void>;

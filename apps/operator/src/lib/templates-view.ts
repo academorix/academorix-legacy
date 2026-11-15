@@ -1,3 +1,5 @@
+import type { SiteTemplateColour, TemplateChange as TemplateChangeFact } from "@academorix/domain";
+
 import type { WordLocale } from "./words-text.ts";
 import { WORD_LOCALES } from "./words-text.ts";
 
@@ -13,6 +15,8 @@ export const TEMPLATE_STATUSES = ["live", "draft", "retired"] as const;
 export interface TemplateCard {
   id: string;
   name: string;
+  /** The name in each language (a copy starts from them); empty where it is not written. */
+  names: Readonly<Record<WordLocale, string>>;
   status: TemplateStatus;
   /** Sport keys it suits (names come from the sport registry); empty = any sport. */
   sports: readonly string[];
@@ -30,8 +34,8 @@ export interface TemplateCard {
   at: string;
   /** How many academies' websites were made from it. */
   usedBy: number;
-  /** The template's own brand colour for its miniature (a hex the template carries). */
-  accent: string | null;
+  /** The colour of its miniature (a fact of the version, set in the edit drawer). */
+  colour: SiteTemplateColour;
 }
 
 export interface TemplateVersion {
@@ -43,26 +47,21 @@ export interface TemplateVersion {
   live: boolean;
 }
 
-/** One line of "What changes" on a publish. */
-export interface TemplateChange {
-  kind: "changed" | "added" | "updated";
-  text: string;
-}
+/** One line of "What changes" on a publish (the domain's fact; the dialog words it). */
+export type TemplateChange = TemplateChangeFact;
 
 export type CheckState = "ready" | "gap" | "warning";
 
 /**
- * One line of the checks a publish needs. A language with words missing is a gap (Publish stays
- * off); a picture with no description in a language is a warning (it does not stop a publish
- * on its own, the board lists it so it is seen).
+ * One line of the checks a publish needs (the server's: every language ready, every text within
+ * its limit). A language with words missing is a gap and so is a text over its limit: Publish
+ * stays off. The board's picture and preview checks have no server check and are not listed.
  */
 export type TemplateCheck =
   | { state: "gap"; code: "language_gap"; locale: WordLocale; phrases: number; titles: number }
   | { state: "ready"; code: "languages_ready"; locales: readonly WordLocale[] }
-  | { state: "ready"; code: "preview_renders" }
-  | { state: "gap" | "warning"; code: "preview_fails" }
-  | { state: "ready"; code: "pictures_described" }
-  | { state: "gap" | "warning"; code: "picture_undescribed"; locale: WordLocale; what: string };
+  | { state: "gap"; code: "limits"; names: readonly string[] }
+  | { state: "ready"; code: "limits_ok" };
 
 export interface PublishPlan {
   from: number | null;
@@ -86,6 +85,10 @@ export interface TemplateDraft {
   /** Sport keys it suits; none = any sport. */
   suits: readonly string[];
   layout: TemplateLayout;
+  /** What an academy needs to be offered it, or null for any academy. */
+  needs: { what: "branches" | "sports"; min: number } | null;
+  /** The colour of its card miniature. */
+  colour: SiteTemplateColour;
   /** The structural words (page names, button words) by key, per language. */
   words: Readonly<Record<string, PerLocale<string>>>;
 }
@@ -136,7 +139,7 @@ export function sectionsLine(sections: readonly string[], shown = 4) {
   return { names: sections.slice(0, shown), more: Math.max(0, sections.length - shown) };
 }
 
-/** Publish stays off while any check is a gap; a warning does not stop it. */
+/** Publish stays off while any check is a gap. */
 export const canPublish = (plan: Pick<PublishPlan, "checks">): boolean =>
   plan.checks.every((c) => c.state !== "gap");
 
@@ -152,12 +155,17 @@ export interface TemplatesActions {
   newVersion(id: string): Promise<void>;
   retire(id: string, reason: string): Promise<void>;
   bringBack(id: string): Promise<void>;
-  copy(id: string, input: { name: string; sport: string | null }): Promise<void>;
+  copy(
+    id: string,
+    input: { names: Readonly<Record<WordLocale, string>>; sport: string | null },
+  ): Promise<void>;
   /** Make a new template as a draft (returns its id), or save a draft's fields. */
   create(draft: TemplateDraft): Promise<string>;
   saveDraft(id: string, draft: TemplateDraft): Promise<void>;
-  /** Add a template from a file (a JSON with name, suits, layout, description and words). */
+  /** Add a template from an export file (a draft with no academies); rejects with an `ImportFileError` for a file that is not one. */
   importFile(file: File): Promise<string>;
+  /** Download one template's newest version as a file. */
+  exportFile(id: string): Promise<void>;
 }
 
 export type TemplatesLoad =
@@ -170,3 +178,30 @@ export type TemplatesLoad =
       noteMax: number;
       actions: TemplatesActions;
     };
+
+/**
+ * The two colours a miniature is drawn with: the accent (buttons, the picture, section edges) and
+ * its dark ink (logo, headline). The six first colours are the board's; teal and amber follow
+ * their pattern. Presentation only: the colour's name is the template's fact.
+ */
+export const TEMPLATE_TINTS: Readonly<Record<SiteTemplateColour, { accent: string; ink: string }>> =
+  {
+    green: { accent: "#2f9e5a", ink: "#0f2a1b" },
+    orange: { accent: "#d9822b", ink: "#2b1a0a" },
+    blue: { accent: "#2b86d9", ink: "#0a1d2e" },
+    violet: { accent: "#8f5bd6", ink: "#1e1230" },
+    rose: { accent: "#d64545", ink: "#2c1010" },
+    teal: { accent: "#1f9d9a", ink: "#0a2726" },
+    amber: { accent: "#d1a11d", ink: "#2b2208" },
+    graphite: { accent: "#7a8a99", ink: "#1b2128" },
+  };
+
+/** What went wrong reading an export file (the domain's `TemplateImportProblem`, or a read failure). */
+export class ImportFileError extends Error {
+  readonly problem: string;
+  constructor(problem: string) {
+    super(problem);
+    this.problem = problem;
+    this.name = "ImportFileError";
+  }
+}

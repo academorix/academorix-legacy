@@ -3,6 +3,9 @@ import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, Skeleton } from "@heroui/react";
 import { Link } from "react-router";
 
+import { requestIdOf } from "@academorix/api";
+import { useOpsRosterAdmins } from "@academorix/api/react";
+
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -10,12 +13,6 @@ import { useI18n } from "@/lib/i18n";
  * nothing was changed and offers Try again and Platform health, no permission names the missing
  * capability and the way back). The wording differs per page, so the page passes its keys' words.
  */
-
-/** A request id the server's error carries, if the client exposes one. */
-export function requestIdOf(error: unknown): string | null {
-  const id = (error as { requestId?: unknown } | null)?.requestId;
-  return typeof id === "string" && id !== "" ? id : null;
-}
 
 export function LoadFailed({
   title,
@@ -60,7 +57,10 @@ export function LoadFailed({
 
 /** The operator's roster has no website capability (a deep link, or the capability was removed). */
 export function NoWebsiteAccess({ title }: { title: string }) {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
+  // Who can add the capability: the roster's administrators, by name (a read any operator may make).
+  const admins = useOpsRosterAdmins();
+  const names = (admins.data?.admins ?? []).map((a) => a.name);
   return (
     <EmptyState role="status">
       <EmptyState.Header>
@@ -71,6 +71,11 @@ export function NoWebsiteAccess({ title }: { title: string }) {
         <EmptyState.Description>{t("ops.website.noAccessBody")}</EmptyState.Description>
       </EmptyState.Header>
       <EmptyState.Content>
+        {names.length > 0 ? (
+          <p className="mb-3 text-sm font-semibold">
+            {t("ops.website.askFor", { names: format.list(names, "disjunction") })}
+          </p>
+        ) : null}
         <Link
           className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
           to="/health"

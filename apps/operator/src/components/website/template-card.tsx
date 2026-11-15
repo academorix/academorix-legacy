@@ -1,5 +1,6 @@
 import {
   Archive,
+  ArrowDownToLine,
   Box,
   Check,
   CircleCheck,
@@ -10,12 +11,13 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label } from "@heroui/react";
+import type { SiteTemplateColour } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
 import { useI18n } from "@/lib/i18n";
 import { sportLabel } from "@/lib/sport-label";
 import { shortDay } from "@/lib/website-dates";
-import { sectionsLine, type TemplateCard as Card } from "@/lib/templates-view";
+import { sectionsLine, TEMPLATE_TINTS, type TemplateCard as Card } from "@/lib/templates-view";
 import { WORD_LOCALES } from "@/lib/words-text";
 
 /*
@@ -34,38 +36,49 @@ export interface CardActions {
   onBringBack: (c: Card) => void;
   onRetire: (c: Card) => void;
   onCopy: (c: Card) => void;
+  onExport: (c: Card) => void;
 }
 
-/** A drawn miniature of the starting page, tinted by the template's own colour (retired: grey). */
-export function TemplateMini({ accent, retired }: { accent: string | null; retired: boolean }) {
-  const tint = { "--tpl": accent ?? "var(--accent)" } as CSSProperties;
+/**
+ * A drawn miniature of the starting page (board: a light page, its logo and headline in the
+ * template's dark ink, buttons, picture and section edges in its colour). Retired: grey.
+ */
+export function TemplateMini({
+  colour,
+  retired,
+  label,
+}: {
+  colour: SiteTemplateColour;
+  retired: boolean;
+  label: string;
+}) {
+  const tint = TEMPLATE_TINTS[colour];
+  const style = { "--pa": tint.accent, "--pd": tint.ink } as CSSProperties;
   return (
     <div
-      aria-hidden
-      className={`light space-y-2 bg-background p-3 ${retired ? "opacity-60 grayscale" : ""}`}
-      style={tint}
+      aria-label={label}
+      className={`flex h-44 flex-col gap-2 bg-[#eef1ea] px-3 py-2.5 ${retired ? "opacity-70 grayscale" : ""}`}
+      role="img"
+      style={style}
     >
-      <div className="flex items-center gap-1.5">
-        <span className="size-3 rounded-control bg-foreground" />
-        <span className="h-1.5 w-8 rounded-full bg-muted/40" />
-        <span className="h-1.5 w-8 rounded-full bg-muted/40" />
-        <span className="h-1.5 w-8 rounded-full bg-muted/40" />
-        <span className="ms-auto h-3 w-10 rounded-full bg-(--tpl)" />
+      <div className="flex h-[18px] flex-none items-center gap-2">
+        <span className="size-3.5 rounded-[4px] bg-(--pd)" />
+        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
+        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
+        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
+        <span className="ms-auto h-3 w-11 rounded-[6px] bg-(--pa)" />
       </div>
-      <div className="grid grid-cols-[1.2fr_1fr] gap-3">
-        <div className="space-y-2 pt-2">
-          <span className="block h-2.5 w-full rounded-full bg-foreground" />
-          <span className="block h-1.5 w-4/5 rounded-full bg-muted/50" />
-          <span className="block h-4 w-14 rounded-full bg-(--tpl)" />
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_46%] gap-2.5">
+        <div className="flex flex-col justify-center gap-[5px]">
+          <span className="block h-[9px] w-[92%] rounded-[3px] bg-(--pd)" />
+          <span className="block h-[5px] w-[66%] rounded-[3px] bg-[#8c967f]" />
+          <span className="mt-1 block h-3.5 w-[58px] rounded-[7px] bg-(--pa)" />
         </div>
-        <span className="block h-20 rounded-control bg-(--tpl)" />
+        <span className="block rounded-[8px] bg-(--pa)" />
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid h-[26px] flex-none grid-cols-3 gap-2">
         {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="block h-5 rounded-control border-b-2 border-(--tpl) bg-surface"
-          />
+          <span key={i} className="rounded-[6px] bg-white shadow-[inset_0_-3px_0_var(--pa)]" />
         ))}
       </div>
     </div>
@@ -144,7 +157,11 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
       aria-label={card.name}
       className="flex h-full flex-col overflow-hidden rounded-surface border border-separator bg-surface"
     >
-      <TemplateMini accent={card.accent} retired={retired} />
+      <TemplateMini
+        colour={card.colour}
+        label={t("ops.templates.miniLabel", { name: card.name })}
+        retired={retired}
+      />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="truncate text-base font-semibold" dir="auto">
@@ -239,6 +256,14 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
                   >
                     <Copy aria-hidden className="size-4" />
                     <Label>{t("ops.templates.copy")}</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    id="export"
+                    textValue={t("ops.templates.export")}
+                    onAction={() => actions.onExport(card)}
+                  >
+                    <ArrowDownToLine aria-hidden className="size-4" />
+                    <Label>{t("ops.templates.export")}</Label>
                   </Dropdown.Item>
                   {retired ? null : (
                     <Dropdown.Item

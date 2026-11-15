@@ -1,3 +1,4 @@
+import { requestIdOf } from "@academorix/api";
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
@@ -426,6 +427,7 @@ export function ActionError({ error }: { error: unknown }) {
   const t = useT();
   if (!error) return null;
   const detail = error instanceof Error ? error.message : null;
+  const id = requestIdOf(error);
   return (
     <div className="space-y-1 text-sm text-danger" role="alert">
       <p>{t("ops.state.error")}</p>
@@ -434,6 +436,7 @@ export function ActionError({ error }: { error: unknown }) {
           {detail}
         </p>
       ) : null}
+      {id ? <p className="text-xs">{t("ops.website.requestId", { id })}</p> : null}
     </div>
   );
 }

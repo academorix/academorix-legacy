@@ -11,10 +11,11 @@ import {
 import { Button, Chip, Description, Label, TextArea, TextField } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { DUBAI, moment } from "@/lib/website-dates";
 import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/lib/words-text";
-import type { WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
+import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
 
 /*
  * The panels around the editor on Ops → Website → Words: versions (restore an older one as a new
@@ -190,25 +191,47 @@ export function DiffCard({
   );
 }
 
-/** "Publish needs a second operator": the rule, and a note for whoever decides; the send button is in the page's top bar. */
+const ANY_OPERATOR = "any";
+
+/** "Publish needs a second operator": the rule, who to ask, and a note for whoever decides; the send button is in the page's top bar. */
 export function SendCard({
   note,
   noteMax,
   onNote,
+  approvers,
+  approverId,
+  onApprover,
 }: {
   note: string;
   noteMax: number;
   onNote: (v: string) => void;
+  /** Operators who can approve (the signed-in one is not in the list). */
+  approvers: readonly WordApprover[];
+  /** The operator asked, or null for any other one. */
+  approverId: string | null;
+  onApprover: (id: string | null) => void;
 }) {
   const { t } = useI18n();
   return (
     <Card icon={<Shield className="size-4" />} title={t("ops.words.sendTitle")}>
       <p className="text-sm text-muted">{t("ops.words.sendRule")}</p>
-      <TextField name="note" value={note} onChange={onNote}>
-        <Label>{t("ops.words.noteLabel")}</Label>
-        <TextArea maxLength={noteMax} rows={2} />
-        <Description>{t("ops.words.noteHint")}</Description>
-      </TextField>
+      <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
+        <Picker
+          description={approvers.length === 0 ? t("ops.words.noApprovers") : undefined}
+          label={t("ops.words.askLabel")}
+          options={[
+            { id: ANY_OPERATOR, label: t("ops.words.anyOperator") },
+            ...approvers.map((a) => ({ id: a.id, label: a.name })),
+          ]}
+          value={approverId ?? ANY_OPERATOR}
+          onChange={(id) => onApprover(id === null || id === ANY_OPERATOR ? null : id)}
+        />
+        <TextField name="note" value={note} onChange={onNote}>
+          <Label>{t("ops.words.noteLabel")}</Label>
+          <TextArea maxLength={noteMax} rows={2} />
+          <Description>{t("ops.words.noteHint")}</Description>
+        </TextField>
+      </div>
     </Card>
   );
 }
@@ -226,7 +249,7 @@ export function WaitingCard({
   isPending: boolean;
 }) {
   const { t, format } = useI18n();
-  const who = t("ops.words.anotherOperator");
+  const who = draft.approverName ?? t("ops.words.anotherOperator");
   return (
     <section
       aria-label={t("ops.words.waitingFor", { name: who })}

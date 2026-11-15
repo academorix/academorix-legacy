@@ -8,6 +8,7 @@ import {
   languageGaps,
   sectionsLine,
   sportsOf,
+  TEMPLATE_TINTS,
   type TemplateCard,
 } from "./templates-view.ts";
 
@@ -23,7 +24,8 @@ const card = (id: string, over: Partial<TemplateCard>): TemplateCard => ({
   draft: null,
   at: "2026-11-10T10:00:00Z",
   usedBy: 0,
-  accent: null,
+  names: { en: id, ar: "", ru: "" },
+  colour: "green",
   ...over,
 });
 const sportName = (k: string) => ({ football: "Football", swimming: "Swimming" })[k] ?? k;
@@ -79,19 +81,38 @@ test("publish is off while a check is a gap, a warning does not stop it", () => 
   );
   assert.equal(
     canPublish({
-      checks: [{ state: "warning", code: "picture_undescribed", locale: "ar", what: "hero" }],
-    }),
-    true,
-  );
-  assert.equal(
-    canPublish({
       checks: [
         { state: "gap", code: "language_gap", locale: "ru", phrases: 14, titles: 2 },
-        { state: "ready", code: "preview_renders" },
+        { state: "ready", code: "limits_ok" },
       ],
     }),
     false,
   );
+  // A text over its limit stops a publish too.
+  assert.equal(
+    canPublish({
+      checks: [
+        { state: "ready", code: "languages_ready", locales: ["en", "ar", "ru"] },
+        { state: "gap", code: "limits", names: ["name"] },
+      ],
+    }),
+    false,
+  );
+});
+
+test("every template colour has a tint", () => {
+  assert.deepEqual(Object.keys(TEMPLATE_TINTS).sort(), [
+    "amber",
+    "blue",
+    "graphite",
+    "green",
+    "orange",
+    "rose",
+    "teal",
+    "violet",
+  ]);
+  for (const t of Object.values(TEMPLATE_TINTS))
+    assert.match(t.accent + t.ink, /^#[0-9a-f]{6}#[0-9a-f]{6}$/);
 });
 
 test("the sport filter lists each sport once", () => {

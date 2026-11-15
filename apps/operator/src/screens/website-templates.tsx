@@ -33,6 +33,7 @@ import {
   countTemplates,
   filterTemplates,
   TEMPLATE_STATUSES,
+  ImportFileError,
   type TemplateCard,
   type TemplateFilter,
 } from "@/lib/templates-view";
@@ -179,6 +180,12 @@ function TemplatesReady({
       setFailure(null);
       setCopying(c);
     },
+    onExport: (c) =>
+      void actions.exportFile(c.id).catch((e: unknown) =>
+        toast.danger(t("ops.templates.exportFailed", { name: c.name }), {
+          description: e instanceof Error ? e.message : undefined,
+        }),
+      ),
   };
 
   const fileInput = useRef<HTMLInputElement>(null);
@@ -276,10 +283,19 @@ function TemplatesReady({
               const file = e.target.files?.[0];
               e.target.value = "";
               if (file)
-                void run(
-                  async () => void (await actions.importFile(file)),
-                  t("ops.templates.imported", { name: file.name }),
-                );
+                actions
+                  .importFile(file)
+                  .then(() => toast.success(t("ops.templates.imported", { name: file.name })))
+                  .catch((err: unknown) =>
+                    toast.danger(t("ops.templates.importFailed", { name: file.name }), {
+                      description:
+                        err instanceof ImportFileError
+                          ? t.dynamic(`ops.templates.importProblem.${err.problem}`, err.problem)
+                          : err instanceof Error
+                            ? err.message
+                            : undefined,
+                    }),
+                  );
             }}
           />
           <Button size="sm" variant="secondary" onPress={() => fileInput.current?.click()}>
@@ -456,7 +472,7 @@ function TemplatesReady({
         onConfirm={(input) =>
           void run(
             () => actions.copy(copying!.id, input),
-            t("ops.templates.copiedToast", { name: input.name }),
+            t("ops.templates.copiedToast", { name: input.names[locale as "en"] || input.names.en }),
           ).then((ok) => (ok ? setCopying(null) : null))
         }
       />

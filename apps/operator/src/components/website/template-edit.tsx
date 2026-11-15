@@ -1,3 +1,4 @@
+import { SITE_TEMPLATE_COLOURS, type SiteTemplateColour } from "@academorix/domain";
 import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
@@ -27,8 +28,12 @@ const blank = (): TemplateDraft => ({
   description: { en: "", ar: "", ru: "" },
   suits: [],
   layout: "one",
+  needs: null,
+  colour: "green",
   words: {},
 });
+
+type Needs = "none" | "branches" | "sports";
 
 export function TemplateEditDrawer({
   editing,
@@ -148,6 +153,53 @@ function EditForm({
         value={draft.layout}
         onChange={(layout) => setDraft((d) => ({ ...d, layout }))}
       />
+      <Choice<SiteTemplateColour>
+        label={t("ops.templates.colourLabel")}
+        options={SITE_TEMPLATE_COLOURS.map((c) => ({
+          id: c,
+          label: t(`ops.templates.colour.${c}`),
+        }))}
+        value={draft.colour}
+        onChange={(colour) => setDraft((d) => ({ ...d, colour }))}
+      />
+      <Choice<Needs>
+        label={t("ops.templates.needsLabel")}
+        options={(["none", "branches", "sports"] as const).map((n) => ({
+          id: n,
+          label: t(`ops.templates.needs.${n}`),
+        }))}
+        value={draft.needs?.what ?? "none"}
+        onChange={(n) =>
+          setDraft((d) => ({
+            ...d,
+            needs: n === "none" ? null : { what: n, min: d.needs?.min ?? 2 },
+          }))
+        }
+      />
+      {draft.needs ? (
+        <TextField
+          name="needs-min"
+          value={String(draft.needs.min)}
+          onChange={(v) =>
+            setDraft((d) =>
+              d.needs
+                ? {
+                    ...d,
+                    needs: {
+                      ...d.needs,
+                      min: Math.min(20, Math.max(1, Math.trunc(Number(v.replace(/\D/g, ""))) || 1)),
+                    },
+                  }
+                : d,
+            )
+          }
+        >
+          <Label>
+            {t("ops.templates.needsMin", { what: t(`ops.templates.needs.${draft.needs.what}`) })}
+          </Label>
+          <Input inputMode="numeric" maxLength={2} />
+        </TextField>
+      ) : null}
       {Object.keys(draft.words).length > 0 ? (
         <fieldset className="space-y-3">
           <legend className="text-sm font-semibold">{t("ops.templates.wordsLegend")}</legend>

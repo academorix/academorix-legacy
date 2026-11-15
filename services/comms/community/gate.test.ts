@@ -8,6 +8,7 @@ import { community, config, people } from "~encore/clients";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { AthleteFactRow, LiveRow, PostRow } from "./entities";
 import { communityOnForAcademy, gateKey, resetGateCache } from "./gate";
 import {
@@ -235,6 +236,38 @@ describe("community gate: the module flag", () => {
   it("caches one answer per tenant and user", () => {
     expect(gateKey(W.tenantId, W.owner.userID)).not.toBe(gateKey(W.tenantId, W.guardian.userID));
     expect(gateKey(W.tenantId, "academy")).not.toBe(gateKey(W.tenantId, W.owner.userID));
+  });
+});
+
+describe("community gate: the flag store is unreadable (S1, owner review 2026-11-15)", () => {
+  let W: CommunityWorld;
+
+  beforeAll(async () => {
+    W = await communityWorld("cmgatestore");
+    resetGateCache();
+  });
+
+  afterAll(async () => {
+    flagStoreUnreachableForTest(false);
+    await setCommunity(W.tenantId, null);
+  });
+
+  it("an academy switched off stays off when only catalogue defaults are known", async () => {
+    await setCommunity(W.tenantId, false);
+    flagStoreUnreachableForTest(true);
+    try {
+      resetGateCache();
+      for (const who of [W.owner, W.guardian])
+        expect(await code(community.communityHome(as(who)))).toBe("failed_precondition");
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("with the store readable and no override, the module answers as its default", async () => {
+    await setCommunity(W.tenantId, null);
+    expect(await code(community.communityHome(as(W.owner)))).not.toBe("failed_precondition");
   });
 });
 

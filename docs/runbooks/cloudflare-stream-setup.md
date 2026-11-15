@@ -10,6 +10,16 @@ global network, not in the UAE. So for an academy whose data must stay in the UA
 in-region. Posts, photos and comments stay in the UAE backend either way
 (`docs/policies/dpia-academy-community.md`, risk 11).
 
+> **Warning: do not set a real `CloudflareStream` value in production yet.** The secret is
+> platform-wide, not per academy. A valid value turns community video on for **every academy
+> whose community is ready** and **stores that academy's children's video outside the UAE** on
+> Cloudflare's network. Since 2026-11-15 the registry (`services/comms/community/video/registry.ts`)
+> also needs the platform flag `community.video.available` (off in every environment, platform only,
+> not tenant-overridable): with the flag off a valid secret still leaves video off, and video already
+> stored can always be deleted. Turn the flag on only with the owner's written decision on residency
+> (Cloudflare's in-region confirmation, or an accepted exception) and the signed community privacy
+> assessment. Setting the secret alone does nothing; the flag alone does nothing either.
+
 Values are never written here, in a file, a test, a log or a chat. Only names. The API token, the
 signing key and the stream key of a live session are secrets. The account id, the customer code
 and a video id are not.
@@ -136,14 +146,14 @@ tests the adapter with an injected `fetch`, never a real account, and ADR 0034 r
 call has yet reached a real Cloudflare account. So the first run is by hand, in a **development
 cloud environment**:
 
-- the `community` module is **off by default in every cloud environment, development included**:
-  any cloud environment that is not production reads as staging for flags (`selectEnvName` in
-  `services/lib/env-config.ts`, `flagEnv` in `services/platform/config/store.ts`), and the
-  community is `staging: false` (`packages/academorix/api/src/flags.ts`, CD-9). A Platform
-  Operator switches it on for the test academy only, once the academy has the moderation contact
-  and safeguarding lead below;
-- with a valid `CloudflareStream` value the real provider is used in any environment
-  (`registry.ts`);
+- the `community` module is **on in staging and off in production** (owner decision 2026-11-15:
+  production waits for the owner's signature on the community privacy assessment, CD-9). Any cloud
+  environment that is not production reads as staging for flags (`selectEnvName` in
+  `services/lib/env-config.ts`, `flagEnv` in `services/platform/config/store.ts`). A Platform
+  Operator switches it on for a production test academy only, once the academy has the moderation
+  contact and safeguarding lead below;
+- with a valid `CloudflareStream` value AND the platform flag `community.video.available` on, the
+  real provider is used in any environment (`registry.ts`); without the flag it is not;
 - cron jobs (the purge) run in cloud environments, not under `encore run`.
 
 Use test content only: no real child, no real academy.

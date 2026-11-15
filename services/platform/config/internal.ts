@@ -528,18 +528,22 @@ export const platformCapabilityFlag = api(
 /**
  * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
  * for the environment, then the operator's overrides. For an owning service that must refuse a
- * module's calls while it is switched off, whatever the client shows (spec 055 CD-9).
+ * module's calls while it is switched off, whatever the client shows (spec 055 CD-9). `on` is
+ * false whenever the flag store could not be read (`source: "defaults"`).
  */
 export const moduleFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
-  async (req: { key: string }): Promise<{ on: boolean }> =>
+  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
         throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
       const a = getAuthData() as AuthData | null;
       if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
-      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
-      return { on: values[req.key as keyof typeof values] === true };
+      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      // Fails closed: with the store unreadable only the catalogue default is known, and a default
+      // of "on" must never bring back a module an operator switched off for this academy. A server
+      // gate (community, the module-gated settings, notification categories) answers "off" then.
+      return { on: source === "store" && values[req.key as keyof typeof values] === true, source };
     }),
 );
 

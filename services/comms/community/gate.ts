@@ -42,6 +42,23 @@ async function ask(key: string, authData?: AuthData, fresh = false): Promise<boo
   return on;
 }
 
+export const EXTERNAL_UNAVAILABLE =
+  "Sharing to outside social channels isn't available yet. It opens once the consent wording has been reviewed.";
+
+/**
+ * The platform flag `community.externalPublishing.available` (decision CD-22: publishing to the
+ * academy's outside social channels stays off until a lawyer has read the consent wording). Off
+ * everywhere by default, platform only, and off when the flag store can't be read.
+ */
+export async function externalPublishingAvailable(): Promise<boolean> {
+  try {
+    const f = await config.capabilityFlag({ key: "community.externalPublishing.available" });
+    return f.on && f.source === "store";
+  } catch {
+    return false;
+  }
+}
+
 /** Is the community on for the signed-in caller in `tenantId`? */
 export async function communityOn(tenantId: string): Promise<boolean> {
   const a = getAuthData() as AuthData | null;

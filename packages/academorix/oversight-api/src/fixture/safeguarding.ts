@@ -330,8 +330,57 @@ function view(
   };
 }
 
+/** The clocks of the pack (version 3): triage within, and the report within after triage. */
+const CLOCKS = BY_SEVERITY.map((s) => ({
+  severity: s.severity,
+  triageHours: s.targetHours,
+  referralHours: s.targetHours,
+}));
+
 export function safeguardingFixture(rt: FixtureRuntime): SafeguardingApi {
   return {
+    getReferralHandoff: () =>
+      rt.read("getReferralHandoff", () => {
+        const caller = rt.caller("safeguarding");
+        const { world, official } = caller;
+        const p = privacyFor(world.profile);
+        const shared = triageTimesShared(rt.state);
+        const lead = official.can.viewSafeguardingByAcademy;
+        const leaves = official.leaves;
+        const f = figuresOf(leaves);
+        const whole = wholeOffices(leaves);
+        const offices = OFFICES.filter((o) =>
+          LEAVES.filter((l) => LEAF_OFFICE[l] === o).every((l) => leaves.includes(l)),
+        );
+        const high = BY_SEVERITY.find((s) => s.severity === "high")!;
+        return {
+          asOf: { at: world.workedOutAt, lateAcademies: 0 },
+          clocks: CLOCKS,
+          escalationMinutes: 15,
+          triageTimes: shared ? "shared" : "not_shared",
+          referrals: {
+            made30Days: p.banded(f.referrals, whole),
+            allWithinTime: shared ? true : null,
+            late: lead && shared ? p.banded(0, true) : null,
+          },
+          byOffice: offices.map((o) => ({
+            officeId: world.officeOf[o].id,
+            referrals30Days: p.banded(officeFigures(o).referrals, true),
+          })),
+          example: {
+            referredAt: world.at("2026-11-14T14:20:00"),
+            to: world.def.referral.body,
+            reference: world.def.referral.reference,
+            severity: "high",
+            triagedAt: world.at("2026-11-14T11:05:00"),
+            targetHours: high.targetHours,
+            withinTime: shared ? true : null,
+            academyCode: "0412",
+          },
+          can: { viewByAcademy: lead },
+        };
+      }),
+
     getSafeguarding: (query = {}) =>
       rt.read("getSafeguarding", () => {
         const caller = rt.caller("safeguarding");

@@ -35,6 +35,7 @@ import { ALL, ScopePicker } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -653,7 +654,14 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
   return (
     <PageShell variant="list">
       <PageHeader
-        actions={<ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <ActionLink href="/safeguarding/referral">
+              {t("oversight.referral.link", { authority: session.authority.shortName })}
+            </ActionLink>
+            <ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />
+          </div>
+        }
         description={
           <>
             {/* The privacy line is part of the page head: the one notice below is the alert. */}

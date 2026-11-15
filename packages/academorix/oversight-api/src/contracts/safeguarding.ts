@@ -7,6 +7,7 @@ import type {
   IsoDate,
   IsoDateTime,
   LicenceStatus,
+  LocalizedText,
   OfficialRef,
   Rate,
 } from "./common";
@@ -145,7 +146,60 @@ export interface SafeguardingView {
   can: { viewByAcademy: boolean; askForLead: boolean };
 }
 
+/** The times the pack requires for a concern of one severity (board CcReferralFlow). */
+export interface ReferralClock {
+  severity: TriageSeverity;
+  /** Hours the academy's lead has to triage a concern raised. */
+  triageHours: number;
+  /** Hours to report after triage. */
+  referralHours: number;
+}
+
+/**
+ * How a mandatory report travels (board CcReferralFlow): the academy reports to the body the law
+ * names, and the authority learns only that it happened and whether in time. Counts and times
+ * only: no case, child, reporter, body's reply or case id ever leaves the academy.
+ */
+export interface ReferralHandoff {
+  asOf: AsOf;
+  /** From the authority's pack: the clocks, never a literal in a screen. */
+  clocks: readonly ReferralClock[];
+  /** Minutes the academy's lead has to answer an immediate-risk concern before the deputy is called. */
+  escalationMinutes: number;
+  /** `null` where triage times are not part of the authority's links (the clocks stay). */
+  triageTimes: "shared" | "not_shared";
+  referrals: {
+    made30Days: SafetyCount;
+    /** `null` where triage times are not shared. */
+    allWithinTime: boolean | null;
+    /** Referrals made after the required time: the safeguarding lead only, else `null`. */
+    late: SafetyCount | null;
+  };
+  byOffice: readonly { officeId: string; referrals30Days: SafetyCount }[];
+  /**
+   * A sample of what the academy's record holds and what leaves it, so the page can show both: the
+   * body reported to, a masked reference, when, and the severity and time of triage. Invented.
+   */
+  example: {
+    referredAt: IsoDateTime;
+    to: LocalizedText;
+    /** The body's reference, masked to the last four characters. */
+    reference: string;
+    severity: TriageSeverity;
+    triagedAt: IsoDateTime;
+    targetHours: number;
+    /** `null` where triage times are not shared. */
+    withinTime: boolean | null;
+    /** What the count event carries: an academy code and nothing else of the academy's. */
+    academyCode: string;
+  };
+  /** Who sees it by academy: the safeguarding lead. Everyone else by office and nationally. */
+  can: { viewByAcademy: boolean };
+}
+
 export interface SafeguardingApi {
+  /** How a referral reaches the authority: the clocks, the count by office and a sample record. */
+  getReferralHandoff(): Promise<ReferralHandoff>;
   getSafeguarding(query?: { scope?: string }): Promise<SafeguardingView>;
   /**
    * "Ask for a lead": adds the standard "a safeguarding lead is named" to the academy's

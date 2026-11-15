@@ -9,14 +9,7 @@ import { usePathway } from "@academorix/oversight-api/react";
 import { EntityLink } from "@/components/entity-link";
 import { DataTable, type Column } from "@/components/data-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import {
-  CountValue,
-  DataBar,
-  Panel,
-  QueryState,
-  RateValue,
-  usePrivacyText,
-} from "@/components/kit";
+import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";

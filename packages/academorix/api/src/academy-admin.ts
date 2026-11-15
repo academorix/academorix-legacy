@@ -62,8 +62,11 @@ export interface RotatedApiKey extends CreatedApiKey {
 
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
-/** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
-export type CustomDomainPurpose = "console" | "website";
+/**
+ * What a custom domain serves: the console, the academy website (ADR-0021 §4), or an
+ * organisation's hub page (`hub`: listed and managed only by the hub's own endpoints).
+ */
+export type CustomDomainPurpose = "console" | "website" | "hub";
 
 export interface CustomDomainView {
   id: Id<"customDomain">;

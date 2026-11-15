@@ -47,6 +47,7 @@ export * from "./goals";
 export * from "./coach-notes";
 export * from "./marketing";
 export * from "./website";
+export * from "./website-asks";
 export * from "./competition";
 export * from "./match";
 export * from "./stories";

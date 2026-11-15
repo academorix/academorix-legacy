@@ -37,6 +37,7 @@ import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
 import { MARKETING_ROUTES } from "./routes-marketing";
 import { WEBSITE_ROUTES } from "./routes-website";
+import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
@@ -1734,6 +1735,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
   ...WEBSITE_ROUTES,
+  ...WEBSITE_ASKS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,

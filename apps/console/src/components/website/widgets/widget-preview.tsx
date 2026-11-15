@@ -17,6 +17,7 @@ import {
   draftKey,
   choicesOf,
   frameMessage,
+  branchKeyOf,
   frameUrl,
   hostOf,
   sectionButton,
@@ -107,6 +108,7 @@ export function WidgetPreview({
           lang,
           defaultLocale: fallbackLocale,
           id: FRAME_ID,
+          only: branchKeyOf(view.branchKeys, draft.branch),
         })
       : null;
 

@@ -67,6 +67,7 @@ import {
   fallbackUrl,
   keyNameFrom,
   isReadyWidget,
+  branchKeyOf,
   snippetParts,
   testPageUrl,
   textIn,
@@ -92,8 +93,8 @@ import {
  * renders, the published website's own choices, the academy's records through the owning
  * services' console hooks, the site address, and the publishable keys (step 4's allowed sites,
  * step 5's key in the code and its Latest or Pinned loader, step 6's "Check my site":
- * `useWidgetKeys` in @academorix/api/react). Narrowing a widget to one branch waits for the branches' public keys
- * from the API (the radios stay off, with the reason beside them).
+ * `useWidgetKeys` in @academorix/api/react). A widget narrowed to one branch carries the branch's
+ * public key from the live site (`branchKeys`): the code's `branch=` and the frame's `only=`.
  */
 
 type Set = (patch: Partial<WidgetDraft>) => void;
@@ -292,7 +293,15 @@ interface ShowRow {
 /** A trial window of 180 days, as the editor's trial picker uses (live-items.tsx). */
 const TRIAL_WINDOW_DAYS = 180;
 
-export function ShowsStep({ draft, view }: { draft: WidgetDraft; view: SiteEditorV2View }) {
+export function ShowsStep({
+  draft,
+  view,
+  set,
+}: {
+  draft: WidgetDraft;
+  view: SiteEditorV2View;
+  set: Set;
+}) {
   const w = useWidgetT();
   const { locale } = useI18n();
   const doc = view.published;
@@ -366,7 +375,8 @@ export function ShowsStep({ draft, view }: { draft: WidgetDraft; view: SiteEdito
         <RadioGroup
           aria-labelledby="widget-branch-label"
           className="flex flex-col gap-1"
-          value="all"
+          value={draft.branch && branchKeyOf(view.branchKeys, draft.branch) ? draft.branch : "all"}
+          onChange={(v) => set({ branch: v === "all" ? null : v })}
         >
           <Label className="type-small font-semibold" id="widget-branch-label">
             {w("console.website.widgets.shows.branch")}
@@ -384,16 +394,25 @@ export function ShowsStep({ draft, view }: { draft: WidgetDraft; view: SiteEdito
               </span>
             </Radio.Content>
           </Radio>
-          {branches.map((b) => (
-            <Radio key={b.ref} isDisabled value={b.ref}>
-              <Radio.Content className="flex w-full items-center gap-2">
-                <Radio.Control>
-                  <Radio.Indicator />
-                </Radio.Control>
-                <span className="type-small">{choiceLabel(b, lang, fallback)}</span>
-              </Radio.Content>
-            </Radio>
-          ))}
+          {branches.map((b) => {
+            // Only a branch on the LIVE site has a public key the widget can be narrowed to.
+            const live = !!branchKeyOf(view.branchKeys, b.ref);
+            return (
+              <Radio key={b.ref} isDisabled={!live} value={b.ref}>
+                <Radio.Content className="flex w-full items-center gap-2">
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <span className="type-small grow">{choiceLabel(b, lang, fallback)}</span>
+                  {live ? null : (
+                    <span className="type-caption text-muted">
+                      {w("console.website.widgets.shows.branchNotLive")}
+                    </span>
+                  )}
+                </Radio.Content>
+              </Radio>
+            );
+          })}
         </RadioGroup>
       ) : null}
 
@@ -807,6 +826,7 @@ export function CodeStep({
           academy: academyName,
         }),
         key: key?.key ?? null,
+        branchKey: branchKeyOf(view.branchKeys, draft.branch),
       })
     : null;
 
@@ -970,7 +990,10 @@ export function TestStep({
 }) {
   const w = useWidgetT();
   const doc = view.published;
-  const href = origin && doc ? testPageUrl(origin, draft, doc.defaultLocale) : null;
+  const href =
+    origin && doc
+      ? testPageUrl(origin, draft, doc.defaultLocale, branchKeyOf(view.branchKeys, draft.branch))
+      : null;
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">

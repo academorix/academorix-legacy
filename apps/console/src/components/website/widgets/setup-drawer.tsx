@@ -232,7 +232,7 @@ function SetupFlow({
       theme: draft.theme,
       lang: draft.lang,
       keyId: draft.keyId ?? null,
-      branch: null,
+      branch: draft.branch ?? null,
     };
     const name = editing?.name ?? w(`console.website.widgets.kind.${draft.widget}.name`);
     try {
@@ -259,7 +259,7 @@ function SetupFlow({
     ) : step === 1 ? (
       <StyleStep academyName={site.academyName} draft={draft} set={set} view={site.view} />
     ) : step === 2 ? (
-      <ShowsStep draft={draft} view={site.view} />
+      <ShowsStep draft={draft} set={set} view={site.view} />
     ) : step === 3 ? (
       <SitesStep draft={draft} set={set} />
     ) : step === 4 ? (

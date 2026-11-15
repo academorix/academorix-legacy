@@ -110,6 +110,11 @@ export interface WidgetDraft {
   version?: WidgetVersion;
   /** The publishable key the code carries (`wk_…`); null = the first working live key. */
   keyId?: string | null;
+  /**
+   * Narrowed to one branch (its `scp_…` ref; null or absent = every branch). The code and the
+   * frame carry the branch's PUBLIC key (`branchKeys` on the editor view), never the ref.
+   */
+  branch?: string | null;
 }
 
 export const DEFAULT_DRAFT: WidgetDraft = {
@@ -120,9 +125,11 @@ export const DEFAULT_DRAFT: WidgetDraft = {
   lang: "auto",
   version: "latest",
   keyId: null,
+  branch: null,
 };
 
 const KEY_ID = /^wk_[A-Za-z0-9_-]{12}$/;
+const BRANCH_REF = /^scp_[A-Za-z0-9]{6,40}$/;
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], dflt: T): T =>
   typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : dflt;
@@ -138,7 +145,24 @@ export function draftFrom(raw: unknown): WidgetDraft {
     lang: pick(r.lang, WIDGET_LANGS, DEFAULT_DRAFT.lang),
     version: pick(r.version, WIDGET_VERSIONS, "latest"),
     keyId: typeof r.keyId === "string" && KEY_ID.test(r.keyId) ? r.keyId : null,
+    branch: typeof r.branch === "string" && BRANCH_REF.test(r.branch) ? r.branch : null,
   };
+}
+
+/** A branch's public key as the site and the loader accept it (`branch=`, `only=`). */
+const BRANCH_KEY = /^[A-Za-z0-9_-]{1,40}$/;
+
+/**
+ * The public key of the draft's branch (pure): from the live site's `branchKeys`, or null when
+ * the widget shows every branch, or the branch is no longer on the live site.
+ */
+export function branchKeyOf(
+  branchKeys: readonly { ref: string; key: string }[] | undefined,
+  branch: string | null | undefined,
+): string | null {
+  if (!branch) return null;
+  const k = branchKeys?.find((b) => b.ref === branch)?.key ?? null;
+  return k && BRANCH_KEY.test(k) ? k : null;
 }
 
 // --- keys ----------------------------------------------------------------------------------------
@@ -308,14 +332,17 @@ export function snippetParts(input: {
   fallbackText: string;
   /** The publishable key (public), or null while there is none. */
   key?: string | null;
+  /** The branch's public key when the widget is narrowed to one (`branchKeyOf`). */
+  branchKey?: string | null;
 }): CodePart[] {
-  const { origin, draft, fallbackHref, fallbackText, key } = input;
+  const { origin, draft, fallbackHref, fallbackText, key, branchKey } = input;
   const el = `academorix-${draft.widget}`;
   const attrs: [string, string][] = [];
   if (draft.look !== "card") attrs.push(["look", draft.look]);
   attrs.push(["theme", draft.theme]);
   attrs.push(["lang", draft.lang]);
   if (draft.mode !== "inline") attrs.push(["mode", draft.mode]);
+  if (branchKey && BRANCH_KEY.test(branchKey)) attrs.push(["branch", branchKey]);
   // The board's layout: the script's attributes on their own lines, the element right under it.
   const parts: CodePart[] = [
     { kind: "plain", text: "<script async\n  " },
@@ -380,10 +407,13 @@ export function frameUrl(input: {
   lang: SiteLocale;
   defaultLocale: SiteLocale;
   id?: string;
+  /** The branch's public key when narrowed to one (the loader's `only=`). */
+  only?: string | null;
 }): string {
   const prefix = input.lang === input.defaultLocale ? "" : `/${input.lang}`;
   const q = new URLSearchParams({ v: "1", look: input.look, theme: input.theme });
   if (input.id) q.set("id", input.id);
+  if (input.only && BRANCH_KEY.test(input.only)) q.set("only", input.only);
   return `${input.origin}${prefix}/~embed/${input.widget}?${q.toString()}`;
 }
 
@@ -395,6 +425,7 @@ export const testPageUrl = (
   origin: string,
   draft: WidgetDraft,
   defaultLocale: SiteLocale,
+  only?: string | null,
 ): string =>
   frameUrl({
     origin,
@@ -403,6 +434,7 @@ export const testPageUrl = (
     theme: draft.theme,
     lang: draft.lang === "auto" ? defaultLocale : draft.lang,
     defaultLocale,
+    only,
   });
 
 /** A frame message, or null when it is not one of ours for frame `id`. */

@@ -1,4 +1,4 @@
-import { useWidgetKeys, useWidgetUsage } from "@academorix/api/react";
+import { useSavedWidgets, useWidgetKeys, useWidgetUsage } from "@academorix/api/react";
 import { ArrowDownToLine, Hourglass, Key, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 
 import { WebsiteStrings } from "../website-strings";
 import { KeysTab } from "./keys-tab";
+import { SavedWidgetsTab } from "./saved-widgets";
 import { UsageTab, usageCsv } from "./usage-tab";
 import { hostOf } from "./widgets-model";
 import { useWidgetT } from "./strings";
@@ -107,6 +108,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
   const [period, setPeriod] = useUrlView<(typeof PERIODS)[number]>("days", PERIODS, "30");
   const days = period === "7" ? 7 : 30;
   const keys = useWidgetKeys();
+  const saved = useSavedWidgets();
   const usage = useWidgetUsage(days, tab === "usage");
   const [creating, setCreating] = useState(false);
   const title = w("console.website.widgets.title");
@@ -218,7 +220,8 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
           {
             id: "widgets",
             label: w("console.website.widgets.tab.widgets"),
-            content: <WidgetsTab />,
+            count: saved.data?.widgets.length ?? null,
+            content: <SavedWidgetsTab />,
           },
           {
             id: "keys",
@@ -260,30 +263,6 @@ function DisabledWithReason({
       </Tooltip.Trigger>
       <Tooltip.Content placement="top">{reason}</Tooltip.Content>
     </Tooltip>
-  );
-}
-
-/** Saved widgets: the list comes with the next release; set-up and the code work now. */
-function WidgetsTab() {
-  const w = useWidgetT();
-  const navigate = useNavigate();
-  return (
-    <section
-      aria-label={w("console.website.widgets.tab.widgets")}
-      className="rounded-xl border border-separator bg-surface"
-    >
-      <EmptyState
-        action={
-          <Button variant="secondary" onPress={() => void navigate("new")}>
-            <Plus aria-hidden className="size-4" />
-            {w("console.website.widgets.add")}
-          </Button>
-        }
-        illustration="academy"
-        title={w("console.website.widgets.list.empty.title")}
-        why={w("console.website.widgets.list.empty.why")}
-      />
-    </section>
   );
 }
 

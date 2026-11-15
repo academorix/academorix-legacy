@@ -36,6 +36,7 @@ import { EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorPreviewBar } from "./editor-preview-bar";
+import { LinkPagesProvider, type LinkPage } from "./fields";
 import {
   ScheduleNotices,
   SchedulePublishDialog,
@@ -360,17 +361,41 @@ function EditorBody({
     else void navigate("/settings/website");
   };
 
+  // "Opens": the site's own pages, then the built-in ones its sections make (canvas EditorMain).
+  const linkPages = useMemo<LinkPage[]>(() => {
+    const own = doc.pages
+      .filter((p) => !p.hidden)
+      .map((p) => ({ path: p.path, name: p.title[lang] || p.title[doc.defaultLocale] || p.path }));
+    const has = (kind: SiteSectionKindV2) =>
+      doc.pages.some((p) => p.sections.some((x) => x.kind === kind));
+    const built: LinkPage[] = (
+      [
+        ["/trial", "trials"],
+        ["/register", "programmes"],
+        ["/news", "news"],
+      ] as const
+    )
+      .filter(([path, kind]) => has(kind) && !own.some((p) => p.path === path))
+      .map(([path]) => ({
+        path,
+        name: t.dynamic(`console.website.link.page${path.replace("/", ".")}`, path),
+      }));
+    return [...own, ...built];
+  }, [doc, lang, t]);
+
   const endPanel = (
-    <EndPanel
-      canShowFees={view.canShowFees}
-      doc={doc}
-      edit={edit}
-      lang={lang}
-      selection={selection}
-      slots={slots}
-      onSectionAction={onSectionAction}
-      onSelect={setSelection}
-    />
+    <LinkPagesProvider value={linkPages}>
+      <EndPanel
+        canShowFees={view.canShowFees}
+        doc={doc}
+        edit={edit}
+        lang={lang}
+        selection={selection}
+        slots={slots}
+        onSectionAction={onSectionAction}
+        onSelect={setSelection}
+      />
+    </LinkPagesProvider>
   );
   const Surface = surface === "website" ? null : slots.surfaces?.[surface];
   const Provider = slots.Provider ?? PassThrough;

@@ -31,9 +31,11 @@ import {
   Skeleton,
   TextField,
 } from "@heroui/react";
-import { useState } from "react";
+import { clsx } from "clsx";
+import { Fragment, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import {
   formatDate,
@@ -41,7 +43,14 @@ import {
   formatShortDate,
   formatTime,
 } from "@/components/dashboard/format";
-import { ErrorState, Notice, StatusChip, SummaryTable, notify } from "@/components/platform";
+import {
+  ErrorState,
+  Notice,
+  StatusChip,
+  SummaryTable,
+  notify,
+  type SummaryColumn,
+} from "@/components/platform";
 
 import { ConfirmItsYou, needsStepUp } from "./confirm-its-you";
 import { useWidgetT } from "./strings";
@@ -67,7 +76,7 @@ type Query = {
 const host = (site: string) => site.replace(/^https?:\/\//, "");
 
 /** "Today, 10:12", "Yesterday", "13 Nov, 18:40". */
-function useWhen() {
+export function useWhen() {
   const w = useWidgetT();
   return (iso: string | null, withTime = true): string => {
     if (!iso) return "";
@@ -229,129 +238,172 @@ function KeysTable({
 }) {
   const w = useWidgetT();
   const when = useWhen();
+  const phone = useMediaQuery("(max-width: 639px)");
   const seen = keys.flatMap((k) => k.seenElsewhere.map((s) => ({ k, s })));
+  const columns: SummaryColumn<WidgetKeyWire>[] = [
+    {
+      id: "key",
+      header: w("console.website.widgets.keys.col.key"),
+      cell: (k) => (
+        <span className="flex flex-col gap-0.5">
+          <b className="type-small font-semibold">{k.name}</b>
+          <bdi className="type-caption font-mono text-muted" dir="ltr">
+            {k.prefix}…
+          </bdi>
+        </span>
+      ),
+    },
+    {
+      id: "kind",
+      header: w("console.website.widgets.keys.col.kind"),
+      cell: (k) => <KindTag kind={k.kind} />,
+    },
+    {
+      id: "sites",
+      header: w("console.website.widgets.keys.col.sites"),
+      cell: (k) =>
+        k.sites.length ? (
+          <span className="type-small">
+            <bdi dir="ltr">{host(k.sites[0]!.site)}</bdi>
+            {k.sites.length > 1 ? (
+              <span className="type-caption ms-1 text-muted">
+                {w("console.website.widgets.keys.more", { count: k.sites.length - 1 })}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="type-small text-muted">{w("console.website.widgets.keys.noSites")}</span>
+        ),
+    },
+    {
+      id: "lastUsed",
+      header: w("console.website.widgets.keys.col.lastUsed"),
+      cell: (k) => (
+        <span className="type-small tabular-nums">
+          {k.lastUsedAt ? when(k.lastUsedAt) : w("console.website.widgets.keys.notUsed")}
+        </span>
+      ),
+    },
+    {
+      id: "madeBy",
+      header: w("console.website.widgets.keys.col.madeBy"),
+      cell: (k) => (
+        <span className="type-small flex items-center gap-2">
+          <StaffAvatar
+            decorative
+            className="size-6"
+            name={k.createdByName}
+            role="admin"
+            userId={k.createdById}
+          />
+          <span>{k.createdByName}</span>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: w("console.website.widgets.keys.col.status"),
+      cell: (k) => <KeyStatus k={k} />,
+    },
+    {
+      id: "actions",
+      header: <span className="sr-only">{w("console.website.widgets.keys.col.actions")}</span>,
+      align: "end",
+      cell: (k) =>
+        canManage ? (
+          <span className="flex justify-end gap-2">
+            <Button
+              aria-label={w("console.website.widgets.keys.rotateA11y", { name: k.name })}
+              size="sm"
+              variant="ghost"
+              onPress={() => onRotate(k)}
+            >
+              {/* rtl-physical: a rotation arrow turns the same way in every language */}
+              <ArrowRotateRight aria-hidden className="size-4" />
+              {w("console.website.widgets.keys.rotate")}
+            </Button>
+            <Button
+              aria-label={w("console.website.widgets.keys.revokeA11y", { name: k.name })}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => onRevoke(k)}
+            >
+              {w("console.website.widgets.keys.revoke")}
+            </Button>
+          </span>
+        ) : null,
+    },
+  ];
+  const seenRow = (k: WidgetKeyWire, site: WidgetKeyWire["seenElsewhere"][number]) => (
+    <SeenElsewhere
+      canManage={canManage}
+      host={site.host}
+      keyId={k.id}
+      keyName={k.name}
+      times={site.times}
+    />
+  );
+  // Phone: the shared cards, then the "seen on" notes, each naming its key.
+  if (phone)
+    return (
+      <>
+        <SummaryTable
+          caption={w("console.website.widgets.tab.keys")}
+          columns={columns}
+          getRowId={(k) => k.id}
+          rows={keys}
+        />
+        {seen.length ? (
+          <ul className="flex flex-col gap-1 border-t border-separator p-1.5">
+            {seen.map(({ k, s }) => (
+              <li key={`${k.id}:${s.host}`} className="rounded-lg bg-warning-soft px-3 py-2.5">
+                {seenRow(k, s)}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </>
+    );
+  // Wider: the board's table, a key's "seen on" note as a full-width row right under it.
+  const th = "type-small px-3 py-2 text-start font-medium text-muted";
   return (
-    <>
-      <SummaryTable
-        caption={w("console.website.widgets.tab.keys")}
-        columns={[
-          {
-            id: "key",
-            header: w("console.website.widgets.keys.col.key"),
-            cell: (k) => (
-              <span className="flex flex-col gap-0.5">
-                <b className="type-small font-semibold">{k.name}</b>
-                <bdi className="type-caption font-mono text-muted" dir="ltr">
-                  {k.prefix}…
-                </bdi>
-              </span>
-            ),
-          },
-          {
-            id: "kind",
-            header: w("console.website.widgets.keys.col.kind"),
-            cell: (k) => <KindTag kind={k.kind} />,
-          },
-          {
-            id: "sites",
-            header: w("console.website.widgets.keys.col.sites"),
-            cell: (k) =>
-              k.sites.length ? (
-                <span className="type-small">
-                  <bdi dir="ltr">{host(k.sites[0]!.site)}</bdi>
-                  {k.sites.length > 1 ? (
-                    <span className="type-caption ms-1 text-muted">
-                      {w("console.website.widgets.keys.more", { count: k.sites.length - 1 })}
-                    </span>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="type-small text-muted">
-                  {w("console.website.widgets.keys.noSites")}
-                </span>
-              ),
-          },
-          {
-            id: "lastUsed",
-            header: w("console.website.widgets.keys.col.lastUsed"),
-            cell: (k) => (
-              <span className="type-small tabular-nums">
-                {k.lastUsedAt ? when(k.lastUsedAt) : w("console.website.widgets.keys.notUsed")}
-              </span>
-            ),
-          },
-          {
-            id: "madeBy",
-            header: w("console.website.widgets.keys.col.madeBy"),
-            cell: (k) => (
-              <span className="type-small flex items-center gap-2">
-                <StaffAvatar
-                  decorative
-                  className="size-6"
-                  name={k.createdByName}
-                  role="admin"
-                  userId={k.createdById}
-                />
-                <span>{k.createdByName}</span>
-              </span>
-            ),
-          },
-          {
-            id: "status",
-            header: w("console.website.widgets.keys.col.status"),
-            cell: (k) => <KeyStatus k={k} />,
-          },
-          {
-            id: "actions",
-            header: (
-              <span className="sr-only">{w("console.website.widgets.keys.col.actions")}</span>
-            ),
-            align: "end",
-            cell: (k) =>
-              canManage ? (
-                <span className="flex justify-end gap-2">
-                  <Button
-                    aria-label={w("console.website.widgets.keys.rotateA11y", { name: k.name })}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => onRotate(k)}
+    <div className="overflow-x-auto">
+      <table className="type-small w-full min-w-[880px]">
+        <caption className="sr-only">{w("console.website.widgets.tab.keys")}</caption>
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th key={c.id} className={clsx(th, c.align === "end" && "text-end")} scope="col">
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {keys.map((k, i) => (
+            <Fragment key={k.id}>
+              <tr className="border-t border-separator">
+                {columns.map((c) => (
+                  <td
+                    key={c.id}
+                    className={clsx("px-3 py-2.5 align-middle", c.align === "end" && "text-end")}
                   >
-                    {/* rtl-physical: a rotation arrow turns the same way in every language */}
-                    <ArrowRotateRight aria-hidden className="size-4" />
-                    {w("console.website.widgets.keys.rotate")}
-                  </Button>
-                  <Button
-                    aria-label={w("console.website.widgets.keys.revokeA11y", { name: k.name })}
-                    size="sm"
-                    variant="danger-soft"
-                    onPress={() => onRevoke(k)}
-                  >
-                    {w("console.website.widgets.keys.revoke")}
-                  </Button>
-                </span>
-              ) : null,
-          },
-        ]}
-        getRowId={(k) => k.id}
-        minWidth={880}
-        rows={keys}
-      />
-      {seen.length ? (
-        <ul className="flex flex-col gap-1 border-t border-separator p-1.5">
-          {seen.map(({ k, s }) => (
-            <li key={`${k.id}:${s.host}`} className="rounded-lg bg-warning-soft px-3 py-2.5">
-              <SeenElsewhere
-                canManage={canManage}
-                host={s.host}
-                keyId={k.id}
-                keyName={k.name}
-                times={s.times}
-              />
-            </li>
+                    {c.cell(k, i)}
+                  </td>
+                ))}
+              </tr>
+              {k.seenElsewhere.map((s) => (
+                <tr key={`${k.id}:${s.host}`} className="bg-warning-soft">
+                  <td className="px-3 py-2.5" colSpan={columns.length}>
+                    {seenRow(k, s)}
+                  </td>
+                </tr>
+              ))}
+            </Fragment>
           ))}
-        </ul>
-      ) : null}
-    </>
+        </tbody>
+      </table>
+    </div>
   );
 }
 

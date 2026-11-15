@@ -1,4 +1,10 @@
-import { useMe } from "@academorix/api/react";
+import {
+  useCreateSavedWidget,
+  useMe,
+  useSaveSavedWidget,
+  useSavedWidgets,
+} from "@academorix/api/react";
+import type { SavedWidgetWire } from "@academorix/domain";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +17,7 @@ import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useParams } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import {
@@ -122,12 +129,25 @@ function GateInDrawer({ site }: { site: WidgetsSite }) {
   );
 }
 
-/** Waits for who is signed in, so the draft is read for this academy and this person only. */
+/**
+ * Waits for who is signed in, so the draft is read for this academy and this person only. At
+ * /website/widgets/<id> it also waits for the saved widget, whose choices the steps start from.
+ */
 function SetupOwner(props: SetupProps) {
   const me = useMe();
+  const { widgetId } = useParams();
+  const saved = useSavedWidgets(!!widgetId);
   const owner = draftOwner(me.data?.activeTenantId, me.data?.user.id);
-  if (me.isPending) return null;
-  return <SetupFlow key={owner ?? "none"} {...props} owner={owner} />;
+  if (me.isPending || (widgetId && saved.isPending)) return null;
+  const editing = widgetId ? (saved.data?.widgets.find((x) => x.id === widgetId) ?? null) : null;
+  return (
+    <SetupFlow
+      key={`${owner ?? "none"}:${editing?.id ?? "new"}`}
+      {...props}
+      editing={editing}
+      owner={owner}
+    />
+  );
 }
 
 interface SetupProps {
@@ -149,17 +169,25 @@ function SetupFlow({
   onNarrow,
   onLabel,
   owner,
-}: SetupProps & { owner: string | null }) {
+  editing,
+}: SetupProps & { owner: string | null; editing: SavedWidgetWire | null }) {
   const w = useWidgetT();
   const layer = useOverlayLayer();
   const overlay = useRouteOverlay();
+  const create = useCreateSavedWidget();
+  const update = useSaveSavedWidget();
   const storage = useMemo(() => browserDraftStorage(), []);
-  const key = draftStorageKey(owner, FLOW_ID);
+  // A saved widget keeps its own draft while it is changed; a new one the flow's.
+  const key = draftStorageKey(owner, editing ? `${FLOW_ID}:${editing.id}` : FLOW_ID);
 
   const [state, setState] = useState(() => {
     const saved = readDraft<Record<string, unknown>>(storage, key, STEPS.length);
     return {
-      draft: saved ? draftFrom(saved.values) : DEFAULT_DRAFT,
+      draft: saved
+        ? draftFrom(saved.values)
+        : editing
+          ? draftFrom({ widget: editing.widget, ...editing.settings })
+          : DEFAULT_DRAFT,
       step: saved?.stepIndex ?? 0,
       savedAt: saved?.savedAt || null,
     };
@@ -196,10 +224,28 @@ function SetupFlow({
   // The dialog's accessible name follows the step (the board's "…, step 2 of 6, Style").
   useEffect(() => onLabel(label), [label, onLabel]);
 
-  const finish = () => {
+  // "Save widget": the choices are kept on the server (the Widgets tab's row), the draft dropped.
+  const finish = async () => {
+    const settings = {
+      look: draft.look,
+      mode: draft.mode,
+      theme: draft.theme,
+      lang: draft.lang,
+      keyId: draft.keyId ?? null,
+      branch: null,
+    };
+    const name = editing?.name ?? w(`console.website.widgets.kind.${draft.widget}.name`);
+    try {
+      if (editing)
+        await update.mutateAsync({ id: editing.id, name, widget: draft.widget, settings });
+      else await create.mutateAsync({ name, widget: draft.widget, settings });
+    } catch (e) {
+      notify.apiError(e);
+      return;
+    }
     writeDraft(storage, key, null);
-    notify.success(w("console.website.widgets.done.title"), {
-      description: w("console.website.widgets.done.body"),
+    notify.success(w("console.website.widgets.saved.title"), {
+      description: w("console.website.widgets.saved.body"),
     });
     overlay.handleSuccess();
   };
@@ -309,9 +355,9 @@ function SetupFlow({
             {w("console.website.widgets.drawer.asYouGo")}
           </span>
           {last ? (
-            <Button onPress={finish}>
+            <Button isPending={create.isPending || update.isPending} onPress={() => void finish()}>
               <Check aria-hidden className="size-4" />
-              {w("console.website.widgets.drawer.done")}
+              {w("console.website.widgets.drawer.save")}
             </Button>
           ) : (
             <Button onPress={() => go(step + 1)}>

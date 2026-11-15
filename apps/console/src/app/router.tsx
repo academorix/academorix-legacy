@@ -1350,7 +1350,11 @@ export const routes: RouteObject[] = [
                 <WebsiteWidgets />
               </RoutePage>
             ),
-            children: [{ path: "new", element: <WebsiteWidgetSetup /> }],
+            children: [
+              { path: "new", element: <WebsiteWidgetSetup /> },
+              // A saved widget, changed in the same set-up (the Widgets tab's Edit).
+              { path: ":widgetId", element: <WebsiteWidgetSetup /> },
+            ],
           },
           { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {

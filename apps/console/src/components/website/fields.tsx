@@ -1,7 +1,7 @@
 import type { SiteLink, SiteLocale, SiteText } from "@academorix/domain";
 import { ArrowDown, ArrowUp, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Switch, TextArea, TextField } from "@heroui/react";
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ReactNode } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
@@ -340,6 +340,20 @@ export function Segmented<T extends string>({
   );
 }
 
+/** A page a link can open: the site's own pages and the built-in ones (canvas EditorMain). */
+export interface LinkPage {
+  path: string;
+  name: string;
+}
+
+const LinkPagesContext = createContext<readonly LinkPage[] | null>(null);
+
+/** The pages "Opens" offers, set once around the settings panel by the editor. */
+export const LinkPagesProvider = LinkPagesContext.Provider;
+
+/** The "Another address" choice of the page picker. */
+const OTHER = "__address";
+
 /** A link: the words per language and where it goes (a page path, https://, mailto:, tel:). */
 export function LinkFields({
   link,
@@ -354,6 +368,11 @@ export function LinkFields({
   labelText?: string;
 }) {
   const t = useT();
+  const pages = useContext(LinkPagesContext);
+  const known = pages?.find((p) => p.path === link.href) ?? null;
+  // "Another address" stays chosen while the address is typed, even when it is still empty.
+  const [typing, setTyping] = useState(false);
+  const other = !pages || typing || (!known && link.href !== "");
   return (
     <div className="grid gap-3">
       <LangText
@@ -364,14 +383,37 @@ export function LinkFields({
         value={link.label}
         onChange={(label) => onChange({ ...link, label })}
       />
-      <PlainText
-        help={t("console.settings.website.linkHelp")}
-        inputMode="url"
-        label={t("console.settings.website.linkHref")}
-        maxLength={500}
-        value={link.href}
-        onChange={(href) => onChange({ ...link, href: href.trim() })}
-      />
+      {pages ? (
+        // "Opens: Book a trial": a page of the site or a built-in one, or another address.
+        <EnumCombobox
+          description={other ? undefined : t("console.website.link.opensHelp")}
+          label={t("console.website.link.opens")}
+          options={[
+            ...pages.map((p) => ({ id: p.path, label: p.name, description: p.path })),
+            { id: OTHER, label: t("console.website.link.other") },
+          ]}
+          value={other ? OTHER : (known?.path ?? null)}
+          onChange={(id) => {
+            if (id === OTHER || id === null) {
+              setTyping(true);
+              if (known) onChange({ ...link, href: "" });
+              return;
+            }
+            setTyping(false);
+            onChange({ ...link, href: id });
+          }}
+        />
+      ) : null}
+      {other ? (
+        <PlainText
+          help={t("console.settings.website.linkHelp")}
+          inputMode="url"
+          label={t("console.settings.website.linkHref")}
+          maxLength={500}
+          value={link.href}
+          onChange={(href) => onChange({ ...link, href: href.trim() })}
+        />
+      ) : null}
     </div>
   );
 }

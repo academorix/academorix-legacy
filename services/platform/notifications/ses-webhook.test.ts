@@ -1,7 +1,7 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 
 import { newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
@@ -10,11 +10,12 @@ import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import {
   handleSesWebhook,
-  isSnsCertUrl,
+  resetSesWebhookThrottleForTests,
+  snsCertUrl,
   snsStringToSign,
   type SesWebhookDeps,
 } from "./ses-webhook";
-import { emailSuppressed } from "./suppressions";
+import { emailHash, emailSuppressed } from "./suppressions";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const PEM = publicKey.export({ type: "spki", format: "pem" }).toString();
@@ -23,7 +24,7 @@ const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const REGION = "me-central-1";
 const ACCOUNT = "123456789012";
 const TOPIC = `arn:aws:sns:${REGION}:${ACCOUNT}:academorix-ses-events`;
-const CERT = `https://sns.${REGION}.amazonaws.com/SimpleNotificationService-test.pem`;
+const CERT = `https://sns.${REGION}.amazonaws.com/SimpleNotificationService-0123abcd.pem`;
 
 /** An injected logger: every call recorded, so a test can prove what never reaches a log. */
 const logged: unknown[][] = [];
@@ -49,7 +50,7 @@ function sns(fields: Record<string, string>, key = privateKey, version = "2") {
     Type: "Notification",
     MessageId: "m-1",
     TopicArn: TOPIC,
-    Timestamp: "2026-11-14T10:00:00.000Z",
+    Timestamp: new Date().toISOString(),
     SignatureVersion: version,
     SigningCertURL: CERT,
     ...fields,
@@ -61,10 +62,18 @@ function sns(fields: Record<string, string>, key = privateKey, version = "2") {
   return { rawBody: JSON.stringify(m) };
 }
 
+beforeEach(() => {
+  resetSesWebhookThrottleForTests();
+  logged.length = 0;
+  confirmed = [];
+});
+
 let W: TestWorld;
+let B: TestWorld;
 let guardian: string;
 beforeAll(async () => {
   W = await buildTestWorld("ses");
+  B = await buildTestWorld("ses-b");
   guardian = (await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk }))
     .guardians[0]!.userId;
   await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
@@ -72,7 +81,11 @@ beforeAll(async () => {
   );
 });
 
-async function seedDelivery(providerRef: string, category = "marketing") {
+async function seedDelivery(
+  providerRef: string,
+  category = "marketing",
+  toHash: string | null = null,
+) {
   const nid = newPublicId("notification");
   const did = newPublicId("delivery");
   const now = new Date();
@@ -105,6 +118,7 @@ async function seedDelivery(providerRef: string, category = "marketing") {
       status: "sent",
       attempts: [],
       providerRef,
+      toHash,
       sendAt: now,
       nextRetryAt: null,
       lastError: null,
@@ -128,26 +142,50 @@ const event = (over: Record<string, unknown>, id: string, messageId: string) =>
   });
 
 describe("SNS verification", () => {
-  it("accepts only SNS hosts for the certificate", () => {
-    expect(isSnsCertUrl(CERT)).toBe(true);
+  it("accepts only the configured region's SNS host and a hex certificate name", () => {
+    expect(snsCertUrl(CERT, REGION)).toBe(CERT);
     for (const u of [
-      "https://sns.me-central-1.amazonaws.com.evil.test/a.pem",
-      "https://evil.test/sns.me-central-1.amazonaws.com/a.pem",
-      "http://sns.me-central-1.amazonaws.com/a.pem",
-      "https://sns.me-central-1.amazonaws.com:8443/a.pem",
-      "https://s3.amazonaws.com/a.pem",
-      "https://sns.me-central-1.amazonaws.com/a.txt",
+      "https://sns.s3.amazonaws.com/SimpleNotificationService-0a.pem",
+      `https://sns.eu-west-1.amazonaws.com/SimpleNotificationService-0a.pem`,
+      `${CERT}?x=1`,
+      `${CERT}#f`,
+      `https://sns.${REGION}.amazonaws.com/SimpleNotificationService-xyz.pem`,
+      `https://sns.${REGION}.amazonaws.com/SimpleNotificationService-.pem`,
+      `https://sns.${REGION}.amazonaws.com/x/SimpleNotificationService-0a.pem`,
+      `https://sns.${REGION}.amazonaws.com.evil.test/SimpleNotificationService-0a.pem`,
+      "https://evil.test/sns.me-central-1.amazonaws.com/SimpleNotificationService-0a.pem",
+      `http://sns.${REGION}.amazonaws.com/SimpleNotificationService-0a.pem`,
+      `https://sns.${REGION}.amazonaws.com:8443/SimpleNotificationService-0a.pem`,
+      `https://user:pw@sns.${REGION}.amazonaws.com/SimpleNotificationService-0a.pem`,
+      `https://sns.${REGION}.amazonaws.com/a.txt`,
       "not a url",
     ])
-      expect(isSnsCertUrl(u)).toBe(false);
+      expect(snsCertUrl(u, REGION), u).toBeNull();
+  });
+
+  it("fetches the normalised certificate URL, never an S3 look-alike", async () => {
+    const urls: string[] = [];
+    const spy = { ...deps, fetchCert: async (u: string) => (urls.push(u), PEM) };
+    await handleSesWebhook(sns({ Message: "{}" }), spy);
+    expect(urls).toEqual([CERT]);
+    urls.length = 0;
+    const s3 = sns({
+      Message: "{}",
+      SigningCertURL: "https://sns.s3.amazonaws.com/SimpleNotificationService-0a.pem",
+    });
+    expect((await handleSesWebhook(s3, spy)).status).toBe(401);
+    expect(urls).toEqual([]);
   });
 
   it("503 without configuration; 401 for a bad signature, a wrong cert host; 403 for a wrong topic", async () => {
+    const unconfigured = { ...deps, accountId: "" };
+    expect((await handleSesWebhook(sns({ Message: "{}" }), unconfigured)).status).toBe(503);
+    expect(logged.length).toBe(1);
     expect((await handleSesWebhook(sns({ Message: "{}" }), null)).status).toBe(503);
     expect(
       (await handleSesWebhook(sns({ Message: "{}" }), { ...deps, accountId: "" })).status,
     ).toBe(503);
-    expect(logged.length).toBeGreaterThan(0);
+    expect(logged.length).toBe(1); // the second refusal inside a minute is not logged again
     expect(JSON.stringify(logged)).toContain("email.ses.accountId is not set");
     expect((await handleSesWebhook(sns({ Message: "{}" }, other.privateKey), deps)).status).toBe(
       401,
@@ -175,9 +213,8 @@ describe("SNS verification", () => {
       );
   });
 
-  it("confirms a subscription only for our topic and SNS host", async () => {
-    confirmed = [];
-    const url = `https://sns.${REGION}.amazonaws.com/?Action=ConfirmSubscription&Token=t`;
+  it("confirms a subscription only for our topic and a plain SNS confirm URL", async () => {
+    const url = `https://sns.${REGION}.amazonaws.com/?Action=ConfirmSubscription&TopicArn=${encodeURIComponent(TOPIC)}&Token=t`;
     const sub = (over: Record<string, string>) =>
       sns({
         Type: "SubscriptionConfirmation",
@@ -191,10 +228,95 @@ describe("SNS verification", () => {
     expect(
       (await handleSesWebhook(sub({ TopicArn: `arn:aws:sns:${REGION}:1:x` }), deps)).status,
     ).toBe(403);
-    expect(
-      (await handleSesWebhook(sub({ SubscribeURL: "https://evil.test/?Token=t" }), deps)).status,
-    ).toBe(503);
+    const host = `sns.${REGION}.amazonaws.com`;
+    const topicQ = `TopicArn=${encodeURIComponent(TOPIC)}`;
+    for (const bad of [
+      "https://evil.test/?Token=t",
+      `https://u:p@${host}/?Action=ConfirmSubscription&${topicQ}&Token=t`,
+      `https://${host}/x?Action=ConfirmSubscription&${topicQ}&Token=t`,
+      `https://${host}/?Action=Other&${topicQ}&Token=t`,
+      `https://${host}/?Action=ConfirmSubscription&Token=t`,
+      `https://${host}/?Action=ConfirmSubscription&TopicArn=${encodeURIComponent(`arn:aws:sns:${REGION}:${ACCOUNT}:other`)}&Token=t`,
+      `https://${host}/?Action=ConfirmSubscription&${topicQ}#f`,
+      `https://${host}:8443/?Action=ConfirmSubscription&${topicQ}`,
+    ])
+      expect((await handleSesWebhook(sub({ SubscribeURL: bad }), deps)).status, bad).toBe(503);
     expect(confirmed).toHaveLength(1);
+  });
+
+  it("pins the topic name when one is configured, before any certificate fetch", async () => {
+    let fetched = 0;
+    const pinned = {
+      ...deps,
+      topic: "academorix-ses-events",
+      fetchCert: async () => (fetched++, PEM),
+    };
+    expect((await handleSesWebhook(sns({ Message: "{}" }), pinned)).status).toBe(200);
+    expect(fetched).toBe(1);
+    const other_ = `arn:aws:sns:${REGION}:${ACCOUNT}:someone-elses`;
+    expect((await handleSesWebhook(sns({ Message: "{}", TopicArn: other_ }), pinned)).status).toBe(
+      403,
+    );
+    // A foreign account or region is refused before the fetch too, signed or not.
+    expect(
+      (
+        await handleSesWebhook(
+          {
+            rawBody: JSON.stringify({
+              ...JSON.parse(sns({ Message: "{}" }).rawBody),
+              TopicArn: "arn:aws:sns:eu-west-1:1:x",
+            }),
+          },
+          pinned,
+        )
+      ).status,
+    ).toBe(403);
+    expect(fetched).toBe(1);
+  });
+
+  it("ignores a message outside the one-hour / five-minute timestamp window, with a warning", async () => {
+    const now = new Date();
+    const at = (ms: number) => new Date(now.getTime() + ms).toISOString();
+    const send = (Timestamp: string) =>
+      handleSesWebhook(sns({ Message: "{}", Timestamp }), deps, now);
+    expect(JSON.parse((await send(at(-59 * 60_000))).body)).toEqual({ ok: true, ignored: true });
+    expect(logged).toHaveLength(0);
+    for (const t of [at(-61 * 60_000), at(6 * 60_000), "not a time", ""]) {
+      logged.length = 0;
+      const res = await send(t);
+      expect(res.status).toBe(200);
+      expect(JSON.parse(res.body)).toEqual({ ok: true, ignored: true });
+      expect(logged).toHaveLength(1);
+    }
+    // Inside the window the event is acted on (a confirmation is confirmed).
+    const url = `https://sns.${REGION}.amazonaws.com/?Action=ConfirmSubscription&TopicArn=${encodeURIComponent(TOPIC)}&Token=t`;
+    await handleSesWebhook(
+      sns({
+        Type: "SubscriptionConfirmation",
+        Message: "x",
+        Token: "t",
+        SubscribeURL: url,
+        Timestamp: at(-1000),
+      }),
+      deps,
+      now,
+    );
+    expect(confirmed).toEqual([url]);
+  });
+
+  it("a certificate fetch failure answers 503 and logs at most once a minute", async () => {
+    const down = {
+      ...deps,
+      fetchCert: async () => {
+        throw new Error("down");
+      },
+    };
+    const now = new Date();
+    expect((await handleSesWebhook(sns({ Message: "{}" }), down, now)).status).toBe(503);
+    expect((await handleSesWebhook(sns({ Message: "{}" }), down, now)).status).toBe(503);
+    expect(logged).toHaveLength(1);
+    await handleSesWebhook(sns({ Message: "{}" }), down, new Date(now.getTime() + 61_000));
+    expect(logged).toHaveLength(2);
   });
 
   it("verifies a version 1 (SHA1) signature too", async () => {
@@ -286,5 +408,122 @@ describe("SES events", () => {
       deps,
     );
     expect(JSON.parse(res.body)).toEqual({ ok: true, ignored: true });
+  });
+
+  it("a Bcc's bounce or delivery does not touch the guardian's row; the matching address does", async () => {
+    const id = await seedDelivery("ses-msg-3", "marketing", emailHash("Parent@Example.test"));
+    const bcc = "accounts@example.test";
+    // Only the Bcc bounces: nothing recorded against the guardian.
+    await handleSesWebhook(
+      event(
+        {
+          eventType: "Bounce",
+          bounce: { bounceType: "Permanent", bouncedRecipients: [{ emailAddress: bcc }] },
+        },
+        id,
+        "ses-msg-3",
+      ),
+      deps,
+    );
+    expect((await row(id)).status).toBe("sent");
+    // Only the Bcc is delivered: the guardian's row does not move.
+    await handleSesWebhook(
+      event({ eventType: "Delivery", delivery: { recipients: [bcc] } }, id, "ses-msg-3"),
+      deps,
+    );
+    expect((await row(id)).status).toBe("sent");
+    const none = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      emailSuppressed(em, bcc, "schedule"),
+    );
+    expect(none).toBeNull();
+    // Both recipients bounce: the matching one moves the row and is suppressed, the Bcc is not.
+    await handleSesWebhook(
+      event(
+        {
+          eventType: "Bounce",
+          bounce: {
+            bounceType: "Permanent",
+            bouncedRecipients: [{ emailAddress: bcc }, { emailAddress: "parent@example.test" }],
+          },
+        },
+        id,
+        "ses-msg-3",
+      ),
+      deps,
+    );
+    expect((await row(id)).status).toBe("bounced");
+    const after = await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => ({
+      parent: await emailSuppressed(em, "parent@example.test", "schedule"),
+      bcc: await emailSuppressed(em, bcc, "schedule"),
+    }));
+    expect(after).toEqual({ parent: "hard_bounce", bcc: null });
+    expect(JSON.stringify(logged)).not.toContain("example.test");
+  });
+
+  it("a delivery event with no recipient list still moves the row once", async () => {
+    const id = await seedDelivery("ses-msg-4", "marketing", emailHash("p@example.test"));
+    await handleSesWebhook(event({ eventType: "Delivery", delivery: {} }, id, "ses-msg-4"), deps);
+    expect((await row(id)).status).toBe("delivered");
+  });
+
+  it("Open reads the row like Resend's opened; Click is accepted", async () => {
+    const id = await seedDelivery("ses-msg-5", "marketing", emailHash("p@example.test"));
+    const mail = { destination: ["p@example.test"] };
+    for (const eventType of ["Open", "Click"]) {
+      const res = await handleSesWebhook(
+        sns({
+          Message: JSON.stringify({
+            eventType,
+            mail: {
+              messageId: "ses-msg-5",
+              tags: { tenant: [W.tenantId], delivery: [id] },
+              ...mail,
+            },
+          }),
+        }),
+        deps,
+      );
+      expect(res.status).toBe(200);
+      expect(JSON.parse(res.body)).toEqual({ ok: true });
+    }
+    expect((await row(id)).status).toBe("read");
+  });
+
+  it("an event whose delivery tag, message id or tenant does not match a row changes nothing", async () => {
+    const id = await seedDelivery("ses-msg-6", "marketing", emailHash("victim@example.test"));
+    const bounce = {
+      eventType: "Bounce",
+      bounce: {
+        bounceType: "Permanent",
+        bouncedRecipients: [{ emailAddress: "victim@example.test" }],
+      },
+    };
+    const tagged = (tenant: string, delivery: string, messageId: string) =>
+      sns({
+        Message: JSON.stringify({
+          ...bounce,
+          mail: { messageId, tags: { tenant: [tenant], delivery: [delivery] } },
+        }),
+      });
+    for (const req of [
+      tagged(W.tenantId, newPublicId("delivery"), "ses-msg-6"), // no such delivery
+      tagged(W.tenantId, id, "someone-elses-message"), // another message's id
+      tagged(B.tenantId, id, "ses-msg-6"), // a tenant that does not own the row
+      sns({
+        Message: JSON.stringify({
+          ...bounce,
+          mail: { messageId: "ses-msg-6", tags: { tenant: [W.tenantId] } },
+        }),
+      }), // no delivery tag
+    ]) {
+      expect((await handleSesWebhook(req, deps)).status).toBe(200);
+    }
+    expect((await row(id)).status).toBe("sent");
+    for (const t of [W.tenantId, B.tenantId]) {
+      const hit = await withTenant(await getOrm(), { tenantID: t }, (em) =>
+        emailSuppressed(em, "victim@example.test", "schedule"),
+      );
+      expect(hit).toBeNull();
+    }
   });
 });

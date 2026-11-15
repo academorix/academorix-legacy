@@ -18,15 +18,26 @@ import { json, readBody, type WebhookResult } from "./webhooks";
  * that has this URL as an HTTPS subscription. There is no shared secret: the message is signed
  * by SNS, so before anything in it is acted on:
  *
- *   1. the signing certificate URL must be https on `sns.<region>.amazonaws.com` (a `.pem`);
+ *   1. the signing certificate URL must be EXACTLY `https://sns.<email.ses.region>.amazonaws.com/
+ *      SimpleNotificationService-<hex>.pem` (no port, user info, query or fragment; a loose
+ *      `sns.*.amazonaws.com` pattern would admit the S3 bucket "sns", whose owner could serve a
+ *      certificate of their own and sign anything);
  *   2. the signature (version 1 SHA1 or version 2 SHA256 over the documented string) must verify
  *      against that certificate — a mismatch answers 401 and changes nothing;
- *   3. the topic ARN must be `arn:aws:sns:<email.ses.region>:<email.ses.accountId>:<topic>`: anyone
- *      can make an SNS topic that signs validly, so a foreign topic answers 403.
+ *   3. the topic ARN must be `arn:aws:sns:<email.ses.region>:<email.ses.accountId>:<topic>` (and
+ *      `<topic>` is `email.ses.topic` when that is set): anyone can make an SNS topic that signs
+ *      validly, so a foreign topic answers 403. It is checked BEFORE the certificate is fetched
+ *      (the ARN is signed, so the signature still covers it), so a stranger's message costs no fetch.
  *
  * A SubscriptionConfirmation is confirmed (one GET of its `SubscribeURL`, which must itself be
  * on that region's SNS host) only after all three. Without `email.ses.accountId` every request
- * answers 503 and logs an error (SNS retries, so nothing is lost once it is set).
+ * answers 503 and logs a warning at most once a minute (SNS retries, so nothing is lost once it is
+ * set). `email.ses.topic` pins the topic name too (empty = any topic of the account). After the
+ * signature and topic pass, a message whose Timestamp is unparsable, over an hour old or over five
+ * minutes ahead is answered 200 `{ignored:true}` with one warning (SNS re-sends with the ORIGINAL
+ * Timestamp for about an hour, so the window cannot be shorter; it bounds a captured message's
+ * replay). A repeated message needs no memory of its own: see `applyEmailEvent`, where a repeat
+ * changes nothing.
  *
  * The events carry the same tags as Resend's (`tenant` + `delivery`, set by `ses.ts`), so an event
  * finds its academy and delivery row with no cross-tenant lookup, then goes through the same
@@ -53,6 +64,8 @@ export interface SesWebhookDeps {
   /** `email.ses.region` / `email.ses.accountId`: the one topic the webhook trusts. */
   region: string;
   accountId: string;
+  /** `email.ses.topic`: the one topic name trusted ("" = any topic of the account). */
+  topic?: string;
   /** The PEM at a (host-checked) certificate URL. */
   fetchCert: (url: string) => Promise<string>;
   /** One GET of a (host-checked) SubscribeURL. */
@@ -61,22 +74,32 @@ export interface SesWebhookDeps {
   log?: { error: typeof error; warn: typeof warn };
 }
 
-/** https://sns.<region>.amazonaws.com/….pem — nothing else is ever fetched. */
-export function isSnsCertUrl(raw: string): boolean {
+/**
+ * The normalised certificate URL when it is exactly `https://sns.<region>.amazonaws.com/
+ * SimpleNotificationService-<hex>.pem` for the CONFIGURED region, else null. Nothing else is
+ * ever fetched.
+ */
+export function snsCertUrl(raw: string, region: string): string | null {
   try {
     const u = new URL(raw);
-    return (
-      u.protocol === "https:" &&
-      /^sns\.[a-z0-9-]+\.amazonaws\.com$/.test(u.hostname) &&
-      !u.port &&
-      !u.username &&
-      !u.password &&
-      u.pathname.endsWith(".pem")
-    );
+    if (
+      u.protocol !== "https:" ||
+      u.hostname !== `sns.${region}.amazonaws.com` ||
+      u.port ||
+      u.username ||
+      u.password ||
+      u.search ||
+      u.hash ||
+      !/^\/SimpleNotificationService-[0-9a-f]+\.pem$/.test(u.pathname)
+    )
+      return null;
+    return `https://${u.hostname}${u.pathname}`;
   } catch {
-    return false;
+    return null;
   }
 }
+
+export const isSnsCertUrl = (raw: string, region: string) => snsCertUrl(raw, region) !== null;
 
 const NOTIFICATION_FIELDS = ["Message", "MessageId", "Subject", "Timestamp", "TopicArn", "Type"];
 const CONFIRMATION_FIELDS = [
@@ -118,13 +141,44 @@ export function verifySnsSignature(m: SnsMessage, pem: string): boolean {
   }
 }
 
-const topicMatches = (arn: string, d: Pick<SesWebhookDeps, "region" | "accountId">) =>
-  arn.startsWith(`arn:aws:sns:${d.region}:${d.accountId}:`) &&
-  /^[A-Za-z0-9_-]{1,256}$/.test(arn.slice(`arn:aws:sns:${d.region}:${d.accountId}:`.length));
+const topicMatches = (arn: string, d: Pick<SesWebhookDeps, "region" | "accountId" | "topic">) => {
+  const prefix = `arn:aws:sns:${d.region}:${d.accountId}:`;
+  if (!arn.startsWith(prefix)) return false;
+  const name = arn.slice(prefix.length);
+  return d.topic ? name === d.topic : /^[A-Za-z0-9_-]{1,256}$/.test(name);
+};
+
+const HOUR = 3_600_000;
+const AHEAD = 300_000;
+const CERT_MAX_BYTES = 16 * 1024;
+const WARN_EVERY = 60_000;
+
+/** A warning at most once a minute per key: anyone can POST here, so a flood must not flood the log. */
+const lastWarn = new Map<string, number>();
+function warnOnce(
+  key: string,
+  now: Date,
+  log: Pick<NonNullable<SesWebhookDeps["log"]>, "warn">,
+  text: string,
+) {
+  const last = lastWarn.get(key);
+  if (last !== undefined && now.getTime() - last < WARN_EVERY) return;
+  lastWarn.set(key, now.getTime());
+  log.warn(text);
+}
+/** Tests: forget the once-a-minute throttle state. */
+export const resetSesWebhookThrottleForTests = () => lastWarn.clear();
 
 interface SesEvent {
   eventType?: string;
-  mail?: { messageId?: string; timestamp?: string; tags?: Record<string, string[] | string> };
+  mail?: {
+    messageId?: string;
+    timestamp?: string;
+    destination?: string[];
+    tags?: Record<string, string[] | string>;
+  };
+  open?: { timestamp?: string };
+  click?: { timestamp?: string };
   bounce?: {
     bounceType?: string;
     timestamp?: string;
@@ -140,28 +194,32 @@ const tag = (e: SesEvent, name: string): string | undefined => {
 };
 
 /** Map one SES event to the shared kind; Transient / Undetermined bounces are SES's to retry. */
-function sesKind(e: SesEvent): { kind: Kind; address: string | null; at?: string } | null {
+function sesKind(e: SesEvent): { kind: Kind; addresses: string[]; at?: string } | null {
+  const list = (xs: ({ emailAddress?: string } | undefined)[] | undefined) =>
+    (xs ?? []).flatMap((x) => (x?.emailAddress ? [x.emailAddress] : []));
   switch (e.eventType) {
     case "Delivery":
       return {
         kind: "delivered",
-        address: e.delivery?.recipients?.[0] ?? null,
+        addresses: e.delivery?.recipients ?? [],
         at: e.delivery?.timestamp,
       };
     case "Bounce":
       return e.bounce?.bounceType === "Permanent"
-        ? {
-            kind: "bounced",
-            address: e.bounce.bouncedRecipients?.[0]?.emailAddress ?? null,
-            at: e.bounce.timestamp,
-          }
+        ? { kind: "bounced", addresses: list(e.bounce.bouncedRecipients), at: e.bounce.timestamp }
         : null;
     case "Complaint":
       return {
         kind: "complained",
-        address: e.complaint?.complainedRecipients?.[0]?.emailAddress ?? null,
+        addresses: list(e.complaint?.complainedRecipients),
         at: e.complaint?.timestamp,
       };
+    // Open / Click name no recipient: the message's destination is the candidate list (the row's
+    // hash picks the right one, as for Resend's opened / clicked).
+    case "Open":
+      return { kind: "opened", addresses: e.mail?.destination ?? [], at: e.open?.timestamp };
+    case "Click":
+      return { kind: "clicked", addresses: e.mail?.destination ?? [], at: e.click?.timestamp };
     default:
       return null;
   }
@@ -174,7 +232,11 @@ export async function handleSesWebhook(
   now = new Date(),
 ): Promise<WebhookResult> {
   if (!deps?.accountId || !deps.region) {
-    (deps?.log ?? { error }).error(
+    // Anyone can POST here: a warning, at most once a minute, never one error per request.
+    warnOnce(
+      "unconfigured",
+      now,
+      deps?.log ?? { warn },
       "ses webhook refused: email.ses.accountId is not set in this environment",
     );
     return json(503, { error: "not configured" });
@@ -194,19 +256,26 @@ export async function handleSesWebhook(
     typeof m.Type !== "string"
   )
     return json(401, { error: "unauthorized" });
-  if (!isSnsCertUrl(m.SigningCertURL)) return json(401, { error: "unauthorized" });
+  const certUrl = snsCertUrl(m.SigningCertURL, deps.region);
+  if (!certUrl) return json(401, { error: "unauthorized" });
+  // Before any fetch: the ARN is part of what is signed, so the verification below still covers it.
+  if (!topicMatches(m.TopicArn, deps)) {
+    log.warn("ses webhook refused: a message from another topic");
+    return json(403, { error: "forbidden" });
+  }
   let pem: string;
   try {
-    pem = await deps.fetchCert(m.SigningCertURL);
+    pem = await deps.fetchCert(certUrl);
   } catch {
-    log.error("ses webhook: the SNS signing certificate could not be fetched");
+    warnOnce("fetch", now, log, "ses webhook: the SNS signing certificate could not be fetched");
     return json(503, { error: "temporarily unavailable" });
   }
   if (!verifySnsSignature(m, pem)) return json(401, { error: "unauthorized" });
-  // Signed — by someone's SNS. Only our account + region's topic may talk to us.
-  if (!topicMatches(m.TopicArn, deps)) {
-    log.warn("ses webhook refused: a validly signed message from another topic");
-    return json(403, { error: "forbidden" });
+  // Signed by an SNS topic that is ours. Replays: only a message inside the window is acted on.
+  const sent = m.Timestamp ? Date.parse(m.Timestamp) : Number.NaN;
+  if (Number.isNaN(sent) || now.getTime() - sent > HOUR || sent - now.getTime() > AHEAD) {
+    log.warn("ses webhook: a message outside the one-hour timestamp window was ignored");
+    return json(200, { ok: true, ignored: true });
   }
   if (m.Type === "SubscriptionConfirmation") {
     let ok = false;
@@ -216,7 +285,13 @@ export async function handleSesWebhook(
         u &&
         u.protocol === "https:" &&
         u.hostname === `sns.${deps.region}.amazonaws.com` &&
-        !u.port
+        !u.port &&
+        !u.username &&
+        !u.password &&
+        !u.hash &&
+        u.pathname === "/" &&
+        u.searchParams.get("Action") === "ConfirmSubscription" &&
+        u.searchParams.get("TopicArn") === m.TopicArn
       )
         ok = await deps.confirm(u.toString());
     } catch {
@@ -252,7 +327,8 @@ export async function handleSesWebhook(
     kind: mapped.kind,
     tenantId,
     providerRef: messageId,
-    address: mapped.address,
+    deliveryId: tag(ev, "delivery"),
+    addresses: mapped.addresses,
     at,
     now,
   });
@@ -261,12 +337,32 @@ export async function handleSesWebhook(
 
 const certCache = new Map<string, string>();
 
+/** The body, refusing more than `max` bytes (an honest certificate is ~1.6 kB). */
+async function readCapped(r: Response, max: number): Promise<string> {
+  const len = Number(r.headers.get("content-length") ?? 0);
+  if (len > max || !r.body) throw new Error("certificate too large");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new Error("certificate too large");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 async function fetchCert(url: string): Promise<string> {
   const hit = certCache.get(url);
   if (hit) return hit;
   const r = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: "error" });
   if (!r.ok) throw new Error("certificate fetch failed");
-  const pem = await r.text();
+  const pem = await readCapped(r, CERT_MAX_BYTES);
   if (certCache.size > 8) certCache.clear();
   certCache.set(url, pem);
   return pem;
@@ -283,10 +379,10 @@ export const sesWebhook = api.raw(
   async (req, resp) => {
     let result: WebhookResult;
     try {
-      const { region, accountId } = envConfig().email.ses;
+      const { region, accountId, topic } = envConfig().email.ses;
       result = await handleSesWebhook(
         { rawBody: await readBody(req) },
-        accountId ? { region, accountId, fetchCert, confirm } : null,
+        accountId ? { region, accountId, topic, fetchCert, confirm } : null,
       );
     } catch (e) {
       error("ses webhook failed", { error: e instanceof Error ? e.message : "unknown" });

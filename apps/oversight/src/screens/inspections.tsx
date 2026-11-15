@@ -1,4 +1,5 @@
 import type {
+  InspectionKind,
   InspectionRow,
   InspectionsView,
   OversightSession,
@@ -15,6 +16,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
+import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
@@ -33,10 +35,15 @@ import {
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { usePublishListOrder } from "@/components/kit-console/record-pager";
+import {
+  ResourceTable,
+  type ResourceColumn,
+  type RowAction,
+} from "@/components/kit-console/resource-table";
 import { useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { RECORD_LISTS, useRouteSheet } from "@/lib/drawer";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -225,6 +232,105 @@ function Agenda({
   );
 }
 
+const KINDS: readonly InspectionKind[] = [
+  "planned",
+  "unannounced",
+  "follow_up",
+  "renewal",
+  "thematic",
+];
+/** The list view's key: its saved layout (the drawer's order is published by the screen). */
+const VISITS_TABLE = "inspections-list";
+const visitId = (row: InspectionRow) => row.id;
+/** The calendar's order: by day, then by time. */
+const byWhen = (a: InspectionRow, b: InspectionRow) =>
+  a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
+
+/** The month's visits as the list's columns (board CcInspections, the List view). */
+function useVisitColumns(): ResourceColumn<InspectionRow>[] {
+  const { t, td, text } = useI18n();
+  const { date } = useFmt();
+  const names = useNames();
+  const findings = useFindingsText();
+  return [
+    {
+      id: "visit",
+      header: t("oversight.drawer.inspection.label"),
+      isPrimary: true,
+      cell: (row) => (
+        <span className="block space-y-0.5">
+          <EntityLink className="font-semibold" entity={{ kind: "inspection", id: row.id }}>
+            <bdi dir="ltr">{row.number}</bdi>
+          </EntityLink>
+          <span className="block text-xs font-normal text-muted">
+            {td(`oversight.visit.kind.${row.kind}`, row.kind)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "when",
+      header: t("oversight.drawer.inspection.when"),
+      cell: (row) => (
+        <span className="block whitespace-nowrap">
+          {date(row.date)} · <span dir="ltr">{row.time}</span>
+        </span>
+      ),
+    },
+    {
+      id: "academy",
+      header: t("oversight.drawer.academy.label"),
+      cell: (row) => (
+        <span className="block space-y-0.5">
+          <EntityLink className="font-medium" entity={{ kind: "academy", id: row.academy.id }}>
+            {text(row.academy.name)}
+          </EntityLink>
+          <span className="block text-xs text-muted">
+            {[text(row.branch.name), names.area(row.branch.areaId)].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "inspector",
+      header: t("oversight.drawer.inspection.inspector"),
+      cell: (row) => (
+        <span className="inline-flex items-center gap-1.5">
+          <PersonAvatar person={row.inspector} size="sm" />
+          {text(row.inspector.name)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("oversight.inspections.col.status"),
+      card: "status",
+      cell: (row) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <VisitChip status={row.status} />
+          {row.problem ? (
+            <ToneChip
+              icon={TriangleExclamation}
+              label={t(`oversight.inspections.problem.${row.problem}`)}
+              tone="warning"
+            />
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      id: "findings",
+      header: t("oversight.drawer.inspection.findings"),
+      cell: (row) =>
+        row.status === "done" ? (
+          findings(row.findings)
+        ) : (
+          <span className="text-muted">{t("oversight.drawer.inspection.notYet")}</span>
+        ),
+    },
+  ];
+}
+
 const LEVEL: Record<
   RiskLevel,
   { tone: "danger" | "warning" | "default"; icon: typeof CircleInfo }
@@ -375,6 +481,10 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const month = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? params.get("month")! : current;
   const scope = params.get("scope") ?? undefined;
   const inspectorId = params.get("inspector") ?? undefined;
+  const kind = KINDS.find((k) => k === params.get("kind"));
+  const mode = params.get("view") === "list" ? "list" : "calendar";
+  const drawers = useDrawers();
+  const columns = useVisitColumns();
   // The sheet is in the address: closed, open to choose an academy, or open for one academy.
   const offices = useOffices(session);
   const routeSheet = useRouteSheet();
@@ -398,6 +508,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
     ...monthRange(month),
     ...(scope ? { scope } : {}),
     ...(inspectorId ? { inspectorId } : {}),
+    ...(kind ? { kind } : {}),
   });
   const risk = useRiskList(scope ? { scope } : {});
   const firstFigures = useFirstFigures(session);
@@ -405,7 +516,8 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
 
   // The visits as the agenda lists them: the order an inspection's drawer steps through.
   const items = view.data?.items;
-  const order = useMemo(() => (items ?? []).map((i) => i.id), [items]);
+  const ordered = useMemo(() => (items ? [...items].sort(byWhen) : undefined), [items]);
+  const order = useMemo(() => (ordered ?? []).map((i) => i.id), [ordered]);
   usePublishListOrder(RECORD_LISTS.inspection, order);
 
   const inspectors = view.data?.inspectors ?? [];
@@ -435,6 +547,28 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
       ],
       value: inspectorId ?? ALL,
       onChange: (value) => set({ inspector: value === ALL ? null : value }),
+    },
+    {
+      id: "kind",
+      label: t("oversight.plan.kind"),
+      allLabel: t("oversight.inspections.allKinds"),
+      options: KINDS.map((k) => ({ id: k, label: t(`oversight.visit.kind.${k}`) })),
+      value: kind ?? ALL,
+      onChange: (value) => set({ kind: value === ALL ? null : value }),
+    },
+  ];
+  const clearAll = () => set({ scope: null, inspector: null, kind: null });
+
+  const rowActions: RowAction<InspectionRow>[] = [
+    {
+      id: "visit",
+      label: t("oversight.inspections.openVisit"),
+      onAction: (row) => drawers.open({ kind: "inspection", id: row.id }),
+    },
+    {
+      id: "academy",
+      label: t("oversight.inspections.openAcademy"),
+      onAction: (row) => drawers.open({ kind: "academy", id: row.academy.id }),
     },
   ];
 
@@ -482,7 +616,17 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
             </Button>
           ) : null}
         </div>
-        <Filters filters={filters} onClearAll={() => set({ scope: null, inspector: null })} />
+        {mode === "calendar" ? <Filters filters={filters} onClearAll={clearAll} /> : null}
+        <Segment
+          aria-label={t("oversight.inspections.view.label")}
+          className="ms-auto"
+          selectedKey={mode}
+          size="sm"
+          onSelectionChange={(key) => set({ view: key === "list" ? "list" : null })}
+        >
+          <Segment.Item id="calendar">{t("oversight.inspections.view.calendar")}</Segment.Item>
+          <Segment.Item id="list">{t("oversight.inspections.view.list")}</Segment.Item>
+        </Segment>
       </div>
 
       <QueryState query={view} rows={8}>
@@ -497,11 +641,45 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
               })}
             </p>
             <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <Agenda
-                firstRun={firstRun}
-                view={data}
-                onPlan={session.can.planInspections ? () => plan() : undefined}
-              />
+              {mode === "list" ? (
+                <ResourceTable
+                  ariaLabel={t("oversight.nav.inspections")}
+                  columns={columns}
+                  empty={
+                    firstRun
+                      ? {
+                          title: t("oversight.firstRun.agenda.title"),
+                          description: session.can.planInspections
+                            ? t("oversight.firstRun.agenda.body")
+                            : undefined,
+                          action: session.can.planInspections ? (
+                            <Button size="sm" variant="primary" onPress={() => plan()}>
+                              {t("oversight.plan.action")}
+                            </Button>
+                          ) : undefined,
+                        }
+                      : {
+                          title: t("oversight.inspections.empty.title"),
+                          description: t("oversight.inspections.empty.body"),
+                        }
+                  }
+                  filters={filters}
+                  getRowId={visitId}
+                  minWidth={920}
+                  noMatchHint={t("oversight.inspections.empty.body")}
+                  resource={{ query: view, rows: ordered, total: ordered?.length }}
+                  rowActions={rowActions}
+                  rowTitle={(row) => `${row.number} · ${text(row.academy.name)}`}
+                  tableId={VISITS_TABLE}
+                  onClearAll={clearAll}
+                />
+              ) : (
+                <Agenda
+                  firstRun={firstRun}
+                  view={data}
+                  onPlan={session.can.planInspections ? () => plan() : undefined}
+                />
+              )}
               <div className="space-y-4">
                 <Panel title={t("oversight.inspections.risk.title")}>
                   {firstRun ? (

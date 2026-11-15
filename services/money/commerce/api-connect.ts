@@ -19,7 +19,7 @@ import { coded, guard, withCode } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
-import { tenantRoot, userActor, writeOp } from "./op";
+import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { me, read, staff } from "./shared";
 import {
@@ -357,7 +357,12 @@ export const startConnectOnboarding = api(
       if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
-        { op: "connectAccount", key: `connect-account:${a.tenantID}`, request: {} },
+        {
+          op: "connectAccount",
+          key: `connect-account:${a.tenantID}`,
+          request: {},
+          actorKey: DERIVED,
+        },
         async (tx) => {
           const existing = await connectRow(tx.em);
           if (existing) return existing.account_ref;
@@ -614,7 +619,12 @@ export const completeConnectOAuth = api(
       const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(acct.id);
       await writeOp(
         userActor(a),
-        { op: "connectAccountLink", key: `connect-link:${a.tenantID}:${acct.id}`, request: {} },
+        {
+          op: "connectAccountLink",
+          key: `connect-link:${a.tenantID}:${acct.id}`,
+          request: {},
+          actorKey: DERIVED,
+        },
         async (tx) => {
           if (await connectRow(tx.em))
             throw coded.failedPrecondition(

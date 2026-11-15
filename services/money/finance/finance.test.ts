@@ -677,3 +677,39 @@ describe("finance overview (financeOverview)", () => {
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
 });
+
+describe("the durable idempotency row is per caller (C-37, review M3)", () => {
+  const save = (key: string, who: AuthData) =>
+    finance.saveCategory(
+      { idempotencyKey: key, code: "shared_key_cat", name: "Shared key", vatReclaimable: true },
+      { authData: who },
+    );
+
+  it("the same caller replays; another member with the same key and body is refused and learns nothing", async () => {
+    const key = idem();
+    const first = await save(key, W.owner);
+    expect((await save(key, W.owner)).id).toBe(first.id);
+    const refused = await save(key, W.admin).then(
+      () => null,
+      (e: { code?: string }) => e,
+    );
+    expect(refused?.code).toBe("failed_precondition");
+    expect(JSON.stringify(refused)).not.toContain(first.id);
+  });
+
+  it("the wearable-cost subscription (a system caller) replays its own redelivery", async () => {
+    const { onWearableCost } = await import("./subscriptions");
+    const msg = {
+      version: 1,
+      tenantId: W.tenantId,
+      eptsRequestId: `epts-${idem()}`,
+      provider: "footbar",
+      units: 1,
+      tier: "standard",
+      amountMinor: 500,
+      currency: "AED",
+    } as never;
+    await onWearableCost(msg);
+    await expect(onWearableCost(msg)).resolves.toBeUndefined();
+  });
+});

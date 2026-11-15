@@ -11,6 +11,7 @@ import { sport } from "@academorix/domain";
 import {
   Archive,
   ArrowUpFromLine,
+  Globe,
   Bell,
   Calendar,
   Eye,
@@ -369,16 +370,31 @@ export function TeamsView() {
             : undefined
         }
         secondary={
-          canEdit ? (
-            <ShortcutButton
-              shortcut="pageImport"
-              className="max-sm:flex-1"
-              variant="secondary"
-              onPress={() => void navigate("/teams/import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.teams.import.action")}
-            </ShortcutButton>
+          websiteOn || canEdit ? (
+            <>
+              {websiteOn ? (
+                // Which teams the website shows, and what of each (board TeamWebsiteSwitches).
+                <Button
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("/teams/website")}
+                >
+                  <Globe aria-hidden className="size-4" />
+                  {t("console.website.teams.open")}
+                </Button>
+              ) : null}
+              {canEdit ? (
+                <ShortcutButton
+                  shortcut="pageImport"
+                  className="max-sm:flex-1"
+                  variant="secondary"
+                  onPress={() => void navigate("/teams/import")}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {t("console.teams.import.action")}
+                </ShortcutButton>
+              ) : null}
+            </>
           ) : undefined
         }
         status="live"

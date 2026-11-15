@@ -458,6 +458,11 @@ const widgetsPage = () => import("@/components/website/widgets/widgets-page");
 const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
 // An organisation's website hub (board SiteOrgHub): the hub page's settings.
 const WebsiteOrgHub = named(() => import("@/components/website/org-hub"), "OrgHubRoute");
+// Which teams the website shows (board TeamWebsiteSwitches): the Teams page's Website view.
+const TeamsWebsite = named(
+  () => import("@/components/website/teams-website-page"),
+  "TeamsWebsiteRoute",
+);
 const WebsiteWidgetSetup = named(
   () => import("@/components/website/widgets/setup-drawer"),
   "WidgetSetupRoute",
@@ -982,6 +987,10 @@ export const routes: RouteObject[] = [
               { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
+          },
+          {
+            path: "teams/website",
+            element: page("scope.team.other", <TeamsWebsite />),
           },
           {
             path: "teams/rosters",

@@ -5,6 +5,8 @@ import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
 import { alertRulesFixture } from "./alertrules";
 import { alertsFixture } from "./alerts";
+import { customChainsFixture } from "./customchains";
+import { customConnectionsFixture } from "./customconnections";
 import { assistantFixture } from "./assistant";
 import { appealsFixture } from "./appeals";
 import { auditFixture } from "./audit";
@@ -77,6 +79,8 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...standardCompareFixture(rt),
     ...evidenceFixture(rt),
     ...alertsFixture(rt),
+    ...customChainsFixture(rt),
+    ...customConnectionsFixture(rt),
     ...alertRulesFixture(rt),
     ...academyRecordFixture(rt),
     ...compareFixture(rt),

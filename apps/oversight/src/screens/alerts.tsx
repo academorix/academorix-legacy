@@ -7,11 +7,12 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useAcknowledgeAlert, useAlerts, useRiskList } from "@academorix/oversight-api/react";
-import { Lock } from "@gravity-ui/icons";
+import { Lock, Sliders } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { AlertRulesSheet } from "@/components/alert-rules-sheet";
 import {
   AlertWhere,
   AssignAlertSheet,
@@ -362,6 +363,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
   const [dismissing, setDismissing] = useState<AlertRow | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [assigning, setAssigning] = useState<AlertRow | null>(null);
   const acknowledge = useAcknowledgeAlert();
   const [pending, setPending] = useState<string | null>(null);
@@ -503,11 +505,21 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
     <PageShell variant="list">
       <PageHeader
         actions={
-          tab === "priority" && session.can.planInspections ? (
-            <Button size="sm" variant="primary" onPress={() => routeSheet.open("plan-inspection")}>
-              {t("oversight.plan.action")}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="ghost" onPress={() => setRulesOpen(true)}>
+              <Sliders aria-hidden className="size-4" />
+              {t("oversight.alerts.rules.action")}
             </Button>
-          ) : null
+            {tab === "priority" && session.can.planInspections ? (
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={() => routeSheet.open("plan-inspection")}
+              >
+                {t("oversight.plan.action")}
+              </Button>
+            ) : null}
+          </div>
         }
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -567,6 +579,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
         />
       )}
 
+      {rulesOpen ? <AlertRulesSheet onClose={() => setRulesOpen(false)} /> : null}
       {dismissing ? (
         <DismissAlertSheet alert={dismissing} onClose={() => setDismissing(null)} />
       ) : null}

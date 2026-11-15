@@ -1,18 +1,25 @@
 import type {
   ApprovalChain,
   ApprovalsView,
+  CustomApprovalChain,
   Delegation,
   DelegationScope,
   OversightSession,
   RecentApproval,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useApprovals, useDelegateApprovals } from "@academorix/oversight-api/react";
+import {
+  useApprovalChains,
+  useApprovals,
+  useDelegateApprovals,
+} from "@academorix/oversight-api/react";
 import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
 import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
 import { DataTable, type Column } from "@/components/data-table";
+import { ExportMenu } from "@/components/export-menu";
+import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -243,6 +250,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
   const money = useMoney();
   const stack = useSettingsStack();
   const approvals = useApprovals();
+  const added = useApprovalChains();
 
   const stepName = (step: ApprovalChain["steps"][number]) =>
     step === "appeals_committee" || step === "second_approver"
@@ -293,6 +301,73 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
           {t("oversight.access.chain.people", {
             count: c.differentPeople,
             n: n(c.differentPeople),
+          })}
+        </span>
+      ),
+    },
+  ];
+
+  const exportApprovals = (v: ApprovalsView) => ({
+    head: [
+      t("oversight.access.chain.action"),
+      t("oversight.access.chain.steps"),
+      t("oversight.access.chain.rule"),
+    ],
+    rows: v.chains.map((c) => [
+      t(`oversight.access.chain.${c.action}`),
+      c.steps.map(stepName).join(" > "),
+      t("oversight.access.chain.people", { count: c.differentPeople, n: n(c.differentPeople) }),
+    ]),
+  });
+
+  // The chains the authority added beside the built-in ones (board CcApprovalChain, "Add a chain").
+  const addedChains: Column<CustomApprovalChain>[] = [
+    {
+      id: "name",
+      header: t("oversight.access.chain.action"),
+      render: (c) => <span className="block min-w-44 font-medium">{c.name}</span>,
+    },
+    {
+      id: "steps",
+      header: t("oversight.access.chain.steps"),
+      render: (c) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          {c.steps.map((s, i) => (
+            // A step is its place in the chain: the same role can fill two places.
+            // eslint-disable-next-line react/no-array-index-key
+            <Fragment key={`${s}-${i}`}>
+              {i > 0 ? (
+                <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted rtl:-scale-x-100" />
+              ) : null}
+              <Chip size="sm" variant="soft">
+                <Chip.Label>{stepName(s)}</Chip.Label>
+              </Chip>
+            </Fragment>
+          ))}
+        </span>
+      ),
+    },
+    {
+      id: "rule",
+      header: t("oversight.access.chain.rule"),
+      render: (c) => (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <Persons aria-hidden className="size-4 text-muted" />
+          {t("oversight.access.chain.people", {
+            count: c.differentPeople,
+            n: n(c.differentPeople),
+          })}
+        </span>
+      ),
+    },
+    {
+      id: "added",
+      header: t("oversight.access.addChain.added"),
+      render: (c) => (
+        <span className="block text-xs whitespace-nowrap text-muted">
+          {t("oversight.access.addChain.addedBy", {
+            name: text(c.addedBy.name),
+            date: day(c.addedAt),
           })}
         </span>
       ),
@@ -355,17 +430,34 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
         <SettingsPage
           wide
           actions={
-            view.delegate ? (
-              <Button
-                size="sm"
-                variant="primary"
-                onPress={() =>
-                  stack.show(<DelegateSheet options={view.delegate!} session={session} />)
-                }
-              >
-                {t("oversight.access.delegate.title")}
-              </Button>
-            ) : null
+            <div className="flex flex-wrap items-center gap-3">
+              <ExportMenu
+                build={() => exportApprovals(view)}
+                fileName="approval-chains"
+                session={session}
+                surface="approvals"
+              />
+              {added.data?.can.add ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => stack.show(<AddChainSheet options={added.data!.options} />)}
+                >
+                  {t("oversight.access.addChain.action")}
+                </Button>
+              ) : null}
+              {view.delegate ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onPress={() =>
+                    stack.show(<DelegateSheet options={view.delegate!} session={session} />)
+                  }
+                >
+                  {t("oversight.access.delegate.title")}
+                </Button>
+              ) : null}
+            </div>
           }
           description={t("oversight.access.approvals.description", {
             authority: text(session.authority.name),
@@ -381,6 +473,24 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
               minWidth={760}
               rows={view.chains}
             />
+            {added.data?.chains.length ? (
+              <section className="space-y-2 pt-2">
+                <h3 className="type-section-title text-base">
+                  {t("oversight.access.addChain.listTitle", {
+                    authority: session.authority.shortName,
+                  })}
+                </h3>
+                <DataTable
+                  caption={t("oversight.access.addChain.listTitle", {
+                    authority: session.authority.shortName,
+                  })}
+                  columns={addedChains}
+                  getRowId={(c) => c.id}
+                  minWidth={760}
+                  rows={added.data.chains}
+                />
+              </section>
+            ) : null}
           </Block>
 
           <div className="grid gap-5 xl:grid-cols-2">

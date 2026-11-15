@@ -21,6 +21,7 @@ import { useSearchParams } from "react-router";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
 import { DataTable, type Column } from "@/components/data-table";
+import { ExportMenu } from "@/components/export-menu";
 import { AsOfLine, Fact, Facts, Loading, Panel, QueryState, ToneChip } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -450,6 +451,29 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
     // The draft was discarded or never was: the rule itself, beside the list.
   }
 
+  // The rules on the screen as a file: number, title, version, who it applies to, status.
+  const exportRulebook = book.data
+    ? () => ({
+        head: [
+          t("oversight.rulebook.col.rule"),
+          t("oversight.rulebook.col.title"),
+          t("oversight.rulebook.col.version"),
+          t("oversight.rulebook.col.applies"),
+          t("oversight.rulebook.col.status"),
+        ],
+        rows: book.data!.rules.map((r) => [
+          r.id,
+          td(`oversight.rulebook.title.${r.titleKey}`, r.titleKey),
+          t("oversight.rulebook.v", { version: r.version }),
+          `${t("oversight.standards.academiesWord", { academies: r.appliesTo.academies })} ${ruleText(r.appliesTo.scope)}`,
+          t(`oversight.rulebook.status.${r.status}`, {
+            version: r.draftVersion ?? 0,
+            date: date(r.since),
+          }),
+        ]),
+      })
+    : null;
+
   const columns: Column<RuleRow>[] = [
     {
       id: "rule",
@@ -518,7 +542,17 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
   return (
     <PageShell variant="list">
       <PageHeader
-        actions={book.data ? <AsOfLine at={book.data.workedOutAt} /> : undefined}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {book.data ? <AsOfLine at={book.data.workedOutAt} /> : null}
+            <ExportMenu
+              build={exportRulebook}
+              fileName="rulebook"
+              session={session}
+              surface="rulebook"
+            />
+          </div>
+        }
         description={t("oversight.rulebook.subtitle", { authority: text(session.authority.name) })}
         title={t("oversight.standards.tab.rulebook")}
       />

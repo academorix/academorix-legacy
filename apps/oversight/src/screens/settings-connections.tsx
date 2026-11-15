@@ -3,12 +3,14 @@ import type {
   ConnectionCheck,
   ConnectionDetail,
   ConnectionsView,
+  CustomConnection,
   OversightSession,
 } from "@academorix/oversight-api";
 import {
   useAskToConnect,
   useConnection,
   useConnections,
+  useCustomConnections,
   useRetryConnection,
 } from "@academorix/oversight-api/react";
 import { ArrowRotateRight, ChevronRight } from "@gravity-ui/icons";
@@ -21,6 +23,7 @@ import { QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
+import { AddConnectionSheet } from "@/components/settings/add-connection-sheet";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
   Field,
@@ -349,7 +352,37 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
   );
 }
 
-function List({ view }: { view: ConnectionsView }) {
+/** A connection the authority added: asked of the other system, which has not answered. */
+function AddedCard({ connection: c }: { connection: CustomConnection }) {
+  const { t, text } = useI18n();
+  const { date } = useFmt();
+  return (
+    <li className="flex min-w-0 flex-col gap-3 rounded-surface bg-surface p-4 shadow-surface">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="type-section-title">{c.name}</h3>
+          <p className="text-sm text-muted">{c.purpose}</p>
+        </div>
+        <StateChip label={t("oversight.settings.connections.status.not_connected")} tone="off" />
+      </header>
+      <p className="text-sm">{t(`oversight.settings.connections.add.mode.${c.mode}.hint`)}</p>
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="text-muted">
+          {t("oversight.settings.connections.add.addedBy", {
+            name: text(c.addedBy.name),
+            date: date(c.askedOn),
+          })}
+        </span>
+        <StateChip
+          label={t("oversight.settings.connections.asked", { date: date(c.askedOn) })}
+          tone="waiting"
+        />
+      </footer>
+    </li>
+  );
+}
+
+function List({ view, added }: { view: ConnectionsView; added: readonly CustomConnection[] }) {
   const { t, text } = useI18n();
   const { n, day, time } = useFmt();
   const retry = useRetryConnection();
@@ -358,6 +391,9 @@ function List({ view }: { view: ConnectionsView }) {
   const connected = view.connections.filter((c) => c.status === "connected");
   const needs = view.connections.filter((c) => c.status !== "connected");
   const shown = show === "connected" ? connected : show === "needs" ? needs : view.connections;
+  // What the authority added is asked, not answered: it is among those that need someone.
+  const shownAdded = show === "connected" ? [] : added;
+  const total = view.connections.length + added.length;
   const failed = view.connections.find((c) => c.status === "failed");
   return (
     <>
@@ -401,13 +437,15 @@ function List({ view }: { view: ConnectionsView }) {
           onSelectionChange={(key) => setShow(key as Show)}
         >
           <Segment.Item id="all">
-            {t("oversight.settings.connections.showAll", { count: n(view.connections.length) })}
+            {t("oversight.settings.connections.showAll", { count: n(total) })}
           </Segment.Item>
           <Segment.Item id="connected">
             {t("oversight.settings.connections.showConnected", { count: n(connected.length) })}
           </Segment.Item>
           <Segment.Item id="needs">
-            {t("oversight.settings.connections.showNeeds", { count: n(needs.length) })}
+            {t("oversight.settings.connections.showNeeds", {
+              count: n(needs.length + added.length),
+            })}
           </Segment.Item>
         </Segment>
         <p className="text-xs text-muted">
@@ -418,7 +456,7 @@ function List({ view }: { view: ConnectionsView }) {
           })}
         </p>
       </div>
-      {shown.length === 0 ? (
+      {shown.length + shownAdded.length === 0 ? (
         <EmptyState
           title={t("oversight.settings.connections.empty.title")}
           why={t("oversight.settings.connections.empty.why")}
@@ -428,6 +466,9 @@ function List({ view }: { view: ConnectionsView }) {
           {shown.map((c) => (
             <Card key={c.id} can={view.can.manage} connection={c} />
           ))}
+          {shownAdded.map((c) => (
+            <AddedCard key={c.id} connection={c} />
+          ))}
         </ul>
       )}
     </>
@@ -436,17 +477,30 @@ function List({ view }: { view: ConnectionsView }) {
 
 export function ConnectionsSection({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
+  const stack = useSettingsStack();
   const connections = useConnections();
+  const added = useCustomConnections();
   return (
     <SettingsPage
       wide
+      actions={
+        added.data?.can.add ? (
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={() => stack.show(<AddConnectionSheet options={added.data!.options} />)}
+          >
+            {t("oversight.settings.connections.add.action")}
+          </Button>
+        ) : null
+      }
       description={t("oversight.settings.connections.description", {
         authority: text(session.authority.name),
       })}
       title={t("oversight.settings.nav.connections")}
     >
       <QueryState query={connections} rows={8}>
-        {(view) => <List view={view} />}
+        {(view) => <List added={added.data?.connections ?? []} view={view} />}
       </QueryState>
     </SettingsPage>
   );

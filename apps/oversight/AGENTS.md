@@ -89,6 +89,8 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## Known gaps of the beta
 
+- Added chains and connections (`components/settings/add-chain-sheet.tsx`, `add-connection-sheet.tsx`) are the demo's: a chain is a list of 2 to 6 steps and the rule that N steps need N different people, kept and shown beside the built-in six; a connection is asked, never answered (the card says Not connected and the day it was asked). No other system is called and no chain is used by a real approval. Alert rules (the Alerts button) and Compare versions (Standards) are read only sheets.
+
 - Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare, corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file.
 
 - Russian is not offered (English and Arabic only). An authority's own local language beyond

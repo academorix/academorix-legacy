@@ -63,6 +63,25 @@ export interface StoredBoundarySet {
   by: OfficialKey;
 }
 
+export interface StoredCustomChain {
+  id: string;
+  name: string;
+  steps: string[];
+  by: OfficialKey;
+  /** Local instant. */
+  at: string;
+}
+
+export interface StoredCustomConnection {
+  id: string;
+  name: string;
+  purpose: string;
+  mode: "check" | "counts" | "file";
+  by: OfficialKey;
+  /** Local instant. */
+  at: string;
+}
+
 export interface AdminState {
   invites: StoredInvite[];
   /** The day a reminder went to an official who cannot sign in, by official id. */
@@ -83,6 +102,9 @@ export interface AdminState {
   /** By connection id. */
   connections: Record<string, { retriedAt?: string; askedOn?: string }>;
   boundaries: StoredBoundarySet[];
+  /** Chains and connections an official added (boards CcApprovalChain, CcConnections). */
+  customChains: StoredCustomChain[];
+  customConnections: StoredCustomConnection[];
 }
 
 export const freshAdminState = (): AdminState => ({
@@ -100,6 +122,8 @@ export const freshAdminState = (): AdminState => ({
   brandAddressCheckedAt: null,
   connections: {},
   boundaries: [],
+  customChains: [],
+  customConnections: [],
 });
 
 /** The demo's admin state, whole even when it was stored before a field existed. */

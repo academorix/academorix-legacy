@@ -15,6 +15,7 @@ import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu } from "@/components/export-menu";
 import { KpiTile, KpiTiles, type KpiMenu } from "@/components/kpi";
 import {
   AsOfLine,
@@ -641,9 +642,11 @@ export function OverviewScreen({ session }: { session: OversightSession }) {
 }
 
 function OverviewFigures({ session }: { session: OversightSession }) {
-  const { t, text } = useI18n();
-  const { date } = useFmt();
+  const { t, td, text, band } = useI18n();
+  const { n, pct, date } = useFmt();
   const names = useNames();
+  const privacy = usePrivacyText();
+  const safety = useSafetyText();
   const offices = session.profile.organisation.offices.filter(
     (o) => session.reach.all || session.reach.officeIds.includes(o.id),
   );
@@ -657,6 +660,63 @@ function OverviewFigures({ session }: { session: OversightSession }) {
   const setScope = (next: string) => setScopeParam(next === ALL ? null : next);
   const overview = useOverview({ period, ...(scope === ALL ? {} : { scope }) });
   const data = overview.data;
+  // The figures on the screen as a file: section, measure, value. A figure about children is
+  // cut or banded as the screen shows it; a safety count is the server's own band.
+  const exportOverview = data
+    ? () => {
+        const d = data;
+        const k = d.kpis;
+        const kpis = t("oversight.overview.kpis");
+        const rows: string[][] = [
+          [kpis, t("oversight.overview.kpi.academies"), n(k.academies.total)],
+          [kpis, t("oversight.overview.kpi.licensed"), n(k.licensed.licensed)],
+          [kpis, t("oversight.export.col.expiring"), n(k.licensed.expiringIn30Days)],
+          [kpis, t("oversight.overview.kpi.athletes"), privacy.count(k.athletes.total)],
+          [kpis, t("oversight.overview.girls"), privacy.rate(k.athletes.girlsShare)],
+          [kpis, t("oversight.overview.boys"), privacy.rate(k.athletes.boysShare)],
+          [kpis, t("oversight.overview.kpi.staff"), pct(k.staffVerified.pct)],
+          [kpis, t("oversight.overview.kpi.median"), n(k.medianScore.median)],
+        ];
+        const bands = t("oversight.overview.bands");
+        for (const b of ["meets", "improving", "below", "provisional"] as const)
+          rows.push([bands, band(b), n(d.bands[b])]);
+        const byOffice = t("oversight.overview.scoresByOffice");
+        for (const o of d.scoresByOffice)
+          rows.push([byOffice, names.office(o.officeId), n(o.median)]);
+        const bySport = t("oversight.overview.bySport");
+        for (const r of d.bySport)
+          rows.push([
+            bySport,
+            r.sport === null
+              ? t("oversight.overview.moreSports", { count: r.moreSports ?? 0 })
+              : td(`oversight.sport.${r.sport}`, r.sport),
+            `${privacy.count(r.athletes)} (${privacy.rate(r.share)})`,
+          ]);
+        const byAge = t("oversight.overview.byAge");
+        for (const r of d.byAge)
+          rows.push([
+            byAge,
+            t(`oversight.age.${r.band}`),
+            `${privacy.count(r.athletes)} (${privacy.rate(r.share)})`,
+          ]);
+        const sf = t("oversight.overview.safety");
+        rows.push(
+          [sf, t("oversight.overview.incidents"), safety(d.safety.incidents.total)],
+          [sf, t("oversight.overview.signedOff"), privacy.rate(d.safety.signedOffInTime)],
+          [sf, t("oversight.wall.withinRatio"), privacy.rate(d.safety.sessionsWithinRatio)],
+          [sf, t("oversight.wall.concerns"), safety(d.safety.concernsRaised30Days)],
+          [sf, t("oversight.overview.referrals"), safety(d.safety.referrals.made)],
+        );
+        return {
+          head: [
+            t("oversight.export.col.section"),
+            t("oversight.compare.col.measure"),
+            t("oversight.export.col.value"),
+          ],
+          rows,
+        };
+      }
+    : null;
   return (
     <PageShell variant="list">
       <PageHeader
@@ -689,6 +749,12 @@ function OverviewFigures({ session }: { session: OversightSession }) {
                 ))}
               </Segment>
             ) : null}
+            <ExportMenu
+              build={exportOverview}
+              fileName="national-overview"
+              session={session}
+              surface="overview"
+            />
           </div>
         }
         description={

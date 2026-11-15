@@ -12,6 +12,8 @@ export * from "./audit";
 export * from "./calls";
 export * from "./cases";
 export * from "./common";
+export * from "./customchains";
+export * from "./customconnections";
 export * from "./compare";
 export * from "./entities";
 export * from "./evidence";

@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu } from "@/components/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { AsOfLine, BandsBar, OrgTile, Panel, QueryState, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -254,19 +255,60 @@ function Differences({ data }: { data: NationalView }) {
 }
 
 export function NationalScreen({ session }: { session: OversightSession }) {
-  const { t } = useI18n();
+  const { t, band } = useI18n();
+  const { n } = useFmt();
+  const names = useNames();
   const navigate = useNavigate();
   const national = useNational();
+  const exportNational = national.data
+    ? () => {
+        const d = national.data!;
+        const line = (label: string, r: Omit<NationalOffice, "officeId" | "areaIds">) => [
+          label,
+          n(r.academies),
+          n(r.scored),
+          n(r.median),
+          ...(["meets", "improving", "below", "provisional"] as const).map((b) => n(r.bands[b])),
+          n(r.lateReports),
+          n(r.correctiveOverdue),
+          n(r.openCases),
+        ];
+        return {
+          head: [
+            t("oversight.national.col.unit"),
+            t("oversight.national.col.academies"),
+            t("oversight.export.col.scored"),
+            t("oversight.national.col.median"),
+            ...(["meets", "improving", "below", "provisional"] as const).map((b) => band(b)),
+            t("oversight.national.col.late"),
+            t("oversight.national.col.overdue"),
+            t("oversight.national.col.cases"),
+          ],
+          rows: [
+            ...d.offices.map((o) => line(names.office(o.officeId), o)),
+            line(t("oversight.national.all", { authority: session.authority.shortName }), d.total),
+          ],
+        };
+      }
+    : null;
   const authority = session.authority.shortName;
   return (
     <PageShell variant="list">
       <PageHeader
         actions={
-          session.can.sections.includes("overview") ? (
-            <Button size="sm" variant="secondary" onPress={() => void navigate("/overview")}>
-              {t("oversight.national.compare")}
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-3">
+            <ExportMenu
+              build={exportNational}
+              fileName="national-offices"
+              session={session}
+              surface="national"
+            />
+            {session.can.sections.includes("overview") ? (
+              <Button size="sm" variant="secondary" onPress={() => void navigate("/overview")}>
+                {t("oversight.national.compare")}
+              </Button>
+            ) : null}
+          </div>
         }
         description={
           national.data ? (

@@ -9,6 +9,8 @@
  * a test) load this file without React.
  */
 
+import { policySafeHref, type SitePolicyProblem } from "@academorix/domain";
+
 export type PolicyInline =
   | { kind: "text"; text: string }
   | { kind: "bold"; text: string }
@@ -21,13 +23,7 @@ export type PolicyBlock =
 
 /** True when an address may be drawn as a link. */
 export function safePolicyHref(raw: string): boolean {
-  const href = raw.trim();
-  return (
-    /^https:\/\/[^\s<>"']+$/i.test(href) ||
-    /^mailto:[^\s<>"']+$/i.test(href) ||
-    /^tel:[+\d][\d\s().-]*$/i.test(href) ||
-    /^\/(?!\/)[^\s<>"']*$/.test(href)
-  );
+  return policySafeHref(raw) !== null;
 }
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -109,4 +105,35 @@ export function prefixLines(value: string, from: number, to: number, prefix: str
   const done = lines.map((l) => (l.startsWith(prefix) || !l.trim() ? l : prefix + l));
   const next = value.slice(0, start) + done.join("\n") + value.slice(end);
   return { value: next, from: start, to: start + done.join("\n").length };
+}
+
+// --- what a refused save or publish names ---------------------------------------------------
+
+const POLICY_PROBLEMS: readonly SitePolicyProblem[] = [
+  "title_missing",
+  "title_long",
+  "sections_none",
+  "sections_many",
+  "section_id_invalid",
+  "section_id_duplicate",
+  "heading_long",
+  "paragraph_long",
+  "paragraphs_many",
+  "text_missing",
+  "has_markup",
+  "link_unsafe",
+  "link_malformed",
+  "bold_unclosed",
+  "heading_unsupported",
+];
+
+/**
+ * The problem a refused save or publish named ("policy: link_unsafe", "... written in all three
+ * languages: bold_unclosed"): the code is the end of the server's text. null for anything else.
+ */
+export function policyProblemOf(e: unknown): SitePolicyProblem | null {
+  const text = typeof e === "object" && e !== null ? (e as { message?: unknown }).message : null;
+  if (typeof text !== "string") return null;
+  const code = /(?:^|[:\s])([a-z_]+)\s*$/.exec(text)?.[1];
+  return POLICY_PROBLEMS.find((p) => p === code) ?? null;
 }

@@ -1,7 +1,22 @@
 import { isNewsHref, SITE_NEWS_LIMITS, type SiteImage, type SiteLocale } from "@academorix/domain";
-import { Bold, Heading, Link as LinkIcon, Picture, Xmark } from "@gravity-ui/icons";
-import { RichTextEditor, useRichTextEditor } from "@heroui-pro/react/rich-text-editor";
-import { Button, Description, Input, Label, Popover, TextField } from "@heroui/react";
+import {
+  ArrowShapeTurnUpLeft,
+  Bold,
+  ChevronDown,
+  Italic,
+  Link as LinkIcon,
+  ListOl,
+  ListUl,
+  Picture,
+  QuoteOpen,
+  Xmark,
+} from "@gravity-ui/icons";
+import {
+  RichTextEditor,
+  useRichTextEditor,
+  useRichTextEditorState,
+} from "@heroui-pro/react/rich-text-editor";
+import { Button, Description, Dropdown, Input, Label, Popover, TextField } from "@heroui/react";
 import { Extension, Node, type JSONContent } from "@tiptap/core";
 // The link commands (setLink, unsetLink) on the editor's chain (the editor loads the extension).
 import "@tiptap/extension-link";
@@ -16,12 +31,13 @@ import { ImageField, StoredThumb } from "./panel-pictures";
 
 /*
  * The post's words in the one rich text editor (canvas SiteNewsMore "Writing a post"; lead
- * decision A7): HeroUI Pro's RichTextEditor with the board's toolbar, Bold, Heading, Link and
- * Picture, and the words drawn as they will read. What it keeps is the site's small markup
- * (`news-markup.ts`), so the site, the server's checks and the excerpt read the same text as
- * before. Shortcuts and typed patterns for what the markup can't hold (italic, lists, quotes) are
- * off; pasted formatting it can't hold keeps its words. A picture sits on its own line with its
- * thumbnail and caption; links take a page of the site or an https, mailto or tel address.
+ * decision A7): HeroUI Pro's RichTextEditor with the board's toolbar (Style: Paragraph or Heading,
+ * Bold, Italic, Link, Bulleted list, Numbered list, Quote, Add a picture, Undo), and the words
+ * drawn as they will read. What it keeps is the site's small markup (`news-markup.ts`), so the
+ * site, the server's checks and the excerpt read the same text. Shortcuts for what the markup
+ * can't hold (underline, strike, code, a second heading level) are off; pasted formatting it
+ * can't hold keeps its words. A picture sits on its own line with its thumbnail and caption;
+ * links take a page of the site or an https, mailto or tel address.
  */
 
 /** A picture inside the post: the stored picture's thumbnail, its caption and Remove. */
@@ -87,24 +103,18 @@ const NewsPicture = Node.create({
   },
 });
 
-/** The shortcuts for what a post can't hold do nothing (bold, headings and links stay). */
+/** The shortcuts for what a post can't hold do nothing (bold, italic, headings, lists, quote and links stay). */
 const OnlyPostMarks = Extension.create({
   name: "newsOnlyPostMarks",
   priority: 1000,
   addKeyboardShortcuts() {
     const none = () => true;
     return {
-      "Mod-i": none,
-      "Mod-I": none,
       "Mod-u": none,
       "Mod-U": none,
       "Mod-e": none,
       "Mod-Shift-s": none,
       "Mod-Shift-x": none,
-      "Mod-Shift-7": none,
-      "Mod-Shift-8": none,
-      "Mod-Shift-9": none,
-      "Mod-Shift-b": none,
       "Mod-Alt-c": none,
       "Mod-Alt-1": none,
       "Mod-Alt-3": none,
@@ -193,6 +203,10 @@ export function NewsRichText({
         <RichTextEditor.Shell>
           <RichTextEditor.Toolbar aria-label={t("console.website.news.toolbar")}>
             <RichTextEditor.ToolbarGroup>
+              <StyleMenu />
+            </RichTextEditor.ToolbarGroup>
+            <RichTextEditor.ToolbarSeparator />
+            <RichTextEditor.ToolbarGroup>
               <RichTextEditor.ToggleButton
                 aria-label={t("console.website.news.bold")}
                 command="bold"
@@ -201,18 +215,55 @@ export function NewsRichText({
                 <Bold aria-hidden className="size-4" />
               </RichTextEditor.ToggleButton>
               <RichTextEditor.ToggleButton
-                aria-label={t("console.website.news.heading")}
-                command="heading-2"
-                tooltip={t("console.website.news.heading")}
+                aria-label={t("console.website.news.italic")}
+                command="italic"
+                tooltip={t("console.website.news.italic")}
               >
-                <Heading aria-hidden className="size-4" />
+                <Italic aria-hidden className="size-4" />
               </RichTextEditor.ToggleButton>
               <LinkButton />
+            </RichTextEditor.ToolbarGroup>
+            <RichTextEditor.ToolbarSeparator />
+            <RichTextEditor.ToolbarGroup>
+              <RichTextEditor.ToggleButton
+                aria-label={t("console.website.news.bulletList")}
+                command="bulletList"
+                tooltip={t("console.website.news.bulletList")}
+              >
+                <ListUl aria-hidden className="size-4" />
+              </RichTextEditor.ToggleButton>
+              <RichTextEditor.ToggleButton
+                aria-label={t("console.website.news.numberedList")}
+                command="orderedList"
+                tooltip={t("console.website.news.numberedList")}
+              >
+                <ListOl aria-hidden className="size-4" />
+              </RichTextEditor.ToggleButton>
+              <RichTextEditor.ToggleButton
+                aria-label={t("console.website.news.quote")}
+                command="blockquote"
+                tooltip={t("console.website.news.quote")}
+              >
+                <QuoteOpen aria-hidden className="size-4 rtl:-scale-x-100" />
+              </RichTextEditor.ToggleButton>
+            </RichTextEditor.ToolbarGroup>
+            <RichTextEditor.ToolbarSeparator />
+            <RichTextEditor.ToolbarGroup>
               <PictureButton
                 adding={adding}
                 full={images >= SITE_NEWS_LIMITS.images}
                 onToggle={() => setAdding((v) => !v)}
               />
+            </RichTextEditor.ToolbarGroup>
+            <span className="grow" />
+            <RichTextEditor.ToolbarGroup>
+              <RichTextEditor.ActionButton
+                action="undo"
+                aria-label={t("console.website.news.undo")}
+                tooltip={t("console.website.news.undo")}
+              >
+                <ArrowShapeTurnUpLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+              </RichTextEditor.ActionButton>
             </RichTextEditor.ToolbarGroup>
           </RichTextEditor.Toolbar>
           <RichTextEditor.Content />
@@ -229,6 +280,53 @@ export function NewsRichText({
         ) : null}
       </RichTextEditor.Root>
     </div>
+  );
+}
+
+/**
+ * Style (the board's first tool): Paragraph or Heading. The post holds one heading level, so
+ * the choice is those two; the button says which one the cursor is in.
+ */
+function StyleMenu() {
+  const t = useT();
+  const { editor } = useRichTextEditor();
+  const heading = useRichTextEditorState((ctx) => ctx.editor?.isActive("heading") ?? false);
+  const current = heading ? "heading" : "paragraph";
+  const styleName = (id: "paragraph" | "heading") =>
+    t.dynamic(`console.website.news.style.${id}`, id);
+  return (
+    <Dropdown>
+      <Button
+        aria-label={t("console.website.news.styleLabel", { style: styleName(current) })}
+        className="text-foreground"
+        isDisabled={!editor}
+        size="sm"
+        variant="ghost"
+      >
+        {styleName(current)}
+        <ChevronDown aria-hidden className="size-3" />
+      </Button>
+      <Dropdown.Popover className="min-w-[160px]" offset={8} placement="bottom start">
+        <Dropdown.Menu
+          aria-label={t("console.website.news.styleMenu")}
+          selectedKeys={new Set([current])}
+          selectionMode="single"
+          onAction={(key) => {
+            if (!editor) return;
+            const chain = editor.chain().focus();
+            if (key === "heading") chain.setNode("heading", { level: 2 }).run();
+            else chain.setNode("paragraph").run();
+          }}
+        >
+          {(["paragraph", "heading"] as const).map((id) => (
+            <Dropdown.Item key={id} id={id} textValue={styleName(id)}>
+              <Label>{styleName(id)}</Label>
+              <Dropdown.ItemIndicator />
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
 

@@ -10,6 +10,7 @@ export {
   useSaveSiteWord,
   useSitePolicies,
   useSitePolicy,
+  useSiteTemplatePreview,
   useSiteTemplates,
   useSiteWords,
   useStartSitePolicy,

@@ -13,6 +13,7 @@ import {
   SITE_GROUP_FLOOR,
   SITE_V2_LIMITS,
   buildStarterDocument,
+  type StarterInput,
   shareSportName,
   siteSafetyProblems,
   siteV2Problems,
@@ -55,6 +56,7 @@ import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import {
   ErrorState,
+  errorSentence,
   ModePreview,
   Notice,
   StatusChip,
@@ -69,7 +71,7 @@ import { teamOptions, trialOptions } from "./live-choices";
 import { PreviewFrame } from "./preview-frame";
 import { PublishConfirm } from "./publish-confirm";
 import { startPages, type StartPageRow } from "./start-pages";
-import { useSiteTemplates } from "./wording-api";
+import { useSiteTemplatePreview, useSiteTemplates } from "./wording-api";
 import { useOwnDomainPrice } from "./publish-words";
 import { siteOrigin, type Device } from "./website-model";
 
@@ -369,22 +371,35 @@ function Wizard({
   const [ownLine, setOwnLine] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
-  const doc = useMemo(
-    () =>
-      buildStarterDocument(choice.layout, choice.words, {
-        defaultLocale: d,
-        locales,
-        preset,
-        mode,
-        headline,
-        eyebrow: ownLine === null ? autoLine : ({ [d]: ownLine } as SiteText),
-        branchRefs: records.branches.map((b) => b.ref),
-        email: records.email,
-        phone: records.phone,
-        fees: view.canShowFees,
-      }),
-    [choice, d, locales, preset, mode, headline, ownLine, autoLine, records, view.canShowFees],
+  const starterInput = useMemo<StarterInput>(
+    () => ({
+      defaultLocale: d,
+      locales,
+      preset,
+      mode,
+      headline,
+      eyebrow: ownLine === null ? autoLine : ({ [d]: ownLine } as SiteText),
+      branchRefs: records.branches.map((b) => b.ref),
+      email: records.email,
+      phone: records.phone,
+      fees: view.canShowFees,
+    }),
+    [d, locales, preset, mode, headline, ownLine, autoLine, records, view.canShowFees],
   );
+  const doc = useMemo(
+    () => buildStarterDocument(choice.layout, choice.words, starterInput),
+    [choice, starterInput],
+  );
+  // The last step asks the server for the same document (no use is recorded): what it builds is
+  // what is saved, and a refusal (a rule the server holds) is said before "Create the draft".
+  const check = useSiteTemplatePreview(
+    step === 2 ? template : null,
+    step === 2 ? starterInput : null,
+  );
+  const refused =
+    check.isError &&
+    (isApiError(check.error, "invalid_argument") || isApiError(check.error, "failed_precondition"));
+  const draftDoc = check.data?.document ?? doc;
   const pages = startPages(doc);
   const slug = tenant?.slug ?? "academy";
   const host = (() => {
@@ -394,14 +409,17 @@ function Wizard({
   })();
 
   const create = async () => {
-    const problems = [...siteV2Problems(doc, { complete: false }), ...siteSafetyProblems(doc)];
+    const problems = [
+      ...siteV2Problems(draftDoc, { complete: false }),
+      ...siteSafetyProblems(draftDoc),
+    ];
     if (problems.length) {
       notify.danger(t("console.website.start.cantCreate"), { description: problems[0] });
       throw new Error(problems[0]);
     }
     const resume = await beforeCreate?.();
     try {
-      await save.mutateAsync({ version: view.version, draft: doc, template });
+      await save.mutateAsync({ version: view.version, draft: draftDoc, template });
       notify.success(t("console.website.start.created", { count: pages.count }));
       onCreated?.();
       onClose();
@@ -457,6 +475,7 @@ function Wizard({
             : {
                 label: t("console.website.start.create"),
                 isPending: save.isPending,
+                isDisabled: refused,
                 onPress: onCreatePress,
               }
       }
@@ -535,8 +554,9 @@ function Wizard({
       ) : (
         <RecordsStep
           count={pages.count}
-          hasBranchPages={!!doc.generated?.branch}
+          hasBranchPages={!!draftDoc.generated?.branch}
           host={host}
+          refusal={refused ? errorSentence(check.error) : null}
           locales={locales}
           defaultLocale={d}
           records={records}
@@ -994,7 +1014,9 @@ function RecordsStep({
   slug,
   locales,
   defaultLocale,
+  refusal,
 }: {
+  refusal: string | null;
   records: Records;
   count: number;
   hasBranchPages: boolean;
@@ -1115,6 +1137,11 @@ function RecordsStep({
   const example = `www.${slug}.example`;
   return (
     <div className="grid gap-4">
+      {refusal ? (
+        <Notice kind="danger" title={t("console.website.start.cantCreate")}>
+          {refusal}
+        </Notice>
+      ) : null}
       <Notice kind="info">{t("console.website.start.createsNotice", { count })}</Notice>
       <p className="type-small text-muted">{t("console.website.start.recordsIntro")}</p>
       <ul className="grid rounded-lg border border-separator bg-surface">

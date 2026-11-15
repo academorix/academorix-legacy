@@ -277,7 +277,12 @@ test("the screens follow the rules the boards pin", () => {
   assert.match(history, /replaceTitle/, "a draft with changes asks before it is replaced");
   const start = src("start.tsx");
   assert.match(start, /export function WebsiteStart\(/);
-  assert.match(start, /siteV2Problems\(doc, \{ complete: false \}\)/);
+  assert.match(start, /siteV2Problems\(draftDoc, \{ complete: false \}\)/);
+  assert.match(
+    start,
+    /useSiteTemplatePreview\(/,
+    "the last step asks the server for the same document",
+  );
   const publish = src("publish-dialog.tsx");
   assert.match(publish, /isApiError\(e, "aborted"\)/, "a version conflict reloads");
   assert.match(publish, /setPublishHalf/, "the split result stays on screen");

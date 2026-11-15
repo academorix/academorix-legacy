@@ -1,5 +1,6 @@
 import {
   SITE_POLICY_HEADING_MAX,
+  SITE_POLICY_PARAGRAPHS_MAX,
   SITE_POLICY_PARAGRAPH_MAX,
   SITE_POLICY_SECTIONS_MAX,
   SITE_POLICY_SHOWN_IN,
@@ -7,6 +8,7 @@ import {
   SITE_TRIAL_PRICE_MAX_MINOR,
   formatMoney,
   policyProblems,
+  type SitePolicyProblem,
   type SiteLocale,
   type SitePolicyContent,
   type SitePolicyRecordKind,
@@ -36,6 +38,7 @@ import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { dirOf, type LangProps } from "./fields";
+import { policyProblemOf } from "./policy-markup";
 import { PolicyTextField } from "./policy-text-field";
 import { PolicyBlocks } from "./policy-blocks";
 import { PreviewFrame } from "./preview-frame";
@@ -65,6 +68,22 @@ import {
  */
 
 type View = { kind: SitePolicyRecordKind; mode: "edit" | "review" | "versions" } | null;
+
+/** The words for one problem in the policy text (limits filled in). */
+function problemWords(t: ReturnType<typeof useT>, p: SitePolicyProblem): string {
+  return t.dynamic(`console.website.policies.problem.${p}`, p, {
+    max:
+      p === "title_long"
+        ? SITE_POLICY_TITLE_MAX
+        : p === "heading_long"
+          ? SITE_POLICY_HEADING_MAX
+          : p === "paragraph_long"
+            ? SITE_POLICY_PARAGRAPH_MAX
+            : p === "paragraphs_many"
+              ? SITE_POLICY_PARAGRAPHS_MAX
+              : SITE_POLICY_SECTIONS_MAX,
+  });
+}
 
 export function PoliciesDrawer({
   isOpen,
@@ -393,6 +412,14 @@ function Editor({
   const isDraft = !!d.draft;
   const problems = policyProblems(content, d.locales).filter((p) => !p.locale || p.locale === lang);
   const blocking = policyProblems(content, d.locales);
+  // The distinct things wrong in this language, each in words (the count above is how many).
+  const problemList = [...new Set(problems.map((p) => p.problem))];
+  /** A refusal that names a problem in the text says it in words; anything else is the usual toast. */
+  const fail = (e: unknown) => {
+    const named = policyProblemOf(e);
+    if (named) notify.danger(problemWords(t, named));
+    else notify.apiError(e);
+  };
   const edit = (next: SitePolicyContent) => {
     setContent(next);
     setDirty(true);
@@ -430,7 +457,7 @@ function Editor({
         return true;
       },
       (e) => {
-        notify.apiError(e);
+        fail(e);
         return false;
       },
     );
@@ -545,6 +572,13 @@ function Editor({
             {t("console.website.policies.problems", { count: problems.length })}
           </p>
         ) : null}
+        {problemList.length > 0 ? (
+          <ul className="type-caption grid list-disc gap-1 ps-9 text-muted">
+            {problemList.map((p) => (
+              <li key={p}>{problemWords(t, p)}</li>
+            ))}
+          </ul>
+        ) : null}
         {blocking.length > problems.length ? (
           <p className="type-caption text-muted">{t("console.website.policies.otherLanguages")}</p>
         ) : null}
@@ -590,7 +624,7 @@ function Editor({
                     );
                     onDone();
                   },
-                  onError: (e) => notify.apiError(e),
+                  onError: fail,
                 },
               );
             })

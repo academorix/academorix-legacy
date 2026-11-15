@@ -46,6 +46,27 @@ test("an empty post is one empty paragraph, and back to nothing", () => {
   assert.equal(newsDocToMarkup(newsMarkupToDoc("")), "");
 });
 
+test("italic, lists and a quote survive the round trip", () => {
+  const post = [
+    "Small *groups* only, and **big** smiles.",
+    "- Gi\n- Belt\n- Water bottle",
+    "1. Warm up\n2. Drills\n3. Game",
+    "> We keep groups small so every child gets the ball.",
+  ].join("\n\n");
+  const doc = newsMarkupToDoc(post);
+  assert.deepEqual(
+    doc.content.map((n) => n.type),
+    ["paragraph", "bulletList", "orderedList", "blockquote"],
+  );
+  assert.deepEqual(doc.content[0].content[1], {
+    type: "text",
+    text: "groups",
+    marks: [{ type: "italic" }],
+  });
+  assert.equal(doc.content[1].content.length, 3);
+  assert.equal(newsDocToMarkup(doc), post);
+});
+
 test("what the markup can't hold keeps its words", () => {
   const doc = {
     type: "doc",
@@ -54,22 +75,13 @@ test("what the markup can't hold keeps its words", () => {
         type: "paragraph",
         content: [
           { type: "text", text: "Small " },
-          { type: "text", text: "groups", marks: [{ type: "italic" }] },
+          { type: "text", text: "groups", marks: [{ type: "underline" }] },
           { type: "text", text: " only" },
         ],
       },
       {
-        type: "bulletList",
-        content: [
-          {
-            type: "listItem",
-            content: [{ type: "paragraph", content: [{ type: "text", text: "Gi" }] }],
-          },
-          {
-            type: "listItem",
-            content: [{ type: "paragraph", content: [{ type: "text", text: "Belt" }] }],
-          },
-        ],
+        type: "codeBlock",
+        content: [{ type: "text", text: "Gi" }],
       },
       {
         type: "heading",
@@ -78,7 +90,60 @@ test("what the markup can't hold keeps its words", () => {
       },
     ],
   };
-  assert.equal(newsDocToMarkup(doc), "Small groups only\n\nGi\n\nBelt\n\n## Big");
+  assert.equal(newsDocToMarkup(doc), "Small groups only\n\nGi\n\n## Big");
+});
+
+test("an italic run inside a word stays plain, as the markup's pattern wants spaces or punctuation", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "un" },
+          { type: "text", text: "believ", marks: [{ type: "italic" }] },
+          { type: "text", text: "able, " },
+          { type: "text", text: "really", marks: [{ type: "italic" }] },
+          { type: "text", text: "." },
+        ],
+      },
+    ],
+  };
+  assert.equal(newsDocToMarkup(doc), "unbelievable, *really*.");
+});
+
+test("list items and a quote with several runs keep their marks as one line each", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "bulletList",
+        content: [
+          {
+            type: "listItem",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "Bring " },
+                  { type: "text", text: "water", marks: [{ type: "bold" }] },
+                ],
+              },
+            ],
+          },
+          { type: "listItem", content: [{ type: "paragraph" }] },
+        ],
+      },
+      {
+        type: "blockquote",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "First" }] },
+          { type: "paragraph", content: [{ type: "text", text: "second" }] },
+        ],
+      },
+    ],
+  };
+  assert.equal(newsDocToMarkup(doc), "- Bring **water**\n\n> First second");
 });
 
 test("bold runs join, spaces stay outside the marks, and a link the site refuses is plain words", () => {
@@ -104,13 +169,23 @@ test("bold runs join, spaces stay outside the marks, and a link the site refuses
   assert.equal(newsDocToMarkup(doc), "Join **us today** at this page");
 });
 
-test("the post field is the HeroUI Pro rich text editor with the board's four tools", () => {
+test("the post field is the HeroUI Pro rich text editor with the board's tools", () => {
   const src = readFileSync(
     new URL("../src/components/website/news-rich-text.tsx", import.meta.url),
     "utf8",
   );
   assert.match(src, /@heroui-pro\/react\/rich-text-editor/);
-  for (const key of ["news.bold", "news.heading", "news.link", "news.picture"])
+  for (const key of [
+    "news.bold",
+    "news.italic",
+    "news.link",
+    "news.bulletList",
+    "news.numberedList",
+    "news.quote",
+    "news.picture",
+    "news.undo",
+    "news.styleMenu",
+  ])
     assert.ok(src.includes(`console.website.${key}`), key);
   assert.match(src, /enableInputRules: false/);
 });

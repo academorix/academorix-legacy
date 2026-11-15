@@ -11,6 +11,7 @@ import {
   siteNewsProblems,
   sport,
   type SiteLocale,
+  type SiteNewsInline,
   type SiteNewsPostInput,
   type SiteNewsPostWire,
 } from "@academorix/domain";
@@ -132,6 +133,8 @@ function Screen({
   const [lang, setLang] = useState<SiteLocale>(initialLang);
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [tab, setTab] = useState<"posts" | "topics">("posts");
+  // The Topics tab's choice: the posts list shows only that topic until it is cleared.
+  const [topicFilter, setTopicFilter] = useState<string | null>(null);
   const [draft, setDraft] = useState<SiteNewsPostInput>(() => inputOf(post));
   const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<SaveState>("saved");
@@ -218,6 +221,8 @@ function Screen({
     (["academy", "camps", "results", "events"] as const).includes(id as never)
       ? t.dynamic(`console.website.news.topic.${id}`, id)
       : sport(id).name;
+
+  const shownPosts = topicFilter ? posts.filter((p) => p.topic === topicFilter) : posts;
 
   const primary =
     post.shownStatus === "published" ? (
@@ -323,7 +328,7 @@ function Screen({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <span className="type-small font-medium">
-                    {t("console.website.newsScreen.postsCount", { n: posts.length })}
+                    {t("console.website.newsScreen.postsCount", { n: shownPosts.length })}
                   </span>
                   <Button
                     isIconOnly
@@ -336,11 +341,25 @@ function Screen({
                     <Plus aria-hidden className="size-4" />
                   </Button>
                 </div>
+                {topicFilter ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusChip
+                      icon={Eye}
+                      label={t("console.website.newsScreen.topicFilterOn", {
+                        topic: topicLabel(topicFilter),
+                      })}
+                      tone="accent"
+                    />
+                    <Button size="sm" variant="ghost" onPress={() => setTopicFilter(null)}>
+                      {t("console.website.newsScreen.topicFilterClear")}
+                    </Button>
+                  </div>
+                ) : null}
                 <ul
                   aria-label={t("console.website.newsScreen.postsLabel")}
                   className="grid gap-1 p-1.5"
                 >
-                  {posts.map((p) => (
+                  {shownPosts.map((p) => (
                     <li key={p.id}>
                       <button
                         aria-current={p.id === post.id || undefined}
@@ -375,7 +394,14 @@ function Screen({
                 </Button>
               </>
             ) : (
-              <TopicsList posts={posts} label={topicLabel} />
+              <TopicsList
+                posts={posts}
+                label={topicLabel}
+                onChoose={(id) => {
+                  setTopicFilter(id);
+                  setTab("posts");
+                }}
+              />
             )}
           </div>
         </aside>
@@ -645,27 +671,63 @@ function Screen({
 function TopicsList({
   posts,
   label,
+  onChoose,
 }: {
   posts: readonly SiteNewsPostWire[];
   label: (id: string) => string;
+  onChoose: (id: string) => void;
 }) {
   const t = useT();
-  const counts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of posts) m.set(p.topic, (m.get(p.topic) ?? 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  // Each topic in use: how many posts it has and how many families can read now. Families are
+  // offered a topic only while it has a published post.
+  const rows = useMemo(() => {
+    const m = new Map<string, { n: number; live: number }>();
+    for (const p of posts) {
+      const row = m.get(p.topic) ?? { n: 0, live: 0 };
+      row.n += 1;
+      if (p.shownStatus === "published") row.live += 1;
+      m.set(p.topic, row);
+    }
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
   }, [posts]);
   return (
-    <ul aria-label={t("console.website.newsScreen.topics")} className="grid gap-1 p-1.5">
-      {counts.map(([id, n]) => (
-        <li key={id} className="flex items-center justify-between gap-2 rounded-control px-2 py-2">
-          <b className="type-small font-semibold">{label(id)}</b>
-          <span className="type-caption text-muted">
-            {t("console.website.newsScreen.topicCount", { n })}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-3">
+      <p className="type-caption text-muted">{t("console.website.newsScreen.topicHelp")}</p>
+      <ul aria-label={t("console.website.newsScreen.topics")} className="grid gap-1 p-1.5">
+        {rows.map(([id, r]) => (
+          <li key={id}>
+            <button
+              aria-label={t("console.website.newsScreen.topicShow", { topic: label(id) })}
+              className="grid w-full gap-1.5 rounded-control p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface-secondary"
+              type="button"
+              onClick={() => onChoose(id)}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <b className="type-small font-semibold">{label(id)}</b>
+                <span className="type-caption text-muted">
+                  {t("console.website.newsScreen.topicCount", { n: r.n })}
+                </span>
+              </span>
+              <span className="flex">
+                {r.live > 0 ? (
+                  <StatusChip
+                    icon={CircleCheck}
+                    label={t("console.website.newsScreen.topicOffered")}
+                    tone="success"
+                  />
+                ) : (
+                  <StatusChip
+                    icon={CircleXmark}
+                    label={t("console.website.newsScreen.topicNotOffered")}
+                    tone="default"
+                  />
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -775,23 +837,52 @@ function Preview({
               <figcaption className="type-caption text-muted">{b.caption}</figcaption>
             ) : null}
           </figure>
+        ) : b.t === "ul" || b.t === "ol" ? (
+          b.t === "ul" ? (
+            <ul key={i} className="type-body grid list-disc gap-1 ps-6">
+              {b.items.map((item, n) => (
+                <li key={n}>
+                  <Inlines parts={item} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ol key={i} className="type-body grid list-decimal gap-1 ps-6">
+              {b.items.map((item, n) => (
+                <li key={n}>
+                  <Inlines parts={item} />
+                </li>
+              ))}
+            </ol>
+          )
+        ) : b.t === "quote" ? (
+          <blockquote key={i} className="type-body border-s-4 border-separator ps-4 text-muted">
+            <Inlines parts={b.parts} />
+          </blockquote>
         ) : (
           <p key={i} className="type-body">
-            {b.parts.map((p, k) =>
-              p.t === "bold" ? (
-                <strong key={k}>{p.text}</strong>
-              ) : p.t === "link" ? (
-                <span key={k} className="text-link underline">
-                  {p.text}
-                </span>
-              ) : (
-                p.text
-              ),
-            )}
+            <Inlines parts={b.parts} />
           </p>
         ),
       )}
       <p className="type-caption text-muted">{t("console.website.newsScreen.previewNote")}</p>
     </article>
+  );
+}
+
+/** A line's words with their marks, as the site draws them. */
+function Inlines({ parts }: { parts: readonly SiteNewsInline[] }) {
+  return parts.map((p, k) =>
+    p.t === "bold" ? (
+      <strong key={k}>{p.text}</strong>
+    ) : p.t === "italic" ? (
+      <em key={k}>{p.text}</em>
+    ) : p.t === "link" ? (
+      <span key={k} className="text-link underline">
+        {p.text}
+      </span>
+    ) : (
+      p.text
+    ),
   );
 }

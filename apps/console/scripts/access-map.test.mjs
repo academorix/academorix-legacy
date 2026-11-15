@@ -250,6 +250,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | calendar                     | /settings/calendar                     | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | settings | languages                    | /settings/languages                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | website                      | /settings/website                      | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| settings | website-widgets              | /website/widgets                       | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | policies                     | /settings/policies                     | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | onboarding/personal          | /onboarding/personal                   | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | route    | onboarding/academy           | /onboarding/academy                    | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |

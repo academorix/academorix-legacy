@@ -623,9 +623,17 @@ export interface EnvironmentLike {
   readonly cloud: string;
 }
 
-/** Which configuration an Encore environment gets. */
+/** Environment names that are production whatever their Encore type says (fail safe). */
+const PRODUCTION_NAMES = new Set(["prod", "prod-aws", "production"]);
+
+/**
+ * Which configuration an Encore environment gets. Production is recognised by type and by name,
+ * so an environment named `prod-aws` never reads the staging column even if its type were not
+ * `production`.
+ */
 export function selectEnvName(env: EnvironmentLike): EnvName {
   if (env.type === "test") return "test";
+  if (PRODUCTION_NAMES.has(env.name)) return "production";
   if (env.cloud === "local") return "local";
   if (env.type === "production") return "production";
   return "staging";

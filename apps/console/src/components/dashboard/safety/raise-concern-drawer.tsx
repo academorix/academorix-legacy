@@ -82,10 +82,19 @@ function RaiseConcernForm() {
         summary: summary.trim(),
       },
       {
-        onSuccess: () => {
-          notify.success(t("console.care.safety.raiseConcern.sent"), {
-            description: t("console.care.safety.raiseConcern.sentDescription"),
-          });
+        onSuccess: (r) => {
+          // Truthful receipt: with nobody on the safeguarding lead rota the concern has no reader
+          // yet (the server's `noLead`); say so, whether the owner was told, and the emergency line.
+          if (r.noLead)
+            notify.warning(t("console.care.safety.raiseConcern.sentNoLead"), {
+              description: r.ownerTold
+                ? t("console.care.safety.raiseConcern.sentNoLeadOwnerTold")
+                : t("console.care.safety.raiseConcern.sentNoLeadOwnerNotTold"),
+            });
+          else
+            notify.success(t("console.care.safety.raiseConcern.sent"), {
+              description: t("console.care.safety.raiseConcern.sentDescription"),
+            });
           setAthleteId(null);
           setCategory(null);
           setSeverity("medium");

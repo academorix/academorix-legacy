@@ -68,7 +68,7 @@
 | `/development/skills/new` | Flag, TeamSkillChallenges | performance | CreateSkillChallenge |
 | `/development/skills/record` | Flag, RecordSkillAttempt, SkillChallenge | performance | — |
 | `/development/skills` | Flag, SkillTeams, TeamSkillChallenges | performance | — |
-| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileDownloadUrl, FileUpload, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
+| `/documents/new` | Athlete, AttachDocumentFile, DiscardOcrJob, FileDownloadUrl, FileUpload, Flag, OcrJob, ReplaceDocument | documents | AddDocument, ConfirmOcrJob, RetryOcrJob, SubmitOcrJob |
 | `/documents/sign/[id]` | DeclineSignature | documents | SignDocument, SignatureRequest |
 | `/documents` | AttachDocumentFile, MyDocuments | documents | — |
 | `/enrollment/offer/[id]` | FamilyEnrollment, RespondOffer | enrollment | — |

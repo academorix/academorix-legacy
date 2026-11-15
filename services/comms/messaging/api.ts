@@ -1830,7 +1830,10 @@ export const reportMessage = api(
             });
             return {
               concernRef: receipt.reference,
-              message: `Thanks — the safeguarding lead (${receipt.routedTo}) has it. Reference ${receipt.reference}.`,
+              // Truthful when the academy has no safeguarding lead: nobody can read it yet.
+              message: receipt.noLead
+                ? `Thanks. Your academy has no safeguarding lead yet, so nobody can read this report${receipt.ownerTold ? ", and the academy's owner has been told" : ". Please tell the academy's owner"}. Reference ${receipt.reference}. If a child is in danger now, call the emergency services.`
+                : `Thanks — the safeguarding lead (${receipt.routedTo}) has it. Reference ${receipt.reference}.`,
             };
           }),
       );

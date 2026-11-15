@@ -21,6 +21,7 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "./entities";
+import { OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
 import { ocrExtractionConfirmed, ocrJobQueued } from "./events";
 import { getOrm } from "./orm";
 
@@ -171,6 +172,9 @@ export const submitJob = api(
   async (req: SubmitJobRequest): Promise<OcrJobWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Before anything is read or stored: the engine is outside the UAE (providers.ts).
+      if (!(await textractAllowed()))
+        throw coded.failedPrecondition("ocr_not_available", OCR_NOT_AVAILABLE);
       if (!isKind(req.kind))
         throw coded.invalidArgument("ocr_unknown_document_kind", "unknown document kind");
       try {

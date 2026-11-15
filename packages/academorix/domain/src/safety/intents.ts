@@ -186,6 +186,42 @@ export function concernRaisedIntents(input: {
   );
 }
 
+/**
+ * The fixed wording of the "no safeguarding lead" notice (owner review 2026-11-15, B1): a concern
+ * was raised, or cases are still open, and the academy has nobody on the safeguarding lead rota.
+ * No child, no case, no text: owners and admins can't read cases and must not be able to infer
+ * one from the notice.
+ */
+export const NO_LEAD_TITLE = "No safeguarding lead is set";
+export const NO_LEAD_BODY =
+  "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.";
+
+/**
+ * Owners and admins hear that a concern has nobody to read it, once a day while that stays true.
+ * In-app and email only (never push or a text). `day` is the UTC date: the dedupe key, so a
+ * redelivery is a no-op and tomorrow's reminder is a new notice.
+ */
+export function noSafeguardingLeadIntents(input: {
+  recipientUserIds: readonly string[];
+  /** Cases with no reader: a count only. */
+  cases: number;
+  day: string;
+  at: Iso;
+}): NotificationIntent[] {
+  return [...new Set(input.recipientUserIds)].map((recipientUserId) =>
+    notificationIntent("account", "no_safeguarding_lead", {
+      dedupeKey: `no_safeguarding_lead:${input.day}:${recipientUserId}`,
+      recipientUserId,
+      athleteId: null,
+      channels: ["in_app", "email"],
+      title: NO_LEAD_TITLE,
+      body: NO_LEAD_BODY,
+      createdAt: input.at,
+      data: { cases: input.cases, day: input.day },
+    }),
+  );
+}
+
 /** Incident report awaiting the parent's sign-off. */
 export function incidentReportedIntents(input: {
   incidentId: string;

@@ -765,6 +765,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-safety-code
+- openLink: academorix://safety/concern
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-safety-concern
 - openLink: academorix://safety/incidents
 - runFlow:
     when:
@@ -777,6 +789,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-safety-incidents
+- openLink: academorix://safety/medical-edit
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-safety-medical-edit
 - openLink: academorix://safety/pickup-person
 - runFlow:
     when:

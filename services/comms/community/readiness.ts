@@ -46,30 +46,49 @@ export async function readinessOf(
   moderationContact: string,
   as?: { authData: AuthData },
 ): Promise<Readiness> {
-  return readinessRule({
+  const r = readinessRule({
     moderationContact,
     safeguardingLeads: await leadCount(tenantId, as),
   });
+  // Once ready, a later gap is a new state worth one more notice.
+  if (r.ready) told.delete(tenantId);
+  return r;
 }
+
+/** The gap each academy's owners were last told about (this process), so opening the strip is quiet. */
+const told = new Map<string, string>();
 
 /**
  * The academy's moderators (`community.moderate`: owners, admins and anyone else the academy gave
- * it) hear once a day that posting is paused, and why.
+ * it) hear once that posting is paused, and why: once per academy for each set of missing things,
+ * not each time a member opens the community. A different gap (the contact is named but the lead
+ * is still missing) is a new notice; becoming ready and then losing one again is too.
  */
 export async function tellPaused(tenantId: string, missing: readonly string[]): Promise<void> {
-  const day = new Date().toISOString().slice(0, 10);
-  await sendNotices([
-    {
-      kind: "readiness_missing",
-      recipientUserIds: await moderatorIds(""),
-      dedupe: `${tenantId}:${day}`,
-      data: { missing: missing.join(",") },
-    },
-  ]);
+  const gap = missing.join(",");
+  if (told.get(tenantId) === gap) return;
+  told.set(tenantId, gap);
+  if (told.size > 5000) told.delete(told.keys().next().value!);
+  try {
+    await sendNotices([
+      {
+        kind: "readiness_missing",
+        recipientUserIds: await moderatorIds(""),
+        dedupe: `${tenantId}:${gap}`,
+        data: { missing: gap },
+      },
+    ]);
+  } catch (e) {
+    told.delete(tenantId); // try again on the next open
+    throw e;
+  }
 }
 
 /** Tests: drop the cached rota counts. */
-export const resetReadinessCache = () => leads.clear();
+export const resetReadinessCache = () => {
+  leads.clear();
+  told.clear();
+};
 
 // --- endpoints ----------------------------------------------------------------------------------------
 

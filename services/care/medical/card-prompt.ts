@@ -22,7 +22,7 @@ import { getOrm } from "./orm";
  *          never answered, or was put off ("later") and its reminder date has passed.
  *   Saving the card (`updateMedicalCard`) answers it as "confirmed"; "later" waits a week.
  *
- * The module flag (`medicalRecords`, off in production by owner decision P-2) is applied by the
+ * The module flag (`medicalRecords`, on from launch since 2026-11-14; it was off in production by owner decision P-2) is applied by the
  * clients, which never ask while it is off.
  */
 

@@ -212,12 +212,12 @@ test("with the flag off the editor is 3a's: autosave, and never /website/sync", 
   assert.match(repo("packages/academorix/api/src/http/realtime.ts"), /"\/website\/sync"/);
 });
 
-test("sites.coedit is off everywhere by default and tenant-overridable", () => {
+test("sites.coedit is on from launch (owner decision 2026-11-14) and tenant-overridable", () => {
   const flags = repo("packages/academorix/api/src/flags.ts");
   const at = flags.indexOf('"sites.coedit": {');
   assert.ok(at > 0);
   const def = flags.slice(at, flags.indexOf("},\n", flags.indexOf("default:", at)) + 200);
-  assert.match(def, /default: \{ development: false, staging: false, production: false \}/);
+  assert.match(def, /default: \{ development: false, staging: true, production: true \}/);
   assert.match(def, /tenantOverridable: true/);
 });
 

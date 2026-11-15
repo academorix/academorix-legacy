@@ -5,6 +5,14 @@
 - Never store or log a pickup code's digits. Compare keyed hashes (`hashCode`).
 - `safeguarding_cases` is readable only inside `withCases` / `raiseConcern` after the rota
   check. Never add a view, join or report over it; never widen the RESTRICTIVE policy.
+- No safeguarding lead (`no-lead.ts`, owner review 2026-11-15): a concern raised while the rota is
+  empty reaches no reader. The receipt says so (`noLead`, `ownerTold`; never "routed to the
+  Designated Safeguarding Lead"), and the academy's owners and admins (holders of
+  `settings.tenant.edit`) get `account.no_safeguarding_lead`: fixed wording, no child, no case, in-app
+  and email only, repeated daily by the `safety-no-lead-reminder` cron while a case has no reader and
+  at once when the last lead is removed (`onGrantChanged`). Only a COUNT of open cases is read; owners
+  and admins still cannot read a case. The operator console's "No safeguarding lead" attention item
+  comes from `leadlessTenants` (ids only).
 - The read model is written only by the sync endpoints and event handlers — never from a
   public request body.
 - Medical data does not live here: only the `medical_alert` flag (from medical's event).

@@ -8,6 +8,7 @@ import { community, config, people } from "~encore/clients";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { AthleteFactRow, LiveRow, PostRow } from "./entities";
 import { communityOnForAcademy, gateKey, resetGateCache } from "./gate";
 import {
@@ -238,6 +239,67 @@ describe("community gate: the module flag", () => {
   });
 });
 
+describe("community gate: the flag store is unreadable (S1, owner review 2026-11-15)", () => {
+  let W: CommunityWorld;
+
+  beforeAll(async () => {
+    W = await communityWorld("cmgatestore");
+    resetGateCache();
+  });
+
+  afterAll(async () => {
+    flagStoreUnreachableForTest(false);
+    await setCommunity(W.tenantId, null);
+  });
+
+  it("an academy switched off stays off when only catalogue defaults are known", async () => {
+    await setCommunity(W.tenantId, false);
+    flagStoreUnreachableForTest(true);
+    try {
+      resetGateCache();
+      for (const who of [W.owner, W.guardian])
+        expect(await code(community.communityHome(as(who)))).toBe("failed_precondition");
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("a fresh read throws on catalogue defaults, so a switch-off never purges an academy that is still on (L3)", async () => {
+    await setCommunity(W.tenantId, null);
+    const msg = {
+      version: 1 as const,
+      layer: "tenant" as const,
+      subject: W.tenantId,
+      key: "community",
+      before: "true",
+      after: "false",
+      actorUserId: operator.userID,
+      occurredAt: new Date().toISOString(),
+    };
+    const facts = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.count(AthleteFactRow, {}));
+    flagStoreUnreachableForTest(true);
+    try {
+      resetGateCache();
+      await expect(communityOnForAcademy(W.tenantId, { fresh: true })).rejects.toThrow();
+      const before = await facts();
+      await expect(onFlagOverrideChanged(msg)).rejects.toThrow();
+      expect(await facts()).toBe(before);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+    // Readable again: the same message is an ordinary "still on" and removes nothing.
+    expect((await onFlagOverrideChanged(msg)).purged).toBe(0);
+  });
+
+  it("with the store readable and no override, the module answers as its default", async () => {
+    await setCommunity(W.tenantId, null);
+    expect(await code(community.communityHome(as(W.owner)))).not.toBe("failed_precondition");
+  });
+});
+
 describe("community gate: subscriptions for an academy that never had it on", () => {
   let C: CareWorld;
 
@@ -459,7 +521,7 @@ describe("community gate: a stale cached 'on' copies no facts", () => {
     // ... and the operator has switched it off (the purge has not reached this instance yet).
     const flag = vi
       .spyOn(config, "moduleFlag")
-      .mockImplementation((async () => ({ on: false })) as never);
+      .mockImplementation((async () => ({ on: false, source: "store" })) as never);
     const newcomer = newPublicId("athlete");
     try {
       await onAthleteUpdated({

@@ -387,8 +387,32 @@ export function settingModule(key: string): string | null {
   return null;
 }
 
+/** The academy's Buffer token (`services/comms/community/settings-definitions.ts`). */
+export const EXTERNAL_TOKEN_SETTING = "community.externalPublishing.buffer.token";
+export const EXTERNAL_PUBLISHING_OFF =
+  "Sharing to outside social channels isn't available yet, so a Buffer token can't be saved. It opens once the consent wording has been reviewed.";
+
+/**
+ * Decision CD-22: publishing to outside social channels stays off until a lawyer has read the
+ * consent wording. The platform flag `community.externalPublishing.available` (off everywhere)
+ * must be on before an academy's Buffer token is stored; unreadable counts as off.
+ */
+async function requireExternalPublishingAvailable(key: string, scope: string): Promise<void> {
+  if (key !== EXTERNAL_TOKEN_SETTING || scope === "platform") return;
+  let on = false;
+  try {
+    const f = await config.capabilityFlag({ key: "community.externalPublishing.available" });
+    on = f.on && f.source === "store";
+  } catch {
+    on = false;
+  }
+  if (!on)
+    throw coded.failedPrecondition("settings_external_publishing_off", EXTERNAL_PUBLISHING_OFF);
+}
+
 /** Refuses a write of a module's setting while that module is off for the caller's academy. */
 async function requireModuleOn(a: AuthData, key: string, scope: string): Promise<void> {
+  await requireExternalPublishingAvailable(key, scope);
   const module = settingModule(key);
   if (!module || scope === "platform") return;
   // The caller's own answer, as the console shows it (a config failure is not read as "on").

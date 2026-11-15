@@ -3,6 +3,7 @@ import { BrandTab, PublishBrandSummary } from "./brand-tab";
 import { EditorCrest } from "./editor-crest";
 import { InvoicePaperSurface } from "./editor-extras-invoice";
 import { LiveItems } from "./live-items";
+import { SitePicturesService } from "./pictures-service";
 import { AppSurface, EmailSurface } from "./samples";
 import { SitePresenceAvatars, SitePresenceProvider, SiteSectionMarker } from "./site-presence";
 import type { EditorProviderProps, WebsiteEditorSlots } from "./slot-types";
@@ -19,11 +20,13 @@ import type { EditorProviderProps, WebsiteEditorSlots } from "./slot-types";
  * and renders nothing outside it.
  */
 
-/** The site's presence Room and the staged brand, around the whole editor. */
+/** The site's presence Room, the staged brand and the picture service, around the whole editor. */
 function WebsiteProvider({ selectedSectionId, children }: EditorProviderProps) {
   return (
     <SitePresenceProvider editing={selectedSectionId !== null}>
-      <BrandDraftProvider>{children}</BrandDraftProvider>
+      <BrandDraftProvider>
+        <SitePicturesService>{children}</SitePicturesService>
+      </BrandDraftProvider>
     </SitePresenceProvider>
   );
 }

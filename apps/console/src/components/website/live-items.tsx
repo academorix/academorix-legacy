@@ -6,6 +6,7 @@ import {
   useAdminStructure,
   useAdminTeams,
   useSiteReferences,
+  useSiteCoachAnswers,
 } from "@academorix/api/react";
 import {
   sport,
@@ -16,7 +17,16 @@ import {
   type SiteCoachesSection,
   type SiteLocale,
 } from "@academorix/domain";
-import { Globe, Lock, Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleXmark,
+  Clock,
+  Globe,
+  Lock,
+  Plus,
+  TrashBin,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Button, Checkbox, Label, SearchField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
@@ -170,10 +180,27 @@ function CoachChoices(props: PanelLiveItemsProps) {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [q.data, t],
   );
+  // Each chosen coach's own answer (canvas CoachConsent): Shown, Asked, waiting, or Said no.
+  const answers = useSiteCoachAnswers(props.section.items.map((c) => c.ref));
+  const byRef = useMemo(
+    () => new Map((answers.data?.answers ?? []).map((a) => [a.ref, a.shows])),
+    [answers.data],
+  );
+  const chip = (ref: string) => {
+    if (!byRef.has(ref)) return null;
+    const shows = byRef.get(ref);
+    return shows === true ? (
+      <StatusChip icon={CircleCheck} label={t("console.website.coaches.shown")} tone="success" />
+    ) : shows === false ? (
+      <StatusChip icon={CircleXmark} label={t("console.website.coaches.saidNo")} tone="danger" />
+    ) : (
+      <StatusChip icon={Clock} label={t("console.website.coaches.waiting")} tone="warning" />
+    );
+  };
   return (
     <div className="grid gap-3">
       <Notice kind="info">{t("console.website.coaches.explain")}</Notice>
-      <ChoiceEditor {...props} options={options} query={q} reference={null} />
+      <ChoiceEditor {...props} options={options} query={q} reference={null} rowChip={chip} />
     </div>
   );
 }
@@ -222,11 +249,14 @@ function ChoiceEditor({
   options,
   query,
   reference,
+  rowChip,
 }: PanelLiveItemsProps & {
   options: readonly ListedOption[];
   query: ListQuery;
   /** The "Shown on the website" chips' kind; null where the site names no such record. */
   reference: SiteReferenceKind | null;
+  /** A status chip after a chosen row's words (a coach's own answer). */
+  rowChip?: (ref: string) => ReactNode;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -274,6 +304,9 @@ function ChoiceEditor({
                         <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                         {t("console.website.choice.missingShort")}
                       </span>
+                    ) : null}
+                    {rowChip?.(c.ref) ? (
+                      <span className="flex flex-wrap gap-1">{rowChip(c.ref)}</span>
                     ) : null}
                     {missingLangs.length ? (
                       <span className="flex flex-wrap gap-1">

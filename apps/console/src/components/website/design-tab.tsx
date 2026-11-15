@@ -1,11 +1,13 @@
-import type { SiteDesign, SitePreset } from "@academorix/domain";
+import { useAdminSports, useAdminStructure } from "@academorix/api/react";
+import type { SiteDesign, SiteDocumentV2, SiteLocale, SitePreset } from "@academorix/domain";
 import { CircleInfo, LayoutHeaderCellsLarge } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
 import { ModePreview, StatusChip } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { PictureChoice } from "./fields";
+import { TEMPLATES, suggestTemplate } from "./publish-templates";
 
 /*
  * The Design tab (plan §3, §7.3; canvas EditorDesign): the site-only look, for every page. The
@@ -24,6 +26,49 @@ export interface DesignTemplate {
   /** What it holds, and why it was suggested. */
   detail: string;
   suggested?: boolean;
+}
+
+/**
+ * The template card's words for the draft (canvas EditorDesign "Template"): the template's name,
+ * the pages it holds in the editor's language ("Home, Branches, a page for each branch, …") and,
+ * when it is the one the academy's shape suggests, why. `id` is the template the server stored
+ * when Start made the draft (null: the draft was not made from a template, so no card body).
+ */
+export function useDesignTemplate(
+  id: string | null,
+  doc: SiteDocumentV2,
+  lang: SiteLocale,
+): DesignTemplate | null {
+  const t = useT();
+  const { locale } = useI18n();
+  const structure = useAdminStructure();
+  const sports = useAdminSports();
+  const known = TEMPLATES.find((x) => x === id) ?? null;
+  if (!known) return null;
+  const pages: string[] = [];
+  for (const p of doc.pages) {
+    if (p.hidden) continue;
+    pages.push(p.title[lang] || p.title[doc.defaultLocale] || p.path);
+    if (p.path === "/branches" && doc.generated?.branch)
+      pages.push(t("console.website.design.eachBranch"));
+  }
+  const list = new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(pages);
+  let branches = 0;
+  const sportKeys = new Set<string>();
+  for (const o of structure.data?.organizations ?? [])
+    for (const { branch } of o.branches) {
+      branches += 1;
+      for (const k of branch.sports) sportKeys.add(k);
+    }
+  const enabled = sports.data?.sports.filter((x) => x.enabled).length ?? 0;
+  const shape = { branches, sports: enabled || sportKeys.size };
+  const suggested = !!structure.data && suggestTemplate(shape) === known;
+  const why = suggested ? t.dynamic(`console.website.design.suggestedWhy.${known}`, "", shape) : "";
+  return {
+    name: t.dynamic(`console.website.start.template.${known}`, known),
+    detail: [list ? `${list}.` : "", why].filter(Boolean).join(" "),
+    suggested,
+  };
 }
 
 export function DesignTab({

@@ -1,6 +1,7 @@
 import { useSaveTeamSite, useTeamSite } from "@academorix/api/react";
 import { Skeleton } from "@heroui/react";
 
+import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
@@ -38,7 +39,7 @@ export function TeamWebsiteSwitches({ teamId }: { teamId: string }) {
   const reason = team.editable ? undefined : t("console.website.results.notEditable");
   return (
     <div className="grid gap-4">
-      <ShownOnWebsite id={team.teamId} kind="team" />
+      <ShownOnWebsite where id={team.teamId} kind="team" />
       <Toggle
         help={
           reason ??
@@ -62,6 +63,25 @@ export function TeamWebsiteSwitches({ teamId }: { teamId: string }) {
         label={t("console.website.results.hideOnSite")}
         onChange={(hideScores) => write({ showResults: show, hideScores })}
       />
+      {team.coach ? (
+        // Who enters the score (canvas EditorResults): the coach's approved official photo.
+        <div className="flex items-center gap-3">
+          <StaffAvatar
+            avatar={null}
+            className="size-9"
+            name={team.coach.name}
+            role="coach"
+            seed={team.coach.userId}
+            userId={team.coach.userId}
+          />
+          <span className="grid min-w-0 gap-0.5">
+            <span className="type-small truncate font-medium">{team.coach.name}</span>
+            <span className="type-caption text-muted">
+              {t("console.website.results.coachEnters")}
+            </span>
+          </span>
+        </div>
+      ) : null}
       {team.underNine ? (
         <Notice kind="info">{t("console.website.results.underNineNotice")}</Notice>
       ) : null}

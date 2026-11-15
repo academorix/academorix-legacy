@@ -34,7 +34,7 @@ import {
 } from "./assistant-notices";
 import { EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
-import { DesignTab } from "./design-tab";
+import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorPreviewBar } from "./editor-preview-bar";
 import {
   ScheduleNotices,
@@ -209,6 +209,7 @@ function EditorBody({
   const preview = useSitePreview(!!siteOrigin);
   const RowMarker = useRowMarker(slots.SectionMarker);
   const siteHost = siteOrigin ? new URL(siteOrigin).host : null;
+  const template = useDesignTemplate(view.template, doc, lang);
 
   useShortcut(MOD_Z, draft.undo, !phone && draft.canUndo);
   useShortcut(MOD_SHIFT_Z, draft.redo, !phone && draft.canRedo);
@@ -523,7 +524,7 @@ function EditorBody({
                     <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="design">
                       <DesignTab
                         design={doc.design}
-                        template={null}
+                        template={template}
                         onChange={(design) => edit((d) => ({ ...d, design }))}
                         onChangeTemplate={() => setStartOpen(true)}
                       />

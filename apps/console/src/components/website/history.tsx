@@ -72,6 +72,7 @@ export function WebsiteHistory({
   beforeRestore?: () => Promise<() => void>;
 }) {
   const t = useT();
+  const { locale: uiLocale } = useI18n();
   const editor = useSiteEditorV2({ enabled: open });
   const versions = useSiteVersions({ enabled: open });
   const [pick, setPick] = useState<Chosen | null>(null);
@@ -91,6 +92,8 @@ export function WebsiteHistory({
 
   const view = editor.data;
   const draftChanges = view ? changeCount(siteChanges(view.published, view.draft)) : 0;
+  // "by you and Dalia Ghanem": who saved the draft since it last went live (names read per request).
+  const editors = editorNames(view?.editedBy ?? [], t("console.website.history.you"), uiLocale);
 
   const doRestore = async () => {
     if (!view || !chosenVersion) return;
@@ -249,10 +252,16 @@ export function WebsiteHistory({
           asking && chosenVersion
             ? {
                 title: t("console.website.history.replaceTitle"),
-                body: t("console.website.history.replaceBody", {
-                  count: draftChanges,
-                  n: chosenVersion.number,
-                }),
+                body: editors
+                  ? t("console.website.history.replaceBodyBy", {
+                      count: draftChanges,
+                      n: chosenVersion.number,
+                      names: editors,
+                    })
+                  : t("console.website.history.replaceBody", {
+                      count: draftChanges,
+                      n: chosenVersion.number,
+                    }),
                 note: t("console.website.history.replaceNote"),
                 cancelLabel: t("console.website.history.keepDraft"),
                 confirmLabel: t("console.website.history.restoreShort"),
@@ -531,4 +540,15 @@ function Compare({
       )}
     </div>
   );
+}
+
+/** The draft's editors since the last publish as one phrase ("you and Dalia Ghanem"); null: none known. */
+function editorNames(
+  by: readonly { name: string | null; you: boolean }[],
+  you: string,
+  locale: string,
+): string | null {
+  const names = by.map((e) => (e.you ? you : e.name)).filter((n): n is string => !!n);
+  if (names.length === 0) return null;
+  return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
 }

@@ -329,7 +329,7 @@ function Wizard({
     }
     const resume = await beforeCreate?.();
     try {
-      await save.mutateAsync({ version: view.version, draft: doc });
+      await save.mutateAsync({ version: view.version, draft: doc, template });
       notify.success(t("console.website.start.created", { count: pages.count }));
       onCreated?.();
       onClose();

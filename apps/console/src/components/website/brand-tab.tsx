@@ -1,6 +1,6 @@
 import type { TenantThemeInput } from "@academorix/theming";
 import { useTenant } from "@academorix/tenancy";
-import { useMe } from "@academorix/api/react";
+import { useMe, useSiteEditorV2 } from "@academorix/api/react";
 import { CircleCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, ColorSwatch, Description, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useEffect, useId, useState } from "react";
@@ -14,7 +14,7 @@ import {
 import { ErrorNote } from "@/components/dashboard/ui";
 import { notify, Notice, StatusChip } from "@/components/platform";
 import { BrandIconSlot, BrandLogoSlots } from "@/components/platform/brand-logo-slots";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { useBrandDraft, type BrandDraft } from "./brand-draft";
 import { brandChanges, brandSettled } from "./brand-model";
@@ -297,11 +297,21 @@ function BrandSummary({ b }: { b: BrandDraft }) {
 /** Who is looking, so they know why it is read only and whom to ask. */
 function SignedInAs() {
   const t = useT();
+  const { locale } = useI18n();
   const me = useMe().data;
+  // The editor's own read (cached): up to three people who can publish the brand, by name.
+  const publishers = useSiteEditorV2().data?.brandPublishers ?? [];
   if (!me) return null;
   const name = me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim();
+  const names = publishers.length
+    ? new Intl.ListFormat(locale, { style: "long", type: "disjunction" }).format(publishers)
+    : null;
   return (
-    <p className="type-caption text-muted">{t("console.website.brand.signedInAs", { name })}</p>
+    <p className="type-caption text-muted">
+      {names
+        ? t("console.website.brand.signedInAsAsk", { name, names })
+        : t("console.website.brand.signedInAs", { name })}
+    </p>
   );
 }
 

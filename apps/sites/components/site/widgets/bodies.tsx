@@ -13,6 +13,7 @@ import {
   daysLine,
   directionsUrl,
   sportNames,
+  clockSpan,
   timeText,
   weekdayName,
   weekOrder,
@@ -59,7 +60,11 @@ function weekOf(
             .map((s) => ({
               key: `${i.key}-${s.start}`,
               start: s.start,
-              time: `${timeText(s.start, ctx.locale)}–${timeText(s.end, ctx.locale)}`,
+              time: clockSpan(
+                timeText(s.start, ctx.locale),
+                timeText(s.end, ctx.locale),
+                ctx.locale,
+              ),
               label: t(ctx, i.label),
               place: t(ctx, i.place),
             })),

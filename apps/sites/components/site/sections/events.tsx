@@ -17,6 +17,7 @@ import { Body, FallbackLine, langOf, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SiteLink, Section } from "../kit";
+import { CLOCK, clockSpan } from "@/lib/v2-view";
 
 /*
  * Events (canvas SiteEvents "Coming up"): the academy's sessions, camps and trial days as dated
@@ -195,12 +196,11 @@ function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings):
     timeZone: "UTC",
   });
   const time = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
+    ...CLOCK,
     timeZone: "UTC",
   });
   if (e.startsAt.slice(0, 10) === e.endsAt.slice(0, 10))
-    return [joinParts([date.format(a), time.formatRange(a, b)], locale)];
+    return [joinParts([date.format(a), clockSpan(time.format(a), time.format(b), locale)], locale)];
   const days =
     Math.round(
       (Date.parse(`${e.endsAt.slice(0, 10)}T00:00Z`) -
@@ -214,6 +214,9 @@ function whenLines(e: SiteEventItem, locale: SiteLocale, words: SectionStrings):
   const from = clock(a);
   const to = clock(b);
   const lines = [joinParts([count, date.formatRange(a, b)], locale)];
-  if (to > from) lines.push(fill(words.eachDay, { time: time.formatRange(from, to) }));
+  if (to > from)
+    lines.push(
+      fill(words.eachDay, { time: clockSpan(time.format(from), time.format(to), locale) }),
+    );
   return lines;
 }

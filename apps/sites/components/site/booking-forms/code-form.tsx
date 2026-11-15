@@ -8,6 +8,7 @@ import type { FormsStrings } from "@/lib/strings/forms";
 import { Ic } from "../icons";
 import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
+import { CLOCK } from "@/lib/v2-view";
 
 /*
  * Step 4: the 6-digit code (canvas SiteTrialBook "Check your phone", SiteTrialCode, SiteTrialDone
@@ -115,8 +116,7 @@ export function CodeForm(p: CodeFormProps) {
   if (state.error === "paused" || v.status === "paused") {
     const until = v.pausedUntil
       ? new Intl.DateTimeFormat(p.locale, {
-          hour: "2-digit",
-          minute: "2-digit",
+          ...CLOCK,
           timeZone: p.timeZone,
         }).format(new Date(v.pausedUntil))
       : "";

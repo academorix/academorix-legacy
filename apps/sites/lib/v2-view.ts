@@ -53,14 +53,37 @@ export function weekdayName(
   );
 }
 
-/** "17:00" → "5:00 PM" / "17:00" as the visited language writes a time. */
+/**
+ * How every academy site writes a clock time (the boards: "16:30", "من 09:00 إلى 09:45"): 24-hour,
+ * two-digit hours, Western digits in every language.
+ */
+export const CLOCK = {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  numberingSystem: "latn",
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/**
+ * A span of clock times as the boards write it, in words: "09:00 to 10:00", "من 09:00 إلى 10:00",
+ * "с 09:00 до 10:00". Each time is digits only, so it reads left to right inside Arabic.
+ */
+const SPAN: Record<SiteLocale, string> = {
+  en: "{a} to {b}",
+  ar: "من {a} إلى {b}",
+  ru: "с {a} до {b}",
+};
+
+/** Two clock times already written ("09:00", "10:00") as one span in the visited language. */
+export const clockSpan = (a: string, b: string, locale: SiteLocale): string =>
+  (SPAN[locale] ?? SPAN.en).replace("{a}", a).replace("{b}", b);
+
+/** "17:00" → "17:00" in every language (24-hour, Western digits). */
 export function timeText(hhmm: string, locale: SiteLocale): string {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2026, 0, 1, h, m)));
+  return new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, 0, 1, h, m)),
+  );
 }
 
 /** The days a group trains: "Sun, Tue · 17:00" (distinct start times joined). */
@@ -114,7 +137,7 @@ export function scheduleTable(
         cells: days.map((d) => {
           const at = (i.slots ?? []).filter((s) => s.weekday === d);
           return at.length
-            ? at.map((s) => `${timeText(s.start, locale)}–${timeText(s.end, locale)}`)
+            ? at.map((s) => clockSpan(timeText(s.start, locale), timeText(s.end, locale), locale))
             : null;
         }),
       })),
@@ -130,17 +153,13 @@ export function dateBlock(wall: string, locale: SiteLocale): { month: string; da
   };
 }
 
-/** "Saturday, 9:00–10:00" from two wall times (formatted as UTC: no zone shifts them). */
+/** "Saturday, 09:00 to 10:00" from two wall times (formatted as UTC: no zone shifts them). */
 export function whenLine(startsAt: string, endsAt: string, locale: SiteLocale): string {
   const a = new Date(`${startsAt}:00Z`);
   const b = new Date(`${endsAt}:00Z`);
   const day = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(a);
-  const t = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  return `${day}, ${t.formatRange(a, b)}`;
+  const t = new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: "UTC" });
+  return `${day}${locale === "ar" ? "، " : ", "}${clockSpan(t.format(a), t.format(b), locale)}`;
 }
 
 /** The live items of a section, or null when the live data didn't come (render without them). */

@@ -299,18 +299,27 @@ export function shortDay(wall: string, locale: SiteLocale): string {
   );
 }
 
-/** "17:00–18:00" (or "5:00 – 6:00 PM") from two wall times; the start alone without an end. */
+/** "17:00 to 18:00" ("من 17:00 إلى 18:00") from two wall times; the start alone without an end. */
 export function timeRange(
   startsAt: string,
   endsAt: string | undefined,
   locale: SiteLocale,
 ): string {
+  // The site's clock (CLOCK and clockSpan in lib/v2-view.ts; this file is loaded by the tests on
+  // its own, so it carries its own copy): 24-hour, two-digit hours, Western digits, in words.
   const f = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
+    numberingSystem: "latn",
     timeZone: "UTC",
   });
   const a = new Date(`${startsAt}:00Z`);
   if (!endsAt) return f.format(a);
-  return f.formatRange(a, new Date(`${endsAt}:00Z`));
+  const b = f.format(new Date(`${endsAt}:00Z`));
+  return locale === "ar"
+    ? `من ${f.format(a)} إلى ${b}`
+    : locale === "ru"
+      ? `с ${f.format(a)} до ${b}`
+      : `${f.format(a)} to ${b}`;
 }

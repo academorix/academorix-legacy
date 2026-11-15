@@ -8,7 +8,7 @@ import {
 
 import { fill } from "@/lib/strings/frame";
 import type { FormsStrings } from "@/lib/strings/forms";
-import { tx } from "@/lib/v2-view";
+import { tx, CLOCK } from "@/lib/v2-view";
 
 import { comma, longDate, shortDay, timeRange, trialPicks, type TrialPick } from "../booking/model";
 import { AGE_BANDS, inBand } from "../live/model";
@@ -151,8 +151,7 @@ export function shortWhen(p: TrialPick, locale: SiteLocale): string {
     timeZone: "UTC",
   }).format(d);
   const time = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
+    ...CLOCK,
     timeZone: "UTC",
   }).format(new Date(`${p.item.startsAt}:00Z`));
   return `${day}${comma(locale)}${time}`;
@@ -170,9 +169,7 @@ export function dateParts(wall: string, locale: SiteLocale) {
 
 /** A clock time in the visited language ("09:57"). */
 export function clock(iso: string, locale: SiteLocale, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone }).format(new Date(iso));
 }
 
 const icsText = (v: string) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");

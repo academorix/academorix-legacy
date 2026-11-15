@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { FORMS } from "@/lib/strings/forms";
 import { localizeHref } from "@/lib/site-url";
-import { directionsUrl } from "@/lib/v2-view";
+import { directionsUrl, CLOCK } from "@/lib/v2-view";
 
 import { bookingLocales, TRIAL_BASE } from "../booking/model";
 import { renderTrial } from "../booking/trial";
@@ -444,8 +444,7 @@ function TrialDone({
           .replace(
             "{time}",
             new Intl.DateTimeFormat(ctx.locale, {
-              hour: "2-digit",
-              minute: "2-digit",
+              ...CLOCK,
               timeZone: zone,
             }).format(sent),
           )
@@ -548,8 +547,7 @@ function TrialDone({
                   .replace(
                     "{time}",
                     new Intl.DateTimeFormat(ctx.locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
+                      ...CLOCK,
                       timeZone: "UTC",
                     }).format(new Date(`${p.item.startsAt}:00Z`)),
                   )

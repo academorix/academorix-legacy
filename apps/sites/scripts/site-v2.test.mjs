@@ -84,7 +84,7 @@ test("ages, days and the week order", () => {
       ],
       "en",
     ),
-    /Sun.*Tue.*4:00/,
+    /Sun.*Tue · 16:00$/,
   );
 });
 
@@ -97,7 +97,7 @@ test("the schedule table: only days with training, rest elsewhere, the academy's
   assert.deepEqual(t.days, [6, 0]);
   assert.equal(t.rows[0].label, "Minis");
   assert.equal(t.rows[0].cells[0], null);
-  assert.match(t.rows[0].cells[1][0], /4:00/);
+  assert.equal(t.rows[0].cells[1][0], "16:00 to 17:00");
 });
 
 test("the schedule table leaves out groups with no weekly time; none left means no rows", () => {
@@ -114,7 +114,10 @@ test("the schedule table leaves out groups with no weekly time; none left means 
 
 test("trial dates read the wall time as written, in every language", () => {
   assert.deepEqual(dateBlock("2026-11-21T09:00", "en"), { month: "Nov", day: "21" });
-  assert.match(whenLine("2026-11-21T09:00", "2026-11-21T10:00", "en"), /^Saturday, 9:00/);
+  // 24-hour in every language, with the span in words (the boards: "09:00 to 10:00").
+  assert.equal(whenLine("2026-11-21T09:00", "2026-11-21T10:00", "en"), "Saturday, 09:00 to 10:00");
+  assert.match(whenLine("2026-11-21T09:00", "2026-11-21T10:00", "ar"), /، من 09:00 إلى 10:00$/);
+  assert.match(whenLine("2026-11-21T09:00", "2026-11-21T10:00", "ru"), /с 09:00 до 10:00$/);
   assert.ok(dateBlock("2026-11-21T09:00", "ar").day.length > 0);
 });
 

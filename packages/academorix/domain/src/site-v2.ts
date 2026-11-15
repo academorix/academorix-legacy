@@ -963,7 +963,7 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     const field = own?.field ?? "items";
     const pattern = own?.pattern ?? REF[kind];
     const max = own?.max ?? SITE_V2_LIMITS.choices;
-    for (const [k, c] of list(`${where}.${field}`, items, max, own ? false : true).entries()) {
+    for (const [k, c] of list(`${where}.${field}`, items, max, !own).entries()) {
       const at = `${where}.${field}[${k}]`;
       if (!c || typeof c !== "object") {
         out.push(`${at}: not a choice`);
@@ -1636,6 +1636,8 @@ export interface SitePublicExtras {
   app?: PublicSiteApp | null;
   /** The instant the view is made for (default: now). A scheduled or ended bar is left out. */
   now?: number | string | Date;
+  /** The editor's preview: the bar shows whatever its dates say (its state is the panel's to show). */
+  announcementAlways?: boolean;
   /**
    * The offers on the site now, by internal ref to the public key their live item carries
    * (marketing's `liveOfferKeys`). The announcement's `offer` is set only for one of these;
@@ -1927,7 +1929,7 @@ export function publicSiteView(
       visitorThemeSwitch: visitorThemeSwitchOn(doc.design),
     },
     announcement:
-      a && !a.hidden && announcementState(a, extras.now) === "live"
+      a && !a.hidden && (extras.announcementAlways || announcementState(a, extras.now) === "live")
         ? {
             text: a.text,
             link: cleanLink(a.link),

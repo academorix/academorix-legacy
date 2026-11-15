@@ -5,21 +5,27 @@ import type {
   RegisterFigure,
   RegisterLicenceFilter,
   RegisterRow,
+  RegisterSortKey,
   RegisterSummary,
   ReportsThrough,
-  SportKey,
 } from "@academorix/oversight-api";
 import { useAcademies, useRegisterSummary } from "@academorix/oversight-api/react";
 import { CircleInfo, Clock } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, SearchField } from "@heroui/react";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { AcademiesSwitch } from "@/components/academies-switch";
 import { GateChip, Ltr } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
+import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import {
+  ResourceTable,
+  type ResourceColumn,
+  type RowAction,
+  type SortState,
+} from "@/components/kit-console/resource-table";
+import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import {
   AsOfLine,
@@ -32,8 +38,9 @@ import {
   useFindingsText,
   useLicenceLine,
 } from "@/components/kit";
-import { ALL, ScopePicker, SPORTS, SportPicker } from "@/components/map-filters";
-import { Picker } from "@/components/picker";
+import { SPORTS, useOffices } from "@/components/map-filters";
+import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -59,7 +66,15 @@ const STATUSES: readonly RegisterLicenceFilter[] = [
   "revoked",
   "applicant",
 ];
-const PAGE = 25;
+/** The table's key: its saved layout, and the order an academy's drawer steps through. */
+export const ACADEMIES_TABLE = "academies";
+/** The column a header sorts by, and what the server calls that order. */
+const SORTS: Record<string, RegisterSortKey> = {
+  academy: "name",
+  licence: "licenceExpiry",
+  band: "band",
+  inspection: "lastInspection",
+};
 
 const oneOf = <T extends string>(list: readonly T[], value: string | null): T | undefined =>
   list.find((x) => x === value);
@@ -74,6 +89,8 @@ function useRegisterFilters() {
     band: oneOf(BANDS, params.get("band")),
     status: oneOf(STATUSES, params.get("status")),
     through: oneOf(ROUTES, params.get("through")),
+    sort: Object.keys(SORTS).find((id) => id === params.get("sort")),
+    descending: params.get("dir") === "desc",
   };
   const set = (changes: Record<string, string | null | undefined>) =>
     setParams(
@@ -125,7 +142,9 @@ function Figures({
   );
 }
 
-function useColumns(): Column<RegisterRow>[] {
+const rowId = (row: RegisterRow) => row.academy.id;
+
+function useColumns(): ResourceColumn<RegisterRow>[] {
   const { t, td, text } = useI18n();
   const { n, date } = useFmt();
   const names = useNames();
@@ -135,7 +154,10 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      render: (row) => (
+      isPrimary: true,
+      sortable: true,
+      minWidth: 240,
+      cell: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <OrgTile initials={row.initials} />
           <span className="min-w-0">
@@ -153,7 +175,7 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "sports",
       header: t("oversight.drawer.sports"),
-      render: (row) => {
+      cell: (row) => {
         const [first, ...rest] = row.sports;
         return (
           <span className="whitespace-nowrap">
@@ -172,13 +194,14 @@ function useColumns(): Column<RegisterRow>[] {
       id: "athletes",
       header: t("oversight.overview.kpi.athletes"),
       align: "end",
-      render: (row) =>
+      cell: (row) =>
         row.athletes ? <CountValue value={row.athletes} /> : t("oversight.drawer.noneYet"),
     },
     {
       id: "licence",
       header: t("oversight.register.col.licence"),
-      render: (row) => (
+      sortable: true,
+      cell: (row) => (
         <span className="block space-y-1">
           <LicenceChip status={row.licence.status} />
           <span className="block text-xs whitespace-nowrap text-muted">
@@ -193,7 +216,8 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "band",
       header: t("oversight.register.col.band"),
-      render: (row) => (
+      sortable: true,
+      cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           <BandChip band={row.band} score={row.score} />
           {row.gateFailed ? <GateChip failed /> : null}
@@ -217,7 +241,8 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "inspection",
       header: t("oversight.drawer.lastInspection"),
-      render: (row) => (
+      sortable: true,
+      cell: (row) => (
         <span className="block space-y-0.5">
           <span className="block whitespace-nowrap">
             {row.lastInspection
@@ -242,18 +267,27 @@ function useColumns(): Column<RegisterRow>[] {
     {
       id: "through",
       header: t("oversight.drawer.reportsThrough"),
-      render: (row) => td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
+      cell: (row) => td(`oversight.through.${row.reportsThrough}`, row.reportsThrough),
     },
   ];
 }
 
 export function AcademiesScreen({ session }: { session: OversightSession }) {
-  const { t, td, band: bandWord } = useI18n();
+  const { t, td, text, band: bandWord } = useI18n();
   const { n } = useFmt();
-  const [limit, setLimit] = useState(PAGE);
+  const navigate = useNavigate();
   const { filters, set: write } = useRegisterFilters();
+  const names = useNames();
+  // The sheet is in the address, opened from a row's menu.
+  const routeSheet = useRouteSheet();
+  const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
+  const offices = useOffices(session);
+  // A link may arrive with an area as its scope: it shows as a chip and can be removed.
+  const scopeIsArea = Boolean(filters.scope && !offices.some((o) => o.id === filters.scope));
+  const paging = useListPaging(ACADEMIES_TABLE);
+  // A changed filter or order starts the list over at its first page.
   const set: typeof write = (changes) => {
-    setLimit(PAGE);
+    paging.reset();
     write(changes);
   };
   const columns = useColumns();
@@ -262,12 +296,15 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   const [typed, setTyped] = useState(filters.q);
   useEffect(() => {
     if (typed === filters.q) return;
-    const timer = setTimeout(() => set({ q: typed.trim() || null }), 300);
+    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
     return () => clearTimeout(timer);
     // `set` is new each render; the pause depends only on what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, filters.q]);
 
+  const sort: SortState | undefined = filters.sort
+    ? { column: filters.sort, direction: filters.descending ? "descending" : "ascending" }
+    : undefined;
   const query: AcademiesQuery = {
     ...(filters.q ? { q: filters.q } : {}),
     ...(filters.scope ? { scope: filters.scope } : {}),
@@ -275,24 +312,104 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
     ...(filters.band ? { band: filters.band } : {}),
     ...(filters.status ? { licenceStatus: filters.status } : {}),
     ...(filters.through ? { reportsThrough: filters.through } : {}),
-    limit,
+    ...(filters.sort ? { sort: SORTS[filters.sort] } : {}),
+    ...(filters.descending ? { order: "desc" as const } : {}),
+    limit: paging.limit,
   };
   const summary = useRegisterSummary(filters.scope ? { scope: filters.scope } : {});
   const list = useAcademies(query);
-  const filtered = Boolean(
-    filters.q || filters.sport || filters.band || filters.status || filters.through,
-  );
+
+  const pick = (key: string) => (value: string) => set({ [key]: value === ALL ? null : value });
+  const tableFilters: ResourceFilter[] = [
+    ...(offices.length > 1 || scopeIsArea
+      ? [
+          {
+            id: "scope",
+            label: t("oversight.scope.label"),
+            allLabel: t("oversight.scope.all"),
+            options: [
+              ...offices.map((o) => ({ id: o.id, label: text(o.name) })),
+              ...(scopeIsArea && filters.scope
+                ? [{ id: filters.scope, label: names.area(filters.scope) }]
+                : []),
+            ],
+            value: filters.scope ?? ALL,
+            onChange: pick("scope"),
+          },
+        ]
+      : []),
+    {
+      id: "sport",
+      label: t("oversight.map.filter.sport"),
+      allLabel: t("oversight.map.filter.allSports"),
+      options: SPORTS.map((s) => ({ id: s, label: td(`oversight.sport.${s}`, s) })),
+      value: filters.sport ?? ALL,
+      onChange: pick("sport"),
+    },
+    {
+      id: "band",
+      label: t("oversight.register.col.band"),
+      allLabel: t("oversight.register.allBands"),
+      options: BANDS.map((b) => ({ id: b, label: bandWord(b) })),
+      value: filters.band ?? ALL,
+      onChange: pick("band"),
+    },
+    {
+      id: "status",
+      label: t("oversight.register.col.licence"),
+      allLabel: t("oversight.map.filter.all"),
+      options: STATUSES.map((s) => ({
+        id: s,
+        label:
+          s === "any_licensed"
+            ? t("oversight.map.status.anyLicensed")
+            : s === "paused_or_suspended"
+              ? t("oversight.register.figure.paused_or_suspended")
+              : td(`oversight.licence.status.${s}`, s),
+      })),
+      value: filters.status ?? ALL,
+      onChange: pick("status"),
+    },
+    {
+      id: "through",
+      label: t("oversight.map.filter.through"),
+      allLabel: t("oversight.map.filter.allRoutes"),
+      options: ROUTES.map((r) => ({ id: r, label: td(`oversight.through.${r}`, r) })),
+      value: filters.through ?? ALL,
+      onChange: pick("through"),
+    },
+  ];
+
+  const rowActions: RowAction<RegisterRow>[] = [
+    {
+      id: "page",
+      label: t("oversight.drawer.openPage"),
+      isAvailable: (row) => row.canOpen,
+      onAction: (row) => void navigate(`/academies/${encodeURIComponent(row.academy.id)}`),
+    },
+    {
+      id: "plan",
+      label: t("oversight.plan.action"),
+      isAvailable: (row) => row.canPlanInspection,
+      onAction: (row) => routeSheet.open("plan-inspection", row.academy.id),
+    },
+    {
+      id: "request",
+      label: t("oversight.academy.requestRecords"),
+      isAvailable: () => session.can.requestRecords,
+      onAction: (row) =>
+        void navigate(`/requests/new?academy=${encodeURIComponent(row.academy.id)}`),
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title flex flex-wrap items-baseline gap-x-3">
-            {t("oversight.nav.academies")}
-            {summary.data ? <span className="text-muted">{n(summary.data.total)}</span> : null}
-          </h1>
-          {summary.data ? (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+    <PageShell variant="list">
+      <PageHeader
+        actions={<AcademiesSwitch current="register" session={session} />}
+        count={summary.data ? n(summary.data.total) : undefined}
+        description={
+          summary.data ? (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 {t("oversight.register.through", {
                   academorix: n(summary.data.reportsThrough.academorix),
@@ -301,11 +418,11 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
                 })}
               </span>
               <AsOfLine at={summary.data.workedOutAt} />
-            </p>
-          ) : null}
-        </div>
-        <AcademiesSwitch current="register" session={session} />
-      </header>
+            </span>
+          ) : undefined
+        }
+        title={t("oversight.nav.academies")}
+      />
 
       <QueryState query={summary} rows={2}>
         {(data) => (
@@ -320,110 +437,49 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         )}
       </QueryState>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <SearchField
-          aria-label={t("oversight.register.search")}
-          className="w-full sm:w-72"
-          value={typed}
-          variant="secondary"
-          onChange={setTyped}
-        >
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input
-              className="text-base sm:text-sm"
-              placeholder={t("oversight.register.search")}
-            />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        <ScopePicker
-          session={session}
-          value={filters.scope ?? ALL}
-          onChange={(scope) => set({ scope: scope === ALL ? null : scope })}
-        />
-        <SportPicker
-          value={filters.sport ?? null}
-          onChange={(sport: SportKey | null) => set({ sport })}
-        />
-        <Picker
-          className="w-48"
-          label={t("oversight.register.col.band")}
-          options={[
-            { id: ALL, label: t("oversight.register.allBands") },
-            ...BANDS.map((b) => ({ id: b, label: bandWord(b) })),
-          ]}
-          value={filters.band ?? ALL}
-          onChange={(id) => set({ band: id === null || id === ALL ? null : id })}
-        />
-        <Picker
-          className="w-48"
-          label={t("oversight.map.filter.through")}
-          options={[
-            { id: ALL, label: t("oversight.map.filter.allRoutes") },
-            ...ROUTES.map((r) => ({ id: r, label: td(`oversight.through.${r}`, r) })),
-          ]}
-          value={filters.through ?? ALL}
-          onChange={(id) => set({ through: id === null || id === ALL ? null : id })}
-        />
-        {filtered ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() => {
-              setTyped("");
-              set({ q: null, sport: null, band: null, status: null, through: null });
-            }}
-          >
-            {t("oversight.register.clear")}
-          </Button>
-        ) : null}
-      </div>
-
-      <QueryState query={list} rows={8}>
-        {(page) =>
-          page.items.length ? (
-            <section className="space-y-3">
-              <DataTable
-                caption={t("oversight.nav.academies")}
-                columns={columns}
-                getRowId={(row) => row.academy.id}
-                minWidth={1040}
-                rows={page.items}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted">
-                  {t("oversight.register.listed", {
-                    shown: n(page.items.length),
-                    total: n(page.total),
-                  })}
-                </p>
-                {page.nextCursor && limit < 100 ? (
-                  <Button
-                    isPending={list.isFetching}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setLimit((l) => Math.min(100, l + PAGE))}
-                  >
-                    {t("oversight.register.showMore")}
-                  </Button>
-                ) : null}
-              </div>
-            </section>
-          ) : (
-            <EmptyState>
-              <EmptyState.Header>
-                <EmptyState.Title>{t("oversight.register.empty.title")}</EmptyState.Title>
-                <EmptyState.Description>
-                  {page.total > 0
-                    ? t("oversight.register.empty.counted", { total: n(page.total) })
-                    : t("oversight.register.empty.body")}
-                </EmptyState.Description>
-              </EmptyState.Header>
-            </EmptyState>
-          )
+      <ResourceTable
+        ariaLabel={t("oversight.nav.academies")}
+        columns={columns}
+        filters={tableFilters}
+        getRowId={rowId}
+        minWidth={1040}
+        noMatchHint={
+          list.data && list.data.total > 0
+            ? t("oversight.register.empty.counted", { total: n(list.data.total) })
+            : undefined
         }
-      </QueryState>
-    </div>
+        paging={paging}
+        resource={{
+          query: list,
+          rows: list.data?.items,
+          total: list.data?.total,
+          hasMore: Boolean(list.data?.nextCursor),
+        }}
+        rowActions={rowActions}
+        rowTitle={(row) => text(row.academy.name)}
+        search={{ value: typed, onChange: setTyped, label: t("oversight.register.search") }}
+        sort={sort}
+        summary={
+          !sort && list.data
+            ? t("oversight.register.listed", {
+                shown: n(list.data.items.length),
+                total: n(list.data.total),
+              })
+            : undefined
+        }
+        tableId={ACADEMIES_TABLE}
+        onClearAll={() => {
+          setTyped("");
+          set({ q: null, scope: null, sport: null, band: null, status: null, through: null });
+        }}
+        onSortChange={(next) =>
+          set({ sort: next.column, dir: next.direction === "descending" ? "desc" : null })
+        }
+      />
+
+      {planning && session.can.planInspections ? (
+        <PlanInspectionSheet academyId={planning.academyId} onClose={routeSheet.close} />
+      ) : null}
+    </PageShell>
   );
 }

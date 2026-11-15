@@ -1,14 +1,18 @@
 import type { OversightSession, RequestRow, RequestTab } from "@academorix/oversight-api";
 import { useRequests } from "@academorix/oversight-api/react";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, Tabs } from "@heroui/react";
-import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
-import { Panel, QueryState } from "@/components/kit";
+import { Panel } from "@/components/kit";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import {
+  ResourceTable,
+  type ResourceColumn,
+  type RowAction,
+} from "@/components/kit-console/resource-table";
+import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
@@ -26,20 +30,22 @@ import { useTextRef } from "@/lib/text-ref";
 
 const TABS = ["all", "open", "shared", "refused", "closed"] as const;
 type TabKey = (typeof TABS)[number];
-const PAGE = 25;
+/** The table's key: its saved layout, and the order a request's drawer steps through. */
+export const REQUESTS_TABLE = "requests";
+const rowId = (r: RequestRow) => r.id;
 
-function useColumns(): Column<RequestRow>[] {
+function useColumns(): ResourceColumn<RequestRow>[] {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const names = useNames();
   const words = useRequestWords();
   const sentence = useTextRef();
-  const navigate = useNavigate();
   return [
     {
       id: "request",
       header: t("oversight.requests.col.request"),
-      render: (r) => (
+      isPrimary: true,
+      cell: (r) => (
         <span className="block max-w-60 space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "request", id: r.id }}>
             <Ltr>{r.id}</Ltr>
@@ -54,7 +60,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "academy",
       header: t("oversight.requests.col.academy"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-medium" entity={{ kind: "academy", id: r.academy.id }}>
             {text(r.academy.name)}
@@ -68,7 +74,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "askedBy",
       header: t("oversight.requests.col.askedBy"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <OfficialLine official={r.askedBy} />
           <span className="block text-xs text-muted">{words.when(r.askedAt)}</span>
@@ -78,7 +84,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "approvedBy",
       header: t("oversight.requests.col.approvedBy"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <OfficialLine official={r.approver} />
           <span className="block text-xs text-muted">
@@ -90,7 +96,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "status",
       header: t("oversight.requests.col.status"),
-      render: (r) => (
+      cell: (r) => (
         <span className="flex max-w-52 flex-col items-start gap-1">
           <RequestStatusChip status={r.status} />
           <span className="text-xs text-muted">
@@ -121,7 +127,7 @@ function useColumns(): Column<RequestRow>[] {
     {
       id: "until",
       header: t("oversight.requests.col.until"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           {r.status === "shared" && r.readableUntil ? (
             <>
@@ -151,21 +157,6 @@ function useColumns(): Column<RequestRow>[] {
         </span>
       ),
     },
-    {
-      id: "open",
-      header: t("oversight.requests.col.open"),
-      align: "end",
-      render: (r) => (
-        <Button
-          aria-label={t("oversight.requests.openLabel", { id: r.id })}
-          size="sm"
-          variant={r.can.approve || r.can.openView ? "primary" : "secondary"}
-          onPress={() => void navigate(`/requests/${encodeURIComponent(r.id)}`)}
-        >
-          {t("oversight.requests.open")}
-        </Button>
-      ),
-    },
   ];
 }
 
@@ -183,155 +174,161 @@ export function RequestsScreen({
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab: TabKey = TABS.find((x) => x === params.get("tab")) ?? "all";
-  const [limit, setLimit] = useState(PAGE);
+  const paging = useListPaging(REQUESTS_TABLE);
   const columns = useColumns();
-  const requests = useRequests({ ...(tab === "all" ? {} : { tab: tab as RequestTab }), limit });
+  const requests = useRequests({
+    ...(tab === "all" ? {} : { tab: tab as RequestTab }),
+    limit: paging.limit,
+  });
+  const page = requests.data;
+  const s = page?.summary;
+  const readable = s?.readableNow[0];
 
   const setTab = (next: TabKey) => {
-    setLimit(PAGE);
+    paging.reset();
     setParams(next === "all" ? {} : { tab: next }, { replace: true });
   };
 
+  const rowActions: RowAction<RequestRow>[] = [
+    {
+      id: "page",
+      label: t("oversight.drawer.openPage"),
+      onAction: (r) => void navigate(`/requests/${encodeURIComponent(r.id)}`),
+    },
+    {
+      id: "view",
+      label: t("oversight.request.openView"),
+      isAvailable: (r) => r.can.openView,
+      onAction: (r) => void navigate(`/requests/${encodeURIComponent(r.id)}/view`),
+    },
+  ];
+
+  const table = (
+    <ResourceTable
+      ariaLabel={t("oversight.requests.title")}
+      columns={columns}
+      empty={{
+        title: t("oversight.requests.empty.title"),
+        description: t("oversight.requests.empty.body"),
+      }}
+      getRowId={rowId}
+      minWidth={1060}
+      paging={paging}
+      resource={{
+        query: requests,
+        rows: page?.items,
+        total: page?.total,
+        hasMore: Boolean(page?.nextCursor),
+      }}
+      rowActions={rowActions}
+      rowTitle={rowId}
+      summary={
+        page
+          ? t("oversight.requests.listed", { shown: n(page.items.length), total: n(page.total) })
+          : undefined
+      }
+      tableId={REQUESTS_TABLE}
+    />
+  );
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.requests.title")}</h1>
-          <p className="max-w-3xl text-sm text-muted">
-            {t("oversight.requests.subtitle", { authority: session.authority.shortName })}
-          </p>
-        </div>
-        {session.can.requestRecords ? (
-          <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
-            {t("oversight.requests.ask")}
-          </Button>
-        ) : null}
-      </header>
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          session.can.requestRecords ? (
+            <Button size="sm" variant="primary" onPress={() => void navigate("/requests/new")}>
+              {t("oversight.requests.ask")}
+            </Button>
+          ) : undefined
+        }
+        description={t("oversight.requests.subtitle", { authority: session.authority.shortName })}
+        title={t("oversight.requests.title")}
+      />
 
       <Notice role="note" title={t("oversight.requests.noticeTitle")}>
         {t("oversight.requests.noticeBody")}
       </Notice>
 
-      <QueryState query={requests} rows={8}>
-        {(page) => {
-          const s = page.summary;
-          const readable = s.readableNow[0];
-          return (
-            <>
-              <KpiTiles label={t("oversight.requests.figures")}>
-                <KpiTile
-                  hint={t("oversight.requests.kpi.yearHint", {
-                    shared: n(s.shared),
-                    refused: n(s.refused),
-                    open: n(s.open),
+      {s ? (
+        <KpiTiles label={t("oversight.requests.figures")}>
+          <KpiTile
+            hint={t("oversight.requests.kpi.yearHint", {
+              shared: n(s.shared),
+              refused: n(s.refused),
+              open: n(s.open),
+            })}
+            label={t("oversight.requests.kpi.year")}
+            value={n(s.thisYear)}
+          />
+          <KpiTile
+            hint={t("oversight.requests.kpi.openHint", {
+              approver: n(s.awaitingApprover),
+              academy: n(s.awaitingAcademy),
+            })}
+            label={t("oversight.requests.kpi.open")}
+            value={n(s.open)}
+          />
+          <KpiTile
+            hint={
+              readable ? (
+                <bdi>
+                  {t("oversight.requests.kpi.readableHint", {
+                    id: readable.id,
+                    until: words.when(readable.until),
                   })}
-                  label={t("oversight.requests.kpi.year")}
-                  value={n(s.thisYear)}
-                />
-                <KpiTile
-                  hint={t("oversight.requests.kpi.openHint", {
-                    approver: n(s.awaitingApprover),
-                    academy: n(s.awaitingAcademy),
+                </bdi>
+              ) : (
+                t("oversight.requests.kpi.readableNone")
+              )
+            }
+            label={t("oversight.requests.kpi.readable")}
+            value={n(s.readableNow.length)}
+          />
+          <KpiTile label={t("oversight.requests.kpi.refused")} value={n(s.refused)} />
+        </KpiTiles>
+      ) : null}
+
+      {page ? (
+        <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as TabKey)}>
+          <Tabs.ListContainer className="max-w-full overflow-x-auto">
+            <Tabs.List aria-label={t("oversight.requests.tabs")}>
+              {TABS.map((x) => (
+                <Tabs.Tab
+                  key={x}
+                  aria-label={t("oversight.requests.tabCount", {
+                    label: t(`oversight.requests.tab.${x}`),
+                    count: n(page.counts[x]),
                   })}
-                  label={t("oversight.requests.kpi.open")}
-                  value={n(s.open)}
-                />
-                <KpiTile
-                  hint={
-                    readable ? (
-                      <bdi>
-                        {t("oversight.requests.kpi.readableHint", {
-                          id: readable.id,
-                          until: words.when(readable.until),
-                        })}
-                      </bdi>
-                    ) : (
-                      t("oversight.requests.kpi.readableNone")
-                    )
-                  }
-                  label={t("oversight.requests.kpi.readable")}
-                  value={n(s.readableNow.length)}
-                />
-                <KpiTile label={t("oversight.requests.kpi.refused")} value={n(s.refused)} />
-              </KpiTiles>
+                  id={x}
+                >
+                  {t(`oversight.requests.tab.${x}`)}
+                  <span className="ms-1.5 text-xs text-muted">{n(page.counts[x])}</span>
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+          <Tabs.Panel className="px-0 pt-4" id={tab}>
+            {table}
+          </Tabs.Panel>
+        </Tabs>
+      ) : (
+        // Before the first answer the table shows its own loading or error state.
+        table
+      )}
 
-              <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as TabKey)}>
-                <Tabs.ListContainer className="max-w-full overflow-x-auto">
-                  <Tabs.List aria-label={t("oversight.requests.tabs")}>
-                    {TABS.map((x) => (
-                      <Tabs.Tab
-                        key={x}
-                        aria-label={t("oversight.requests.tabCount", {
-                          label: t(`oversight.requests.tab.${x}`),
-                          count: n(page.counts[x]),
-                        })}
-                        id={x}
-                      >
-                        {t(`oversight.requests.tab.${x}`)}
-                        <span className="ms-1.5 text-xs text-muted">{n(page.counts[x])}</span>
-                        <Tabs.Indicator />
-                      </Tabs.Tab>
-                    ))}
-                  </Tabs.List>
-                </Tabs.ListContainer>
-                <Tabs.Panel className="space-y-3 px-0 pt-4" id={tab}>
-                  {page.items.length ? (
-                    <>
-                      <DataTable
-                        caption={t("oversight.requests.title")}
-                        columns={columns}
-                        getRowId={(r) => r.id}
-                        minWidth={1060}
-                        rows={page.items}
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-muted">
-                          {t("oversight.requests.listed", {
-                            shown: n(page.items.length),
-                            total: n(page.total),
-                          })}
-                        </p>
-                        {page.nextCursor && limit < 100 ? (
-                          <Button
-                            isPending={requests.isFetching}
-                            size="sm"
-                            variant="secondary"
-                            onPress={() => setLimit((l) => Math.min(100, l + PAGE))}
-                          >
-                            {t("oversight.register.showMore")}
-                          </Button>
-                        ) : null}
-                      </div>
-                    </>
-                  ) : (
-                    <EmptyState>
-                      <EmptyState.Header>
-                        <EmptyState.Title>{t("oversight.requests.empty.title")}</EmptyState.Title>
-                        <EmptyState.Description>
-                          {t("oversight.requests.empty.body")}
-                        </EmptyState.Description>
-                      </EmptyState.Header>
-                    </EmptyState>
-                  )}
-                </Tabs.Panel>
-              </Tabs>
-
-              <Panel title={t("oversight.requests.how.title")}>
-                <ol className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
-                  {(["1", "2", "3", "4"] as const).map((step) => (
-                    <li key={step} className="space-y-1">
-                      <p className="font-semibold">
-                        {n(Number(step))}. {t(`oversight.requests.how.${step}.title`)}
-                      </p>
-                      <p className="text-muted">{t(`oversight.requests.how.${step}.body`)}</p>
-                    </li>
-                  ))}
-                </ol>
-              </Panel>
-            </>
-          );
-        }}
-      </QueryState>
+      <Panel title={t("oversight.requests.how.title")}>
+        <ol className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          {(["1", "2", "3", "4"] as const).map((step) => (
+            <li key={step} className="space-y-1">
+              <p className="font-semibold">
+                {n(Number(step))}. {t(`oversight.requests.how.${step}.title`)}
+              </p>
+              <p className="text-muted">{t(`oversight.requests.how.${step}.body`)}</p>
+            </li>
+          ))}
+        </ol>
+      </Panel>
 
       {asking && session.can.requestRecords ? (
         <RequestSheet
@@ -340,6 +337,6 @@ export function RequestsScreen({
           onClose={() => void navigate("/requests")}
         />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

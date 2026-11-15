@@ -1,8 +1,5 @@
 import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-api";
 import { useCases } from "@academorix/oversight-api/react";
-import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button } from "@heroui/react";
-import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -13,12 +10,17 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
+import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import {
+  ResourceTable,
+  type ResourceColumn,
+  type RowAction,
+} from "@/components/kit-console/resource-table";
+import { useListPaging } from "@/components/kit-console/table-memory";
 import { KpiTile, KpiTiles } from "@/components/kpi";
-import { QueryState } from "@/components/kit";
-import { ALL, ScopePicker } from "@/components/map-filters";
-import { Picker } from "@/components/picker";
+import { useOffices } from "@/components/map-filters";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -38,20 +40,22 @@ const STEPS: readonly CaseStep[] = [
   "appeal",
   "closed",
 ];
-const PAGE = 25;
+/** The table's key: its saved layout, and the order a case's drawer steps through. */
+export const CASES_TABLE = "cases";
+const rowId = (row: CaseRow) => row.id;
 
-function useColumns(): Column<CaseRow>[] {
+function useColumns(): ResourceColumn<CaseRow>[] {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const names = useNames();
   const words = useCaseWords();
   const sentence = useTextRef();
-  const navigate = useNavigate();
   return [
     {
       id: "case",
       header: t("oversight.drawer.case.label"),
-      render: (row) => (
+      isPrimary: true,
+      cell: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "case", id: row.id }}>
             <Ltr>{row.id}</Ltr>
@@ -66,7 +70,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      render: (row) => (
+      cell: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-medium" entity={{ kind: "academy", id: row.academy.id }}>
             {text(row.academy.name)}
@@ -81,7 +85,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex min-w-44 flex-col items-start gap-1">
           <span>{words.standard(row.standardKey)}</span>
           {row.gate ? <GateChip /> : null}
@@ -91,7 +95,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "step",
       header: t("oversight.cases.col.step"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           {row.ladderStep && row.ladderStep !== row.step ? (
             <CaseStepChip step={row.ladderStep} />
@@ -111,7 +115,7 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "deadline",
       header: t("oversight.cases.col.deadline"),
-      render: (row) => (
+      cell: (row) => (
         <span className="block space-y-0.5">
           {row.nextDeadline ? (
             <DeadlineLine deadline={row.nextDeadline} />
@@ -129,38 +133,24 @@ function useColumns(): Column<CaseRow>[] {
     {
       id: "owner",
       header: t("oversight.cases.col.owner"),
-      render: (row) => <OfficialLine official={row.owner} />,
-    },
-    {
-      id: "open",
-      header: t("oversight.cases.col.open"),
-      align: "end",
-      render: (row) =>
-        row.canOpen ? (
-          <Button
-            aria-label={t("oversight.cases.openCase", { id: row.id })}
-            size="sm"
-            variant="secondary"
-            onPress={() => void navigate(`/cases/${encodeURIComponent(row.id)}`)}
-          >
-            {t("oversight.cases.open")}
-          </Button>
-        ) : null,
+      cell: (row) => <OfficialLine official={row.owner} />,
     },
   ];
 }
 
 export function CasesScreen({ session }: { session: OversightSession }) {
-  const { t } = useI18n();
+  const { t, text } = useI18n();
   const { n } = useFmt();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const step = STEPS.find((s) => s === params.get("step"));
   const scope = params.get("scope") ?? undefined;
   const columns = useColumns();
+  const offices = useOffices(session);
   // "Show more" asks for a longer first page of the same list; a changed filter starts over.
-  const [limit, setLimit] = useState(PAGE);
+  const paging = useListPaging(CASES_TABLE);
   const set = (changes: Record<string, string | null>) => {
-    setLimit(PAGE);
+    paging.reset();
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -174,111 +164,115 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     );
   };
 
-  const cases = useCases({ ...(step ? { step } : {}), ...(scope ? { scope } : {}), limit });
+  const cases = useCases({
+    ...(step ? { step } : {}),
+    ...(scope ? { scope } : {}),
+    limit: paging.limit,
+  });
+  const s = cases.data?.summary;
+
+  const filters: ResourceFilter[] = [
+    {
+      id: "step",
+      label: t("oversight.cases.col.step"),
+      allLabel: t("oversight.cases.allOpen"),
+      options: STEPS.map((x) => ({ id: x, label: t(`oversight.case.step.${x}`) })),
+      value: step ?? ALL,
+      onChange: (value) => set({ step: value === ALL ? null : value }),
+    },
+    ...(offices.length > 1
+      ? [
+          {
+            id: "scope",
+            label: t("oversight.scope.label"),
+            allLabel: t("oversight.scope.all"),
+            options: offices.map((o) => ({ id: o.id, label: text(o.name) })),
+            value: scope ?? ALL,
+            onChange: (value: string) => set({ scope: value === ALL ? null : value }),
+          },
+        ]
+      : []),
+  ];
+
+  const rowActions: RowAction<CaseRow>[] = [
+    {
+      id: "page",
+      label: t("oversight.drawer.openPage"),
+      isAvailable: (row) => row.canOpen,
+      onAction: (row) => void navigate(`/cases/${encodeURIComponent(row.id)}`),
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      <header className="min-w-0 space-y-1">
-        <h1 className="type-page-title">{t("oversight.nav.cases")}</h1>
-        <p className="max-w-3xl text-sm text-muted">{t("oversight.cases.subtitle")}</p>
-      </header>
+    <PageShell variant="list">
+      <PageHeader description={t("oversight.cases.subtitle")} title={t("oversight.nav.cases")} />
 
-      <QueryState query={cases} rows={8}>
-        {(page) => {
-          const s = page.summary;
-          return (
-            <>
-              <KpiTiles label={t("oversight.cases.figures")}>
-                <KpiTile
-                  hint={t("oversight.cases.byStep", {
-                    notice: n(s.byStep.notice),
-                    warningCount: n(s.byStep.warning),
-                    fine: n(s.byStep.fine_reference),
-                    measure: n(s.byStep.measure),
-                  })}
-                  label={t("oversight.cases.kpi.open")}
-                  value={n(s.open)}
-                />
-                <KpiTile
-                  hint={t("oversight.cases.kpi.appealsHint")}
-                  label={t("oversight.cases.kpi.appeals")}
-                  value={n(s.appeals)}
-                />
-                <KpiTile
-                  hint={t("oversight.cases.kpi.measuresHint")}
-                  label={t("oversight.cases.kpi.measures")}
-                  value={n(s.measuresInForce)}
-                />
-                <KpiTile
-                  hint={t("oversight.cases.kpi.closedHint")}
-                  label={t("oversight.cases.kpi.closed")}
-                  value={n(s.closedThisYear)}
-                />
-              </KpiTiles>
+      {s ? (
+        <KpiTiles label={t("oversight.cases.figures")}>
+          <KpiTile
+            hint={t("oversight.cases.byStep", {
+              notice: n(s.byStep.notice),
+              warningCount: n(s.byStep.warning),
+              fine: n(s.byStep.fine_reference),
+              measure: n(s.byStep.measure),
+            })}
+            label={t("oversight.cases.kpi.open")}
+            value={n(s.open)}
+          />
+          <KpiTile
+            hint={t("oversight.cases.kpi.appealsHint")}
+            label={t("oversight.cases.kpi.appeals")}
+            value={n(s.appeals)}
+          />
+          <KpiTile
+            hint={t("oversight.cases.kpi.measuresHint")}
+            label={t("oversight.cases.kpi.measures")}
+            value={n(s.measuresInForce)}
+          />
+          <KpiTile
+            hint={t("oversight.cases.kpi.closedHint")}
+            label={t("oversight.cases.kpi.closed")}
+            value={n(s.closedThisYear)}
+          />
+        </KpiTiles>
+      ) : null}
 
-              <div className="flex flex-wrap items-end gap-3">
-                <Picker
-                  className="w-56"
-                  label={t("oversight.cases.col.step")}
-                  options={[
-                    { id: ALL, label: t("oversight.cases.allOpen") },
-                    ...STEPS.map((x) => ({ id: x, label: t(`oversight.case.step.${x}`) })),
-                  ]}
-                  value={step ?? ALL}
-                  onChange={(id) => set({ step: id === null || id === ALL ? null : id })}
-                />
-                <ScopePicker
-                  session={session}
-                  value={scope ?? ALL}
-                  onChange={(x) => set({ scope: x === ALL ? null : x })}
-                />
-              </div>
-
-              {page.items.length ? (
-                <section className="space-y-3">
-                  <DataTable
-                    caption={t("oversight.nav.cases")}
-                    columns={columns}
-                    getRowId={(row) => row.id}
-                    minWidth={1080}
-                    rows={page.items}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-muted">
-                      {t("oversight.cases.listed", {
-                        shown: n(page.items.length),
-                        total: n(page.total),
-                      })}
-                    </p>
-                    {page.nextCursor && limit < 100 ? (
-                      <Button
-                        isPending={cases.isFetching}
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => setLimit((l) => Math.min(100, l + PAGE))}
-                      >
-                        {t("oversight.register.showMore")}
-                      </Button>
-                    ) : null}
-                  </div>
-                </section>
-              ) : (
-                <EmptyState>
-                  <EmptyState.Header>
-                    <EmptyState.Title>{t("oversight.cases.empty.title")}</EmptyState.Title>
-                    <EmptyState.Description>
-                      {page.total > 0
-                        ? t("oversight.cases.empty.counted", { total: n(page.total) })
-                        : t("oversight.cases.empty.body")}
-                    </EmptyState.Description>
-                  </EmptyState.Header>
-                </EmptyState>
-              )}
-              <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
-            </>
-          );
+      <ResourceTable
+        ariaLabel={t("oversight.nav.cases")}
+        columns={columns}
+        empty={{
+          title: t("oversight.cases.empty.title"),
+          description: t("oversight.cases.empty.body"),
         }}
-      </QueryState>
-    </div>
+        filters={filters}
+        getRowId={rowId}
+        minWidth={1080}
+        noMatchHint={
+          cases.data && cases.data.total > 0
+            ? t("oversight.cases.empty.counted", { total: n(cases.data.total) })
+            : t("oversight.cases.empty.body")
+        }
+        paging={paging}
+        resource={{
+          query: cases,
+          rows: cases.data?.items,
+          total: cases.data?.total,
+          hasMore: Boolean(cases.data?.nextCursor),
+        }}
+        rowActions={rowActions}
+        rowTitle={rowId}
+        summary={
+          cases.data
+            ? t("oversight.cases.listed", {
+                shown: n(cases.data.items.length),
+                total: n(cases.data.total),
+              })
+            : undefined
+        }
+        tableId={CASES_TABLE}
+        onClearAll={() => set({ step: null, scope: null })}
+      />
+      <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
+    </PageShell>
   );
 }

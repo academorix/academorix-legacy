@@ -7,6 +7,7 @@ import {
   useCredentialBoard,
   useFileDownloadUrl,
   useStaffFile,
+  useStaffPhoto,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import {
@@ -27,6 +28,7 @@ import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+import { photoNeeded } from "@/lib/staff-photo";
 import { useTenant } from "@academorix/tenancy";
 
 import { useAllowed } from "../athletes/use-allowed";
@@ -62,7 +64,7 @@ import {
 import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
-import { Notice } from "@/components/platform";
+import { AttentionChip, Notice } from "@/components/platform";
 
 /*
  * Staff 360 (/staff/:id) and Coach 360 (/coaches/:id) — one People 360 shell over the same staff
@@ -132,7 +134,8 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const file = useStaffFile(staffId);
   const { tenant } = useTenant();
   const row = staff.data?.find((r) => r.staff.id === staffId) ?? null;
-  const photo = useFileDownloadUrl(row?.staff.photoFileId ?? null, "256");
+  // The approved official photo (1024 px for the hero); the legacy admin-set file is never shown.
+  const photo = useStaffPhoto(row?.staff.userId ?? null, "1024");
   const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");
@@ -267,6 +270,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
               tone="warning"
             />
           ) : null}
+          {photoNeeded(row.officialPhoto) ? (
+            <AttentionChip label={t("staffPhoto.needed")} status="warning" />
+          ) : null}
         </>
       }
       avatarRole="coach"
@@ -274,6 +280,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}
+      photoVerified={!!photo.data}
       publicId={row.staff.id}
       role={l.title(row.staff.title)}
       tab={tabs.some((x) => x.id === tab) ? tab : "overview"}
@@ -489,7 +496,7 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
           ) : null}
         </div>
       </DrawerSection>
-      <DrawerSection title={t("files.staffPhoto.title")}>
+      <DrawerSection title={t("console.staffPhoto.panelTitle")}>
         <StaffPhoto row={row} />
       </DrawerSection>
       {f.can.viewPay ? (

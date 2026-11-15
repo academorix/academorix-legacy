@@ -71,7 +71,16 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   ],
   // Tenancy: the sport overlay (enable, terminology, attributes) and staff records.
   sport: [["admin", "sports"], ["admin", "structure"], ["tenant"], ["events"], ["event"]],
-  staff: [["admin", "staff"], ["admin", "branch-staff"], ["team"], ["myTeams"]],
+  // Staff official photos (2026-11-14): a review, a new photo or a leaver refreshes the links and
+  // the review queue.
+  staff: [
+    ["admin", "staff"],
+    ["admin", "branch-staff"],
+    ["admin", "staffPhotos"],
+    ["staffPhoto"],
+    ["team"],
+    ["myTeams"],
+  ],
   // People: transfer requests and decisions.
   transfer: [["admin", "transfers"], ["admin", "athlete"], ["admin", "athletePage"], ["rosters"]],
   // People: family invites (sent, accepted, declined, resent, revoked, on paper).

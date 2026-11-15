@@ -267,6 +267,17 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* Me › "Official photo": a staff member's photo for approval (ui.md "Staff official photos"). */}
+          <Stack.Screen
+            name="official-photo"
+            options={{
+              title: t("mobile.staffPhoto.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Goal sheets open over pushed screens, so they are routes, not HeroUI portals. */}
           <Stack.Screen
             name="goals/new"

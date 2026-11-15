@@ -61,6 +61,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
 | MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
 | MUST | A country name has its flag; a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
@@ -584,10 +585,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
   AI is never a sparkle icon: use the Academorix AI mark.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
-  licence or attribution; two looks, and each person builds their own). A person shows their photo
-  only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
-  is allowed, always wins; otherwise their **character**, never a grey circle, a stock silhouette or a
-  one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
+  licence or attribution; two looks, and each person builds their own; 2026-11-14: staff official
+  photos). A real photo, where one exists and is allowed, always wins: an athlete's only where the
+  screen already shows one (photo consent, 7.8), a staff member's approved official photo wherever
+  they are shown in a staff role ("Staff official photos" below). Otherwise their **character**,
+  never a grey circle, a stock silhouette or a one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
   once in the shell; mobile: `Avatar` / `RoleAvatar` (`components/ui`); same props on both (`name`,
   `role`, `seed`, `sportKey`, `avatar`, `initials`, `shape`, `decorative`, `season`, `badge`).
   `defaultAvatar()` in `@academorix/domain` decides who wears what; `@academorix/brand/avatars` is the
@@ -626,11 +628,34 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     all of that except the adult parts, plus the kit colourway or a generic top, the belt colour, the
     background and whether their badge shows; their guardians edit it in the family app (child profile
     › "Avatar"), and an athlete with their own login edits their own. Presets only: no free text, no
-    upload. The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
+    upload (a staff member's official photo is a separate slot, below; it never changes the
+    character). The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
     the rest; reads ignore anything unknown. The builder has steps for look, face, hair, outfit and
     extras, a large live preview and "Surprise me".
   - **Everywhere they appear.** Read models other people see carry the avatar (staff lists, rosters,
     family views, message threads); pass it as `avatar`. Without it the person's default shows.
+  - **Staff official photos** (owner decision 2026-11-14). Everyone with a staff role in an academy
+    (owner, admin, branch manager, coach, front desk, finance, medical, DSL, viewer, custom staff
+    roles) has one official photo there. They add it themselves (console "My profile" › "Official
+    photo", mobile Me › "Official photo"), and a holder of `staff.photos.review` (owners, admins)
+    approves it or rejects it with a reason (a reviewer may also add one on their behalf, from
+    Users and access › Photos; it is approved at once). It belongs to the staff record in that academy, never to
+    the account: another academy never sees it, and someone who works at two academies adds one in
+    each. It shows only once approved, through `StaffAvatar` (console
+    `components/dashboard/staff-avatar`, mobile `components/ui/staff-avatar`), which reads
+    `useStaffPhoto(userId)` (one batched request per screen; a 5-minute signed link to the EXIF-free
+    256 / 1024 px copy, never a public URL) and draws the character while there is none or the image
+    fails. Round mask; a small verified mark at the bottom end corner (console `CircleCheckFill`,
+    mobile `BadgeCheck`, `text-success` on a `background` ring, 12 px under 40 px, 16 px above); the
+    accessible name becomes "<name>, official photo", so the mark is never the only signal. A new
+    photo waits for approval while the approved one keeps showing; the waiting one is shown only to
+    its owner and the reviewers. Without an approved photo the character shows as today, and staff
+    lists add a "Photo needed" warning chip beside the avatar (a chip, not a badge). Only where the
+    person appears in a staff role: a guardian who is also staff keeps their character in family
+    views (household, child profile, guardians list). Families and athletes never get a photo slot or
+    an upload; their avatar stays the character described here. Never in the avatar builder preview,
+    the contact sheet, an email, a PDF, a notification, analytics or a model prompt; never generated
+    from, compared with or matched to anything (no face detection or recognition).
   - **Seasonal themes** (`activeAvatarSeason`): a background, a small prop in a top corner and a ring,
     inside a date window. The academy turns them on or off and picks which apply (settings
     `avatars.seasonal.*`; default New Year, its country's national day, season kick-off; Ramadan,
@@ -1388,6 +1413,12 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - **Safe areas and the scroll edge, in frames and on boards** (owner, 14 Nov): every phone board draws the insets of
   5g.12 "Safe areas, measured", shows the status bar on its own layer above the content, and at least one board per
   flow shows the scrolled state with the edge blur.
+- **Real people, never stand-ins** (owner, 14 Nov). Everything we show or design (product screens, design boards,
+  captured shots, frames, decks, emails, the 360, demos) draws each person as the product would: staff with
+  their approved official photo, families and athletes with their drawn cast avatar, a household with initials,
+  every name and line of text real-looking fixture copy. A grey bar, grey circle, generic person glyph or
+  "Lorem" line standing in for a person or their words is a defect, wherever it is. The only grey shapes allowed
+  are a loading skeleton shown as the loading state. A board that still has stand-ins is fixed in the next sweep.
 
 ### Where a notice may appear
 
@@ -1646,7 +1677,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** It covers only its own word: from 0.08em above the cap height to 0.12em below the baseline, with
   0.12em of padding at both ends. **MAY** touch the baseline of the line above when display leading is tight.
   **MUST NEVER** cover any glyph of another line.
-- **MUST** One marker per headline. The text on it keeps the headline colour and meets AA on the lime.
+- **MUST** One marker per headline. The text on it is graphite in both themes (chalk fails AA on lime on Night), so it always meets AA on the lime.
 - **MUST** In right-to-left layouts the skew mirrors. **MUST** Never on body text, buttons or links.
 
 **Spacing, radius, elevation.**
@@ -2214,3 +2245,5 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 14 Nov 2026 | The rules index at the top; 5e rules get their own headings; 5f duplicates point to one place |
 | 14 Nov 2026 | On recommendation: press and hover on `--press-scale` and `motion-quick`; no info colour; full-height phone drawers for forms; three layers, two visible; toasts bottom centre; mobile `GlassSurface` (tab bar included); "optional" stays a SHOULD. Frames: iOS 26 chrome inside the iPhone frame, frame polish |
 | 14 Nov 2026 | Safe areas measured (59 / 34 pt, Android 24 / 16 dp) and the scroll edge effect, in the app and on every phone board |
+| 14 Nov 2026 | Real people, never stand-ins: official photos and cast avatars everywhere we show or design, no grey bars or generic person glyphs (5e Frames, index) |
+| 14 Nov 2026 | Highlight marker: the word on the lime is graphite in both themes (found while building the Brand System) |

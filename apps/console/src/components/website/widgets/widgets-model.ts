@@ -1,0 +1,298 @@
+import type {
+  SiteChoice,
+  SiteDocumentV2,
+  SiteLink,
+  SiteLiveKind,
+  SiteLocale,
+  SiteSectionV2,
+  SiteText,
+} from "@academorix/domain";
+
+/*
+ * Website widgets in the console (study 03-embed-widgets §12; canvas EmbedSetup, EmbedSnippet,
+ * EmbedKeys, EmbedUsage, EmbedForms, EmbedMap): what can be put on an academy's own site, the six
+ * set-up steps, the code to paste, and the preview frame's address. Pure, with type imports only,
+ * so `widgets-model.test.mjs` runs it straight under Node.
+ *
+ * The code is built from what exists today (the sites Worker's widgets, apps/sites `lib/embed.ts`
+ * and `public/embed/v1/loader.js`): the loader on the academy's own site address, one element per
+ * widget with `look`, `theme`, `lang` and `mode`, and a child link to the academy's own page as the
+ * fallback. There is no publishable key yet, so no `data-key`, and nothing about allowed sites.
+ */
+
+/** Every widget the boards list, in the board's order (EmbedSetup step 1). */
+export const WIDGET_IDS = [
+  "trial",
+  "timetable",
+  "open-day",
+  "branches",
+  "programmes",
+  "register",
+  "enquiry",
+  "results",
+] as const;
+export type WidgetId = (typeof WIDGET_IDS)[number];
+
+/**
+ * The widgets the sites Worker renders today (`EMBED_WIDGETS` in apps/sites lib/embed.ts; the
+ * element is `academorix-<id>`). The others are Coming: the form widgets need `POST /sites/forms`
+ * with the publishable key (EmbedForms), results wait for decision 06-E.
+ */
+export const READY_WIDGETS = ["trial", "timetable", "open-day", "branches", "programmes"] as const;
+export type ReadyWidget = (typeof READY_WIDGETS)[number];
+
+export const isReadyWidget = (id: string | null | undefined): id is ReadyWidget =>
+  (READY_WIDGETS as readonly string[]).includes(id ?? "");
+
+export const isWidgetId = (id: string | null | undefined): id is WidgetId =>
+  (WIDGET_IDS as readonly string[]).includes(id ?? "");
+
+/** The live section each ready widget reads (the frame reads the first visible one of its kind). */
+export const WIDGET_SECTION: Record<ReadyWidget, SiteLiveKind> = {
+  trial: "trials",
+  timetable: "schedule",
+  "open-day": "trials",
+  branches: "branches",
+  programmes: "programmes",
+};
+
+export type WidgetLook = "card" | "plain" | "compact";
+export type WidgetMode = "inline" | "button";
+export type WidgetTheme = "auto" | "light" | "dark";
+export type WidgetLang = "auto" | SiteLocale;
+
+export const WIDGET_LOOKS = ["card", "plain", "compact"] as const satisfies readonly WidgetLook[];
+export const WIDGET_MODES = ["inline", "button"] as const satisfies readonly WidgetMode[];
+export const WIDGET_THEMES = ["auto", "light", "dark"] as const satisfies readonly WidgetTheme[];
+export const WIDGET_LANGS = ["auto", "en", "ar", "ru"] as const satisfies readonly WidgetLang[];
+
+/** What the person has chosen so far. */
+export interface WidgetDraft {
+  widget: ReadyWidget;
+  look: WidgetLook;
+  mode: WidgetMode;
+  theme: WidgetTheme;
+  lang: WidgetLang;
+}
+
+export const DEFAULT_DRAFT: WidgetDraft = {
+  widget: "trial",
+  look: "card",
+  mode: "inline",
+  theme: "auto",
+  lang: "auto",
+};
+
+const pick = <T extends string>(v: unknown, allowed: readonly T[], dflt: T): T =>
+  typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : dflt;
+
+/** A stored draft, checked field by field; anything unknown falls back to the default. */
+export function draftFrom(raw: unknown): WidgetDraft {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    widget: pick(r.widget, READY_WIDGETS, DEFAULT_DRAFT.widget),
+    look: pick(r.look, WIDGET_LOOKS, DEFAULT_DRAFT.look),
+    mode: pick(r.mode, WIDGET_MODES, DEFAULT_DRAFT.mode),
+    theme: pick(r.theme, WIDGET_THEMES, DEFAULT_DRAFT.theme),
+    lang: pick(r.lang, WIDGET_LANGS, DEFAULT_DRAFT.lang),
+  };
+}
+
+// --- steps -------------------------------------------------------------------------------------
+
+/** The six steps of "Add a widget to your site", in order (EmbedSetup, EmbedSnippet). */
+export const STEPS = ["widget", "style", "shows", "sites", "code", "test"] as const;
+export type StepId = (typeof STEPS)[number];
+
+export const stepIndex = (id: string | null | undefined): number => {
+  const i = (STEPS as readonly string[]).indexOf(id ?? "");
+  return i < 0 ? 0 : i;
+};
+
+/** Each step's state for the step strip: done before the current one, then current, then upcoming. */
+export function stepStates(current: number): ("done" | "current" | "upcoming")[] {
+  return STEPS.map((_, i) => (i < current ? "done" : i === current ? "current" : "upcoming"));
+}
+
+// --- the published website's own choices --------------------------------------------------------
+
+type LiveSection = Extract<SiteSectionV2, { kind: SiteLiveKind }>;
+
+/**
+ * The first visible section of `kind` on a visible page of the published site, with the page it
+ * is on: what the widget frame reads. Null when the site is not live or has none.
+ */
+export function sectionOf(
+  doc: SiteDocumentV2 | null | undefined,
+  kind: SiteLiveKind,
+): { section: LiveSection; path: string } | null {
+  if (!doc) return null;
+  for (const page of doc.pages) {
+    if (page.hidden) continue;
+    for (const s of page.sections)
+      if (s.kind === kind && !s.hidden) return { section: s as LiveSection, path: page.path };
+  }
+  return null;
+}
+
+/** The records the published site chose for `kind` (the first visible section's). */
+export const choicesOf = (doc: SiteDocumentV2 | null | undefined, kind: SiteLiveKind) =>
+  (sectionOf(doc, kind)?.section.items ?? []) as readonly SiteChoice[];
+
+/** The words of `text` in `lang`, else the site's default language, else "". */
+export const textIn = (
+  text: SiteText | undefined,
+  lang: SiteLocale,
+  fallback: SiteLocale,
+): string => text?.[lang]?.trim() || text?.[fallback]?.trim() || "";
+
+/** A choice's public name in `lang` (the default language when that one is empty). */
+export const choiceLabel = (c: SiteChoice, lang: SiteLocale, fallback: SiteLocale): string =>
+  textIn(c.label, lang, fallback);
+
+/** The section's own button (trials: booking, programmes: register), or null. */
+export function sectionButton(section: LiveSection | undefined): SiteLink | null {
+  if (!section) return null;
+  if (section.kind === "trials") return section.booking ?? null;
+  if (section.kind === "programmes") return section.register ?? null;
+  return null;
+}
+
+/** The languages the published site speaks, its default first. */
+export function siteLocales(doc: SiteDocumentV2 | null | undefined): SiteLocale[] {
+  if (!doc) return [];
+  return [doc.defaultLocale, ...doc.locales.filter((l) => l !== doc.defaultLocale)];
+}
+
+// --- the code to paste ---------------------------------------------------------------------------
+
+/** The loader's address on the academy's own site (apps/sites `public/embed/v1/loader.js`). */
+export const loaderUrl = (origin: string): string => `${origin}/embed/v1/loader.js`;
+
+/**
+ * The fallback link's address: the published page that holds the widget's section (where a
+ * visitor without scripts finds the same list), with the language prefix for any language but
+ * the site's default, else the site's home page.
+ */
+export function fallbackUrl(
+  origin: string,
+  path: string | null,
+  lang: WidgetLang,
+  defaultLocale: SiteLocale,
+): string {
+  const prefix = lang !== "auto" && lang !== defaultLocale ? `/${lang}` : "";
+  const p = path && path !== "/" ? path : "";
+  return prefix || p ? `${origin}${prefix}${p}` : `${origin}/`;
+}
+
+/** Escape text for an HTML attribute value or text node in the pasted code. */
+export const htmlEscape = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** One line of the code: what to colour (attribute names, values) and what stays plain. */
+export type CodePart = { kind: "plain" | "attr" | "value"; text: string };
+
+/**
+ * The code to paste, as coloured parts (the board's code block) — `codeText` joins them. Only the
+ * attributes that differ from the loader's own defaults are written, except `theme` and `lang`,
+ * which the board always shows.
+ */
+export function snippetParts(input: {
+  origin: string;
+  draft: WidgetDraft;
+  fallbackHref: string;
+  fallbackText: string;
+}): CodePart[] {
+  const { origin, draft, fallbackHref, fallbackText } = input;
+  const el = `academorix-${draft.widget}`;
+  const attrs: [string, string][] = [];
+  if (draft.look !== "card") attrs.push(["look", draft.look]);
+  attrs.push(["theme", draft.theme]);
+  attrs.push(["lang", draft.lang]);
+  if (draft.mode !== "inline") attrs.push(["mode", draft.mode]);
+  const parts: CodePart[] = [
+    { kind: "plain", text: "<script async " },
+    { kind: "attr", text: "src=" },
+    { kind: "value", text: `"${htmlEscape(loaderUrl(origin))}"` },
+    { kind: "plain", text: `></script>\n\n<${el}` },
+  ];
+  for (const [k, v] of attrs)
+    parts.push(
+      { kind: "plain", text: " " },
+      { kind: "attr", text: `${k}=` },
+      {
+        kind: "value",
+        text: `"${v}"`,
+      },
+    );
+  parts.push(
+    { kind: "plain", text: ">\n  <a " },
+    { kind: "attr", text: "href=" },
+    { kind: "value", text: `"${htmlEscape(fallbackHref)}"` },
+    { kind: "plain", text: `>\n    ${htmlEscape(fallbackText)}</a>\n</${el}>` },
+  );
+  return parts;
+}
+
+export const codeText = (parts: readonly CodePart[]): string => parts.map((p) => p.text).join("");
+
+// --- the preview frame -----------------------------------------------------------------------------
+
+/** The `source` every widget frame message carries (apps/sites `public/embed/v1/frame.js`). */
+export const EMBED_SOURCE = "academorix-embed";
+
+/**
+ * The widget frame's address on the sites Worker (the same query the loader builds):
+ * `/<lang>/~embed/<widget>?v=1&look=…&theme=…&id=…`. `id` lets the frame post `ready` and `resize`
+ * back to the console, and only when the Worker allowed the console's origin to frame it. Without
+ * `id` it is the widget's own page, opened in a tab (step 6, "Open a test page").
+ */
+export function frameUrl(input: {
+  origin: string;
+  widget: ReadyWidget;
+  look: WidgetLook;
+  theme: WidgetTheme;
+  lang: SiteLocale;
+  defaultLocale: SiteLocale;
+  id?: string;
+}): string {
+  const prefix = input.lang === input.defaultLocale ? "" : `/${input.lang}`;
+  const q = new URLSearchParams({ v: "1", look: input.look, theme: input.theme });
+  if (input.id) q.set("id", input.id);
+  return `${input.origin}${prefix}/~embed/${input.widget}?${q.toString()}`;
+}
+
+/**
+ * The test page for a draft: the widget's own page in the draft's look and theme, in the chosen
+ * language (the site's default for "Follow the page").
+ */
+export const testPageUrl = (
+  origin: string,
+  draft: WidgetDraft,
+  defaultLocale: SiteLocale,
+): string =>
+  frameUrl({
+    origin,
+    widget: draft.widget,
+    look: draft.look,
+    theme: draft.theme,
+    lang: draft.lang === "auto" ? defaultLocale : draft.lang,
+    defaultLocale,
+  });
+
+/** A frame message, or null when it is not one of ours for frame `id`. */
+export function frameMessage(
+  data: unknown,
+  id: string,
+): { type: "ready" } | { type: "resize"; height: number } | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  if (d.source !== EMBED_SOURCE || d.v !== 1 || d.id !== id) return null;
+  if (d.type === "ready") return { type: "ready" };
+  if (d.type === "resize" && typeof d.height === "number" && Number.isFinite(d.height))
+    return { type: "resize", height: Math.max(0, Math.min(4000, Math.ceil(d.height))) };
+  return null;
+}
+
+/** The site address without its scheme, as the widget's foot shows it. */
+export const hostOf = (origin: string): string => origin.replace(/^https?:\/\//, "");

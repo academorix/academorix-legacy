@@ -452,6 +452,14 @@ const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
   "WebsiteEditorRoute",
 );
+// Website widgets (study 03-embed-widgets §12, behind `sites.widgets` inside): the Widgets page
+// and the "Add a widget to your site" route drawer over it.
+const widgetsPage = () => import("@/components/website/widgets/widgets-page");
+const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
+const WebsiteWidgetSetup = named(
+  () => import("@/components/website/widgets/setup-drawer"),
+  "WidgetSetupRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -1334,6 +1342,15 @@ export const routes: RouteObject[] = [
                 <WebsiteEditor />
               </RoutePage>
             ),
+          },
+          {
+            path: "website/widgets",
+            element: (
+              <RoutePage>
+                <WebsiteWidgets />
+              </RoutePage>
+            ),
+            children: [{ path: "new", element: <WebsiteWidgetSetup /> }],
           },
           { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {

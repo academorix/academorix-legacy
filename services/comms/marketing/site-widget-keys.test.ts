@@ -355,6 +355,8 @@ describe("where widgets opened", () => {
     expect(usage.views).toBe(12);
     // One request: under 10, so said vaguely.
     expect(usage.requests).toBeNull();
+    // The second KPI row (EmbedUsage): the branch filter and "Book a place", with their Before totals.
+    expect(usage).toMatchObject({ filtered: 0, filteredBefore: 0, booked: 11, bookedBefore: 0 });
     expect(usage.sitesShowing).toBe(1);
     expect(usage.sitesAllowed).toBe(1);
     const www = usage.bySite.find((s) => s.host === "www.elitesports.example")!;

@@ -5,6 +5,8 @@ import {
   ChartColumn,
   Display,
   Envelope,
+  BookOpen,
+  FileCheck,
   FileText,
   LayoutList,
   LayoutSideContentLeft,
@@ -71,6 +73,8 @@ const ICONS: Record<NavIcon, Icon> = {
   inspections: ListCheck,
   cases: Briefcase,
   requests: Envelope,
+  standards: BookOpen,
+  evidence: FileCheck,
   safeguarding: ShieldCheck,
   reports: FileText,
   // The Assistant keeps the brand's AI mark in every authority's brand, never a stock glyph.

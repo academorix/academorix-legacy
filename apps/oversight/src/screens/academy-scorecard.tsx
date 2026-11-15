@@ -18,8 +18,10 @@ import {
   ToneChip,
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useSessionContext } from "@/lib/session";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -35,13 +37,21 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
   const words = useCaseWords();
   const sourceLine = useSourceLine();
   const sentence = useTextRef();
+  // The standard's own page, for a role the server gave the standards section.
+  const seesStandards = useSessionContext().can.sections.includes("standards");
   return [
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
       render: (s) => (
         <span className="flex min-w-48 flex-col items-start gap-1">
-          <span>{words.standard(s.titleKey)}</span>
+          {seesStandards ? (
+            <Pressable href={`/standards/${encodeURIComponent(s.key)}`} look="text">
+              {words.standard(s.titleKey)}
+            </Pressable>
+          ) : (
+            <span>{words.standard(s.titleKey)}</span>
+          )}
           {s.gate ? <GateChip failed={s.gateFailed} /> : null}
           {s.selfDeclared ? (
             <ToneChip

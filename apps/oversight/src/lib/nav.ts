@@ -17,6 +17,8 @@ export type NavIcon =
   | "inspections"
   | "cases"
   | "requests"
+  | "standards"
+  | "evidence"
   | "safeguarding"
   | "reports"
   | "assistant";
@@ -39,6 +41,8 @@ export interface NavItem {
   workspace?: true;
   /** Which of the session's open counts shows as the item's badge. */
   count?: "alerts" | "evidence" | "cases" | "requests";
+  /** Addresses outside `to` that are views of this item (corrective actions, under Inspections). */
+  also?: readonly string[];
 }
 
 export interface NavGroup {
@@ -81,10 +85,26 @@ export const NAV: readonly NavGroup[] = [
     labelKey: "oversight.nav.work",
     items: [
       {
+        // Packs and the rulebook are two parts of one section (board CcRulebook's tabs).
+        section: "standards",
+        to: "/standards",
+        labelKey: "oversight.nav.standards",
+        icon: "standards",
+        also: ["/rulebook"],
+      },
+      {
+        section: "evidence",
+        to: "/evidence",
+        labelKey: "oversight.nav.evidence",
+        icon: "evidence",
+        count: "evidence",
+      },
+      {
         section: "inspections",
         to: "/inspections",
         labelKey: "oversight.nav.inspections",
         icon: "inspections",
+        also: ["/corrective"],
       },
       {
         section: "cases",
@@ -136,8 +156,9 @@ export function visibleNav(sections: readonly OversightSection[]): NavGroup[] {
 
 /** The item a path belongs to (the longest matching `to`). */
 export function locate(pathname: string): NavItem | null {
+  const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const hits = NAV_ITEMS.filter((i) =>
-    i.to === "/" ? pathname === "/" : pathname === i.to || pathname.startsWith(`${i.to}/`),
+    i.to === "/" ? pathname === "/" : under(i.to) || (i.also ?? []).some(under),
   );
   return hits.sort((a, b) => b.to.length - a.to.length)[0] ?? null;
 }

@@ -1,0 +1,116 @@
+import type {
+  PackStatus,
+  PackStandardRow,
+  StandardRenewal,
+  StandardVerifier,
+} from "@academorix/oversight-api";
+import { CircleCheck, Clock, Eye, Pencil, PencilToSquare, Rocket } from "@gravity-ui/icons";
+import { Tabs } from "@heroui/react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
+import { useNavigate } from "react-router";
+
+import { ToneChip } from "@/components/kit";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * Words and marks the standards screens share (design canvas, boards CcStandards, CcStandard,
+ * CcPackPublish, CcRulebook): a pack's status, how a standard is renewed and verified, and the
+ * tabs that hold the packs and the rulebook as two parts of one section.
+ */
+
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+
+const PACK: Record<PackStatus, { tone: "success" | "warning" | "accent" | "default"; icon: Icon }> =
+  {
+    in_force: { tone: "success", icon: CircleCheck },
+    draft: { tone: "default", icon: Pencil },
+    awaiting_approval: { tone: "warning", icon: Clock },
+    published: { tone: "accent", icon: Rocket },
+    foreign: { tone: "default", icon: Eye },
+  };
+
+export function PackStatusChip({ status }: { status: PackStatus }) {
+  const { t } = useI18n();
+  return (
+    <ToneChip
+      icon={PACK[status].icon}
+      label={t(`oversight.standards.status.${status}`)}
+      tone={PACK[status].tone}
+    />
+  );
+}
+
+/** A standard changed in the draft against the version in force. */
+export function ChangedChip() {
+  const { t } = useI18n();
+  return <ToneChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />;
+}
+
+export function useStandardWords() {
+  const { t, td } = useI18n();
+  const { list } = useFmt();
+  return {
+    /** A standard's title: the pack's own, or another authority's. */
+    title: (row: { titleKey: string }, foreign = false) =>
+      foreign
+        ? td(`oversight.standards.foreign.${row.titleKey}`, row.titleKey)
+        : td(`oversight.standard.${row.titleKey}`, row.titleKey),
+    renewal: (renewal: StandardRenewal) => t(`oversight.standards.renewal.${renewal}`),
+    verifier: (verifier: StandardVerifier) => t(`oversight.standards.verifier.${verifier}`),
+    verifiers: (verifiers: readonly StandardVerifier[]) =>
+      list(verifiers.map((v) => t(`oversight.standards.verifier.${v}`))),
+    source: (source: PackStandardRow["source"]) =>
+      source === "owner_record"
+        ? t("oversight.standards.source.owner_record")
+        : t(`oversight.source.${source}`),
+  };
+}
+
+/**
+ * Packs and Rulebook: two parts of the Standards section, each with its own address (ui.md
+ * "Tabs or segments": tabs move between parts and change the address).
+ */
+export function StandardsTabs({
+  current,
+  packs,
+  rules,
+  children,
+}: {
+  current: "packs" | "rulebook";
+  packs?: number;
+  rules?: number;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const navigate = useNavigate();
+  const count = (value: number | undefined) =>
+    value === undefined ? null : <span className="ms-1.5 text-muted tabular-nums">{n(value)}</span>;
+  return (
+    <Tabs
+      selectedKey={current}
+      onSelectionChange={(key) => {
+        if (key !== current) void navigate(key === "rulebook" ? "/rulebook" : "/standards");
+      }}
+    >
+      <Tabs.ListContainer className="max-w-full overflow-x-auto">
+        <Tabs.List aria-label={t("oversight.standards.tabs")}>
+          <Tabs.Tab id="packs">
+            {t("oversight.standards.tab.packs")}
+            {count(packs)}
+            <Tabs.Indicator />
+          </Tabs.Tab>
+          <Tabs.Tab id="rulebook">
+            {t("oversight.standards.tab.rulebook")}
+            {count(rules)}
+            <Tabs.Indicator />
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs.ListContainer>
+      <Tabs.Panel className="space-y-5 px-0 pt-4" id={current}>
+        {children}
+      </Tabs.Panel>
+    </Tabs>
+  );
+}

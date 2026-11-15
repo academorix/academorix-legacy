@@ -51,6 +51,21 @@ const ReportsScreen = lazy(async () => ({
 const MinisterReportScreen = lazy(async () => ({
   default: (await import("./screens/minister-report")).MinisterReportScreen,
 }));
+const StandardsScreen = lazy(async () => ({
+  default: (await import("./screens/standards")).StandardsScreen,
+}));
+const StandardScreen = lazy(async () => ({
+  default: (await import("./screens/standard")).StandardScreen,
+}));
+const RulebookScreen = lazy(async () => ({
+  default: (await import("./screens/rulebook")).RulebookScreen,
+}));
+const EvidenceScreen = lazy(async () => ({
+  default: (await import("./screens/evidence")).EvidenceScreen,
+}));
+const EvidenceReviewScreen = lazy(async () => ({
+  default: (await import("./screens/evidence-review")).EvidenceReviewScreen,
+}));
 const RequestsScreen = lazy(async () => ({
   default: (await import("./screens/requests")).RequestsScreen,
 }));
@@ -182,6 +197,12 @@ function Section({
   return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
 }
 
+/** A screen that answers every signed-in official itself (the server says what is theirs). */
+function AnyOfficial({ children }: { children: (session: OversightSession) => ReactNode }) {
+  const session = useSessionContext();
+  return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
+}
+
 const router = createBrowserRouter([
   {
     element: <Links />,
@@ -237,6 +258,41 @@ const router = createBrowserRouter([
               {
                 path: "/map",
                 element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
+              },
+              {
+                path: "/standards",
+                element: (
+                  <Section section="standards">{(s) => <StandardsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/standards/publish",
+                element: (
+                  <Section section="standards">
+                    {(s) => <StandardsScreen publishing session={s} />}
+                  </Section>
+                ),
+              },
+              {
+                path: "/standards/:standardId",
+                element: (
+                  <Section section="standards">{(s) => <StandardScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/rulebook",
+                element: (
+                  <Section section="standards">{(s) => <RulebookScreen session={s} />}</Section>
+                ),
+              },
+              {
+                // Any official may open it: one without the reviewer role is told who reviews.
+                path: "/evidence",
+                element: <AnyOfficial>{(s) => <EvidenceScreen session={s} />}</AnyOfficial>,
+              },
+              {
+                path: "/evidence/:itemId",
+                element: <AnyOfficial>{(s) => <EvidenceReviewScreen session={s} />}</AnyOfficial>,
               },
               {
                 path: "/inspections",

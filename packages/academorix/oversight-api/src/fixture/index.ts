@@ -3,6 +3,7 @@ import { academiesFixture } from "./academies";
 import { academySideFixture } from "./academy-side";
 import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
+import { alertRulesFixture } from "./alertrules";
 import { alertsFixture } from "./alerts";
 import { assistantFixture } from "./assistant";
 import { appealsFixture } from "./appeals";
@@ -68,6 +69,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...standardsFixture(rt),
     ...evidenceFixture(rt),
     ...alertsFixture(rt),
+    ...alertRulesFixture(rt),
     ...academyRecordFixture(rt),
     ...compareFixture(rt),
     ...nationalFixture(rt),

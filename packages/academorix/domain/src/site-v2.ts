@@ -14,6 +14,10 @@
 // Sites revamp (content contract, 14 Nov 2026): pictures (a photo hero, a text section's image, a
 // `gallery`), reviews (`quotes`, authored, each with the guardian's permission recorded) and
 // `coaches` (live: the staff member's own "show me on the website" answer decides).
+//
+// Wave 3f (15 Nov 2026, site-blocks.ts): the link blocks `video`, `download`, `map`, `social`
+// (links only, their pictures copied by marketing), `openday`, `partners`, `form` (a public form
+// placed as a section) and `app` (get the app), plus the document's `appBanner` switches.
 
 import {
   SITE_EVENT_KINDS,
@@ -35,7 +39,43 @@ import {
   type PublicSiteImage,
   type SiteImage,
 } from "./site-image";
-import { SITE_TYPE_PAIRINGS, isSiteTypePairing, type SiteTypePairing } from "./site-extras";
+import {
+  SITE_TYPE_PAIRINGS,
+  embedLinkProblem,
+  isSiteTypePairing,
+  parseVideoLink,
+  type SiteTypePairing,
+} from "./site-extras";
+import {
+  SITE_APP_PLACES,
+  SITE_BLOCK_LIMITS,
+  SITE_PARTNER_GROUPS,
+  isSiteDay,
+  isSiteDownloadKey,
+  isSiteDownloadName,
+  mapService,
+  socialService,
+  type PublicDownloadSection,
+  type PublicMapSection,
+  type PublicPartnersSection,
+  type PublicPartnerItem,
+  type PublicSiteApp,
+  type PublicSiteDownload,
+  type PublicSocialSection,
+  type PublicVideoSection,
+  type SiteAppBanner,
+  type SiteAppSection,
+  type SiteDownloadFile,
+  type SiteDownloadLookup,
+  type SiteDownloadSection,
+  type SiteFormSection,
+  type SiteMapSection,
+  type SiteOpenDaySection,
+  type SitePartnersSection,
+  type SiteSocialSection,
+  type SiteVideoSection,
+} from "./site-blocks";
+import { SITE_FORM_KINDS } from "./site-forms";
 import { SITE_NEWS_SHOW, type SiteNewsSection } from "./site-news";
 import {
   siteResultsProblems,
@@ -96,7 +136,8 @@ export interface SiteChoice {
   address?: SiteText;
 }
 
-interface SectionBase {
+/** The fields every section has (exported for the section kinds kept in their own files). */
+export interface SiteSectionBase {
   /** Stable within the document: `[a-z0-9_-]`, 2–24 characters. */
   id: string;
   hidden?: boolean;
@@ -104,6 +145,8 @@ interface SectionBase {
   /** An in-page anchor (`/#programmes`): lowercase words and hyphens. */
   anchor?: string | null;
 }
+
+type SectionBase = SiteSectionBase;
 
 interface HeroFields extends SectionBase {
   kind: "hero";
@@ -319,7 +362,15 @@ export type SiteSectionV2 =
   | SiteBranchesSection
   | SiteCoachesSection
   | SiteNewsSection
-  | SiteResultsSection;
+  | SiteResultsSection
+  | SiteVideoSection
+  | SiteDownloadSection
+  | SiteMapSection
+  | SiteSocialSection
+  | SiteOpenDaySection
+  | SitePartnersSection
+  | SiteFormSection
+  | SiteAppSection;
 
 export type SiteSectionKindV2 = SiteSectionV2["kind"];
 export const SITE_V2_SECTION_KINDS = [
@@ -341,6 +392,14 @@ export const SITE_V2_SECTION_KINDS = [
   "coaches",
   "news",
   "results",
+  "video",
+  "download",
+  "map",
+  "social",
+  "openday",
+  "partners",
+  "form",
+  "app",
 ] as const satisfies readonly SiteSectionKindV2[];
 
 /** The sections whose content is read from the academy's records at render time. */
@@ -434,6 +493,8 @@ export interface SiteDocumentV2 {
   seo: SiteSeo;
   /** Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`). */
   generated?: SiteGenerated;
+  /** Where the site offers the app (canvas EditorApp); absent or a missing switch = on. */
+  appBanner?: SiteAppBanner;
 }
 
 export const SITE_V2_LIMITS = {
@@ -451,8 +512,8 @@ export const SITE_V2_LIMITS = {
   quoteItems: 12,
   quote: 400,
   quoteRole: 80,
-  /** A picture's description, per language. */
-  imageAlt: 200,
+  /** A picture's description, per language (canvas: 120, lead decision A4). */
+  imageAlt: 120,
   /** Athletes tagged in one picture. */
   imageAthletes: 40,
 } as const;
@@ -532,6 +593,23 @@ export interface SiteLiveItem {
    * (the site draws the staff default character).
    */
   photo?: SiteLivePhoto | null;
+  /**
+   * Trials: the session's coach (canvas SiteTrialInstant "Your coach: Omar"), only while that
+   * coach's own "Show me on the academy website" answer is yes; null otherwise. `key` is the
+   * coach's public key (the same as their item in this site's coaches sections), the photo an
+   * approved official photo served through `/sites/image` by its `stf_…` key.
+   */
+  coach?: SiteLiveCoach | null;
+}
+
+/** A trial's coach in the live payload: the words the public sees and the official photo. */
+export interface SiteLiveCoach {
+  key: string;
+  /** The coaches section's label for them, else their first name. */
+  label: SiteText;
+  /** The coaches section's role line ("Head football coach"), else null. */
+  description: SiteText | null;
+  photo: SiteLivePhoto | null;
 }
 
 /** A picture in the live payload: its key for `/sites/image` and its size (no layout shift). */
@@ -783,6 +861,34 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       out.push(`${where}.focal: x and y between 0 and 1`);
   };
 
+  /**
+   * A link block's address (video, map, social): https, the service's own link, never embed code
+   * or an internal id. Empty while typing is fine; publishing needs it.
+   */
+  const blockUrl = (where: string, u: unknown, kind: "video" | "map" | "social") => {
+    if (u === undefined || u === null || u === "") {
+      if (full) out.push(`${where}: add a link`);
+      return;
+    }
+    if (typeof u !== "string") {
+      out.push(`${where}: add a link`);
+      return;
+    }
+    if (u.length > SITE_LIMITS.url) out.push(`${where}: link is too long`);
+    else if (INTERNAL_IN_LINK.test(u) || PEOPLE_PUBLIC.test(u))
+      out.push(`${where}: this link can't be on a public page`);
+    else {
+      const p = embedLinkProblem(kind, u);
+      if (p) out.push(`${where}: ${p}`);
+      else if (!HTTPS.test(u.trim())) out.push(`${where}: must be an https:// address`);
+    }
+  };
+
+  /** A yes or no switch. */
+  const flag = (where: string, v: unknown) => {
+    if (v !== undefined && typeof v !== "boolean") out.push(`${where}: must be yes or no`);
+  };
+
   const seo = (where: string, s: SiteSeo | undefined) => {
     if (!s) return;
     text(`${where}.title`, s.title, SITE_LIMITS.title, false);
@@ -841,6 +947,16 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     link(`footer.links[${i}]`, l, true);
   text("footer.tagline", doc.footer?.tagline, SITE_LIMITS.title, false);
   seo("seo", doc.seo);
+  if (doc.appBanner !== undefined && doc.appBanner !== null) {
+    if (typeof doc.appBanner !== "object" || Array.isArray(doc.appBanner))
+      out.push("appBanner: must be a yes or no per place");
+    else
+      for (const [k, v] of Object.entries(doc.appBanner)) {
+        if (!(SITE_APP_PLACES as readonly string[]).includes(k))
+          out.push(`appBanner.${k}: not a place the app is offered`);
+        else flag(`appBanner.${k}`, v);
+      }
+  }
   if (doc.generated !== undefined && doc.generated !== null) {
     if (typeof doc.generated !== "object" || Array.isArray(doc.generated))
       out.push("generated: must be a yes or no per kind");
@@ -1089,9 +1205,99 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
           }),
         );
         return;
+      case "video":
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.blockTitle, false);
+        blockUrl(`${where}.url`, s.url, "video");
+        image(`${where}.image`, s.image, false);
+        return;
+      case "social":
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.blockTitle, false);
+        text(`${where}.caption`, s.caption, SITE_BLOCK_LIMITS.caption, false);
+        blockUrl(`${where}.url`, s.url, "social");
+        image(`${where}.image`, s.image, false);
+        return;
+      case "map":
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.blockTitle, false);
+        text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        text(`${where}.place`, s.place, SITE_LIMITS.title, false);
+        text(`${where}.label`, s.label, SITE_LIMITS.label, false);
+        blockUrl(`${where}.url`, s.url, "map");
+        return;
+      case "download":
+        text(`${where}.title`, s.title, SITE_BLOCK_LIMITS.blockTitle, true);
+        text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        download(`${where}.file`, s.file);
+        return;
+      case "openday":
+        if (s.date === undefined || s.date === null || s.date === "") {
+          if (full) out.push(`${where}.date: choose the day`);
+        } else if (!isSiteDay(s.date)) out.push(`${where}.date: choose a real day`);
+        text(`${where}.title`, s.title, SITE_LIMITS.title, true);
+        text(`${where}.body`, s.body, SITE_LIMITS.title * 2, false);
+        link(`${where}.cta`, s.cta, false);
+        link(`${where}.secondary`, s.secondary, false);
+        return;
+      case "partners": {
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_BLOCK_LIMITS.partnerItems,
+          true,
+        ).entries()) {
+          const at = `${where}.items[${k}]`;
+          if (!it || typeof it !== "object") {
+            out.push(`${at}: not an organisation`);
+            continue;
+          }
+          text(`${at}.name`, it.name, SITE_BLOCK_LIMITS.partnerName, true);
+          oneOf(`${at}.group`, it.group, SITE_PARTNER_GROUPS);
+          if (it.href !== undefined && it.href !== null && it.href !== "") {
+            if (
+              typeof it.href !== "string" ||
+              !HTTPS.test(it.href) ||
+              it.href.length > SITE_LIMITS.url
+            )
+              out.push(`${at}.href: must be an https:// address`);
+            else if (INTERNAL_IN_LINK.test(it.href) || PEOPLE_PUBLIC.test(it.href))
+              out.push(`${at}.href: this link can't be on a public page`);
+          }
+          image(`${at}.logo`, it.logo, false);
+          // A logo shows no people: the same gate, declared "nobody" (canvas SiteSectionsText).
+          if (it.logo && typeof it.logo === "object" && it.logo.people !== "none")
+            out.push(`${at}.logo.people: a logo must show no people`);
+        }
+        return;
+      }
+      case "form":
+        if (s.variant === undefined || s.variant === null)
+          out.push(`${where}.variant: choose a form`);
+        else oneOf(`${where}.variant`, s.variant, SITE_FORM_KINDS);
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        return;
+      case "app":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        return;
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
     }
+  }
+
+  /** A download's PDF: one of this site's files (`dl_…`) with a name a visitor may save. */
+  function download(where: string, f: SiteDownloadFile | null | undefined) {
+    if (f === undefined || f === null) {
+      if (full) out.push(`${where}: choose a PDF`);
+      return;
+    }
+    if (typeof f !== "object" || Array.isArray(f)) {
+      out.push(`${where}: not a file`);
+      return;
+    }
+    if (!isSiteDownloadKey(f.key)) out.push(`${where}.key: not a file of this website`);
+    if (!isSiteDownloadName(f.name)) out.push(`${where}.name: a file name ending .pdf`);
   }
 
   function event(where: string, e: SiteEventItem | undefined) {
@@ -1180,7 +1386,15 @@ export type PublicSiteSection =
   | PublicBranchesSection
   | PublicCoachesSection
   | SiteNewsSection
-  | PublicResultsSection;
+  | PublicResultsSection
+  | PublicVideoSection
+  | PublicDownloadSection
+  | PublicMapSection
+  | PublicSocialSection
+  | SiteOpenDaySection
+  | PublicPartnersSection
+  | SiteFormSection
+  | SiteAppSection;
 
 export interface PublicSitePage {
   id: string;
@@ -1203,6 +1417,18 @@ export interface PublicSiteDocument {
   seo: SiteSeo;
   /** Which generated pages the site makes (absent: `SITE_GENERATED_DEFAULTS`). */
   generated?: SiteGenerated;
+  /**
+   * The app the site promotes and where (the `app` section, the phones banner, the done pages,
+   * `/app`): present when the service passed it (`sitePromotedApp`), never the add-on's billing.
+   */
+  app?: PublicSiteApp;
+}
+
+/** What the service adds to the projection beyond pictures: downloads it vouches for, the app. */
+export interface SitePublicExtras {
+  /** No lookup, no file: a download section then shows without its file (fail closed). */
+  downloads?: SiteDownloadLookup;
+  app?: PublicSiteApp | null;
 }
 
 const COMMON = ["id", "kind", "spacing", "anchor"] as const;
@@ -1248,6 +1474,14 @@ const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
   trials: [...COMMON, "title", "booking"],
   fees: [...COMMON, "title", "note"],
   branches: [...COMMON, "title"],
+  video: [...COMMON, "title", "url", "image"],
+  social: [...COMMON, "title", "caption", "url", "image"],
+  download: [...COMMON, "title", "body", "file"],
+  map: [...COMMON, "title", "body", "place", "label", "url"],
+  openday: [...COMMON, "date", "title", "body", "cta", "secondary"],
+  partners: [...COMMON, "title", "intro", "items"],
+  form: [...COMMON, "variant", "title", "intro"],
+  app: [...COMMON, "title", "intro"],
 };
 
 /** Nested objects get the same treatment: a link, a list item, an event. */
@@ -1308,7 +1542,24 @@ function publicImage(img: unknown, lookup: SiteImageLookup): PublicSiteImage | n
   };
 }
 
-function cleanSection(s: SiteSectionV2, images: SiteImageLookup): PublicSiteSection {
+/** A download as it may leave the API, or null: only a file the service vouches for now. */
+function publicDownload(
+  f: unknown,
+  lookup: SiteDownloadLookup | undefined,
+): PublicSiteDownload | null {
+  if (!lookup || !f || typeof f !== "object") return null;
+  const d = f as SiteDownloadFile;
+  if (!isSiteDownloadKey(d.key) || !isSiteDownloadName(d.name)) return null;
+  const size = lookup(d);
+  if (!size || !positive(size.bytes)) return null;
+  return { key: d.key, name: d.name, bytes: size.bytes };
+}
+
+function cleanSection(
+  s: SiteSectionV2,
+  images: SiteImageLookup,
+  extras: SitePublicExtras,
+): PublicSiteSection | null {
   const out = only(s, PUBLIC_KEYS[s.kind]) as unknown as Record<string, unknown>;
   for (const k of Object.keys(out)) if (LINK_FIELDS.has(k)) out[k] = cleanLink(out[k] as SiteLink);
   if (s.kind === "quotes" && Array.isArray(out.items))
@@ -1334,11 +1585,50 @@ function cleanSection(s: SiteSectionV2, images: SiteImageLookup): PublicSiteSect
     if (s.background === "photo") out.image = publicImage(s.image, images);
     else delete out.image;
   }
-  if (s.kind === "text") {
+  if (s.kind === "text" || s.kind === "video" || s.kind === "social") {
     const img = publicImage(s.image, images);
     if (img) out.image = img;
     else delete out.image;
   }
+  // Link blocks leave only with a link the block accepts today, and the service read from it.
+  if (s.kind === "video") {
+    const v = typeof s.url === "string" ? parseVideoLink(s.url) : null;
+    if (!v) return null;
+    out.url = s.url.trim();
+    out.service = v.service;
+  }
+  if (s.kind === "social") {
+    const service =
+      typeof s.url === "string" && !embedLinkProblem("social", s.url) ? socialService(s.url) : null;
+    if (!service || !s.url.trim()) return null;
+    out.url = s.url.trim();
+    out.service = service;
+  }
+  if (s.kind === "map") {
+    const service =
+      typeof s.url === "string" && !embedLinkProblem("map", s.url) ? mapService(s.url) : null;
+    if (!service || !s.url.trim()) return null;
+    out.url = s.url.trim();
+    out.service = service;
+  }
+  if (s.kind === "download") out.file = publicDownload(s.file, extras.downloads);
+  if (s.kind === "openday" && !isSiteDay(s.date)) return null;
+  if (s.kind === "form" && !(SITE_FORM_KINDS as readonly unknown[]).includes(s.variant))
+    return null;
+  if (s.kind === "partners")
+    out.items = (Array.isArray(s.items) ? s.items : []).flatMap((it) => {
+      if (!it || typeof it !== "object") return [];
+      const item: PublicPartnerItem = {
+        name: it.name && typeof it.name === "object" ? it.name : {},
+      };
+      // A logo only when it declares nobody in it and the service vouches for it.
+      const logo = it.logo?.people === "none" ? publicImage(it.logo, images) : null;
+      if (logo) item.logo = logo;
+      if (typeof it.href === "string" && HTTPS.test(it.href) && !INTERNAL_IN_LINK.test(it.href))
+        item.href = it.href;
+      if ((SITE_PARTNER_GROUPS as readonly unknown[]).includes(it.group)) item.group = it.group;
+      return [item];
+    });
   return out as unknown as PublicSiteSection;
 }
 
@@ -1359,8 +1649,31 @@ export function siteImagesOf(doc: SiteDocumentV2, opts: { shown?: boolean } = {}
     for (const s of Array.isArray(p.sections) ? p.sections : []) {
       if (opts.shown && s.hidden) continue;
       if (s.kind === "hero" && (!opts.shown || s.background === "photo")) add(s.image);
-      if (s.kind === "text") add(s.image);
+      if (s.kind === "text" || s.kind === "video" || s.kind === "social") add(s.image);
       if (s.kind === "gallery" && Array.isArray(s.items)) s.items.forEach(add);
+      if (s.kind === "partners" && Array.isArray(s.items))
+        for (const it of s.items) if (it && typeof it === "object") add(it.logo);
+    }
+  }
+  return [...seen.values()];
+}
+
+/**
+ * The PDFs a document's download sections use (pure), once per key, in document order. `shown`
+ * keeps only what a visitor could see (visible pages and sections); without it every stored file
+ * counts (for the purge).
+ */
+export function siteDownloadsOf(
+  doc: SiteDocumentV2,
+  opts: { shown?: boolean } = {},
+): SiteDownloadFile[] {
+  const seen = new Map<string, SiteDownloadFile>();
+  for (const p of Array.isArray(doc?.pages) ? doc.pages : []) {
+    if (opts.shown && p.hidden) continue;
+    for (const s of Array.isArray(p.sections) ? p.sections : []) {
+      if (opts.shown && s.hidden) continue;
+      if (s.kind === "download" && s.file && isSiteDownloadKey(s.file.key) && !seen.has(s.file.key))
+        seen.set(s.file.key, s.file);
     }
   }
   return [...seen.values()];
@@ -1384,6 +1697,7 @@ function only<T extends object>(o: T, keys: readonly string[]): T {
 export function publicSiteView(
   doc: SiteDocumentV2,
   images: SiteImageLookup = NO_IMAGES,
+  extras: SitePublicExtras = {},
 ): PublicSiteDocument {
   const a = doc.announcement;
   return {
@@ -1411,12 +1725,15 @@ export function publicSiteView(
         // The page's search fields by name, as the site-level seo: an unknown stored key never
         // reaches the public view (review L4).
         ...(p.seo ? { seo: only(p.seo, ["title", "description", "ogImage", "noIndex"]) } : {}),
-        sections: p.sections.flatMap((s) =>
-          !s.hidden && Object.hasOwn(PUBLIC_KEYS, s.kind) ? [cleanSection(s, images)] : [],
-        ),
+        sections: p.sections.flatMap((s) => {
+          if (s.hidden || !Object.hasOwn(PUBLIC_KEYS, s.kind)) return [];
+          const c = cleanSection(s, images, extras);
+          return c ? [c] : [];
+        }),
       })),
     seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
     ...publicGenerated(doc.generated),
+    ...(extras.app ? { app: extras.app } : {}),
   };
 }
 
@@ -1439,7 +1756,8 @@ export type SiteSettingKey =
   | "header"
   | "footer"
   | "seo"
-  | "generated";
+  | "generated"
+  | "appBanner";
 export const SITE_SETTING_KEYS = [
   "defaultLocale",
   "locales",
@@ -1449,6 +1767,7 @@ export const SITE_SETTING_KEYS = [
   "footer",
   "seo",
   "generated",
+  "appBanner",
 ] as const satisfies readonly SiteSettingKey[];
 
 export interface SiteChangeList {
@@ -1550,6 +1869,7 @@ export const noSiteChanges = (c: SiteChanges): boolean =>
 export function safePublicSiteView(
   doc: SiteDocumentV2,
   images: SiteImageLookup = NO_IMAGES,
+  extras: SitePublicExtras = {},
 ): { view: PublicSiteDocument; dropped: string[] } | null {
   const problems = siteSafetyProblems(doc);
   if (problems.some((p) => /^(schema|language|document|locales|design|pages:)/.test(p)))
@@ -1579,6 +1899,7 @@ export function safePublicSiteView(
     },
     seo: failed("seo") ? {} : doc.seo,
     generated: failed("generated") ? undefined : doc.generated,
+    appBanner: failed("appBanner") ? undefined : doc.appBanner,
     pages: doc.pages.flatMap((p, i) =>
       badPages.has(String(i))
         ? []
@@ -1594,6 +1915,7 @@ export function safePublicSiteView(
     ...(failed("header.button") ? ["header.button"] : []),
     ...(failed("seo") ? ["seo"] : []),
     ...(failed("generated") ? ["generated"] : []),
+    ...(failed("appBanner") ? ["appBanner"] : []),
   ];
-  return { view: publicSiteView(clean, images), dropped };
+  return { view: publicSiteView(clean, images, extras), dropped };
 }

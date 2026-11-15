@@ -202,7 +202,7 @@ describe("new section kinds: checks", () => {
       s.image = picture(2, { alt: { en: "x".repeat(SITE_V2_LIMITS.imageAlt + 1) } });
     });
     expect(siteSafetyProblems(longAlt)).toEqual([
-      "pages[0].sections[1].image.alt: longer than 200 characters",
+      `pages[0].sections[1].image.alt: longer than ${SITE_V2_LIMITS.imageAlt} characters`,
     ]);
     const side = edit<SiteTextSectionV2>("about", (s) => {
       s.imageSide = "left" as never;

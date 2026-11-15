@@ -1408,7 +1408,7 @@ function sessionOf(c: Ctx): AcademySideSession {
   for (const f of findings)
     needsYou.push({
       id: `act_finding_${f.id}`,
-      line: { key: "finding_to_answer", params: { by: f.replyBy, title: f.title } },
+      line: { key: "finding_to_answer", params: { by: f.replyBy } },
       on: f.raisedOn,
       target: { page: "findings", id: f.id },
     });

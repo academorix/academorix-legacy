@@ -130,7 +130,7 @@ export function RequestPeople({ r }: { r: Omit<RequestEntity, "kind" | "related"
             when: words.when(r.refusal.at),
           })}
           {": "}
-          {sentence("oversight.requestRefusal.", r.refusal.reason)}
+          {r.refusal.note ?? sentence("oversight.requestRefusal.", r.refusal.reason)}
         </p>
       ) : null}
       {r.declined ? (

@@ -1,6 +1,17 @@
 import type { DemoShow } from "@academorix/oversight-api";
 import { useDemo, useSession } from "@academorix/oversight-api/react";
-import { ArrowRotateLeft, Briefcase, Magnifier, Sliders, Smartphone } from "@gravity-ui/icons";
+import {
+  ArrowRotateLeft,
+  Briefcase,
+  Code,
+  CreditCard,
+  Flask,
+  House,
+  ListCheck,
+  Magnifier,
+  Sliders,
+  Smartphone,
+} from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -27,6 +38,7 @@ const SHOWS: readonly DemoShow[] = [
   "safeguardingWithoutTriage",
   "registerBeforeFirstCycle",
   "brandNotPublished",
+  "betaGate",
 ];
 
 export function DemoMenu() {
@@ -164,6 +176,50 @@ export function DemoMenu() {
               <Label>{t("oversight.demo.openInspectorApp")}</Label>
             </Dropdown.Item>
           ) : null}
+          <Dropdown.Item
+            id="academy-side"
+            textValue={t("oversight.demo.openAcademySide")}
+            onAction={() => void navigate("/academy-side")}
+          >
+            <House aria-hidden className="size-4" />
+            <Label>{t("oversight.demo.openAcademySide")}</Label>
+          </Dropdown.Item>
+          <Dropdown.Item
+            id="beta-access"
+            textValue={t("oversight.demo.openBeta")}
+            onAction={() => void navigate("/beta")}
+          >
+            <Flask aria-hidden className="size-4" />
+            <Label>{t("oversight.demo.openBeta")}</Label>
+          </Dropdown.Item>
+          {session.data?.can.setUpOversight ? (
+            <Dropdown.Item
+              id="pilot-setup"
+              textValue={t("oversight.demo.openPilot")}
+              onAction={() => void navigate("/pilot/setup")}
+            >
+              <ListCheck aria-hidden className="size-4" />
+              <Label>{t("oversight.demo.openPilot")}</Label>
+            </Dropdown.Item>
+          ) : null}
+          {session.data?.can.managePlan ? (
+            <Dropdown.Item
+              id="pricing"
+              textValue={t("oversight.demo.openPricing")}
+              onAction={() => void navigate("/pricing")}
+            >
+              <CreditCard aria-hidden className="size-4" />
+              <Label>{t("oversight.demo.openPricing")}</Label>
+            </Dropdown.Item>
+          ) : null}
+          <Dropdown.Item
+            id="import-api"
+            textValue={t("oversight.demo.openImportApi")}
+            onAction={() => void navigate("/portal/api")}
+          >
+            <Code aria-hidden className="size-4" />
+            <Label>{t("oversight.demo.openImportApi")}</Label>
+          </Dropdown.Item>
           <Dropdown.Item
             id="academy-portal"
             textValue={t("oversight.demo.openPortal")}

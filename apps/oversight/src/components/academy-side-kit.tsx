@@ -1,0 +1,214 @@
+import type {
+  AcademyLine,
+  AcademyPersonRef,
+  AcademySidePage,
+  AcademySideSession,
+} from "@academorix/oversight-api";
+import { useAcademySide, useAcademyViewers } from "@academorix/oversight-api/react";
+import { Check, CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
+import { useCallback, useEffect, type ReactNode } from "react";
+import { Outlet, useLocation, useOutletContext } from "react-router";
+
+import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { Loading, LoadError, OrgTile, PersonAvatar, ToneChip } from "@/components/kit";
+import { Notice } from "@/components/notice";
+import { Picker } from "@/components/picker";
+import { PoweredBy } from "@/components/powered-by";
+import { Pressable } from "@/components/pressable";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { useMode } from "@/lib/brand";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
+import { useTextRef } from "@/lib/text-ref";
+
+/*
+ * The academy's side as sample pages (design canvas, boards AcRequirements, AcWhatWeShare,
+ * AcInspectionVisit, AcFinding, AcRequest, AcBadge, AcLinkAccept). In the real product these are
+ * the academy's own console, which the demo does not have: here they sit in one plain layout,
+ * titled as a sample and signed in as a sample academy owner (or admin), chosen from the demo's
+ * list. What the owner does here changes what the authority's officials see.
+ */
+
+const PAGES: readonly { page: AcademySidePage | "home"; to: string }[] = [
+  { page: "home", to: "/academy-side" },
+  { page: "requirements", to: "/academy-side/requirements" },
+  { page: "share", to: "/academy-side/share" },
+  { page: "visits", to: "/academy-side/visits" },
+  { page: "findings", to: "/academy-side/findings" },
+  { page: "requests", to: "/academy-side/requests" },
+  { page: "links", to: "/academy-side/links" },
+  { page: "badge", to: "/academy-side/badge" },
+];
+
+/** The words of an `AcademyLine`: the catalogue's sentence for its key, with its values. */
+export function useAcademyLine() {
+  const sentence = useTextRef();
+  const { text, td } = useI18n();
+  return useCallback(
+    (line: AcademyLine | null | undefined) => {
+      if (!line) return "";
+      const extra: Record<string, string> = {};
+      for (const [name, value] of Object.entries(line.names ?? {})) extra[name] = text(value);
+      const standard = line.params?.standard;
+      if (typeof standard === "string")
+        extra.standard = td(`oversight.standard.${standard}`, standard);
+      return sentence("oversight.academySide.line.", line, extra);
+    },
+    [sentence, text, td],
+  );
+}
+
+export function useAcademySideContext() {
+  return useOutletContext<AcademySideSession>();
+}
+
+/** A requirement, finding or request state: a shape and a word, never colour alone. */
+export function SideState({
+  tone,
+  label,
+}: {
+  tone: "done" | "waiting" | "problem" | "quiet";
+  label: string;
+}) {
+  return tone === "done" ? (
+    <ToneChip icon={CircleCheck} label={label} tone="success" />
+  ) : tone === "waiting" ? (
+    <ToneChip icon={Clock} label={label} tone="warning" />
+  ) : tone === "problem" ? (
+    <ToneChip icon={TriangleExclamation} label={label} tone="danger" />
+  ) : (
+    <ToneChip icon={Check} label={label} tone="default" />
+  );
+}
+
+/** An adult of the academy: their picture or initials, and their name. */
+export function SidePerson({ person, detail }: { person: AcademyPersonRef; detail?: ReactNode }) {
+  const { text } = useI18n();
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <PersonAvatar person={person} size="sm" />
+      <span className="min-w-0 text-sm">
+        <span className="font-medium">{text(person.name)}</span>
+        {detail ? <span className="text-muted"> · {detail}</span> : null}
+      </span>
+    </span>
+  );
+}
+
+function ViewerPicker() {
+  const { t, text, td } = useI18n();
+  const { available, viewers, signIn } = useAcademyViewers();
+  if (!available || viewers.length === 0) return null;
+  const current = viewers.find((v) => v.current);
+  const id = (v: (typeof viewers)[number]) => `${v.academyId}:${v.role}`;
+  return (
+    <Picker
+      className="w-full sm:w-80"
+      label={t("oversight.academySide.signedInAs")}
+      options={viewers.map((v) => ({
+        id: id(v),
+        label: t("oversight.academySide.viewer", {
+          name: text(v.name),
+          academy: text(v.academyName),
+          role: td(`oversight.academySide.role.${v.role}`, v.role),
+        }),
+      }))}
+      value={current ? id(current) : null}
+      onChange={(value) => {
+        const next = viewers.find((v) => id(v) === value);
+        if (!next || next.current) return;
+        signIn.mutate(
+          { academyId: next.academyId, role: next.role },
+          { onError: () => notify.error(t("oversight.state.error.title")) },
+        );
+      }}
+    />
+  );
+}
+
+export function AcademySideLayout() {
+  const { t, text, td } = useI18n();
+  const side = useAcademySide();
+  const { preferMode } = useMode();
+  const { pathname } = useLocation();
+  const { n } = useFmt();
+  // The academy's console opens light unless the person chose a mode on this browser.
+  useEffect(() => preferMode("light"), [preferMode]);
+  useEffect(() => {
+    document.title = t("oversight.academySide.title");
+  }, [t]);
+  useEffect(() => {
+    if (pathname && !window.location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
+
+  const data = side.data;
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <BetaStrip />
+      <header className="border-b border-separator bg-surface">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {data ? (
+              <OrgTile initials={text(data.academy.name).slice(0, 2).toUpperCase()} tone="brand" />
+            ) : null}
+            <div className="min-w-0 leading-tight">
+              <p className="type-section-title truncate">{t("oversight.academySide.title")}</p>
+              <p className="truncate text-sm text-muted">
+                {data ? text(data.academy.name) : t("oversight.state.loading")}
+              </p>
+            </div>
+          </div>
+          <BetaChip />
+          <ViewerPicker />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <LanguageMenu />
+          </div>
+        </div>
+        <nav
+          aria-label={t("oversight.academySide.nav")}
+          className="mx-auto flex w-full max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6"
+        >
+          {PAGES.map(({ page, to }) => {
+            const count = data && page !== "home" ? data.counts[page] : 0;
+            const current =
+              to === "/academy-side" ? pathname.replace(/\/$/, "") === to : pathname.startsWith(to);
+            return (
+              <Pressable key={page} href={to} isSelected={current} look="nav">
+                {td(`oversight.academySide.nav.${page}`, "")}
+                {count > 0 ? (
+                  <span className="ms-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-foreground">
+                    <span aria-hidden>{n(count)}</span>
+                    <span className="sr-only">
+                      {t("oversight.academySide.nav.open", { count })}
+                    </span>
+                  </span>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {data ? (
+          <div className="space-y-5">
+            <Notice
+              title={t("oversight.academySide.intro", { authority: data.authority.shortName })}
+            />
+            <Outlet context={data} />
+          </div>
+        ) : side.isError ? (
+          <LoadError onRetry={() => void side.refetch()} />
+        ) : (
+          <Loading rows={6} />
+        )}
+      </main>
+      <footer className="border-t border-separator bg-surface">
+        <div className="mx-auto flex w-full max-w-6xl justify-between px-4 py-3 sm:px-6">
+          <PoweredBy />
+        </div>
+      </footer>
+    </div>
+  );
+}

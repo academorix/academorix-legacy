@@ -9,6 +9,7 @@ import {
   mapService,
   openDayPast,
   siteAppOn,
+  siteAppSectionOn,
   sitePromotedApp,
   socialService,
   type PublicDownloadSection,
@@ -558,6 +559,112 @@ describe("the app the site promotes", () => {
     const before = doc();
     const after = { ...doc(), appBanner: { phones: false } };
     expect(siteChanges(before, after).settings).toEqual(["appBanner"]);
+  });
+});
+
+describe("wave 3j: download words, app switches, partner icons, a post that is gone, ended app", () => {
+  it("a download's button words leave with it and are limited to 40 characters", () => {
+    const d = doc([
+      {
+        id: "pdf",
+        kind: "download",
+        title: { en: "Winter camp timetable" },
+        label: { en: "Download the timetable" },
+        file: { key: "dl_0000000001", name: "winter-camp-timetable.pdf" },
+      },
+    ]);
+    expect(one<PublicDownloadSection>(d, "pdf")?.label).toEqual({ en: "Download the timetable" });
+    const long = doc([
+      {
+        id: "pdf",
+        kind: "download",
+        title: { en: "x" },
+        label: { en: "y".repeat(SITE_BLOCK_LIMITS.downloadLabel + 1) },
+      },
+    ]);
+    expect(siteSafetyProblems(long).join("\n")).toMatch(/label: longer than 40/);
+  });
+
+  it("the app section: a title is required to publish, a badge or the QR code must stay on", () => {
+    const app = (over: Record<string, unknown>) =>
+      doc([{ id: "getapp", kind: "app", title: { en: "Get the app" }, ...over } as SiteSectionV2]);
+    expect(sitePublishProblems(app({}))).toEqual([]);
+    expect(sitePublishProblems(app({ appStore: false, googlePlay: false }))).toEqual([]);
+    expect(sitePublishProblems(app({ appStore: false, googlePlay: false, qr: false }))).toEqual([
+      "pages[0].sections[1]: turn on a badge or the QR code, families need a way to get the app",
+    ]);
+    // Half-typed work still saves.
+    expect(
+      siteSafetyProblems(app({ title: undefined, appStore: false, googlePlay: false, qr: false })),
+    ).toEqual([]);
+    expect(
+      sitePublishProblems(doc([{ id: "getapp", kind: "app" } as SiteSectionV2])).join("\n"),
+    ).toMatch(/title: write it/);
+    expect(siteSafetyProblems(app({ qr: "no" })).join("\n")).toMatch(/qr: on or off/);
+  });
+
+  it("the app section's switches are on unless off, and leave as the academy set them", () => {
+    expect(siteAppSectionOn({}, "qr")).toBe(true);
+    expect(siteAppSectionOn({ qr: false }, "qr")).toBe(false);
+    const d = doc([
+      { id: "getapp", kind: "app", title: { en: "Get the app" }, qr: false, googlePlay: true },
+    ]);
+    expect(
+      one<{ qr?: boolean; googlePlay?: boolean; appStore?: boolean }>(d, "getapp"),
+    ).toMatchObject({
+      qr: false,
+      googlePlay: true,
+    });
+  });
+
+  it("a partner's icon is a pictogram of the brand set and leaves; anything else is refused", () => {
+    const partners = (icon: unknown) =>
+      doc([
+        {
+          id: "partners",
+          kind: "partners",
+          items: [{ name: { en: "Gulf Coaching Standards" }, icon }],
+        } as SiteSectionV2,
+      ]);
+    expect(siteSafetyProblems(partners("coach"))).toEqual([]);
+    expect(one<PublicPartnersSection>(partners("coach"), "partners")?.items[0]?.icon).toBe("coach");
+    expect(siteSafetyProblems(partners("skull")).join("\n")).toMatch(/icon: choose a pictogram/);
+    expect(one<PublicPartnersSection>(partners("skull"), "partners")?.items[0]).not.toHaveProperty(
+      "icon",
+    );
+  });
+
+  it("a social card says the post is gone only for a link marketing's check flagged", () => {
+    const d = doc();
+    const url = "https://www.instagram.com/p/Cabc123_x/";
+    const gone = publicSiteView(d, ALL_IMAGES, { socialGone: new Set([url]) });
+    expect((gone.pages[0]!.sections.find((s) => s.id === "post") as PublicSocialSection).gone).toBe(
+      true,
+    );
+    expect(
+      (gone.pages[0]!.sections.find((s) => s.id === "post") as PublicSocialSection).title,
+    ).toEqual({ en: "From our Instagram" });
+    expect(one<PublicSocialSection>(d, "post")).not.toHaveProperty("gone");
+    const other = publicSiteView(d, ALL_IMAGES, {
+      socialGone: new Set(["https://www.instagram.com/p/other/"]),
+    });
+    expect(other.pages[0]!.sections.find((s) => s.id === "post")).not.toHaveProperty("gone");
+  });
+
+  it("an ended app add-on is not promoted: the Academorix app with the academy chosen", () => {
+    const ended: SiteBrandedApp = {
+      status: "ended",
+      name: "Elite Sports",
+      appStoreId: "6740112358",
+      playPackage: "com.elitesports.family",
+      since: null,
+      endedAt: "2026-11-01T00:00:00.000Z",
+    };
+    expect(sitePromotedApp(ended, {}, "elite")).toMatchObject({
+      which: "academorix",
+      name: ACADEMORIX_APP.name,
+      academy: "elite",
+    });
   });
 });
 

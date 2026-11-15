@@ -5,11 +5,14 @@ import {
   SITE_TEMPLATE_DEFAULT_COLOURS,
   TEMPLATE_EXPORT_FORMAT,
   TEMPLATE_EXPORT_MAX_BYTES,
+  documentPictures,
   parseTemplateExport,
   parseTemplateExportText,
   templateChanges,
   templateChecksPass,
   templatePublishChecks,
+  templateStartingSite,
+  undescribedPictures,
   type TemplateVersionFacts,
 } from "./site-template-ops";
 import { STARTER_LAYOUTS, STARTER_WORD_NAMES, type StarterWords } from "./site-templates";
@@ -93,8 +96,46 @@ describe("templateChanges", () => {
 describe("templatePublishChecks", () => {
   it("passes a complete version", () => {
     const checks = templatePublishChecks(facts());
-    expect(checks).toHaveLength(4);
+    expect(checks.map((c) => c.check)).toEqual([
+      "language_ready",
+      "language_ready",
+      "language_ready",
+      "limits",
+      "pictures_described",
+      "preview",
+    ]);
     expect(templateChecksPass(checks)).toBe(true);
+  });
+
+  it("every layout builds a starting site that passes the safety check and has a Home page", () => {
+    for (const layout of STARTER_LAYOUTS) {
+      const checks = templatePublishChecks(facts({ layout }));
+      expect(
+        checks.find((c) => c.check === "preview"),
+        layout,
+      ).toEqual({
+        check: "preview",
+        ok: true,
+        problems: [],
+      });
+      expect(templateStartingSite(facts({ layout })).pages.some((p) => p.path === "/")).toBe(true);
+    }
+  });
+
+  it("a picture without a description in a language fails, naming the section and the language", () => {
+    const site = templateStartingSite(facts());
+    const home = site.pages.find((p) => p.path === "/")!;
+    const hero = home.sections.find((s) => s.kind === "hero");
+    if (hero?.kind !== "hero") throw new Error("no hero");
+    hero.image = {
+      key: "img_aaaaaaaa1",
+      alt: { en: "Children on a pitch", ru: "Дети" },
+      people: "none",
+    };
+    expect(documentPictures(site)).toEqual([{ section: "hero", image: hero.image }]);
+    expect(undescribedPictures(site)).toEqual([{ section: "hero", locale: "ar" }]);
+    expect(undescribedPictures(site, ["en", "ru"])).toEqual([]);
+    expect(undescribedPictures(templateStartingSite(facts()))).toEqual([]);
   });
 
   it("counts what a language lacks, words apart from the name and description", () => {

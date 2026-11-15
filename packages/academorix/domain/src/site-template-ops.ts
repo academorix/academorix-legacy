@@ -1,5 +1,8 @@
 import { SITE_LOCALES, type SiteLocale, type SiteText } from "./site";
+import type { SiteImage } from "./site-image";
+import { siteSafetyProblems, type SiteDocumentV2 } from "./site-v2";
 import {
+  buildStarterDocument,
   STARTER_DESCRIPTION_MAX,
   STARTER_LAYOUTS,
   STARTER_TEXT_MAX,
@@ -18,7 +21,8 @@ import {
  *
  *   - the colour of a template's miniature (a version fact, so it is frozen with the version)
  *   - the draft against the live version: Changed / Added / Updated
- *   - the publish checks that have a server check (languages ready, the starting site builds)
+ *   - the publish checks the server makes (languages ready, limits, every picture described, the
+ *     starting site builds and passes the website's safety check)
  *   - the export file and the check an import goes through
  *
  * Pure: the server, the Ops screens and the tests share it.
@@ -174,11 +178,78 @@ export type TemplateCheck =
       missingWords: number;
       missingTitles: number;
     }
-  | { check: "limits"; ok: boolean; names: string[] };
+  | { check: "limits"; ok: boolean; names: string[] }
+  /**
+   * "Every picture has a description": each picture the starting site would carry has a description
+   * in each of the three languages. `missing` names the section kind and the language (the board's
+   * "The hero picture has no description in Arabic").
+   */
+  | { check: "pictures_described"; ok: boolean; missing: { section: string; locale: SiteLocale }[] }
+  /**
+   * "Preview renders": the starting site builds from the version in the three languages and passes
+   * the website's own safety check (the editor's check at every save), with a Home page that has
+   * sections. This is the check a server can make; how a page looks on a phone, a desktop and in
+   * light or dark is the sites app's own rendering, not asserted here. `problems` are the first few
+   * things the check found (the document's own messages, never a person's text).
+   */
+  | { check: "preview"; ok: boolean; problems: string[] };
 
 const over = (t: SiteText | undefined, max: number): boolean =>
   SITE_LOCALES.some((l) => [...(t?.[l] ?? "")].length > max);
 
+/** The starting site a version builds, as the editor would for an academy of two branches (pure). */
+export function templateStartingSite(v: TemplateVersionFacts): SiteDocumentV2 {
+  return buildStarterDocument(v.layout, v.words as StarterWords, {
+    defaultLocale: "en",
+    locales: SITE_LOCALES,
+    preset: "clean",
+    mode: "system",
+    headline: "Sample headline",
+    eyebrow: {},
+    branchRefs: ["scp_aaaaaaaa", "scp_bbbbbbbb"],
+    email: null,
+    phone: null,
+    fees: true,
+  });
+}
+
+/** Every picture a document carries, with the kind of section it sits in (pure). */
+export function documentPictures(doc: SiteDocumentV2): { section: string; image: SiteImage }[] {
+  const out: { section: string; image: SiteImage }[] = [];
+  const add = (section: string, image: SiteImage | null | undefined) => {
+    if (image && typeof image === "object") out.push({ section, image });
+  };
+  for (const p of doc.pages ?? [])
+    for (const s of p.sections ?? []) {
+      switch (s.kind) {
+        case "hero":
+        case "text":
+        case "video":
+        case "social":
+          add(s.kind, s.image);
+          break;
+        case "gallery":
+          for (const i of s.items ?? []) add("gallery", i);
+          break;
+        case "partners":
+          for (const it of s.items ?? []) add("partners", it.logo);
+          break;
+        default:
+      }
+    }
+  return out;
+}
+
+/** Pictures with no description in a language the site is written in (pure). */
+export function undescribedPictures(
+  doc: SiteDocumentV2,
+  locales: readonly SiteLocale[] = SITE_LOCALES,
+): { section: string; locale: SiteLocale }[] {
+  const out: { section: string; locale: SiteLocale }[] = [];
+  for (const { section, image } of documentPictures(doc))
+    for (const locale of locales) if (!image.alt?.[locale]?.trim()) out.push({ section, locale });
+  return out;
+}
 /** The checks of a version (pure): publish is open only while every one is `ok`. */
 export function templatePublishChecks(v: TemplateVersionFacts): TemplateCheck[] {
   const r = starterReadiness({ name: v.name, description: v.description, words: v.words });
@@ -198,6 +269,14 @@ export function templatePublishChecks(v: TemplateVersionFacts): TemplateCheck[] 
   if (over(v.description, STARTER_DESCRIPTION_MAX)) tooLong.push("description");
   for (const n of STARTER_WORD_NAMES) if (over(v.words[n], STARTER_TEXT_MAX)) tooLong.push(n);
   out.push({ check: "limits", ok: tooLong.length === 0, names: tooLong });
+  const site = templateStartingSite(v);
+  const missing = undescribedPictures(site);
+  out.push({ check: "pictures_described", ok: missing.length === 0, missing });
+  const problems = siteSafetyProblems(site);
+  const home = site.pages.find((p) => p.path === "/");
+  if (!home) problems.push("pages: no Home page");
+  else if (!home.sections.length) problems.push("pages[Home]: no sections");
+  out.push({ check: "preview", ok: problems.length === 0, problems: problems.slice(0, 5) });
   return out;
 }
 

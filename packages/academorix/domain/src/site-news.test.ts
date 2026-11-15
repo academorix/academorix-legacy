@@ -5,8 +5,13 @@ import {
   isSportTopic,
   newsBodyImageKeys,
   newsBold,
+  newsBlockText,
+  newsBulletList,
   newsExcerpt,
   newsHeading,
+  newsItalic,
+  newsNumberedList,
+  newsQuote,
   newsConsentOf,
   newsLink,
   newsPicture,
@@ -155,6 +160,65 @@ describe("what the public sees", () => {
     expect(publicNewsSummary(stored, () => null)!.excerpt.en).toBe(
       "Our winter camp is back for four days.",
     );
+  });
+});
+
+describe("the small markup: italic, lists and a quote", () => {
+  it("reads *italic* apart from **bold** and from stray asterisks", () => {
+    const [b] = parseNewsBody("A *very* **big** day, 2*3 and 4*5, *not closed");
+    expect(
+      b!.t === "p" && b!.parts.filter((x) => x.t !== "text").map((x) => [x.t, x.text]),
+    ).toEqual([
+      ["italic", "very"],
+      ["bold", "big"],
+    ]);
+    expect(newsExcerpt("A *very* **big** day")).toBe("A very big day");
+  });
+
+  it("a block of `- ` lines is a bulleted list, `1. ` lines a numbered one, `> ` lines a quote", () => {
+    const blocks = parseNewsBody(
+      "Bring:\n\n- A water bottle\n- Shin pads, *clean*\n\n1. Arrive at nine\n2. Warm up\n\n> Best camp yet.\n> We will be back.",
+    );
+    expect(blocks.map((b) => b.t)).toEqual(["p", "ul", "ol", "quote"]);
+    const ul = blocks[1]!;
+    expect(ul.t === "ul" && ul.items.map((i) => i.map((x) => x.text).join(""))).toEqual([
+      "A water bottle",
+      "Shin pads, clean",
+    ]);
+    expect(ul.t === "ul" && ul.items[1]!.some((x) => x.t === "italic")).toBe(true);
+    const ol = blocks[2]!;
+    expect(ol.t === "ol" && ol.items).toHaveLength(2);
+    expect(blocks[3]).toEqual({
+      t: "quote",
+      parts: [{ t: "text", text: "Best camp yet. We will be back." }],
+    });
+    expect(newsBlockText(blocks[1]!)).toBe("A water bottle Shin pads, clean");
+    expect(newsReadMinutes("- one\n- two")).toBe(1);
+  });
+
+  it("a mixed block, an empty item or a lone marker stays a paragraph", () => {
+    expect(parseNewsBody("- one\ntwo")[0]!.t).toBe("p");
+    expect(parseNewsBody("- \n- x")[0]!.t).toBe("p");
+    expect(parseNewsBody("-no space")[0]!.t).toBe("p");
+    expect(parseNewsBody("2026. A year")[0]!.t).toBe("p");
+  });
+
+  it("the toolbar steps toggle italic, lists and the quote on the lines selected", () => {
+    const i = newsItalic("Bring the white gi", 10, 18);
+    expect(i).toEqual({ text: "Bring the *white gi*", start: 11, end: 19 });
+    expect(newsItalic(i.text, i.start, i.end).text).toBe("Bring the white gi");
+    const bold = newsBold("a b", 2, 3);
+    expect(newsItalic(bold.text, 4, 5).text).toBe("a **b**".replace("b", "*b*"));
+    const bullets = newsBulletList("One\nTwo", 0, 7);
+    expect(bullets.text).toBe("- One\n- Two");
+    expect(newsBulletList(bullets.text, bullets.start, bullets.end).text).toBe("One\nTwo");
+    const numbers = newsNumberedList("One\nTwo\nThree", 0, 13);
+    expect(numbers.text).toBe("1. One\n2. Two\n3. Three");
+    expect(newsNumberedList(numbers.text, numbers.start, numbers.end).text).toBe("One\nTwo\nThree");
+    expect(newsQuote("Wise words", 0, 0).text).toBe("> Wise words");
+    // Switching a bulleted line to a numbered one replaces the marker.
+    expect(newsNumberedList("- One", 0, 0).text).toBe("1. One");
+    expect(newsBulletList("## Head", 0, 0).text).toBe("- Head");
   });
 });
 

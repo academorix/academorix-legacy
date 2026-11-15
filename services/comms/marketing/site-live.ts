@@ -434,7 +434,7 @@ export const saveSiteLiveDocument = api(
       const changed = !problem && !jsonEqual(m.projection, m.draft);
       if (changed)
         try {
-          await recheckChoices(m.projection);
+          await recheckChoices(m.projection, m.draft);
         } catch (e) {
           problem = {
             code: e instanceof APIError ? e.code : "permission_denied",

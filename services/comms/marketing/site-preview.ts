@@ -33,7 +33,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
 import { brandedAppOf } from "./site-app";
-import { liveData } from "./site-v2";
+import { liveData, publicKey } from "./site-v2";
 import { tid } from "./tenant-sql";
 
 /*
@@ -471,6 +471,8 @@ export async function withStagedBrand<A extends SitePreviewWire["academy"]>(
   };
 }
 
+type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
+
 /** The live sections of a document (hidden ones too: their choices are filtered the same way). */
 const liveSectionsOf = (doc: SiteDocumentV2) =>
   doc.pages.flatMap((p) =>
@@ -492,7 +494,18 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
   ];
   const structural = refs(["programmes", "schedule", "branches"]);
   const trials = refs(["trials"]);
-  const plans = refs(["fees"]);
+  // Plans, offers and camps are all fees: one rule, commerce's (site-data.ts).
+  const plans = [
+    ...new Set([
+      ...refs(["fees"]),
+      ...sections
+        .flatMap((s) => [
+          ...((s as unknown as FeesChoices).offers ?? []),
+          ...((s as unknown as FeesChoices).camps ?? []),
+        ])
+        .map((c) => c.ref),
+    ]),
+  ];
   const staff = refs(["coaches"]);
   const opts = { authData: as };
   const [t, sch, com, stf] = await Promise.all([
@@ -509,10 +522,17 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
       sections: p.sections.map((s) => {
         if (!(SITE_LIVE_KINDS as readonly string[]).includes(s.kind)) return s;
         const live = s as SiteSectionV2 & { items: SiteChoice[]; showFee?: boolean };
+        const fees = live as unknown as FeesChoices;
         return {
           ...live,
           items: live.items.filter((c) => ok.has(c.ref)),
           ...(live.kind === "programmes" ? { showFee: !!live.showFee && com.fees } : {}),
+          ...(live.kind === "fees" && fees.offers
+            ? { offers: fees.offers.filter((c) => ok.has(c.ref)) }
+            : {}),
+          ...(live.kind === "fees" && fees.camps
+            ? { camps: fees.camps.filter((c) => ok.has(c.ref)) }
+            : {}),
         } as SiteSectionV2;
       }),
     })),
@@ -596,7 +616,8 @@ export const sitePreview = api(
       // The app the draft would promote (canvas EditorApp's live preview). Pictures and files stay
       // out: their public paths serve only what is live.
       const app = sitePromotedApp(await brandedAppOf(g.tenant), draft, academy.slug);
-      const safe = safePublicSiteView(draft, undefined, { app });
+      // The bar shows whatever its dates say; the editor's panel tells the state (EditorAnnouncementBar).
+      const safe = safePublicSiteView(draft, undefined, { app, announcementAlways: true });
       if (!safe) throw notFound();
       const chosen = await choosableDraft(draft, as);
       const [{ academy: profile }, { primary }] = await Promise.all([
@@ -609,6 +630,22 @@ export const sitePreview = api(
         row.data_salt ?? g.salt,
         profile?.timezone ?? "UTC",
       );
+      // The bar's offer link, when that offer is among the draft's live offers (as on the live site).
+      const salt = row.data_salt ?? g.salt;
+      const offerRef = chosen.announcement?.offerRef;
+      const offerKeys = new Map<string, string>(
+        offerRef &&
+          data.sections.some((s) => s.offers?.some((i) => i.key === publicKey(salt, offerRef)))
+          ? [[offerRef, publicKey(salt, offerRef)]]
+          : [],
+      );
+      const siteView = offerKeys.size
+        ? (safePublicSiteView(draft, undefined, {
+            app,
+            announcementAlways: true,
+            offers: offerKeys,
+          })?.view ?? safe.view)
+        : safe.view;
       // Only what the preview draws: a hidden section's data stays behind.
       const shown = new Set(safe.view.pages.flatMap((p) => p.sections.map((s) => s.id)));
       const theme = academy.theme && {
@@ -635,7 +672,7 @@ export const sitePreview = api(
       );
       return {
         academy: shownAcademy,
-        site: safe.view,
+        site: siteView,
         renderer: "v2" as const,
         primaryHost: primary ?? normalHost(host),
         publishedAt: null,

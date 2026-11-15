@@ -191,7 +191,7 @@ async function snapshot(
       APIError.failedPrecondition(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
       "marketing_site_not_allowed_now",
     );
-  await recheckChoices(draft);
+  await recheckChoices(draft, draft);
   const doc = withoutUnapprovedAiDrafts(draft, placed);
   const live = site.published ? upgradeSite(site.published) : null;
   return { doc, changes: siteChangeCount(siteChanges(live, doc)), version };

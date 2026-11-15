@@ -39,6 +39,7 @@ import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { brandedAppOf } from "./site-app";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
+import { dayIn, liveOffers } from "./site-offers";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
 import { recordSiteVersion } from "./site-version-store";
@@ -255,12 +256,38 @@ const liveSections = (doc: SiteDocumentV2) =>
     ),
   );
 
+type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
+
+/** The plan, offer and camp refs a document's fees sections choose (pure). */
+const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
+  new Set(
+    liveSections(doc)
+      .filter((x) => x.s.kind === "fees")
+      .flatMap((x) => [
+        ...(x.s.items as SiteChoice[]),
+        ...((x.s as unknown as FeesChoices).offers ?? []),
+        ...((x.s as unknown as FeesChoices).camps ?? []),
+      ])
+      .map((c) => c.ref),
+  );
+
+const showsProgrammeFees = (doc: SiteDocumentV2): boolean =>
+  liveSections(doc).some((x) => x.s.kind === "programmes" && x.s.showFee);
+
 /**
  * Every chosen record must be one the caller may read in its owning service (teams, branches and
- * staff in tenancy, trials in scheduling, plans in commerce), and fees need commerce's say-so.
- * The calls carry the caller's auth: the owners decide, never marketing.
+ * staff in tenancy, trials in scheduling, plans, offers and camps in commerce), and fees need
+ * commerce's say-so. The calls carry the caller's auth: the owners decide, never marketing.
+ *
+ * Fees are finance staff's to change, not to keep: a plan, offer or camp the stored draft already
+ * chose stays when someone else saves (the board's "You can edit the words, not the offers"), so
+ * `previous` (the stored draft) exempts the refs it already holds. An offer that has ended, is
+ * switched off, or a camp no longer sold cannot be saved: remove it first (board EditorSectionFees).
  */
-export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
+export async function recheckChoices(
+  doc: SiteDocumentV2,
+  previous?: SiteDocumentV2 | null,
+): Promise<void> {
   const sections = liveSections(doc);
   const refs = (kinds: SiteLiveKind[]) => [
     ...new Set(
@@ -274,29 +301,65 @@ export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
     ...new Set([...refs(["programmes", "schedule", "branches"]), ...resultsRefsOf(doc)]),
   ];
   const trials = refs(["trials"]);
-  const plans = refs(["fees"]);
+  const feeRefs = [...feeRefsOf(doc)];
   const staff = refs(["coaches"]);
-  const wantsFees =
-    plans.length > 0 || sections.some((x) => x.s.kind === "programmes" && x.s.showFee);
+  const kept = previous ? feeRefsOf(previous) : new Set<string>();
+  const newFees = feeRefs.filter((r) => !kept.has(r));
+  const newProgrammeFees = showsProgrammeFees(doc) && !(previous && showsProgrammeFees(previous));
+  const wantsFees = feeRefs.length > 0 || showsProgrammeFees(doc);
+  const a = me();
+  const today = wantsFees
+    ? dayIn((await tenancy.academyProfile({ tenantId: a.tenantID })).academy?.timezone ?? "UTC")
+    : undefined;
   const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }) : { allowed: [] },
-    wantsFees ? commerce.siteChoicesAllowed({ refs: plans }) : { allowed: [], fees: true },
+    wantsFees
+      ? commerce.siteChoicesAllowed({ refs: feeRefs, today })
+      : { allowed: [], fees: true, unavailable: undefined },
     staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }) : { allowed: [] },
   ]);
-  if (!com.fees)
+  // Someone who may not change fees can still save a draft whose fees are as they were.
+  const feesChanged = newFees.length > 0 || newProgrammeFees;
+  if (!com.fees && feesChanged)
     throw coded.permissionDenied(
       "marketing_only_pricing_or_finance_staff_show_fees",
       "Only staff who price plans or run finance can show fees",
     );
   const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
-  for (const x of sections)
-    for (const [k, c] of (x.s.items as SiteChoice[]).entries())
-      if (!ok.has(c.ref))
-        throw coded.permissionDenied(
-          "marketing_you_cannot_choose_that_record",
-          `${x.where}.items[${k}]: you can't choose that record`,
-        );
+  const skip = (ref: string) => !com.fees && kept.has(ref);
+  const gone = new Map((com.unavailable ?? []).map((u) => [u.ref, u.why]));
+  for (const x of sections) {
+    const own = x.s as unknown as FeesChoices;
+    const groups: [string, SiteChoice[]][] = [
+      ["items", x.s.items as SiteChoice[]],
+      ...(x.s.kind === "fees"
+        ? ([
+            ["offers", own.offers ?? []],
+            ["camps", own.camps ?? []],
+          ] as [string, SiteChoice[]][])
+        : []),
+    ];
+    for (const [field, list] of groups)
+      for (const [k, c] of list.entries()) {
+        const at = `${x.where}.${field}[${k}]`;
+        if (!ok.has(c.ref) && !(x.s.kind === "fees" && skip(c.ref)))
+          throw coded.permissionDenied(
+            "marketing_you_cannot_choose_that_record",
+            `${at}: you can't choose that record`,
+          );
+        const why = gone.get(c.ref);
+        if (why && field !== "items")
+          throw coded.invalidArgument(
+            "marketing_that_offer_cannot_be_shown",
+            field === "camps"
+              ? `${at}: this camp is no longer sold. Remove it to save.`
+              : why === "ended"
+                ? `${at}: this offer has ended. Remove it to save.`
+                : `${at}: this offer is switched off. Remove it to save.`,
+          );
+      }
+  }
 }
 
 const problem = (problems: string[]) =>
@@ -345,7 +408,8 @@ export const saveSiteV2 = api(
         throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");
       const problems = siteSafetyProblems(req.draft);
       if (problems.length) throw problem(problems);
-      await recheckChoices(req.draft);
+      const stored = await inTenant(a, readRow);
+      await recheckChoices(req.draft, stored ? upgradeSite(stored.draft) : null);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveSiteV2", key: req.idempotencyKey },
@@ -445,7 +509,8 @@ async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
         APIError.failedPrecondition(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
         "marketing_site_not_allowed_now",
       );
-    await recheckChoices(doc);
+    // The draft is what is being published: what it holds already was chosen by whoever could.
+    await recheckChoices(doc, doc);
     // A section still showing an unapproved AI draft stays off the live site (decision 06-K),
     // as the scheduled publish does; the draft keeps it.
     return withoutUnapprovedAiDrafts(doc, await placedAiDrafts(em));
@@ -831,6 +896,14 @@ export async function liveData(
     return { sports: sportKeys(p?.sports), branch: branchKey(p?.branchRef) };
   };
 
+  // The offers and camps of each fees section (site-offers.ts): their terms, never a family's price.
+  const feesOffers = await liveOffers(
+    tenantId,
+    sections.filter((s) => s.kind === "fees") as never,
+    refsOf(["programmes"]),
+    timeZone,
+    key,
+  );
   const out: SiteLiveSection[] = sections.map((s) => {
     if (s.kind === "coaches")
       return {
@@ -917,7 +990,14 @@ export async function liveData(
           return [];
       }
     });
-    return { sectionId: s.id, kind: s.kind as SiteLiveKind, items };
+    const extra = s.kind === "fees" ? feesOffers.get(s.id) : undefined;
+    return {
+      sectionId: s.id,
+      kind: s.kind as SiteLiveKind,
+      items,
+      ...(extra?.offers.length ? { offers: extra.offers } : {}),
+      ...(extra?.camps.length ? { camps: extra.camps } : {}),
+    };
   });
   const results = await resultsP;
   return { timeZone, sections: out, ...(results.length ? { results } : {}) };

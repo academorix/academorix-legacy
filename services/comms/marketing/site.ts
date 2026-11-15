@@ -31,6 +31,8 @@ import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { dropWithdrawnQuotes } from "./site-asks";
 import { brandedAppOf } from "./site-app";
+import { liveOfferKeys } from "./site-offers";
+import { publicKey } from "./site-v2";
 import { siteDownloadLookup } from "./site-downloads";
 import { publicHub } from "./site-hub";
 import { liveDocument, type LiveRow } from "./site-live-document";
@@ -351,18 +353,24 @@ export { liveDocument, type LiveRow } from "./site-live-document";
 async function publicLookups(
   tenantId: string,
   slug: string,
-  r: LiveRow,
+  r: LiveRow & { data_salt?: string | null },
   acceptV2: boolean,
+  zone = "UTC",
 ): Promise<{ images?: SiteImageLookup; extras?: SitePublicExtras }> {
   const p = r.published;
   if (!p || !acceptV2 || !(isSiteV2(p) || r.published_renderer === "v2")) return {};
   const doc = upgradeSite(p);
-  const [images, downloads, addOn] = await Promise.all([
+  const salt = r.data_salt;
+  const [images, downloads, addOn, offers] = await Promise.all([
     siteImageLookup(tenantId, doc),
     siteDownloadLookup(tenantId, doc),
     brandedAppOf(tenantId),
+    // The bar's offer link: only while that offer is on the site (a missing salt: no link).
+    salt
+      ? liveOfferKeys(tenantId, doc, zone, (ref) => publicKey(salt, ref))
+      : new Map<string, string>(),
   ]);
-  return { images, extras: { downloads, app: sitePromotedApp(addOn, doc, slug) } };
+  return { images, extras: { downloads, app: sitePromotedApp(addOn, doc, slug), offers } };
 }
 
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
@@ -371,7 +379,7 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
   if (!academy) return null;
   const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [r] = await em.execute<LiveRow[]>(
-      `SELECT published, published_at, published_renderer, classic_published
+      `SELECT published, published_at, published_renderer, classic_published, data_salt
          FROM site_documents WHERE tenant_id = ?::uuid`,
       [tid(em)],
     );
@@ -381,7 +389,11 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
       : null;
   });
   const chosen = live
-    ? liveDocument(live, acceptV2, await publicLookups(academy.id, academy.slug, live, acceptV2))
+    ? liveDocument(
+        live,
+        acceptV2,
+        await publicLookups(academy.id, academy.slug, live, acceptV2, academy.timezone ?? "UTC"),
+      )
     : null;
   if (!live || !chosen) return null;
   if (chosen.v2 && chosen.dropped.length)

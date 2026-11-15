@@ -157,6 +157,8 @@ export function newSection(kind: SiteSectionKindV2, id: string): SiteSectionV2 {
       return { id, kind, items: [] };
     case "quotes":
       return { id, kind, items: [] };
+    case "news":
+      return { id, kind, show: "latest" };
   }
 }
 

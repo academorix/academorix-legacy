@@ -38,6 +38,7 @@ import {
   type LangProps,
 } from "./fields";
 import { LiveItems as CoachItems, type PanelLiveSection } from "./live-items";
+import { NewsFields } from "./news-section";
 import { PictogramPicker, type FeaturePictogram } from "./panel-pictogram";
 import { GalleryPictures, ImageField } from "./panel-pictures";
 import {
@@ -529,6 +530,14 @@ function KindFields({ section: s, onChange, ...p }: SectionFormProps) {
         <div className="grid gap-5">
           {title(false)}
           <QuotesFields {...lp} section={s} onChange={onChange} />
+        </div>
+      );
+    case "news":
+      return (
+        <div className="grid gap-5">
+          {title(false)}
+          {intro(s)}
+          <NewsFields {...lp} locales={p.locales} section={s} onChange={onChange} />
         </div>
       );
     case "programmes":

@@ -7,11 +7,13 @@ import { Actions, Cta } from "../../kit/cta";
 import { SmartLink } from "../../util/smart-link";
 import { MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
+import { GrowLockup } from "./lockup";
 import { Chip, GrowLabel, sectionId, Tile } from "./parts";
 
 /**
  * `growHero` — a capability page's own hero (boards LandModuleWebsites / Marketing / Reports /
- * Apps / Setup): the words on the reading-start side, the scene beside them bleeding off the far
+ * Apps / Setup / Shop, canvas-v21-4): the label or the product's "by Academorix" lockup (+ a chip),
+ * the words on the reading-start side, the scene beside them bleeding off the far
  * edge, and (Apps) a wide screen under both that the hero's bottom edge cuts. The product bar
  * sits in the top padding, as on the board; the phone gets its own composition of the scene.
  */
@@ -26,9 +28,16 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
     >
       <div className="ld-wrap tg-hero-grid">
         <div className="mod-hero-t tg-hero-t">
-          <GrowLabel note={section.eyebrowNote} settings={settings}>
-            {section.eyebrow}
-          </GrowLabel>
+          {section.lockup ? (
+            <span className="tg-hero-lockup">
+              <GrowLockup label={section.lockupLabel ?? section.title} lockup={section.lockup} />
+              <Chip settings={settings} status={section.lockupStatus} />
+            </span>
+          ) : (
+            <GrowLabel note={section.eyebrowNote} settings={settings}>
+              {section.eyebrow}
+            </GrowLabel>
+          )}
           <h1 className="mod-h1 tg-h1" id={`${id}-heading`}>
             <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
           </h1>
@@ -50,9 +59,16 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
             </Actions>
           ) : null}
           {section.note ? (
-            <p className="ld-fine tg-hero-note">
+            <p className={cn("ld-fine tg-hero-note", section.noteLead && "has-lead")}>
+              {section.noteIcon ? (
+                <Icon className="tg-hero-note-i" name={section.noteIcon} />
+              ) : null}
               <Chip settings={settings} status={section.noteStatus} />
-              <span>{section.note}</span>
+              <span>
+                {section.noteLead ? <b>{section.noteLead}</b> : null}
+                {section.noteLead ? " " : null}
+                {section.note}
+              </span>
             </p>
           ) : null}
           {section.works?.length ? (

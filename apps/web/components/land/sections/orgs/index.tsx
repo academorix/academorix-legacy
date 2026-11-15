@@ -10,14 +10,18 @@ import { EntCases } from "./cases";
 import { EntContact } from "./contact";
 import { EntHero } from "./hero";
 import { EntLevel } from "./level";
+import { EntNext } from "./next";
+import { EntSays } from "./says";
 import { EntSecurity } from "./security";
 import { EntTimeline } from "./timeline";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   entHero: EntHero,
+  entSays: EntSays,
   entTimeline: EntTimeline,
   entLevel: EntLevel,
   entSecurity: EntSecurity,
   entCases: EntCases,
   entContact: EntContact,
+  entNext: EntNext,
 } as Record<string, ComponentType<SectionProps<never>>>;

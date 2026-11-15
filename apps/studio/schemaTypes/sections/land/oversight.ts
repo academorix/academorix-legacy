@@ -5,25 +5,12 @@
  * The authority in the pictures is invented and every figure in them is sample data; no real
  * authority, emblem, flag or seal. `anchor` is the section's in-page id from the product bar.
  */
-import {
-  bool,
-  ctaList,
-  defineSection,
-  obj,
-  objList,
-  str,
-  strList,
-  text,
-  typed,
-} from "../../helpers";
+import { ctaList, defineSection, obj, objList, str, strList, text, typed } from "../../helpers";
 
 const ICONS = [
-  { title: "Grid (command centre)", value: "grid" },
   { title: "Layers (standards)", value: "layers" },
   { title: "Checklist (inspections)", value: "checklist" },
-  { title: "Folder (cases)", value: "folder" },
-  { title: "Search (public register)", value: "search" },
-  { title: "Building (offices, academy portal)", value: "building" },
+  { title: "Building (offices)", value: "building" },
   { title: "People (federations)", value: "persons" },
   { title: "Shield (safeguarding)", value: "shield" },
   { title: "Lock (privacy)", value: "lock" },
@@ -64,7 +51,6 @@ export const ovsHero = defineSection(
   "ovsHero",
   "Oversight (hero)",
   [
-    label(),
     text("body", { required: true }),
     ctaList("ctas", {
       max: 2,
@@ -75,21 +61,6 @@ export const ovsHero = defineSection(
       required: true,
       description: "Accessible name of the phone's sticky bar that repeats the lime action.",
     }),
-    str("partsLabel", { required: true, description: "Accessible name of the parts strip." }),
-    objList(
-      "parts",
-      "ovsPart",
-      [
-        str("label", { required: true }),
-        icon(),
-        bool("current", { description: "The part this page is about (lit, its name shown)." }),
-      ],
-      { required: true, preview: { select: { title: "label", subtitle: "icon" } } },
-    ),
-    str("currentLabel", {
-      required: true,
-      description: 'Added to the lit part\'s name, e.g. "this page".',
-    }),
     str("audienceLabel", { required: true, description: "Accessible name of the audience list." }),
     objList(
       "audience",
@@ -97,7 +68,11 @@ export const ovsHero = defineSection(
       [str("title", { required: true }), text("text", { required: true, rows: 2 }), icon()],
       { required: true, preview: { select: { title: "title", subtitle: "text" } } },
     ),
-    shot("shot", true, "The command centre on wide screens, cut by the section's bottom edge."),
+    shot(
+      "shot",
+      true,
+      "The command centre on wide screens: bare, in its tray, cut by the section's bottom edge.",
+    ),
     shot("phoneShot", false, "The same screen as the phone board crops it."),
   ],
   { requireTitle: true },
@@ -134,10 +109,6 @@ export const ovsCards = defineSection(
       "cards",
       "ovsCard",
       [
-        str("anchor", {
-          description: "In-page id of this card (a product bar topic inside the row).",
-          regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
-        }),
         str("title", { required: true }),
         text("body", { required: true, rows: 2 }),
         shot("shot", true, "A part of a screen in its tray, as the board crops it."),
@@ -145,6 +116,13 @@ export const ovsCards = defineSection(
       { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
     ),
   ],
+  { requireTitle: true },
+);
+
+export const ovsCases = defineSection(
+  "ovsCases",
+  "Oversight (findings become cases)",
+  [strList("items", { required: true, description: "The checks beside the words." })],
   { requireTitle: true },
 );
 
@@ -313,13 +291,20 @@ export const ovsBriefing = defineSection(
   { requireTitle: true },
 );
 
+export const ovsNext = defineSection("ovsNext", "Oversight (previous and next)", [], {
+  description:
+    "The previous / next cards of the page's sibling group, from the product bar's data. No words of its own.",
+});
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   ovsHero,
   ovsPain,
   ovsCards,
+  ovsCases,
   ovsPrivacy,
   ovsBuilt,
   ovsCase,
   ovsStart,
   ovsBriefing,
+  ovsNext,
 ];

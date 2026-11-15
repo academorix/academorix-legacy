@@ -7,6 +7,7 @@
  */
 import {
   bool,
+  ctaList,
   defineSection,
   iconField,
   num,
@@ -189,6 +190,7 @@ export const estimatorLand = obj(
       ],
       { title: "Add-ons", collapsed: true },
     ),
+    strList("initialAddOns", { description: "Add-on ids switched on when the page opens." }),
     str("extraAthletes", { description: '"Extra athletes".' }),
     str("vat", { description: '"VAT".' }),
     str("vatValue", { description: '"None charged".' }),
@@ -227,6 +229,12 @@ export const comparePriceGroup = obj(
         preview: { select: { title: "module", subtitle: "note" } },
       },
     ),
+    strList("checkCells", {
+      description: 'Cells drawn with a check before their words ("Never counted"), exact texts.',
+    }),
+    strList("dashCells", {
+      description: 'Cells drawn with a dash before their words ("Needs Pro"), exact texts.',
+    }),
     str("phoneHint", { description: '"Open a group to see its rows."' }),
   ],
   {
@@ -263,6 +271,13 @@ export const addOnsLand = obj(
     ),
     str("more", { description: '"See every add-on".' }),
     typed("link", "linkRef"),
+    str("href", {
+      description:
+        "The teaser on /pricing: only the featured cards, each a link to this address (/pricing/add-ons).",
+    }),
+    str("label", {
+      description: 'The section\'s accessible name when it has no head ("Add-ons").',
+    }),
   ],
   { title: "2026-11 design", collapsed: true },
 );
@@ -394,7 +409,132 @@ export const pricingFaq = defineSection(
   },
 );
 
+export const pricingHero = defineSection(
+  "pricingHero",
+  "Pricing: hero",
+  [
+    text("body", { required: true, rows: 3 }),
+    objList(
+      "breadcrumb",
+      "pricingHeroCrumb",
+      [str("label", { required: true }), str("href", { description: "Empty on the last crumb." })],
+      { preview: { select: { title: "label", subtitle: "href" } } },
+    ),
+    str("breadcrumbLabel", { description: 'The breadcrumb\'s accessible name ("Breadcrumb").' }),
+    ctaList("ctas", {
+      description: '"Start free trial" is never primary (owner, 15 Nov): leave it secondary.',
+    }),
+    strList("chips"),
+    str("chipsLabel", { description: "The chips' accessible name." }),
+    obj(
+      "picker",
+      [
+        str("title", { required: true, description: '"Plan picker".' }),
+        str("label", { description: "The picker's accessible name." }),
+        str("athletesLabel", { required: true }),
+        obj(
+          "athletes",
+          [
+            num("min", { required: true }),
+            num("max", { required: true }),
+            num("step", { required: true, min: 1 }),
+            num("initial", { required: true }),
+          ],
+          { required: true },
+        ),
+        obj("branches", [str("label", { required: true }), num("value", { required: true })], {
+          required: true,
+        }),
+        obj("staff", [str("label", { required: true }), num("value", { required: true })], {
+          required: true,
+        }),
+        str("plansLabel", { required: true }),
+        str("fits", { required: true, description: '"{plan} fits".' }),
+        obj(
+          "bill",
+          [
+            str("title", { required: true }),
+            str("sub", { required: true, description: '"{billing}, {currency}, no VAT charged".' }),
+            str("planLine", { required: true, description: '"{plan} plan".' }),
+            str("athletesLine", {
+              required: true,
+              description: '"Athletes, {athletes} of {included}".',
+            }),
+            str("total", { required: true }),
+            str("fit", { required: true, description: '"Fits {plan}".' }),
+            str("over", { required: true }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "addOn",
+          [
+            str("label", { required: true }),
+            typed("price", "priceTable", {
+              required: true,
+              description: "Its monthly price, from the pricing catalogue.",
+            }),
+          ],
+          {},
+        ),
+      ],
+      {
+        title: "Plan picker (/pricing)",
+        description: "The plan picker and bill preview, priced from the page's plans section.",
+        collapsed: true,
+      },
+    ),
+    typed("shot", "productShot", { description: "The page's subject when it is a screen." }),
+    obj("toast", [str("title", { required: true }), str("body", { required: true })], {
+      description: "The note lifted in front of the subject.",
+    }),
+  ],
+  {
+    requireTitle: true,
+    description: "A pricing page's own hero: words beside the plan picker or a screen.",
+  },
+);
+
+export const pricingFounding = defineSection(
+  "pricingFounding",
+  "Pricing: founding offer",
+  [
+    text("body", { required: true, rows: 3 }),
+    strList("points"),
+    typed("apply", "linkRef", { required: true }),
+    typed("terms", "linkRef"),
+    obj(
+      "card",
+      [
+        str("plan", { required: true }),
+        str("chip", { required: true }),
+        str("price", { required: true, description: "From the offer in code." }),
+        str("perMonth", { required: true }),
+        str("note", { required: true }),
+        objList(
+          "rows",
+          "pricingFoundingRow",
+          [str("label", { required: true }), str("value", { required: true })],
+          { required: true, preview: { select: { title: "label", subtitle: "value" } } },
+        ),
+      ],
+      { required: true },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description: "The founding offer beside its plan card; drawn only while the offer is open.",
+  },
+);
+
+export const pricingNext = defineSection("pricingNext", "Pricing: previous / next", [], {
+  description: "The previous / next cards of the Pricing group, above the closing band.",
+});
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  pricingHero,
+  pricingFounding,
+  pricingNext,
   pricingIncluded,
   pricingBand,
   pricingCurrencies,

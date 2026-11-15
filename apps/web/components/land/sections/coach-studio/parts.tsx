@@ -6,12 +6,14 @@
  */
 import {
   ArrowShapeTurnUpRight,
+  Calendar,
   Check,
   CircleCheckFill,
   Eye,
   EyeSlash,
   Layers,
   Lock,
+  Persons,
   Play,
   Square,
 } from "@gravity-ui/icons";
@@ -24,20 +26,29 @@ import type { StudioBlock, StudioChip, StudioLayerWords } from "@/lib/marketing/
 import { AiMark } from "../../brand/ai-mark";
 import { Photo } from "../../kit/photo";
 
-/** A line of words where `{n}` paints a shirt number. */
+/** A line of words where `{n}` paints a shirt number and `[[words]]` an attached chip. */
 export function Shirts({ text }: { text: string }) {
-  const parts = text.split(/\{(\d+)\}/);
+  const parts = text.split(/(\{\d+\}|\[\[[^\]]+\]\])/);
   return (
     <>
-      {parts.map((p, i) =>
-        i % 2 ? (
-          <span key={i} className="csl-shirt">
-            {p}
-          </span>
-        ) : (
-          p
-        ),
-      )}
+      {parts.map((p, i) => {
+        const shirt = /^\{(\d+)\}$/.exec(p);
+        if (shirt)
+          return (
+            <span key={i} className="csl-shirt">
+              {shirt[1]}
+            </span>
+          );
+        const chip = /^\[\[(.+)\]\]$/.exec(p);
+        if (chip)
+          return (
+            <span key={i} className="csl-lchip on">
+              <Check aria-hidden="true" />
+              {chip[1]}
+            </span>
+          );
+        return p;
+      })}
     </>
   );
 }
@@ -100,7 +111,14 @@ export function LayerChips({
   );
 }
 
-const HEAD_ICON = { zone: Square, steps: Layers, share: ArrowShapeTurnUpRight } as const;
+const HEAD_ICON = {
+  zone: Square,
+  steps: Layers,
+  share: ArrowShapeTurnUpRight,
+  players: Persons,
+  plan: Calendar,
+  week: Calendar,
+} as const;
 
 /** A staff member's official photo with its verified mark (staff only; never a child). */
 function StaffPhoto({ id, locale }: { id: string; locale: Locale }) {
@@ -188,6 +206,23 @@ function CardBody({
             </li>
           ))}
         </ol>
+      ) : null}
+      {block.week?.length ? (
+        <ul className="csl-week">
+          {block.week.map((w) => (
+            <li key={w.day + w.title} className="csl-wk">
+              <span className="d">{w.day}</span>
+              <span className="w">
+                <b>{w.title}</b>
+                <small>{w.meta}</small>
+              </span>
+              <span className="csl-lchip on">
+                <Check aria-hidden="true" />
+                {w.chip}
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : null}
       {block.messages?.map((m) => (
         <div key={m.name + m.time} className="csl-msg">

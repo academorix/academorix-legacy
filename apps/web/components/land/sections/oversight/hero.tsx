@@ -1,18 +1,20 @@
 /**
- * The Oversight page's hero (`ovsHero`, LandOversightP1 / PhoneP1): the strip of Oversight's parts
- * with this one lit, the label, the page title with its last words in the mark colour, a sentence,
- * "Request a briefing" (lime) and a quiet action, who it is for, and the national picture: the
- * command centre of an invented authority, a grid of anonymous regions, cut by the section's
+ * The Oversight page's hero (`ovsHero`, LandOversightP1 / PhoneP1, canvas v43): the Oversight
+ * lockup (the kit's, "signed by Academorix") with its "Beta · by invitation" chip, the page title
+ * with its last words in the mark colour, a sentence, "Request a briefing" (lime, the page's one
+ * lime action) and a quiet action, who it is for, and the national picture: the command centre of
+ * an invented authority, a grid of anonymous regions, bare in its tray and cut by the section's
  * bottom edge. Phones get the board's phone crop of the same screen. The product bar above is the
  * shell's.
  */
-import { Bars } from "../../kit/base";
+import { Bars, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { OversightLockup } from "../../kit/oversight";
 import { Shot } from "../../kit/shot";
 import type { OvsHeroSection } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
-import { OvsIcon, OvsLabelLine, OvsSec, anchorOf } from "./parts";
+import { OvsIcon, OvsSec, anchorOf } from "./parts";
 import { OvsStickyBar } from "./sticky-bar";
 
 /** The title with its `mark` words in the mark colour (the board's `em`). */
@@ -34,30 +36,25 @@ export function OvsHero({ section, site }: SectionProps<OvsHeroSection>) {
   const headingId = `${id}-heading`;
   const actionsId = `${id}-actions`;
   const [primary, secondary] = section.ctas;
-  const current = section.parts.find((p) => p.current);
+  const lockup = site.settings.land.oversight;
   return (
     <OvsSec className="ov-hero" id={id} labelledBy={headingId}>
       <Bars className="ov-hero-bars" size="sm" />
       <div className="ov-hero-top">
         <div className="ov-hero-text">
-          <div aria-label={section.partsLabel} className="ov-parts" role="list">
-            {section.parts.map((p) => (
-              <span
-                key={p.label}
-                aria-label={p.current ? `${p.label}, ${section.currentLabel}` : p.label}
-                className={p.current ? "ov-part on" : "ov-part"}
-                role="listitem"
-              >
-                <OvsIcon name={p.icon} />
-              </span>
-            ))}
-            {current ? (
-              <span aria-hidden="true" className="ov-parts-l">
-                {current.label}
-              </span>
-            ) : null}
+          <div className="ov-lead-line">
+            <OversightLockup
+              // the phone board draws the stacked lockup smaller (cap 20 instead of 28)
+              className="max-md:!h-[63px] max-md:!w-[164px]"
+              label={lockup.label}
+              size="lg"
+              stacked
+              word={lockup.word}
+            />
+            <Status className="ov-lead-chip" kind="invitation">
+              {words.invitation}
+            </Status>
           </div>
-          <OvsLabelLine label={section.label} />
           <h1 className="ov-h1" id={headingId}>
             <HeroTitle mark={section.titleMark} title={section.title} />
           </h1>

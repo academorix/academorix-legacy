@@ -417,6 +417,10 @@ export const navMenu = defineType({
         str("tagline", { description: "A product column's one-line pitch under its title." }),
         str("badge", { description: 'Status of the whole group, e.g. "Beta · by invitation".' }),
         pictogramField("icon", { description: "Pictogram beside the group's title." }),
+        bool("below", {
+          description:
+            "Drawn under the other groups across the panel (the Solutions menu's For authorities row).",
+        }),
         obj(
           "module",
           [
@@ -579,6 +583,7 @@ export const navigation = defineType({
         str("status", {
           description: 'Status chip words beside the name ("Beta · by invitation").',
         }),
+        bool("coming", { description: "The page is not on sale yet: the name carries Coming." }),
         bool("dark", { description: "A page on night." }),
         bool("topicsProposed", { description: "The topics' words are proposals." }),
         typed("headerCta", "linkRef", { description: 'Replaces "Book a demo" in the header.' }),

@@ -5,7 +5,7 @@
  */
 import { defineField, defineType } from "sanity";
 
-import { bool, iconField, num, pictogramField, str, text } from "../helpers";
+import { bool, iconField, num, pictogramField, str, strList, text } from "../helpers";
 import {
   CTA_VARIANTS,
   CURRENCIES,
@@ -330,6 +330,25 @@ export const productShot = defineType({
     str("caption", { description: "One short sentence under the shot." }),
     str("url", { description: "The address in a browser frame's bar." }),
     str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped screen." }),
+    bool("tray", {
+      description: "Browser and window frames: a screen that stands alone sits in the pale tray.",
+    }),
+    strList("flush", {
+      list: ["b", "r", "l"],
+      description:
+        "Browser and window frames: edges the section or card cuts (b bottom, r inline end, l inline start); straight, no shadow there.",
+    }),
+    num("crop", {
+      min: 0.3,
+      max: 1,
+      description:
+        "Phone frames: the zoomed phone cut by its card's bottom edge, showing this share of the phone (0.58 is the usual cut). Empty: the whole phone.",
+    }),
+    str("bar", {
+      list: ["address", "none"],
+      description:
+        "Browser frames: address draws the bar with the address (an academy's own site); none keeps the frame bare. Empty: the bar only for an academy-site address.",
+    }),
   ],
   preview: { select: { title: "alt", subtitle: "src" } },
 });

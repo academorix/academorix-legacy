@@ -2,74 +2,24 @@
  * Documents of the "apps" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * `/download` (canvas v22 boards LandDownload, LandDownloadStates, LandAppSection) replaces
- * `page.download` of `docs/pages.ts`. Its `appDownloads` lead and platforms move into
- * `downloadHub` (hero, the panel for the visitor's device, a card per platform, the phone apps
- * with the store buttons and the QR code, and the browser install that was the `install` feature
- * grid); `desktopDownloads` becomes `downloadFiles` (the release's files with size and SHA-256);
- * the benefits and first launch become `downloadStart`; `appBeta` stays as it was. New: the
- * install and first-launch shots (`downloadTour`), the two ways families get the app
- * (`appOptions`), the store buttons with the QR code (`appGet`) and the steps from download to the
- * academy (`appFind`).
+ * `/download` (canvas v43 boards LandDownload and LandDownloadStates) replaces `page.download` of
+ * `docs/pages.ts`. Its `appDownloads` lead and platforms are `downloadHub` (the hero with the
+ * panel for the visitor's device beside the console window and the phone, a card per platform,
+ * the phone apps with the store buttons and the QR code, and the browser install);
+ * `desktopDownloads` is `downloadFiles` (the release's files with size and SHA-256); the benefits
+ * and first launch are `downloadStart`; the install and first-launch screens are `downloadTour`;
+ * `appBeta` stays as it was (the form the "Email me when it's ready" and unlisted store buttons
+ * lead to). The two ways families get the app, the store band and "From download to your
+ * academy" (board LandAppSection) left this page with canvas v43: they belong to `/product/app`.
  *
  * Facts follow the code where a board says more: Windows ships unsigned (owner decision in
  * `.github/workflows/desktop-release.yml`; the board's "signed by Figentra Technologies FZ-LLC"
  * lines and its Windows installer shot wait for that decision), and no Linux build is published
  * yet (its card, files, hero words and first-launch step appear by themselves once a release
- * carries one). The branded store app's price is read from the price book; its card keeps the
- * board's "Coming" chip while the add-on is not on sale.
+ * carries one). The desktop panel shows "Download for Mac" only once a release exists.
  */
-import {
-  ACADEMY_PLAN_IDS,
-  ACADEMY_PLANS,
-  ADD_ONS,
-  formatMoney,
-  type AcademyPlanId,
-  type AddOnId,
-} from "@academorix/domain";
-
 import { CONSOLE_HOME_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";
-
-/* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
-
-const NAME = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
-const andList = (names: string[]): string =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
-
-/**
- * The own-app card's terms line, from the price book: the entry price (the first plan that sells
- * it) with its set-up fee and minimum plan, as the board writes it. With no price in the book it
- * names the plans that will sell it.
- */
-function ownAppTerms(id: AddOnId): { priceLead: string; priceNote: string } {
-  const def = ADD_ONS[id];
-  const sold = ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => def.perPlan[p].kind === "price");
-  const first = sold[0];
-  const on = first ? def.perPlan[first] : undefined;
-  if (on?.kind === "price") {
-    const setup = on.setup ? `, plus ${aed(on.setup.AED)} set-up` : "";
-    const from = def.minimumPlan ? ` · from the ${NAME(def.minimumPlan)} plan` : "";
-    return { priceLead: aed(on.amount.AED), priceNote: `a month${setup}${from}` };
-  }
-  return {
-    priceLead: `On ${andList(sold.map(NAME))}`,
-    priceNote: "the price is set when it goes on sale",
-  };
-}
-
-/* ─── Shots (captured from canvas v22 with scripts/land-shot.mjs) ──────────────────────────── */
-
-const FIND_ALT =
-  "The Academorix app on an iPhone: a family finds Elite Sports Academy by its address, signs in and the academy's crest and colours load";
-const findShot = (n: number, alt: string) => ({
-  frame: "phone" as const,
-  src: `/shots/apps/find-step-${n}.webp`,
-  width: 963,
-  height: 2079,
-  alt,
-});
 
 const DOWNLOAD: PageDoc = {
   _type: "page",
@@ -180,6 +130,23 @@ const DOWNLOAD: PageDoc = {
         ],
         note: "If Firefox offers no install option on your computer, use Chrome, Edge or Safari, or keep the console in a pinned tab.",
         cta: { label: "Open the console", href: CONSOLE_HOME_HREF },
+      },
+      art: {
+        console: {
+          frame: "window",
+          src: "/shots/apps/hero-console.webp",
+          width: 816,
+          height: 708,
+          url: "Academorix",
+          alt: "The Academorix console on a Mac: today's sessions with the registers taken",
+        },
+        phone: {
+          frame: "phone",
+          src: "/shots/apps/hero-phone.webp",
+          width: 729,
+          height: 879,
+          alt: "The Academorix app on an iPhone: a family's home with the next session and the pickup code ready",
+        },
       },
     },
     {
@@ -320,134 +287,6 @@ const DOWNLOAD: PageDoc = {
           alt: "The desktop app offline: the console as it was at 16:32, read only, with Try again",
           caption:
             "With no connection, the app keeps the last console on screen, read only, and tries again.",
-        },
-      ],
-    },
-    {
-      _type: "appOptions",
-      _key: "options",
-      anchor: "family-app",
-      eyebrow: "Get the app",
-      title: "One app for every family",
-      titleMark: "family",
-      lede: "Families download the free Academorix app, find your academy and see your crest and colours. Or give your academy an app of its own in the stores.",
-      homeApps: ["Calendar", "Mail", "Camera"],
-      options: [
-        {
-          _key: "shared",
-          key: "shared",
-          appName: "Academorix",
-          homeAlt: "A phone home screen with the Academorix app icon",
-          chips: [{ _key: "plan", kind: "plan", label: "Every plan" }],
-          title: "The Academorix app",
-          body: "One app in the stores. Families search for your academy, sign in, and your crest and colours load.",
-          checks: [
-            "Your crest and colours inside the app",
-            "Coaches, families and athletes in one app",
-            "A member of two academies switches in one tap",
-          ],
-          priceLead: "Included",
-          priceNote: "on every plan, free for families",
-        },
-        {
-          _key: "own",
-          key: "own",
-          appName: "Elite Sports",
-          homeAlt: "A phone home screen with the academy's own app icon, Elite Sports",
-          chips: [{ _key: "addon", kind: "addon", label: "Add-on" }],
-          status: "coming",
-          title: "Your academy's own app",
-          body: "Your academy's name and crest on the home screen, with its own App Store and Google Play pages.",
-          checks: [
-            "Your name and icon under the app",
-            "Your own store pages, in English, Arabic and Russian",
-            "Store accounts in your academy's name",
-          ],
-          ...ownAppTerms("branded_app"),
-        },
-      ],
-    },
-    {
-      _type: "appGet",
-      _key: "get",
-      anchor: "get-the-app",
-      title: "Get the Academorix app",
-      body: "For iPhone, iPad and Android. Your academy sends you its address or an invite link.",
-      qr: {
-        title: "Scan with your phone",
-        body: "Opens the App Store or Google Play, whichever your phone uses.",
-        url: "academorix.com/app",
-        alt: "QR code that opens academorix.com/app: the App Store or Google Play on your phone",
-      },
-    },
-    {
-      _type: "appFind",
-      _key: "find",
-      anchor: "find",
-      tone: "muted",
-      eyebrow: "Find your academy",
-      title: "From download to your academy in a minute",
-      titleMark: "academy",
-      pauseLabel: "Pause the steps",
-      playLabel: "Play the steps",
-      steps: [
-        {
-          _key: "download",
-          title: "Download the free app",
-          body: "From the App Store or Google Play. Families never pay for it.",
-          shot: findShot(
-            1,
-            "The Academorix app's first screen: schedule and payments in one place, with Get started and Find my academy",
-          ),
-        },
-        {
-          _key: "find",
-          title: "Find your academy",
-          body: "Type the academy's address, or open the invite link from its email.",
-          shot: findShot(
-            2,
-            "Find your academy: elitesports.academorix.com typed in, and Elite Sports Academy found",
-          ),
-          callouts: [
-            {
-              _key: "address",
-              icon: "search",
-              title: "Found by its address",
-              detail: "elitesports.academorix.com",
-              place: "start",
-            },
-            {
-              _key: "languages",
-              icon: "globe",
-              title: "English, Arabic and Russian",
-              detail: "Right to left included",
-              place: "end-bottom",
-            },
-          ],
-        },
-        {
-          _key: "sign-in",
-          title: "Sign in",
-          body: "By email or phone number, or with Apple or Google.",
-          shot: findShot(
-            3,
-            "Signing in to Elite Sports Academy by email, by phone number, with Apple or with Google",
-          ),
-        },
-        {
-          _key: "look",
-          title: "Your academy's look loads",
-          body: "Crest, colours and the family's week, in English, Arabic or Russian.",
-          shot: findShot(4, FIND_ALT),
-          callouts: [
-            {
-              _key: "crest",
-              icon: "palette",
-              title: "Crest and colours load",
-              detail: "Only for this academy",
-              place: "end-top",
-            },
-          ],
         },
       ],
     },

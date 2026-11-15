@@ -1,17 +1,18 @@
 /**
- * `demoBooking` in the 2026-11 design (boards LandDemo and LandDemoDone): the hero band with the
- * pale slab on the lean; on the reading-start side the title, what to expect, what happens next
- * and the trial link; on the other side the request form, which becomes the failed states or the
- * done state (thanks and the acknowledgement email) in place (`./booking-client.tsx`).
+ * `demoBooking` in the 2026-11 design (canvas v43 boards LandDemo and LandDemoDone): the hero band
+ * (no slanted panel); on the reading-start side the title, what to expect, what happens next and
+ * the trial link; on the other side the request form, which becomes the failed states or the done
+ * state (thanks and the acknowledgement email) in place (`./booking-client.tsx`).
  *
  * Plan names come from the pricing document, sport names from the sport documents; labels and
  * messages from `siteSettings.forms`; the words around the form from the section's `booking`.
- * Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3) needs a scheduler that does not exist
- * yet and is not drawn.
+ * Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the change and cancel pages) needs
+ * the self-hosted scheduler, which does not exist yet; the boards' own fallback ("if it is down,
+ * the step falls back to today's email flow") is what the page does.
  */
 import type { DemoBookingSection } from "@/lib/marketing/content";
 
-import { Checks, Eyebrow, More, Slab, Title } from "../../kit/base";
+import { Checks, Eyebrow, More, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { DemoBookingClient } from "./booking-client";
 
@@ -73,7 +74,6 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
       className="ld-hero pt-(--ld-sec-tight)! pb-(--ld-sec)!"
       id={id}
     >
-      <Slab className="w-[46%]" tone="soft" />
       <div className="ld-wrap" data-plan-root="" suppressHydrationWarning>
         {booking ? (
           <>

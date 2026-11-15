@@ -1,22 +1,28 @@
 /**
- * Small parts the Enterprise page's sections share: the dark section with its hairline column
- * guides (`EntSec`), the label over a title (`EntLabel`) and the flag of the live data region.
- * The page is one of the two dark pages (owner, 15 Nov): every section carries the dark tokens
- * whatever the visitor's theme. Styles: styles/land/orgs.css (`en-*`).
+ * Small parts the Enterprise page's sections share: the dark band (`EntSec`, full width, plain or
+ * raised), the label over a title (`EntLabel`), the academy crest, the flag of a country and a part
+ * of a product screen cut by its card (`EntPart`). The page is one of the two dark pages (owner,
+ * 15 Nov): every band carries the dark tokens whatever the visitor's theme. Styles:
+ * styles/land/orgs.css (`en-*`).
  */
+import { Clock, Flask } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { AE, BH, SA } from "country-flag-icons/react/3x2";
-import type { ReactNode } from "react";
+import Image from "next/image";
+import type { CSSProperties, ReactNode } from "react";
 
-import type { EntLabel as EntLabelData } from "@/lib/marketing/content";
+import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import type { EntCrop, EntLabel as EntLabelData, ProductShot } from "@/lib/marketing/content";
+import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
-/** One section of the page: always dark, with the column guides and a hairline above it. */
+/** One band of the page: always dark, full width; `raised` takes the one raised band colour. */
 export function EntSec({
   id,
   labelledBy,
   label,
-  tight,
+  raised,
   flushBottom,
+  noTop,
   className,
   children,
 }: {
@@ -25,8 +31,11 @@ export function EntSec({
   labelledBy?: string;
   /** An accessible name when the section has no heading. */
   label?: string;
-  tight?: boolean;
+  raised?: boolean;
+  /** The band's bottom edge cuts what is in it (no space under it). */
   flushBottom?: boolean;
+  /** No space above (the band follows one of the same colour). */
+  noTop?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -35,14 +44,15 @@ export function EntSec({
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
       className={cn(
-        "dark ld-band en-sec",
-        tight && "tight",
-        flushBottom && "flush-bottom",
+        "dark en-band",
+        raised && "raised",
+        flushBottom && "flush-b",
+        noTop && "no-top",
         className,
       )}
       id={id}
     >
-      <div className="en-in ld-wrap">{children}</div>
+      <div className="ld-wrap">{children}</div>
     </section>
   );
 }
@@ -62,6 +72,28 @@ export function EntLabel({ label, className }: { label: EntLabelData; className?
   );
 }
 
+/** A "Coming" or "Beta" chip, drawn as the board draws both (the quiet coming tone). */
+export function EntChip({
+  kind,
+  words,
+}: {
+  kind: "coming" | "beta";
+  words: { coming: string; beta: string };
+}) {
+  const I = kind === "beta" ? Flask : Clock;
+  return (
+    <span className="ld-st coming">
+      <I aria-hidden="true" />
+      {words[kind]}
+    </span>
+  );
+}
+
+/** An academy's crest: the shield with the brand's slanted mark (decorative). */
+export function EntCrest({ size }: { size?: "s" | "l" }) {
+  return <span aria-hidden="true" className={cn("en-crest", size)} />;
+}
+
 const FLAGS = { AE, BH, SA } as const;
 
 /** The flag of a country beside its name (decorative: the name says it). */
@@ -72,5 +104,43 @@ export function EntFlag({ country }: { country: string }) {
     <span aria-hidden="true" className="en-flag">
       <F className="block size-full" />
     </span>
+  );
+}
+
+/**
+ * A part of a product screen at real size, set on its card's top and cut by the card's edges
+ * (PAGE-TYPES section 7: a part, never the whole; the cut edges are straight). Drawn live when the
+ * screen has its markup, else its picture; an image uploaded in Sanity wins.
+ */
+export function EntPart({
+  shot,
+  crop,
+  className,
+}: {
+  shot: ProductShot;
+  crop?: EntCrop;
+  className?: string;
+}) {
+  const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
+  const live = sanity ? null : liveShotKey(shot.src);
+  const style = {
+    ...(crop?.width ? { "--en-crop-w": `${crop.width}px` } : {}),
+    ...(crop?.start !== undefined ? { "--en-crop-s": `${crop.start}px` } : {}),
+  } as CSSProperties;
+  return (
+    <div className={cn("en-crop", className)} style={style}>
+      {live ? (
+        <LiveShot alt={shot.image?.alt || shot.alt} name={live} theme={shot.theme} />
+      ) : (
+        <Image
+          alt={shot.image?.alt || shot.alt}
+          height={shot.height}
+          loader={sanity ? sanityLoader : undefined}
+          sizes="440px"
+          src={sanity ?? shot.src}
+          width={shot.width}
+        />
+      )}
+    </div>
   );
 }

@@ -1,13 +1,144 @@
 /* Styles of the "roles" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
-  /* ── jobTour, phoneCard: the zoomed phone in a pale card, cut by the card's bottom edge ───────── */
-  .ro-phonecard {
-    padding: 32px 24px 0;
-    border-radius: 14px;
-    background: color-mix(in oklch, var(--surface) 55%, var(--surface-secondary));
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 7%, transparent);
+  /* ── roleHero: light, close under the product bar; the picture takes the board's width ──────── */
+  .ld-hero.ro-hero {
+    padding-block: 8px var(--ld-sec-tight);
+  }
+  .ro-hero-grid {
+    display: grid;
+    gap: var(--ld-col-gap);
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .ro-hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--ro-art-w, 600px));
+    }
+  }
+
+  /* ── the composed picture: drawn at board size, scaled to its column (no layout shift) ─────── */
+  .ro-art {
+    position: relative;
+    width: 100%;
+    margin-inline: auto;
     overflow: hidden;
+    container-type: inline-size;
+    border-radius: 24px;
+    background: var(--surface-secondary);
+  }
+  .ro-art.is-card {
+    border-radius: 20px;
+    background: var(--surface-tertiary);
+  }
+  .ro-art-in {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqw, var(--ro-art-w, 600px))));
+  }
+  [dir="rtl"] .ro-art-in {
+    transform-origin: 100% 0;
+  }
+  .ro-layer {
+    position: absolute;
+  }
+  .lk-lift.ro-lift-bare {
+    background: transparent;
+    box-shadow: none;
+  }
+  .ro-artfig {
+    width: 100%;
+  }
+
+  /* ── a framed screen in a row: a cut edge bleeds past the column to the section's edge ─────── */
+  .ro-clip {
+    overflow-x: clip;
+  }
+  .ro-pic .ro-pic-frame {
+    width: 100%;
+    max-width: var(--ro-pic-w, none);
+    margin-inline: auto;
+  }
+  @media (min-width: 900px) {
+    .ro-bleed .ro-pic-frame {
+      width: var(--ro-pic-w, 782px);
+      max-width: none;
+      margin-inline: 0;
+    }
+    .ro-bleed.is-start .ro-pic-frame {
+      margin-inline-start: calc(100% - var(--ro-pic-w, 782px));
+    }
+  }
+  @media (max-width: 899px) {
+    .ro-bleed .ro-pic-frame {
+      width: calc(100% + var(--ld-gutter));
+      max-width: none;
+    }
+    .ro-bleed.is-start .ro-pic-frame {
+      margin-inline-start: calc(-1 * var(--ld-gutter));
+    }
+    .ro-bleed.is-end .ro-pic-frame {
+      margin-inline: 0;
+    }
+  }
+
+  /* ── roleList: the points in a surface card ────────────────────────────────────────────────── */
+  .ro-sheet {
+    width: 100%;
+    max-width: 560px;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+
+  /* ── roleQuestions: the head beside the questions ───────────────────────────────────────────── */
+  .ro-qgrid {
+    display: grid;
+    gap: 24px var(--ld-col-gap);
+    align-items: start;
+  }
+  @media (min-width: 1000px) {
+    .ro-qgrid {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+
+  /* ── solutionCards: role cards (pictogram and chip over the words), organisation cards (beside) */
+  .ld-feat.ro-card {
+    flex: 1;
+    width: 100%;
+    gap: 16px;
+    color: var(--foreground);
+  }
+  .ld-feat.ro-card.is-org {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  /* ── roleIntegrations: the pictogram beside the name and its chip ───────────────────────────── */
+  .ld-feat.ro-int {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  /* ── roleProcurement: the plans card ─────────────────────────────────────────────────────────── */
+  .ro-plan {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--separator);
+  }
+  .ro-plan:first-child {
+    border-top: 0;
+  }
+  .ro-plan-v {
+    font: 800 20px/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
   }
 
   /* ── sportTiles: the sport family's stripe on the reading-start edge (a stripe only) ─────────── */
@@ -147,9 +278,6 @@
     }
   }
   @media (max-width: 767px) {
-    .ro-phonecard {
-      padding: 24px 16px 0;
-    }
     .ro-vr {
       grid-template-columns: 40px minmax(0, 1fr);
       padding: 14px 16px;

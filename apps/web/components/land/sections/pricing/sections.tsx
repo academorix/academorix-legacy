@@ -1,56 +1,79 @@
 /**
- * The pricing page in the 2026-11 design (LandPricing, LandPricingAddOns, LandPricingPhone boards).
- * Server components; the parts that follow the visitor's currency or billing period are client
- * islands (`./plan-cards`, `./estimator`, `./comparison`, `./price`).
+ * The pricing pages in the 2026-11 design, canvas v43 (batch v21-4): `/pricing` (LandPricing,
+ * LandPricingPhone, LandPricingCurrencies) and `/pricing/add-ons` (LandPricingAddOns). Server
+ * components; the parts that follow the visitor's currency or billing period are client islands
+ * (`./plan-cards`, `./hero-picker`, `./estimator`, `./comparison`, `./currencies`, `./price`).
+ * Plans and regions come from the pricing document's plans section (`./plans-source`).
  */
-import { Check, ChevronDown, Clock } from "@gravity-ui/icons";
+import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
+import Link from "next/link";
 
 import type {
   PricingAddOnsSection,
   PricingBandSection,
+  PricingBestPriceSection,
   PricingCurrenciesSection,
   PricingComparisonSection,
   PricingEnterpriseSection,
   PricingEstimatorSection,
+  PricingFaqSection,
+  PricingFoundingSection,
   PricingIncludedSection,
+  PricingNextSection,
   PricingPlansSection,
 } from "@/lib/marketing/content";
+import { faqLd } from "@/lib/marketing/ld";
 
 import { AiMark } from "../../brand/ai-mark";
-import { Bars, Checks, Eyebrow, More, Picto, Section, Slab, Status, Title } from "../../kit/base";
+import {
+  Checks,
+  Eyebrow,
+  Head,
+  More,
+  MoreLabel,
+  Picto,
+  Section,
+  Status,
+  Title,
+} from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { Faq } from "../../kit/faq";
+import { PrevNextFor } from "../../shell/product-bar";
+import { JsonLd } from "../../util/json-ld";
 import { FOUNDING_PLAN, FoundingPricingCallout } from "../founding/pricing-callout";
+import { OfferGate } from "../founding/gate";
+import { foundingNow } from "../founding/load";
+import { CLOSES_AT } from "../founding/offer";
 import { ShipChip } from "../land-core";
 import type { SectionProps } from "../types";
 import { PricingComparison } from "./comparison";
 import { PricingCurrencies } from "./currencies";
 import { PricingEstimator } from "./estimator";
+import { PricingHero } from "./hero";
 import { PlanCards, PlanSwitches } from "./plan-cards";
 import { FromPrice } from "./price";
 import { plansSectionOf } from "./pricing-math";
+import { plansFor } from "./plans-source";
 
 /**
- * `pricingPlans` — the page head (h1 when `isPageHeading`), the billing and currency switches,
- * the plan cards with the founding callout, the free-trial band with the assurances, the VAT note.
+ * `pricingPlans` (`#plans`) — the head with the billing and currency switches beside it, the plan
+ * cards with the founding callout above the offer's plan, the free-trial band, a note.
  */
 function Plans({ section, site }: SectionProps<PricingPlansSection>) {
   const id = section.anchor ?? section._key;
-  const Heading = section.isPageHeading ? "h1" : "h2";
   const land = section.land;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-hero pb-12!" id={id}>
-      <Slab className="w-[40%]!" tone="soft" />
-      <Bars className="abs end-24 top-14 max-[899px]:hidden" />
-      <div className="ld-wrap flex flex-col gap-12 max-md:gap-8">
-        <div className="flex flex-col gap-8 min-[900px]:flex-row min-[900px]:items-end min-[900px]:justify-between">
-          <div className="flex max-w-[720px] flex-col items-start gap-5">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <Title as={Heading} id={`${id}-heading`} mark={section.titleMark} size="display">
-              {section.title ?? ""}
-            </Title>
-            {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          </div>
+    <Section head={false} id={id} tight tone={section.tone}>
+      <div className="flex flex-col gap-10 max-md:gap-8">
+        <div className="flex flex-col gap-6 min-[900px]:flex-row min-[900px]:items-end min-[900px]:justify-between min-[900px]:gap-12">
+          <Head
+            eyebrow={section.eyebrow}
+            id={`${id}-heading`}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
           <PlanSwitches
             annualMonthsCharged={section.annualMonthsCharged}
             currency={land?.currency}
@@ -69,9 +92,7 @@ function Plans({ section, site }: SectionProps<PricingPlansSection>) {
         {section.trialBand ? (
           <div className="flex flex-col gap-5 rounded-(--radius-lg) bg-surface p-5 shadow-(--surface-shadow) min-[1100px]:flex-row min-[1100px]:items-center min-[1100px]:justify-between md:px-6">
             <div className="flex items-start gap-3">
-              <Picto size="sm">
-                <Clock />
-              </Picto>
+              <Picto icon="clock" size="sm" />
               <div className="flex flex-col gap-1">
                 <p className="ld-h4 font-semibold">{section.trialBand.title}</p>
                 <p className="ld-small text-muted">{section.trialBand.body}</p>
@@ -89,11 +110,9 @@ function Plans({ section, site }: SectionProps<PricingPlansSection>) {
             ) : null}
           </div>
         ) : null}
-        {section.note ? (
-          <p className="ld-fine -mt-6 text-muted max-md:-mt-2">{section.note}</p>
-        ) : null}
+        {section.note ? <p className="ld-fine text-muted">{section.note}</p> : null}
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -212,70 +231,144 @@ function Enterprise({ section, doc }: SectionProps<PricingEnterpriseSection>) {
 }
 
 /**
- * `pricingAddOns` — the add-on cards: icon, status, name, one sentence and short facts. The first
- * (`featured`) show; the rest open under "See every add-on". Never a price for an add-on that is not
- * on sale (the document's facts come from the pricing catalogue).
+ * `pricingAddOns` — on `/pricing` (`land.href`) the teaser: the featured add-ons, each a card that
+ * links to `/pricing/add-ons` with its price line and one sentence, and the link beside the head.
+ * On `/pricing/add-ons` every add-on with its short facts, under the hero (no head of its own).
+ * Prices are the pricing catalogue's (the document's facts); a chip where the board shows one.
  */
 function AddOns({ section, site }: SectionProps<PricingAddOnsSection>) {
+  const id = section.anchor ?? section._key;
   const land = section.land;
-  const meta = (id: string) => land?.items.find((m) => m.id === id);
-  const featured = land ? section.items.filter((a) => meta(a.id)?.featured) : section.items;
-  const rest = land ? section.items.filter((a) => !meta(a.id)?.featured) : [];
-  const card = (a: PricingAddOnsSection["items"][number]) => {
-    const m = meta(a.id);
-    return (
-      <li key={a.id} className="ld-feat">
-        <span className="flex w-full items-start justify-between gap-3">
-          <Picto icon={m?.icon} pictogram={m?.icon ? undefined : a.pictogram} />
-          <ShipChip settings={site.settings} status={m?.status} />
-        </span>
-        <h3 className="ld-h3">{a.name}</h3>
-        <p className="ld-small">{a.body}</p>
-        {m?.facts?.length ? (
-          <dl className="ld-allow mt-auto w-full border-t border-separator pt-3 text-[13px]! [&_dd]:font-medium! [&_dd]:text-end">
-            {m.facts.map((f) => (
-              <div key={f.label} className="contents">
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </li>
-    );
-  };
+  const meta = (aid: string) => land?.items.find((m) => m.id === aid);
+  const teaser = Boolean(land?.href);
+  const items = teaser ? section.items.filter((a) => meta(a.id)?.featured) : section.items;
+  const hasHead = Boolean(section.title);
+  const Name = hasHead ? "h3" : "h2";
   return (
-    <Section
-      headAside={land?.link ? <More href={land.link.href}>{land.link.label}</More> : null}
-      section={section}
-      tight
+    <section
+      aria-label={hasHead ? undefined : land?.label}
+      aria-labelledby={hasHead ? `${id}-heading` : undefined}
+      className={cn("ld-sec tight", section.tone === "muted" && "alt")}
+      id={id}
     >
-      <ul className="ld-fgrid">{featured.map(card)}</ul>
-      {rest.length ? (
-        <details className="group mt-6">
-          <summary className="ld-more w-fit list-none rounded-(--radius) py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
-            {land?.more}
-            <ChevronDown
-              aria-hidden="true"
-              className="transition-transform group-open:rotate-180"
+      <div className="ld-wrap">
+        {hasHead ? (
+          <div className="ld-head-row">
+            <Head
+              eyebrow={section.eyebrow}
+              id={`${id}-heading`}
+              lede={section.lede}
+              mark={section.titleMark}
+              title={section.title}
             />
-          </summary>
-          <ul className="ld-fgrid mt-4">{rest.map(card)}</ul>
-        </details>
-      ) : null}
-      {section.note ? (
-        <p className="ld-fine mt-6 flex flex-wrap items-center gap-2 text-muted">
-          <Status kind="coming">{site.settings.land.status.coming}</Status>
-          {section.note}
-        </p>
-      ) : null}
-    </Section>
+            {land?.link ? <More href={land.link.href}>{land.link.label}</More> : null}
+          </div>
+        ) : null}
+        <ul className="ld-fgrid">
+          {items.map((a) => {
+            const m = meta(a.id);
+            const top = (
+              <span className="flex w-full items-start justify-between gap-3">
+                <Picto icon={m?.icon} pictogram={m?.icon ? undefined : a.pictogram} />
+                <ShipChip settings={site.settings} status={m?.status} />
+              </span>
+            );
+            if (teaser && land?.href) {
+              return (
+                <li key={a.id} className="flex">
+                  {/* states: styled by `.ld-feat` as a link in land.css (hover, pressed, focus) */}
+                  <Link className="ld-feat w-full no-underline" href={land.href}>
+                    {top}
+                    <h3 className="ld-h3">{a.name}</h3>
+                    {m?.price ? <p className="ld-h4 tabular-nums">{m.price}</p> : null}
+                    {m?.summary ? <p className="ld-small">{m.summary}</p> : null}
+                    <MoreLabel className="sr-only">{land.link?.label}</MoreLabel>
+                  </Link>
+                </li>
+              );
+            }
+            return (
+              <li key={a.id} className="ld-feat">
+                {top}
+                {/* Under the hero (no head of its own) the names are the page's next level. */}
+                <Name className="ld-h3">{a.name}</Name>
+                <p className="ld-small min-[900px]:min-h-[2lh]">{a.body}</p>
+                {m?.facts?.length ? (
+                  <dl className="pr-facts">
+                    {m.facts.map((f) => (
+                      <div key={f.label} className="contents">
+                        <dt>{f.label}</dt>
+                        <dd>{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        {section.note && !teaser ? <p className="ld-fine mt-6 text-muted">{section.note}</p> : null}
+      </div>
+    </section>
   );
 }
 
-/** `pricingEstimator` — sliders and steppers beside the result (a client island). */
-function Estimator({ section, doc }: SectionProps<PricingEstimatorSection>) {
-  const plans = plansSectionOf(doc);
+/**
+ * `pricingBestPrice` — the best-price promise (LandPricingAddOns): a dark band, the claim on the
+ * start side and the example month beside it (amounts rated by the pricing catalogue).
+ */
+function BestPrice({ section, site }: SectionProps<PricingBestPriceSection>) {
+  const id = section.anchor ?? section._key;
+  const ex = section.example;
+  return (
+    <section aria-labelledby={`${id}-heading`} className="ld-sec tight dark ld-band" id={id}>
+      <div className="ld-wrap grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col items-start gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            <ShipChip settings={site.settings} status={section.status} />
+          </div>
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+            {section.title}
+          </Title>
+          <p className="ld-lead">{section.body}</p>
+        </div>
+        <div className="overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+          <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
+            <h3 className="ld-h4">{ex.title}</h3>
+            {ex.note ? <span className="text-xs text-muted">{ex.note}</span> : null}
+          </div>
+          <table className="w-full text-sm">
+            <tbody>
+              {ex.rows.map((r) => (
+                <tr key={r.label} className="border-b border-separator last:border-b-0">
+                  <td className={cn("px-4 py-3", r.strong && "font-semibold")}>{r.label}</td>
+                  <td
+                    className={cn(
+                      "px-4 py-3 text-end whitespace-nowrap tabular-nums",
+                      r.strong && "font-semibold",
+                    )}
+                  >
+                    {r.value}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {ex.footer ? (
+            <p className="border-t border-separator bg-surface-secondary px-4 py-3 text-xs text-muted">
+              {ex.footer}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** `pricingEstimator` — sliders, steppers and add-ons beside the result (a client island). */
+async function Estimator({ section, doc, site }: SectionProps<PricingEstimatorSection>) {
+  const plans = await plansFor(doc, site.locale);
   if (!plans) return null;
   return (
     <Section section={section} tone={section.tone ?? "muted"}>
@@ -290,8 +383,8 @@ function Estimator({ section, doc }: SectionProps<PricingEstimatorSection>) {
 }
 
 /** `pricingComparison` — every plan side by side: a table on wide screens, groups on phones. */
-function Comparison({ section, doc }: SectionProps<PricingComparisonSection>) {
-  const plans = plansSectionOf(doc);
+async function Comparison({ section, doc, site }: SectionProps<PricingComparisonSection>) {
+  const plans = await plansFor(doc, site.locale);
   if (!plans) return null;
   return (
     <Section
@@ -305,6 +398,7 @@ function Comparison({ section, doc }: SectionProps<PricingComparisonSection>) {
         plans={plans.plans}
         regions={plans.regions}
         section={section}
+        statusWords={site.settings.land.status}
       />
       {section.note ? <p className="ld-fine mt-6 text-muted">{section.note}</p> : null}
     </Section>
@@ -312,11 +406,11 @@ function Comparison({ section, doc }: SectionProps<PricingComparisonSection>) {
 }
 
 /** `pricingCurrencies` — every plan in every currency, the visitor's marked (a client island). */
-function Currencies({ section, doc }: SectionProps<PricingCurrenciesSection>) {
-  const plans = plansSectionOf(doc);
+async function Currencies({ section, doc, site }: SectionProps<PricingCurrenciesSection>) {
+  const plans = await plansFor(doc, site.locale);
   if (!plans) return null;
   return (
-    <Section section={section} tight tone={section.tone ?? "muted"}>
+    <Section section={section} tight tone={section.tone}>
       <PricingCurrencies
         plans={plans.plans}
         regions={plans.regions}
@@ -327,13 +421,106 @@ function Currencies({ section, doc }: SectionProps<PricingCurrenciesSection>) {
   );
 }
 
+/**
+ * `pricingFounding` (`#founding-offer`) — the founding offer: words, points and actions on the
+ * start side, the offer's plan card beside them. Drawn only while the offer is open (the founding
+ * area's state; `OfferGate` hides it once the closing instant passes).
+ */
+async function Founding({ section, site }: SectionProps<PricingFoundingSection>) {
+  const now = await foundingNow(site.locale);
+  if (!now || now.state !== "open") return null;
+  const id = section.anchor ?? section._key;
+  const card = section.card;
+  return (
+    <OfferGate
+      closesAt={CLOSES_AT}
+      open={
+        <Section head={false} id={id} tight tone={section.tone}>
+          <div className="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="flex flex-col items-start gap-4">
+              <Head
+                eyebrow={section.eyebrow}
+                id={`${id}-heading`}
+                lede={section.body}
+                mark={section.titleMark}
+                title={section.title}
+              />
+              {section.points?.length ? <Checks items={section.points} /> : null}
+              <Actions>
+                <Cta href={section.apply.href} variant="outline">
+                  {section.apply.label}
+                </Cta>
+                {section.terms ? (
+                  <More href={section.terms.href}>{section.terms.label}</More>
+                ) : null}
+              </Actions>
+            </div>
+            <div className="ld-plan pick gap-3! p-7! max-md:p-5!">
+              <div className="flex items-center justify-between gap-3">
+                <p className="ld-plan-n">{card.plan}</p>
+                <Status kind="new">{card.chip}</Status>
+              </div>
+              <p className="ld-price">
+                <b>{card.price}</b>
+                <span>{card.perMonth}</span>
+              </p>
+              <p className="ld-fine text-muted">{card.note}</p>
+              <dl className="ld-allow">
+                {card.rows.map((r) => (
+                  <div key={r.label} className="contents">
+                    <dt>{r.label}</dt>
+                    <dd>{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </Section>
+      }
+    />
+  );
+}
+
+/**
+ * `pricingFaq` (`#questions`) — the head and a line on the start side, the questions beside it,
+ * the first open (FAQPage JSON-LD when asked).
+ */
+function PricingFaq({ section }: SectionProps<PricingFaqSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Section head={false} id={id} tone={section.tone}>
+      <div className="grid items-start gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <Head
+          eyebrow={section.eyebrow}
+          id={`${id}-heading`}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+        <Faq group={`${id}-faq`} items={section.items} openFirst />
+      </div>
+      {section.structuredData ? <JsonLd data={faqLd(section.items)} /> : null}
+    </Section>
+  );
+}
+
+/** `pricingNext` — the previous / next cards of the Pricing group, above the closing band. */
+function Next({ section, site }: SectionProps<PricingNextSection>) {
+  return <PrevNextFor id={section.anchor ?? section._key} locale={site.locale} path="/pricing" />;
+}
+
 export const PRICING_SECTIONS = {
+  pricingHero: PricingHero,
   pricingPlans: Plans,
   pricingIncluded: Included,
   pricingBand: Band,
   pricingEnterprise: Enterprise,
   pricingAddOns: AddOns,
+  pricingBestPrice: BestPrice,
   pricingEstimator: Estimator,
   pricingComparison: Comparison,
   pricingCurrencies: Currencies,
+  pricingFounding: Founding,
+  pricingFaq: PricingFaq,
+  pricingNext: Next,
 };

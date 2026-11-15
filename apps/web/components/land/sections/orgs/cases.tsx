@@ -1,17 +1,17 @@
 /**
- * "Sample stories" (`entCases`, LandEnterpriseP2 / PhoneP3–P4): cards about the invented group and
- * an invented authority, each clearly marked "Sample", in a row that runs to the page edge and
- * scrolls sideways (snap). Wide screens add previous and next buttons (the client island
- * `cases-row.tsx`); every card has a fixed size, so nothing moves while pictures load.
+ * "Sample stories" (`entCases`, LandEnterprise v2 P2 / PhoneP4): cards about the invented group and
+ * an invented authority, each clearly marked "Sample", each with a part of a screen cut by the
+ * card, in a row that runs to the page edge and scrolls sideways (snap). Wide screens add previous
+ * and next buttons (the client island `cases-row.tsx`); every card has a fixed size, so nothing
+ * moves while pictures load.
  */
-import { CircleCheck, Flask } from "@gravity-ui/icons";
-import Image from "next/image";
+import { CircleCheck } from "@gravity-ui/icons";
 
 import type { EntCasesSection } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
 import { CasesRow } from "./cases-row";
-import { EntLabel, EntSec } from "./parts";
+import { EntChip, EntLabel, EntPart, EntSec } from "./parts";
 
 export function EntCases({ section, site }: SectionProps<EntCasesSection>) {
   const words = site.settings.land.status;
@@ -20,25 +20,14 @@ export function EntCases({ section, site }: SectionProps<EntCasesSection>) {
   const cards = section.cases.map((c) => (
     <article key={c.title} className="en-case">
       <div className="en-case-pic">
-        <Image
-          alt={c.shot.alt}
-          height={c.shot.height}
-          sizes="(max-width: 767px) 300px, 388px"
-          src={c.shot.src}
-          width={c.shot.width}
-        />
         <span className="en-case-top">
           <span className="ld-st en-sample">
             <CircleCheck aria-hidden="true" />
             {section.sample}
           </span>
-          {c.status === "beta" ? (
-            <span className="ld-st coming">
-              <Flask aria-hidden="true" />
-              {words.beta}
-            </span>
-          ) : null}
+          {c.status ? <EntChip kind={c.status} words={words} /> : null}
         </span>
+        <EntPart className="en-case-crop" shot={c.shot} />
       </div>
       <div className="en-case-b">
         <p className="en-case-k">{c.kicker}</p>

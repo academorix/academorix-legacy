@@ -3,18 +3,21 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * The Coach Studio page, `/product/coach-studio` (`page` document `product-coach-studio`, served by
- * `/product/[slug]`). Boards: LandCoachStudioLayersP1–P3 (desktop) and LandCoachStudioLayersPhoneP1–P3
- * (phone): the board pulled apart into its seven layers, settling into the flat editor as the page
- * scrolls, then one section per layer with that layer lifted. The flat editor and the tablet in
- * Present mode are pictures in `public/shots/coach-studio/`; the layers are drawn by the page.
+ * `/product/[slug]`). Boards: LandCoachStudioLayersP1–P4 (desktop) and LandCoachStudioLayersPhoneP1–P4
+ * (phone), canvas v43 "every sport": the board pulled apart into its seven layers over the surface of
+ * the sport picked in the hero, then one section per layer, each lifted out of another sport's stack
+ * (basketball, volleyball, football, handball, tennis, padel), session plans, Present mode on the
+ * tablet, and the three kinds of board. The flat board, the tablet and the three boards are screens
+ * captured from the canvas (`public/shots/coach-studio/`, drawn live once built); the stacks are
+ * drawn by the page.
  *
- * Numbers are never typed where code has them: the pitch and court sizes come from Coach Studio's
- * surface geometry, the first plan's name and the trial length from the price book.
+ * Numbers are never typed where code has them: surface sizes come from Coach Studio's surface
+ * geometry, the first plan's name and the trial length from the price book.
  */
 import { ACADEMY_PLANS, SELF_SERVE_PLANS, TRIAL_DAYS, pitchSize } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc, Cta, PageDoc, ProductShot, StudioLayer } from "../../schema";
+import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -23,70 +26,268 @@ const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TR
 /** The plan Coach Studio starts on (every plan has it). */
 const FIRST_PLAN = ACADEMY_PLANS[SELF_SERVE_PLANS[0]!].name;
 
-/** "73 × 46 m": a surface's size from Coach Studio's geometry. */
+const num = (n: number) => String(Math.round(n * 100) / 100);
+/** "28 × 15 m": a surface's size from Coach Studio's geometry. */
 function size(surface: string): string {
   const s = pitchSize(surface);
-  return `${s.length} × ${s.width} m`;
+  return `${num(s.length)} × ${num(s.width)} m`;
 }
-const PITCH = size("football-9");
-const COURT = size("volleyball");
+const FULL_COURT = pitchSize("basketball-full");
+/** The half court: half the full court's length, its whole width. */
+const HALF = `${num(FULL_COURT.length / 2)} × ${num(FULL_COURT.width)} m`;
+const FULL = size("basketball-full");
+const VOLLEY = size("volleyball");
+const HANDBALL = size("handball");
+const PADEL = size("padel");
+const TENNIS = size("tennis");
+const PITCH_9 = size("football-9");
 
-/** The flat editor the layers settle into: the console's Coach Studio with the board left empty. */
-const EDITOR: ProductShot = {
-  frame: "window",
-  src: "/shots/coach-studio/editor.webp",
-  width: 1600,
-  height: 1000,
-  theme: "dark",
-  alt: "Coach Studio in the console: the drill Press in pairs on a 9-a-side pitch, with the session strip, the inspector and the Layers panel",
-};
+/** The layers every stack shares from 02 up, with the words of the sport that differ. */
+function stack(
+  surface: StudioLayer,
+  notes: {
+    zones: string;
+    players: string;
+    runs: string;
+    setPieces: string;
+    comments?: string;
+    ai?: string;
+  },
+  pills: Partial<Record<StudioLayer["key"], string[]>> = {},
+): StudioLayer[] {
+  return [
+    surface,
+    { key: "zones", title: "Zones", note: notes.zones, pills: pills.zones },
+    { key: "players", title: "Players", note: notes.players, pills: pills.players },
+    { key: "runs", title: "Runs and arrows", note: notes.runs },
+    { key: "setPieces", title: "Set pieces", note: notes.setPieces, pills: pills.setPieces },
+    {
+      key: "comments",
+      title: "Comments",
+      note: notes.comments ?? "Staff only · pinned where you mean",
+      pills: pills.comments,
+    },
+    {
+      key: "ai",
+      title: "AI drafts",
+      note: notes.ai ?? "Kept apart until a coach keeps it",
+      pills: pills.ai,
+    },
+  ];
+}
 
-/** Present mode on the pitch tablet (board LandCoachStudioLayersP3). */
-const PRESENT: ProductShot = {
-  frame: "tablet",
-  src: "/shots/coach-studio/present.webp",
-  width: 1600,
-  height: 1116,
-  theme: "dark",
-  alt: "Coach Studio in Present mode on a tablet at the touchline: the pitch full screen, step 2 of 3, layer chips with comments and AI drafts hidden",
-  caption:
-    "Comments and drafts stay off the tablet; the coach steps through the drill with the group.",
-};
+/** A sport whose board is a set or a sequence: its surface, with the upper layers left empty. */
+function plain(
+  key: string,
+  label: string,
+  board: StudioSport["board"],
+  s: {
+    surface: string;
+    drill: string;
+    where: string;
+    title: string;
+    note: string;
+  },
+): StudioSport {
+  return {
+    key,
+    label,
+    board,
+    drill: s.drill,
+    surface: s.where,
+    stackLabel: `Coach Studio's board for ${label.toLowerCase()} pulled apart into its seven layers, bottom to top: ${s.surface}, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled`,
+    layers: stack(
+      { key: "surface", title: s.title, note: s.note },
+      {
+        zones: "Drawn to scale",
+        players: "By name or number",
+        runs: "Numbered steps",
+        setPieces: "Starts and changeovers",
+      },
+    ),
+  };
+}
 
-/** The board's seven layers, bottom to top, as the editor's Layers panel names them. */
-const LAYERS: StudioLayer[] = [
-  { key: "surface", title: "Pitch surface", note: `9-a-side, ${PITCH} · locked` },
+const SPORTS: StudioSport[] = [
   {
-    key: "zones",
-    title: "Zones",
-    note: "Press zone 30 × 30 m, to scale",
-    pills: ["30.0 × 30.0 m"],
+    key: "football",
+    label: "Football",
+    board: "football",
+    drill: "Press in pairs, 4 v 4",
+    surface: "Football · 9-a-side",
+    stackLabel:
+      "Coach Studio's board for football pulled apart into its seven layers, bottom to top: the 9-a-side pitch, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Pitch surface", note: `9-a-side, ${PITCH_9} · locked` },
+      {
+        zones: "Press zone 30 × 30 m, to scale",
+        players: "Press in pairs, 4 v 4, by shirt number",
+        runs: "Passes and runs in 3 steps",
+        setPieces: "Corner left · 3 numbered runs",
+      },
+      {
+        zones: ["30.0 × 30.0 m"],
+        players: ["No. 4 · inside pass"],
+        setPieces: ["Corner left · 3 runs"],
+        comments: ["Sara: zone 25 m?", "Omar: 4 stays goal side"],
+        ai: ["Assistant draft · 13 of 19"],
+      },
+    ),
   },
   {
-    key: "players",
-    title: "Players",
-    note: "Press in pairs, 4 v 4, by shirt number",
-    pills: ["No. 4 · inside pass"],
+    key: "basketball",
+    label: "Basketball",
+    board: "basketball",
+    drill: "Horns, 5 v 5",
+    surface: "Basketball · half court",
+    stackLabel:
+      "Coach Studio's board for basketball pulled apart into its seven layers, bottom to top: the half court, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Court surface", note: `Half court, ${HALF} · locked` },
+      {
+        zones: "The paint and both corners, to scale",
+        players: "Horns, 5 v 5, by shirt number",
+        runs: "Pick and roll in 3 steps",
+        setPieces: "Baseline inbound · 3 numbered cuts",
+      },
+      {
+        zones: ["Paint 5.8 × 4.9 m"],
+        players: ["No. 5 · sets the screen"],
+        setPieces: ["Baseline inbound · box"],
+        comments: ["Hold the screen a beat", "Stay wide"],
+        ai: ["Draft · shell drill, 4 v 4"],
+      },
+    ),
   },
-  { key: "runs", title: "Runs and arrows", note: "Passes and runs in 3 steps" },
   {
-    key: "setPieces",
-    title: "Set pieces",
-    note: "Corner left · 3 numbered runs",
-    pills: ["Corner left · 3 runs"],
+    key: "volleyball",
+    label: "Volleyball",
+    board: "volleyball",
+    drill: "Serve receive, rotation 1",
+    surface: "Volleyball · court",
+    stackLabel:
+      "Coach Studio's board for volleyball pulled apart into its seven layers, bottom to top: the court, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Court surface", note: `Volleyball, ${VOLLEY} · locked` },
+      {
+        zones: "Rotation zones 1 to 6",
+        players: "5-1 serve receive, by shirt number",
+        runs: "The setter's release in 3 steps",
+        setPieces: "Serve reception into attack",
+      },
+      {
+        zones: ["Rotation zones 1 to 6"],
+        players: ["No. 7 · setter, position 1"],
+        setPieces: ["Serve reception · attack"],
+        comments: ["Libero takes the middle", "Target 1 m off the net"],
+        ai: ["Draft · three-person reception"],
+      },
+    ),
   },
   {
-    key: "comments",
-    title: "Comments",
-    note: "Staff only · pinned where you mean",
-    pills: ["Sara: zone 25 m?", "Omar: 4 stays goal side"],
+    key: "handball",
+    label: "Handball",
+    board: "handball",
+    drill: "7-metre throw",
+    surface: "Handball · court",
+    stackLabel:
+      "Coach Studio's board for handball pulled apart into its seven layers, bottom to top: the court, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Court surface", note: `Handball, ${HANDBALL} · locked` },
+      {
+        zones: "Goal area and the 9 m line, to scale",
+        players: "Six court players, by shirt number",
+        runs: "Fast break in 3 steps",
+        setPieces: "7-metre throw · 3 numbered runs",
+      },
+      {
+        zones: ["Goal area 6 m · keep out"],
+        players: ["No. 9 · on the 7 m line"],
+        setPieces: ["7-metre throw"],
+        comments: ["Low to the far corner", "Wait for the release"],
+        ai: ["Draft · back on defence"],
+      },
+    ),
   },
   {
-    key: "ai",
-    title: "AI drafts",
-    note: "Kept apart until a coach keeps it",
-    pills: ["Assistant draft · 13 of 19"],
+    key: "tennis",
+    label: "Tennis",
+    board: "tennis",
+    drill: "Serve and poach",
+    surface: "Tennis · doubles",
+    stackLabel:
+      "Coach Studio's board for tennis doubles pulled apart into its seven layers, bottom to top: the court, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Court surface", note: `Doubles, ${TENNIS} · locked` },
+      {
+        zones: "Service boxes and targets, to scale",
+        players: "Up and back, by name",
+        runs: "Serve, poach and cover in 3 steps",
+        setPieces: "Serve from the deuce side",
+        comments: "Two notes, staff only",
+      },
+      {
+        zones: ["Deuce box · target at the T"],
+        players: ["Up and back · net player left"],
+        setPieces: ["Serve · deuce side"],
+        comments: ["Poach on the return", "Serve to the T"],
+        ai: ["Draft · both back, then in"],
+      },
+    ),
   },
+  {
+    key: "padel",
+    label: "Padel",
+    board: "padel",
+    drill: "Lob and switch, 2 v 2",
+    surface: "Padel · court",
+    stackLabel:
+      "Coach Studio's board for padel pulled apart into its seven layers, bottom to top: the court, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
+    layers: stack(
+      { key: "surface", title: "Court surface", note: `Padel, ${PADEL} · locked` },
+      {
+        zones: "The net zone, to scale",
+        players: "Two pairs, by name",
+        runs: "The lob and the switch in 3 steps",
+        setPieces: "Serve from the right side",
+        ai: "Lob and switch, kept apart",
+      },
+      {
+        zones: ["Net zone"],
+        setPieces: ["Serve · right side"],
+        comments: ["Watch the lob"],
+        ai: ["Draft · lob and switch, 2 v 2"],
+      },
+    ),
+  },
+  plain("swimming", "Swimming", "pool", {
+    surface: "the pool",
+    drill: "Tuesday aerobic set",
+    where: "Swimming · pool, 25 m",
+    title: "Pool surface",
+    note: "25 m, 6 lanes · locked",
+  }),
+  plain("athletics", "Athletics", "track", {
+    surface: "the track",
+    drill: "6 × 200 m on 1:30",
+    where: "Athletics · track",
+    title: "Track surface",
+    note: "The straight, 8 lanes · locked",
+  }),
+  plain("gymnastics", "Gymnastics", "mat", {
+    surface: "the floor",
+    drill: "Floor routine, Level 4",
+    where: "Gymnastics · floor",
+    title: "Floor surface",
+    note: "Floor area · locked",
+  }),
+  plain("karate", "Karate", "mat", {
+    surface: "the mat",
+    drill: "Heian Shodan, first half",
+    where: "Karate · mat",
+    title: "Mat surface",
+    note: "Competition area · locked",
+  }),
 ];
 
 /* -------------------------------------------------------------------------------------- page */
@@ -100,79 +301,75 @@ const COACH_STUDIO: PageDoc = {
   seo: {
     title: "Coach Studio",
     description:
-      "One board, built in layers: the pitch, zones, players and their runs, set pieces, comments and the Assistant's drafts each on their own layer. On every Academorix plan.",
+      "One board, built in layers, for every sport: the court or pitch, zones, players and their runs, set pieces, comments and the Assistant's drafts each on their own layer. A field board, a set builder and a technique sequence. On every Academorix plan.",
   },
   sections: [
     {
       _type: "studioLayersHero",
       _key: "hero",
-      anchor: "layers",
-      eyebrow: "Coach Studio · on every plan",
+      lockupLabel: "Studio by Academorix",
+      badge: "On every plan",
       title: "One board, built in layers",
       titleMark: "in layers",
-      lede: "The pitch, the zones, the players and their runs, set pieces, comments and the Assistant's drafts each live on their own layer. Lock the pitch, hide the notes, share what players need, and keep a draft apart until you keep it.",
+      lede: "The court or pitch, the zones, the players and their runs, set pieces, comments and the Assistant's drafts each live on their own layer. Pick the sport and the surface follows, drawn to scale.",
       ledeShort:
-        "Pitch, zones, players, runs, set pieces, comments and AI drafts, each on its own layer.",
+        "Court or pitch, zones, players, runs, set pieces, comments and AI drafts, each on its own layer. Pick the sport and the surface follows.",
       ctas: [DEMO, { label: "Try the board", href: START_TRIAL_HREF }],
-      steps: ["Lift the layers", "Let them settle", "Coach on one board"],
-      stepsLabel: "Scroll states",
-      layers: LAYERS,
+      sportsLabel: "Sport: the board draws that sport's surface",
+      sports: SPORTS,
+      sport: "basketball",
       words: { lifted: "Lifted", hidden: "Hidden", shown: "Shown" },
-      stackLabel:
-        "Coach Studio's board pulled apart into its seven layers, bottom to top: pitch surface, zones, players, runs and arrows, set pieces, comments and AI drafts, each labelled",
       legendLabel: "The layers, top to bottom",
-      note: {
-        label: "Scroll to settle",
-        body: "As you scroll, the layers settle into the board you work on. Every one is a real layer in the editor's Layers panel.",
-      },
-      editor: EDITOR,
-      flatChips: [
-        { label: "Pitch", state: "on" },
-        { label: "Zones", state: "on" },
-        { label: "Players", state: "on" },
-        { label: "Runs", state: "on" },
-        { label: "Set pieces" },
-        { label: "Comments", state: "off" },
-        { label: "AI drafts", state: "off" },
-      ],
-      flatChipsLabel: "Layers on the board",
     },
     {
       _type: "studioScrollStates",
       _key: "states",
-      anchor: "scroll-states",
-      eyebrow: "Scroll states",
+      anchor: "one-board",
+      eyebrow: "One board",
       title: "From layers to the board you use",
-      lede: "The hero is tied to the scroll. It opens fully apart, settles halfway, and lands as the editor itself, so the last frame is the real product, not a picture of it.",
-      rail: ["0% scrolled", "50%", "100%"],
+      lede: "Every layer is a real layer in the editor's Layers panel. Pull them apart to see how a drill is built, then coach from one flat board.",
+      ledeShort:
+        "Every layer is a real layer in the editor's Layers panel. Pull them apart, then coach from one flat board.",
+      sport: "basketball",
       states: [
         {
-          title: "Fully apart",
-          body: "Seven planes, evenly spaced, each with its leader line and name. The page opens here.",
-          label: "State 1: the seven layers fully apart",
+          title: "Apart",
+          body: "Seven layers over one court, each with its name and its own rules.",
+          label: "Apart: the seven layers over the basketball half court",
         },
         {
-          title: "Halfway",
-          body: "The tilt eases and the gaps close. The editor's frame starts to show around the board.",
-          label: "State 2: the layers halfway, settling towards the flat board",
+          title: "Together",
+          body: "The layers close up in the same coordinates, so nothing shifts.",
+          label: "Together: the layers closing up over the court",
+          phone: false,
         },
         {
-          title: "The flat editor",
-          body: "The layers are one board again: Thursday's pressing drill in Coach Studio, with the plan strip and the Layers panel.",
-          label: "State 3: the layers collapsed into the flat Coach Studio editor in a browser",
+          title: "One board",
+          body: "The drill in Coach Studio, ready to share or present.",
+          label:
+            "The layers as one flat board in Coach Studio: Horns into pick and roll on a basketball half court, with zones, players and runs",
         },
       ],
-      editor: EDITOR,
+      shot: {
+        frame: "browser",
+        src: "/shots/coach-studio/flat-board.webp",
+        width: 1152,
+        height: 903,
+        theme: "light",
+        tray: true,
+        bar: "none",
+        alt: "The layers as one flat board in Coach Studio: Horns into pick and roll for U14 Boys basketball on a half court, with zones, players and runs",
+      },
     },
     {
       _type: "studioRules",
       _key: "rules",
-      anchor: "rules",
+      anchor: "layers",
       tone: "muted",
       eyebrow: "Layers",
       title: "Each layer keeps its own rules",
       items: [
-        { text: "Lock the pitch so nothing moves by accident", phone: true },
+        { text: "Lock the court or pitch so nothing moves by accident", phone: true },
         { text: "Draw zones in real metres", phone: true },
         { text: "Place players by shirt number" },
         { text: "Step passes and runs in order" },
@@ -190,27 +387,30 @@ const COACH_STUDIO: PageDoc = {
       anchor: "zones",
       eyebrow: "Zones",
       title: "Zones drawn to scale",
-      lede: "Thirds, channels and a press zone in real metres, with a readout as you drag. Pick the sport and the surface changes with it.",
+      lede: "The paint, the corners, a press zone: draw them in real metres with a readout as you drag. Pick the sport and the surface changes with it.",
+      ledeShort:
+        "The paint, the corners, a press zone, in real metres. Pick the sport and the surface changes with it.",
+      sport: "basketball",
       layer: "zones",
       stackLabel:
-        "The stack with the zones layer lifted and outlined in lime: the 30 by 30 metre press zone with cones on its corners",
+        "The basketball stack with the zones layer lifted and outlined in lime: the paint and both corner spots, drawn to scale",
       blocks: [
         {
           _key: "zone",
           kind: "card",
           only: "desktop",
           icon: "zone",
-          title: "Zone · Press in pairs",
+          title: "Zone · Paint",
           meta: "Layer 02",
           fields: [
-            { label: "Width", value: "30.0 m" },
-            { label: "Length", value: "30.0 m" },
+            { label: "Width", value: "4.9 m" },
+            { label: "Length", value: "5.8 m" },
           ],
           chipIcon: "check",
           chips: [
-            { label: "Cones on the corners", state: "on" },
-            { label: "Thirds" },
-            { label: "Channels" },
+            { label: "Snap to the lines", state: "on" },
+            { label: "Shade" },
+            { label: "Label" },
           ],
         },
         {
@@ -219,10 +419,58 @@ const COACH_STUDIO: PageDoc = {
           title: "The surface follows the sport",
           chipIcon: "check",
           chips: [
-            { label: `Pitch · ${PITCH}`, state: "on" },
-            { label: `Court · ${COURT}` },
-            { label: "Pool · 25 m, 6 lanes" },
-            { label: "Mat · 8 × 8 m" },
+            { label: `Half court · ${HALF}`, state: "on" },
+            { label: `Full court · ${FULL}` },
+            { label: `Volleyball · ${VOLLEY}` },
+            { label: `Handball · ${HANDBALL}` },
+            { label: `Padel · ${PADEL}` },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "studioLayerRow",
+      _key: "players",
+      anchor: "players",
+      tone: "muted",
+      eyebrow: "Players",
+      title: "Players by number, in rotation",
+      lede: "Start from the sport's own formations, then place each player by shirt number. On a volleyball court the six positions follow the rotation.",
+      ledeShort: "Start from the sport's formations and place each player by shirt number.",
+      sport: "volleyball",
+      layer: "players",
+      flip: true,
+      stackLabel:
+        "The volleyball stack with the players layer lifted: six players by shirt number in the 5-1 serve receive, the setter starting at position 1",
+      blocks: [
+        {
+          _key: "rotation",
+          kind: "card",
+          only: "desktop",
+          icon: "players",
+          title: "U12 Girls volleyball · Rotation 1",
+          meta: "6 players",
+          chipIcon: "check",
+          chips: [
+            { label: "Base rotation" },
+            { label: "5-1 serve receive (W)", state: "on" },
+            { label: "6-2" },
+          ],
+          runs: [
+            "{7} starts at position 1 and releases to the target",
+            "{9} {5} and {14} take the serve",
+            "{11} holds the middle for the quick set",
+          ],
+        },
+        {
+          _key: "rotation-phone",
+          kind: "card",
+          only: "phone",
+          chipIcon: "check",
+          chips: [{ label: "5-1 serve receive (W)", state: "on" }, { label: "6-2" }],
+          runs: [
+            "{7} starts at position 1 and releases to the target",
+            "{9} {5} and {14} take the serve",
           ],
         },
       ],
@@ -231,23 +479,35 @@ const COACH_STUDIO: PageDoc = {
       _type: "studioLayerRow",
       _key: "runs",
       anchor: "runs",
-      tone: "muted",
-      eyebrow: "Players and runs",
-      title: "Players move in steps",
-      lede: "Place players by shirt number, then draw the passes and runs for each step. Press play and the board runs them in order, with the starting spots shown faint.",
+      eyebrow: "Runs and arrows",
+      title: "Runs and passes, step by step",
+      lede: "Draw the passes and runs for each step. Press play and the board runs them in order, with the starting spots shown faint.",
+      ledeShort:
+        "Draw the passes and runs for each step, press play and the board runs them in order.",
+      sport: "football",
       layer: "runs",
-      flip: true,
       stackLabel:
-        "The stack with the runs and arrows layer lifted: three numbered steps of passes and runs over faint starting positions",
+        "The football stack with the runs and arrows layer lifted: three numbered steps of passes and runs over faint starting positions",
       blocks: [
         {
           _key: "steps",
           kind: "card",
+          only: "desktop",
           icon: "steps",
           title: "Press in pairs · 3 steps",
           meta: "12 s",
           steps: ["1 · 0 s", "2 · 4 s", "3 · 8 s"],
           step: 1,
+          runs: [
+            "They play the ball back",
+            "Press in pairs: {2} and {4} close, {4} covers inside",
+            "Win it, play forward",
+          ],
+        },
+        {
+          _key: "steps-phone",
+          kind: "card",
+          only: "phone",
           runs: [
             "They play the ball back",
             "Press in pairs: {2} and {4} close, {4} covers inside",
@@ -260,70 +520,93 @@ const COACH_STUDIO: PageDoc = {
       _type: "studioLayerRow",
       _key: "set-pieces",
       anchor: "set-pieces",
+      tone: "muted",
       eyebrow: "Set pieces",
       title: "Set pieces, run by number",
-      lede: "Draw a corner or a restart once, number each run and step through it with the team before Saturday.",
+      lede: "Draw a restart once, number each run and step through it with the team before Saturday.",
+      ledeShort: "Draw a restart once, number each run and step through it before Saturday.",
+      sport: "handball",
       layer: "setPieces",
+      flip: true,
       stackLabel:
-        "The stack with the set pieces layer lifted: a corner from the right with three numbered runs into the box",
+        "The handball stack with the set pieces layer lifted: a 7-metre throw with three numbered runs",
       blocks: [
         {
           _key: "kinds",
           kind: "chips",
           chipIcon: "check",
           chips: [
-            { label: "Corner", state: "on" },
-            { label: "Free kick" },
+            { label: "Throw-off" },
+            { label: "Free throw (9 m)" },
+            { label: "7-metre throw", state: "on" },
             { label: "Throw-in" },
-            { label: "Kick-off" },
           ],
         },
         {
           _key: "routine",
           kind: "card",
           only: "desktop",
-          title: "Corner left · Saturday's routine",
+          title: "7-metre throw · Saturday's routine",
+          meta: "U14 Boys handball",
           runs: [
-            "{6} runs to the near post",
-            "{9} attacks the space in front of the keeper",
-            "{4} holds the edge of the box",
+            "{9} throws low to the far corner",
+            "{6} follows in for the rebound from outside the 9 m line",
+            "{2} is first back on defence",
           ],
         },
       ],
-      note: "Other sports bring their own restarts: an inbound play in basketball, a serve receive in volleyball.",
+      note: "Each sport brings its own restarts: an inbound play in basketball, serve and reception in volleyball, a serve from each side in tennis and padel.",
     },
     {
       _type: "studioLayerRow",
       _key: "comments",
       anchor: "comments",
-      tone: "muted",
       eyebrow: "Comments and sharing",
       title: "Notes for staff, roles for players",
-      lede: "Pin a comment to a zone, a player or a cone and mention a colleague. Share the board and each player gets the layers they need.",
+      lede: "Pin a comment to a player, a zone or the path of the ball and mention a colleague. Share the board and each player gets the layers they need.",
+      ledeShort:
+        "Pin a comment where you mean it and mention a colleague. Each player gets only the layers they need.",
+      sport: "tennis",
       layer: "comments",
-      flip: true,
       stackLabel:
-        "The stack with the comments layer lifted: three numbered pins with short staff notes",
+        "The tennis doubles stack with the comments layer lifted: two numbered pins with short staff notes on the poach and the serve",
       blocks: [
         {
           _key: "thread",
           kind: "card",
-          icon: "zone",
-          title: "Zone · Press in pairs",
+          only: "desktop",
+          icon: "players",
+          title: "Net player · Serve and poach",
           badge: "Staff only",
           messages: [
             {
               name: "Sara Nasser",
               time: "16:38",
               photo: "img-040",
-              text: "For U12s, can we make the zone 25 m? 30 is a lot of running for four.",
+              text: "Can she poach on the return? Start her a step nearer the centre line.",
             },
             {
               name: "Omar Haddad",
               time: "16:40",
               photo: "img-038",
               mention: "@Sara Nasser",
-              text: "agreed. Resizing it now, cones stay on the corners.",
+              text: "agreed. Moving her up, the serve stays on the T.",
+            },
+          ],
+        },
+        {
+          _key: "thread-phone",
+          kind: "card",
+          only: "phone",
+          icon: "players",
+          title: "Net player · Serve and poach",
+          badge: "Staff only",
+          messages: [
+            {
+              name: "Sara Nasser",
+              time: "16:38",
+              photo: "img-040",
+              text: "Can she poach on the return? Start her a step nearer the centre line.",
             },
           ],
         },
@@ -332,10 +615,10 @@ const COACH_STUDIO: PageDoc = {
           kind: "card",
           only: "desktop",
           icon: "share",
-          title: "Shared to U12 Girls · My role",
+          title: "Shared to Squad tennis · My role",
           chipIcon: "eye",
           chips: [
-            { label: "Pitch", state: "on" },
+            { label: "Court", state: "on" },
             { label: "Zones", state: "on" },
             { label: "Players", state: "on" },
             { label: "Runs", state: "on" },
@@ -350,93 +633,177 @@ const COACH_STUDIO: PageDoc = {
       _type: "studioLayerRow",
       _key: "ai-drafts",
       anchor: "ai-drafts",
-      tone: "night",
+      tone: "muted",
       eyebrow: "AI drafts",
       title: "The Assistant drafts on its own layer",
       lede: "Ask for a drill and the Assistant draws it on a separate layer for you to keep, change or discard. Nothing reaches the board, or a player, until a coach keeps it.",
+      ledeShort:
+        "Ask for a drill and the Assistant draws it on a separate layer. Nothing reaches the board, or a player, until a coach keeps it.",
+      sport: "padel",
       layer: "ai",
+      flip: true,
       stackLabel:
-        "The stack with the AI drafts layer lifted: a dashed lime draft of six versus six to mini goals on the right half",
+        "The padel stack with the AI drafts layer lifted: a dashed lime draft of a lob and switch, two against two",
       blocks: [
         {
           _key: "draft",
           kind: "draft",
+          only: "desktop",
           icon: "ai",
           title: "Assistant · for Omar",
           meta: "drafting",
-          progress: { label: "13 of 19 placed", meta: "Layer 07", done: 13, total: 19 },
-          body: "6 v 6 to mini goals, on the right half. Nothing is on the board until you keep it.",
+          progress: { label: "9 of 14 placed", meta: "Layer 07", done: 9, total: 14 },
+          body: "Lob and switch: 2 v 2 from the net, on the padel court. Nothing is on the board until you keep it.",
           actions: ["Discard", "Preview", "Keep"],
           cap: "AI draft · 1 credit so far · Undo takes it back",
+        },
+        {
+          _key: "draft-phone",
+          kind: "draft",
+          only: "phone",
+          icon: "ai",
+          title: "Assistant · 9 of 14 placed",
+          progress: { label: "", done: 9, total: 14 },
+          body: "Lob and switch, 2 v 2 on the padel court. Nothing is on the board until you keep it.",
+          actions: ["Discard", "Keep"],
         },
       ],
       note: "The Assistant works for staff. Players and families never see a draft, and under-18s never use the Assistant.",
     },
     {
-      _type: "studioLayerRow",
-      _key: "live",
-      anchor: "live",
-      eyebrow: "Live on the pitch tablet",
-      title: "Run the session from the touchline",
-      lede: "Open the board on a tablet in Present mode: the pitch full screen, big step buttons and only the layers players should see. Tap a player and their job shows while the group watches.",
+      _type: "studioSessionPlans",
+      _key: "session-plans",
+      anchor: "session-plans",
+      eyebrow: "Session plans",
+      title: "Plan the whole session, not one drill",
+      lede: "Chain drills into a timed plan with a coaching point for each, and attach the board, the set or the sequence it needs. Share it with your staff and run it on the day.",
       ledeShort:
-        "Present mode on a tablet: the pitch full screen, big step buttons, comments and drafts hidden.",
-      layer: "players",
-      hidden: ["comments", "ai"],
-      liftNote: "Tap a player to show their job",
-      layout: "wide",
-      stackLabel:
-        "The stack with the players layer lifted and the comments and AI drafts layers hidden, as Present mode shows it",
-      shot: PRESENT,
+        "Chain drills into a timed plan and attach the board, the set or the sequence each one needs.",
       blocks: [
         {
-          _key: "present",
-          kind: "chips",
-          only: "phone",
-          chipIcon: "eye",
-          chips: [
-            { label: "Players", state: "on" },
-            { label: "Runs", state: "on" },
-            { label: "Comments", state: "off" },
-            { label: "AI drafts", state: "off" },
+          _key: "thursday",
+          kind: "card",
+          icon: "plan",
+          title: "Thursday · U12 Girls volleyball · 75 min",
+          meta: "3 drills",
+          runs: [
+            "Warm-up with the ball · 15 min",
+            "Serve reception, rotation 1 · 25 min · [[Board attached]]",
+            "6 v 6 wash drill · 30 min",
+          ],
+        },
+        {
+          _key: "week",
+          kind: "card",
+          icon: "week",
+          title: "Also this week",
+          meta: "3 groups",
+          week: [
+            {
+              day: "Tue",
+              title: "Squad swim",
+              meta: "Aerobic set · 1,300 m",
+              chip: "Set attached",
+            },
+            {
+              day: "Wed",
+              title: "Orange belts karate",
+              meta: "Heian Shodan, first half",
+              chip: "Sequence attached",
+            },
+            {
+              day: "Sat",
+              title: "U14 Boys handball",
+              meta: "7-metre throw routine",
+              chip: "Board attached",
+            },
           ],
         },
       ],
     },
     {
-      _type: "featureRow",
-      _key: "season",
-      anchor: "season",
+      _type: "studioPresent",
+      _key: "live",
+      anchor: "live-on-the-pitch",
       tone: "muted",
-      status: "coming",
-      title: "Plan the season by week and phase",
-      body: "Set a theme for each week of the term, see the load build towards matches, and copy a week to the next. Every week links to its session plans.",
+      eyebrow: "Present mode",
+      title: "Live on the touchline",
+      lede: "Open the board on a tablet in Present mode: the court full screen, big step buttons and only the layers players should see. Tap a player and their job shows while the group watches.",
+      ledeShort:
+        "Present mode on a tablet: the court full screen, big step buttons, comments and drafts hidden.",
+      shot: {
+        frame: "tablet",
+        src: "/shots/coach-studio/present.webp",
+        width: 1600,
+        height: 1120,
+        theme: "light",
+        alt: "Coach Studio in Present mode on a tablet at the touchline: a handball fast break full screen, step 2 of 3, with comments and AI drafts hidden",
+        caption:
+          "Comments and drafts stay off the tablet; the coach steps through the drill with the group.",
+      },
+      lift: {
+        title: "Step 2 of 3",
+        body: "Long pass to number 7 on the wing",
+        bodyShort: "Pass to No. 7",
+      },
     },
     {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "Questions",
-      title: "Coach Studio, answered",
-      structuredData: true,
-      items: [
+      _type: "studioKinds",
+      _key: "by-sport",
+      anchor: "by-sport",
+      eyebrow: "By sport",
+      title: "Three kinds of board, one for every sport",
+      lede: "The sport decides the editor. Pick it once and the board brings that sport's surface, words, restarts and equipment.",
+      ledeShort: "The sport decides the editor: its surface, words, restarts and equipment.",
+      kinds: [
         {
-          q: "Which sports does Coach Studio draw?",
-          a: "Football, futsal, handball, basketball, volleyball, tennis and padel on a field board; swimming and athletics as sets by lane; karate and gymnastics as a sequence of moves. Any other sport gets an open field.",
+          title: "Field board",
+          body: "Team and court sports: football from 5-a-side to 11-a-side and futsal, basketball, handball, volleyball, tennis and padel, plus an open field.",
+          shot: {
+            frame: "browser",
+            src: "/shots/coach-studio/kind-field.webp",
+            width: 1152,
+            height: 1800,
+            theme: "light",
+            tray: true,
+            bar: "none",
+            alt: "The field board's surface picker: football in five sizes, futsal, basketball full and half court, handball, volleyball, tennis and padel, with the half court chosen",
+          },
         },
         {
-          q: "Who can see a board?",
-          a: "Coaches and staff of the team. When a coach shares a board, the players on it see the layers they need, read-only in their app. Session plans, comments and AI drafts stay with the coaches and never reach families.",
+          title: "Set builder",
+          body: "Swimming and athletics: write a set the way you write it on the whiteboard and it totals by zone. Athletics: 6 × 200 m on 1:30.",
+          shot: {
+            frame: "browser",
+            src: "/shots/coach-studio/kind-swim.webp",
+            width: 1152,
+            height: 1800,
+            theme: "light",
+            tray: true,
+            bar: "none",
+            alt: "The swim set builder: Tuesday aerobic set for Squad swim in a 25 metre pool, the main set 4 × 100 free on 1:50 at threshold, 1,300 metres in total split by zone, and three lanes with their send-off gaps",
+          },
         },
         {
-          q: "Can the Assistant draw a drill for me?",
-          a: "Yes, in beta. Ask for a drill and the Assistant drafts it on its own layer. Nothing is on the board until you keep it, and Undo takes it back.",
-        },
-        {
-          q: "Is Coach Studio on my plan?",
-          a: `Yes. Coach Studio is on every plan, from ${FIRST_PLAN} up, for every coach on your team.`,
+          title: "Technique sequence",
+          body: "Karate and gymnastics: numbered steps with stance, side, reps and a cue, timed at your tempo.",
+          shot: {
+            frame: "browser",
+            src: "/shots/coach-studio/kind-sequence.webp",
+            width: 1152,
+            height: 1869,
+            theme: "light",
+            tray: true,
+            bar: "none",
+            alt: "A technique sequence: Heian Shodan, first half, for Orange belts, four numbered steps with stance, side, reps and a coaching cue, step 2 playing, one pass about 12 seconds at 2 seconds a rep",
+          },
         },
       ],
+    },
+    {
+      _type: "studioNext",
+      _key: "next",
+      anchor: "keep-exploring",
     },
     {
       _type: "cta",
@@ -448,6 +815,7 @@ const COACH_STUDIO: PageDoc = {
       body: `Coach Studio is in every plan, from ${FIRST_PLAN} up. Book a demo and we'll draw one of your drills with you, on your sport's own surface.`,
       primary: DEMO,
       secondary: TRIAL,
+      fine: "The trial needs no card. No VAT charged on Academorix prices.",
     },
   ],
 };

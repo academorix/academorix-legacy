@@ -1,36 +1,24 @@
 /**
  * Small parts the Oversight page's sections share: the dark section with its hairline column
  * guides (`OvsSec`), the label over a title (`OvsLabelLine`), the page's icons, a boxed statement
- * and a part of a screen in its pale tray (`TrayPicture`). The page is one of the two dark pages
- * (owner, 15 Nov): every section carries the dark tokens whatever the visitor's theme. Styles:
+ * and a panel of screens (`OvsPanel`: the board's pale panel with one or two windows cut by its
+ * edges, drawn live by the kit's `Shot`). The page is one of the two dark pages (owner, 15 Nov):
+ * every section carries the dark tokens whatever the visitor's theme. Styles:
  * styles/land/oversight.css (`ov-*`).
  */
-import {
-  Folder,
-  House,
-  Layers,
-  LayoutCellsLarge,
-  ListCheck,
-  Lock,
-  Magnifier,
-  Persons,
-  Shield,
-} from "@gravity-ui/icons";
+import { House, Layers, ListCheck, Lock, Persons, Shield } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Image from "next/image";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { Status, type StatusKind } from "../../kit/base";
+import { Shot } from "../../kit/shot";
 import type { OvsIconKey, OvsLabel, OvsStatement, ProductShot } from "@/lib/marketing/content";
 
 import type { SiteContext } from "../types";
 
 const ICONS: Record<OvsIconKey, ComponentType<SVGProps<SVGSVGElement>>> = {
-  grid: LayoutCellsLarge,
   layers: Layers,
   checklist: ListCheck,
-  folder: Folder,
-  search: Magnifier,
   building: House,
   persons: Persons,
   shield: Shield,
@@ -108,40 +96,33 @@ export function StatusChip({
 }
 
 /**
- * A part of a screen in its pale tray, as the board crops it: the picture fills the box (whose
- * size the caller's class reserves) from its top start corner, cut by the box's edges. The
- * status chip sits in the box's top end corner.
+ * A panel of screens as the board draws it: the pale panel with one or two windows cut by its
+ * edges, captured whole from the board (`frame: "stage"`) and drawn live by the kit's `Shot`. The
+ * caller's class sizes the box (`ov-mini` for a card's top, `ov-fill` to cover a column); the
+ * panel sits in its top start corner and the box cuts it. The status chip sits in the top end
+ * corner.
  */
-export function TrayPicture({
+export function OvsPanel({
   shot,
   site,
   sizes,
   className,
-  chip = "end",
 }: {
   shot: ProductShot;
   site: SiteContext;
   sizes: string;
   className?: string;
-  /** Where the status chip sits: the top end corner (default) or the top start corner. */
-  chip?: "end" | "start";
 }) {
-  const status = shot.status && shot.status !== "shipped" ? shot.status : null;
   return (
-    <div className={cn("ov-tray", className)}>
-      <Image
-        alt={shot.alt}
-        className="ov-tray-img"
-        height={shot.height}
+    <div className={cn("ov-panel", className)}>
+      <Shot
+        caption={false}
+        // the panel is cut straight by the box: no rounded corners on the stage wrapper
+        className="[&>div>div]:rounded-none"
+        shot={shot}
         sizes={sizes}
-        src={shot.src}
-        width={shot.width}
+        words={site.settings.land.status}
       />
-      {status ? (
-        <span className={cn("ld-corner", chip === "start" && "ov-corner-start")}>
-          <StatusChip site={site} status={status} />
-        </span>
-      ) : null}
     </div>
   );
 }

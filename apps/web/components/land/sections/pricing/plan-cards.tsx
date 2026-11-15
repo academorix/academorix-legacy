@@ -110,9 +110,9 @@ function PlanCard({
     >
       {callout ? <div className="-mx-5 md:hidden">{callout}</div> : null}
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-        <h2 className="ld-plan-n" id={headingId}>
+        <h3 className="ld-plan-n" id={headingId}>
           {plan.name}
-        </h2>
+        </h3>
         {plan.featured && plan.badge ? <Status kind="new">{plan.badge}</Status> : null}
       </div>
       <p className="ld-small text-muted min-[1100px]:min-h-[3lh]">{plan.forWho}</p>

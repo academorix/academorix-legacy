@@ -1,13 +1,15 @@
 /**
- * Documents of the "tours-grow" area in the 2026-11 redesign: five capability pages at
+ * Documents of the "tours-grow" area in the 2026-11 redesign: six capability pages at
  * /product/<slug>, one `page` document each (slug `product-<slug>`, served by
- * app/[locale]/product/[slug]). Boards: canvas-v21-3 LandModuleWebsites, LandModuleMarketing,
- * LandModuleReports, LandModuleApps and LandModuleSetup (P1..Pn, PhoneP1..Pn).
+ * app/[locale]/product/[slug]). Boards: canvas-v21-4 (canvas v43) LandModuleWebsites,
+ * LandModuleMarketing, LandModuleReports, LandModuleApps, LandModuleSetup and LandModuleShop
+ * (P1..Pn, PhoneP1..Pn).
  *
  * The pages use the capability template's types (`moduleOverview`, `moduleChecklist`,
- * `moduleSays`, `moduleFaq`, `moduleRelated`, `moduleSiblings`, `moduleClosing`; guide at the top
+ * `moduleSays`, `moduleFaq`, `moduleRelated`, `moduleClosing`; guide at the top
  * of docs/land/modules.ts) and this area's own types where the boards draw more
- * (`schema/land/tours-grow.ts`). `anchor` = the topic id in canvas-v21-2/kit/pages.json.
+ * (`schema/land/tours-grow.ts`). `anchor` = the topic id in canvas-v21-4/kit/pages.json. Each page
+ * ends with `growNext` (the previous / next cards from the product bar's data) above the closing.
  *
  * The earlier tours this file held are gone: product-families (now /product/messaging, the
  * messaging page's own area) and product-ai (now the /ai page).
@@ -47,9 +49,6 @@ const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
-const PLATFORM = { label: "Platform overview", href: "/product" };
-const PREVIOUS = "Previous";
-const NEXT = "Next";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
@@ -58,7 +57,7 @@ const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const count = (n: number) => n.toLocaleString("en");
 
-/** A shot captured from a canvas-v21-3 board (`scripts/land-shot.mjs grab … tours-grow/<name>`). */
+/** A shot captured from a canvas-v21-4 board (`scripts/land-shot.mjs grab … tours-grow/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {
   return { frame: "stage", src: `/shots/tours-grow/${name}.webp`, width, height, alt };
 }
@@ -130,23 +129,24 @@ const WEBSITES: PageDoc = {
     {
       _type: "growHero",
       _key: "hero",
-      eyebrow: "Academy websites",
+      lockup: "sites",
+      lockupLabel: "Sites by Academorix",
       title: "Last term's times are still on your website",
       titleMark: "on your website",
       markStyle: "ink",
       body: "Enquiries go nowhere and nobody has time to edit the page. Every academy on Academorix gets a public site made from its own teams, times, branches and fees, so a change in Academorix reaches the page, and a trial request lands in Enrolment.",
       ctas: [DEMO, { label: "See the editor", href: "#editor" }],
-      note: "Free on every plan, with “Powered by Academorix” in the footer. The editor and widgets follow launch.",
+      note: "Free on every plan, signed “Sites by Academorix” in the footer. The editor and widgets follow launch.",
       shot: shot(
         "websites-hero",
         1600,
-        1198,
+        1225,
         "Elite Sports Academy's own website in a browser at elitesports.sites.academorix.com, with the home page's sections open in the editor and a template switch between Classic, Bold and Calm",
       ),
       phoneShot: shot(
         "websites-hero-phone",
         1050,
-        1701,
+        1935,
         "Elite Sports Academy's website with its sections in the editor and the template switch",
       ),
     },
@@ -428,20 +428,7 @@ const WEBSITES: PageDoc = {
         "Elite Sports Academy's site at elitesports.sites.academorix.com, and the same site in Arabic on a phone",
       ),
     },
-    {
-      _type: "moduleSiblings",
-      _key: "siblings",
-      title: "Keep exploring Money and growth",
-      all: PLATFORM,
-      prevLabel: PREVIOUS,
-      nextLabel: NEXT,
-      prev: {
-        name: "Messages and community",
-        href: "/product/messaging",
-        brief: "Guardians copied on threads",
-      },
-      next: { name: "Marketing", href: "/product/marketing", brief: "Campaigns, with consent" },
-    },
+    { _type: "growNext", _key: "next" },
     closing(
       "Academy websites",
       "See your academy online",
@@ -492,13 +479,13 @@ const MARKETING: PageDoc = {
       shot: shot(
         "marketing-hero",
         1600,
-        1310,
+        1225,
         "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind",
       ),
       phoneShot: shot(
         "marketing-hero-phone",
         1050,
-        1680,
+        1683,
         "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
       ),
     },
@@ -790,24 +777,7 @@ const MARKETING: PageDoc = {
         "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations",
       ),
     },
-    {
-      _type: "moduleSiblings",
-      _key: "siblings",
-      title: "Keep exploring Money and growth",
-      all: PLATFORM,
-      prevLabel: PREVIOUS,
-      nextLabel: NEXT,
-      prev: {
-        name: "Academy websites",
-        href: "/product/websites",
-        brief: "A free site for your academy",
-      },
-      next: {
-        name: "Reports and dashboards",
-        href: "/product/reports",
-        brief: "Dashboards for every role",
-      },
-    },
+    { _type: "growNext", _key: "next" },
     closing(
       "Marketing",
       "See it with your own academy",
@@ -854,7 +824,7 @@ const REPORTS: PageDoc = {
       phoneShot: shot(
         "reports-hero-phone",
         1050,
-        1977,
+        1983,
         "The owner dashboard with its figures, the attendance chart and the weekly report sent by email",
       ),
     },
@@ -1074,24 +1044,11 @@ const REPORTS: PageDoc = {
       shot: shot(
         "reports-case",
         1600,
-        1323,
+        1355,
         "The sample scheduled reports for Elite Sports Academy: the Monday attendance report to the owner and admin",
       ),
     },
-    {
-      _type: "moduleSiblings",
-      _key: "siblings",
-      title: "Keep exploring Money and growth",
-      all: PLATFORM,
-      prevLabel: PREVIOUS,
-      nextLabel: NEXT,
-      prev: { name: "Marketing", href: "/product/marketing", brief: "Campaigns, with consent" },
-      next: {
-        name: "Academorix Pay",
-        href: "/product/payments",
-        brief: "Memberships and invoices",
-      },
-    },
+    { _type: "growNext", _key: "next" },
     closing(
       "Reports and dashboards",
       "See your own month, live",
@@ -1380,19 +1337,19 @@ const APPS: PageDoc = {
       shot: shot(
         "apps-hero",
         1600,
-        1293,
+        1332,
         "The Apps shelf: add-ons with a switch and a price each, and the line each one adds to the Academorix invoice",
       ),
       phoneShot: shot(
         "apps-hero-phone",
         1050,
-        1617,
+        1623,
         "The Apps shelf with three add-ons and the lines they add to the Academorix invoice",
       ),
       wide: shot(
         "apps-store",
         1600,
-        849,
+        828,
         "The Apps store front in the console: categories, a recommended app and the apps the academy already uses. Coming",
       ),
       wideStatus: "coming",
@@ -1657,20 +1614,7 @@ const APPS: PageDoc = {
         },
       ],
     },
-    {
-      _type: "moduleSiblings",
-      _key: "siblings",
-      title: "Keep exploring Platform and scale",
-      all: PLATFORM,
-      prevLabel: PREVIOUS,
-      nextLabel: NEXT,
-      prev: { name: "Enterprise", href: "/enterprise", brief: "Academy groups, federations" },
-      next: {
-        name: "Branding and white label",
-        href: "/white-label",
-        brief: "Your crest, colours, domain",
-      },
-    },
+    { _type: "growNext", _key: "next" },
     closing(
       "Apps and add-ons",
       "One store. One bill.",
@@ -1710,7 +1654,7 @@ const SETUP: PageDoc = {
       shot: shot(
         "setup-hero",
         1600,
-        1452,
+        1465,
         "A spreadsheet of 148 rows turning into the roster: columns matched to Academorix fields, each marked matched or check, and 145 athletes added with their guardians linked while one row waits for a fix",
       ),
       phoneShot: shot(
@@ -1974,7 +1918,7 @@ const SETUP: PageDoc = {
         ...shot(
           "setup-practice",
           1600,
-          796,
+          748,
           "The practice academy: a striped strip saying sample data, nothing is ever sent or charged, six things to practise with two done, sample people, and what is never done from here",
         ),
         theme: "dark",
@@ -2158,26 +2102,392 @@ const SETUP: PageDoc = {
         },
       ],
     },
-    {
-      _type: "moduleSiblings",
-      _key: "siblings",
-      title: "Keep exploring Platform and scale",
-      all: PLATFORM,
-      prevLabel: PREVIOUS,
-      nextLabel: NEXT,
-      prev: {
-        name: "Branding and white label",
-        href: "/white-label",
-        brief: "Your crest, colours, domain",
-      },
-      next: {
-        name: "Data residency",
-        href: "/trust/data-residency",
-        brief: "Your data kept in the UAE",
-      },
-    },
+    { _type: "growNext", _key: "next" },
     closing("Set up and switch", "Start with the file you already have", "already have"),
   ],
 };
 
-export const DOCS: AnyDoc[] = [WEBSITES, MARKETING, REPORTS, APPS, SETUP];
+/* ========================================================================================= SHOP */
+
+/**
+ * Shop is not in the price book yet (no `ADD_ONS` entry): no figure is typed here. The board's
+ * figure (an add-on on Starter and Pro, included on Business and Enterprise) waits for the price
+ * book's owners; until then the page says the price is shown at checkout.
+ */
+const SHOP_PRICE = "Price shown at checkout";
+
+const SHOP: PageDoc = {
+  _type: "page",
+  _id: "page.product-shop",
+  slug: "product-shop",
+  path: "/product/shop",
+  title: "Shop",
+  seo: {
+    title: "Shop",
+    description:
+      "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.",
+  },
+  sections: [
+    {
+      _type: "growHero",
+      _key: "hero",
+      lockup: "shop",
+      lockupLabel: "Shop by Academorix",
+      lockupStatus: "coming",
+      title: "Kit sorted before the first session",
+      titleMark: "before",
+      markStyle: "slab",
+      body: "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.",
+      ctas: [DEMO, { label: "See the price", href: "#pricing" }],
+      noteIcon: "tag",
+      noteLead: "An add-on after launch.",
+      note: `${SHOP_PRICE} on ${starter.name} and ${pro.name}, included on ${business.name} and ${enterprise.name}.`,
+      chips: [
+        { label: "Catalogue", href: "#catalogue", icon: "layers" },
+        { label: "Stock", href: "#stock", icon: "database" },
+        { label: "Orders and pick-up", href: "#orders-and-pick-up", icon: "receipt" },
+      ],
+      shot: shot(
+        "shop-hero",
+        1600,
+        1322,
+        "Fatima choosing size 10-11 of the U10 Boys match shirt for Zayd on the academy's product page in the family app, signed Shop by Academorix, while the stock for that size at the Downtown Sports Park desk goes from 6 to 5 and the shirt is held for order KO-0112",
+      ),
+      phoneShot: shot(
+        "shop-hero-phone",
+        1050,
+        2211,
+        "A family choosing a size on the academy's product page while the stock for that size goes down by one",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "catalogue",
+      anchor: "catalogue",
+      eyebrow: "Catalogue",
+      title: "One catalogue for every door",
+      lede: "Add an item once with its photos, sizes and prices. The family app, your website and the front desk all sell from it, and a change shows everywhere at once.",
+      headLayout: "split",
+      layout: "three",
+      figures: [
+        {
+          title: "Every item, every sport",
+          body: "Photos, sizes and prices, from the match shirt to the karate gi.",
+          shot: shot(
+            "shop-catalogue-items",
+            1152,
+            900,
+            "The items list: a match shirt for U10 Boys football, a swim cap and a karate gi, each with its sizes",
+          ),
+        },
+        {
+          title: "Kit sets for a team",
+          body: "Shirt, shorts and socks as one set, asked for when a place is approved.",
+          shot: shot(
+            "shop-catalogue-sets",
+            1152,
+            900,
+            "The U10 Boys football kit set: shirt, shorts and socks for members, asked of new families when a place is approved",
+          ),
+        },
+        {
+          title: "One item, three doors",
+          body: "Sold in the app, on your website and at the desk, or only where you choose.",
+          shot: shot(
+            "shop-catalogue-doors",
+            1152,
+            900,
+            "A water bottle sold in the family app, on the academy website and at the front desk, each with its own switch",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growSplit",
+      _key: "prices",
+      anchor: "prices-and-collections",
+      eyebrow: "Prices and collections",
+      title: "Member prices, collections and VAT, done once",
+      pain: {
+        label: "The pain",
+        text: "Kit is sold from a spreadsheet and a chat group. Prices change between messages, VAT is guessed at the desk, and nobody knows who paid for which size.",
+      },
+      provides: {
+        label: "What Academorix provides",
+        text: "Each item has a price for families of the academy and one for guests, both shown with VAT included. Collections group the kit each team needs, so a family sees what their child needs first.",
+      },
+      checks: [
+        "A member price and a guest price on every item",
+        "Family prices always shown with VAT included",
+        "Collections by team, sport or season",
+        "Promo codes from your Academorix Pay promotions",
+      ],
+      scene: "bleed",
+      shot: shot(
+        "shop-prices",
+        1600,
+        1204,
+        "The prices of the swim cap: a guest price and a member price, VAT included, in the Swimming, Squad swim and Learn to swim collections",
+      ),
+      phoneShot: shot(
+        "shop-prices-phone",
+        1110,
+        1413,
+        "The guest and member prices of the swim cap, VAT included, and its collections",
+      ),
+    },
+    {
+      _type: "moduleOverview",
+      _key: "stock",
+      anchor: "stock",
+      eyebrow: "Stock",
+      title: "Stock you can trust at every desk",
+      lede: "Stock is counted per size and per collection point. A paid order holds its items straight away, a delivery or a count updates the numbers in one go, and you are told before a size runs out.",
+      headLayout: "split",
+      layout: "two",
+      figures: [
+        {
+          title: "Per size, per desk",
+          body: "A low size warns you at the branch where it is running out.",
+          shot: shot(
+            "shop-stock-sizes",
+            1600,
+            901,
+            "Karate gi stock per size at the Downtown and Al Ain desks, with size 10-11 low at Downtown",
+          ),
+        },
+        {
+          title: "Every change, with its reason",
+          body: "Held for an order the moment it is paid, back in stock when a return comes in.",
+          shot: shot(
+            "shop-stock-moves",
+            1600,
+            901,
+            "Today's stock movements at both branches: an item held for a paid order, a delivery received and a return",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "pickup",
+      anchor: "orders-and-pick-up",
+      eyebrow: "Orders and pick-up",
+      title: "Collect at the desk or at training",
+      lede: "Families collect with a one-time code at the desk, or the coach hands the kit out at the session and records who took it. There is no courier in the first version, and returns follow the window you set.",
+      headLayout: "split",
+      layout: "three",
+      figures: [
+        {
+          title: "A code for the desk",
+          body: "Families get a one-time code when the order is packed.",
+          shot: shot(
+            "shop-pickup-code",
+            1152,
+            993,
+            "Order KO-0112 ready to collect in the family app, with its one-time collection code",
+          ),
+        },
+        {
+          title: "Handed over in seconds",
+          body: "The desk enters the code, checks the items and hands them over.",
+          shot: shot(
+            "shop-pickup-desk",
+            1152,
+            993,
+            "The front desk entering the collection code: the code matches order KO-0112 and its items are ticked off",
+          ),
+        },
+        {
+          title: "Or at training",
+          body: "The coach ticks each child and records who collected.",
+          shot: shot(
+            "shop-pickup-training",
+            1152,
+            993,
+            "The coach's kit to hand out at the Squad swim session, with a swim cap handed to Hana and collected by her guardian",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "windows",
+      anchor: "kit-order-windows",
+      eyebrow: "Kit order windows",
+      title: "Kit order windows before the season",
+      lede: "Open a window for a team and set the closing date. Families choose sizes in the app, reminders go out before it closes, and you download the size totals to order from your supplier.",
+      headLayout: "split",
+      layout: "two",
+      figures: [
+        {
+          title: "A window for a team",
+          body: "Families choose sizes by a date; you get the totals for your supplier.",
+          shot: shot(
+            "shop-windows-team",
+            1600,
+            928,
+            "The U12 Girls volleyball new season kit window: 11 of 14 families have ordered, with the totals per size",
+          ),
+        },
+        {
+          title: "Asked for on day one",
+          body: "When a place is approved, the family is asked for the kit their child needs.",
+          shot: shot(
+            "shop-windows-asked",
+            1600,
+            928,
+            "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "moduleOverview",
+      _key: "doors",
+      anchor: "in-the-app-and-on-your-site",
+      eyebrow: "In the app and on your site",
+      title: "In the app, on your website and at the desk",
+      lede: "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.",
+      headLayout: "split",
+      layout: "three",
+      figures: [
+        {
+          title: "In the family app",
+          body: "What each child needs comes first, then the collections.",
+          shot: shot(
+            "shop-app-family",
+            1152,
+            963,
+            "The shop in the family app: what each child needs first, such as a swim cap for Hana",
+          ),
+        },
+        {
+          title: "On your academy's website",
+          body: "Guests pay by card and reach you as an enquiry.",
+          shot: shot(
+            "shop-app-site",
+            1152,
+            963,
+            "Kit and equipment on the academy's own website, with member prices marked",
+          ),
+        },
+        {
+          title: "At the front desk",
+          body: "Sold from the till, by card or on the family's next invoice.",
+          shot: shot(
+            "shop-app-desk",
+            1152,
+            963,
+            "A new sale at the Downtown till: match shorts and a water bottle at the member price, by card terminal or on the next invoice",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "growPlans",
+      _key: "pricing",
+      anchor: "pricing",
+      eyebrow: "Price and first version",
+      title: "An add-on, priced plainly",
+      lede: "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.",
+      plans: [
+        { name: starter.name, value: "Add-on", sub: SHOP_PRICE },
+        { name: pro.name, value: "Add-on", sub: SHOP_PRICE },
+        { name: business.name, value: "Included", sub: "No extra charge" },
+        { name: enterprise.name, value: "Included", sub: "No extra charge" },
+      ],
+      notes: [
+        {
+          icon: "pin",
+          title: "No courier in the first version",
+          body: "Families collect at a desk or from the coach at training. Nothing is posted.",
+        },
+        {
+          icon: "home",
+          title: "No outside sellers",
+          body: "Your shop sells your academy's own kit and equipment. It is not a marketplace.",
+        },
+      ],
+    },
+    {
+      _type: "moduleChecklist",
+      _key: "checklist",
+      eyebrow: "Built for how you work",
+      title: "One shop for the office, the desk, coaches and families",
+      layout: "rows",
+      marker: "slash",
+      groups: [
+        {
+          title: "Catalogue",
+          items: [
+            { text: "Items with photos, sizes and a code" },
+            { text: "Kit sets for a team" },
+            { text: "A member price and a guest price" },
+            { text: "Collections by team, sport or season" },
+            { text: "Stock per size and per desk" },
+            { text: "A warning before a size runs out" },
+          ],
+        },
+        {
+          title: "Orders and pick-up",
+          items: [
+            { text: "Collect at the desk with a one-time code" },
+            { text: "Handed out at training, with who collected" },
+            { text: "Kit order windows with size totals" },
+            { text: "Kit asked for when a place is approved" },
+            { text: "Returns inside the window you set" },
+            { text: "Bought by guardians and adult athletes, never a child" },
+          ],
+        },
+        {
+          title: "Money",
+          items: [
+            { text: "Wallet credit first, then card" },
+            { text: "Or added to the family's next invoice" },
+            { text: "Family prices with VAT included" },
+            { text: "A tax invoice for every order" },
+            { text: "Refunds go back the way they paid" },
+            { text: "Guests pay by card and become enquiries" },
+          ],
+        },
+        {
+          title: "Not in the first version",
+          items: [{ text: "Delivery by courier" }, { text: "Outside sellers on your shop" }],
+        },
+      ],
+    },
+    {
+      _type: "growCase",
+      _key: "case",
+      cardLabel: "Sample · Elite Sports Academy",
+      caseTitle: "Zayd's kit, ready before his first session",
+      caseStyle: "display",
+      body: "Mariam Saleh approves Zayd's place in U10 Boys. Fatima Al Zaabi is asked for the kit in the app, picks size 10-11 and pays with her wallet credit and card. On Monday Noor Kareem hands it over at the desk with the collection code.",
+      rows: [
+        { term: "Orders", text: "The U10 Boys kit in 10-11 and a water bottle" },
+        {
+          term: "Pays",
+          text: "AED 215.00, VAT included: AED 40.00 from the wallet, AED 175.00 by card",
+        },
+        { term: "Collects", text: "At the Downtown Sports Park desk, with code 482 719" },
+        { term: "Can return", text: "Unworn kit until Mon 30 Nov" },
+      ],
+      shot: shot(
+        "shop-case",
+        1600,
+        1264,
+        "Sample order KO-0112 for Fatima Al Zaabi: the U10 Boys kit for Zayd and a water bottle, paid from the wallet then by card, handed over by Noor Kareem with the collection code",
+      ),
+    },
+    { _type: "growNext", _key: "next" },
+    closing(
+      "Shop",
+      "See an order from size to collection",
+      undefined,
+      "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.",
+    ),
+  ],
+};
+
+export const DOCS: AnyDoc[] = [WEBSITES, MARKETING, REPORTS, APPS, SETUP, SHOP];

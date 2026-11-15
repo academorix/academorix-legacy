@@ -1,7 +1,7 @@
 /**
  * Documents of the "orgs" area in the 2026-11 redesign (part of the local snapshot, the seed of
- * the Sanity dataset): the Enterprise page `/enterprise` (boards LandEnterpriseP1–P3, phone
- * LandEnterprisePhoneP1–P4), a dark page for academy groups, federations and authorities. It replaces
+ * the Sanity dataset): the Enterprise page `/enterprise` (boards LandEnterprise v2 P1–P3, phone
+ * PhoneP1–P4, canvas v43), a dark page for academy groups, federations and authorities. It replaces
  * `/solutions/academy-groups` (a permanent redirect in next.config.mjs); no earlier document had
  * this slug.
  *
@@ -61,21 +61,14 @@ const PRICE = (() => {
 })();
 
 /**
- * How the own domain is sold on Enterprise, as the price book says it. The owner decided (15 Nov)
- * that it is a priced add-on on every plan; the book still includes it on the higher plans, so
- * the page shows what the book gives (reported as an open decision).
+ * How the own domain is sold. The owner decided (15 Nov) that it is a priced add-on on every plan,
+ * never included; the price book still includes it from Pro, so the words follow the owner's rule
+ * and the price is the one the book sells it for (reported as an open decision).
  */
 const OWN_DOMAIN = (() => {
-  const def = ADD_ONS.own_domain;
-  const on = def.perPlan.enterprise;
-  if (on.kind === "included") return "Included";
-  if (on.kind === "price") {
-    const price = `${money(on.amount.AED)} a month`;
-    const everyPlan = Object.values(def.perPlan).every((p) => p.kind === "price");
-    return `Add-on, ${price}${everyPlan ? ", on every plan" : ""}`;
-  }
-  if (on.kind === "contract") return "By contract";
-  return "Not available";
+  const sold = Object.values(ADD_ONS.own_domain.perPlan).find((p) => p.kind === "price");
+  if (sold?.kind !== "price") return "Add-on, on every plan";
+  return `Add-on, ${money(sold.amount[ACADEMY_PLAN_CURRENCY])} a month, on every plan`;
 })();
 
 const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;
@@ -88,50 +81,43 @@ const STORED = `Stored in the ${REGION.shortName.en}`;
 
 /* ─── Pictures (captured from the boards with apps/web/scripts/land-shot.mjs) ─────────── */
 
-// The hero's four screens: the boards draw browser bars, but the owner's frame rule of 15 Nov
-// keeps an address bar only for academy websites. They take the window frame until the kit's
-// bare frame exists (reported to the foundation), with no address in the bar.
-
 const shot = (s: ProductShot): ProductShot => s;
 
-const HERO_BACK = shot({
-  frame: "window",
-  src: "/shots/orgs/hero-org-home.webp",
+/** The two screens in the band under the hero: light on dark, in the tray, cut by the band. */
+const ORG_HOME = shot({
+  frame: "browser",
+  src: "/shots/orgs/org-home.webp",
   width: 1600,
-  height: 780,
+  height: 927,
   theme: "dark",
-  alt: "The organization home for the sample Elite Sports Group: three academies side by side with athletes, attendance, collected against billed per currency, overdue and concerns raised, worked out 8 minutes ago",
+  tray: true,
+  flush: ["b"],
+  alt: "The organization home for the sample Elite Sports Group: active athletes, collected and overdue per currency, and the three academies side by side, worked out at 16:32",
 });
-const HERO_FRONT = shot({
-  frame: "window",
-  src: "/shots/orgs/hero-command-centre.webp",
-  width: 1560,
-  height: 1173,
+const COMMAND_CENTRE = shot({
+  frame: "browser",
+  src: "/shots/orgs/command-centre.webp",
+  width: 1188,
+  height: 1356,
   theme: "dark",
-  status: "beta",
-  alt: "The command centre overview of an invented authority: academies, licences, athletes and verified staff, an Assistant brief and licences expiring in 30 days. Beta",
+  tray: true,
+  flush: ["b"],
+  alt: "The command centre of an invented authority, in beta: academies, licences, and licences expiring in 30 days, worked out at 02:00",
 });
-const PHONE_BACK = shot({
-  frame: "window",
-  src: "/shots/orgs/hero-org-home-phone.webp",
-  width: 990,
-  height: 870,
+const ORG_HOME_PHONE = shot({
+  frame: "browser",
+  src: "/shots/orgs/org-home-phone.webp",
+  width: 1110,
+  height: 1119,
   theme: "dark",
-  alt: "The organization home for the sample Elite Sports Group: athletes, money per currency and three academies side by side",
-});
-const PHONE_FRONT = shot({
-  frame: "window",
-  src: "/shots/orgs/hero-command-centre-phone.webp",
-  width: 750,
-  height: 633,
-  theme: "dark",
-  status: "beta",
-  alt: "The command centre overview of an invented authority: academies, verified staff and licences expiring in 30 days. Beta",
+  tray: true,
+  flush: ["b", "r"],
+  alt: "The organization home for the sample Elite Sports Group: active athletes and money collected per currency, and the academies side by side, worked out at 16:32",
 });
 
-/** A fragment of a screen on the card's stage. */
-const stage = (name: string, alt: string, width: number, height: number): ProductShot => ({
-  frame: "stage",
+/** A part of a screen, cut by its card (the card draws the edge; nothing scales). */
+const part = (name: string, alt: string, width: number, height: number): ProductShot => ({
+  frame: "detail",
   src: `/shots/orgs/${name}.webp`,
   width,
   height,
@@ -161,9 +147,70 @@ const ENTERPRISE_PAGE: PageDoc = {
       titleMark: "and authorities",
       body: "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in the UAE.",
       ctas: [
-        { label: "Talk to us", href: "#contact", variant: "primary" },
+        { label: "Talk to us", href: "#talk-to-us", variant: "primary" },
         { label: "Security and residency", href: "#security", variant: "secondary" },
       ],
+      rollup: {
+        label:
+          "Roll-up, sample data. Elite Sports Group: 616 active athletes and AED 18,682.00 collected, with SAR 7,950.00 on its own line. Under it three academies: Elite Sports Academy, UAE, 3 branches, 412 athletes, in AED; Elite Sports Riyadh, Saudi Arabia, 180 athletes, in its own currency, SAR; Elite Sports Abu Dhabi, in set-up mode, 24 athletes, not yet counted in money.",
+        group: {
+          name: "Elite Sports Group",
+          meta: "Organization · 3 academies · 2 countries",
+          metaPhone: "Organization · 3 academies",
+          asOf: "16:32",
+          figures: [
+            { value: "616", label: "Active athletes" },
+            { value: "AED 18,682.00", label: "Collected" },
+          ],
+          own: {
+            currency: "SAR",
+            value: "SAR 7,950.00",
+            text: "collected, on its own line",
+            textPhone: "on its own line",
+          },
+        },
+        athletesWord: "athletes",
+        academies: [
+          {
+            name: "Elite Sports Academy",
+            status: "live",
+            statusLabel: "Live",
+            country: "AE",
+            place: "UAE · 3 branches",
+            athletes: "412",
+            currency: { code: "AED", kind: "base" },
+            money: "AED 18,682.00",
+            note: "Collected, last 30 days",
+            notePhone: "collected",
+          },
+          {
+            name: "Elite Sports Riyadh",
+            status: "live",
+            statusLabel: "Live",
+            country: "SA",
+            place: "Saudi Arabia",
+            athletes: "180",
+            currency: { code: "SAR", kind: "own" },
+            money: "SAR 7,950.00",
+            note: "Its own currency, never converted",
+            notePhone: "own currency",
+          },
+          {
+            name: "Elite Sports Abu Dhabi",
+            status: "setup",
+            statusLabel: "Set-up mode",
+            country: "AE",
+            place: "UAE · 1 branch",
+            athletes: "24",
+            currency: { code: "None", kind: "none" },
+            money: "Test payments only",
+            note: "Not yet counted in money",
+            notePhone: "Not yet counted in money",
+          },
+        ],
+        caption: "Sample data: an invented group, three academies in two countries",
+        captionPhone: "Sample data: an invented group, three academies",
+      },
       audienceLabel: "Who this page is for",
       audience: [
         {
@@ -182,16 +229,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Oversight of licences, standards and counts. In beta, by invitation.",
         },
       ],
-      scene: {
-        back: HERO_BACK,
-        front: HERO_FRONT,
-        backPin: "Organization home",
-        frontPin: "Command centre",
-      },
-      phoneScene: { back: PHONE_BACK, front: PHONE_FRONT },
-      caption:
-        "Sample data: the Elite Sports Group organization home, and the command centre of an invented authority. Oversight is in beta.",
-      saysLabel: "What changes for a group",
+    },
+    {
+      _type: "entSays",
+      _key: "says",
+      label: "What changes for a group",
       says: [
         {
           title: "One organization",
@@ -206,6 +248,14 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Who opened a record, when and why, for the academy to read.",
         },
       ],
+      caption:
+        "Sample data: the Elite Sports Group organization home, and the command centre of an invented authority. Oversight is in beta.",
+      captionPhone: "Sample data: the Elite Sports Group organization home.",
+      screens: [
+        { label: "Organization home · academies side by side", shot: ORG_HOME },
+        { label: "Command centre", status: "beta", shot: COMMAND_CENTRE },
+      ],
+      phoneScreen: { label: "Organization home", shot: ORG_HOME_PHONE },
     },
     {
       _type: "entTimeline",
@@ -222,9 +272,9 @@ const ENTERPRISE_PAGE: PageDoc = {
       columns: { step: "Step", does: "What the product does" },
       phases: [
         { label: "Sign-up", at: 0 },
-        { label: "Set-up mode", at: 12 },
+        { label: "Set-up mode", at: 12, low: true, current: true },
         { label: "Readiness", at: 58 },
-        { label: "Live", at: 70 },
+        { label: "Live", at: 70, low: true },
       ],
       steps: [
         {
@@ -274,7 +324,8 @@ const ENTERPRISE_PAGE: PageDoc = {
         {
           icon: "card",
           label: "Payments",
-          note: "Academorix Pay with Stripe, paid to each academy's own account, in its currency.",
+          note: "Academorix Pay with {provider}, paid to each academy's own account, in its currency.",
+          provider: { key: "stripe", name: "Stripe" },
           withStart: 20,
           withWidth: 36,
           apartStart: 54,
@@ -295,6 +346,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         label: "Go live",
         note: "The system checks payments, safety and messages first. Safety lines can't be skipped.",
         check: "Readiness check, then live",
+        checkPhone: "Readiness check",
         checkAt: 59,
         live: "Live",
         liveAt: 87,
@@ -316,64 +368,67 @@ const ENTERPRISE_PAGE: PageDoc = {
         {
           title: "Organization level",
           body: "One switcher for the organization and its academies, and one place to add the next. Each academy keeps its own records, money and settings.",
-          shot: stage(
+          shot: part(
             "level-org",
             "The switcher of the sample Elite Sports Group: the organization, where you are the owner, and its three academies, two in AED and SAR and one in set-up",
-            1170,
-            699,
+            900,
+            627,
           ),
+          crop: { width: 300, start: 40 },
         },
         {
           title: "Roll-ups",
           body: "Athletes, attendance, collected against billed and overdue, side by side. Updated within 10 minutes of a change; money per currency, never converted.",
-          shot: stage(
+          shot: part(
             "level-rollups",
             "Academies side by side for the sample group: athletes, attendance and overdue per academy, each in its own currency",
-            1170,
-            699,
+            1323,
+            627,
           ),
         },
         {
           title: "Roles and reach",
           body: "Owner, admin or viewer, reaching every academy or chosen ones. Out of reach means not there: not a row, a total or a hint.",
-          shot: stage(
+          shot: part(
             "level-members",
             "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy",
-            1170,
-            699,
+            1323,
+            627,
           ),
         },
         {
           title: "Data in the UAE",
           body: `Stored on Amazon Web Services in ${CLOUD_REGION}. Each academy can see where each kind of its data is kept, checked every day.`,
-          shot: stage(
+          shot: part(
             "level-residency",
             "Where your data is kept, checked today: records, files and video, backups and website form entries in the UAE; the Assistant, when on, in the US or EU",
-            1170,
-            699,
+            1020,
+            627,
           ),
+          crop: { width: 340 },
         },
         {
           title: "Audit",
           body: "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.",
           status: "coming",
-          shot: stage(
+          shot: part(
             "level-audit",
-            "An audit line, pay profile updated by Mariam Saleh: the bank account shows its last four digits before and after, salary and routing code stay hidden behind Reveal values",
-            1170,
-            699,
+            "An audit line, pay profile updated by Mariam Saleh: the bank account shows its last four digits before and after, salary and routing code stay hidden",
+            1323,
+            627,
           ),
         },
         {
           title: "Single sign-on, where offered",
           body: "Officials at an authority sign in with its own identity provider, with roles for each office. For academy groups, ask us.",
           status: "beta",
-          shot: stage(
+          shot: part(
             "level-sso",
             "Sign in to Oversight for an invented authority: continue with its own sign-in, or use a passkey; roles come from the authority, one per office",
-            1170,
-            699,
+            963,
+            627,
           ),
+          crop: { width: 320, start: 50 },
         },
       ],
       caption:
@@ -398,6 +453,8 @@ const ENTERPRISE_PAGE: PageDoc = {
         { label: "Request our DPA", href: "/trust#dpa" },
       ],
       ledgerLabel: "Where each kind of data is kept",
+      ledgerAnchor: "data-residency",
+      ledgerHead: { what: "What", where: "Where" },
       ledger: [
         {
           title: "Academy records, files, video and backups",
@@ -439,9 +496,9 @@ const ENTERPRISE_PAGE: PageDoc = {
       },
       cert: {
         title: "Certifications",
-        chip: "SOC 2 Type I · planned",
+        chip: "SOC 2 Type I · preparing",
         paragraphs: [
-          "We don't hold a security certification today. SOC 2 Type I is the first we plan to pursue, with no date yet, and the trust centre will say when it moves.",
+          "Independent certification is next. We are preparing for SOC 2 Type I, starting with a review of how our controls are designed.",
           "We answer security questionnaires and supplier forms during onboarding, and sign a data processing agreement.",
         ],
       },
@@ -461,33 +518,33 @@ const ENTERPRISE_PAGE: PageDoc = {
           kicker: "Elite Sports Group · organization",
           title: "Three academies, one home for the owner",
           body: "Khalid sees each academy's athletes, attendance and money side by side, and opens any one of them from the same switcher.",
-          shot: stage(
+          shot: part(
             "case-group",
             "The sample Elite Sports Group: 616 active athletes across 3 academies, listed one by one",
-            1164,
-            1161,
+            1260,
+            834,
           ),
         },
         {
           kicker: "Elite Sports Riyadh · Saudi Arabia",
           title: "A second country, a second currency",
           body: "Riyadh bills families in SAR and is paid to its own account. The group's totals keep AED and SAR on their own lines.",
-          shot: stage(
+          shot: part(
             "case-currency",
             "Collected of billed, per currency: one line in AED and one in SAR, never one converted figure",
-            1164,
-            1239,
+            1260,
+            912,
           ),
         },
         {
           kicker: "Elite Sports Abu Dhabi · new academy",
           title: "A new academy, opened in set-up mode",
           body: "Staff build teams and import athletes while families hear nothing. One readiness check, then the held invitations go out.",
-          shot: stage(
+          shot: part(
             "case-setup",
             "Set-up, 2 of 6 in set-up mode: first team added, a coach invited and athletes being added with 8 rows to fix, payments needing information",
-            1164,
-            1161,
+            1260,
+            834,
           ),
         },
         {
@@ -495,11 +552,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           title: "A federation pilot on sample data",
           body: "Officials see licences, staff checks and counts for every academy. Never a child's name.",
           status: "beta",
-          shot: stage(
+          shot: part(
             "case-federation",
             "The overview of an invented authority: academies, staff fully verified and licences expiring in 30 days",
-            1164,
-            1305,
+            1260,
+            978,
           ),
         },
       ],
@@ -507,7 +564,7 @@ const ENTERPRISE_PAGE: PageDoc = {
     {
       _type: "entContact",
       _key: "contact",
-      anchor: "contact",
+      anchor: "talk-to-us",
       label: { lead: "Talk to us" },
       title: "Tell us how your academies are set up",
       lede: "A person from our team reads every message and replies from hello@academorix.com.",
@@ -566,6 +623,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
       },
     },
+    { _type: "entNext", _key: "next", anchor: "keep-exploring" },
   ],
 };
 

@@ -1,32 +1,25 @@
 import { ShieldCheck } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
 
-import type { SafetyTrackerSection } from "@/lib/marketing/content";
+import type { SafetyHeroSection } from "@/lib/marketing/content";
 
-import { Eyebrow, More, Slab, Title } from "../../kit/base";
+import { Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import type { SectionProps } from "../types";
 import { SafetyShot } from "./parts";
 
 /**
- * `safetyTracker` — the night hero of `/safety`: the page title beside the family app's pickup code,
- * then one session as a guardian follows it (arrived, checked in, running, ended, picked up). The
- * hero's actions follow the board: the trust centre as the outline button and a quiet link down to
- * pickup; the page's one lime action ("Book a demo") is the header's and the closing band's.
+ * `safetyHero` — the night hero of `/safety` (board LandSafetyPageP1): the page title beside the
+ * family app's pickup code (the zoomed phone, the code lifted in front of it), then one session as
+ * a guardian follows it (arrived, checked in, running, ended, picked up). The hero's actions follow
+ * the board: the trust centre as the ghost button and a quiet link down to pickup; the page's one
+ * lime action ("Book a demo") is the closing band's.
  */
-export function SafetyHero({ section, site }: SectionProps<SafetyTrackerSection>) {
+export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
   const id = section.anchor ?? section._key;
-  const shot = section.shot;
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-hero dark ld-band" id={id}>
-      <Slab />
       <div className="ld-wrap relative flex flex-col gap-12 min-[900px]:gap-14">
-        <div
-          className={cn(
-            "grid items-center gap-(--ld-col-gap)",
-            shot && "min-[900px]:grid-cols-[minmax(0,1fr)_300px]",
-          )}
-        >
+        <div className="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,1fr)_360px]">
           <div className="flex min-w-0 flex-col items-start gap-6">
             <div className="flex flex-wrap items-center gap-3">
               {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
@@ -68,7 +61,16 @@ export function SafetyHero({ section, site }: SectionProps<SafetyTrackerSection>
               </p>
             ) : null}
           </div>
-          {shot ? <SafetyShot priority settings={site.settings} shot={shot} /> : null}
+          <SafetyShot
+            className="sf-hero-shot"
+            lift={section.lift}
+            liftSide="start"
+            liftWidth={section.liftWidth}
+            priority
+            settings={site.settings}
+            shot={section.shot}
+            width={360}
+          />
         </div>
         <div className="flex flex-col gap-4">
           {section.stepsLabel ? (
@@ -82,7 +84,7 @@ export function SafetyHero({ section, site }: SectionProps<SafetyTrackerSection>
           >
             {section.steps.map((s) => (
               <li
-                key={s.key}
+                key={s.time + s.label}
                 className="flex min-w-0 gap-4 border-s-2 border-mark py-1 ps-4 min-[600px]:flex-col min-[600px]:gap-2 min-[600px]:border-s-0 min-[600px]:border-t-2 min-[600px]:py-0 min-[600px]:ps-0 min-[600px]:pt-4"
               >
                 <span className="ld-stat-v w-20 flex-none text-[28px]! min-[600px]:w-auto min-[600px]:text-[32px]!">

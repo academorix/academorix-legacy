@@ -78,7 +78,16 @@ export const integrationsHero = defineSection(
     text("body", { required: true }),
     link("primary", true),
     link("secondary"),
-    str("mosaicLabel", { required: true }),
+    str("hubLabel", { required: true }),
+    objList(
+      "groups",
+      "integrationHubGroup",
+      [
+        str("label", { required: true }),
+        strList("providers", { required: true, description: PROVIDER }),
+      ],
+      { required: true, description: "The hub's groups, in the phone list's order." },
+    ),
     str("liveKey", { required: true, description: "{count} is read from the catalogue." }),
     str("comingKey", { required: true, description: "{count} is read from the catalogue." }),
     str("worksWith", { required: true }),
@@ -191,7 +200,15 @@ export const integrationsNext = defineSection(
 export const integrationsClose = defineSection(
   "integrationsClose",
   "Integrations: closing band",
-  [text("body", { required: true }), link("primary", true), link("secondary"), str("fine")],
+  [
+    text("body", { required: true }),
+    link("primary", true),
+    link("secondary"),
+    str("fine"),
+    bool("quiet", {
+      description: "Every action is the outline button (the page's lime action is in its hero).",
+    }),
+  ],
   { requireTitle: true },
 );
 

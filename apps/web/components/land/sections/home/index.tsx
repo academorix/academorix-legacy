@@ -10,21 +10,35 @@ import {
   AcademyCharts,
   AiTeaser,
   DayTimeline,
+  HomeDataBand,
+  HomeFacts,
+  HomeFeature,
+  HomeSafety,
   RtlDemo,
   SafetyHighlight,
   TrustLogos,
 } from "./bands";
 import { HomeCapabilities } from "./capabilities";
+import { HomeDay } from "./day";
+import { HomeHero } from "./hero";
 import { PersonaCards } from "./persona-cards";
-import { PersonaHero } from "./persona-hero";
+import { HomePlatform } from "./platform";
 import { PlayerCardHolo } from "./player-card-holo";
 import { HomePricing, PricingTeaser } from "./pricing";
 import { SolutionIndex } from "./solution-index";
 import { SportGrid } from "./sport-grid";
 import { SportSwitcher } from "./sport-switcher";
+import { HomeSports } from "./sports";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
-  personaHero: PersonaHero,
+  homeHero: HomeHero,
+  homeFacts: HomeFacts,
+  homePlatform: HomePlatform,
+  homeDay: HomeDay,
+  homeSports: HomeSports,
+  homeSafety: HomeSafety,
+  homeFeature: HomeFeature,
+  homeDataBand: HomeDataBand,
   trustLogos: TrustLogos,
   solutionIndex: SolutionIndex,
   sportSwitcher: SportSwitcher,

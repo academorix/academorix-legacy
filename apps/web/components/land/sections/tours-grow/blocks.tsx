@@ -9,12 +9,14 @@ import { cn } from "@heroui/styles";
 import type {
   GrowCardsSection,
   GrowCaseSection,
+  GrowPlansSection,
   GrowPriceCell,
   GrowPricesSection,
   GrowProvidersSection,
   GrowStepsSection,
 } from "@/lib/marketing/content";
 
+import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Status } from "../../kit/base";
 import { Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
@@ -173,6 +175,46 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
             </p>
           ))}
         </div>
+      ) : null}
+    </Band>
+  );
+}
+
+/* -------------------------------------------------------------------------------- plans */
+
+/**
+ * `growPlans` — the head (title on the start side, the lede on the far side), a cell per plan (a
+ * value with its unit and a quiet line; a word such as "Included" in the display face) and notes
+ * with an icon under it (board LandModuleShop, "An add-on, priced plainly").
+ */
+export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
+  return (
+    <Band section={section}>
+      <GrowHead layout="split" section={section} settings={site.settings} />
+      <dl className="tg-plans">
+        {section.plans.map((p) => (
+          <div key={p.name}>
+            <dt className="tg-plans-n">{p.name}</dt>
+            <dd className={cn("tg-plans-v", !p.unit && "is-word")}>
+              {p.value}
+              {p.unit ? <small> {p.unit}</small> : null}
+            </dd>
+            {p.sub ? <dd className="ld-small text-muted">{p.sub}</dd> : null}
+          </div>
+        ))}
+      </dl>
+      {section.notes?.length ? (
+        <ul className="tg-plan-notes">
+          {section.notes.map((n) => (
+            <li key={n.title}>
+              {n.icon ? <Icon className="tg-plan-notes-i" name={n.icon} /> : null}
+              <span className="flex flex-col gap-1">
+                <h3 className="tg-plan-notes-t">{n.title}</h3>
+                <p className="ld-small text-muted">{n.body}</p>
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </Band>
   );

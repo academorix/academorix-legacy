@@ -1,8 +1,8 @@
 /**
- * What the Pay, Finance, Coaching, app and Messaging boards (canvas-v21-3) draw beyond the
- * capability template: the hero with chips or store tiles, the split with a chip, a titled problem
- * box, a fine note or a tray of live rows, the card fee by plan, and full-width rows under
- * hairlines. Built on the template's own parts and classes (`../modules/parts`, styles/land/
+ * What the Pay, Finance, Coaching, app and Messaging boards (canvas-v21-4) draw beyond the
+ * capability template: the hero with the product's lockup, chips or store tiles, the split with a
+ * chip, a titled problem box, a fine note or a tray of live rows, the card fee by plan, full-width
+ * rows under hairlines, and the closing band whose actions keep their own styles. Built on the template's own parts and classes (`../modules/parts`, styles/land/
  * modules.css), so the pages read as one family. Server components; every word comes from the
  * section.
  */
@@ -12,6 +12,8 @@ import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
 import type {
+  Cta as CtaLink,
+  RunClosingSection,
   RunFeesSection,
   RunHeroSection,
   RunListSection,
@@ -24,12 +26,13 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Eyebrow, More, Status } from "../../kit/base";
+import { Bars, Eyebrow, More, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Photo } from "../../kit/photo";
 import { SmartLink } from "../../util/smart-link";
 import { ANCHOR_CLASS, CheckList, Guides, Label, MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
+import { RunLockup } from "./lockup";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -191,7 +194,9 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
     >
       <div className={cn("ld-wrap", split && "mod-hero-grid")}>
         <div className="mod-hero-t">
-          {section.eyebrow ? (
+          {section.lockup && section.lockupLabel ? (
+            <RunLockup label={section.lockupLabel} lockup={section.lockup} />
+          ) : section.eyebrow ? (
             split ? (
               <Label note={section.eyebrowNote}>{section.eyebrow}</Label>
             ) : (
@@ -424,5 +429,58 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
         })}
       </ul>
     </Band>
+  );
+}
+
+/* -------------------------------------------------------------------------------- closing */
+
+/** A closing action's look: lime only where the document says `primary`. */
+const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "outline" | "ghost"> = {
+  primary: "primary",
+  secondary: "outline",
+  tertiary: "ghost",
+};
+
+/**
+ * The template's light closing band (`moduleClosing`, kit LandCtaBand) with each action's own
+ * variant, so a page whose one lime action sits elsewhere (the app: "Download the app") keeps the
+ * band's demo as a secondary button. Same classes as the template (styles/land/modules.css).
+ */
+export function RunClosing({ section }: SectionProps<RunClosingSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section aria-labelledby={`${id}-heading`} className="mod-cta" id={id}>
+      <Bars className="mod-cta-bars max-md:hidden" size="sm" />
+      <div className="ld-wrap mod-cta-grid">
+        <div className="flex flex-col items-start gap-5">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <h2 className="ld-h1" id={`${id}-heading`}>
+            <MarkTitle mark={section.titleMark} style="slab" title={section.title} />
+          </h2>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+        </div>
+        <div className="mod-cta-act">
+          <Cta
+            block
+            href={section.primary.href}
+            size="lg"
+            variant={LOOK[section.primary.variant ?? "primary"]}
+          >
+            {section.primary.label}
+          </Cta>
+          {section.secondary ? (
+            <Cta
+              block
+              href={section.secondary.href}
+              size="lg"
+              variant={LOOK[section.secondary.variant ?? "secondary"]}
+            >
+              {section.secondary.label}
+            </Cta>
+          ) : null}
+          {section.fine ? <p className="ld-fine">{section.fine}</p> : null}
+        </div>
+      </div>
+    </section>
   );
 }

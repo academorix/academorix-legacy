@@ -1,9 +1,10 @@
 /* Styles of the "coach-studio" area (the Coach Studio page, /product/coach-studio, boards
-   LandCoachStudioLayers*) that Tailwind utilities and styles/land.css do not cover: the layer stack
-   (an isometric group of planes, orthographic, placed in cqw of its stage), its marks, the drawings on
-   the planes, and the small product pieces beside a lifted layer. Tokens only; logical properties
-   outside the stage (the stage is a left-to-right drawing). No animation: a pose is one number, `--p`
-   (0 apart, 1 flat or lifted), so a later motion pass can drive it. Everything inside @layer components. */
+   LandCoachStudioLayers*, canvas v43 "every sport") that Tailwind utilities and styles/land.css do not
+   cover: the layer stack (an isometric group of planes, orthographic, placed in cqw of its stage), its
+   marks, the drawings on the planes (a sport's surface keeps its colours in light and dark, like a
+   printed board), and the product pieces drawn in words. Tokens only; logical properties outside the
+   stage (the stage is a left-to-right drawing). No animation: a pose is one number, `--p` (0 apart,
+   1 flat or lifted), so the later motion pass can drive it. Everything inside @layer components. */
 @layer components {
   /* ── the stage ─────────────────────────────────────────────────────────────────────────────────── */
   .csl-stage {
@@ -14,17 +15,18 @@
     overflow: hidden;
     background: var(--background);
     color: var(--foreground);
-    border: 1px solid var(--separator);
-    border-radius: var(--radius-lg);
+    border-radius: calc(var(--radius-lg) * 2);
+    box-shadow: inset 0 0 0 1px var(--separator);
   }
   .csl-hatch {
     position: absolute;
     inset: 0;
     pointer-events: none;
+    opacity: 0.55;
     background-image: repeating-linear-gradient(
-      -45deg,
-      color-mix(in oklab, var(--foreground) 7%, transparent) 0 1px,
-      transparent 1px 12px
+      135deg,
+      color-mix(in oklch, var(--border) 70%, transparent) 0 1px,
+      transparent 1px 9px
     );
   }
   .csl-stack {
@@ -55,46 +57,62 @@
     position: absolute;
     transform-style: preserve-3d;
     transform: translateZ(calc(var(--z0) + var(--dz) * var(--p, 1)));
-    border: 1px solid transparent;
+    border-radius: var(--radius);
   }
-  .csl-gl {
-    background: color-mix(in oklab, var(--white) 3%, transparent);
-    border-color: color-mix(in oklab, var(--white) 26%, transparent);
+  .csl-pl > svg {
+    border-radius: inherit;
   }
-  .csl-aip {
-    background: color-mix(in oklab, var(--volt) 4%, transparent);
-    border: 1.5px dashed color-mix(in oklab, var(--volt) 70%, transparent);
+  .csl-pl.csl-surf {
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--white) 30%, transparent),
+      0 40px 50px -24px color-mix(in oklch, var(--ink) 80%, transparent);
+  }
+  .csl-pl.csl-gl {
+    background: color-mix(in oklch, var(--white) 2%, transparent);
+    box-shadow: inset 0 0 0 1.25px color-mix(in oklch, var(--white) 42%, transparent);
+  }
+  .csl-pl.csl-aip {
+    background: color-mix(in oklch, var(--volt) 5%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--volt);
+    outline: 1.5px dashed color-mix(in oklch, var(--volt) 70%, transparent);
+    outline-offset: 5px;
   }
   .csl-pl.csl-on {
-    background: color-mix(in oklab, var(--volt) 7%, transparent);
-    border: 2px solid var(--volt);
+    background: color-mix(in oklch, var(--volt) 11%, transparent);
+    box-shadow:
+      inset 0 0 0 2.5px var(--volt),
+      0 0 0 6px color-mix(in oklch, var(--volt) 22%, transparent);
   }
   .csl-dim .csl-pl:not(.csl-on) {
-    opacity: 0.4;
+    opacity: 0.34;
+  }
+  .csl-dim .csl-pl.csl-surf:not(.csl-on) {
+    opacity: 0.82;
   }
   .csl-pl.csl-off {
     opacity: 0.16;
-    border-style: dashed;
+    outline: 1.5px dashed color-mix(in oklch, var(--white) 50%, transparent);
   }
   .csl-ptag {
     position: absolute;
     left: 2%;
-    bottom: 3%;
-    padding: 0.2em 0.55em;
+    top: 2.6%;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35em 0.7em;
+    border-radius: var(--radius-sm);
     font-family: var(--font-sans);
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: 0.06em;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: nowrap;
-    color: var(--white);
-    background: color-mix(in oklab, var(--ink) 82%, transparent);
-    border: 1px solid color-mix(in oklab, var(--white) 22%, transparent);
+    color: var(--chalk);
+    background: color-mix(in oklch, var(--ink) 78%, transparent);
   }
   .csl-pl.csl-on .csl-ptag {
     color: var(--ink);
     background: var(--volt);
-    border-color: var(--volt);
   }
 
   /* ── the marks beside the stack ────────────────────────────────────────────────────────────────── */
@@ -112,24 +130,25 @@
   }
   .csl-ll {
     fill: none;
-    stroke: color-mix(in oklab, var(--foreground) 40%, transparent);
+    stroke: color-mix(in oklch, var(--foreground) 55%, transparent);
     stroke-width: 1;
-    stroke-dasharray: 2 3;
+    stroke-dasharray: 3 3;
     vector-effect: non-scaling-stroke;
   }
   .csl-ld {
     fill: var(--background);
-    stroke: color-mix(in oklab, var(--foreground) 70%, transparent);
-    stroke-width: 1;
+    stroke: var(--foreground);
+    stroke-width: 1.5;
     vector-effect: non-scaling-stroke;
   }
   .csl-ll.csl-hot {
-    stroke: var(--volt);
+    stroke: var(--mark);
+    stroke-width: 1.5;
     stroke-dasharray: none;
   }
   .csl-ld.csl-hot {
-    fill: var(--volt);
-    stroke: var(--volt);
+    fill: var(--mark);
+    stroke: var(--mark);
   }
   .csl-lab {
     position: absolute;
@@ -146,10 +165,12 @@
     line-height: 1.35;
   }
   .csl-n {
+    flex: none;
     font-family: var(--font-display);
     font-style: italic;
     font-weight: 900;
     line-height: 1;
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
   .csl-t {
@@ -158,19 +179,20 @@
     gap: 6px;
     font-family: var(--font-sans);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .csl-hot .csl-n,
   .csl-num.csl-hot {
-    color: var(--volt);
+    color: var(--mark);
   }
   .csl-lstate {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    margin-top: 2px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    gap: 5px;
+    margin-top: 4px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--muted);
   }
@@ -179,14 +201,14 @@
     height: 1.1em;
   }
   .csl-lstate.csl-on {
-    color: var(--volt);
+    color: var(--mark);
   }
   .csl-num {
     position: absolute;
     transform: translateY(-50%);
     font-family: var(--font-display);
     font-style: italic;
-    font-weight: 800;
+    font-weight: 900;
     line-height: 1;
     color: var(--muted);
   }
@@ -196,75 +218,50 @@
     transform: translateY(calc(var(--drop) * (1 - var(--p, 1))));
   }
 
-  /* the bracketed note beside the hero's stack */
-  .csl-brk {
+  /* the editor bar over a stage: the compact Studio lockup, the drill and the surface */
+  .csl-ebar {
     position: absolute;
-    padding: 1.2cqw 1.4cqw;
-    font-size: max(12px, 1.25cqw);
-    color: var(--foreground);
-  }
-  .csl-brk .k1,
-  .csl-brk .k2 {
-    position: absolute;
-    inset: 0;
-  }
-  .csl-brk .k1::before,
-  .csl-brk .k1::after,
-  .csl-brk .k2::before,
-  .csl-brk .k2::after {
-    content: "";
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border-color: color-mix(in oklab, var(--foreground) 50%, transparent);
-    border-style: solid;
-    border-width: 0;
-  }
-  .csl-brk .k1::before {
-    top: 0;
-    left: 0;
-    border-top-width: 1px;
-    border-left-width: 1px;
-  }
-  .csl-brk .k1::after {
-    top: 0;
-    right: 0;
-    border-top-width: 1px;
-    border-right-width: 1px;
-  }
-  .csl-brk .k2::before {
-    bottom: 0;
-    left: 0;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-  }
-  .csl-brk .k2::after {
-    bottom: 0;
-    right: 0;
-    border-bottom-width: 1px;
-    border-right-width: 1px;
-  }
-  .csl-brk .kk {
+    z-index: 6;
+    top: 20px;
+    left: 20px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    height: 40px;
+    padding: 0 14px 0 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 8px 20px -10px color-mix(in oklch, var(--ink) 50%, transparent);
+    font: 500 13px/1.2 var(--font-sans);
+    white-space: nowrap;
+  }
+  .csl-ebar > i {
+    flex: none;
+    width: 1px;
+    height: 18px;
+    background: var(--separator);
+  }
+  .csl-ebar b {
     font-weight: 600;
-    font-size: 0.85em;
   }
-  .csl-brk p {
-    margin: 0.5em 0 0;
-    line-height: 1.5;
-  }
-
-  /* the editor the hero's layers lie on when flat */
-  .csl-editor {
-    position: absolute;
+  .csl-ebar span:not(.lk-fam) {
+    color: var(--muted);
   }
 
   /* ── the hero ──────────────────────────────────────────────────────────────────────────────────── */
   .csl-hero {
     position: relative;
     overflow: hidden;
+    /* the product bar (56px, 48px on a phone) lies over the top of the page */
+    padding-block: calc(56px + 32px) 96px;
+  }
+  @media (max-width: 767px) {
+    .csl-hero {
+      padding-block: calc(48px + 24px) 64px;
+    }
   }
   .csl-guides {
     position: absolute;
@@ -275,105 +272,79 @@
   }
   .csl-hero-wrap {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
   }
   .csl-hero-head {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 20px;
-    max-width: 780px;
+    max-width: 920px;
     margin-inline: auto;
     text-align: center;
   }
   .csl-hero-head .ld-lead {
+    max-width: 780px;
     margin: 0;
     color: var(--muted);
+  }
+  .by-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px 20px;
+    margin: 0;
+  }
+  .by-lead .ld-st {
+    font-size: 12.5px;
   }
   .csl-hero-actions {
     justify-content: center;
   }
-  .csl-steps {
+  /* the sport switch above the stack */
+  .csl-sports {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin: 40px 0 28px;
+    max-width: 1000px;
+    margin-inline: auto;
   }
-  .csl-stepc {
+  .csl-sp {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 14px 0 6px;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
     border-radius: 9999px;
-    border: 1px solid transparent;
-    font: 500 13px/1 var(--font-sans);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 500 15px/1 var(--font-sans);
     color: var(--muted);
+    white-space: nowrap;
   }
-  .csl-stepc b {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 9999px;
-    border: 1px solid var(--separator);
-    font: 600 12px/1 var(--font-sans);
+  .csl-sp svg {
+    width: 16px;
+    height: 16px;
   }
-  .csl-stepc[aria-pressed="true"] {
-    background: var(--surface-secondary);
-    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
-    color: var(--foreground);
+  .csl-sp[aria-checked="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: none;
     font-weight: 600;
   }
-  .csl-stepc[aria-pressed="true"] b {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-foreground);
+  .csl-panes {
+    margin-top: -16px;
   }
   .csl-hero-desk {
     max-width: 1200px;
     margin-inline: auto;
   }
-  .csl-hero-desk .csl-stage {
-    border-radius: 0;
-  }
-  /* the states: 0 apart, 1 halfway, 2 flat on the editor; the marks and names give way as it settles */
+  /* the hero holds the stack apart; the later motion pass drives `--p` with the scroll */
   .csl-drive {
     --p: 0;
-  }
-  .csl-drive[data-state="1"] {
-    --p: 0.5;
-  }
-  .csl-drive[data-state="2"] {
-    --p: 1;
-  }
-  .csl-drive .csl-marks,
-  .csl-drive .csl-brk,
-  .csl-drive .csl-ptag {
-    opacity: calc(1 - var(--p) * 2);
-  }
-  .csl-drive .csl-editor {
-    opacity: calc(var(--p) * 2 - 0.6);
-  }
-  .csl-chips.csl-flatchips {
-    display: none;
-    justify-content: center;
-    margin-top: 16px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .csl-drive,
-    .csl-drive[data-state] {
-      --p: 1;
-    }
-    .csl-steps {
-      display: none;
-    }
-    .csl-hero-desk {
-      margin-top: 40px;
-    }
-    .csl-chips.csl-flatchips {
-      display: flex;
-    }
   }
   .csl-hero-phone {
     display: none;
@@ -406,10 +377,16 @@
     .csl-hero-desk {
       display: none;
     }
+    .csl-hero-wrap {
+      gap: 24px;
+    }
     .csl-hero-head {
       align-items: flex-start;
       text-align: start;
       gap: 16px;
+    }
+    .by-lead {
+      justify-content: flex-start;
     }
     .csl-hero-actions {
       justify-content: flex-start;
@@ -418,62 +395,46 @@
     .csl-hero-actions > * {
       flex: 1 1 0;
     }
+    .csl-sports {
+      gap: 6px;
+      justify-content: flex-start;
+    }
+    .csl-sp {
+      height: 34px;
+      padding: 0 12px;
+      font-size: 14px;
+    }
+    .csl-panes {
+      margin-top: 0;
+    }
     .csl-hero-phone {
       display: flex;
       flex-direction: column;
       gap: 24px;
-      margin-top: 28px;
+    }
+    .csl-hero-phone .csl-stage {
+      max-width: 420px;
+    }
+    .csl-ebar {
+      top: 12px;
+      left: 12px;
+      height: 34px;
+      gap: 10px;
+      padding: 0 12px 0 10px;
+      font-size: 12px;
+    }
+    .csl-ebar span:not(.lk-fam) {
+      display: none;
     }
   }
 
-  /* ── the scroll states ─────────────────────────────────────────────────────────────────────────── */
+  /* ── one board: apart, together, the flat board ────────────────────────────────────────────────── */
   .csl-states-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px 48px;
-  }
-  .csl-rail {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: center;
-    gap: 24px;
-  }
-  .csl-rail::before,
-  .csl-rail::after {
-    content: "";
-    position: absolute;
-    inset-inline-start: 0;
-    top: 50%;
-    height: 3px;
-    margin-top: -1.5px;
-    border-radius: 9999px;
-  }
-  .csl-rail::before {
-    width: 100%;
-    background: var(--separator);
-  }
-  .csl-rail::after {
-    width: 50%;
-    background: var(--mark);
-  }
-  .csl-rail span {
-    position: relative;
-    z-index: 1;
-    justify-self: center;
-    padding: 3px 10px;
-    border-radius: 9999px;
-    border: 1px solid var(--separator);
-    background: var(--surface);
-    font: 600 12px/1.2 var(--font-sans);
-    color: var(--muted);
-  }
-  .csl-rail span.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-foreground);
+    gap: 16px 48px;
   }
   .csl-states {
     display: grid;
@@ -482,6 +443,11 @@
     list-style: none;
     margin: 0;
     padding: 0;
+    counter-reset: csl-state;
+  }
+  .csl-states > li {
+    counter-increment: csl-state;
+    min-width: 0;
   }
   .csl-state {
     display: flex;
@@ -492,27 +458,43 @@
   .csl-sn {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: 12px;
   }
   .csl-sn b {
-    font: italic 900 28px/1 var(--font-display);
+    font: italic 900 40px/0.9 var(--font-display);
     color: var(--mark);
   }
+  .csl-sn b::before {
+    content: counter(csl-state);
+  }
   .csl-sn span {
-    font: 600 16px/1.3 var(--font-sans);
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .csl-flatfr {
+    max-width: 384px;
+  }
+  @media (max-width: 899px) {
+    .csl-states {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .csl-states .csl-stage,
+    .csl-flatfr {
+      max-width: 420px;
+    }
   }
 
   /* ── the rules ─────────────────────────────────────────────────────────────────────────────────── */
   .csl-rules {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 24px 40px;
+    grid-template-columns: 340px repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px 48px;
   }
   .csl-rule-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -520,15 +502,26 @@
   .csl-rule-list li {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    font: 400 15px/1.45 var(--font-sans);
+    gap: 12px;
+    font: 500 17px/1.4 var(--font-sans);
   }
   .csl-rule-list svg {
     flex: none;
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--accent-soft);
     color: var(--mark);
+  }
+  @media (max-width: 1023px) {
+    .csl-rules {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .csl-rules > div {
+      grid-column: 1 / -1;
+    }
   }
   @media (max-width: 899px) {
     .csl-rules {
@@ -537,6 +530,12 @@
     }
     .csl-rules > div {
       margin-bottom: 8px;
+    }
+    .csl-rule-list {
+      gap: 14px;
+    }
+    .csl-rule-list li {
+      font-size: 15px;
     }
   }
 
@@ -547,7 +546,7 @@
     grid-template-rows: 1fr auto auto 1fr;
     grid-template-areas: "stage ." "stage copy" "stage extra" "stage .";
     column-gap: 64px;
-    row-gap: 20px;
+    row-gap: 24px;
   }
   .csl-row.csl-flip {
     grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
@@ -597,50 +596,212 @@
     align-items: center;
     gap: 10px;
     margin: 0;
-    font: 600 13px/1.3 var(--font-sans);
+    font: 600 13px/1 var(--font-sans);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
   }
   .csl-kick b {
-    padding: 2px 8px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
     background: var(--accent);
     color: var(--accent-foreground);
     transform: skewX(var(--lean));
-    font: italic 900 14px/1.2 var(--font-display);
+    font: italic 900 16px/1 var(--font-display);
     letter-spacing: 0;
   }
   .csl-kick b span {
     display: inline-block;
     transform: skewX(calc(var(--lean) * -1));
   }
-  .csl-wide {
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-  }
-  .csl-wide-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 20px 48px;
-  }
-  .csl-wide-head .ld-lead {
-    color: var(--muted);
-  }
-  .csl-wide-row {
+
+  /* ── session plans ─────────────────────────────────────────────────────────────────────────────── */
+  .csl-cmp {
     display: grid;
-    grid-template-columns: minmax(0, 552px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: center;
-    gap: 32px;
+    gap: 64px;
   }
-  @media (max-width: 899px) {
-    .csl-wide {
+  .csl-plan {
+    max-width: 560px;
+  }
+  .csl-plan .csl-card {
+    max-width: none;
+  }
+  @media (max-width: 1023px) {
+    .csl-cmp {
+      grid-template-columns: minmax(0, 1fr);
       gap: 24px;
     }
-    .csl-wide-row {
+  }
+  .csl-week {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .csl-wk {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    border-top: 1px solid var(--separator);
+    font-size: 14px;
+  }
+  .csl-wk:first-child {
+    border-top: 0;
+  }
+  .csl-wk .d {
+    font: 600 13px/1.25 var(--font-sans);
+    color: var(--muted);
+  }
+  .csl-wk .w b {
+    display: block;
+    font: 600 14px/1.3 var(--font-sans);
+  }
+  .csl-wk .w small {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  @media (max-width: 899px) {
+    .csl-wk {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 4px 12px;
+      padding: 10px 0;
+    }
+    .csl-wk > .csl-lchip {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  /* ── Present mode: the tablet cut by its panel, the step control lifted ───────────────────────── */
+  .csl-liveb {
+    container-type: inline-size;
+    aspect-ratio: 1200 / 560;
+    border-radius: 24px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .csl-tab {
+    position: absolute;
+    top: 4cqw;
+    inset-inline-start: 9.2cqw;
+    width: 79.6cqw;
+  }
+  .csl-tab img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .csl-lift {
+    inset-inline-start: 4.7cqw;
+    bottom: 3.3cqw;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 12px 12px;
+  }
+  .csl-pbtn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    color: var(--foreground);
+  }
+  .csl-pbtn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .csl-pbtn.csl-play {
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .csl-pstep {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .csl-pstep b {
+    font: 600 16px/1.2 var(--font-sans);
+  }
+  .csl-pstep small {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  @media (max-width: 899px) {
+    .csl-liveb {
+      aspect-ratio: auto;
+      height: 380px;
+      border-radius: 20px;
+    }
+    .csl-tab {
+      top: 24px;
+      inset-inline-start: -112cqw;
+      width: 230cqw;
+    }
+    .csl-lift {
+      inset-inline-start: 12px;
+      bottom: 16px;
+      gap: 8px;
+      padding: 8px 12px 8px 8px;
+    }
+    .csl-pbtn {
+      width: 40px;
+      height: 40px;
+    }
+    .csl-pbtn.csl-play {
+      width: 46px;
+      height: 46px;
+    }
+  }
+
+  /* ── by sport: the three kinds of board ────────────────────────────────────────────────────────── */
+  .csl-kinds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .csl-kind {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+  .csl-kind .kh {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .csl-kind .kh h3 {
+    font: 600 18px/1.3 var(--font-sans);
+  }
+  .csl-kind .kh p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  @media (max-width: 1023px) {
+    .csl-kinds {
       grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+      max-width: 480px;
     }
   }
 
@@ -655,53 +816,64 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-width: 460px;
-    padding: 16px 18px;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    border: 1px solid var(--separator);
-    box-shadow: var(--surface-shadow);
+    max-width: 480px;
+    padding: 16px;
+    color: var(--foreground);
     font: 400 14px/1.45 var(--font-sans);
   }
+  .csl-card {
+    border-radius: calc(var(--radius-lg) * 1.5);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
   .csl-draft {
-    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    max-width: 440px;
+    border-radius: calc(var(--radius-lg) * 2);
+    background: var(--overlay);
+    box-shadow: var(--overlay-shadow);
+    border-inline-start: 3px solid var(--mark);
   }
   .csl-ch {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 0;
-    font: 600 14px/1.3 var(--font-sans);
+    font: 600 14px/1.2 var(--font-sans);
   }
   .csl-ch > svg {
     flex: none;
     width: 16px;
     height: 16px;
+    color: var(--muted);
   }
   .csl-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
     margin: 0;
   }
   .csl-fields dt {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--muted);
   }
   .csl-fields dd {
     margin: 4px 0 0;
   }
   .csl-fld {
-    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
     border-radius: var(--radius);
-    border: 1px solid var(--field-border);
     background: var(--field-background);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
   .csl-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -711,26 +883,31 @@
     align-items: center;
     gap: 6px;
     height: 28px;
-    padding: 0 12px;
+    padding: 0 10px;
     border-radius: 9999px;
-    border: 1px solid var(--separator);
+    box-shadow: inset 0 0 0 1px var(--border);
     background: var(--surface);
     font: 500 13px/1 var(--font-sans);
     color: var(--foreground);
     white-space: nowrap;
+    vertical-align: middle;
   }
   .csl-lchip svg {
-    width: 14px;
-    height: 14px;
     flex: none;
+    width: 13px;
+    height: 13px;
   }
   .csl-lchip.on {
     background: var(--accent-soft);
-    border-color: color-mix(in oklab, var(--accent) 60%, transparent);
     color: var(--accent-soft-foreground);
+    box-shadow: inset 0 0 0 1.5px var(--mark);
+    font-weight: 600;
+  }
+  .csl-lchip.on svg {
+    color: var(--mark);
   }
   .csl-lchip.csl-off {
-    border-style: dashed;
+    background: transparent;
     color: var(--muted);
   }
   .csl-tl {
@@ -740,10 +917,10 @@
   }
   .csl-playb {
     display: inline-grid;
-    place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    place-items: center;
+    width: 32px;
+    height: 32px;
     border-radius: 9999px;
     background: var(--accent);
     color: var(--accent-foreground);
@@ -754,15 +931,17 @@
   }
   .csl-stepchips {
     display: flex;
-    gap: 4px;
+    gap: 6px;
   }
   .csl-step {
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: var(--default);
-    font: 600 12px/1.2 var(--font-sans);
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 600 12px/1 var(--font-sans);
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
     white-space: nowrap;
   }
   .csl-step.on {
@@ -772,9 +951,9 @@
   .csl-track {
     position: relative;
     flex: 1;
-    height: 4px;
+    height: 6px;
     border-radius: 9999px;
-    background: var(--default);
+    background: var(--surface-tertiary);
     overflow: hidden;
   }
   .csl-fill {
@@ -782,9 +961,12 @@
     inset-block: 0;
     inset-inline-start: 0;
     width: calc(var(--f) * 100%);
+    border-radius: inherit;
     background: var(--mark);
   }
   .csl-runs {
+    display: flex;
+    flex-direction: column;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -792,58 +974,65 @@
   .csl-runs li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 0;
+    gap: 12px;
+    min-height: 40px;
     border-top: 1px solid var(--separator);
+    font-size: 14px;
   }
   .csl-runs li:first-child {
     border-top: 0;
-    padding-top: 0;
+  }
+  .csl-runs li > span {
+    line-height: 1.8;
   }
   .csl-runs i {
     display: inline-grid;
-    place-items: center;
     flex: none;
+    place-items: center;
     width: 22px;
     height: 22px;
     border-radius: 9999px;
-    background: var(--foreground);
-    color: var(--background);
-    font: normal 600 12px/1 var(--font-sans);
+    background: var(--ink);
+    color: var(--volt);
+    box-shadow: inset 0 0 0 1.5px var(--volt);
+    font: normal 800 11px/1 var(--font-sans);
   }
   .csl-shirt {
     display: inline-grid;
     place-items: center;
-    width: 22px;
+    min-width: 22px;
     height: 22px;
-    margin-inline: 2px;
+    padding: 0 4px;
+    margin: 0 2px;
     border-radius: 9999px;
-    border: 1.5px solid var(--foreground);
-    background: var(--accent);
-    color: var(--accent-foreground);
-    font: 700 11px/1 var(--font-sans);
+    background: var(--volt);
+    color: var(--ink);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    font: 700 12px/1 var(--font-sans);
     vertical-align: middle;
   }
   .csl-msg {
-    display: flex;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
     gap: 10px;
+    font-size: 14px;
+    line-height: 1.45;
   }
   .csl-msg b {
     display: flex;
     align-items: baseline;
-    gap: 6px;
-    font: 600 13px/1.3 var(--font-sans);
+    gap: 8px;
+    font: 600 14px/1.3 var(--font-sans);
   }
   .csl-msg small {
-    font-weight: 400;
-    font-size: 12px;
+    font: 400 12.5px/1 var(--font-sans);
     color: var(--muted);
   }
   .csl-av {
     position: relative;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
   .csl-av-img {
     position: absolute;
@@ -856,8 +1045,8 @@
     position: absolute;
     inset-inline-end: -3px;
     bottom: -3px;
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     border-radius: 9999px;
     background: var(--surface);
     color: var(--mark);
@@ -867,18 +1056,19 @@
     color: var(--mark);
   }
   .csl-prog {
+    position: relative;
     display: block;
     height: 6px;
     border-radius: 9999px;
-    background: var(--default);
+    background: var(--surface-tertiary);
     overflow: hidden;
   }
   .csl-prog i {
-    display: block;
-    height: 100%;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
     width: calc(var(--f) * 100%);
-    border-radius: 9999px;
-    background: var(--accent);
+    background: var(--mark);
   }
   .csl-mbtn {
     display: inline-flex;
@@ -886,24 +1076,124 @@
     height: 32px;
     padding: 0 12px;
     border-radius: var(--radius);
-    border: 1px solid var(--separator);
+    box-shadow: inset 0 0 0 1px var(--border);
     font: 600 13px/1 var(--font-sans);
     color: var(--foreground);
   }
   .csl-mbtn-main {
     background: var(--accent);
-    border-color: var(--accent);
+    box-shadow: none;
     color: var(--accent-foreground);
   }
 
   /* ── the drawings on the planes ────────────────────────────────────────────────────────────────── */
-  /* the pitch is content: it keeps its colours in light and dark, like a printed board */
+  /* a surface is content: it keeps its colours in light and dark, like a printed board; a sport may
+     tint its own surface (PAGE-TYPES section 2), from the programme colours */
   .csl-art {
     --pc: var(--programme-team);
     display: block;
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+  .s-wood {
+    --sc: var(--programme-individual);
+    --so: color-mix(in oklab, var(--programme-individual) 75%, var(--ink));
+  }
+  .s-vb {
+    --sc: var(--programme-individual);
+    --so: var(--programme-aquatic);
+  }
+  .s-hb {
+    --sc: var(--programme-aquatic);
+    --so: color-mix(in oklab, var(--programme-aquatic) 60%, var(--programme-team));
+  }
+  .s-tn {
+    --sc: var(--programme-aquatic);
+    --so: var(--programme-team);
+  }
+  .s-pd {
+    --sc: var(--programme-aquatic);
+    --so: color-mix(in oklab, var(--programme-aquatic) 30%, var(--programme-elite));
+  }
+  .s-gr {
+    --sc: var(--programme-team);
+    --so: var(--programme-team);
+  }
+  .s-pool {
+    --sc: var(--programme-aquatic);
+    --so: color-mix(in oklab, var(--programme-aquatic) 40%, var(--chalk));
+  }
+  .s-trk {
+    --sc: var(--programme-combat);
+    --so: var(--programme-team);
+  }
+  .s-mat {
+    --sc: var(--programme-aquatic);
+    --so: var(--programme-combat);
+  }
+  .sf-out {
+    fill: color-mix(in oklab, var(--so) 24%, var(--ink));
+  }
+  .sf-in {
+    fill: color-mix(in oklab, var(--sc) 36%, var(--ink));
+  }
+  .sf-plank {
+    fill: color-mix(in oklab, var(--sc) 40%, var(--ink));
+  }
+  .sf-key {
+    fill: color-mix(in oklab, var(--sc) 50%, var(--ink));
+  }
+  .sf-dash {
+    fill: none;
+    stroke: color-mix(in oklab, var(--white) 70%, transparent);
+    stroke-width: 2;
+    stroke-dasharray: 9 7;
+  }
+  .sf-net {
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 5;
+  }
+  .sf-post {
+    fill: var(--white);
+  }
+  .sf-rim {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 3;
+  }
+  .sf-board {
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 4;
+  }
+  .sf-glass {
+    fill: none;
+    stroke: color-mix(in oklab, var(--white) 60%, transparent);
+    stroke-width: 7;
+  }
+  .sf-mesh {
+    fill: none;
+    stroke: color-mix(in oklab, var(--white) 40%, transparent);
+    stroke-width: 4;
+    stroke-dasharray: 3 5;
+  }
+  .sf-rope {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 4;
+    stroke-dasharray: 10 6;
+  }
+  .sf-tee {
+    fill: none;
+    stroke: color-mix(in oklab, var(--ink) 60%, transparent);
+    stroke-width: 6;
+  }
+  .sf-them {
+    fill: color-mix(in oklab, var(--programme-aquatic) 25%, var(--white));
+    stroke: var(--ink);
+    stroke-width: 2;
   }
   .cs-runoff {
     fill: color-mix(in oklab, var(--pc) 22%, var(--ink));
@@ -917,22 +1207,19 @@
   .cs-line {
     fill: none;
     stroke: color-mix(in oklab, var(--white) 78%, transparent);
-    stroke-width: 2;
+    stroke-width: 2.6;
   }
   .cs-dot {
     fill: color-mix(in oklab, var(--white) 78%, transparent);
   }
   .cs-third {
     fill: color-mix(in oklab, var(--white) 5%, transparent);
-    stroke: color-mix(in oklab, var(--white) 30%, transparent);
-    stroke-width: 1.5;
-    stroke-dasharray: 6 6;
   }
   .cs-zone {
-    fill: color-mix(in oklab, var(--volt) 10%, transparent);
-    stroke: var(--volt);
-    stroke-width: 2;
-    stroke-dasharray: 8 6;
+    fill: color-mix(in oklab, var(--white) 7%, transparent);
+    stroke: color-mix(in oklab, var(--white) 70%, transparent);
+    stroke-width: 2.6;
+    stroke-dasharray: 7 6;
   }
   .cs-cone {
     fill: var(--amber);
@@ -941,16 +1228,13 @@
   }
   .cs-dim {
     fill: none;
-    stroke: color-mix(in oklab, var(--white) 70%, transparent);
+    stroke: var(--volt);
     stroke-width: 1.5;
   }
   .cs-goal {
     fill: color-mix(in oklab, var(--white) 14%, transparent);
     stroke: var(--white);
     stroke-width: 2;
-  }
-  .cs-goal-v {
-    stroke: var(--volt);
   }
   .cs-us {
     fill: var(--volt);
@@ -967,9 +1251,8 @@
     stroke: var(--ink);
     stroke-width: 1.5;
   }
-  .cs-num,
-  .cs-pint {
-    font: 700 13px var(--font-sans);
+  .cs-num {
+    font: 700 19px var(--font-sans);
     text-anchor: middle;
     dominant-baseline: central;
     fill: var(--ink);
@@ -977,16 +1260,28 @@
   .cs-pass {
     fill: none;
     stroke: var(--white);
-    stroke-width: 2.5;
+    stroke-width: 4;
+  }
+  .cs-pass.csl-shot {
+    stroke-width: 5;
+  }
+  .csl-drib {
+    stroke-linejoin: miter;
   }
   .cs-run {
     fill: none;
     stroke: var(--amber);
-    stroke-width: 2.4;
+    stroke-width: 4;
     stroke-dasharray: 8 6;
   }
   .cs-ghost {
     opacity: 0.32;
+  }
+  .cs-dring {
+    fill: none;
+    stroke: var(--volt);
+    stroke-width: 3;
+    stroke-dasharray: 4 4;
   }
   .cs-sel {
     fill: none;
@@ -994,20 +1289,20 @@
     stroke-width: 1.5;
   }
   .cs-pill {
-    fill: color-mix(in oklab, var(--ink) 86%, transparent);
-    stroke: color-mix(in oklab, var(--white) 25%, transparent);
-    stroke-width: 0.6;
+    fill: color-mix(in oklab, var(--ink) 84%, transparent);
   }
-  .cs-pill-v {
-    fill: var(--volt);
-    stroke: none;
+  .csl-dpill {
+    fill: color-mix(in oklab, var(--ink) 88%, transparent);
+    stroke: var(--volt);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
   }
   .cs-pt {
     font: 600 12px var(--font-sans);
     fill: var(--white);
   }
   .cs-pt.v {
-    fill: var(--ink);
+    fill: var(--volt);
   }
   .cs-mk-w {
     fill: var(--white);
@@ -1015,32 +1310,74 @@
   .cs-mk-a {
     fill: var(--amber);
   }
+  .cs-mk-v {
+    fill: var(--volt);
+  }
   .cs-sb {
     fill: var(--ink);
     stroke: var(--volt);
     stroke-width: 1.6;
   }
   .cs-sbt {
-    font: 800 12px var(--font-sans);
+    font: 800 17px var(--font-sans);
     text-anchor: middle;
     dominant-baseline: central;
     fill: var(--volt);
   }
-  .cs-pin {
-    fill: var(--white);
+  .cx-pin {
+    fill: var(--volt);
     stroke: var(--ink);
-    stroke-width: 2;
+    stroke-width: 1.5;
   }
-  .cs-draft {
-    fill: color-mix(in oklab, var(--volt) 7%, transparent);
-    stroke: var(--volt);
-    stroke-width: 2.5;
-    stroke-dasharray: 10 7;
+  .cx-pint {
+    font: 800 17px var(--font-sans);
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--ink);
   }
-  .cs-dring {
-    fill: color-mix(in oklab, var(--volt) 12%, transparent);
+  .csl-dft {
+    fill: color-mix(in oklab, var(--volt) 18%, transparent);
     stroke: var(--volt);
     stroke-width: 2.5;
     stroke-dasharray: 5 4;
+  }
+  .csl-dftt {
+    font: 800 19px var(--font-sans);
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--volt);
+  }
+  .csl-dpass {
+    fill: none;
+    stroke: var(--volt);
+    stroke-width: 4;
+    stroke-dasharray: 9 6;
+  }
+  .csl-dsb {
+    fill: var(--volt);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .csl-dsbt {
+    font: 800 17px var(--font-sans);
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--ink);
+  }
+  .csl-vz {
+    stroke-dasharray: 5 6;
+    fill: color-mix(in oklab, var(--white) 4%, transparent);
+  }
+  .csl-zn {
+    font: italic 900 34px var(--font-display);
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: color-mix(in oklab, var(--white) 55%, transparent);
+  }
+  .csl-ghl {
+    opacity: 0.42;
+  }
+  .csl-ghl .cs-goal {
+    fill: none;
   }
 }

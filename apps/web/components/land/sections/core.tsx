@@ -318,14 +318,15 @@ export function FaqBlock({ section }: SectionProps<FaqSection>) {
  * `cta` — the closing band (board LandCtaBand; the kit's cta snippets), the last section before the
  * footer: words on the start side (eyebrow, a display line with one word on the lime slab, one
  * sentence), the actions on the end side (the page's one lime action, then the second as an
- * outline button) with the fine print under them (a fact only), the small speed bars in the
- * corner and a hairline texture on the lean. Light by default; `tone: "night"` draws it on night
- * (dark pages, or a page with no other dark band). Stacked on a phone.
+ * outline button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
+ * "How Oversight handles data") with the fine print under them (a fact only), the small speed bars
+ * in the corner and a hairline texture on the lean. Light by default; `tone: "night"` draws it on
+ * night (dark pages, or a page with no other dark band). Stacked on a phone. "Start free trial" is
+ * never the lime one (owner, 15 Nov): the page's own primary leads.
  */
 export function CtaBand({ section }: SectionProps<CtaSection>) {
   const id = section.anchor ?? section._key;
-  // The fine print is optional on the section (CtaSection.fine, added with the 15 Nov band).
-  const fine = (section as CtaSection & { fine?: string }).fine;
+  const fine = section.fine;
   const night = section.tone === "night";
   return (
     <section aria-labelledby={`${id}-heading`} className={cn("lk-cta", night && "dark")} id={id}>
@@ -342,7 +343,9 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
           <Cta block href={section.primary.href} size="lg">
             {section.primary.label}
           </Cta>
-          {section.secondary ? (
+          {section.secondary?.variant === "tertiary" ? (
+            <More href={section.secondary.href}>{section.secondary.label}</More>
+          ) : section.secondary ? (
             <Cta block href={section.secondary.href} size="lg" variant="outline">
               {section.secondary.label}
             </Cta>

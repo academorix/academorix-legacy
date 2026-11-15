@@ -1,145 +1,32 @@
 /**
- * The `/product` overview (LandProductOverview boards), under the generic hero:
+ * The `/product` overview (LandProductOverview boards, canvas v43), under its own hero (`./hero`):
  *
- * - `platformSays`: three statements in display type, each over a hairline.
+ * - `platformSays`: the sample-data caption, then three statements in display type, each over a
+ *   hairline.
  * - `platformGroup`: one group of capabilities: numbered label, the pain as the title, a lede on
- *   the far side, then a grid of cards, each a link to the capability's home page.
+ *   the far side, then a grid of cards, each a link to the capability's home page, and an
+ *   optional capability across the whole row (the Shop).
  * - `platformChecklist`: rows of short points (what follows launch, what is built in everywhere).
  *
  * Every band is a `pf-sec`: a hairline above it and the page's two guide lines down the sides of
  * the content column (styles/land/platform.css). Server components.
  */
-import {
-  ArrowUpFromSquare,
-  Book,
-  Calendar,
-  Check,
-  Clock,
-  Code,
-  Comment,
-  CreditCard,
-  Cup,
-  Database,
-  Display,
-  Eye,
-  Factory,
-  Globe,
-  Heart,
-  LayoutCellsLarge,
-  LayoutSideContent,
-  Layers,
-  Lock,
-  MapPin,
-  Megaphone,
-  NodesDown,
-  Palette,
-  PersonPlus,
-  Persons,
-  PlugConnection,
-  Power,
-  Puzzle,
-  Receipt,
-  SealCheck,
-  Shield,
-  ShieldCheck,
-  Smartphone,
-  SquareDashed,
-  Stopwatch,
-  Tag,
-  Target,
-  TriangleExclamation,
-  Video,
-  Wallet,
-} from "@gravity-ui/icons";
+import { Check, Clock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
 
 import type {
   PlatformCard,
   PlatformChecklistSection,
-  PlatformChip,
   PlatformGroupSection,
-  PlatformIcon,
   PlatformSaysSection,
+  PlatformWideCard,
 } from "@/lib/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { MoreLabel, Status } from "../../kit/base";
+import { MoreLabel } from "../../kit/base";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-
-type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
-
-/** The tile glyph of each icon key (`ai` is drawn by the brand AI mark, below). */
-const GLYPH: Record<Exclude<PlatformIcon, "ai">, Glyph> = {
-  calendar: Calendar,
-  display: Display,
-  personPlus: PersonPlus,
-  dashboard: LayoutCellsLarge,
-  upload: ArrowUpFromSquare,
-  power: Power,
-  card: CreditCard,
-  book: Book,
-  payroll: Wallet,
-  plug: PlugConnection,
-  tag: Tag,
-  receipt: Receipt,
-  shieldCheck: ShieldCheck,
-  heart: Heart,
-  lock: Lock,
-  eye: Eye,
-  warning: TriangleExclamation,
-  personCheck: Persons,
-  sealCheck: SealCheck,
-  comment: Comment,
-  shield: Shield,
-  target: Target,
-  board: LayoutSideContent,
-  cup: Cup,
-  video: Video,
-  watch: Stopwatch,
-  phone: Smartphone,
-  globe: Globe,
-  megaphone: Megaphone,
-  palette: Palette,
-  persons: Persons,
-  pin: MapPin,
-  tree: NodesDown,
-  apps: SquareDashed,
-  code: Code,
-  database: Database,
-  landmark: Factory,
-};
-
-function Tile({ icon }: { icon: PlatformIcon }) {
-  if (icon === "ai") {
-    return (
-      <span aria-hidden="true" className="ld-picto pf-picto">
-        <Icon name="sparkles" />
-      </span>
-    );
-  }
-  const G = GLYPH[icon];
-  return (
-    <span aria-hidden="true" className="ld-picto pf-picto">
-      <G />
-    </span>
-  );
-}
-
-/** A chip as the board draws it: always an icon and a word. */
-function Chip({ chip }: { chip: PlatformChip }) {
-  if (chip.kind === "coming" || chip.kind === "beta") {
-    return <Status kind={chip.kind}>{chip.label}</Status>;
-  }
-  const G = chip.kind === "plan" ? Layers : Puzzle;
-  return (
-    <span className="ld-st">
-      <G aria-hidden="true" />
-      {chip.label}
-    </span>
-  );
-}
+import { Chip, ShopStrip, Tile } from "./parts";
 
 /** The band every overview section sits in. */
 function Band({
@@ -169,7 +56,11 @@ function Band({
 
 /** The numbered label over a group's title ("01 · Run the academy"), behind the lime slash. */
 function Label({ children }: { children: ReactNode }) {
-  return <p className="pf-label">{children}</p>;
+  return (
+    <p className="pf-label">
+      <b>{children}</b>
+    </p>
+  );
 }
 
 /** The head of a band: label and title on the reading-start side, the lede on the far side. */
@@ -202,7 +93,13 @@ function SplitHead({
 export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id} label={section.title ?? section.items.map((i) => i.title).join(", ")} tight>
+    <Band
+      className="pf-says-sec"
+      id={id}
+      label={section.title ?? section.items.map((i) => i.title).join(", ")}
+      tight
+    >
+      {section.note ? <p className="ld-cap pf-note">{section.note}</p> : null}
       <ul className="pf-says">
         {section.items.map((s) => (
           <li key={s._key ?? s.title}>
@@ -233,6 +130,35 @@ function Card({ card, more }: { card: PlatformCard; more: string }) {
   );
 }
 
+/** A capability across the whole row (the Shop): words on one side, its articles on the other. */
+function Wide({ card, more }: { card: PlatformWideCard; more: string }) {
+  const inner = (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+        <span className="flex items-center gap-3">
+          <Tile icon={card.icon} />
+          {card.chip ? <Chip chip={card.chip} /> : null}
+        </span>
+        <h3 className="pf-t">{card.title}</h3>
+        <p className="pf-p pf-wide-p">{card.body}</p>
+        {card.href ? <MoreLabel className="pf-more">{more}</MoreLabel> : null}
+      </span>
+      <ShopStrip className="pf-wide-shop" items={card.items} />
+    </>
+  );
+  return (
+    <li className="contents">
+      {card.href ? (
+        <SmartLink className="ld-feat pf-card pf-wide" href={card.href} icon={false}>
+          {inner}
+        </SmartLink>
+      ) : (
+        <div className="ld-feat pf-card pf-wide">{inner}</div>
+      )}
+    </li>
+  );
+}
+
 export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
   const id = section.anchor ?? section._key;
   return (
@@ -242,6 +168,7 @@ export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
         {section.cards.map((c) => (
           <Card key={c._key ?? c.title} card={c} more={section.moreLabel} />
         ))}
+        {section.wide ? <Wide card={section.wide} more={section.moreLabel} /> : null}
       </ul>
     </Band>
   );

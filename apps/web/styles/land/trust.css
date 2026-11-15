@@ -884,4 +884,539 @@
       gap: 10px;
     }
   }
+
+  /* ── canvas v43 (15 Nov): the boards' label, guide lines, provider tiles and new sections ───── */
+  /* the label of /security and /trust/data-residency: the slanted bar and the bold words, then
+     an optional "· audience" (boards LandSecurityPage, LandDataResidency: sx-label / dr-label) */
+  .tr-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .tr-label::before {
+    content: "";
+    width: 6px;
+    height: 14px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  .tr-label b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  /* the page's two guide lines at the edges of the 1200 column (the boards' sx-guides) */
+  .tr-guides::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset-block: 0;
+    inset-inline: calc(max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2) - 1px);
+    border-inline: 1px solid var(--separator);
+    pointer-events: none;
+  }
+  .tr-guides > * {
+    position: relative;
+    z-index: 1;
+  }
+  .tr-sec + .tr-sec::before {
+    inset-inline: calc(max(var(--ld-gutter), (100% - var(--ld-wrap)) / 2) - 1px);
+  }
+  /* a provider tile: the mark (or the official wordmark) and the name */
+  .tr-tile {
+    gap: 8px;
+  }
+  .tr-tile.sm {
+    min-height: 32px;
+    padding: 0 10px 0 8px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .tr-tile .tr-mk {
+    width: 18px;
+    height: 18px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .tr-tile .tr-mk svg {
+    width: 100%;
+    height: 100%;
+  }
+  .tr-tile.has-file .tr-mk {
+    width: auto;
+    height: 16px;
+  }
+  .tr-tile.has-file .tr-mk img {
+    width: auto;
+    height: 16px;
+  }
+  /* a list of checks (trustChecks) */
+  .tr-clist {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .tr-clist li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .tr-clist li svg {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex: none;
+    color: var(--mark);
+  }
+
+  /* ── the heroes of /security and /trust/data-residency (light, no slab) ──────────────────── */
+  .tr-hero {
+    position: relative;
+    padding: 72px var(--ld-gutter) var(--ld-sec);
+  }
+  .tr-hero.pb {
+    padding-block-end: 48px;
+  }
+  .tr-hero > .ld-bars {
+    position: absolute;
+  }
+  .tr-hsplit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px 64px;
+    align-items: end;
+  }
+  @media (min-width: 900px) {
+    .tr-hsplit {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+  .tr-h1 {
+    margin: 0;
+    line-height: 0.9;
+  }
+  .tr-h1 em {
+    font-style: inherit;
+    color: var(--mark);
+  }
+  [lang="ar"] .tr-h1 {
+    font-style: normal;
+    text-transform: none;
+  }
+  /* /security: the layers beside the cropped access log */
+  .tr-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .tr-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-end: 28px;
+  }
+  .tr-ly {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: center;
+    padding: 16px 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+      0 1px 1px color-mix(in oklch, var(--ink) 4%, transparent),
+      0 10px 20px -10px color-mix(in oklch, var(--ink) 12%, transparent);
+  }
+  .tr-ly:nth-child(2) {
+    margin-inline-start: 24px;
+  }
+  .tr-ly:nth-child(3) {
+    margin-inline-start: 48px;
+  }
+  .tr-ly:nth-child(4) {
+    margin-inline-start: 72px;
+  }
+  .tr-ly:nth-child(5) {
+    margin-inline-start: 96px;
+  }
+  .tr-ly-n {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font: italic 900 20px/1 var(--font-display);
+  }
+  .tr-ly > b {
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .tr-ly-d {
+    grid-column: 2;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .tr-ly-c {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .tr-logw {
+    position: relative;
+    height: 560px;
+    margin: 24px 0 0;
+    padding: 12px 12px 0;
+    overflow: hidden;
+  }
+  .tr-logw > .ld-shot {
+    width: 100%;
+  }
+  .tr-logw-lift {
+    inset-inline-start: 32px;
+    bottom: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 330px;
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+  .tr-logw-lift span {
+    color: var(--muted);
+  }
+  @media (max-width: 899px) {
+    .tr-hero {
+      padding-block-start: 48px;
+    }
+    /* the residency page has the product bar over its top (48px on a phone) */
+    .tr-hero.pb {
+      padding-block-start: 80px;
+    }
+    .tr-scene {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .tr-ly {
+      padding: 12px 14px;
+    }
+    .tr-ly:nth-child(n) {
+      margin-inline-start: 0;
+    }
+    .tr-ly:nth-child(even) {
+      margin-inline-start: 16px;
+    }
+    /* the phone board leaves the access log out of the hero */
+    .tr-logw {
+      display: none;
+    }
+  }
+
+  /* /trust/data-residency: the dotted map with the UAE lit (geography: never mirrors) */
+  .dr-map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 235 / 80;
+  }
+  .dr-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .dr-land {
+    fill: none;
+    stroke: color-mix(in oklch, var(--foreground) 16%, transparent);
+    stroke-width: 1.24;
+    stroke-linecap: round;
+    stroke-dasharray: 0 2;
+  }
+  .dr-arc {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.2;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.75;
+  }
+  .dr-ring {
+    fill: none;
+    stroke: var(--foreground);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.5;
+  }
+  .dr-halo {
+    fill: color-mix(in oklch, var(--mark) 12%, transparent);
+  }
+  .dr-halo2 {
+    fill: color-mix(in oklch, var(--mark) 24%, transparent);
+  }
+  .dr-home {
+    fill: var(--mark);
+    stroke: var(--background);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .dr-pin {
+    fill: var(--foreground);
+  }
+  .dr-lbl {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 34%;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+      0 1px 1px color-mix(in oklch, var(--ink) 4%, transparent),
+      0 10px 20px -10px color-mix(in oklch, var(--ink) 14%, transparent);
+  }
+  .dr-lbl.live {
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 14px 28px -12px color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  .dr-lbl.soon {
+    background: color-mix(in oklch, var(--surface) 80%, transparent);
+  }
+  .dr-lift {
+    inset-inline-start: 2%;
+    bottom: 4%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+  .dr-lift > b {
+    font: 600 15px/1.2 var(--font-sans);
+  }
+  .dr-legend {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dr-legend li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .dr-legend b {
+    flex: 1;
+    min-width: 0;
+    font: 600 14px/1.2 var(--font-sans);
+  }
+  @media (max-width: 1099px) {
+    .dr-lbl,
+    .dr-lift {
+      display: none;
+    }
+    .dr-legend {
+      display: flex;
+    }
+  }
+  @media (max-width: 767px) {
+    .dr-map {
+      aspect-ratio: 235 / 92;
+      width: calc(100% + 16px);
+      margin-inline: -8px;
+    }
+  }
+
+  /* ── /trust: the scene of who reads the data and who helps run it (board LandSecurity) ────── */
+  .tr-hx {
+    position: relative;
+    overflow: hidden;
+    padding: 72px var(--ld-gutter) 80px;
+    border-block-end: 1px solid var(--separator);
+  }
+  .tr-hx-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  @media (min-width: 1100px) {
+    .tr-hx-grid {
+      grid-template-columns: 420px minmax(0, 1fr);
+      gap: 34px;
+    }
+  }
+  .tr-hx-h1 {
+    font-size: clamp(44px, 4.45vw, 64px);
+    line-height: 0.92;
+  }
+  .tr-hx-scene {
+    position: relative;
+    width: 100%;
+    max-width: 726px;
+    container-type: inline-size;
+  }
+  .tr-hx-scene::before {
+    content: "";
+    position: absolute;
+    inset: -20px -60px -20px 0;
+    background: radial-gradient(
+      55% 55% at 58% 48%,
+      color-mix(in oklch, var(--accent) 20%, transparent),
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+  /* the scene is drawn at its board size and scaled down to the column (no layout shift: the box
+     keeps the ratio) */
+  .tr-hx-scene > .tr-hx-canvas {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    width: 726px;
+    height: 510px;
+    transform-origin: 0 0;
+    scale: min(1, tan(atan2(100cqw, 726px)));
+  }
+  .tr-hx-scene {
+    aspect-ratio: 726 / 510;
+  }
+  .tr-lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.6;
+    pointer-events: none;
+  }
+  .tr-lines .dash {
+    stroke-dasharray: 5 5;
+  }
+  .tr-lines .tr-lines-end {
+    fill: var(--mark);
+    stroke: none;
+  }
+  .tr-hx-col {
+    position: absolute;
+    top: 0;
+    color: var(--muted);
+  }
+  .tr-hx-col.r {
+    left: 0;
+  }
+  .tr-hx-col.h {
+    left: 484px;
+  }
+  .tr-hx-card {
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 13px;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
+      0 8px 16px -8px color-mix(in oklch, var(--ink) 14%, transparent),
+      0 36px 64px -28px color-mix(in oklch, var(--ink) 34%, transparent);
+  }
+  .tr-hx-canvas .tr-hx-card {
+    position: absolute;
+  }
+  .tr-hx-p {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+  }
+  .tr-hx-canvas .tr-hx-p {
+    left: 0;
+    width: 214px;
+    height: 84px;
+  }
+  .tr-hx-hub {
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 24px 48px -20px color-mix(in oklch, var(--ink) 30%, transparent);
+  }
+  .tr-hx-canvas .tr-hx-hub {
+    left: 254px;
+    top: 150px;
+    width: 190px;
+    height: 250px;
+  }
+  .tr-hx-big {
+    font: italic 900 26px/1.05 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .tr-hx-big {
+    font-style: normal;
+    text-transform: none;
+  }
+  .tr-hx-hub .ld-chip {
+    height: 24px;
+    font-size: 12px;
+  }
+  .tr-hx-r {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 14px;
+  }
+  .tr-hx-canvas .tr-hx-r {
+    left: 484px;
+    width: 242px;
+  }
+  .tr-hx-r.dash {
+    background: color-mix(in oklch, var(--surface) 60%, transparent);
+    box-shadow: none;
+    outline: 1px dashed color-mix(in oklch, var(--foreground) 35%, transparent);
+    outline-offset: -1px;
+  }
+  .tr-hx-list {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tr-hx-list .tr-hx-p {
+    min-height: 72px;
+  }
+  @media (max-width: 767px) {
+    .tr-hx {
+      padding-block: 48px 56px;
+    }
+    .tr-hx-scene {
+      aspect-ratio: auto;
+      max-width: none;
+      container-type: normal;
+    }
+    .tr-hx-scene > .tr-hx-canvas {
+      display: none;
+    }
+    .tr-hx-list {
+      display: flex;
+    }
+  }
 }

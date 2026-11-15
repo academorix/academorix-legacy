@@ -3,7 +3,6 @@
  *
  * - `aboutStory` — the story beside its pull line on a dark tile (the speed bars, the four jobs
  *   the product does as pictograms, the line in display type and who says it);
- * - `aboutBeliefs` — three commitments as cards;
  * - `aboutCompany` — who we are, where we operate and how to reach us, as three cards of
  *   label/value facts;
  * - `aboutTeam` — the people behind it, by role (a name only once the person agrees).
@@ -12,7 +11,6 @@
  */
 import type { IconKey } from "@/lib/marketing/content";
 import type {
-  AboutBeliefsSection,
   AboutCompanySection,
   AboutStorySection,
   AboutTeamSection,
@@ -43,7 +41,7 @@ export function AboutStory({ section }: SectionProps<AboutStorySection>) {
         </div>
         {section.quote ? (
           <figure className="ld-co-pull dark">
-            <Bars className="abs end-6 top-8 sm:end-10 sm:top-12" size="lg" />
+            <Bars className="abs end-6 top-8 max-[639px]:hidden sm:end-10 sm:top-12" size="lg" />
             <span aria-hidden="true" className="flex flex-wrap gap-3">
               {STORY_ICONS.map((i) => (
                 <Picto key={i} icon={i} size="lg" />
@@ -59,22 +57,6 @@ export function AboutStory({ section }: SectionProps<AboutStorySection>) {
         ) : null}
       </div>
     </section>
-  );
-}
-
-export function AboutBeliefs({ section }: SectionProps<AboutBeliefsSection>) {
-  return (
-    <Section section={section}>
-      <ul className="ld-fgrid">
-        {section.items.map((b) => (
-          <li key={b.title} className="ld-feat">
-            <Picto pictogram={b.pictogram} />
-            <h3 className="ld-h3">{b.title}</h3>
-            <p className="ld-small">{b.body}</p>
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }
 

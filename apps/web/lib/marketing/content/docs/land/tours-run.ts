@@ -5,14 +5,15 @@
  * Five capability pages at /product/<slug>, one `page` document each (slug `product-<slug>`, served
  * by app/[locale]/product/[slug]): Academorix Pay, Finance, Coaching and player cards, the
  * Academorix app, and Messages and community. Boards: canvas-v21-3 LandModule{Payments,Finance,
- * Coaching,App,Messaging}P1..P3 (+ PhoneP1..P4). They use the capability template's section types
- * (`schema/land/modules.ts`) and, where a board draws more, this area's `runHero`, `runSplit`,
- * `runFees` and `runList` (`schema/land/tours-run.ts`).
+ * Coaching,App,Messaging}P1..P3 (+ PhoneP1..P4), redrawn on canvas-v21-4 (landing canvas v43). They
+ * use the capability template's section types (`schema/land/modules.ts`) and, where a board draws
+ * more, this area's `runHero` (with the "by Academorix" lockup on Pay), `runSplit`, `runFees`,
+ * `runList` and `runClosing` (`schema/land/tours-run.ts`).
  *
  * The earlier tour pages of this file moved: /product/schedule and /product/front-desk belong to
  * the "modules" area, and /product/safety and /product/money are redirects (foundation).
  *
- * `anchor` on a section (or a figure) is the topic id in canvas-v21-2/kit/pages.json; the product
+ * `anchor` on a section (or a figure) is the topic id in canvas-v21-4/kit/pages.json; the product
  * bar itself is drawn by the shell. Previous / next words come from pages.json too.
  *
  * Numbers are never typed: plan names, the card fee by plan, payroll's included employees, the
@@ -72,15 +73,21 @@ function shot(name: string, width: number, height: number, alt: string): Product
 }
 
 /** The closing band of a capability page (kit LandCtaBand, pages.json `ctaDefaults.capability`). */
-function closing(eyebrow: string, title: string, titleMark: string | undefined, lede: string) {
+function closing(
+  eyebrow: string,
+  title: string,
+  titleMark: string | undefined,
+  lede: string,
+  primary: Cta = DEMO,
+) {
   return {
-    _type: "moduleClosing" as const,
+    _type: "runClosing" as const,
     _key: "closing",
     eyebrow,
     title,
     titleMark,
     lede,
-    primary: DEMO,
+    primary,
     secondary: TRIAL_OUTLINE,
     fine: FINE,
   };
@@ -124,6 +131,12 @@ const SIB = {
     href: "/product/reports",
     brief: "Dashboards for every role",
   },
+  shop: {
+    name: "Shop",
+    href: "/product/shop",
+    brief:
+      "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
+  },
   ai: { name: "Academorix AI", href: "/ai", brief: "Answers with their sources" },
   studio: {
     name: "Coach Studio",
@@ -150,7 +163,8 @@ const PAYMENTS: PageDoc = {
       _type: "runHero",
       _key: "hero",
       layout: "split",
-      eyebrow: "Academorix Pay",
+      lockup: "pay",
+      lockupLabel: "Pay by Academorix",
       title: "Fees paid, not chased",
       titleMark: "not chased",
       markStyle: "slab",
@@ -160,14 +174,14 @@ const PAYMENTS: PageDoc = {
       shot: shot(
         "pay-hero",
         1600,
-        1278,
+        1196,
         "A parent pays an invoice on a phone while the money-in ledger on the console updates: the Al Zaabi family invoice turns to Paid",
       ),
       phoneShot: shot(
         "pay-hero-phone",
         1050,
         1713,
-        "The Al Zaabi family invoice paid from a phone, and the payment received on the console",
+        "A parent pays an invoice on a phone and the academy ledger shows Paid",
       ),
     },
     {
@@ -185,7 +199,7 @@ const PAYMENTS: PageDoc = {
             "pay-plans-1",
             1152,
             993,
-            "Membership plans for Football U10 Boys, Swim Level 2 and Karate Juniors with their monthly and termly prices, and the retry rule for a failed card",
+            "Membership plans for Football U10 Boys, Swim Level 2 and Karate Juniors with their monthly prices, and what happens when a card payment fails",
           ),
         },
         {
@@ -404,7 +418,7 @@ const PAYMENTS: PageDoc = {
         "The November invoice for the Al Zaabi family, sent, opened, part paid and with a reminder ready, and the payout that carries the payment with its fees",
       ),
     },
-    siblings(MONEY, SIB.reports, SIB.finance),
+    siblings(MONEY, SIB.shop, SIB.finance),
     closing(
       "Academorix Pay",
       "Send the invoice, skip the chasing",
@@ -443,13 +457,13 @@ const FINANCE: PageDoc = {
         "fin-hero",
         1600,
         1278,
-        "A November pay run for 14 people with its WPS salary file ready to download, a budget bar showing kit over budget, and the ledger journal where debits equal credits",
+        "A November pay run for 14 people with its WPS salary file ready to download, a budget bar showing kit over by AED 90.00, and the ledger journal where debits equal credits",
       ),
       phoneShot: shot(
         "fin-hero-phone",
         1050,
         2106,
-        "The November pay run with its WPS salary file, and a budget over on kit",
+        "A November pay run with its WPS salary file ready, and a budget bar showing kit over by AED 90.00",
       ),
     },
     {
@@ -514,13 +528,13 @@ const FINANCE: PageDoc = {
         {
           anchor: "budgets",
           title: "Budgets against the ledger",
-          body: "Pitch hire is over by AED 360.00 with 17 days left, found on the 14th.",
+          body: "Court hire is over by AED 360.00 with 17 days left, found on the 14th.",
           status: "coming",
           shot: shot(
             "fin-spend-2",
             1600,
             1173,
-            "Budgets by category against the ledger, with pitch hire over budget with 17 days left in the month",
+            "Budgets by category against the ledger, with court hire over budget with 17 days left in the month",
           ),
         },
       ],
@@ -717,13 +731,13 @@ const COACHING: PageDoc = {
         "coach-hero",
         1600,
         855,
-        "Zayd's Gold football card approved by Omar Haddad, the autumn round results behind it, a certificate of achievement and Hana's belt ladder with her orange belt passed",
+        "Hana's karate belt ladder with her orange belt passed, a Gold swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya",
       ),
       phoneShot: shot(
         "coach-hero-phone",
         1050,
         1503,
-        "Zayd's Gold football card approved by the coach, with a certificate of achievement",
+        "Layla's Gold volleyball card, approved by the coach",
       ),
     },
     {
@@ -742,7 +756,7 @@ const COACHING: PageDoc = {
             "coach-assess-1",
             1152,
             1083,
-            "Group assessment grid for U10 Boys, autumn round: sprint, dribble, passing and juggling results with a bar against what U10 expects",
+            "Group assessment grid for a swim squad, autumn round: free, kick set, turns and breath control results with a bar against what U10 expects",
           ),
         },
         {
@@ -752,7 +766,7 @@ const COACHING: PageDoc = {
             "coach-assess-2",
             1152,
             1083,
-            "Zayd's goals with progress bars, and a coach note with a switch to share it with the family",
+            "Lina's goals with progress bars, and a coach note with a switch to share it with the family",
           ),
         },
         {
@@ -782,7 +796,7 @@ const COACHING: PageDoc = {
             "coach-recognise-1",
             1152,
             1083,
-            "A grading for Karate Juniors: three candidates with their current and next belt, kihon and kata results",
+            "A grading for Karate Juniors: three candidates with their current and next belt, kihon and kata results, and a Record and promote button",
           ),
         },
         {
@@ -793,7 +807,7 @@ const COACHING: PageDoc = {
             "coach-recognise-2",
             1152,
             1083,
-            "Issuing an award: three templates, a reason, and the certificate preview for Zayd",
+            "Issuing an award: three templates, a reason, and the certificate preview for Maya with a certificate seal",
           ),
         },
         {
@@ -804,7 +818,7 @@ const COACHING: PageDoc = {
             "coach-recognise-3",
             1152,
             1083,
-            "Zayd's trophy shelf: medals for a coach's award, an orange belt, ten appearances and a full term, and a certificate for the Wallet",
+            "The trophy shelf: medals for a coach's award, an orange belt, ten appearances and a full term, and a certificate for the Wallet",
           ),
         },
       ],
@@ -830,7 +844,7 @@ const COACHING: PageDoc = {
           "coach-card",
           1600,
           1808,
-          "Card Studio with the Gold football card for Zayd, and two more cards in front of it: a swimming lane card and a karate belt card",
+          "Card Studio with the Gold volleyball card for Layla, and two more cards in front of it: a swimming lane card and a karate belt card",
         ),
         theme: "dark",
       },
@@ -839,7 +853,7 @@ const COACHING: PageDoc = {
           "coach-card-phone",
           1170,
           1803,
-          "Card Studio with Zayd's Gold football card, a swimming lane card and a karate belt card",
+          "Card Studio with Layla's Gold volleyball card, a swimming lane card and a karate belt card",
         ),
         theme: "dark",
       },
@@ -889,32 +903,32 @@ const COACHING: PageDoc = {
       eyebrow: "Sample case",
       sample: "Sample",
       kicker: "Elite Sports Academy, an invented academy",
-      caseTitle: "Test day for U10 Boys",
+      caseTitle: "Test day for Level 4 gymnastics",
       caseStyle: "display",
-      body: "A coach, a Saturday morning and a team that rotates through four stations. By Sunday every family has an answer to the question they always ask.",
+      body: "A coach, a Saturday morning and a squad that rotates through four stations. By Sunday every family has an answer to the question they always ask.",
       steps: [
         {
-          lead: "Enter the results.",
-          text: "Omar types sprint, dribbling and passing results on his phone while the team rotates through stations.",
+          lead: "Enter the results",
+          text: "Omar types floor, vault, bars and beam results on his phone while the squad rotates through apparatus.",
         },
         {
-          lead: "Drafts wait.",
+          lead: "Drafts wait",
           text: "Each child with new results has a draft card. The family sees nothing yet.",
         },
         {
-          lead: "Approve, add a sentence.",
+          lead: "Approve, add a sentence",
           text: "He approves the drafts he agrees with, edits one, and writes a line for each family.",
         },
         {
-          lead: "The family opens the card.",
+          lead: "The family opens the card",
           text: "Next morning each family has a notification, the updated card and the shared note.",
         },
       ],
       shot: shot(
         "coach-case",
         1600,
-        1440,
-        "Zayd's card on a family phone, with a notification that Omar approved it and a coach note shared",
+        1525,
+        "Maya's card on a family phone, with a notification that Omar approved it and a coach note shared",
       ),
     },
     siblings(COACHING_GROUP, SIB.ai, SIB.studio),
@@ -1041,7 +1055,7 @@ const APP: PageDoc = {
             "app-move-1",
             1152,
             1143,
-            "The membership and check-in pass with a code to scan at the gate",
+            "The membership and check-in pass with a code to scan at the gate and an Add to Wallet button",
           ),
         },
         {
@@ -1151,19 +1165,19 @@ const APP: PageDoc = {
       body: "Two children, two parents and one phone each. Here is a day with the app, from the first push to the last receipt.",
       steps: [
         {
-          lead: "Morning: a push.",
-          text: "Training is moved to Pitch 2. Ahmed taps the notification and sees the new time.",
+          lead: "Morning: a push",
+          text: "Training is moved to lanes 4 to 6. Ahmed taps the notification and sees the new time.",
         },
         {
-          lead: "Before school: two taps.",
-          text: "He confirms Zayd is going and tells the coach Layla will miss Saturday's match.",
+          lead: "Before school: two taps",
+          text: "He confirms Zayd is going to swim and tells the coach Layla will miss Saturday's match.",
         },
         {
-          lead: "At the gate: the pass.",
-          text: "Zayd holds the phone near the reader. No list, no queue at the desk.",
+          lead: "At the gate: the pass",
+          text: "Layla holds the phone near the reader. No list, no queue at the desk.",
         },
         {
-          lead: "Evening: the pay sheet.",
+          lead: "Evening: the pay sheet",
           text: "A fee is waiting. Fatima pays from the same app and the receipt arrives.",
         },
       ],
@@ -1171,7 +1185,7 @@ const APP: PageDoc = {
         "app-case",
         1600,
         1467,
-        "The notification list on a family phone, with a pass ready at the gate and a receipt for term 2 beside it",
+        "The notification list on a family phone, with Layla's pass ready at the gate and a receipt for term 2 beside it",
       ),
     },
     {
@@ -1202,6 +1216,8 @@ const APP: PageDoc = {
       "Put the whole week in a pocket",
       "in a pocket",
       "Families find their academy by name and sign in with a link or a code. Coaches and staff sign in the same way and see their own home.",
+      // "Download the app" is this page's one lime action (PAGE-TYPES section 10): the demo steps down.
+      { ...DEMO, variant: "secondary" },
     ),
   ],
 };
@@ -1237,13 +1253,13 @@ const MESSAGING: PageDoc = {
         "msg-hero",
         1600,
         1225,
-        "A staff thread with the guardian copied by the rule, a team announcement read by 31 of 38, and the same inbox on a phone",
+        "A staff thread with the guardian copied, a team announcement being read by 31 of 38, and the same inbox on a phone",
       ),
       phoneShot: shot(
         "msg-hero-phone",
         1050,
         1623,
-        "A staff thread on a phone with Fatima Al Zaabi copied, and an announcement read by 31 of 38",
+        "A staff thread on a phone with the guardian copied, and an announcement read by 31 of 38",
       ),
     },
     {
@@ -1333,7 +1349,7 @@ const MESSAGING: PageDoc = {
       eyebrow: "Community",
       status: "coming",
       title: "A members-only community you can see into",
-      quoteTitle: "Parents' groups grow without you.",
+      quoteTitle: "Parents' groups grow without you",
       quote: "No rules, no moderator, and photos of children shared that nobody agreed to.",
       quoteStyle: "pain",
       body: "Spaces for every team and branch, inside your own academy. Nothing is public, and nothing from an athlete under 18 appears until a moderator approves it.",
@@ -1471,7 +1487,6 @@ const MESSAGING: PageDoc = {
       title: "Saturday's away match, told to every family",
       sample: "Sample",
       kicker: "Elite Sports Academy",
-      kickerNote: "an invented academy",
       caseTitle: "One pitch change, 38 families, no personal phones",
       body: "Omar Haddad announces that Thursday's U10 Boys session moves to Pitch 3. Each guardian gets it the way they chose, and Omar sees who has read it before he leaves home.",
       steps: [

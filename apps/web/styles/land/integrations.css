@@ -1,5 +1,5 @@
 /* Styles of the "integrations" area that utilities and styles/land.css do not cover: the directory
-   (board LandIntegrations) and a provider's page (board LandIntegrationDetail), canvas v21-3.
+   (board LandIntegrations) and a provider's page (board LandIntegrationDetail), canvas v21-4.
    Tokens only; logical properties. A provider mark takes its owner's colour through `--ig-mark`
    (data in components/land/sections/integrations/marks.ts), the foreground on a dark tile. */
 @layer components {
@@ -153,59 +153,224 @@
     background: var(--surface-secondary);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
-  .ig-mos {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .ig-mt {
+
+  /* ── directory hero: the hub of real logos (board LandIntegrations, canvas v21-4) ─────────── */
+  .ig-hub {
     position: relative;
+    min-width: 0;
+  }
+  .hb-d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 700 / 640;
+  }
+  .hb-lines {
+    position: absolute;
+    inset: 0;
+  }
+  /* a spoke: from the ring towards a provider; solid when live, dashed when coming */
+  .hb-ln {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: var(--l);
+    height: 0;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+    transform-origin: 0 50%;
+    transform: rotate(var(--a));
+  }
+  .hb-ln.coming {
+    border-top-style: dashed;
+    border-top-color: color-mix(in oklch, var(--foreground) 38%, transparent);
+  }
+  [dir="rtl"] .hb-ln {
+    transform-origin: 100% 50%;
+    transform: rotate(calc(var(--a) * -1));
+  }
+  .hb-pulse {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--keyline);
+    transform: translate(-50%, -50%);
+  }
+  /* the ring with the brand's slanted bar at the centre */
+  .hb-ring {
+    position: absolute;
+    top: 50%;
+    inset-inline: 0;
+    display: grid;
+    place-items: center;
+    width: 14.286%;
+    aspect-ratio: 1;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--separator);
+    transform: translateY(-50%);
+  }
+  .hb-ring > i {
+    width: 18.9%;
+    aspect-ratio: 21 / 40;
+    background: var(--mark);
+    clip-path: polygon(38.1% 0, 100% 0, 61.9% 100%, 0 100%);
+  }
+  .hb-nodes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-n {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    min-width: 0;
-    padding: 18px 16px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow:
-      0 0 0 1px var(--separator),
-      0 1px 2px color-mix(in oklch, var(--ink) 10%, transparent),
-      0 10px 20px -10px color-mix(in oklch, var(--ink) 22%, transparent),
-      0 28px 44px -24px color-mix(in oklch, var(--ink) 30%, transparent);
+    align-items: center;
+    gap: 6px;
+    width: 116px;
+    text-align: center;
+    transform: translate(-50%, -50%);
   }
-  .ig-mt:nth-child(4n + 2),
-  .ig-mt:nth-child(4n + 4) {
-    transform: translateY(26px);
+  :is([dir="rtl"] .hb-n, [dir="rtl"] .hb-pulse) {
+    transform: translate(50%, -50%);
   }
-  .ig-mt b {
-    display: block;
-    overflow: hidden;
-    font: 600 15px/1.25 var(--font-sans);
-    text-overflow: ellipsis;
+  .hb-n .hb-lg {
+    width: 52px;
+    height: 52px;
+    margin-block: -6px;
+    border-radius: 50%;
+    background: var(--background);
+    box-shadow: none;
+  }
+  .hb-n .hb-lg svg {
+    width: 77%;
+    height: 77%;
+  }
+  .hb-n b {
+    font: 600 14px/1.2 var(--font-sans);
+    color: var(--foreground);
+  }
+  .hb-n .ld-st {
+    height: 20px;
+    font-size: 12px;
+  }
+  .hb-g {
+    position: absolute;
+    inset-inline-start: var(--x);
+    top: var(--y);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     white-space: nowrap;
-  }
-  .ig-mt small {
-    display: block;
-    font-size: 12.5px;
-    line-height: 1.3;
     color: var(--muted);
+    transform: translateX(-50%);
   }
-  .ig-mt.live::after {
+  [dir="rtl"] .hb-g {
+    transform: translateX(50%);
+  }
+  [lang="ar"] :is(.hb-g, .hb-g2) {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* the phone's hub: the same groups as a list down one line */
+  .hb-p {
+    display: none;
+  }
+  .hb-ring.hb-ph-sym {
+    position: relative;
+    top: auto;
+    width: 76px;
+    margin: 0;
+    margin-inline-start: 4px;
+    transform: none;
+  }
+  .hb-rows {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-rows::before {
     content: "";
     position: absolute;
-    top: 16px;
-    inset-inline-end: 16px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--success);
+    inset-inline-start: 42px;
+    top: 0;
+    bottom: 30px;
+    border-inline-start: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
   }
-  .ig-mt-st {
+  .hb-r {
+    position: relative;
+    padding-block-start: 12px;
+    padding-inline-start: 64px;
+  }
+  .hb-r::before {
+    content: "";
     position: absolute;
-    top: 12px;
-    inset-inline-end: 12px;
+    inset-inline-start: 42px;
+    top: 22px;
+    width: 16px;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+  .hb-r.coming::before {
+    border-top-style: dashed;
+  }
+  .hb-rh {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .hb-rh .ld-st {
     height: 20px;
-    font-size: 11px;
+    font-size: 12px;
+  }
+  .hb-g2 {
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .hb-dot {
+    position: absolute;
+    inset-inline-start: 36px;
+    top: 17px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--keyline);
+  }
+  .hb-r ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hb-r li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hb-r .hb-lg {
+    width: 28px;
+    height: 28px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hb-r .hb-lg svg {
+    width: 100%;
+    height: 100%;
+  }
+  .hb-r b {
+    font: 600 14px/1.2 var(--font-sans);
   }
   .ig-key {
     display: flex;
@@ -216,13 +381,20 @@
     font-size: 13px;
     color: var(--muted);
   }
+  .ig-hub .ig-key {
+    margin-top: 8px;
+  }
   .ig-key i {
     display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 22px;
+    height: 0;
     margin-inline-end: 8px;
-    border-radius: 50%;
-    background: var(--success);
+    vertical-align: middle;
+    border-top: 1.5px solid color-mix(in oklch, var(--foreground) 50%, transparent);
+  }
+  .ig-key i.ks {
+    border-top-style: dashed;
+    border-top-color: color-mix(in oklch, var(--foreground) 45%, transparent);
   }
   .ig-points {
     display: grid;
@@ -492,6 +664,16 @@
   .ig-cell-h b {
     display: block;
     font: 600 17px/1.3 var(--font-sans);
+  }
+  /* an official wordmark (Unifonic, Footbar) keeps its width: a wide tile, the mark 16 px high */
+  .ig-cell-h .ig-logo.has-file {
+    width: auto;
+    padding-inline: 14px;
+  }
+  .ig-cell-h .ig-logo.has-file img {
+    width: auto;
+    height: 16px;
+    max-height: none;
   }
   .ig-cell-h small {
     display: block;
@@ -984,6 +1166,28 @@
     line-height: 1.5;
     color: var(--muted);
   }
+  .dt-faq {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .dt-faq > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .dt-faq dt {
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .dt-faq dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
   .dt-side {
     display: flex;
     flex-direction: column;
@@ -1140,42 +1344,14 @@
       padding: 14px 14px 18px;
       border-radius: 20px;
     }
-    .ig-mos {
-      gap: 10px;
-    }
-    .ig-mt {
-      align-items: center;
-      gap: 8px;
-      padding: 12px 6px 10px;
-      text-align: center;
-    }
-    .ig-mt:nth-child(4n + 2),
-    .ig-mt:nth-child(4n + 4) {
-      transform: translateY(16px);
-    }
-    .ig-mt .ig-logo-lg {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      font-size: 17px;
-    }
-    .ig-mt b {
-      max-width: 100%;
-      font-size: 11px;
-    }
-    .ig-mt small,
-    .ig-mt-st {
+    .hb-d {
       display: none;
     }
-    .ig-mt.live::after {
-      top: 8px;
-      inset-inline-end: 8px;
-    }
-    .ig-mt.coming {
-      opacity: 0.78;
+    .hb-p {
+      display: block;
     }
     .ig-key {
-      margin-top: 32px;
+      margin-top: 24px;
     }
     .ig-points {
       grid-template-columns: minmax(0, 1fr);
@@ -1193,8 +1369,7 @@
       position: static;
       padding: 32px 0 8px;
     }
-    .ig-cats,
-    .ig-help {
+    .ig-cats {
       display: none;
     }
     .ig-main {

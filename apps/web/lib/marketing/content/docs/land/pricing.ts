@@ -2,7 +2,13 @@
  * Documents of the "pricing" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it:
  * this `page.pricing` replaces the one in `../pricing.ts`, keeping every section that is still true
- * and restructuring it to the LandPricing, LandPricingAddOns and LandPricingPhone boards.
+ * and restructuring it to the canvas v43 boards (batch v21-4): `/pricing` (LandPricing P1–P3,
+ * LandPricingPhone P1–P5, LandPricingCurrencies) and the new `/pricing/add-ons` (LandPricingAddOns
+ * P1–P3: every add-on, the best-price promise, the estimator and the full comparison).
+ *
+ * Owner rules of 15 Nov shown here over the price book: your own domain is a priced add-on on every
+ * plan (the catalogue still includes it from Pro: `OWN_DOMAIN`), safeguarding is on every plan,
+ * "Start free trial" is never the lime action, the Showcase add-on reads "price shown at checkout".
  *
  * Numbers come from code: plan prices from the price book version checkouts quote
  * (`@academorix/domain` price books), limits, storage, payment fee and allowances from
@@ -25,7 +31,9 @@ import {
   ANNUAL_MONTHS_CHARGED,
   cappedMonth,
   currencyExponent,
+  FOUNDING_OFFERS,
   MOST_POPULAR_PLAN,
+  offerPriceFor,
   PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
@@ -43,8 +51,15 @@ import {
   type PriceQuote,
 } from "@academorix/domain";
 
-import { START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc, PageDoc, PriceTable, PricingCell, PricingPlan } from "../../schema";
+import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import type {
+  AnyDoc,
+  PageDoc,
+  PriceTable,
+  PricingAddOnsLand,
+  PricingCell,
+  PricingPlan,
+} from "../../schema";
 
 /* ------------------------------------------------------------------------ prices and limits */
 
@@ -228,14 +243,31 @@ const pricesOn = (id: AddOnId, suffix = "") => {
     })
     .join(", ");
 };
+/** One plan's price of an add-on in the estimator: its monthly price, or included. */
+type EstimatorPrice = { plan: string; price?: PriceTable; included?: boolean };
+
 /** The add-on's monthly price on each plan, as the estimator reads it (AED, SAR, USD). */
-const estimatorPrices = (id: AddOnId) =>
-  PLAN_IDS.flatMap((plan) => {
+const estimatorPrices = (id: AddOnId): EstimatorPrice[] =>
+  PLAN_IDS.flatMap((plan): EstimatorPrice[] => {
+    // Owner rule (15 Nov): your own domain is the same priced add-on on every plan.
+    if (id === "own_domain") return [{ plan, price: { ...OWN_DOMAIN.amount } }];
     const a = on(id, plan);
     if (a.kind === "included") return [{ plan, included: true }];
     if (a.kind === "price") return [{ plan, price: { ...a.amount } }];
     return [];
   });
+
+/**
+ * Your own domain (owner, 15 Nov 2026): a priced add-on on EVERY plan, never included. The price
+ * book still includes it from Pro (`ADD_ONS.own_domain.perPlan.pro` is "included"); until its
+ * owners change it the page shows the owner's rule with the catalogue's own price (Starter's), and
+ * the conflict is reported. `OWN_DOMAIN.amount` is that price table (AED, SAR, USD).
+ */
+const OWN_DOMAIN = (() => {
+  const a = on("own_domain", "starter");
+  if (a.kind !== "price") throw new Error("own_domain has no price on starter");
+  return { amount: a.amount, aed: a.amount.AED };
+})();
 
 /** A basis-point fee as words: 150 → "1.5%". */
 const fee = (bps: number) => `${n(bps / 100)}%`;
@@ -303,15 +335,40 @@ const SUPPORT: Record<AcademyPlanId, { card: string; table: string }> = {
 };
 
 /** What each plan's card says it adds ("Apps included"), from what the catalogue includes. */
-const PRO_DOMAIN = on("own_domain", "pro").kind === "included";
 const APPS: Record<AcademyPlanId, string> = {
   starter: "Academy look and e-signatures.",
-  pro: PRO_DOMAIN
-    ? "Academy look, e-signatures and your own domain."
-    : "Academy look and e-signatures.",
+  // Owner rule: your own domain is an add-on on every plan, so no card lists it as included.
+  pro: "Academy look and e-signatures.",
   business: `Adds white label, own email sender, payroll for ${payrollFor("business")} and the developer API.`,
   enterprise: `Adds live streaming, premium support, guided onboarding and payroll for ${payrollFor("enterprise")}.`,
 };
+
+/** "AED 29.00 a month" — your own domain on every plan (owner rule, price from the catalogue). */
+const DOMAIN_LINE = `${money(OWN_DOMAIN.aed)} a month`;
+
+/** Comparison cells shown with a check or a dash beside their words (exact texts). */
+const CHECK_CELLS = [
+  "Never counted",
+  ...PLAN_IDS.map((p) => addOnCell("payroll", p)).filter(
+    (c): c is string => typeof c === "string" && c.startsWith("Included"),
+  ),
+];
+const DASH_CELLS = [
+  ...new Set(
+    PLAN_IDS.flatMap((p) =>
+      (
+        [
+          "white_label",
+          "developer_api",
+          "live_streaming",
+          "branded_app",
+          "ads_connector",
+          "extra_academy",
+        ] as AddOnId[]
+      ).map((id) => addOnCell(id, p)),
+    ).filter((c): c is string => typeof c === "string" && c.startsWith("Needs")),
+  ),
+];
 
 /* ------------------------------------------------------------- the best-price example */
 
@@ -385,6 +442,19 @@ const EXAMPLE_ROWS = [
   { label: "You pay", value: money(EXAMPLE.totalMinor), strong: true },
 ];
 
+/* ------------------------------------------------------------------- the founding offer */
+
+/** The founding offer (`FOUNDING_OFFERS.founding_2026`): its plan, price, lock, places, closing. */
+const OFFER = FOUNDING_OFFERS.founding_2026;
+const OFFER_AED = offerPriceFor(OFFER, { book: "high", currency: "AED" })?.monthlyPriceMinor ?? 0;
+const OFFER_PLAN = ACADEMY_PLANS[OFFER.plan];
+const OFFER_CLOSES = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Dubai",
+}).format(new Date(OFFER.grantableUntil));
+
 /* -------------------------------------------------------------------------------- document */
 
 /** The catalogue's USD price, used only while no price book version authors USD. */
@@ -411,781 +481,1010 @@ const PLAN_CARD = (
   cta,
 });
 
-export const PRICING_PAGES: PageDoc[] = [
-  {
-    _type: "page",
-    _id: "page.pricing",
-    slug: "pricing",
-    path: "/pricing",
-    title: "Pricing",
-    seo: {
-      title: "Pricing",
-      description: `Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
+const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+/** "Start free trial" is never the lime action (owner, 15 Nov): always the secondary button. */
+const TRIAL_CTA = { label: TRIAL_LABEL, href: START_TRIAL_HREF, variant: "secondary" as const };
+const ADD_ONS_HREF = "/pricing/add-ons";
+const VAT_FINE = `Own domain ${DOMAIN_LINE}, on every plan. No VAT on Academorix prices.`;
+
+/** The plans (`pricingPlans`): the source of plans and regions for every priced section. */
+const PLANS_SECTION = {
+  _type: "pricingPlans",
+  _key: "plans",
+  anchor: "plans",
+  eyebrow: "Plans",
+  title: `${Word(PLAN_IDS.length)} plans, sized to your academy`,
+  annualMonthsCharged: ANNUAL_MONTHS_CHARGED,
+  regions: [
+    {
+      currency: "AED",
+      label: "AED",
+      region: "United Arab Emirates",
+      taxNote: "Prices in UAE dirhams.",
     },
-    sections: [
-      {
-        _type: "pricingPlans",
-        _key: "plans",
-        anchor: "plans",
-        isPageHeading: true,
-        eyebrow: "Pricing",
-        title: "Pay for the academy you run",
-        titleMark: "you run",
-        lede: `Start with a ${TRIAL_DAYS}-day free trial of every ${TRIAL_PLAN_NAME} feature, then pick the plan that fits your athletes, branches and staff. Plans differ by size only. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.`,
-        annualMonthsCharged: ANNUAL_MONTHS_CHARGED,
-        regions: [
-          {
-            currency: "AED",
-            label: "AED",
-            region: "United Arab Emirates",
-            taxNote: "Prices in UAE dirhams.",
-          },
-          {
-            currency: "SAR",
-            label: "SAR",
-            region: "Saudi Arabia",
-            taxNote: "Prices in Saudi riyals.",
-          },
-          { currency: "QAR", label: "QAR", region: "Qatar", taxNote: "Prices in Qatari riyals." },
-          { currency: "KWD", label: "KWD", region: "Kuwait", taxNote: "Prices in Kuwaiti dinars." },
-          {
-            currency: "BHD",
-            label: "BHD",
-            region: "Bahrain",
-            taxNote: "Prices in Bahraini dinars.",
-          },
-          { currency: "OMR", label: "OMR", region: "Oman", taxNote: "Prices in Omani rials." },
-          {
-            currency: "USD",
-            label: "USD",
-            region: "Other regions",
-            taxNote: "Prices in US dollars.",
-          },
-        ],
-        plans: [
-          PLAN_CARD("starter", "Small academies getting off spreadsheets.", {
-            label: "Start free trial",
-            href: `${START_TRIAL_HREF}?plan=starter`,
-          }),
-          {
-            ...PLAN_CARD("pro", "Growing academies with more squads and programmes.", {
-              label: "Start free trial",
-              href: `${START_TRIAL_HREF}?plan=pro`,
-            }),
-            // MOST_POPULAR_PLAN in @academorix/domain; the free trial runs on this plan too.
-            featured: MOST_POPULAR_PLAN === "pro",
-            badge: "Most popular",
-          },
-          PLAN_CARD("business", "Multi-branch academies.", {
-            label: "Start free trial",
-            href: `${START_TRIAL_HREF}?plan=business`,
-          }),
-          PLAN_CARD("enterprise", "Groups, federations and schools.", {
-            label: "Talk to sales",
-            href: "/demo?plan=enterprise",
-          }),
-        ],
-        assurances: [
-          "No card needed",
-          "No setup fee",
-          "Monthly plans cancel any time",
-          "Free for families to use",
-        ],
-        trialBand: {
-          title: `${TRIAL_DAYS} days free, on ${TRIAL_PLAN_NAME}`,
-          body: "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.",
-          cta: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+    {
+      currency: "SAR",
+      label: "SAR",
+      region: "Saudi Arabia",
+      taxNote: "Prices in Saudi riyals.",
+    },
+    { currency: "QAR", label: "QAR", region: "Qatar", taxNote: "Prices in Qatari riyals." },
+    { currency: "KWD", label: "KWD", region: "Kuwait", taxNote: "Prices in Kuwaiti dinars." },
+    {
+      currency: "BHD",
+      label: "BHD",
+      region: "Bahrain",
+      taxNote: "Prices in Bahraini dinars.",
+    },
+    { currency: "OMR", label: "OMR", region: "Oman", taxNote: "Prices in Omani rials." },
+    {
+      currency: "USD",
+      label: "USD",
+      region: "Other regions",
+      taxNote: "Prices in US dollars.",
+    },
+  ],
+  plans: [
+    PLAN_CARD("starter", "Small academies getting off spreadsheets.", {
+      label: "Start free trial",
+      href: `${START_TRIAL_HREF}?plan=starter`,
+    }),
+    {
+      ...PLAN_CARD("pro", "Growing academies with more squads and programmes.", {
+        label: "Start free trial",
+        href: `${START_TRIAL_HREF}?plan=pro`,
+      }),
+      // MOST_POPULAR_PLAN in @academorix/domain; the free trial runs on this plan too.
+      featured: MOST_POPULAR_PLAN === "pro",
+      badge: "Most popular",
+    },
+    PLAN_CARD("business", "Multi-branch academies.", {
+      label: "Start free trial",
+      href: `${START_TRIAL_HREF}?plan=business`,
+    }),
+    PLAN_CARD("enterprise", "Groups, federations and schools.", {
+      label: "Talk to sales",
+      href: "/demo?plan=enterprise",
+    }),
+  ],
+  assurances: [
+    "No card needed",
+    "No setup fee",
+    "Monthly plans cancel any time",
+    "Free for families to use",
+  ],
+  trialBand: {
+    title: `${TRIAL_DAYS} days free, on ${TRIAL_PLAN_NAME}`,
+    body: "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.",
+    cta: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
+  },
+  land: {
+    rows: [
+      { key: "athletes", label: "Athletes" },
+      { key: "branches", label: "Branches" },
+      { key: "academies", label: "Academies" },
+      { key: "staff", label: "Staff logins" },
+      { key: "aiCredits", label: "AI credits a month" },
+      { key: "storage", label: "Storage" },
+      { key: "cardFee", label: "Card fee" },
+    ],
+    phoneRows: ["athletes", "branches", "staff", "aiCredits", "cardFee"],
+    supportLabel: "Support",
+    support: PLAN_IDS.map((id) => ({ id, text: SUPPORT[id].card })),
+    appsLabel: "Apps included",
+    perMonth: "a month",
+    from: "from",
+    yearlyLine: "{price} a month if billed yearly",
+    monthlyLine: "{price} a month if billed monthly",
+    contractLine: `${ENTERPRISE_TERM} months minimum, yearly price agreed`,
+    headNote: `No VAT charged. Also priced in ${BOOK_CURRENCIES.slice(1, -1).join(", ")} and ${BOOK_CURRENCIES.at(-1)}, each in its own currency.`,
+    currency: {
+      label: "Currency",
+      trigger: "{code}, {name}",
+      groups: [
+        { label: "Gulf", currencies: ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] },
+        { label: "Elsewhere", currencies: ["USD"] },
+      ],
+      names: [
+        { currency: "AED", name: "UAE dirham", plural: "UAE dirhams", country: "the UAE" },
+        {
+          currency: "SAR",
+          name: "Saudi riyal",
+          plural: "Saudi riyals",
+          country: "Saudi Arabia",
         },
-        land: {
-          rows: [
-            { key: "athletes", label: "Athletes" },
-            { key: "branches", label: "Branches" },
-            { key: "academies", label: "Academies" },
-            { key: "staff", label: "Staff logins" },
-            { key: "aiCredits", label: "AI credits a month" },
-            { key: "storage", label: "Storage" },
-            { key: "cardFee", label: "Card fee" },
-          ],
-          phoneRows: ["athletes", "branches", "staff", "aiCredits", "cardFee"],
-          supportLabel: "Support",
-          support: PLAN_IDS.map((id) => ({ id, text: SUPPORT[id].card })),
-          appsLabel: "Apps included",
-          perMonth: "a month",
-          from: "from",
-          yearlyLine: "{price} a month if billed yearly",
-          monthlyLine: "{price} a month if billed monthly",
-          contractLine: `${ENTERPRISE_TERM} months minimum, yearly price agreed`,
-          headNote: "No VAT charged. Prices are set for each currency, never converted on the day.",
-          currency: {
-            label: "Currency",
-            trigger: "{code}, {name}",
-            groups: [
-              { label: "Gulf", currencies: ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] },
-              { label: "Elsewhere", currencies: ["USD"] },
-            ],
-            names: [
-              { currency: "AED", name: "UAE dirham", plural: "UAE dirhams", country: "the UAE" },
-              {
-                currency: "SAR",
-                name: "Saudi riyal",
-                plural: "Saudi riyals",
-                country: "Saudi Arabia",
-              },
-              { currency: "QAR", name: "Qatari riyal", plural: "Qatari riyals", country: "Qatar" },
-              {
-                currency: "KWD",
-                name: "Kuwaiti dinar",
-                plural: "Kuwaiti dinars",
-                country: "Kuwait",
-              },
-              {
-                currency: "BHD",
-                name: "Bahraini dinar",
-                plural: "Bahraini dinars",
-                country: "Bahrain",
-              },
-              { currency: "OMR", name: "Omani rial", plural: "Omani rials", country: "Oman" },
-              {
-                currency: "USD",
-                name: "US dollar",
-                long: "US dollar, everywhere else",
-                plural: "US dollars",
-              },
-            ],
-            geoNote: "Shown in {currency} because you are visiting from {country}.",
-            billedNote: "You are billed in the currency of the country your academy signs up in.",
-            close: "Close",
-          },
+        { currency: "QAR", name: "Qatari riyal", plural: "Qatari riyals", country: "Qatar" },
+        {
+          currency: "KWD",
+          name: "Kuwaiti dinar",
+          plural: "Kuwaiti dinars",
+          country: "Kuwait",
         },
-      },
-      {
-        _type: "pricingCurrencies",
-        _key: "currencies",
-        anchor: "currencies",
-        tone: "muted",
-        eyebrow: "Your currency",
-        title: "Every plan in every Gulf currency",
-        lede: "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency. Everywhere else pays in US dollars.",
-        columnLabel: "Currency",
-        yearlyLine: "{price} yearly",
-        fromLine: "from {price}",
-        agreed: "yearly price agreed",
-        current: "Shown above",
-        points: [
-          `Monthly prices; yearly billing charges ${word(ANNUAL_MONTHS_CHARGED)} months for twelve`,
-          "No VAT charged on Academorix plans",
-          "Dinar and rial prices show three decimals, as they are charged",
-        ],
-      },
-      {
-        _type: "pricingIncluded",
-        _key: "every-plan",
-        anchor: "every-plan",
-        eyebrow: "On every plan",
-        title: "The whole academy, from the first plan",
-        lede: "A bigger plan gives you room to grow. It never unlocks safety or the apps families use.",
-        items: [
-          {
-            title: "Schedule and attendance",
-            body: "Sessions, replies and a register that works with no signal and syncs later.",
-            icon: "calendar",
-          },
-          {
-            title: "Guardian safety",
-            body: "Pickup by code, the medical card for the on-duty coach, and the access log families read.",
-            icon: "shield",
-          },
-          {
-            title: "Coach, family and athlete apps",
-            body: "One app on iPhone and Android, opened on what matters to each person.",
-            icon: "phone",
-          },
-          {
-            title: "Online payments and invoices",
-            body: "Card, Apple Pay and Google Pay, paid straight to your academy's Stripe account.",
-            icon: "card",
-          },
-          {
-            title: "Player cards and Coach Studio",
-            body: "A card shaped by each sport, and boards for sessions and tactics.",
-            icon: "medal",
-          },
-          {
-            title: "Your academy website",
-            body: "Built from your teams and times, with Powered by Academorix in the footer.",
-            icon: "globe",
-          },
-          {
-            title: "Messages and notices",
-            body: "A guardian is copied on every thread between staff and an athlete under 18.",
-            icon: "comments",
-          },
-          {
-            title: "The Assistant",
-            body: "Monthly AI credits for answers with their sources and drafts you confirm.",
-            ai: true,
-          },
-        ],
-        note: "Also on every plan: your crest and colours in the apps, e-signatures for consents and pickup permissions, memberships and payment plans, and reports.",
-      },
-      {
-        _type: "featureRow",
-        _key: "never-blocked",
-        anchor: "never-blocked",
-        tone: "muted",
-        flip: true,
-        eyebrow: "Never blocked",
-        title: "Grow past a plan without hitting a wall",
-        body: "Each plan comes with monthly allowances. Go over one and the academy keeps working: you are told at 80% and at 100%, and the extra is billed at a price shown in advance.",
-        checks: [
-          `Athletes are counted on the busiest day, free up to the cap plus ${TOLERANCE}%`,
-          `Then ${OVERAGE_LINE} an athlete a month, by plan`,
-          "The card fee is a share of each family card payment, on top of the card provider's own fee",
-          "Set your own spending cap: only optional use such as AI or video pauses",
-          "Packs of AI credits, video hours and messages for busy months",
-        ],
-        shot: {
-          frame: "stage",
-          src: "/shots/pricing/billing-usage.webp",
-          width: 1578,
-          height: 843,
-          alt: "Billing and usage in the console: this month's athletes, AI credits, storage, video, SMS and WhatsApp against the plan's allowances, with alerts at 80% and 100%.",
-          caption: "Every meter, its forecast and its price above the allowance, in one table.",
-          status: "coming",
+        {
+          currency: "BHD",
+          name: "Bahraini dinar",
+          plural: "Bahraini dinars",
+          country: "Bahrain",
         },
-      },
-      {
-        _type: "pricingBand",
-        _key: "safety",
-        anchor: "safety",
-        eyebrow: "Child safety",
-        title: "Safety is never counted",
-        body: "On every plan, safety is never metered and never locked, on any channel, even when an allowance runs out or a payment is late.",
-        chips: [
-          "Registers",
-          "Check-in and out",
-          "Pickup",
-          "Safeguarding",
-          "Medical",
-          "Incidents",
-          "Emergency alerts",
-        ],
-        note: "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.",
-      },
-      {
-        _type: "pricingEnterprise",
-        _key: "enterprise",
-        anchor: "enterprise",
-        eyebrow: "Enterprise",
-        title: "Running schools, federations or several brands?",
-        body: `${NAME("enterprise")} starts at ${n(ENTERPRISE.limits.athletes ?? 0)} athletes and ${word(ACADEMIES("enterprise") ?? 0)} academies under one organization, with a named manager and terms agreed with you.`,
-        points: [
-          `${Word(ACADEMIES("enterprise") ?? 0)} academies and unlimited branches, more by contract`,
-          "A named manager and a 4-hour response",
-          "Guided onboarding with your data imported",
-          `A card fee of ${fee(ENTERPRISE.payFeeBps)} on family payments`,
-          `A ${ENTERPRISE_TERM}-month minimum term`,
-        ],
-        cta: { label: "Talk to sales", href: "/contact" },
-        pictogram: "class",
-        card: {
-          id: "enterprise",
-          from: "from",
-          perMonth: "a month",
-          note: "No VAT charged. The yearly price is agreed with you.",
-          link: { label: "Compare every plan", href: "#compare" },
+        { currency: "OMR", name: "Omani rial", plural: "Omani rials", country: "Oman" },
+        {
+          currency: "USD",
+          name: "US dollar",
+          long: "US dollar, everywhere else",
+          plural: "US dollars",
         },
+      ],
+      geoNote: "Shown in {currency} because you are visiting from {country}.",
+      billedNote: "You are billed in the currency of the country your academy signs up in.",
+      close: "Close",
+    },
+  },
+} satisfies PageDoc["sections"][number];
+
+/** Every add-on (LandPricingAddOns board), in the board's order. Facts from the catalogue. */
+const ADD_ON_ITEMS = [
+  {
+    id: "own_domain",
+    name: "Your own domain",
+    body: "Your console and family sign-up page at an address you own.",
+    price: null,
+  },
+  {
+    id: "white_label",
+    name: "White label",
+    body: "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.",
+    price: null,
+  },
+  {
+    id: "email_sender",
+    name: "Own email sender",
+    body: "Emails come from an address at your domain instead of via Academorix.",
+    price: null,
+  },
+  {
+    id: "whatsapp_number",
+    name: "Own WhatsApp number",
+    body: "Messages to families from your academy's own number.",
+    price: null,
+  },
+  {
+    id: "sms-sender",
+    name: "SMS sender name",
+    body: "Texts show your academy's name instead of a number, through your own provider account.",
+    price: null,
+  },
+  {
+    id: "branded_app",
+    name: "Branded store app",
+    body: "Your own app in the App Store and Google Play, with your name and icon.",
+    price: null,
+  },
+  {
+    id: "video-analysis",
+    name: "Video analysis",
+    body: "Match and training footage turned into numbers your coaches approve.",
+    price: null,
+  },
+  {
+    id: "payroll",
+    name: "Payroll and WPS",
+    body: "Payslips and the WPS salary file each month, with bank details masked.",
+    price: null,
+  },
+  {
+    id: "e_signatures",
+    name: "E-signatures",
+    body: "Consents, pickup permissions and forms signed in the family app.",
+    price: null,
+  },
+  {
+    id: "developer_api",
+    name: "Developer API",
+    body: "Keys and webhooks to connect your own systems.",
+    price: null,
+  },
+  {
+    id: "live_streaming",
+    name: "Live streaming",
+    body: "Matches streamed to families in the app, with replays.",
+    price: null,
+  },
+  {
+    id: "ads_connector",
+    name: "Ads connector",
+    body: "Trial bookings reported to your ad accounts, for adults who said yes.",
+    price: null,
+  },
+  {
+    id: "background_checks",
+    name: "Background check",
+    body: "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.",
+    price: null,
+  },
+  {
+    id: "showcase",
+    name: "Showcase studio",
+    body: "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.",
+    price: null,
+  },
+  {
+    id: "shop",
+    name: "Shop",
+    body: "A kit and equipment shop for your families: products, sizes and orders, paid in the app.",
+    price: null,
+  },
+  {
+    id: "operations",
+    name: "Operations",
+    body: "Staff tasks and checklists, the duty rota and inventory, in one place for your team.",
+    price: null,
+  },
+];
+
+/** "Price shown at checkout": an add-on the price book does not price yet (owner, 15 Nov). */
+const AT_CHECKOUT = "Price shown at checkout";
+
+/** How each add-on card is drawn: icon, status chip and short facts (numbers from code). */
+const ADD_ON_FACTS: PricingAddOnsLand["items"] = [
+  {
+    id: "own_domain",
+    icon: "globe",
+    featured: true,
+    price: DOMAIN_LINE,
+    summary: "A priced add-on on every plan.",
+    facts: [
+      { label: "Price", value: DOMAIN_LINE },
+      { label: "Included on", value: "No plan includes it" },
+      { label: "Needs", value: needs("own_domain") },
+    ],
+  },
+  {
+    id: "white_label",
+    icon: "tag",
+    status: "coming",
+    featured: true,
+    price: `${money(priceOn("white_label", "pro"))} a month`,
+    summary: `From ${NAME("pro")}: no Powered by Academorix. Included on ${includedOn("white_label").replace(", ", " and ")}.`,
+    facts: [
+      { label: "Price", value: `${money(priceOn("white_label", "pro"))} a month` },
+      { label: "Included on", value: includedOn("white_label") },
+      { label: "Needs", value: needs("white_label") },
+    ],
+  },
+  {
+    id: "email_sender",
+    icon: "mail",
+    status: "coming",
+    facts: [
+      { label: "Price", value: `${money(priceOn("email_sender", "starter"))} a month` },
+      { label: "Included on", value: includedOn("email_sender") },
+      { label: "Needs", value: needs("email_sender") },
+    ],
+  },
+  {
+    id: "whatsapp_number",
+    icon: "comments",
+    status: "coming",
+    facts: [
+      { label: "Price", value: pricesOn("whatsapp_number") },
+      { label: "Set-up", value: `${money(setupOf("whatsapp_number"))} once` },
+      { label: "Included on", value: includedOn("whatsapp_number") },
+    ],
+  },
+  {
+    id: "sms-sender",
+    icon: "phone",
+    facts: [
+      { label: "Price", value: "Free to connect" },
+      { label: "Billed by", value: "Your Unifonic or Twilio account" },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
+  {
+    id: "branded_app",
+    icon: "phone",
+    status: "coming",
+    featured: true,
+    price: `${money(priceOn("branded_app", "business"))} a month`,
+    summary: `From ${NAME("business")}, billed yearly, plus ${money(setupOf("branded_app"))} to set up.`,
+    facts: [
+      {
+        label: "Price",
+        value: `${money(priceOn("branded_app", "business"))} a month on ${NAME("business")}, ${amount(priceOn("branded_app", "enterprise"))} on ${NAME("enterprise")}, billed yearly`,
+      },
+      { label: "Set-up", value: `${money(setupOf("branded_app"))} once` },
+      { label: "Needs", value: needs("branded_app") },
+    ],
+  },
+  {
+    id: "video-analysis",
+    icon: "video",
+    facts: [
+      {
+        label: "Allowance",
+        value: `${PLAN_IDS.slice(0, -1)
+          .map((p) => n(footageHours(p)))
+          .join(", ")} or ${n(footageHours("enterprise"))} footage hours a month, by plan`,
       },
       {
-        // Prices from the pricing catalogue (D1–D29, 2026-11-15), in AED; "Coming" where the
-        // LandPricingAddOns board marks it (its purchase flow is not built yet).
-        _type: "pricingAddOns",
-        _key: "addons",
-        anchor: "add-ons",
-        tone: "muted",
-        eyebrow: "Add-ons",
-        title: "Add only what you need",
-        lede: "Extras are add-ons, each priced once in Apps. Higher plans include more of them, so moving up is the better deal once you need several.",
-        items: [
-          {
-            id: "own_domain",
-            name: "Your own domain",
-            body: "Your console and family sign-up page at an address you own.",
-            price: null,
-          },
-          {
-            id: "white_label",
-            name: "White label",
-            body: "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.",
-            price: null,
-          },
-          {
-            id: "email_sender",
-            name: "Own email sender",
-            body: "Emails come from an address at your domain instead of via Academorix.",
-            price: null,
-          },
-          {
-            id: "whatsapp_number",
-            name: "Own WhatsApp number",
-            body: "Messages to families from your academy's own number.",
-            price: null,
-          },
-          {
-            id: "sms-sender",
-            name: "SMS sender name",
-            body: "Texts show your academy's name instead of a number, through your own provider account.",
-            price: null,
-          },
-          {
-            id: "branded_app",
-            name: "Branded store app",
-            body: "Your own app in the App Store and Google Play, with your name and icon.",
-            price: null,
-          },
-          {
-            id: "video-analysis",
-            name: "Video analysis",
-            body: "Match and training footage turned into numbers your coaches approve.",
-            price: null,
-          },
-          {
-            id: "payroll",
-            name: "Payroll and WPS",
-            body: "Payslips and the WPS salary file each month, with bank details masked.",
-            price: null,
-          },
-          {
-            id: "e_signatures",
-            name: "E-signatures",
-            body: "Consents, pickup permissions and forms signed in the family app.",
-            price: null,
-          },
-          {
-            id: "developer_api",
-            name: "Developer API",
-            body: "Keys and webhooks to connect your own systems.",
-            price: null,
-          },
-          {
-            id: "live_streaming",
-            name: "Live streaming",
-            body: "Matches streamed to families in the app, with replays.",
-            price: null,
-          },
-          {
-            id: "ads_connector",
-            name: "Ads connector",
-            body: "Trial bookings reported to your ad accounts, for adults who said yes.",
-            price: null,
-          },
-        ],
-        note: "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.",
-        land: {
-          more: "See every add-on",
-          link: { label: "See every add-on and compare plans", href: "#compare" },
-          items: [
-            {
-              id: "own_domain",
-              icon: "globe",
-              featured: true,
-              price: `${money(priceOn("own_domain", "starter"))} a month`,
-              summary: PRO_DOMAIN
-                ? `A priced add-on on ${NAME("starter")}, included from ${NAME("pro")}.`
-                : "A priced add-on on every plan.",
-              facts: [
-                {
-                  label: "Price",
-                  value: PRO_DOMAIN
-                    ? `${money(priceOn("own_domain", "starter"))} a month on ${NAME("starter")}`
-                    : `${money(priceOn("own_domain", "starter"))} a month`,
-                },
-                { label: "Included on", value: includedOn("own_domain") },
-                { label: "Needs", value: needs("own_domain") },
-              ],
-            },
-            {
-              id: "white_label",
-              icon: "tag",
-              status: "coming",
-              featured: true,
-              price: `${money(priceOn("white_label", "pro"))} a month`,
-              summary: `From ${NAME("pro")}: no Powered by Academorix. Included on ${includedOn("white_label").replace(", ", " and ")}.`,
-              facts: [
-                { label: "Price", value: `${money(priceOn("white_label", "pro"))} a month` },
-                { label: "Included on", value: includedOn("white_label") },
-                { label: "Needs", value: needs("white_label") },
-              ],
-            },
-            {
-              id: "email_sender",
-              icon: "mail",
-              status: "coming",
-              facts: [
-                { label: "Price", value: `${money(priceOn("email_sender", "starter"))} a month` },
-                { label: "Included on", value: includedOn("email_sender") },
-                { label: "Needs", value: needs("email_sender") },
-              ],
-            },
-            {
-              id: "whatsapp_number",
-              icon: "comments",
-              status: "coming",
-              facts: [
-                { label: "Price", value: pricesOn("whatsapp_number") },
-                { label: "Set-up", value: `${money(setupOf("whatsapp_number"))} once` },
-                { label: "Included on", value: includedOn("whatsapp_number") },
-              ],
-            },
-            {
-              id: "sms-sender",
-              icon: "megaphone",
-              facts: [
-                { label: "Price", value: "Free to connect" },
-                { label: "Billed by", value: "Your Unifonic or Twilio account" },
-                { label: "Needs", value: "Any plan" },
-              ],
-            },
-            {
-              id: "branded_app",
-              icon: "phone",
-              status: "coming",
-              featured: true,
-              price: `${money(priceOn("branded_app", "business"))} a month`,
-              summary: `From ${NAME("business")}, billed yearly, plus ${money(setupOf("branded_app"))} to set up.`,
-              facts: [
-                {
-                  label: "Price",
-                  value: `${money(priceOn("branded_app", "business"))} a month on ${NAME("business")}, ${amount(priceOn("branded_app", "enterprise"))} on ${NAME("enterprise")}, billed yearly`,
-                },
-                { label: "Set-up", value: `${money(setupOf("branded_app"))} once` },
-                { label: "Needs", value: needs("branded_app") },
-              ],
-            },
-            {
-              id: "video-analysis",
-              icon: "video",
-              facts: [
-                {
-                  label: "Allowance",
-                  value: `${PLAN_IDS.slice(0, -1)
-                    .map((p) => n(footageHours(p)))
-                    .join(
-                      ", ",
-                    )} or ${n(footageHours("enterprise"))} footage hours a month, by plan`,
-                },
-                {
-                  label: "Then",
-                  value: `${money(METERS["video.footage_minutes"].overage?.AED ?? 0)} an hour, or ${n(VIDEO_PACKS.video_10h.footageHours)} hours for ${money(VIDEO_PACKS.video_10h.prices.AED ?? 0)}`,
-                },
-                { label: "Needs", value: "Any plan" },
-              ],
-            },
-            {
-              id: "payroll",
-              icon: "wallet",
-              facts: [
-                {
-                  label: "Price",
-                  value: `${money(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${amount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${n(unitsWith("payroll", "starter"))} employees`,
-                },
-                {
-                  label: "Then",
-                  value: `${money(perUnitOn("payroll", "starter"))} an employee a month`,
-                },
-                {
-                  label: "Included on",
-                  value: `${NAME("business")} for ${payrollFor("business")}, ${NAME("enterprise")} for ${payrollFor("enterprise")}`,
-                },
-              ],
-            },
-            {
-              id: "e_signatures",
-              icon: "file",
-              facts: [
-                { label: "Price", value: "Included" },
-                { label: "Fair use", value: ADD_ONS.e_signatures.fairUse ?? "" },
-                { label: "Needs", value: "Any plan" },
-              ],
-            },
-            {
-              id: "developer_api",
-              icon: "code",
-              facts: [
-                {
-                  label: "Allowance",
-                  value: `${n(apiFor("business"))} requests on ${NAME("business")}, ${n(apiFor("enterprise"))} on ${NAME("enterprise")}`,
-                },
-                {
-                  label: "Then",
-                  value: `${money(METERS["api.requests"].overage?.AED ?? 0)} per ${n(METERS["api.requests"].per)}`,
-                },
-                { label: "Needs", value: needs("developer_api") },
-              ],
-            },
-            {
-              id: "live_streaming",
-              icon: "video",
-              status: "coming",
-              facts: [
-                { label: "Price", value: pricesOn("live_streaming") },
-                { label: "Included on", value: includedOn("live_streaming") },
-                { label: "Needs", value: needs("live_streaming") },
-              ],
-            },
-            {
-              id: "ads_connector",
-              icon: "megaphone",
-              status: "coming",
-              facts: [
-                { label: "Price", value: pricesOn("ads_connector") },
-                { label: "Included on", value: includedOn("ads_connector") },
-                { label: "Needs", value: needs("ads_connector") },
-              ],
-            },
-          ],
-        },
+        label: "Then",
+        value: `${money(METERS["video.footage_minutes"].overage?.AED ?? 0)} an hour, or ${n(VIDEO_PACKS.video_10h.footageHours)} hours for ${money(VIDEO_PACKS.video_10h.prices.AED ?? 0)}`,
+      },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
+  {
+    id: "payroll",
+    icon: "wallet",
+    facts: [
+      {
+        label: "Price",
+        value: `${money(priceOn("payroll", "starter"))} on ${NAME("starter")}, ${amount(priceOn("payroll", "pro"))} on ${NAME("pro")}, with ${n(unitsWith("payroll", "starter"))} employees`,
       },
       {
-        _type: "pricingBestPrice",
-        _key: "best-price",
-        anchor: "best-price",
-        eyebrow: "Best price",
-        status: "coming",
-        title: "Stacking never beats moving up",
-        body: `On ${NAME("starter")} and ${NAME("pro")}, your bill never passes what the next plan would cost for the same month. The difference comes off as a best-price adjustment.`,
-        example: {
-          title: `An example month on ${NAME(EXAMPLE_PLAN)}`,
-          note: "No VAT charged",
-          rows: EXAMPLE_ROWS,
-          footer: `At 85% of the step up, the console shows what ${NAME(EXAMPLE_UP)} would include for the difference.`,
-        },
+        label: "Then",
+        value: `${money(perUnitOn("payroll", "starter"))} an employee a month`,
       },
       {
-        _type: "pricingEstimator",
-        _key: "estimator",
-        anchor: "estimate",
-        eyebrow: "Estimator",
-        title: "Estimate your monthly price",
-        lede: "Move the sliders to your size and pick your add-ons. We choose the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
-        athletes: { label: "Athletes", min: 5, max: 2000, step: 5, initial: 180 },
-        branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 2 },
-        note: "Estimate only, before card processing fees. Your quote is confirmed on the demo call.",
-        overLimit: {
-          title: "You're Enterprise-sized",
-          body: `More than ${LARGEST.branches} branches is an ${NAME("enterprise")} plan. We price it with you, based on your branches, programmes and rollout.`,
-          cta: { label: "Talk to sales", href: "/contact" },
-        },
-        cta: { label: "Get an exact quote", href: "/demo" },
-        land: {
-          staff: { label: "Staff logins", min: 1, max: 60, step: 1, initial: 12 },
-          fewer: "Fewer",
-          more: "More",
-          billingLabel: "Billing",
-          bestFit: "Best fit",
-          perMonth: "a month, no VAT charged",
-          planLine: "{plan} plan, {athletes} of {included} athletes",
-          planOnly: "{plan} plan",
-          perAthlete: "About {price} an athlete.",
-          cardFee: "Card fee on family payments {fee}.",
-          nextPlan: "{plan} would cost {price} for the same academy.",
-          trial: { label: "Start free trial", href: START_TRIAL_HREF },
-          addOns: {
-            label: "Add-ons",
-            from: "from {price}",
-            unavailable:
-              "Add-on prices are set in UAE dirhams, Saudi riyals and US dollars. Choose one of them to add add-ons.",
-            items: [
-              { id: "own_domain", label: "Your own domain", prices: estimatorPrices("own_domain") },
-              {
-                id: "email_sender",
-                label: "Own email sender",
-                prices: estimatorPrices("email_sender"),
-              },
-              {
-                id: "payroll",
-                label: "Payroll and WPS",
-                prices: estimatorPrices("payroll"),
-                from: true,
-              },
-              { id: "white_label", label: "White label", prices: estimatorPrices("white_label") },
-            ],
-          },
-          extraAthletes: "Extra athletes",
-          vat: "VAT",
-          vatValue: "None charged",
-          total: "A month, no VAT charged",
-        },
-      },
-      {
-        _type: "pricingComparison",
-        _key: "compare",
-        anchor: "compare",
-        eyebrow: "Compare",
-        title: "Everything in each plan",
-        planIds: [...PLAN_IDS],
-        priceGroup: {
-          title: "Price, no VAT charged",
-          monthly: "A month",
-          yearly: "A month, billed yearly",
-          term: "Minimum term",
-          agreed: "Agreed with you",
-          termMonthly: "Monthly",
-          termMonths: "{count} months",
-          caption: "Prices in {currency}",
-          phoneHint: "No VAT charged. Open a group to see its rows.",
-          statuses: [
-            "White label",
-            "Own email sender",
-            "Own WhatsApp number",
-            "Live streaming",
-            "Branded store app, billed yearly",
-            "Ads connector",
-          ].map((feature) => ({ feature, status: "coming" as const })),
-          groupNotes: [
-            { module: "Price, no VAT charged", note: "Monthly and yearly" },
-            { module: "Capacity", note: "Athletes, academies, branches, staff" },
-            { module: "Allowances each month", note: "AI credits, storage, video, messages" },
-            { module: "On every plan", note: "Schedule, safety, apps, payments, website" },
-            {
-              module: "Add-ons: included, or their price a month",
-              note: "Included, or their price a month",
-            },
-            { module: "Fees and support", note: "Card fee and how we help" },
-          ],
-        },
-        groups: [
-          {
-            module: "Capacity",
-            pictogram: "venue",
-            rows: [
-              perPlan("Athletes, on the busiest day", (p) => {
-                const a = ACADEMY_PLANS[p].limits.athletes;
-                return a === null ? "Unlimited" : n(a);
-              }),
-              perPlan(`Each athlete above the cap plus ${TOLERANCE}%`, (p) =>
-                money(PLAN_CATALOGUE[p].athleteOverage.AED),
-              ),
-              perPlan("Academies", (p) => {
-                const a = ACADEMIES(p);
-                return a === null ? "Unlimited" : n(a);
-              }),
-              perPlan("Branches", (p) => {
-                const b = ACADEMY_PLANS[p].limits.branches;
-                return b === null ? "Unlimited" : n(b);
-              }),
-              perPlan("Staff logins", (p) => {
-                const s = ACADEMY_PLANS[p].limits.staffLogins;
-                return s === null ? "Unlimited" : n(s);
-              }),
-            ],
-          },
-          {
-            module: "Allowances each month",
-            pictogram: "report",
-            rows: [
-              perPlan("AI credits", (p) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0)),
-              perPlan("Storage", (p) => `${n(storageGb(p) ?? 0)} GB`),
-              perPlan("Video analysis, footage hours", (p) => n(footageHours(p))),
-              perPlan("SMS segments", (p) => n(PLAN_CATALOGUE[p].allowances.sms)),
-              perPlan("WhatsApp messages", (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
-              perPlan("Bulk and marketing email", (p) =>
-                n(PLAN_CATALOGUE[p].allowances["email.bulk"]),
-              ),
-              perPlan("Child safety and its messages", () => "Never counted"),
-            ],
-          },
-          {
-            module: "On every plan",
-            pictogram: "guardian",
-            rows: [
-              perPlan("Schedule, attendance and the offline register", () => true),
-              perPlan("Guardian safety, pickup and the family access log", () => true),
-              perPlan("Coach, family and athlete apps", () => true),
-              perPlan("Online payments, invoices and memberships", () => true),
-              perPlan("Academy website, look and e-signatures", () => true),
-            ],
-          },
-          {
-            module: "Add-ons: included, or their price a month",
-            pictogram: "class",
-            rows: [
-              perPlan("Your own domain", (p) => addOnCell("own_domain", p)),
-              perPlan("White label", (p) => addOnCell("white_label", p)),
-              perPlan("Own email sender", (p) => addOnCell("email_sender", p)),
-              perPlan("Own WhatsApp number", (p) => addOnCell("whatsapp_number", p)),
-              perPlan("Payroll and WPS", (p) => addOnCell("payroll", p)),
-              perPlan("Developer API", (p) => addOnCell("developer_api", p)),
-              perPlan("Live streaming", (p) => addOnCell("live_streaming", p)),
-              perPlan("Branded store app, billed yearly", (p) => addOnCell("branded_app", p)),
-              perPlan("Ads connector", (p) => addOnCell("ads_connector", p)),
-              perPlan("Extra branch", (p) => addOnCell("extra_branch", p)),
-              perPlan("Extra academy", (p) => addOnCell("extra_academy", p)),
-              perPlan("Extra staff login", (p) => addOnCell("extra_staff_login", p)),
-              perPlan("Premium support, 4-hour response", (p) => addOnCell("premium_support", p)),
-              perPlan("Guided onboarding, once", (p) => addOnCell("guided_onboarding", p)),
-            ],
-          },
-          {
-            module: "Fees and support",
-            pictogram: "report",
-            rows: [
-              perPlan("Card fee on family payments", (p) => fee(ACADEMY_PLANS[p].payFeeBps)),
-              perPlan("Support", (p) => SUPPORT[p].table),
-            ],
-          },
-        ],
-        note: "No VAT is charged on Academorix prices. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee. Add-on and usage prices are in UAE dirhams.",
-      },
-      {
-        _type: "pricingFaq",
-        _key: "faq",
-        anchor: "faq",
-        eyebrow: "Questions",
-        title: "Before you choose",
-        lede: "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.",
-        structuredData: true,
-        items: [
-          {
-            q: "What happens after the free trial?",
-            a: `The trial runs for ${TRIAL_DAYS} days on ${TRIAL_PLAN_NAME}, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.`,
-          },
-          {
-            q: "What if we pass our plan's athletes?",
-            a: `The academy keeps working. Athletes are counted on the busiest day of the month, and up to ${TOLERANCE}% above your plan's athletes is free. Past that, each athlete costs ${OVERAGE_LINE} a month, by plan. The free trial stops at ${TRIAL_ATHLETES}, so you choose a plan to add more.`,
-          },
-          {
-            q: "Is VAT included?",
-            a: `${VAT_NOTE} What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.`,
-          },
-          {
-            q: "Do families pay to use the app?",
-            a: "No. The coach, family and athlete app is included in every plan. Families only pay the fees your academy sets.",
-          },
-          {
-            q: "Can we change plan later?",
-            a: "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.",
-          },
-          {
-            q: "What is the card fee on family payments?",
-            a: `A percentage of each online payment families make to your academy through Academorix: ${FEE_LIST}. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.`,
-          },
-          {
-            q: "Which currencies can we pay in?",
-            a: "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in US dollars (USD). Each currency has its own prices, set in advance and never converted on the day.",
-          },
-        ],
-      },
-      {
-        _type: "cta",
-        _key: "cta",
-        title: "Get a price for your academy",
-        body: "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.",
-        primary: { label: "Book a demo", href: "/demo" },
-        secondary: { label: "Talk to sales", href: "/contact" },
+        label: "Included on",
+        value: `${NAME("business")} for ${payrollFor("business")}, ${NAME("enterprise")} for ${payrollFor("enterprise")}`,
       },
     ],
   },
+  {
+    id: "e_signatures",
+    icon: "file",
+    facts: [
+      { label: "Price", value: "Included" },
+      { label: "Fair use", value: ADD_ONS.e_signatures.fairUse ?? "" },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
+  {
+    id: "developer_api",
+    icon: "code",
+    facts: [
+      {
+        label: "Allowance",
+        value: `${n(apiFor("business"))} requests on ${NAME("business")}, ${n(apiFor("enterprise"))} on ${NAME("enterprise")}`,
+      },
+      {
+        label: "Then",
+        value: `${money(METERS["api.requests"].overage?.AED ?? 0)} per ${n(METERS["api.requests"].per)}`,
+      },
+      { label: "Needs", value: needs("developer_api") },
+    ],
+  },
+  {
+    id: "live_streaming",
+    icon: "video",
+    status: "coming",
+    facts: [
+      { label: "Price", value: pricesOn("live_streaming") },
+      { label: "Included on", value: includedOn("live_streaming") },
+      { label: "Needs", value: needs("live_streaming") },
+    ],
+  },
+  {
+    id: "ads_connector",
+    icon: "megaphone",
+    status: "coming",
+    facts: [
+      { label: "Price", value: pricesOn("ads_connector") },
+      { label: "Included on", value: includedOn("ads_connector") },
+      { label: "Needs", value: needs("ads_connector") },
+    ],
+  },
+  {
+    id: "background_checks",
+    icon: "shield",
+    facts: [
+      { label: "Price", value: `${money(perUnitOn("background_checks", "starter"))} a check` },
+      { label: "Billed", value: "Per check, no monthly fee" },
+      { label: "Needs", value: needs("background_checks") },
+    ],
+  },
+  {
+    id: "showcase",
+    icon: "person",
+    status: "coming",
+    facts: [
+      { label: "Price", value: AT_CHECKOUT },
+      { label: "Consent", value: "A guardian's yes for every child" },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
+  {
+    // Not in the price book yet: no price is typed here (the board's figure is an open decision).
+    id: "shop",
+    icon: "briefcase",
+    status: "coming",
+    facts: [
+      { label: "Price", value: AT_CHECKOUT },
+      { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
+  {
+    // Not in the price book yet: no price is typed here (the board's figure is an open decision).
+    id: "operations",
+    icon: "checklist",
+    status: "coming",
+    facts: [
+      { label: "Price", value: AT_CHECKOUT },
+      { label: "Included on", value: `${NAME("business")}, ${NAME("enterprise")}` },
+      { label: "Needs", value: "Any plan" },
+    ],
+  },
 ];
+
+/** The closing band of both pages: the page's one lime action (Book a demo), the trial beside it. */
+const closing = (
+  key: string,
+  title: string,
+  body: string,
+  secondary: { label: string; href: string },
+  eyebrow?: string,
+) => ({
+  _type: "cta" as const,
+  _key: key,
+  anchor: key,
+  ...(eyebrow ? { eyebrow } : {}),
+  title,
+  body,
+  primary: { label: "Book a demo", href: DEMO_HREF },
+  secondary,
+  fine: VAT_FINE,
+});
+
+/* ------------------------------------------------------------------------------- /pricing */
+
+const PRICING: PageDoc = {
+  _type: "page",
+  _id: "page.pricing",
+  slug: "pricing",
+  path: "/pricing",
+  title: "Pricing",
+  seo: {
+    title: "Pricing",
+    description: `Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a ${TRIAL_DAYS}-day free trial. Coach, family and athlete apps in every plan.`,
+  },
+  sections: [
+    {
+      _type: "pricingHero",
+      _key: "hero",
+      eyebrow: "Pricing",
+      title: "A bill you can read first",
+      titleMark: "read first",
+      body: `Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start ${TRIAL_DAYS} days of every ${TRIAL_PLAN_NAME} feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.`,
+      ctas: [TRIAL_CTA, { label: "Talk to sales", href: "/contact", variant: "secondary" }],
+      chips: ["No card needed", "No setup fee", "No VAT charged"],
+      chipsLabel: "The trial",
+      picker: {
+        title: "Plan picker",
+        label: "The plan picker: move the slider to your athletes and see the bill.",
+        athletesLabel: "Athletes on your busiest day",
+        athletes: { min: 0, max: 800, step: 5, initial: 180 },
+        branches: { label: "Branches", value: 2 },
+        staff: { label: "Staff logins", value: 12 },
+        plansLabel: "Plans",
+        fits: "{plan} fits",
+        bill: {
+          title: "Bill preview",
+          sub: "{billing}, {currency}, no VAT charged",
+          planLine: "{plan} plan",
+          athletesLine: "Athletes, {athletes} of {included}",
+          total: "Total a month",
+          fit: "Fits {plan}",
+          over: `${NAME("enterprise")}, priced with you`,
+        },
+        addOn: { label: "Your own domain", price: { ...OWN_DOMAIN.amount } },
+      },
+      toast: {
+        title: "Over a limit? You are told, never blocked",
+        body: "Alerts at 80% and 100%, extra billed at a price shown in advance",
+      },
+    },
+    PLANS_SECTION,
+    {
+      _type: "pricingIncluded",
+      _key: "every-plan",
+      anchor: "every-plan",
+      tone: "muted",
+      eyebrow: "On every plan",
+      title: "The whole academy, from the first plan",
+      lede: "A bigger plan gives you room to grow. It never unlocks safety or the apps families use.",
+      items: [
+        {
+          title: "Schedule and attendance",
+          body: "Sessions, replies and a register that works with no signal and syncs later.",
+          icon: "calendar",
+        },
+        {
+          title: "Guardian safety",
+          body: "Pickup by code, the medical card for the on-duty coach, and the access log families read.",
+          icon: "shield",
+        },
+        {
+          title: "Coach, family and athlete apps",
+          body: "One app on iPhone and Android, opened on what matters to each person.",
+          icon: "phone",
+        },
+        {
+          title: "Online payments and invoices",
+          body: "Card, Apple Pay and Google Pay, paid straight to your academy's Stripe account.",
+          icon: "card",
+        },
+        {
+          title: "Player cards and Coach Studio",
+          body: "A card shaped by each sport, and boards for sessions and tactics.",
+          icon: "medal",
+        },
+        {
+          title: "Your academy website",
+          body: "Built from your teams and times, with Powered by Academorix in the footer.",
+          icon: "globe",
+        },
+        {
+          title: "Messages and notices",
+          body: "A guardian is copied on every thread between staff and an athlete under 18.",
+          icon: "comments",
+        },
+        {
+          title: "The Assistant",
+          body: "Monthly AI credits for answers with their sources and drafts you confirm.",
+          ai: true,
+        },
+      ],
+      note: "Also on every plan: your crest and colours in the apps, e-signatures for consents and pickup permissions, memberships and payment plans, and reports.",
+    },
+    {
+      _type: "featureRow",
+      _key: "never-blocked",
+      anchor: "never-blocked",
+      tone: "muted",
+      flip: true,
+      eyebrow: "Never blocked",
+      title: "Grow past a plan without hitting a wall",
+      body: "Each plan comes with monthly allowances. Go over one and the academy keeps working: you are told at 80% and at 100%, and the extra is billed at a price shown in advance.",
+      checks: [
+        `Athletes are counted on the busiest day, free up to the cap plus ${TOLERANCE}%`,
+        `Then ${OVERAGE_LINE} an athlete a month, by plan`,
+        "The card fee is a share of each family card payment, on top of the card provider's own fee",
+        "Set your own spending cap: only optional use such as AI or video pauses",
+        "Packs of AI credits, video hours and messages for busy months",
+      ],
+      shot: {
+        frame: "browser",
+        url: "app.academorix.com",
+        tray: true,
+        flush: ["b"],
+        src: "/shots/pricing/billing-usage.webp",
+        width: 1600,
+        height: 853,
+        theme: "light",
+        alt: "Billing and usage in the console: athletes, AI credits, SMS, storage and WhatsApp against the plan's allowances, with alerts at 80% and 100%.",
+        caption: "Every meter against its allowance, with the price above it shown in advance.",
+        status: "coming",
+      },
+    },
+    {
+      _type: "pricingBand",
+      _key: "safety",
+      anchor: "safety",
+      eyebrow: "Child safety",
+      title: "Safety is never counted",
+      body: "On every plan, safety is never metered and never locked, on any channel, even when an allowance runs out or a payment is late.",
+      chips: [
+        "Registers",
+        "Check-in and out",
+        "Pickup",
+        "Safeguarding",
+        "Medical",
+        "Incidents",
+        "Emergency alerts",
+      ],
+      note: "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.",
+    },
+    {
+      _type: "pricingEnterprise",
+      _key: "enterprise",
+      anchor: "enterprise",
+      eyebrow: "Enterprise",
+      title: "Running schools, federations or several brands?",
+      body: `${NAME("enterprise")} starts at ${n(ENTERPRISE.limits.athletes ?? 0)} athletes and ${word(ACADEMIES("enterprise") ?? 0)} academies under one organization, with a named manager and terms agreed with you.`,
+      points: [
+        `${Word(ACADEMIES("enterprise") ?? 0)} academies and unlimited branches, more by contract`,
+        "A named manager and a 4-hour response",
+        "Guided onboarding with your data imported",
+        `A card fee of ${fee(ENTERPRISE.payFeeBps)} on family payments`,
+        `A ${ENTERPRISE_TERM}-month minimum term`,
+      ],
+      cta: { label: "Talk to sales", href: "/contact" },
+      pictogram: "class",
+      card: {
+        id: "enterprise",
+        from: "from",
+        perMonth: "a month",
+        note: "No VAT charged. The yearly price is agreed with you.",
+        link: { label: "Compare every plan", href: `${ADD_ONS_HREF}#compare` },
+      },
+    },
+    {
+      // The teaser: the three featured add-ons, each a link to /pricing/add-ons.
+      _type: "pricingAddOns",
+      _key: "add-ons",
+      anchor: "add-ons",
+      tone: "muted",
+      eyebrow: "Add-ons",
+      title: "Add only what you need",
+      lede: "Extras are add-ons, each priced once in Apps. Higher plans include more of them, so moving up is the better deal once you need several.",
+      items: ADD_ON_ITEMS.filter((a) => ADD_ON_FACTS.find((f) => f.id === a.id)?.featured),
+      land: {
+        href: ADD_ONS_HREF,
+        link: { label: "See every add-on and compare plans", href: ADD_ONS_HREF },
+        items: ADD_ON_FACTS.filter((f) => f.featured),
+      },
+    },
+    {
+      _type: "pricingCurrencies",
+      _key: "currencies",
+      anchor: "currencies",
+      eyebrow: "Your currency",
+      title: "Every plan in every Gulf currency",
+      lede: "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency, never converted on the day. Everywhere else pays in US dollars.",
+      columnLabel: "Currency",
+      yearlyLine: "{price} yearly",
+      fromLine: "from {price}",
+      agreed: "yearly price agreed",
+      current: "Shown above",
+      points: [
+        `Monthly prices; yearly billing charges ${word(ANNUAL_MONTHS_CHARGED)} months for twelve`,
+        "No VAT charged on Academorix plans",
+        "Dinar and rial prices show three decimals, as they are charged",
+      ],
+    },
+    {
+      _type: "pricingFounding",
+      _key: "founding-offer",
+      anchor: "founding-offer",
+      tone: "muted",
+      eyebrow: "Founding offer",
+      title: `${OFFER_PLAN.name} at ${money(OFFER_AED)} for your first year`,
+      body: `The first ${word(OFFER.maxGrants)} academies join by invitation, on ${OFFER_PLAN.name} at a founding price that stays the same for ${n(OFFER.lockMonths)} months, then the list price of ${money(quotedMonthlyMinor({ book: "high", version: versionFor("AED") ?? priceBookVersionAt(BUILT_AT).version, currency: "AED" }, OFFER.plan) ?? OFFER_PLAN.monthlyPriceMinor)} with 30 days' notice. No VAT charged.`,
+      points: [
+        `Locked for ${n(OFFER.lockMonths)} months from the day you create your academy`,
+        `Monthly billing, with the ${TRIAL_DAYS}-day free trial first`,
+        `Invitations close on ${OFFER_CLOSES}, UAE time`,
+      ],
+      apply: { label: "Apply to be a founding academy", href: "/founding#apply" },
+      terms: { label: "Read the plain terms", href: "/founding#terms" },
+      card: {
+        plan: OFFER_PLAN.name,
+        chip: "Founding price",
+        price: money(OFFER_AED),
+        perMonth: "a month",
+        note: `List price ${money(quotedMonthlyMinor({ book: "high", version: versionFor("AED") ?? priceBookVersionAt(BUILT_AT).version, currency: "AED" }, OFFER.plan) ?? OFFER_PLAN.monthlyPriceMinor)}. Locked for ${n(OFFER.lockMonths)} months, no VAT charged.`,
+        rows: [
+          { label: "Athletes", value: n(OFFER_PLAN.limits.athletes ?? 0) },
+          { label: "Branches", value: n(OFFER_PLAN.limits.branches ?? 0) },
+          { label: "Joining", value: "By invitation" },
+        ],
+      },
+    },
+    {
+      _type: "pricingFaq",
+      _key: "questions",
+      anchor: "questions",
+      eyebrow: "Questions",
+      title: "Before you choose",
+      lede: "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.",
+      structuredData: true,
+      items: [
+        {
+          q: "What happens after the free trial?",
+          a: `The trial runs for ${TRIAL_DAYS} days on ${TRIAL_PLAN_NAME}, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.`,
+        },
+        {
+          q: "What if we pass our plan's athletes?",
+          a: `The academy keeps working. Athletes are counted on the busiest day of the month, and up to ${TOLERANCE}% above your plan's athletes is free. Past that, each athlete costs ${OVERAGE_LINE} a month, by plan. The free trial stops at ${TRIAL_ATHLETES}, so you choose a plan to add more.`,
+        },
+        {
+          q: "Is VAT included?",
+          a: `${VAT_NOTE} What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.`,
+        },
+        {
+          q: "Do families pay to use the app?",
+          a: "No. The coach, family and athlete app is included in every plan. Families only pay the fees your academy sets.",
+        },
+        {
+          q: "Can we change plan later?",
+          a: "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.",
+        },
+        {
+          q: "What is the card fee on family payments?",
+          a: `A percentage of each online payment families make to your academy through Academorix: ${FEE_LIST}. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.`,
+        },
+        {
+          q: "Which currencies can we pay in?",
+          a: "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in US dollars (USD). Each currency has its own prices, set in advance and never converted on the day.",
+        },
+      ],
+    },
+    { _type: "pricingNext", _key: "keep-exploring", anchor: "keep-exploring" },
+    closing(
+      "get-a-price",
+      "Get a price for your academy",
+      "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.",
+      { label: TRIAL_LABEL, href: START_TRIAL_HREF },
+      "Pricing",
+    ),
+  ],
+};
+
+/* ----------------------------------------------------------------------- /pricing/add-ons */
+
+const PRICING_ADD_ONS: PageDoc = {
+  _type: "page",
+  _id: "page.pricing-add-ons",
+  slug: "pricing-add-ons",
+  path: ADD_ONS_HREF,
+  title: "Add-ons",
+  seo: {
+    title: "Add-ons and plans compared",
+    description:
+      "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. No VAT charged.",
+  },
+  sections: [
+    {
+      _type: "pricingHero",
+      _key: "hero",
+      breadcrumb: [{ label: "Pricing", href: "/pricing" }, { label: "Add-ons and plans compared" }],
+      breadcrumbLabel: "Breadcrumb",
+      eyebrow: "Add-ons",
+      title: "Every extra, one honest price",
+      titleMark: "honest price",
+      body: "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.",
+      ctas: [TRIAL_CTA, { label: "Compare plans", href: "#compare", variant: "secondary" }],
+      chips: ["Bought in Apps, in the console", "AED, no VAT charged"],
+      chipsLabel: "How add-ons are bought",
+      shot: {
+        frame: "browser",
+        url: "app.academorix.com",
+        tray: true,
+        src: "/shots/pricing/apps-add-ons.webp",
+        width: 1600,
+        height: 1051,
+        theme: "light",
+        alt: "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.",
+      },
+      toast: {
+        title: "Payroll and WPS switched on",
+        body: `${money(priceOn("payroll", "pro"))} a month, on your next invoice`,
+      },
+    },
+    {
+      // Every add-on, without a head of its own (the hero is the head).
+      _type: "pricingAddOns",
+      _key: "all-add-ons",
+      anchor: "all-add-ons",
+      items: ADD_ON_ITEMS,
+      note: "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.",
+      land: { label: "Add-ons", items: ADD_ON_FACTS },
+    },
+    {
+      _type: "pricingBestPrice",
+      _key: "best-price",
+      anchor: "best-price",
+      eyebrow: "Best price",
+      status: "coming",
+      title: "Stacking never beats moving up",
+      body: `On ${NAME("starter")} and ${NAME("pro")}, your bill never passes what the next plan would cost for the same month. The difference comes off as a best-price adjustment.`,
+      example: {
+        title: `An example month on ${NAME(EXAMPLE_PLAN)}`,
+        note: "No VAT charged",
+        rows: EXAMPLE_ROWS,
+        footer: `At 85% of the step up, the console shows what ${NAME(EXAMPLE_UP)} would include for the difference.`,
+      },
+    },
+    {
+      _type: "pricingEstimator",
+      _key: "estimator",
+      anchor: "estimate",
+      tone: "muted",
+      eyebrow: "Estimator",
+      title: "Estimate your monthly price",
+      lede: "Move the sliders to your size and pick your add-ons. We choose the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
+      athletes: { label: "Athletes", min: 5, max: 2000, step: 5, initial: 180 },
+      branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 2 },
+      note: "Estimate only, before card processing fees. Your quote is confirmed on the demo call.",
+      overLimit: {
+        title: "You're Enterprise-sized",
+        body: `More than ${LARGEST.branches} branches is an ${NAME("enterprise")} plan. We price it with you, based on your branches, programmes and rollout.`,
+        cta: { label: "Talk to sales", href: "/contact" },
+      },
+      cta: { label: "Get an exact quote", href: DEMO_HREF },
+      land: {
+        staff: { label: "Staff logins", min: 1, max: 60, step: 1, initial: 12 },
+        fewer: "Fewer",
+        more: "More",
+        billingLabel: "Billing",
+        bestFit: "Best fit",
+        perMonth: "a month, no VAT charged",
+        planLine: "{plan} plan, {athletes} of {included} athletes",
+        planOnly: "{plan} plan",
+        perAthlete: "About {price} an athlete.",
+        cardFee: "Card fee on family payments {fee}.",
+        nextPlan: "{plan} would cost {price} for the same academy.",
+        trial: { label: "Start free trial", href: START_TRIAL_HREF },
+        addOns: {
+          label: "Add-ons",
+          from: "from {price}",
+          unavailable:
+            "Add-on prices are set in UAE dirhams, Saudi riyals and US dollars. Choose one of them to add add-ons.",
+          items: [
+            { id: "own_domain", label: "Your own domain", prices: estimatorPrices("own_domain") },
+            {
+              id: "email_sender",
+              label: "Own email sender",
+              prices: estimatorPrices("email_sender"),
+            },
+            {
+              id: "payroll",
+              label: "Payroll and WPS",
+              prices: estimatorPrices("payroll"),
+              from: true,
+            },
+            { id: "white_label", label: "White label", prices: estimatorPrices("white_label") },
+          ],
+        },
+        initialAddOns: ["own_domain"],
+        extraAthletes: "Extra athletes",
+        vat: "VAT",
+        vatValue: "None charged",
+        total: "A month, no VAT charged",
+      },
+    },
+    {
+      _type: "pricingComparison",
+      _key: "compare",
+      anchor: "compare",
+      eyebrow: "Compare",
+      title: "Everything in each plan",
+      planIds: [...PLAN_IDS],
+      priceGroup: {
+        title: "Price, no VAT charged",
+        monthly: "A month",
+        yearly: "A month, billed yearly",
+        term: "Minimum term",
+        agreed: "Agreed with you",
+        termMonthly: "Monthly",
+        termMonths: "{count} months",
+        caption: "Prices in {currency}",
+        phoneHint: "No VAT charged. Open a group to see its rows.",
+        statuses: [
+          "White label",
+          "Own email sender",
+          "Own WhatsApp number",
+          "Live streaming",
+          "Branded store app, billed yearly",
+          "Ads connector",
+          "Showcase studio",
+          "Shop",
+          "Operations",
+        ].map((feature) => ({ feature, status: "coming" as const })),
+        checkCells: CHECK_CELLS,
+        dashCells: DASH_CELLS,
+        groupNotes: [
+          { module: "Price, no VAT charged", note: "Monthly and yearly" },
+          { module: "Capacity", note: "Athletes, academies, branches, staff" },
+          { module: "Allowances each month", note: "AI credits, storage, video, messages" },
+          { module: "On every plan", note: "Schedule, safety, apps, payments, website" },
+          {
+            module: "Add-ons: included, or their price a month",
+            note: "Included, or their price a month",
+          },
+          { module: "Fees and support", note: "Card fee and how we help" },
+        ],
+      },
+      groups: [
+        {
+          module: "Capacity",
+          pictogram: "venue",
+          rows: [
+            perPlan("Athletes, on the busiest day", (p) => {
+              const a = ACADEMY_PLANS[p].limits.athletes;
+              return a === null ? "Unlimited" : n(a);
+            }),
+            perPlan(`Each athlete above the cap plus ${TOLERANCE}%`, (p) =>
+              money(PLAN_CATALOGUE[p].athleteOverage.AED),
+            ),
+            perPlan("Academies", (p) => {
+              const a = ACADEMIES(p);
+              return a === null ? "Unlimited" : n(a);
+            }),
+            perPlan("Branches", (p) => {
+              const b = ACADEMY_PLANS[p].limits.branches;
+              return b === null ? "Unlimited" : n(b);
+            }),
+            perPlan("Staff logins", (p) => {
+              const s = ACADEMY_PLANS[p].limits.staffLogins;
+              return s === null ? "Unlimited" : n(s);
+            }),
+          ],
+        },
+        {
+          module: "Allowances each month",
+          pictogram: "report",
+          rows: [
+            perPlan("AI credits", (p) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0)),
+            perPlan("Storage", (p) => `${n(storageGb(p) ?? 0)} GB`),
+            perPlan("Video analysis, footage hours", (p) => n(footageHours(p))),
+            perPlan("SMS segments", (p) => n(PLAN_CATALOGUE[p].allowances.sms)),
+            perPlan("WhatsApp messages", (p) => n(PLAN_CATALOGUE[p].allowances.whatsapp)),
+            perPlan("Bulk and marketing email", (p) =>
+              n(PLAN_CATALOGUE[p].allowances["email.bulk"]),
+            ),
+            perPlan("Child safety and its messages", () => "Never counted"),
+          ],
+        },
+        {
+          module: "On every plan",
+          pictogram: "guardian",
+          rows: [
+            perPlan("Schedule, attendance and the offline register", () => true),
+            perPlan("Guardian safety, pickup and the family access log", () => true),
+            perPlan("Coach, family and athlete apps", () => true),
+            perPlan("Online payments, invoices and memberships", () => true),
+            perPlan("Academy website, look and e-signatures", () => true),
+          ],
+        },
+        {
+          module: "Add-ons: included, or their price a month",
+          pictogram: "class",
+          rows: [
+            // Owner rule: the same priced add-on on every plan.
+            perPlan("Your own domain", () => money(OWN_DOMAIN.aed)),
+            perPlan("White label", (p) => addOnCell("white_label", p)),
+            perPlan("Own email sender", (p) => addOnCell("email_sender", p)),
+            perPlan("Own WhatsApp number", (p) => addOnCell("whatsapp_number", p)),
+            perPlan("Payroll and WPS", (p) => addOnCell("payroll", p)),
+            perPlan("Developer API", (p) => addOnCell("developer_api", p)),
+            perPlan("Live streaming", (p) => addOnCell("live_streaming", p)),
+            perPlan("Branded store app, billed yearly", (p) => addOnCell("branded_app", p)),
+            perPlan("Ads connector", (p) => addOnCell("ads_connector", p)),
+            perPlan("Background check, each", (p) => money(perUnitOn("background_checks", p))),
+            // One cell across every plan: not priced in the price book yet.
+            row("Showcase studio", `${AT_CHECKOUT}, on every plan`),
+            perPlan("Shop", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
+            perPlan("Operations", (p) => (p === "starter" || p === "pro" ? AT_CHECKOUT : true)),
+            perPlan("Extra branch", (p) => addOnCell("extra_branch", p)),
+            perPlan("Extra academy", (p) => addOnCell("extra_academy", p)),
+            perPlan("Extra staff login", (p) => addOnCell("extra_staff_login", p)),
+            perPlan("Premium support, 4-hour response", (p) => addOnCell("premium_support", p)),
+            perPlan("Guided onboarding, once", (p) => addOnCell("guided_onboarding", p)),
+          ],
+        },
+        {
+          module: "Fees and support",
+          pictogram: "report",
+          rows: [
+            perPlan("Card fee on family payments", (p) => fee(ACADEMY_PLANS[p].payFeeBps)),
+            perPlan("Support", (p) => SUPPORT[p].table),
+          ],
+        },
+      ],
+      note: "No VAT is charged on Academorix prices. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee.",
+    },
+    closing(
+      "not-sure",
+      "Not sure which plan fits?",
+      "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.",
+      { label: "Talk to sales", href: "/contact" },
+    ),
+  ],
+};
+
+export const PRICING_PAGES: PageDoc[] = [PRICING, PRICING_ADD_ONS];
 
 export const DOCS: AnyDoc[] = PRICING_PAGES;

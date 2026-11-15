@@ -1,5 +1,5 @@
-/* Styles of the "tours-grow" area: what the Websites, Marketing, Reports, Apps and Setup capability
-   pages (canvas-v21-3) draw beyond the template's classes in styles/land/modules.css (which these
+/* Styles of the "tours-grow" area: what the Websites, Marketing, Reports, Apps, Setup and Shop
+   capability pages (canvas-v21-4) draw beyond the template's classes in styles/land/modules.css (which these
    sections also use). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
   /* ── hero: words beside the scene, an optional wide screen under both ─────────────────────── */
@@ -620,6 +620,141 @@
     }
     .tg-ww-row {
       gap: 10px;
+    }
+  }
+
+  /* ── the "by Academorix" lockup in place of a hero's label (Sites, Shop) ───────────────────── */
+  .tg-hero-lockup {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .tg-lockup {
+    display: inline-flex;
+    flex: none;
+  }
+  .tg-lockup img {
+    width: auto;
+    height: 60px;
+  }
+  .tg-hero-note-i {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+  }
+  .tg-hero-note.has-lead {
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .tg-hero-note.has-lead b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* ── a cell per plan and notes under it (Shop: "An add-on, priced plainly") ─────────────────── */
+  .tg-plans {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      var(--surface-shadow);
+  }
+  .tg-plans > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+  }
+  .tg-plans > div + div {
+    border-inline-start: 1px solid var(--separator);
+  }
+  .tg-plans dd {
+    margin: 0;
+  }
+  .tg-plans-n {
+    color: var(--muted);
+    font: 600 12px/1.3 var(--font-sans);
+  }
+  .tg-plans-v {
+    font: 700 26px/1.1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .tg-plans-v small {
+    color: var(--muted);
+    font: 500 14px/1.2 var(--font-sans);
+  }
+  .tg-plans-v.is-word {
+    font: italic 900 28px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .tg-plans-v.is-word {
+    font-style: normal;
+    text-transform: none;
+  }
+  .tg-plan-notes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tg-plan-notes > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 22px;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .tg-plan-notes-i {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--muted);
+  }
+  .tg-plan-notes-t {
+    margin: 0;
+    font: 600 16px/1.3 var(--font-sans);
+  }
+  @media (max-width: 767px) {
+    .tg-plans {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tg-plans > div {
+      padding: 18px;
+    }
+    .tg-plans > div:nth-child(3) {
+      border-inline-start: 0;
+    }
+    .tg-plans > div:nth-child(n + 3) {
+      border-top: 1px solid var(--separator);
+    }
+    .tg-plans-v {
+      font-size: 21px;
+    }
+    .tg-plans-v small {
+      display: block;
+      margin-top: 4px;
+    }
+    .tg-plan-notes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Shop's two-figure overviews (Stock, Kit order windows) draw the two screens at equal width on
+     the board (LandModuleShop, mp-figs.two), where the template's "two" is 7 to 5. */
+  @media (min-width: 1100px) {
+    #stock .mod-figs.is-two,
+    #kit-order-windows .mod-figs.is-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

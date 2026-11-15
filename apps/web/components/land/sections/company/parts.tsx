@@ -4,12 +4,14 @@
  * address drawn as a mail link, and a fact's label/value list.
  */
 import {
+  ArrowDownToLine,
   ArrowUpRightFromSquare,
   CircleQuestion,
   Display,
   Envelope,
   LayoutList,
   Pencil,
+  Person,
   Picture,
 } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -27,6 +29,8 @@ const EXTRA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   picture: Picture,
   display: Display,
   list: LayoutList,
+  accessible: Person,
+  download: ArrowDownToLine,
 };
 
 /** An icon by its key: the shared set, or one of the company boards' extra glyphs. */

@@ -1,4 +1,50 @@
-/* Styles of the "safety" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+/* Styles of the "safety" area (/safety, boards LandSafetyPageP1 to P4, canvas v43) that Tailwind
+   utilities and styles/land.css do not cover: where a screen sits in its column, and the element
+   lifted in front of a zoomed phone (the board's lk-lift, placed past the phone's edge: inset -56 px
+   on the end side in the rows, -88 px on the start side in the hero; kept inside the column on a
+   phone so nothing scrolls sideways). Tokens only; logical properties; everything inside
+   @layer components. */
 @layer components {
+  .sf-media {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+  }
+  .sf-media .ld-shot {
+    margin: 0;
+  }
+  .sf-lift {
+    width: min(var(--sf-lift-w, 292px), calc(100% - 24px));
+    bottom: 60px;
+    overflow: hidden;
+  }
+  .sf-lift-end {
+    inset-inline-end: -56px;
+  }
+  .sf-lift-start {
+    inset-inline-start: -88px;
+    bottom: 56px;
+  }
+  @media (max-width: 1199px) {
+    .sf-lift-end {
+      inset-inline-end: -16px;
+    }
+    .sf-lift-start {
+      inset-inline-start: -16px;
+    }
+  }
+  @media (max-width: 599px) {
+    .sf-lift-end {
+      inset-inline-end: 12px;
+    }
+    .sf-lift-start {
+      inset-inline-start: 12px;
+    }
+    .sf-lift {
+      bottom: 24px;
+    }
+  }
 }

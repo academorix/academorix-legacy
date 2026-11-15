@@ -3,6 +3,7 @@
  * `apps/web/lib/marketing/content/schema/land/home.ts` field for field.
  */
 import {
+  bool,
   defineSection,
   iconField,
   num,
@@ -49,23 +50,272 @@ export const homePricing = defineSection(
 
 export const homeApps = defineSection(
   "homeApps",
-  "Apps (home)",
+  "The academy in their pocket (home)",
   [
     objList(
-      "platforms",
-      "homeAppsPlatform",
+      "roles",
+      "homeAppRole",
       [
         str("title", { required: true }),
         text("body", { required: true, rows: 2 }),
         iconField(),
+        typed("link", "linkRef", { required: true, description: "The role's page." }),
+        typed("shot", "productShot", {
+          required: true,
+          description: "The app screen (a phone, shown zoomed and cut by the card).",
+        }),
+        typed("lift", "productShot", {
+          description: "The one part of the screen lifted out in front at full size.",
+        }),
+      ],
+      { required: true, preview: { select: { title: "title" } } },
+    ),
+    str("alsoTitle", { description: '"Also at the academy".' }),
+    objList(
+      "also",
+      "homeAppAlso",
+      [
+        str("title", { required: true }),
+        str("line", { required: true }),
+        iconField(),
+        str("href", { required: true }),
+      ],
+      { preview: { select: { title: "title", subtitle: "href" } } },
+    ),
+    typed("link", "linkRef", { description: '"Download the apps" (the secondary action).' }),
+    str("linkNote", { description: "Beside the link." }),
+  ],
+  {
+    description:
+      "Home: one card per person with the zoomed phone and one lifted part, the other people, the downloads link.",
+  },
+);
+
+const timeChip = (name: string) =>
+  obj(name, [str("time", { required: true }), str("label", { required: true })], {
+    required: true,
+    description: 'The time the frame stands for ("17:02", "Register").',
+  });
+
+export const homeHero = defineSection(
+  "homeHero",
+  "Hero, direction C (home)",
+  [
+    typed("primary", "linkRef", { required: true, description: "Book a demo (the lime action)." }),
+    typed("secondary", "linkRef", { description: "Start free trial (always the outline)." }),
+    str("note", { description: 'Under the actions: "15 days free. No card needed."' }),
+    typed("shot", "productShot", {
+      required: true,
+      description: "The owner's home at 17:00, cut by the hero's bottom edge.",
+    }),
+    objList(
+      "lifts",
+      "homeHeroLift",
+      [
+        str("place", {
+          required: true,
+          list: [
+            { title: "Start side", value: "start" },
+            { title: "Above", value: "top" },
+            { title: "End side", value: "end" },
+          ],
+        }),
+        typed("shot", "productShot", { required: true }),
+      ],
+      { max: 3, preview: { select: { title: "place" } } },
+    ),
+  ],
+  {
+    description:
+      "Home: the owner's three questions, the two actions and one light product moment with three lifted parts.",
+  },
+);
+
+export const homePlatform = defineSection(
+  "homePlatform",
+  "Platform rail (home)",
+  [
+    typed("link", "linkRef", { description: '"See the whole platform".' }),
+    objList(
+      "cards",
+      "homePlatformCard",
+      [
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        iconField(),
+        str("href", { required: true, description: "The capability's one home page." }),
+        strList("who", { required: true, description: 'Who uses it ("Owners", "Coaches").' }),
+        typed("shot", "productShot", { required: true }),
+        typed("lift", "productShot", { description: "A part lifted out in front." }),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "href" } } },
+    ),
+    obj(
+      "labels",
+      [
+        str("list", { required: true }),
+        str("previous", { required: true }),
+        str("next", { required: true }),
+        str("usedBy", { required: true }),
+      ],
+      { required: true },
+    ),
+  ],
+  { description: "Home: a rail of capability cards, each a light cropped moment of the console." },
+);
+
+export const homeDay = defineSection(
+  "homeDay",
+  "A day at the academy (home)",
+  [
+    obj(
+      "scene",
+      [
+        text("alt", { required: true, rows: 3 }),
+        str("caption"),
+        obj("console", [typed("shot", "productShot", { required: true }), timeChip("chip")], {
+          required: true,
+        }),
+        obj("kiosk", [typed("shot", "productShot", { required: true }), timeChip("chip")], {
+          required: true,
+        }),
+        obj(
+          "phone",
+          [
+            typed("shot", "productShot", { required: true }),
+            timeChip("chip"),
+            typed("lift", "productShot"),
+          ],
+          { required: true },
+        ),
+      ],
+      { required: true, description: "The busiest hour: the register, the kiosk, the pickup." },
+    ),
+    objList(
+      "stops",
+      "homeDayStop",
+      [
+        str("key", { required: true }),
+        str("time", { required: true }),
+        str("title", { required: true }),
+        str("who", { required: true }),
+        text("body", { required: true, rows: 2 }),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "time" } } },
+    ),
+    num("open", { description: "The stop open at first (index from 0)." }),
+    obj(
+      "labels",
+      [
+        str("list", { required: true }),
+        str("previous", { required: true }),
+        str("next", { required: true }),
+        str("count", { required: true, description: '"{n} of {total}".' }),
+        str("previousStop", { required: true, description: '"Previous stop: {name}".' }),
+        str("nextStop", { required: true, description: '"Next stop: {name}".' }),
+      ],
+      { required: true },
+    ),
+  ],
+  { description: "Home: the busiest hour as one scene, then the day as one thread of stops." },
+);
+
+export const homeSports = defineSection(
+  "homeSports",
+  "Every sport (home)",
+  [
+    typed("shot", "productShot", {
+      required: true,
+      description: "Five player cards fanned over their surfaces, with today's venues.",
+    }),
+    typed("link", "linkRef", { description: '"Explore every sport".' }),
+  ],
+  { description: "Home: every sport keeps its own score, five cards from five sports." },
+);
+
+export const homeSafety = defineSection(
+  "homeSafety",
+  "Guardian safety (home)",
+  [
+    obj(
+      "pickup",
+      [
+        str("childName", { required: true }),
+        str("by", { required: true }),
+        str("time", { required: true }),
+        str("method", { required: true }),
+      ],
+      { required: true },
+    ),
+    strList("stages", { required: true }),
+    objList(
+      "points",
+      "homeSafetyPoint",
+      [iconField(), str("title", { required: true }), text("body", { required: true, rows: 2 })],
+      { required: true, preview: { select: { title: "title" } } },
+    ),
+    typed("link", "linkRef", { required: true }),
+    typed("shot", "productShot", { description: "The family app's pickup screen." }),
+    typed("lift", "productShot", { description: "The one-time code lifted out in front." }),
+    text("note", { rows: 2, description: "One line under the points." }),
+  ],
+  { description: "Home: guardian safety on night, the zoomed phone with the code lifted out." },
+);
+
+export const homeFacts = defineSection(
+  "homeFacts",
+  "At a glance (home)",
+  [
+    objList(
+      "items",
+      "homeFact",
+      [str("value", { required: true }), str("label", { required: true })],
+      {
+        required: true,
+        description: "Product facts counted from code, never headline figures.",
+        preview: { select: { title: "value", subtitle: "label" } },
+      },
+    ),
+    str("built", { description: '"Built with academies in the UAE".' }),
+    str("residency", { description: '"Personal data stored in the UAE".' }),
+    str("pilot", { description: '"Piloting with an academy in the UAE".' }),
+  ],
+  { description: "Home: product facts, then who it is built with and where data is stored." },
+);
+
+export const homeFeature = defineSection(
+  "homeFeature",
+  "Words beside a screen (home)",
+  [
+    text("body", { rows: 3 }),
+    objList(
+      "checks",
+      "homeFeatureCheck",
+      [
+        str("text", { required: true }),
         str("status", { list: SHIP_STATUSES, description: "Leave empty for a shipped part." }),
       ],
-      { required: true, preview: { select: { title: "title", subtitle: "status" } } },
+      { preview: { select: { title: "text", subtitle: "status" } } },
     ),
-    typedList("shots", "productShot", { required: true, description: "App screens (phones)." }),
     typed("link", "linkRef"),
+    typed("shot", "productShot", { required: true }),
+    bool("flip", { description: "The screen on the reading-start side." }),
   ],
-  { description: "Home: the app, the console and the desktop app beside two app screens." },
+  { description: "Home: a check list (lines may carry a status chip) beside one screen." },
+);
+
+export const homeDataBand = defineSection(
+  "homeDataBand",
+  "Where your data lives (home)",
+  [
+    text("line", { required: true, rows: 2, description: "The sentence, set large." }),
+    obj("keys", [str("stored", { required: true }), str("ai", { required: true })], {
+      required: true,
+    }),
+    typed("link", "linkRef"),
+    typed("shot", "productShot", { required: true, description: "The map." }),
+  ],
+  { description: "Home: where personal data is stored and where AI processing happens." },
 );
 
 /**
@@ -321,6 +571,14 @@ export const homeCapabilities = defineSection(
 );
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  homeHero,
+  homeFacts,
+  homePlatform,
+  homeDay,
+  homeSports,
+  homeSafety,
+  homeFeature,
+  homeDataBand,
   homePricing,
   homeApps,
   playerCardHolo,

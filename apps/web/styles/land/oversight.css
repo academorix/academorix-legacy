@@ -1,5 +1,5 @@
 /* Styles of the "oversight" area: the Academorix Oversight page (`/oversight`, boards
-   LandOversightP1–P3 and LandOversightPhoneP1–P4). A dark page (every section carries `.dark`) with
+   LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43). A dark page (every section carries `.dark`) with
    hairline column guides, in the Enterprise page's language. Tokens only; logical properties;
    everything inside @layer components. Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
 @layer components {
@@ -38,9 +38,8 @@
     position: relative;
     z-index: 1;
   }
-  .ov-card [id],
-  .ov-card[id] {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px + 24px);
+  .ov-next > .lk-next {
+    scroll-margin-top: calc(var(--ld-header-h) + 56px);
   }
 
   /* wide or phone picture of the same screen: CSS decides at first paint, nothing moves */
@@ -156,14 +155,16 @@
     }
   }
 
-  /* ── hero: parts strip, title, audience, the national picture cut by the section's edge ──────── */
+  /* ── hero: lockup and chip, title, audience, the national picture cut by the section's edge ──────── */
+  /* the shell's product bar (48 px on phones, 56 px wide) lies over the top of the first
+     section: the hero's own top padding (32 / 72 px, as the board) starts under it */
   .ov-hero {
     overflow: hidden;
-    padding-block: 32px 0;
+    padding-block: calc(48px + 32px) 0;
   }
   @media (min-width: 768px) {
     .ov-hero {
-      padding-block: 72px 0;
+      padding-block: calc(56px + 72px) 0;
     }
   }
   .ov-hero-bars {
@@ -174,8 +175,8 @@
       display: inline-flex;
       position: absolute;
       z-index: 1;
-      /* placed in the wrap (which starts under the hero's 72 px top padding): the board's 80 px
-         from the section's top and 16 px inside the column guide */
+      /* placed in the wrap (which starts under the bar and the hero's 72 px top padding): the
+         board's 80 px under the bar and 16 px inside the column guide */
       top: 8px;
       inset-inline-end: 16px;
     }
@@ -203,40 +204,15 @@
       gap: 24px;
     }
   }
-  .ov-parts {
+  /* the lockup (the kit's artwork) with its chip outside the clear space */
+  .ov-lead-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 12px 20px;
   }
-  .ov-part {
-    display: inline-grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius);
-    box-shadow: inset 0 0 0 1px var(--separator);
-    color: var(--muted);
-  }
-  .ov-part svg {
-    width: 18px;
-    height: 18px;
-  }
-  .ov-part.on {
-    background: var(--accent);
-    color: var(--accent-foreground);
-    box-shadow: none;
-  }
-  .ov-parts-l {
-    margin-inline-start: 8px;
-    font: 600 13px/1 var(--font-sans);
-    color: var(--foreground);
-    white-space: nowrap;
-  }
-  @media (max-width: 767px) {
-    .ov-parts-l {
-      display: none;
-    }
+  .ov-lead-chip {
+    font-size: 12.5px;
   }
   @media (max-width: 639px) {
     .ov-hero-text > :has(.ov-hero-actions) {
@@ -305,6 +281,12 @@
   .ov-hero-shot > .ld-shot {
     position: relative;
     z-index: 1;
+  }
+  /* the phone board cuts the screen at the inline end too */
+  @media (max-width: 767px) {
+    .ov-hero-shot {
+      margin-inline-end: calc(var(--ld-gutter) * -1);
+    }
   }
   .ov-glow {
     position: absolute;
@@ -446,19 +428,16 @@
     font-family: var(--font-arabic);
   }
 
-  /* a part of a screen in its pale tray: the box is reserved, the picture fills it from its top
-     start corner and the box's edges cut it (the screens are left to right in every locale) */
-  .ov-tray {
+  /* a panel of screens (OvsPanel): the board's pale panel with its windows, drawn by the kit's
+     Shot from its top start corner; the box (sized by the caller) cuts it at its edges. The
+     screens are left to right in every locale. */
+  .ov-panel {
     position: relative;
     overflow: hidden;
     background: var(--surface-secondary);
   }
-  .ov-tray-img {
-    display: block;
+  .ov-panel > .ld-shot {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 0 0;
   }
   .ov-mini {
     height: 250px;
@@ -473,8 +452,45 @@
     position: absolute;
     inset: 0;
   }
-  .ov-corner-start {
-    inset-inline: 12px auto;
+
+  /* ── findings become cases: words beside a list of checks (the board's compare row) ─────────── */
+  .ov-cmp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  @media (min-width: 1024px) {
+    .ov-cmp {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: 64px;
+      align-items: center;
+    }
+  }
+  .ov-cmp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ov-cmp-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font: 500 16px/1.4 var(--font-sans);
+  }
+  .ov-cmp-list svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    padding: 3px;
+    border-radius: var(--radius-full);
+    background: var(--accent-soft);
+    color: var(--mark);
+  }
+  [lang="ar"] .ov-cmp-list li {
+    font-family: var(--font-arabic);
   }
 
   /* ── privacy by levels: words beside the screen, hairlines around, then the never list ────────── */

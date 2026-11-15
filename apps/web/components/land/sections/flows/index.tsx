@@ -5,5 +5,8 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { StatusBoard } from "./status";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {};
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  statusBoard: StatusBoard as ComponentType<SectionProps<never>>,
+};

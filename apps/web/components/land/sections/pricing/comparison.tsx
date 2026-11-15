@@ -8,7 +8,7 @@
  * the document's rows (numbers there come from the price list, see the pricing document).
  */
 import { isAcademyPlanId, PLAN_CATALOGUE } from "@academorix/domain";
-import { ChevronDown, CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { Check, ChevronDown, CircleCheck, CircleXmark, Minus } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
 import type {
@@ -19,7 +19,8 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Head } from "../../kit/base";
+import { Head, Status } from "../../kit/base";
+import type { StatusWords } from "../../kit/shot";
 import { Cta } from "../../kit/cta";
 import { useSiteCopy } from "../../util/site-copy";
 import { formatPrice } from "./format";
@@ -32,10 +33,34 @@ interface Group {
   rows: { feature: string; values: PricingCell[] }[];
 }
 
-function Cell({ cell }: { cell: PricingCell | undefined }) {
+/** Cell texts drawn with a check or a dash before their words (the document's exact texts). */
+interface Marks {
+  check: ReadonlySet<string>;
+  dash: ReadonlySet<string>;
+}
+
+function Cell({ cell, marks }: { cell: PricingCell | undefined; marks?: Marks }) {
   const t = useSiteCopy().settings.labels.pricing;
   if (cell === undefined) return null;
-  if (typeof cell === "object") return <span className="tabular-nums">{cell.text}</span>;
+  if (typeof cell === "object") {
+    if (marks?.check.has(cell.text)) {
+      return (
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Check aria-hidden="true" className="size-3.5 shrink-0 text-mark" />
+          {cell.text}
+        </span>
+      );
+    }
+    if (marks?.dash.has(cell.text)) {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-muted">
+          <Minus aria-hidden="true" className="size-3.5 shrink-0" />
+          {cell.text}
+        </span>
+      );
+    }
+    return <span className="tabular-nums">{cell.text}</span>;
+  }
   if (cell === "yes") {
     return (
       <span className="ld-yes">
@@ -100,11 +125,14 @@ export function PricingComparison({
   plans,
   regions,
   annualMonthsCharged,
+  statusWords,
 }: {
   section: PricingComparisonSection;
   plans: readonly PricingPlan[];
   regions: readonly PricingRegion[];
   annualMonthsCharged: number;
+  /** The status chips' words (`siteSettings.land.status`). */
+  statusWords?: StatusWords;
 }) {
   const s = usePricing(regions);
   const t = useSiteCopy().settings.labels.pricing;
@@ -115,6 +143,24 @@ export function PricingComparison({
   const price = priceRows(section, cols, s.currency, t.fromPerMonth);
   const groups: Group[] = [...(price ? [price] : []), ...section.groups];
   const pick = (i: number) => cols[i]?.featured === true;
+  const marks: Marks = {
+    check: new Set(section.priceGroup?.checkCells ?? []),
+    dash: new Set(section.priceGroup?.dashCells ?? []),
+  };
+  const statusOf = (feature: string) =>
+    section.priceGroup?.statuses?.find((x) => x.feature === feature)?.status;
+  /** A row's name with its status chip ("White label" · Coming). */
+  const feature = (name: string) => {
+    const st = statusOf(name);
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        {name}
+        {st && st !== "shipped" && statusWords ? (
+          <Status kind={st}>{statusWords[st]}</Status>
+        ) : null}
+      </span>
+    );
+  };
   const caption = section.priceGroup
     ? fill(section.priceGroup.caption, { currency: s.region?.label ?? s.currency })
     : null;
@@ -177,12 +223,19 @@ export function PricingComparison({
               </tr>
               {g.rows.map((r) => (
                 <tr key={r.feature}>
-                  <th scope="row">{r.feature}</th>
-                  {cols.map((p, i) => (
-                    <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
-                      <Cell cell={r.values[i]} />
+                  <th scope="row">{feature(r.feature)}</th>
+                  {r.values.length === 1 && cols.length > 1 ? (
+                    // One answer for every plan: a single cell across the plan columns.
+                    <td className="text-muted" colSpan={cols.length}>
+                      <Cell cell={r.values[0]} marks={marks} />
                     </td>
-                  ))}
+                  ) : (
+                    cols.map((p, i) => (
+                      <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
+                        <Cell cell={r.values[i]} marks={marks} />
+                      </td>
+                    ))
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -229,7 +282,7 @@ export function PricingComparison({
                   key={r.feature}
                   className="flex flex-col gap-1.5 border-t border-separator py-3"
                 >
-                  <p className="text-sm text-muted">{r.feature}</p>
+                  <p className="text-sm text-muted">{feature(r.feature)}</p>
                   <dl
                     className="grid gap-2 text-[13px] font-semibold [&_.ld-no]:text-[12px] [&_.ld-yes]:text-[12px] [&_.ld-yes]:justify-start [&_.ld-no]:justify-start [&_.ld-yes]:whitespace-normal [&_.ld-no]:whitespace-normal"
                     style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
@@ -238,7 +291,7 @@ export function PricingComparison({
                       <div key={p.id} className="min-w-0 break-words">
                         <dt className="sr-only">{p.name}</dt>
                         <dd>
-                          <Cell cell={r.values[i]} />
+                          <Cell cell={r.values[i] ?? r.values[0]} marks={marks} />
                         </dd>
                       </div>
                     ))}

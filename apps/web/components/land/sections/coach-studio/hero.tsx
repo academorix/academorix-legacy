@@ -1,96 +1,126 @@
-import Image from "next/image";
+import type { StudioLayersHeroSection, StudioSport } from "@/lib/marketing/content";
 
-import type { StudioLayersHeroSection } from "@/lib/marketing/content";
-import { sanityLoader, urlFor } from "@/lib/sanity/image";
-
-import { Bars, Eyebrow, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
-import { WindowFrame } from "../../kit/frames";
 import { AiMark } from "../../brand/ai-mark";
+import { Title } from "../../kit/base";
+import { Actions, Cta } from "../../kit/cta";
+import { FamilyLockup } from "../../kit/family";
 import type { SectionProps } from "../types";
-import { HeroStates } from "./hero-states";
-import { LayerChips } from "./parts";
-import { settleOn, Stack, type Pose } from "./stack";
+import { SportSwitch } from "./sport-switch";
+import { settleFlat, Stack, type Pose } from "./stack";
 
-/** The desktop hero stage (board LandCoachStudioLayersP1): 1200 × 820, every layer named. */
-const DESK: Pose = { w: 1200, h: 820, cx: 462, cy: 610, rx: 55, rz: -40, s: 1, gap: 80 };
-/** The editor the layers settle into: 48 px in, 1104 px wide. */
-const FLAT = settleOn(DESK.w, DESK.h, 48, 1104);
+/** The desktop hero stage (board LandCoachStudioLayersP1): 1200 × 760, every layer named. */
+const DESK: Pose = { w: 1200, h: 760, cx: 430, cy: 564, rx: 55, rz: -40, s: 1.04, gap: 72 };
 /** The phone hero stage (board LandCoachStudioLayersPhoneP1): a still, numbered. */
-const PHONE: Pose = { w: 350, h: 420, cx: 200, cy: 282, rx: 55, rz: -40, s: 0.46, gap: 64 };
+const PHONE: Pose = { w: 350, h: 360, cx: 210, cy: 242, rx: 55, rz: -40, s: 0.452, gap: 56 };
 
-const pct = (n: number, of: number) => `${Math.round((n * 1000) / of) / 10}%`;
-const cqw = (n: number, of: number) => `${Math.round((n * 1000) / of) / 10}cqw`;
+/** The editor bar over a stage: the compact Studio lockup, the drill and the surface. */
+function EditorBar({ sport }: { sport: StudioSport }) {
+  return (
+    <span aria-hidden="true" className="csl-ebar">
+      <FamilyLockup form="compact" product="studio" size={14} />
+      <i />
+      <b>{sport.drill}</b>
+      <span>{sport.surface}</span>
+    </span>
+  );
+}
 
 /**
- * `studioLayersHero` — the page's top (boards LandCoachStudioLayersP1 and PhoneP1): the head, the
- * three state chips and the board pulled apart into its seven layers. On a wide screen the chips
- * show the stack apart, halfway or lying flat on the editor (./hero-states, an instant switch: the
- * scroll-linked motion comes later); under reduced motion the flat editor stands still with its layer
- * chips; on a phone the stack is a still with the layers listed under it, top to bottom.
+ * `studioLayersHero` — the page's top (boards LandCoachStudioLayersP1 and PhoneP1): the Studio
+ * lockup with its plan chip, the head, the sport switch, and the picked sport's board pulled apart
+ * into its seven layers (desktop: every layer named on a leader line; phone: numbered, with the
+ * layers listed under the stage, top to bottom). The stack holds `--p: 0` (apart); the later motion
+ * pass settles it into the flat board with the scroll.
  */
-export function StudioLayersHero({ section }: SectionProps<StudioLayersHeroSection>) {
+export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHeroSection>) {
   const id = section.anchor ?? section._key;
-  const editor = section.editor;
-  const sanity = editor.image?.asset ? urlFor(editor.image).url() : null;
-  const top = [...section.layers].reverse();
-  const n = (key: string) =>
-    String(section.layers.findIndex((l) => l.key === key) + 1).padStart(2, "0");
-
-  /** The editor frame under the stack, faded in as the layers land on its empty board. */
-  const frame = (
-    <div
-      className="csl-editor"
-      style={{
-        insetInlineStart: pct(FLAT.frame.left, DESK.w),
-        width: pct(FLAT.frame.width, DESK.w),
-        top: `calc(${cqw(FLAT.frame.top, DESK.w)} - 18px)`,
-      }}
-    >
-      <WindowFrame theme={editor.theme ?? "dark"}>
-        <Image
-          alt={editor.image?.alt || editor.alt}
-          height={editor.height}
-          loader={sanity ? sanityLoader : undefined}
-          sizes="(max-width: 1279px) 86vw, 1104px"
-          src={sanity ?? editor.src}
-          width={editor.width}
-        />
-      </WindowFrame>
-    </div>
-  );
-
-  const note = section.note ? (
-    <div
-      aria-hidden="true"
-      className="csl-brk"
-      style={{ insetInlineStart: pct(846, DESK.w), top: pct(650, DESK.h), width: pct(330, DESK.w) }}
-    >
-      <span className="k1" />
-      <span className="k2" />
-      <span className="kk">
-        <Bars size="sm" />
-        {section.note.label}
-      </span>
-      <p>{section.note.body}</p>
-    </div>
-  ) : null;
+  const pane = (sport: StudioSport) => {
+    const top = [...sport.layers].reverse();
+    const n = (key: string) =>
+      String(sport.layers.findIndex((l) => l.key === key) + 1).padStart(2, "0");
+    return (
+      <>
+        <div className="csl-hero-desk csl-drive">
+          <Stack
+            board={sport.board}
+            label={sport.stackLabel}
+            labels="all"
+            layers={sport.layers}
+            over={<EditorBar sport={sport} />}
+            pose={DESK}
+            settle={settleFlat(DESK.w, DESK.h, sport.board)}
+            tags
+            uid={`${id}-${sport.key}-d`}
+            words={section.words}
+          />
+        </div>
+        <div className="csl-hero-phone">
+          <div className="csl-drive">
+            <Stack
+              board={sport.board}
+              label={sport.stackLabel}
+              labels="nums"
+              layers={sport.layers}
+              over={<EditorBar sport={sport} />}
+              pose={PHONE}
+              settle={settleFlat(PHONE.w, PHONE.h, sport.board)}
+              uid={`${id}-${sport.key}-m`}
+            />
+          </div>
+          <ul aria-label={section.legendLabel} className="csl-legend">
+            {top.map((l) => (
+              <li key={l.key}>
+                <b aria-hidden="true" className="csl-n">
+                  {n(l.key)}
+                </b>
+                <b className="csl-t">
+                  {l.key === "ai" ? <AiMark className="size-4 text-(--ai-ink)" /> : null}
+                  {l.title}
+                </b>
+                <small>{l.note}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </>
+    );
+  };
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec dark ld-band csl-hero" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="ld-sec dark ld-band csl-hero">
       <span aria-hidden="true" className="csl-guides" />
       <div className="ld-wrap csl-hero-wrap">
         <header className="csl-hero-head">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <p className="by-lead">
+            <FamilyLockup
+              className="max-[899px]:hidden"
+              form="horizontal"
+              label={section.lockupLabel}
+              locale={site.locale}
+              product="studio"
+              size={22}
+            />
+            <FamilyLockup
+              className="min-[900px]:hidden"
+              form="horizontal"
+              label={section.lockupLabel}
+              locale={site.locale}
+              product="studio"
+              size={16}
+            />
+            {section.badge ? <span className="ld-st">{section.badge}</span> : null}
+          </p>
           <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
             {section.title}
           </Title>
           {section.lede ? (
-            <p className={section.ledeShort ? "ld-lead max-md:hidden" : "ld-lead"}>
+            <p className={section.ledeShort ? "ld-lead max-[899px]:hidden" : "ld-lead"}>
               {section.lede}
             </p>
           ) : null}
-          {section.ledeShort ? <p className="ld-lead md:hidden">{section.ledeShort}</p> : null}
+          {section.ledeShort ? (
+            <p className="ld-lead min-[900px]:hidden">{section.ledeShort}</p>
+          ) : null}
           {section.ctas?.length ? (
             <Actions className="csl-hero-actions">
               {section.ctas.map((c) => (
@@ -107,53 +137,12 @@ export function StudioLayersHero({ section }: SectionProps<StudioLayersHeroSecti
           ) : null}
         </header>
 
-        <div className="csl-hero-desk">
-          <HeroStates steps={section.steps} stepsLabel={section.stepsLabel}>
-            <Stack
-              label={section.stackLabel}
-              labels="all"
-              layers={section.layers}
-              over={note}
-              pose={DESK}
-              settle={FLAT.settle}
-              tags
-              uid={`${id}-d`}
-              under={frame}
-              words={section.words}
-            />
-          </HeroStates>
-          <LayerChips
-            chips={section.flatChips}
-            className="csl-flatchips"
-            icon="eye"
-            label={section.flatChipsLabel}
-            words={section.words}
-          />
-        </div>
-
-        <div className="csl-hero-phone">
-          <Stack
-            label={section.stackLabel}
-            labels="nums"
-            layers={section.layers}
-            pose={PHONE}
-            uid={`${id}-m`}
-          />
-          <ul aria-label={section.legendLabel} className="csl-legend">
-            {top.map((l) => (
-              <li key={l.key}>
-                <b aria-hidden="true" className="csl-n">
-                  {n(l.key)}
-                </b>
-                <b className="csl-t">
-                  {l.key === "ai" ? <AiMark className="size-4 text-(--ai-ink)" /> : null}
-                  {l.title}
-                </b>
-                <small>{l.note}</small>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <SportSwitch
+          initial={section.sport}
+          label={section.sportsLabel}
+          panes={section.sports.map((s) => ({ key: s.key, node: pane(s) }))}
+          sports={section.sports.map((s) => ({ key: s.key, label: s.label }))}
+        />
       </div>
     </section>
   );

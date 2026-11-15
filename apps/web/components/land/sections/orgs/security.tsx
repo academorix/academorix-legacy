@@ -1,8 +1,8 @@
 /**
- * "Security and residency" (`entSecurity`, LandEnterpriseP2 / PhoneP2–P3): the words and points
- * beside the residency ledger (what is kept where), then what never rolls up to the organization and
- * where certification stands. The data region's flag comes from the registry in code. The trust
- * wording is being rewritten by the design lane; every word is in the content document.
+ * "Security and residency" (`entSecurity`, anchor `security`, the ledger `data-residency`;
+ * LandEnterprise v2 P2 / PhoneP3): words and points beside the residency ledger (what is kept
+ * where, in a card with its column heads), then two cards: what never rolls up to the organization,
+ * and where certification stands. The data region's flag comes from the registry in code.
  */
 import { Clock, Xmark } from "@gravity-ui/icons";
 import { defaultDataRegion } from "@academorix/domain";
@@ -18,14 +18,14 @@ export function EntSecurity({ section }: SectionProps<EntSecuritySection>) {
   const headingId = `${id}-heading`;
   const country = defaultDataRegion().country;
   return (
-    <EntSec id={id} labelledBy={headingId}>
-      <div className="en-sec-top">
+    <EntSec id={id} labelledBy={headingId} raised>
+      <div className="en-sec-g">
         <div className="en-head en-sec-words">
           <EntLabel label={section.label} />
           <h2 className="ld-h2" id={headingId}>
             {section.title}
           </h2>
-          {section.lede ? <p className="ld-lead en-lead">{section.lede}</p> : null}
+          {section.lede ? <p className="en-lead">{section.lede}</p> : null}
           <Checks items={section.checks} />
           {section.links.length ? (
             <div className="en-links">
@@ -37,26 +37,32 @@ export function EntSecurity({ section }: SectionProps<EntSecuritySection>) {
             </div>
           ) : null}
         </div>
-        <dl aria-label={section.ledgerLabel} className="en-ledger">
-          {section.ledger.map((row) => (
-            <div key={row.title} className="en-led">
-              <dt>
-                <b>{row.title}</b>
-                <small>{row.body}</small>
-              </dt>
-              <dd className="en-where">
-                <span className="en-where-t">
-                  {row.flag ? <EntFlag country={country} /> : null}
-                  <b>{row.where}</b>
-                </span>
-                {row.whereNote ? <span className="en-where-n">{row.whereNote}</span> : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="en-ledger en-cardbox" id={section.ledgerAnchor}>
+          <div aria-hidden="true" className="en-ledger-h">
+            <span>{section.ledgerHead.what}</span>
+            <span className="en-ledger-w">{section.ledgerHead.where}</span>
+          </div>
+          <dl aria-label={section.ledgerLabel} className="en-ledger-l">
+            {section.ledger.map((row) => (
+              <div key={row.title} className="en-led">
+                <dt>
+                  <b>{row.title}</b>
+                  <small>{row.body}</small>
+                </dt>
+                <dd className="en-where">
+                  <span className="en-where-t">
+                    {row.flag ? <EntFlag country={country} /> : null}
+                    <b>{row.where}</b>
+                  </span>
+                  {row.whereNote ? <span className="en-where-n">{row.whereNote}</span> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
-      <div className="en-sec-bottom">
-        <div className="en-never-box">
+      <div className="en-pair">
+        <div className="en-box en-cardbox">
           <div className="en-box-h">
             <h3 className="ld-h3">{section.never.title}</h3>
             {section.never.note ? (
@@ -72,8 +78,8 @@ export function EntSecurity({ section }: SectionProps<EntSecuritySection>) {
             ))}
           </ul>
         </div>
-        <div className="en-cert">
-          <div className="en-box-h en-box-h-sp">
+        <div className="en-box en-cardbox en-cert">
+          <div className="en-box-h">
             <h3 className="ld-h3">{section.cert.title}</h3>
             <span className="ld-st">
               <Clock aria-hidden="true" />

@@ -1,14 +1,13 @@
 /**
- * New section types of the "apps" area (`/download`) — mirrors
+ * New section types of the "apps" area (`/download`, canvas v43 boards LandDownload and
+ * LandDownloadStates) — mirrors
  * `apps/web/lib/marketing/content/schema/land/apps.ts` field for field.
  *
  * Store and download links are never content: they come from the site config and the newest
  * desktop release on the download host. Words with `{tokens}` are filled by the site; keep the
- * tokens in every language. The add-on terms on the "own app" card are written from the price
- * book when the seed is built.
+ * tokens in every language.
  */
 import { defineSection, obj, objList, str, strList, text, typed, typedList } from "../../helpers";
-import { SHIP_STATUSES } from "../../lists";
 
 const req = { required: true };
 
@@ -141,11 +140,25 @@ const downloadHub = defineSection(
       ],
       { required: true, title: "Browser card" },
     ),
+    obj(
+      "art",
+      [
+        typed("console", "productShot", {
+          required: true,
+          description: "The console fragment in its window (LandDownload hero).",
+        }),
+        typed("phone", "productShot", {
+          required: true,
+          description: "The app on the phone, cut by the hero (the store buttons sit under it).",
+        }),
+      ],
+      { title: "Hero picture: the console window and the phone" },
+    ),
   ],
   {
     requireTitle: true,
     description:
-      "The page's hero with a panel for the visitor's own device, then a card per platform. Links come from the site config.",
+      "The page's hero with a panel for the visitor's own device beside the console window and the phone, then a card per platform. Links come from the site config.",
   },
 );
 
@@ -219,160 +232,9 @@ const downloadTour = defineSection(
   },
 );
 
-const appOptions = defineSection(
-  "appOptions",
-  "App: two ways to get it",
-  [
-    strList("homeApps", {
-      required: true,
-      min: 3,
-      max: 3,
-      title: "Neighbouring apps",
-      description:
-        'The three other apps on the drawn home screens, e.g. "Calendar", "Mail", "Camera".',
-    }),
-    objList(
-      "options",
-      "appOption",
-      [
-        str("key", {
-          required: true,
-          list: [
-            { title: "The Academorix app", value: "shared" },
-            { title: "The academy's own app", value: "own" },
-          ],
-          radio: true,
-          description: "Picks the home-screen drawing.",
-        }),
-        str("appName", { required: true, description: "The name under the highlighted icon." }),
-        str("homeAlt", { required: true, description: "What the drawn home screen shows." }),
-        objList(
-          "chips",
-          "appOptionChip",
-          [
-            str("kind", {
-              required: true,
-              list: [
-                { title: "Plan fact", value: "plan" },
-                { title: "Add-on", value: "addon" },
-              ],
-              radio: true,
-            }),
-            str("label", req),
-          ],
-          { preview: { select: { title: "label", subtitle: "kind" } } },
-        ),
-        str("status", { list: SHIP_STATUSES, radio: true }),
-        str("title", req),
-        text("body", { required: true, rows: 2 }),
-        strList("checks", req),
-        str("priceLead", {
-          required: true,
-          description: "Bold, e.g. Included. From the price book.",
-        }),
-        str("priceNote", { required: true, description: "Beside the lead. From the price book." }),
-      ],
-      {
-        required: true,
-        min: 2,
-        max: 2,
-        preview: { select: { title: "title", subtitle: "priceLead" } },
-      },
-    ),
-  ],
-  {
-    requireTitle: true,
-    description:
-      "The free Academorix app and the academy's own app in the stores, each on a drawn phone home screen.",
-  },
-);
-
-const appFind = defineSection(
-  "appFind",
-  "App: from download to your academy",
-  [
-    objList(
-      "steps",
-      "appFindStep",
-      [
-        str("title", req),
-        text("body", { required: true, rows: 2 }),
-        typed("shot", "productShot", req),
-        objList(
-          "callouts",
-          "appFindCallout",
-          [
-            str("icon", {
-              required: true,
-              list: [
-                { title: "Search", value: "search" },
-                { title: "Palette", value: "palette" },
-                { title: "Globe", value: "globe" },
-              ],
-            }),
-            str("title", req),
-            str("detail", req),
-            str("place", {
-              required: true,
-              list: [
-                { title: "Beside the phone's start edge", value: "start" },
-                { title: "Top of the end edge", value: "end-top" },
-                { title: "Bottom of the end edge", value: "end-bottom" },
-              ],
-              radio: true,
-            }),
-          ],
-          {
-            max: 3,
-            description: "Cards beside the phone while this step is shown (wide screens only).",
-            preview: { select: { title: "title", subtitle: "detail" } },
-          },
-        ),
-      ],
-      { required: true, min: 2, max: 6, preview: { select: { title: "title", subtitle: "body" } } },
-    ),
-    str("pauseLabel", {
-      required: true,
-      description: "The button that stops the steps advancing.",
-    }),
-    str("playLabel", { required: true, description: "The button that starts them again." }),
-  ],
-  {
-    requireTitle: true,
-    description:
-      "Numbered steps beside a phone showing each step's screen; they advance on their own until a visitor picks one.",
-  },
-);
-
-const appGet = defineSection(
-  "appGet",
-  "App: get the Academorix app",
-  [
-    text("body", { required: true, rows: 2 }),
-    obj(
-      "qr",
-      [
-        str("title", req),
-        text("body", { required: true, rows: 2 }),
-        str("url", { required: true, description: "The address the code opens, as printed." }),
-        str("alt", req),
-      ],
-      { required: true, title: "QR code card" },
-    ),
-  ],
-  {
-    requireTitle: true,
-    description:
-      "The store buttons beside the QR code to /app. Store links come from the site config.",
-  },
-);
-
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   downloadHub,
-  appGet,
   downloadFiles,
   downloadStart,
   downloadTour,
-  appOptions,
-  appFind,
 ];

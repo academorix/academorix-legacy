@@ -1,9 +1,9 @@
 /**
  * The home's bands that are words beside one picture, or words over cards: guardian safety, the
- * day at the academy, the owner's charts, the assistant teaser, right to left and the club logos.
- * Server components.
+ * day at the academy, the owner's charts, the assistant teaser, right to left, the club logos, the
+ * facts, academy websites and where data lives. Server components.
  */
-import { Shield } from "@gravity-ui/icons";
+import { Globe, MapPin, Shield } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
 
@@ -11,6 +11,10 @@ import type {
   AcademyChartsSection,
   AiTeaserSection,
   DayTimelineSection,
+  HomeDataBandSection,
+  HomeFactsSection,
+  HomeFeatureSection,
+  HomeSafetySection,
   RtlDemoSection,
   SafetyHighlightSection,
   TrustLogosSection,
@@ -19,9 +23,11 @@ import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { AiMark } from "../../brand/ai-mark";
 import { Icon } from "../../brand/icon";
-import { Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "../../kit/base";
+import { Cap, Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "../../kit/base";
+import { Lift, PhoneCrop } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
+import { ShotScreen } from "./shot-parts";
 
 /** A leading "✦ " the earlier AI badge carried; the AI mark is drawn instead. */
 const stripSparkle = (s: string) => s.replace(/^\s*✦\s*/u, "");
@@ -119,6 +125,7 @@ export function AcademyCharts({ section, site }: SectionProps<AcademyChartsSecti
           <Shot
             shot={{ ...section.shot, caption: section.shot.caption ?? section.note }}
             sizes="(max-width: 899px) 92vw, 640px"
+            tray={section.shot.frame === "browser"}
             words={site.settings.land.status}
           />
         ) : null}
@@ -253,5 +260,179 @@ export function TrustLogos({ section }: SectionProps<TrustLogosSection>) {
         })}
       </ul>
     </Section>
+  );
+}
+
+/**
+ * `homeSafety` — guardian safety on night (board LandHome): the promise, three points, the line that
+ * safety is in every plan, and the family app's pickup screen as the zoomed phone cut by its card,
+ * with the one-time code lifted out in front of it.
+ */
+export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySection>) {
+  if (!section.shot) {
+    return (
+      <SafetyHighlight doc={doc} section={{ ...section, _type: "safetyHighlight" }} site={site} />
+    );
+  }
+  const id = section.anchor ?? section._key;
+  const shot = section.shot;
+  return (
+    <Section head={false} id={id} tone={section.tone ?? "night"}>
+      <div className="ld-frow">
+        <div className="ld-ftext">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+            {section.title ?? ""}
+          </Title>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+          <ul className="flex w-full flex-col gap-5">
+            {section.points.map((p) => (
+              <li key={p.title} className="flex flex-col gap-1.5">
+                <span className="flex items-center gap-3">
+                  <Picto icon={p.icon} size="sm" />
+                  <h3 className="ld-h4">{p.title}</h3>
+                </span>
+                <p className="ld-small text-muted">{p.body}</p>
+              </li>
+            ))}
+          </ul>
+          {section.note ? (
+            <p className="flex items-start gap-2 text-[14px] text-muted">
+              <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
+              {section.note}
+            </p>
+          ) : null}
+          <More href={section.link.href}>{section.link.label}</More>
+        </div>
+        <figure className="ld-shot hz-figure">
+          <div className="hz-card">
+            <PhoneCrop show={0.66} theme={shot.theme} width={340}>
+              <ShotScreen shot={shot} sizes="340px" />
+            </PhoneCrop>
+            {section.lift ? (
+              <Lift className="hz-lift">
+                <ShotScreen shot={section.lift} sizes="390px" />
+              </Lift>
+            ) : null}
+          </div>
+          {shot.caption ? <Cap>{shot.caption}</Cap> : null}
+        </figure>
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * `homeFacts` — Academorix at a glance: the product facts (counted from code), then who it is built
+ * with, where personal data is stored, and the pilot line.
+ */
+export function HomeFacts({ section }: SectionProps<HomeFactsSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section aria-labelledby={`${id}-heading`} className="ld-sec tight" id={id}>
+      <div className="ld-wrap flex flex-col gap-8">
+        <h2 className="ld-eyebrow" id={`${id}-heading`}>
+          {section.eyebrow ?? section.title}
+        </h2>
+        <dl className="ld-stats">
+          {section.items.map((f) => (
+            <div key={f.label} className="ld-stat">
+              <dt className="ld-small order-2 text-muted">{f.label}</dt>
+              <dd className="ld-stat-v order-1">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {section.built || section.residency || section.pilot ? (
+          <div className="flex flex-col gap-3">
+            <p className="flex flex-wrap items-center gap-3">
+              {section.built ? <span className="ld-label text-muted">{section.built}</span> : null}
+              <span className="flex-1" />
+              {section.residency ? (
+                <span className="flex items-center gap-2 text-[14px] text-muted">
+                  <MapPin aria-hidden="true" className="size-4 shrink-0 text-mark" />
+                  {section.residency}
+                </span>
+              ) : null}
+            </p>
+            {section.pilot ? <p className="ld-small text-muted">{section.pilot}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * `homeFeature` — words beside one screen (board LandHome's academy websites): the check list, whose
+ * lines may carry a status chip, the way to the page, and the screen in its frame.
+ */
+export function HomeFeature({ section, site }: SectionProps<HomeFeatureSection>) {
+  const id = section.anchor ?? section._key;
+  const words = site.settings.land.status;
+  return (
+    <Section head={false} id={id} tone={section.tone} tight>
+      <div className={cn("ld-frow", section.flip && "flip")}>
+        <div className="ld-ftext">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
+            {section.title ?? ""}
+          </Title>
+          {section.body ? <p className="ld-body text-muted">{section.body}</p> : null}
+          {section.checks?.length ? (
+            <ul className="ld-checks">
+              {section.checks.map((c) => (
+                <li key={c.text}>
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {c.text}
+                    {c.status === "coming" || c.status === "beta" ? (
+                      <Status kind={c.status}>{words[c.status]}</Status>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+        </div>
+        <Shot shot={section.shot} sizes="(max-width: 899px) 92vw, 620px" words={words} />
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * `homeDataBand` — where your data lives (board LandHomeDataBand): one card with the sentence, the
+ * two keys and the way to the Trust centre map, beside the map.
+ */
+export function HomeDataBand({ section }: SectionProps<HomeDataBandSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className={cn("ld-sec tight", section.tone === "muted" && "alt")}
+      id={id}
+    >
+      <div className="ld-wrap">
+        <div className="hdb-card">
+          <div className="flex min-w-0 flex-col items-start gap-4">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            <h2 className="hdb-line" id={`${id}-heading`}>
+              {section.line}
+            </h2>
+            <span className="flex flex-wrap gap-2">
+              <Status kind="ok">{section.keys.stored}</Status>
+              <span className="ld-chip sm inline-flex items-center gap-1.5">
+                <Globe aria-hidden="true" className="size-3.5" />
+                {section.keys.ai}
+              </span>
+            </span>
+            {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          </div>
+          <div className="hdb-map">
+            <ShotScreen shot={section.shot} sizes="(max-width: 767px) 92vw, 520px" />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

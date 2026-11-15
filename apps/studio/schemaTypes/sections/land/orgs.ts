@@ -48,6 +48,44 @@ const option = (name: string, member: string, description: string) =>
     { required: true, description, preview: { select: { title: "label", subtitle: "id" } } },
   );
 
+const rollAcademy = objList(
+  "academies",
+  "entRollAcademy",
+  [
+    str("name", { required: true }),
+    str("status", {
+      required: true,
+      list: [
+        { title: "Live", value: "live" },
+        { title: "Set-up mode", value: "setup" },
+      ],
+    }),
+    str("statusLabel", { required: true }),
+    str("country", { required: true, description: "ISO country of the flag, e.g. AE." }),
+    str("place", { required: true, description: '"UAE · 3 branches".' }),
+    str("athletes", { required: true }),
+    obj(
+      "currency",
+      [
+        str("code", { required: true }),
+        str("kind", {
+          required: true,
+          list: [
+            { title: "Base currency", value: "base" },
+            { title: "Its own currency", value: "own" },
+            { title: "None yet", value: "none" },
+          ],
+        }),
+      ],
+      { required: true },
+    ),
+    str("money", { description: "The amount beside the chip; empty when there is none yet." }),
+    str("note", { required: true, description: "Wide screens: the line under the money." }),
+    str("notePhone", { description: "Phones: shorter words beside the money." }),
+  ],
+  { required: true, preview: { select: { title: "name", subtitle: "place" } } },
+);
+
 export const entHero = defineSection(
   "entHero",
   "Enterprise (hero)",
@@ -59,6 +97,50 @@ export const entHero = defineSection(
       description:
         "The first is the page's lime action (to the contact block), the second a quiet one.",
     }),
+    obj(
+      "rollup",
+      [
+        text("label", { required: true, rows: 3, description: "What the drawing shows." }),
+        obj(
+          "group",
+          [
+            str("name", { required: true }),
+            str("meta", { required: true }),
+            str("metaPhone", { description: "Phones: shorter meta." }),
+            str("asOf", { required: true, description: 'When it was worked out, e.g. "16:32".' }),
+            objList(
+              "figures",
+              "entRollFigure",
+              [str("value", { required: true }), str("label", { required: true })],
+              {
+                required: true,
+                max: 2,
+                preview: { select: { title: "value", subtitle: "label" } },
+              },
+            ),
+            obj(
+              "own",
+              [
+                str("currency", { required: true }),
+                str("value", { required: true }),
+                str("text", { required: true }),
+                str("textPhone"),
+              ],
+              { required: true, description: "The second currency, on its own line." },
+            ),
+          ],
+          { required: true },
+        ),
+        str("athletesWord", {
+          required: true,
+          description: 'The unit after a count ("athletes").',
+        }),
+        rollAcademy,
+        str("caption", { required: true }),
+        str("captionPhone"),
+      ],
+      { required: true, description: "The roll-up on the right of the hero (sample data)." },
+    ),
     str("audienceLabel", { required: true, description: "Accessible name of the list." }),
     objList(
       "audience",
@@ -70,38 +152,52 @@ export const entHero = defineSection(
       ],
       { required: true, preview: { select: { title: "title", subtitle: "text" } } },
     ),
-    obj(
-      "scene",
-      [
-        typed("back", "productShot", { required: true }),
-        typed("front", "productShot", { required: true }),
-        str("backPin", { description: 'The pill on the back screen, e.g. "Organization home".' }),
-        str("frontPin", { description: 'The pill on the front screen, e.g. "Command centre".' }),
-      ],
-      { required: true, description: "The tilted scene on wide screens." },
-    ),
-    obj(
-      "phoneScene",
-      [
-        typed("back", "productShot", { required: true }),
-        typed("front", "productShot", { required: true }),
-      ],
-      { required: true, description: "The same two screens as the phone shows them." },
-    ),
-    text("caption", { required: true, rows: 2 }),
-    str("saysLabel", {
-      required: true,
-      description: "Accessible name of the band under the hero.",
-    }),
+  ],
+  { requireTitle: true, description: "2026-11 design: the Enterprise page's hero." },
+);
+
+const screen = (name: string, o: { required?: boolean } = {}) =>
+  obj(
+    name,
+    [
+      str("label", { required: true, description: "The caption above the frame." }),
+      str("status", { list: [{ title: "Beta", value: "beta" }] }),
+      typed("shot", "productShot", { required: true }),
+    ],
+    o,
+  );
+
+export const entSays = defineSection(
+  "entSays",
+  "Enterprise: statements and screens",
+  [
+    str("label", { required: true, description: "Accessible name of the band." }),
     objList(
       "says",
       "entSay",
       [str("title", { required: true }), text("text", { required: true, rows: 2 })],
       { required: true, max: 3, preview: { select: { title: "title", subtitle: "text" } } },
     ),
+    text("caption", { required: true, rows: 2 }),
+    text("captionPhone", { required: true, rows: 2 }),
+    objList(
+      "screens",
+      "entScreen",
+      [
+        str("label", { required: true, description: "The caption above the frame." }),
+        str("status", { list: [{ title: "Beta", value: "beta" }] }),
+        typed("shot", "productShot", { required: true }),
+      ],
+      { required: true, max: 2, preview: { select: { title: "label", subtitle: "status" } } },
+    ),
+    screen("phoneScreen", { required: true }),
   ],
-  { requireTitle: true, description: "2026-11 design: the Enterprise page's hero." },
+  { description: "2026-11 design: the raised band under the hero." },
 );
+
+export const entNext = defineSection("entNext", "Enterprise: previous and next", [], {
+  description: "The group's previous / next cards, from the product bar's data.",
+});
 
 export const entTimeline = defineSection(
   "entTimeline",
@@ -126,6 +222,8 @@ export const entTimeline = defineSection(
       [
         str("label", { required: true }),
         pct("at", { required: true, description: "% of the track." }),
+        bool("low", { description: "On the lower line." }),
+        bool("current", { description: "The phase the product works in." }),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "at" } } },
     ),
@@ -135,7 +233,14 @@ export const entTimeline = defineSection(
       [
         iconField("icon", { required: true }),
         str("label", { required: true }),
-        text("note", { required: true, rows: 2 }),
+        text("note", {
+          required: true,
+          rows: 2,
+          description: "{provider} marks where the provider's mark and name go.",
+        }),
+        obj("provider", [str("key", { required: true }), str("name", { required: true })], {
+          description: "The provider named in the note.",
+        }),
         pct("withStart", { required: true }),
         pct("withWidth", { required: true }),
         pct("apartStart"),
@@ -151,6 +256,7 @@ export const entTimeline = defineSection(
         str("label", { required: true }),
         text("note", { required: true, rows: 2 }),
         str("check", { required: true }),
+        str("checkPhone", { description: "Phones: the shorter pill." }),
         pct("checkAt", { required: true }),
         str("live", { required: true }),
         pct("liveAt", { required: true }),
@@ -182,6 +288,9 @@ export const entLevel = defineSection(
           ],
         }),
         typed("shot", "productShot", { required: true }),
+        obj("crop", [num("width"), num("start")], {
+          description: "Where the cut screen sits on the card (px): its width and start inset.",
+        }),
       ],
       { required: true, preview: { select: { title: "title", subtitle: "status" } } },
     ),
@@ -198,6 +307,11 @@ export const entSecurity = defineSection(
     strList("checks", { required: true }),
     typedList("links", "linkRef", { max: 2 }),
     str("ledgerLabel", { required: true, description: "Accessible name of the ledger." }),
+    str("ledgerAnchor", { description: 'The ledger\'s anchor ("data-residency").' }),
+    obj("ledgerHead", [str("what", { required: true }), str("where", { required: true })], {
+      required: true,
+      description: "The ledger's column heads.",
+    }),
     objList(
       "ledger",
       "entLedgerRow",
@@ -314,9 +428,11 @@ export const entContact = defineSection(
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   entHero,
+  entSays,
   entTimeline,
   entLevel,
   entSecurity,
   entCases,
   entContact,
+  entNext,
 ];

@@ -4,9 +4,8 @@
  * The demo form's choice controls, by the picker rule (docs/standards/ui.md, "Choosing a value: one
  * picker, chosen by case"):
  *
- * - `Segmented`: 2 to 4 short options, one choice, all visible (role, academy size). React Aria's
- *   toggle button group in single mode, so it is a radio group to assistive technology.
- * - `Picker`: a list in a popover 4px under the field (a plain list up to 7 options: the country),
+ * - `Picker`: a list in a popover 4px under the field (a plain list up to 7 options: the role, the
+ *   academy size and the country, as the canvas v43 board draws them),
  *   or in multiple mode with chips in the field and a check per option (the sports). A list of
  *   more than 7 options has the search field pinned at its top (case and diacritic insensitive,
  *   the match drawn stronger, "No matches" with Clear search); in multiple mode the options chosen
@@ -22,7 +21,6 @@ import { Button, ListBox, SearchField, Tag, TagGroup } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Key, Selection } from "react-aria-components";
-import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 
 import type { LabeledOption } from "@/lib/marketing/content";
 import type { DemoPickerCopy } from "@/lib/marketing/content/schema/land/demo";
@@ -53,76 +51,6 @@ export function LabelText({ children }: { children: string }) {
 }
 
 const keysOf = (s: Selection): string[] => (s === "all" ? [] : [...s].map((k: Key) => String(k)));
-
-/* ------------------------------------------------------------------------------------ segmented */
-
-export function Segmented({
-  label,
-  options,
-  value,
-  onChange,
-  error,
-  isDisabled,
-  field,
-}: {
-  label: string;
-  options: readonly LabeledOption[];
-  value: string | null;
-  onChange: (v: string) => void;
-  error?: string;
-  isDisabled?: boolean;
-  /** The form's field key (`data-field`, where focus goes when it needs attention). */
-  field: string;
-}) {
-  const id = useId();
-  return (
-    <div className="@container flex min-w-0 flex-col gap-1.5" data-field={field}>
-      <span className="text-sm font-medium" id={`${id}-label`}>
-        <LabelText>{label}</LabelText>
-      </span>
-      <ToggleButtonGroup
-        disallowEmptySelection
-        aria-describedby={error ? `${id}-error` : undefined}
-        aria-labelledby={`${id}-label`}
-        className={cn(
-          "grid grid-cols-1 gap-1 rounded-field bg-default p-1 @min-[400px]:grid-cols-2",
-          error && "shadow-[inset_0_0_0_1px_var(--danger)]",
-        )}
-        isDisabled={isDisabled}
-        selectedKeys={value ? [value] : []}
-        selectionMode="single"
-        onSelectionChange={(keys) => {
-          const [next] = keysOf(keys);
-          if (next) onChange(next);
-        }}
-      >
-        {options.map((o) => (
-          <ToggleButton
-            key={o.id}
-            className={cn(
-              "flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-[calc(var(--radius-field,4px)-1px)] px-3 text-[14px] font-medium whitespace-nowrap text-muted outline-none",
-              "transition-[color,background-color,box-shadow] duration-140 ease-out",
-              "data-hovered:not-data-selected:bg-surface-secondary data-hovered:not-data-selected:text-foreground",
-              "data-pressed:not-data-selected:bg-surface-tertiary data-pressed:scale-[0.98] motion-reduce:data-pressed:scale-100",
-              "data-selected:bg-accent-soft data-selected:font-semibold data-selected:text-accent-soft-foreground data-selected:shadow-[inset_0_0_0_1px_var(--keyline)]",
-              "data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus",
-              "data-disabled:opacity-50",
-            )}
-            id={o.id}
-          >
-            {({ isSelected }) => (
-              <>
-                {isSelected ? <Check aria-hidden="true" className="size-3.5 shrink-0" /> : null}
-                {o.label}
-              </>
-            )}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-      {error ? <FieldMessage id={`${id}-error`}>{error}</FieldMessage> : null}
-    </div>
-  );
-}
 
 /* --------------------------------------------------------------------------------------- picker */
 

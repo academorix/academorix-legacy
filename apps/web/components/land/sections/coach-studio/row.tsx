@@ -4,9 +4,9 @@ import type {
   AnyDoc,
   StudioLayersHeroSection,
   StudioLayerRowSection,
+  StudioSport,
 } from "@/lib/marketing/content";
 
-import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { Block } from "./parts";
 import { Stack, type Pose } from "./stack";
@@ -16,23 +16,11 @@ const DESK: Pose = {
   w: 600,
   h: 540,
   cx: 256,
-  cy: 401,
+  cy: 380,
   rx: 55,
   rz: -40,
   s: 0.66,
   gap: 64,
-  liftBy: 100,
-};
-/** The stack beside the tablet ("Live on the pitch tablet"): 552 × 560. */
-const WIDE: Pose = {
-  w: 552,
-  h: 560,
-  cx: 290,
-  cy: 394,
-  rx: 55,
-  rz: -40,
-  s: 0.44,
-  gap: 76,
   liftBy: 100,
 };
 /** The phone's lifted still (board LandCoachStudioLayersPhoneP1–P3): 350 × 300. */
@@ -40,89 +28,82 @@ const PHONE: Pose = {
   w: 350,
   h: 300,
   cx: 190,
-  cy: 223,
+  cy: 212,
   rx: 55,
   rz: -40,
-  s: 0.42,
+  s: 0.393,
   gap: 56,
   liftBy: 90,
 };
+/** The basketball half court stands taller: the boards draw it a little larger and lower. */
+const TALL = { desk: { s: 0.683, cy: 382 }, phone: { s: 0.407, cy: 212 } };
 
 const TONE = { default: "", muted: "alt", night: "dark ld-band" } as const;
 
-/** The layers and their state words, from the page's hero (one list for the whole page). */
-export function layersOf(doc: AnyDoc) {
+/** The page's hero (its sports, stacks and layer words: one list for the whole page). */
+function heroOf(doc: AnyDoc) {
   const sections = "sections" in doc && Array.isArray(doc.sections) ? doc.sections : [];
-  const hero = sections.find((s) => s._type === "studioLayersHero") as
+  return sections.find((s) => s._type === "studioLayersHero") as
     | StudioLayersHeroSection
     | undefined;
-  return { layers: hero?.layers ?? [], words: hero?.words };
+}
+
+/** A sport of the hero's switch, by key. */
+export function sportOf(doc: AnyDoc, key: string): StudioSport | undefined {
+  return heroOf(doc)?.sports.find((s) => s.key === key);
+}
+
+/** The hero's layer state words. */
+export function wordsOf(doc: AnyDoc) {
+  return heroOf(doc)?.words;
 }
 
 /**
- * `studioLayerRow` — one layer lifted out of the stack beside what it does. The eyebrow carries the
- * layer's number from the hero's list. On a wide screen the stack stands beside the words (`flip`:
- * on the end side) with its layer lifted; below 1024 px the words
- * come first, then the stack, then the product pieces; on a phone the stack is the phone board's still.
- * `wide`: the head on one line, then the stack beside the tablet in Present mode.
+ * `studioLayerRow` — one layer lifted out of a sport's stack beside what it does. The kicker
+ * carries the layer's number. On a wide screen the stack stands beside the words (`flip`: on the end
+ * side); below 1024 px the words come first, then the stack, then the product pieces; on a phone
+ * the stack is the phone board's still.
  */
 export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerRowSection>) {
   const id = section.anchor ?? section._key;
-  const { layers, words } = layersOf(doc);
+  const sport = sportOf(doc, section.sport);
+  const words = wordsOf(doc);
+  const layers = sport?.layers ?? [];
   const at = layers.findIndex((l) => l.key === section.layer);
   const num = String(at + 1).padStart(2, "0");
-  const wide = section.layout === "wide";
-  const common = {
-    label: section.stackLabel,
-    layers,
-    words,
-    lift: section.layer,
-    hidden: section.hidden,
-    liftNote: section.liftNote,
-  };
+  const tall = sport?.board === "basketball";
+  const desk = tall ? { ...DESK, ...TALL.desk } : DESK;
+  const phone = tall ? { ...PHONE, ...TALL.phone } : PHONE;
 
-  const stage = (
+  const stage = sport ? (
     <div className="csl-stagecol">
       <div className="csl-desk-only">
-        <Stack {...common} labels="lift" pose={wide ? WIDE : DESK} tags uid={`${id}-d`} />
+        <Stack
+          board={sport.board}
+          label={section.stackLabel}
+          labels="lift"
+          layers={layers}
+          lift={section.layer}
+          pose={desk}
+          tags
+          uid={`${id}-d`}
+          words={words}
+        />
       </div>
       <div className="csl-phone-only">
-        <Stack {...common} labels="nums-lift" pose={PHONE} uid={`${id}-m`} />
+        <Stack
+          board={sport.board}
+          label={section.stackLabel}
+          labels="nums-lift"
+          layers={layers}
+          lift={section.layer}
+          pose={phone}
+          uid={`${id}-m`}
+          words={words}
+        />
       </div>
     </div>
-  );
-
-  const kicker = (
-    <p className="csl-kick">
-      {at >= 0 ? (
-        <b>
-          <span>{num}</span>
-        </b>
-      ) : null}
-      {section.eyebrow}
-    </p>
-  );
-  const title = (
-    <h2 className="ld-h2 m-0" id={`${id}-heading`}>
-      {section.title}
-    </h2>
-  );
-  const lede = (
-    <>
-      {section.lede ? (
-        <p className={cn("ld-lead m-0", section.ledeShort && "max-md:hidden")}>{section.lede}</p>
-      ) : null}
-      {section.ledeShort ? <p className="ld-lead m-0 md:hidden">{section.ledeShort}</p> : null}
-    </>
-  );
-  const blocks = section.blocks?.length ? (
-    <div className="csl-blocks">
-      {section.blocks.map((b) => (
-        <Block key={b._key} block={b} locale={site.locale} words={words} />
-      ))}
-    </div>
   ) : null;
-  const note = section.note ? <p className="ld-small m-0 text-muted">{section.note}</p> : null;
 
   return (
     <section
@@ -130,42 +111,40 @@ export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerR
       className={cn("ld-sec tight", TONE[section.tone ?? "default"])}
       id={id}
     >
-      {wide ? (
-        <div className="ld-wrap csl-wide">
-          <div className="csl-wide-head">
-            <div className="flex max-w-[640px] flex-col gap-4">
-              {kicker}
-              {title}
-            </div>
-            <div className="max-w-[500px]">{lede}</div>
-          </div>
-          <div className="csl-wide-row">
-            {stage}
-            {section.shot ? (
-              <div className="csl-wide-shot csl-desk-only">
-                <Shot shot={section.shot} sizes="(max-width: 1279px) 50vw, 616px" />
-              </div>
+      <div className={cn("ld-wrap csl-row", section.flip && "csl-flip")}>
+        {stage}
+        <div className="csl-copy">
+          <p className="csl-kick">
+            {at >= 0 ? (
+              <b>
+                <span>{num}</span>
+              </b>
             ) : null}
-          </div>
-          {blocks}
-          {note}
-        </div>
-      ) : (
-        <div className={cn("ld-wrap csl-row", section.flip && "csl-flip")}>
-          {stage}
-          <div className="csl-copy">
-            {kicker}
-            {title}
-            {lede}
-          </div>
-          {blocks || note ? (
-            <div className="csl-extra">
-              {blocks}
-              {note}
-            </div>
+            {section.eyebrow}
+          </p>
+          <h2 className="ld-h2 m-0" id={`${id}-heading`}>
+            {section.title}
+          </h2>
+          {section.lede ? (
+            <p className={cn("ld-lead m-0", section.ledeShort && "max-[899px]:hidden")}>
+              {section.lede}
+            </p>
+          ) : null}
+          {section.ledeShort ? (
+            <p className="ld-lead m-0 min-[900px]:hidden">{section.ledeShort}</p>
           ) : null}
         </div>
-      )}
+        {section.blocks?.length || section.note ? (
+          <div className="csl-extra">
+            {section.blocks?.map((b) => (
+              <Block key={b._key} block={b} locale={site.locale} words={words} />
+            ))}
+            {section.note ? (
+              <p className="ld-small m-0 text-muted max-[899px]:hidden">{section.note}</p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

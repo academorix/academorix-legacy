@@ -8,7 +8,7 @@
  * Everything in the pictures is sample data for an invented authority (the National Youth Sport
  * Authority, "NYSA") and the fictional cast: no real authority, emblem, flag or seal, and the
  * national picture is a grid of anonymous regions, never a map of real places. Counts never name a
- * child. Section anchors are the product bar's topics for the page (canvas-v21-2/kit/pages.json).
+ * child. Section anchors are the product bar's topics for the page (canvas-v21-4/kit/pages.json).
  * The billing currency comes from the price book; Oversight itself has no price yet ("Coming").
  */
 import { ACADEMY_PLAN_CURRENCY } from "@academorix/domain";
@@ -17,33 +17,43 @@ import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
 /* ─── Pictures (captured from the boards with apps/web/scripts/land-shot.mjs) ─────────── */
 
-// The hero's command centre: the board draws a browser bar, but the owner's frame rule of 15 Nov
-// keeps an address bar only for academy websites. It takes the window frame until the kit's bare
-// frame exists (reported to the foundation). The board's two pins over the screen are left out
-// (docs/standards/ui.md: no annotations on a screen).
+// The hero's command centre: bare (no browser bar, no sidebar), in its tray and cut by the
+// section's bottom edge (owner, 15 Nov: frames show content only). The phone board cuts it at the
+// inline end too.
 
 const HERO_SHOT: ProductShot = {
-  frame: "window",
+  frame: "browser",
   src: "/shots/oversight/national-picture.webp",
   width: 1600,
   height: 1015,
   theme: "dark",
+  url: "oversight.academorix.com",
+  bar: "none",
+  tray: true,
+  flush: ["b"],
   status: "beta",
   alt: "The national picture in the Oversight command centre of an invented authority: twelve anonymous region tiles with academies, band bars and open alerts, Region 05 open with counts held back under 6, national figures, alerts and an Assistant brief. Sample data. Beta",
 };
 
 const HERO_PHONE_SHOT: ProductShot = {
-  frame: "window",
+  frame: "browser",
   src: "/shots/oversight/national-picture-phone.webp",
   width: 1050,
-  height: 1680,
+  height: 1683,
   theme: "dark",
+  url: "oversight.academorix.com",
+  bar: "none",
+  tray: true,
+  flush: ["b", "r"],
   status: "beta",
-  alt: "The national picture of an invented authority on a phone: twelve anonymous region tiles with academies and band bars, Region 05 picked, its concerns held back as fewer than 6. Sample data. Beta",
+  alt: "The national picture of an invented authority: twelve anonymous region tiles, each with its number of academies, a band bar and its open alerts. Sample data. Beta",
 };
 
-/** A part of a screen in its pale tray, as the board crops it inside a card (390 × 301 at 3x). */
-const tray = (name: string, alt: string): ProductShot => ({
+/**
+ * The top of a card: a part of a screen in its window on the pale panel, cut by the panel's
+ * bottom and end edges, captured whole from the board (390 × 301 at 3x) and drawn live.
+ */
+const crop = (name: string, alt: string): ProductShot => ({
   frame: "stage",
   src: `/shots/oversight/${name}.webp`,
   width: 1170,
@@ -71,7 +81,6 @@ const OVERSIGHT_PAGE: PageDoc = {
       _type: "ovsHero",
       _key: "hero",
       anchor: "overview",
-      label: { lead: "Academorix Oversight", rest: "Beta, by invitation" },
       title: "Every academy, one national picture",
       titleMark: "one national picture",
       body: "For sports authorities and federations: every academy's licence, standards, inspections and cases in one place, and the sector as counts. Never a child's name.",
@@ -80,16 +89,6 @@ const OVERSIGHT_PAGE: PageDoc = {
         { label: "How privacy works", href: "#privacy", variant: "secondary" },
       ],
       stickyLabel: "Request a briefing",
-      partsLabel: "Parts of Oversight",
-      currentLabel: "this page",
-      parts: [
-        { label: "Command centre", icon: "grid", current: true },
-        { label: "Standards", icon: "layers" },
-        { label: "Inspections", icon: "checklist" },
-        { label: "Cases", icon: "folder" },
-        { label: "Public register", icon: "search" },
-        { label: "Academy portal", icon: "building" },
-      ],
       audienceLabel: "Who Oversight is for",
       audience: [
         {
@@ -150,7 +149,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "The command centre wall",
           body: "Live counters every 5 minutes and the nightly figures, built for an operations-room screen.",
-          shot: tray(
+          shot: crop(
             "wall",
             "The command centre wall of an invented authority: sessions on now, athletes training now counted and never named, and academies licensed. Sample data. Beta",
           ),
@@ -158,7 +157,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "Scorecards from verified figures",
           body: "Your standards pack sets pillars, weights and gates; each academy sees its score and what would raise it.",
-          shot: tray(
+          shot: crop(
             "scorecard",
             "The scorecard of the sample Elite Sports Academy on standards pack v3: 86, meets standards, with points for licensing and governance, people and qualifications, safeguarding, health and safety and facilities. Sample data. Beta",
           ),
@@ -166,7 +165,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "Alerts that open a list",
           body: "Lapsed licences, late reports and serious findings, each one a short list to act on.",
-          shot: tray(
+          shot: crop(
             "alerts",
             "Alerts of an invented authority: a serious appeal decision, a licence that expires in 12 days, a late report and a weather alert, each with its region. Sample data. Beta",
           ),
@@ -184,16 +183,15 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "Inspections, offline",
           body: "Plan visits by risk and inspect from a tablet or phone that keeps working without a signal.",
-          shot: tray(
+          shot: crop(
             "inspections",
             "An inspector's day of four visits that works offline: two done, one on site now and one unannounced visit next. Sample data. Beta",
           ),
         },
         {
-          anchor: "cases",
           title: "Cases and the enforcement ladder",
           body: "Every step carries a reason and evidence, and the academy can appeal within 14 days.",
-          shot: tray(
+          shot: crop(
             "cases",
             "A case on the enforcement ladder for an invented academy: advice, warning, conditions on the licence, new members paused since 6 Nov, with suspension not reached. Sample data. Beta",
           ),
@@ -201,11 +199,25 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "Evidence review",
           body: "Documents open through a signed link for 5 minutes, and every opening is logged.",
-          shot: tray(
+          shot: crop(
             "evidence",
             "Evidence to review: an insurance certificate opened through a signed link for 5 minutes and logged, with approve and ask for more, and a self-declared policy that counts half. Sample data. Beta",
           ),
         },
+      ],
+    },
+    {
+      _type: "ovsCases",
+      _key: "cases",
+      anchor: "cases",
+      eyebrow: "Cases",
+      title: "Findings become cases with an owner",
+      lede: "Each finding opens a case with an owner, a due date and a status. The academy answers it from its own console, and the authority closes it with a reason.",
+      items: [
+        "One owner and one due date per case",
+        "The academy replies from its own console",
+        "Closed with a reason, kept in the record",
+        "Counts and statuses only, never a child",
       ],
     },
     {
@@ -262,7 +274,7 @@ const OVERSIGHT_PAGE: PageDoc = {
     {
       _type: "ovsCards",
       _key: "parts",
-      anchor: "for-academies",
+      anchor: "four-parts",
       label: { lead: "Four parts, one set of figures" },
       title: "The academy, the public and the portal",
       lede: "Each academy answers from where it already works. Families check a licence before a child joins. Academies on other systems still report.",
@@ -270,7 +282,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "The academy sees the same",
           body: "Requirements, findings and the score arrive in the academy's own console, worked out from its records.",
-          shot: tray(
+          shot: crop(
             "academy-requirements",
             "Requirements from the invented authority in the sample Elite Sports Academy's console: first aid that needs the academy, a premises approval in review and an approved insurance certificate. Sample data. Beta",
           ),
@@ -278,7 +290,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "A public register families trust",
           body: "Licence, band word and last inspection, under the authority's own name and address.",
-          shot: tray(
+          shot: crop(
             "public-register",
             "The public register of sports academies of an invented authority: search by name or licence number, each academy with its band, licence and last inspection. Sample data. Beta",
           ),
@@ -286,7 +298,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         {
           title: "A free portal for everyone else",
           body: "Academies not on Academorix send counts and evidence at no cost, never names.",
-          shot: tray(
+          shot: crop(
             "portal",
             "The free academy portal: a quarterly report of athlete counts by age from the academy's own register, small numbers held back as fewer than 6, sent or uploaded as a CSV. Sample data. Beta",
           ),
@@ -355,6 +367,7 @@ const OVERSIGHT_PAGE: PageDoc = {
     {
       _type: "ovsCase",
       _key: "story",
+      anchor: "for-academies",
       label: { lead: "Sample story", rest: "An invented case on sample data" },
       title: "The academy answers from its own console",
       lede: "Academies on Academorix report without typing anything twice. The ones that are not use the free portal.",
@@ -514,6 +527,7 @@ const OVERSIGHT_PAGE: PageDoc = {
         },
       },
     },
+    { _type: "ovsNext", _key: "next", anchor: "keep-exploring" },
   ],
 };
 

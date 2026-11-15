@@ -1,12 +1,12 @@
 /**
- * The sample story (`ovsCase`, LandOversightP2–P3): the label and title beside a sentence, then one
- * card: the academy's requirements and its score in the pale tray (marked "Sample"), beside the
- * story and its dated timeline.
+ * The sample story (`ovsCase`, LandOversightP3; the "For academies" topic): the label and title
+ * beside a sentence, then one card: the academy's requirements and its score, two windows on the
+ * pale panel (marked "Sample"), beside the story and its dated timeline.
  */
 import type { OvsCaseSection } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
-import { OvsLabelLine, OvsSec, StatusChip, TrayPicture, anchorOf } from "./parts";
+import { OvsLabelLine, OvsPanel, OvsSec, StatusChip, anchorOf } from "./parts";
 
 export function OvsCase({ section, site }: SectionProps<OvsCaseSection>) {
   const id = anchorOf(section);
@@ -25,14 +25,14 @@ export function OvsCase({ section, site }: SectionProps<OvsCaseSection>) {
       </div>
       <article aria-labelledby={caseId} className="ov-case">
         <div className="ov-case-pic">
-          <TrayPicture
+          <OvsPanel
             className={section.phoneShot ? "ov-fill ov-wide-only" : "ov-fill"}
             shot={section.shot}
             site={site}
             sizes="(max-width: 767px) 1px, 660px"
           />
           {section.phoneShot ? (
-            <TrayPicture
+            <OvsPanel
               className="ov-fill ov-phone-only"
               shot={section.phoneShot}
               site={site}

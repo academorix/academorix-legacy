@@ -1,15 +1,11 @@
 /**
  * `libraryList` — a resource hub's documents in the 2026-11 design: link cards for posts, guides,
  * case studies, templates and webinars; the help center grouped by category with chips that jump
- * to each group; the changelog as a dated timeline; an empty state until the first document is
- * published. Every word comes from the section or `siteSettings.labels.library`.
+ * to each group; the changelog as its filtered timeline with a screen per release (board
+ * LandResourcesChangelog, `./changelog.tsx`); an empty state until the first document is published. Every word comes from the section or `siteSettings.labels.library`.
  */
-import { cn } from "@heroui/styles";
-
 import type { Locale } from "@/lib/i18n/locale";
 import {
-  COLLECTIONS,
-  getLibrary,
   type ChangelogEntryDoc,
   type HelpArticleDoc,
   type HelpCategory,
@@ -17,12 +13,13 @@ import {
   type LibraryDoc,
   type LibraryListSection,
 } from "@/lib/marketing/content";
-import { itemsOf } from "@/lib/marketing/content/collections";
 
 import { More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { ChangeChip, EntryGrid, Meta, metaItems, type LibraryLabels } from "./parts";
-import { RichText } from "./rich-text";
+import { Releases } from "./changelog";
+import { loadCollection } from "./collection";
+import { loadKit } from "./data";
+import { EntryGrid, type LibraryLabels } from "./parts";
 
 /** The help center's categories, each with its icon (decorative; the heading carries the words). */
 const HELP_ICON: Record<HelpCategory, IconKey> = {
@@ -33,14 +30,7 @@ const HELP_ICON: Record<HelpCategory, IconKey> = {
   safety: "shield",
 };
 
-/** The documents a collection lists, in display order (a guide is not a blog post). */
-export async function loadCollection(
-  collection: LibraryListSection["collection"],
-  locale: Locale,
-): Promise<LibraryDoc[]> {
-  const docs = (await getLibrary(COLLECTIONS[collection].type, locale)) as LibraryDoc[];
-  return itemsOf(collection, docs);
-}
+export { loadCollection } from "./collection";
 
 function Help({
   docs,
@@ -97,57 +87,6 @@ function Help({
   );
 }
 
-function Timeline({
-  docs,
-  labels,
-  locale,
-}: {
-  docs: ChangelogEntryDoc[];
-  labels: LibraryLabels;
-  locale: Locale;
-}) {
-  return (
-    <ol className="flex flex-col">
-      {docs.map((d, i) => (
-        <li
-          key={d._id}
-          className="grid scroll-mt-28 gap-3 min-[900px]:grid-cols-[13rem_minmax(0,1fr)] min-[900px]:gap-10"
-          id={d.slug}
-        >
-          <Meta
-            className="flex-col! gap-1! pt-1 max-[899px]:flex-row! max-[899px]:gap-x-4!"
-            items={metaItems(d, labels, locale)}
-          />
-          <div
-            className={cn(
-              "relative border-s border-separator ps-6 sm:ps-8",
-              i < docs.length - 1 ? "pb-10 md:pb-14" : "pb-2",
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute -start-[7px] top-1.5 size-3.5 rounded-full border-2 border-background bg-mark"
-            />
-            <article aria-labelledby={`${d.slug}-title`} className="flex flex-col gap-4">
-              <ChangeChip labels={labels} type={d.type} />
-              <h2 className="ld-h3 text-balance" id={`${d.slug}-title`}>
-                <a
-                  className="rounded-[2px] hover:text-mark hover:underline hover:underline-offset-3 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  href={`#${d.slug}`}
-                >
-                  {d.title}
-                </a>
-              </h2>
-              <p className="ld-lead text-muted">{d.summary}</p>
-              <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={d.body} />
-            </article>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function Empty({ section }: { section: LibraryListSection }) {
   return (
     <div className="ld-feat max-w-3xl gap-4! p-8! max-md:p-6!">
@@ -169,9 +108,15 @@ export async function LibraryList({ section, site }: SectionProps<LibraryListSec
   const heading = section.title ? "h3" : "h2";
   let body;
   if (!docs.length) body = <Empty section={section} />;
-  else if (section.collection === "changelog")
-    body = <Timeline docs={docs as ChangelogEntryDoc[]} labels={labels} locale={locale} />;
-  else if (section.collection === "help")
+  else if (section.collection === "changelog") {
+    // The changelog's own page (board LandResourcesChangelog): filters over the timeline.
+    const kit = await loadKit(locale);
+    body = kit ? (
+      <Releases docs={docs as ChangelogEntryDoc[]} kit={kit} labels={labels} locale={locale} />
+    ) : (
+      <EntryGrid docs={docs} heading={heading} labels={labels} locale={locale} />
+    );
+  } else if (section.collection === "help")
     body = <Help docs={docs as HelpArticleDoc[]} labels={labels} locale={locale} />;
   else body = <EntryGrid docs={docs} heading={heading} labels={labels} locale={locale} />;
   // Follows the hub's hero directly: less space above.

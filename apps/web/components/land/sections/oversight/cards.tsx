@@ -1,12 +1,12 @@
 /**
- * Three framed crops with words (`ovsCards`, LandOversightP1–P2: "Know", "Act", "Four parts, one
- * set of figures"): the label and title beside a sentence, then three cards, each a part of a
- * screen in its pale tray, cut by the card's edge, with its title and sentence under it.
+ * Three framed crops with words (`ovsCards`, LandOversightP1: "Know", "Act", "Four parts, one set
+ * of figures"): the label and title beside a sentence, then three cards, each a part of a screen
+ * in its window on the pale panel, cut by the panel's edges, with its title and sentence under it.
  */
 import type { OvsCardsSection } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
-import { OvsLabelLine, OvsSec, TrayPicture, anchorOf } from "./parts";
+import { OvsLabelLine, OvsPanel, OvsSec, anchorOf } from "./parts";
 
 export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
   const id = anchorOf(section);
@@ -24,8 +24,8 @@ export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
       </div>
       <div className="ov-cards">
         {section.cards.map((card) => (
-          <article key={card.title} className="ov-card" id={card.anchor}>
-            <TrayPicture
+          <article key={card.title} className="ov-card">
+            <OvsPanel
               className="ov-mini"
               shot={card.shot}
               site={site}

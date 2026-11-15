@@ -1,4 +1,254 @@
 /* Styles of the "pricing" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components.
+
+   pr-hero: each pricing page's own hero (canvas v43 `hx`): words on the start side, the page's
+   subject beside them (the plan picker with the bill preview, or the Apps shelf), one lifted
+   toast. Light, no slanted panel. */
 @layer components {
+  .pr-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 72px var(--ld-gutter) 80px;
+    background: var(--background);
+    color: var(--foreground);
+    border-block-end: 1px solid var(--separator);
+  }
+  /* the product bar lies over the top of the page: the hero keeps the board's space under it */
+  .ld-page:has([data-pbar]) .pr-hero {
+    padding-block-start: calc(72px + 56px);
+  }
+  .pr-hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    gap: 34px;
+    align-items: center;
+  }
+  .pr-hero-t {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .pr-hero-h1 {
+    font-size: clamp(44px, 4.45vw, 64px);
+    line-height: 0.92;
+  }
+  .pr-hero-scene {
+    position: relative;
+    z-index: 1;
+    min-height: 480px;
+  }
+  .pr-hero-scene.is-shot {
+    min-height: 510px;
+    padding-block-start: 20px;
+  }
+  /* the soft lime glow behind the subject */
+  .pr-hero-scene::before {
+    content: "";
+    position: absolute;
+    inset: -20px -60px -20px 0;
+    background: radial-gradient(
+      55% 55% at 58% 48%,
+      color-mix(in oklch, var(--accent) 20%, transparent),
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+  .pr-hero-shot {
+    position: relative;
+    width: min(664px, 100%);
+  }
+
+  /* the plan picker in its tray */
+  .pr-pick {
+    position: relative;
+    width: min(456px, 100%);
+  }
+  .pr-pick .pr-big {
+    font: italic 900 52px / 1 var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .pr-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--separator);
+    font-size: 13px;
+  }
+  .pr-rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+  .pr-rows > div + div {
+    border-block-start: 1px solid var(--separator);
+  }
+  .pr-rows dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pr-chip-on {
+    border-color: var(--mark);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  .pr-chip-on svg {
+    color: var(--mark);
+  }
+
+  /* the bill preview, lifted beside the picker */
+  .pr-bill {
+    position: absolute;
+    z-index: 3;
+    inset-inline-start: calc(100% - 288px);
+    top: 80px;
+    width: min(288px, 100%);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 13px;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
+      0 8px 16px -8px color-mix(in oklch, var(--ink) 14%, transparent),
+      0 36px 64px -28px color-mix(in oklch, var(--ink) 34%, transparent);
+  }
+  .pr-bill-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-size: 13px;
+  }
+  .pr-bill-rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .pr-bill-rows dt {
+    color: var(--muted);
+  }
+  .pr-bill-rows dd {
+    margin: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pr-bill-total {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-block-start: 1px solid var(--separator);
+    background: var(--surface-secondary);
+  }
+  .pr-total {
+    font: italic 900 30px / 1 var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the one lifted note */
+  .pr-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 10px;
+    padding-inline: 10px 16px;
+    border-radius: var(--radius-lg);
+    line-height: 1.35;
+  }
+  .pr-toast-tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .pr-toast-tick svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pr-toast-picker {
+    inset-inline-start: 16px;
+    top: 420px;
+  }
+  .pr-toast-shot {
+    inset-inline-end: 40px;
+    top: 440px;
+  }
+
+  /* an add-on card's short facts */
+  .pr-facts {
+    display: grid;
+    grid-template-columns: minmax(84px, auto) minmax(0, 1fr);
+    gap: 6px 16px;
+    width: 100%;
+    margin: auto 0 0;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--separator);
+    font-size: 13px;
+  }
+  .pr-facts dt {
+    color: var(--muted);
+  }
+  .pr-facts dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  @media (max-width: 899px) {
+    .pr-hero {
+      padding: 36px var(--ld-gutter) 44px;
+    }
+    .ld-page:has([data-pbar]) .pr-hero {
+      padding-block-start: calc(36px + 48px);
+    }
+    .pr-hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .pr-hero-scene,
+    .pr-hero-scene.is-shot {
+      min-height: 0;
+      padding-block-start: 0;
+    }
+    .pr-hero-scene::before {
+      inset: 0;
+    }
+    .pr-pick {
+      width: 100%;
+    }
+    /* the bill preview sits under the picker, overlapping its foot a little */
+    .pr-bill {
+      position: relative;
+      inset-inline-start: auto;
+      top: auto;
+      margin-block: -12px 0;
+      margin-inline: auto 12px;
+      width: calc(100% - 24px);
+    }
+    .pr-toast {
+      position: relative;
+      inset: auto;
+      margin-block-start: 12px;
+    }
+    .pr-toast-picker {
+      display: none;
+    }
+  }
 }

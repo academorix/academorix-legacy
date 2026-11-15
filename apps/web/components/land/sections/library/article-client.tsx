@@ -1,0 +1,260 @@
+"use client";
+
+/**
+ * The article page's live parts (board LandArticle): the reading bar under the header, the
+ * contents with the section being read marked and the time left, the share buttons (copy the
+ * link; the others are plain links) and "Was this useful?". Each keeps its box from the first
+ * paint: only a width, a mark and a word change.
+ */
+import { Check, Envelope, Link as LinkIcon, LogoLinkedin } from "@gravity-ui/icons";
+import { buttonVariants, cn } from "@heroui/styles";
+import { useEffect, useState, type CSSProperties } from "react";
+
+import { ProviderTile, PROVIDER_MARKS } from "../../kit/provider";
+
+/** How far through `#rs-article` the reader is, 0 to 1. */
+function useReadShare(): number {
+  const [share, setShare] = useState(0);
+  useEffect(() => {
+    const el = document.getElementById("rs-article");
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect();
+      const total = r.height - window.innerHeight * 0.6;
+      const read = Math.min(Math.max(-r.top + window.innerHeight * 0.2, 0), Math.max(total, 1));
+      setShare(total > 0 ? read / total : 1);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return share;
+}
+
+/** The thin bar under the header: how much of the article is read. */
+export function ReadingBar({ label }: { label: string }) {
+  const share = useReadShare();
+  const pct = Math.round(share * 100);
+  return (
+    <div
+      aria-label={label}
+      aria-valuemax={100}
+      aria-valuemin={0}
+      aria-valuenow={pct}
+      className="rs-read"
+      role="progressbar"
+      style={{ ["--rs-read" as string]: share } as CSSProperties}
+    >
+      <i />
+    </div>
+  );
+}
+
+/** The contents: one link per section, the one being read marked, and the time left. */
+export function Contents({
+  items,
+  title,
+  progress,
+  minutes,
+}: {
+  items: { id: string; label: string }[];
+  title: string;
+  /** `{percent}` and `{minutes}`. */
+  progress: string;
+  minutes: number;
+}) {
+  const share = useReadShare();
+  const [current, setCurrent] = useState(items[0]?.id);
+  useEffect(() => {
+    const heads = items
+      .map((i) => document.getElementById(i.id))
+      .filter((h): h is HTMLElement => Boolean(h));
+    if (!heads.length) return;
+    const io = new IntersectionObserver(
+      () => {
+        // The last heading above the upper third of the window is the one being read.
+        const line = window.innerHeight / 3;
+        let at = heads[0]!.id;
+        for (const h of heads) if (h.getBoundingClientRect().top <= line) at = h.id;
+        setCurrent(at);
+      },
+      { rootMargin: "0px 0px -60% 0px", threshold: [0, 1] },
+    );
+    for (const h of heads) io.observe(h);
+    return () => io.disconnect();
+  }, [items]);
+  const pct = Math.round(share * 100);
+  const left = Math.max(Math.ceil(minutes * (1 - share)), 0);
+  return (
+    <nav aria-label={title} className="rs-toc">
+      <p className="ld-label">{title}</p>
+      <ol>
+        {items.map((i) => (
+          <li key={i.id}>
+            <a aria-current={current === i.id ? "true" : undefined} href={`#${i.id}`}>
+              {i.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div className="rs-left" style={{ ["--rs-read" as string]: share } as CSSProperties}>
+        <span aria-hidden="true" className="rs-bar">
+          <i />
+        </span>
+        <span>{progress.replace("{percent}", String(pct)).replace("{minutes}", String(left))}</span>
+      </div>
+    </nav>
+  );
+}
+
+export interface ShareWords {
+  share: string;
+  shareLabel: string;
+  copyLink: string;
+  copied: string;
+  whatsapp: string;
+  x: string;
+  linkedin: string;
+  email: string;
+}
+
+const btn = "rs-sbtn";
+
+/** Copy the link, WhatsApp, X, LinkedIn and email: as the side rail, or the phone's bottom bar. */
+export function Share({
+  url,
+  title,
+  words,
+  variant,
+}: {
+  url: string;
+  title: string;
+  words: ShareWords;
+  variant: "rail" | "bar";
+}) {
+  const [copied, setCopied] = useState(false);
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(title);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2400);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const links = [
+    {
+      key: "wa",
+      label: words.whatsapp,
+      href: `https://wa.me/?text=${t}%20${u}`,
+      icon: <ProviderTile entry={{ name: "WhatsApp", mark: PROVIDER_MARKS.whatsapp }} size="xs" />,
+    },
+    {
+      key: "x",
+      label: words.x,
+      href: `https://x.com/intent/post?text=${t}&url=${u}`,
+      icon: (
+        <span aria-hidden="true" className="rs-x">
+          X
+        </span>
+      ),
+    },
+    {
+      key: "in",
+      label: words.linkedin,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+      icon: <LogoLinkedin aria-hidden="true" />,
+    },
+  ];
+  return (
+    <div
+      aria-label={words.shareLabel}
+      className={variant === "rail" ? "rs-share" : "rs-sharebar"}
+      role="group"
+    >
+      <span className="rs-sl">{variant === "rail" ? words.share : words.shareLabel}</span>
+      <button
+        aria-label={copied ? words.copied : words.copyLink}
+        className={cn(btn)}
+        data-cta="library.share.copy"
+        type="button"
+        onClick={copy}
+      >
+        {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
+      </button>
+      <span aria-live="polite" className="sr-only">
+        {copied ? words.copied : ""}
+      </span>
+      {links.map((l) => (
+        <a
+          key={l.key}
+          aria-label={l.label}
+          className={btn}
+          data-cta={`library.share.${l.key}`}
+          href={l.href}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {l.icon}
+        </a>
+      ))}
+      <a
+        aria-label={words.email}
+        className={btn}
+        data-cta="library.share.email"
+        href={`mailto:?subject=${t}&body=${u}`}
+      >
+        <Envelope aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
+
+/** "Was this useful?": two answers, counted anonymously by the site's click analytics. */
+export function Useful({
+  words,
+}: {
+  words: { useful: string; usefulBody: string; yes: string; no: string; thanks: string };
+}) {
+  const [answered, setAnswered] = useState(false);
+  return (
+    <div className="rs-useful">
+      <span className="flex flex-col gap-1">
+        <b>{words.useful}</b>
+        <span className="ld-small text-muted" role={answered ? "status" : undefined}>
+          {answered ? words.thanks : words.usefulBody}
+        </span>
+      </span>
+      {answered ? null : (
+        <span className="flex gap-2">
+          {(["yes", "no"] as const).map((k) => (
+            <button
+              key={k}
+              className={cn(
+                String(buttonVariants({ variant: "secondary" })),
+                "rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+              )}
+              data-cta={`library.useful.${k}`}
+              type="button"
+              onClick={() => setAnswered(true)}
+            >
+              {words[k]}
+            </button>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}

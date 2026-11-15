@@ -110,7 +110,7 @@ function Variant({
             {action.download.label}
           </Cta>
         ) : action?.notify ? (
-          <NotifyLink primary platform={action.platform} size="lg">
+          <NotifyLink platform={action.platform} size="lg">
             {action.notify}
           </NotifyLink>
         ) : null}

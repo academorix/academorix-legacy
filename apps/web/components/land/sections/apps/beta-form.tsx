@@ -124,7 +124,7 @@ export function BetaForm({
 /**
  * A sign-up with a role and a set of choices. Validated here for inline errors, then posted to
  * `/api/forms/<kind>` (same schema server-side, emailed to the team). Its submit button is the
- * one volt action in this view.
+ * secondary (outline): on `/download` the one lime action is the download (canvas v43 rule).
  */
 function ChoiceForm({
   spec,
@@ -388,10 +388,10 @@ function ChoiceForm({
         <p className="ld-fine text-muted">{common.allRequired}</p>
         {/* loading: the spinner takes the label's place and the button keeps its size */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
-          data-volt=""
+          className="relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
           isPending={pending}
           type="submit"
+          variant="outline"
         >
           <span className={cn(pending && "invisible")}>{spec.submitLabel}</span>
           {pending ? (

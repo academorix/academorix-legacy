@@ -1,89 +1,75 @@
 /**
- * `aiJourneyHero` — the page's one h1 beside a carousel of sports: each sport's session photo
- * dissolves into the brand's bars, with one thing Academorix AI prepared for it on a card. The words
- * are rendered here on the server; the carousel is a client island (`HeroCarousel`). The first photo
- * is the page's largest paint.
+ * `aiHero` — the night hero of `/ai` (board LandAIPageP1): the badge with the Academorix AI mark and
+ * its Beta chip, the page's one h1, the lede and the actions (the ghost button and a quiet link;
+ * the page's one lime action is the closing band's), beside the Assistant's answer cut by its frame
+ * with the sources it used lifted in front of it.
  */
-import { CircleCheck } from "@gravity-ui/icons";
+import type { AiHeroSection } from "@/lib/marketing/content";
 
-import type { AiJourneyHeroSection } from "@/lib/marketing/content/schema/land/ai";
-import { LOCALE_META } from "@/lib/i18n/locale";
-import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
-
-import { Eyebrow, More, Title } from "../../kit/base";
+import { AiMark } from "../../brand/ai-mark";
+import { More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
-import { hasPhoto } from "../../kit/photo";
+import { Lift } from "../../kit/frames";
+import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
-import { HeroCarousel, type HeroSlide } from "./hero-carousel";
+import { ScreenPic } from "./parts";
 
-export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSection>) {
+export function AiHero({ section, site }: SectionProps<AiHeroSection>) {
   const id = section.anchor ?? section._key;
-  const slides: HeroSlide[] = section.slides
-    .filter((s) => hasPhoto(s.photo.photo))
-    .slice(0, 6)
-    .map((s) => {
-      const meta = PHOTOS[s.photo.photo as PhotoId];
-      return {
-        key: s.sport,
-        name: site.sportNames[s.sport] ?? s.sport,
-        src: meta.src,
-        alt: meta.alt[site.locale],
-        focus: s.focus ?? meta.focus,
-        subject: s.subject,
-        moment: s.moment,
-        aiTitle: s.aiTitle,
-        aiBody: s.aiBody,
-        aiLabel: s.aiLabel,
-      };
-    });
+  const words = site.settings.land.status;
+  const status = section.status && section.status !== "shipped" ? section.status : null;
   return (
-    <HeroCarousel
-      id={id}
-      label={section.carouselLabel}
-      labelledBy={`${id}-title`}
-      pauseLabel={section.pauseLabel}
-      playLabel={section.playLabel}
-      rtl={LOCALE_META[site.locale].dir === "rtl"}
-      slides={slides}
-    >
-      <div className="aj-hero-top">
-        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-        {section.chips?.length ? (
-          <ul className="aj-hero-chips">
-            {section.chips.map((c) => (
-              <li key={c} className="ld-chip">
-                <CircleCheck aria-hidden="true" />
-                {c}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-      <Title as="h1" id={`${id}-title`} mark={section.titleMark} size="hero">
-        {section.title}
-      </Title>
-      <p className="ld-lead aj-hero-body">{section.body}</p>
-      {section.ctas?.length ? (
-        <Actions>
-          {section.ctas.map((c, i) => (
-            <Cta
-              key={c.href + c.label}
-              href={c.href}
-              size="lg"
-              variant={
-                c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
-              }
+    <section aria-labelledby={`${id}-heading`} className="ld-hero dark ld-band ai-hero" id={id}>
+      <div className="ld-wrap grid items-center gap-14 min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex min-w-0 flex-col items-start gap-6">
+          {section.badge || status ? (
+            <span className="flex flex-wrap items-center gap-3">
+              {section.badge ? (
+                <span className="ai-badge">
+                  <AiMark className="size-[18px] text-mark" />
+                  {section.badge}
+                </span>
+              ) : null}
+              {status ? <Status kind={status}>{words[status]}</Status> : null}
+            </span>
+          ) : null}
+          <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
+            {section.title}
+          </Title>
+          <p className="ld-lead text-muted">{section.body}</p>
+          {section.ctas?.length ? (
+            <Actions>
+              {section.ctas.map((c) =>
+                c.variant === "tertiary" ? (
+                  <More key={c.href + c.label} href={c.href}>
+                    {c.label}
+                  </More>
+                ) : (
+                  <Cta
+                    key={c.href + c.label}
+                    href={c.href}
+                    size="lg"
+                    variant={c.variant === "primary" ? "primary" : "outline"}
+                  >
+                    {c.label}
+                  </Cta>
+                ),
+              )}
+            </Actions>
+          ) : null}
+        </div>
+        <div className="ai-hero-fig">
+          <Shot caption={false} priority shot={section.shot} words={words} />
+          {section.lift ? (
+            <Lift
+              className="ai-hero-lift"
+              style={{ ["--ai-lift-w" as string]: `${section.liftWidth ?? 330}px` }}
             >
-              {c.label}
-            </Cta>
-          ))}
-        </Actions>
-      ) : null}
-      {section.follow ? (
-        <More className="aj-follow" href={section.follow.href}>
-          {section.follow.label}
-        </More>
-      ) : null}
-    </HeroCarousel>
+              <ScreenPic shot={section.lift} sizes="330px" />
+            </Lift>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }

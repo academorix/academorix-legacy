@@ -22,11 +22,14 @@ export function BillingSwitch({
   onChange,
   annualMonthsCharged,
   className,
+  short,
 }: {
   billing: Billing;
   onChange: (b: Billing) => void;
   annualMonthsCharged: number;
   className?: string;
+  /** Leave the saving out of the label (it stays in the accessible name): the hero's picker. */
+  short?: boolean;
 }) {
   const t = useSiteCopy().settings.labels.pricing;
   const saved = monthsSaved(annualMonthsCharged);
@@ -49,7 +52,7 @@ export function BillingSwitch({
         id="annual"
       >
         {t.annual}
-        {saving ? <span className="font-medium opacity-80">· {saving}</span> : null}
+        {saving && !short ? <span className="font-medium opacity-80">· {saving}</span> : null}
       </Segment.Item>
     </Segment>
   );

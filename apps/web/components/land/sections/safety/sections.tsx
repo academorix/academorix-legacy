@@ -1,130 +1,134 @@
 /**
- * The feature sections of `/safety` (boards LandSafetyPageP1 to P4). Each is words and proof points
- * beside a captured product shot; the rows alternate (the words first, then the shot first). The
- * ratio rules, the concern steps, the age ladder and the data record are coded: they are the
- * page's own words, not a screen. Server components.
- *
- * The section types still carry the example data of the earlier coded mockups (pickup list,
- * access-log entries, consent toggles, credentials, card, case log, thread, alert, roll-call);
- * the shots show those screens now, so that data is not drawn.
+ * The sections of `/safety` (boards LandSafetyPageP1 to P4, canvas v43). Each feature is words and
+ * proof points beside a screen captured from the boards (drawn live once built); the rows
+ * alternate (the words first, then the screen first). The ratio rules, the incident ticks, the age
+ * ladder and the data record are coded: they are the page's own words, not a screen. Server
+ * components.
  */
 import { ArrowUpFromSquare, Check, Gear, Pencil, TrashBin, Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
 import type {
-  AccessLogSection,
   AutonomyLadderSection,
-  ConcernButtonSection,
   DataProtectionSection,
   DataRightKind,
-  EmergencyBroadcastSection,
-  MedicalCardSection,
-  MessagingRulesSection,
-  PhotoConsentSection,
   RatioGuardSection,
-  SafePickupSection,
-  VerifiedCoachesSection,
+  SafetyChecksSection,
+  SafetyNextSection,
+  SafetyQuestionsSection,
+  SafetyRowSection,
 } from "@/lib/marketing/content";
+import { faqLd } from "@/lib/marketing/ld";
 
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
+import { Faq } from "../../kit/faq";
+import { PrevNextFor } from "../../shell/product-bar";
+import { JsonLd } from "../../util/json-ld";
 import type { SectionProps } from "../types";
-import { Points, SafetyRow } from "./parts";
+import { Points, SafetyRow, SafetyShot } from "./parts";
 
-/* --------------------------------------------------------------------------- shot rows */
+/* -------------------------------------------------------------------------------- rows */
 
-/** `safePickup` — the pickup check at the desk beside the points. */
-export function SafePickup({ section, site }: SectionProps<SafePickupSection>) {
+/**
+ * `safetyRow` — one feature: the words and points beside its screen (the zoomed phone with one
+ * element lifted in front, or a console screen in its tray), with a numbered flow under the points
+ * where the board draws one (the concern: raised, routed, opened).
+ */
+export function SafetyRowBlock({ section, site }: SectionProps<SafetyRowSection>) {
   return (
     <SafetyRow
+      flip={section.flip}
+      media={
+        <SafetyShot
+          lift={section.lift}
+          liftWidth={section.liftWidth}
+          settings={site.settings}
+          shot={section.shot}
+          width={section.shotWidth}
+        />
+      }
       points={section.points}
       section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
+    >
+      {section.flow?.length ? (
+        <ol className="flex flex-col gap-2 self-stretch">
+          {section.flow.map((s, i) => (
+            <li
+              key={s.title}
+              className="grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 rounded-(--radius-lg) bg-surface px-4 py-3 shadow-(--surface-shadow) min-[500px]:grid-cols-[28px_120px_minmax(0,1fr)]"
+            >
+              <span aria-hidden="true" className="ld-h3 text-mark">
+                {i + 1}
+              </span>
+              <span className="ld-h4">{s.title}</span>
+              <span className="ld-small col-start-2 text-muted min-[500px]:col-start-3">
+                {s.body}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </SafetyRow>
   );
 }
 
-/** `accessLog` — the family app's Who viewed page, then the words. */
-export function AccessLog({ section, site }: SectionProps<AccessLogSection>) {
+/** `safetyChecks` — the words on the start side, the ticks on the end side (Incidents). */
+export function SafetyChecks({ section }: SectionProps<SafetyChecksSection>) {
+  const id = section.anchor ?? section._key;
   return (
-    <SafetyRow
-      flip
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
+    <Section head={false} id={id} tight tone={section.tone}>
+      <div className="grid items-center gap-8 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] min-[900px]:gap-16">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
+            {section.title}
+          </Title>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+        </div>
+        <ul className="flex flex-col gap-3.5">
+          {section.checks.map((c) => (
+            <li key={c} className="flex items-start gap-3 text-[16px] leading-[1.4] font-medium">
+              <span
+                aria-hidden="true"
+                className="flex size-5 flex-none items-center justify-center rounded-full bg-accent-soft text-mark"
+              >
+                <Check className="size-3.5" />
+              </span>
+              {c}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Section>
   );
 }
 
-/** `photoConsent` — the consents page of the console beside the points. */
-export function PhotoConsent({ section, site }: SectionProps<PhotoConsentSection>) {
+/** `safetyQuestions` — the page's questions in two columns (one on a phone). */
+export function SafetyQuestions({ section }: SectionProps<SafetyQuestionsSection>) {
+  const half = Math.ceil(section.items.length / 2);
   return (
-    <SafetyRow
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
+    <Section section={section} tight>
+      <div className="grid gap-x-12 min-[900px]:grid-cols-2">
+        <Faq items={section.items.slice(0, half)} />
+        <Faq items={section.items.slice(half)} />
+      </div>
+      {section.structuredData ? <JsonLd data={faqLd(section.items)} /> : null}
+    </Section>
   );
 }
 
-/** `verifiedCoaches` — staff credentials, then the words. */
-export function VerifiedCoaches({ section, site }: SectionProps<VerifiedCoachesSection>) {
-  return (
-    <SafetyRow
-      flip
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
-  );
-}
-
-/** `medicalCard` — the coach's phone with the card locked, then the words. */
-export function MedicalCard({ section, site }: SectionProps<MedicalCardSection>) {
-  return (
-    <SafetyRow
-      flip
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
-  );
-}
-
-/** `messagingRules` — a staff thread with an athlete under 18, then the rules. */
-export function MessagingRules({ section, site }: SectionProps<MessagingRulesSection>) {
-  return (
-    <SafetyRow
-      flip
-      points={section.rules}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
-  );
-}
-
-/** `emergencyBroadcast` — on night: the words beside the emergency roll-call. */
-export function EmergencyBroadcast({ section, site }: SectionProps<EmergencyBroadcastSection>) {
-  return (
-    <SafetyRow
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    />
-  );
+/** `safetyNext` — the previous / next cards of "Run the day", above the closing band. */
+export function SafetyNext({ section, doc, site }: SectionProps<SafetyNextSection>) {
+  const path = "path" in doc && typeof doc.path === "string" ? doc.path : null;
+  if (!path) return null;
+  return <PrevNextFor id={section.anchor} locale={site.locale} path={path} />;
 }
 
 /* ------------------------------------------------------------------------------- ratio */
 
 /** `ratioGuard` — the words beside the example rules (one row per age group) and the worked case. */
-export function RatioGuard({ section, site }: SectionProps<RatioGuardSection>) {
+export function RatioGuard({ section }: SectionProps<RatioGuardSection>) {
   const id = section.anchor ?? section._key;
   const aside = (
     <div className="flex w-full max-w-[560px] flex-col gap-3">
@@ -162,40 +166,7 @@ export function RatioGuard({ section, site }: SectionProps<RatioGuardSection>) {
       <p className="ld-small text-muted">{section.blockedMessage}</p>
     </div>
   );
-  return (
-    <SafetyRow aside={aside} points={section.points} section={section} settings={site.settings} />
-  );
-}
-
-/* ----------------------------------------------------------------------------- concern */
-
-/** `concernButton` — the words, the three steps from the button to the lead, beside the case log. */
-export function ConcernButton({ section, site }: SectionProps<ConcernButtonSection>) {
-  return (
-    <SafetyRow
-      points={section.points}
-      section={section}
-      settings={site.settings}
-      shot={section.shot}
-    >
-      <ol className="flex flex-col gap-2 self-stretch">
-        {section.steps.map((s, i) => (
-          <li
-            key={s.title}
-            className="grid grid-cols-[28px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 rounded-(--radius-lg) bg-surface px-4 py-3 shadow-(--surface-shadow) min-[500px]:grid-cols-[28px_120px_minmax(0,1fr)]"
-          >
-            <span aria-hidden="true" className="ld-h3 text-mark">
-              {i + 1}
-            </span>
-            <span className="ld-h4">{s.title}</span>
-            <span className="ld-small col-start-2 text-muted min-[500px]:col-start-3">
-              {s.body}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </SafetyRow>
-  );
+  return <SafetyRow media={aside} points={section.points} section={section} />;
 }
 
 /* ---------------------------------------------------------------------------- autonomy */

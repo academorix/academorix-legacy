@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * The demo request's fields, drawn as on the LandDemo board: the heading, the plan notice, the
- * error summary, two columns of fields, the sports, the message, the consent, the action and the
- * privacy line with the UAE flag. Values, errors and submitting live in `./booking-client.tsx`
+ * The demo request's fields, drawn as on the canvas v43 LandDemo board: the heading, the plan
+ * notice, the error summary, two columns of fields (name, email, phone, academy, then role, size
+ * and country as one-choice pickers), the sports, the message, the consent, the action and the
+ * privacy line with the UAE flag. The board draws the sports as toggle chips; the UI standard's
+ * picker rule ("several choices: the Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in `./booking-client.tsx`
  * (they survive a failed request); this file only draws them.
  *
  * Every field state: rest, hover, focus, invalid (danger edge, the message under it with its icon,
@@ -31,7 +33,7 @@ import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import { SmartLink } from "../../util/smart-link";
 import { Honeypot } from "../../util/honeypot";
-import { FieldMessage, LabelText, Picker, Segmented } from "./pickers";
+import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
 
 const fieldCls = "flex min-w-0 flex-col gap-1.5";
@@ -243,28 +245,30 @@ export function DemoFields({
           <Input placeholder={demo.academyPlaceholder} />
           <TextError>{errors.academy}</TextError>
         </TextField>
-      </div>
-
-      <Segmented
-        error={errors.role}
-        field="role"
-        isDisabled={pending}
-        label={demo.role}
-        options={demo.roles}
-        value={values.role}
-        onChange={(v) => onChange("role", v)}
-      />
-      <Segmented
-        error={errors.size}
-        field="size"
-        isDisabled={pending}
-        label={demo.size}
-        options={demo.sizes}
-        value={values.size}
-        onChange={(v) => onChange("size", v)}
-      />
-
-      <div className="ld-fgrid2 items-start">
+        <Picker
+          copy={booking.picker}
+          error={errors.role}
+          field="role"
+          isDisabled={pending}
+          label={demo.role}
+          mode="single"
+          options={demo.roles}
+          placeholder={common.chooseOne}
+          value={values.role ? [values.role] : []}
+          onChange={(v) => onChange("role", v.at(-1) ?? null)}
+        />
+        <Picker
+          copy={booking.picker}
+          error={errors.size}
+          field="size"
+          isDisabled={pending}
+          label={demo.size}
+          mode="single"
+          options={demo.sizes}
+          placeholder={common.chooseOne}
+          value={values.size ? [values.size] : []}
+          onChange={(v) => onChange("size", v.at(-1) ?? null)}
+        />
         <Picker
           copy={booking.picker}
           error={errors.country}

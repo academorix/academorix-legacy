@@ -74,7 +74,11 @@ const FOUNDING: PageDoc = {
         apply: { label: "Apply to be a founding academy", href: "#apply" },
         note: "Starts with the {trialDays}-day free trial. No card needed.",
       },
-      photos: [{ photo: "img-008" }, { photo: "img-039" }, { photo: "img-032" }],
+      photos: [
+        { photo: "img-008", caption: "Evening session" },
+        { photo: "img-039", caption: "Swim school lanes" },
+        { photo: "img-032", caption: "Indoor court" },
+      ],
       photosLabel: "Academies like yours",
       closed: {
         chip: "Closed",
@@ -158,9 +162,11 @@ const FOUNDING: PageDoc = {
         frame: "browser",
         src: "/shots/founding/plan-step.webp",
         width: 1600,
-        height: 1086,
-        theme: "dark",
+        height: 1234,
+        theme: "light",
         url: "app.academorix.com",
+        tray: true,
+        bar: "none",
         alt: `The plan step in set-up: Pro with your founding offer and its monthly price, locked for ${OFFER.lockMonths} months`,
         caption:
           "Your invitation carries the offer, so the plan step shows your founding price before you pay anything.",
@@ -329,10 +335,12 @@ const FOUNDING: PageDoc = {
     {
       _type: "cta",
       _key: "demo",
+      eyebrow: "Founding academies",
       title: "Rather see it first?",
       body: "Book a 30-minute demo with our team. If you would like a founding place, say so on the call.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
+      fine: "The trial needs no card. No VAT on Academorix prices.",
     },
   ],
 };

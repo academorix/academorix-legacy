@@ -43,6 +43,15 @@ export const growHero = defineSection(
   "Capability hero (words beside the scene)",
   [
     str("eyebrowNote", { description: "Words after the label, behind a dot." }),
+    str("lockup", {
+      list: [
+        { title: "Sites by Academorix", value: "sites" },
+        { title: "Shop by Academorix", value: "shop" },
+      ],
+      description: "The product's lockup in place of the label.",
+    }),
+    str("lockupLabel", { description: 'The lockup\'s accessible name ("Sites by Academorix").' }),
+    status("lockupStatus", "A chip after the lockup."),
     str("markStyle", {
       list: [
         { title: "Mark-coloured letters", value: "ink" },
@@ -53,6 +62,10 @@ export const growHero = defineSection(
     text("body", req),
     ctaList("ctas"),
     str("note", { description: "A fine line under the actions." }),
+    str("noteLead", {
+      description: 'Strong words that open the fine line ("An add-on after launch.").',
+    }),
+    iconField("noteIcon"),
     status("noteStatus", "A chip before the fine line."),
     objList("works", "growWorksRow", [str("label", req), tiles("tiles")], {
       description: 'Rows of provider tiles ("Works with", "Coming").',
@@ -304,6 +317,32 @@ export const growCards = defineSection(
   { description: "Cards: a screen on top, a pictogram, a developer box, or a grid of points." },
 );
 
+export const growPlans = defineSection(
+  "growPlans",
+  "Plan by plan row",
+  [
+    objList(
+      "plans",
+      "growPlanCell",
+      [
+        str("name", req),
+        str("value", { required: true, description: "Written from the price book." }),
+        str("unit", { description: 'Small words after the value ("a month").' }),
+        str("sub", { description: 'A quiet line under it ("Add-on").' }),
+      ],
+      { required: true, preview: { select: { title: "name", subtitle: "value" } } },
+    ),
+    objList("notes", "growPlanNote", [iconField(), str("title", req), text("body", req)], {
+      preview: { select: { title: "title" } },
+    }),
+  ],
+  { description: "A cell per plan, and notes under them." },
+);
+
+export const growNext = defineSection("growNext", "Previous and next pages", [], {
+  description: "The previous / next cards of the page's sibling group, from the product bar.",
+});
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   growHero,
   growSplit,
@@ -314,4 +353,6 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   growPrices,
   growProviders,
   growCards,
+  growPlans,
+  growNext,
 ];

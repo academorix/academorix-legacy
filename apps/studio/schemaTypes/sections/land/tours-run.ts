@@ -41,6 +41,12 @@ export const runHero = defineSection(
   "runHero",
   "Capability hero with chips or stores",
   [
+    str("lockup", {
+      list: [{ title: "Pay by Academorix", value: "pay" }],
+      description:
+        'The product\'s "by Academorix" lockup, drawn above the title in place of the label.',
+    }),
+    str("lockupLabel", { description: 'The lockup\'s accessible name: "Pay by Academorix".' }),
     str("eyebrowNote", { description: "Words after the label, behind a dot." }),
     str("markStyle", {
       list: [
@@ -179,4 +185,21 @@ export const runList = defineSection(
   { description: "A head, then full-width rows: a tick, or a clock with the Coming chip." },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [runHero, runSplit, runFees, runList];
+export const runClosing = defineSection(
+  "runClosing",
+  "Capability closing band (own button styles)",
+  [typed("primary", "ctaLink", { required: true }), typed("secondary", "ctaLink"), str("fine")],
+  {
+    requireTitle: true,
+    description:
+      "The light closing band; each action keeps its own style, so the page's one lime action can sit elsewhere.",
+  },
+);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  runHero,
+  runSplit,
+  runFees,
+  runList,
+  runClosing,
+];

@@ -1,8 +1,8 @@
 /* Styles of the "white-label" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components.
 
-   The page draws a fictional academy's website, email, invoice and app (components/land/sections/
-   white-label/mock.tsx). The academy's own colour is `--wl-c` with `--wl-on` for text on it: a programme
+   The colour preview draws a fictional academy's website (components/land/sections/white-label/
+   mock.tsx); the other screens are captured from the board and drawn by the kit's frames. The academy's own colour is `--wl-c` with `--wl-on` for text on it: a programme
    colour token stands in for the colour an academy picks; `.wl-c-base` is the standard look (the
    Academorix accent). Text in the academy's colour on the page ground mixes it towards the foreground. */
 @layer components {
@@ -75,28 +75,6 @@
   .wl-crest.inv {
     background: var(--wl-on);
     color: var(--wl-c);
-  }
-
-  /* a step's number in the brand switch */
-  .wl-num {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 9999px;
-    background: var(--background);
-    color: var(--foreground);
-    font: italic 900 14px/1 var(--font-display);
-  }
-  /* before and after layers share one grid cell */
-  .wl-stack {
-    display: grid;
-  }
-  .wl-stack > * {
-    position: relative;
-    z-index: 0;
-    grid-area: 1 / 1;
-    min-width: 0;
   }
 
   /* ── the academy website ──────────────────────────────────────────────────────────────────────────── */
@@ -312,213 +290,150 @@
     }
   }
 
-  /* ── an email, an invoice PDF, the family app ─────────────────────────────────────────────────────── */
-  .wl-mail-band {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 10px 16px;
-    background: var(--surface-secondary);
-    font: 600 13px/1 var(--font-sans);
+  /* ── the hero: one family app in three academies' windows, cut by the section's bottom edge ── */
+  /* the product bar lies over the top of the page: the hero keeps the board's 40px under it */
+  .wl-hero {
+    padding-block-start: calc(40px + 56px);
   }
-  .wl-own .wl-mail-band {
-    background: var(--wl-c);
-    color: var(--wl-on);
-  }
-  .wl-own .wl-mail-band .wl-crest {
-    background: var(--wl-on);
-    color: var(--wl-c);
-  }
-  /* the paper of a PDF stays white in both themes */
-  .wl-pdf {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    width: 210px;
-    min-height: 297px;
-    padding: 18px 18px 14px;
-    background: var(--white);
-    color: var(--ink);
-    box-shadow: var(--overlay-shadow);
-    font: 400 9px/1.35 var(--font-sans);
-    text-align: start;
-  }
-  .wl-pdf b {
-    font: 600 10px/1.2 var(--font-sans);
-  }
-  .wl-pdf .t {
-    font: italic 900 18px/1 var(--font-display);
-    text-transform: uppercase;
-  }
-  [lang="ar"] .wl-pdf .t {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    text-transform: none;
-  }
-  .wl-pdf .rule {
-    height: 3px;
-    background: color-mix(in oklab, var(--ink) 12%, var(--white));
-  }
-  .wl-own .wl-pdf .rule {
-    background: var(--wl-c);
-  }
-  .wl-pdf .ln {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding-block: 4px;
-    border-block-end: 1px solid color-mix(in oklab, var(--ink) 12%, var(--white));
-  }
-  .wl-pdf .tot {
-    display: flex;
-    justify-content: space-between;
-    margin-block-start: 4px;
-    font: 600 11px/1 var(--font-sans);
-  }
-  .wl-pdf .pw {
-    margin-block-start: auto;
-    font-size: 8px;
-    opacity: 0.65;
-  }
-  .wl-pdf .wl-crest {
-    width: 18px;
-    height: 21px;
-    font-size: 9px;
-  }
-  .wl-gen .wl-pdf .wl-crest {
-    background: color-mix(in oklab, var(--ink) 12%, var(--white));
-    color: color-mix(in oklab, var(--ink) 55%, var(--white));
-  }
-  /* the app's screen keeps an iPhone's proportions under the frame's status line */
-  .wl-app {
+  .wl-hero-fig {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    aspect-ratio: 393 / 760;
-    padding: 6px 16px 24px;
-    background: var(--background);
-    color: var(--foreground);
-    text-align: start;
-    font: 400 13px/1.4 var(--font-sans);
+    margin: 0;
+    container-type: inline-size;
   }
-  .wl-app-band {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: -6px -16px 0;
-    padding: 14px 16px;
-    background: var(--wl-c);
-    color: var(--wl-on);
+  /* the cut follows the windows' width (432 of every 376 px wide, as on the board at 1440) */
+  .wl-scene {
+    --wl-col: calc((100cqw - 24px - 48px) / 3);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+    height: calc(var(--wl-col) * 1.149 + 8px);
+    padding: 8px 12px 0;
   }
-  .wl-app-card {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--surface-shadow);
+  .wl-scene > .wl-scene-item {
+    margin: 0;
   }
-  .wl-app-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 42px;
-    border-radius: var(--radius);
-    background: var(--wl-c);
-    color: var(--wl-on);
-    font: 600 14px/1 var(--font-sans);
+  .wl-scene > .wl-scene-item:nth-child(2) {
+    margin-top: -8px;
   }
-  .wl-app-field {
-    display: flex;
-    align-items: center;
-    height: 42px;
-    padding-inline: 12px;
-    border-radius: var(--radius);
-    background: var(--field-background);
-    box-shadow: inset 0 0 0 1px var(--border);
-    font: 500 13px/1 var(--font-sans);
+  .wl-scene > .wl-scene-item:nth-child(3) {
+    margin-top: 16px;
   }
 
-  /* ── the brand switch (hero): each layer fades in after the one before, holds, then the loop restarts ── */
-  .wl-switch .wl-after {
-    opacity: 0;
-    animation: wl-on 16s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+  /* ── the places: the academy found, lifted in front of the cropped phone ── */
+  .wl-place-phone {
+    position: relative;
+    width: 372px;
+    max-width: 100%;
   }
-  .wl-step {
-    animation: wl-step 16s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+  .wl-found-lift {
+    inset-inline-end: -56px;
+    bottom: 60px;
+    width: 280px;
   }
-  .wl-switch .d1 {
-    animation-delay: 1s;
-  }
-  .wl-switch .d2 {
-    animation-delay: 3s;
-  }
-  .wl-switch .d3 {
-    animation-delay: 5s;
-  }
-  .wl-switch .d4 {
-    animation-delay: 7s;
-  }
-  @keyframes wl-on {
-    0% {
-      opacity: 0;
-    }
-    6%,
-    78% {
-      opacity: 1;
-    }
-    84%,
-    100% {
-      opacity: 0;
-    }
-  }
-  @keyframes wl-step {
-    0% {
-      background-color: var(--surface-secondary);
-      color: var(--foreground);
-    }
-    6%,
-    78% {
-      background-color: var(--wl-c);
-      color: var(--wl-on);
-    }
-    84%,
-    100% {
-      background-color: var(--surface-secondary);
-      color: var(--foreground);
-    }
-  }
-  .wl-switch:has(.wl-pause input:checked) :is(.wl-after, .wl-step) {
-    animation-play-state: paused;
-  }
-  .wl-pause :is(.wl-paused, .wl-play) {
-    display: inline-flex;
+  .wl-found {
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.3;
   }
-  .wl-pause .wl-play,
-  .wl-pause:has(input:checked) .wl-paused {
-    display: none;
+  .wl-found .wl-crest {
+    flex: none;
   }
-  .wl-pause:has(input:checked) .wl-play {
-    display: inline-flex;
+
+  /* ── the brand kit: the head beside its ticked points ── */
+  .wl-kit {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: center;
   }
-  /* the looks: one site at a time, cross-faded */
-  .wl-look {
-    transition: opacity 400ms ease-in-out;
+  .wl-kit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .wl-switch .wl-after {
-      animation: none;
-      opacity: 1;
+  .wl-kit-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font: 500 16px/1.4 var(--font-sans);
+  }
+  .wl-kit-list svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    color: var(--mark);
+  }
+
+  /* ── what white label takes away ── */
+  .wl-remove {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--ld-col-gap);
+    align-items: start;
+  }
+  .wl-remove-t {
+    min-width: 520px;
+  }
+  .wl-remove-t th:first-child {
+    width: 260px;
+  }
+  .wl-remove-t .wl-corner {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .wl-remove-t .wl-corner {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* ── the brand add-ons by plan ── */
+  .wl-plans-t {
+    min-width: 720px;
+  }
+  .wl-plans-t th:first-child,
+  .wl-plans-t td:first-child {
+    width: 360px;
+  }
+
+  @media (max-width: 999px) {
+    .wl-kit,
+    .wl-remove {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
     }
-    .wl-step {
-      animation: none;
+  }
+  @media (max-width: 767px) {
+    .wl-hero {
+      padding-block-start: calc(32px + 48px);
     }
-    .wl-look {
-      transition: none;
+    .wl-scene {
+      --wl-col: 280px;
+      grid-template-columns: repeat(3, 280px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .wl-scene > .wl-scene-item {
+      scroll-snap-align: start;
+    }
+    .wl-found-lift {
+      inset-inline-end: 0;
+      bottom: 40px;
+      width: 260px;
     }
   }
 }

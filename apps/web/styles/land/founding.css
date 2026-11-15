@@ -7,13 +7,6 @@
   .fd-hero {
     padding-block: var(--ld-sec-tight) var(--ld-sec);
   }
-  .fd-hero > .ld-slab {
-    width: 52%;
-  }
-  .fd-hero-bars {
-    top: clamp(24px, 3.9vw, 56px);
-    inset-inline-start: 44%;
-  }
 
   /* the offer card */
   .fd-offer {
@@ -123,6 +116,18 @@
   .fd-pic .ld-photo {
     border-radius: 0;
   }
+  /* the short caption on the picture's foot (board: .fd-pic .ld-cap) */
+  .fd-pic-cap {
+    position: absolute;
+    inset-inline: 16px;
+    bottom: 16px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--background) 88%, transparent);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.3;
+  }
 
   /* the plain terms */
   .fd-tbl {
@@ -224,11 +229,6 @@
     margin: 0;
   }
 
-  @media (max-width: 999px) {
-    .fd-hero > .ld-slab {
-      width: 46%;
-    }
-  }
   @media (max-width: 767px) {
     .fd-offer {
       padding: 20px;

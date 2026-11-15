@@ -1,6 +1,10 @@
 /**
  * The end of a capability page: previous / next cards for the sibling pages (kit prevnext,
  * PAGE-TYPES section 3) and the light closing band (kit LandCtaBand). Server components.
+ *
+ * `moduleSiblings` draws the shared previous / next cards (`PrevNextFor`, from the product bar's
+ * data, so every page of a group agrees); the section's own words are the fallback for a page the
+ * product bar does not list.
  */
 import { ArrowLeft, ArrowRight } from "@gravity-ui/icons";
 
@@ -8,11 +12,17 @@ import type { ModuleClosingSection, ModuleSiblingsSection } from "@/lib/marketin
 
 import { Bars, Eyebrow, More } from "../../kit/base";
 import { Cta } from "../../kit/cta";
+import { PrevNextFor } from "../../shell/product-bar";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { MarkTitle } from "./parts";
 
-export function ModuleSiblings({ section }: SectionProps<ModuleSiblingsSection>) {
+export async function ModuleSiblings({ section, doc, site }: SectionProps<ModuleSiblingsSection>) {
+  const path = "path" in doc && typeof doc.path === "string" ? doc.path : undefined;
+  const shared = path
+    ? await PrevNextFor({ path, locale: site.locale, id: section.anchor ?? "keep-exploring" })
+    : null;
+  if (shared) return shared;
   const id = section.anchor ?? section._key;
   return (
     <section aria-labelledby={`${id}-heading`} className="mod-next" id={id}>

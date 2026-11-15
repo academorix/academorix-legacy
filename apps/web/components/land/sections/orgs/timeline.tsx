@@ -1,15 +1,20 @@
 /**
- * "From sign-up to live" (`entTimeline`, LandEnterpriseP1 / PhoneP1–P2): the set-up steps as the
- * product runs them in set-up mode (solid lime bars that overlap) beside the same steps with
- * separate tools (dotted lines, one after another), then the readiness check that opens the academy.
- * A drawing of product facts, illustrative with no time scale, and labelled so. Wide screens draw
- * one chart (step · track · what the product does); narrower ones a list of steps, each with its
- * own small track. Both are decided by CSS, so nothing moves after the first paint.
+ * "From sign-up to live" (`entTimeline`, LandEnterprise v2 P1 / PhoneP1–P2): one chart in one
+ * panel. The phases sit over a coloured strip; the set-up mode phase is tinted down every track;
+ * each step has its solid bar (with Academorix, in set-up mode, overlapping) and its dotted line
+ * (separate tools, one after another), then the readiness check that opens the academy.
+ *
+ * Wide screens draw the chart as step · track · what the product does. Phones and tablets draw the
+ * same chart on one shared scale, each step a row whose words fold open under it (a native
+ * `details`, the first one open). CSS picks the layout, so nothing moves after the first paint.
+ * A drawing of product facts, illustrative with no time scale, and labelled so.
  */
-import { ChartLine, CircleCheck } from "@gravity-ui/icons";
+import { ChartLine, ChevronDown, CircleCheck } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
 
 import { Icon } from "../../brand/icon";
+import { ProviderTile } from "../../kit/provider";
+import { PROVIDER_MARKS, type ProviderMark } from "../../kit/provider-marks";
 import type { EntTimelineSection, EntTimelineStep } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
@@ -22,148 +27,207 @@ const at = (start: number, width?: number): CSSProperties =>
 function Bars({ step }: { step: EntTimelineStep }) {
   return (
     <>
-      <i className="en-bar-a" style={at(step.withStart, step.withWidth)} />
+      <i className="a" style={at(step.withStart, step.withWidth)} />
       {step.apartNote ? (
-        <span className="en-bar-none" style={at(step.apartStart ?? step.withStart + 2)}>
+        <span className="t none" style={at(step.apartStart ?? step.withStart + 2)}>
           {step.apartNote}
         </span>
       ) : step.apartStart !== undefined && step.apartWidth !== undefined ? (
-        <i className="en-bar-t" style={at(step.apartStart, step.apartWidth)} />
+        <i className="t" style={at(step.apartStart, step.apartWidth)} />
       ) : null}
     </>
   );
 }
 
-function GoLive({ go }: { go: EntTimelineSection["goLive"] }) {
+function GoLive({ go, phone }: { go: EntTimelineSection["goLive"]; phone?: boolean }) {
   return (
     <>
-      <span className="en-go" style={at(go.checkAt)}>
+      <span className="go" style={at(go.checkAt)}>
         <CircleCheck aria-hidden="true" />
-        {go.check}
+        {phone ? (go.checkPhone ?? go.check) : go.check}
       </span>
-      <span className="en-go en-go-live" style={at(go.liveAt)}>
+      <span className="go t2" style={at(go.liveAt)}>
         {go.live}
       </span>
     </>
   );
 }
 
-/** The thin lines where each phase starts, behind the bars. */
-function Ticks({ phases }: { phases: EntTimelineSection["phases"] }) {
+/** A step's words, with the provider's one-colour mark and name where the note says `{provider}`. */
+function Note({ step }: { step: EntTimelineStep }) {
+  const p = step.provider;
+  const i = p ? step.note.indexOf("{provider}") : -1;
+  if (!p || i < 0) return <>{step.note}</>;
+  const marks = PROVIDER_MARKS as Record<string, ProviderMark | undefined>;
   return (
     <>
-      {phases
-        .filter((p) => p.at > 0)
-        .map((p) => (
-          <i key={p.label} className="en-tick" style={at(p.at)} />
-        ))}
+      {step.note.slice(0, i)}
+      <span className="en-lg">
+        <ProviderTile entry={{ name: p.name, mark: marks[p.key] ?? null }} size="xs" />
+        {p.name}
+      </span>
+      {step.note.slice(i + "{provider}".length)}
     </>
+  );
+}
+
+/** The phases over the track: each name at its place with a line down to the strip. */
+function Scale({ phases, className }: { phases: EntTimelineSection["phases"]; className: string }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      {phases.map((p) => (
+        <span
+          key={p.label}
+          className={[p.low ? "lo" : "", p.current ? "on" : ""].join(" ").trim() || undefined}
+          style={{ "--x": `${p.at}%` } as CSSProperties}
+        >
+          {p.label}
+        </span>
+      ))}
+      <span className="en-strip">
+        {phases.map((p, i) => {
+          const next = phases[i + 1];
+          return (
+            <i
+              key={p.label}
+              style={next ? ({ width: `${next.at - p.at}%` } as CSSProperties) : undefined}
+            />
+          );
+        })}
+      </span>
+    </div>
   );
 }
 
 export function EntTimeline({ section }: SectionProps<EntTimelineSection>) {
   const id = section.anchor ?? section._key;
   const headingId = `${id}-heading`;
-  const { goLive: go } = section;
+  const { goLive: go, phases } = section;
+  // The set-up mode phase (the second) is tinted down every track, up to the third.
+  const b0 = phases[1]?.at ?? 0;
+  const b1 = phases[2]?.at ?? 0;
+  const band = {
+    "--b0": `${b0}%`,
+    "--b1": `${b1}%`,
+    "--b0n": b0 / 100,
+    "--b1n": b1 / 100,
+  } as CSSProperties;
+  const legend = (
+    <ul aria-label={section.legend.label} className="en-legend">
+      <li>
+        <i aria-hidden="true" className="en-key-a" />
+        {section.legend.with}
+      </li>
+      <li>
+        <i aria-hidden="true" className="en-key-t" />
+        {section.legend.apart}
+      </li>
+    </ul>
+  );
   return (
     <EntSec id={id} labelledBy={headingId}>
-      <div className="en-chart-h">
-        <div className="en-head">
-          <EntLabel label={section.label} />
-          <h2 className="ld-h2" id={headingId}>
-            {section.title}
-          </h2>
-          {section.lede ? <p className="ld-lead en-lead">{section.lede}</p> : null}
-        </div>
-        <ul aria-label={section.legend.label} className="en-legend">
-          <li>
-            <i aria-hidden="true" className="en-key-a" />
-            {section.legend.with}
-          </li>
-          <li>
-            <i aria-hidden="true" className="en-key-t" />
-            {section.legend.apart}
-          </li>
-        </ul>
-      </div>
-
-      <p className="sr-only">{section.chartLabel}</p>
-
-      {/* wide screens: the chart (the tracks are drawings; the sentence above says them) */}
-      <div className="en-chart">
-        <div aria-hidden="true" className="en-ch">
-          {section.columns.step}
-        </div>
-        <div aria-hidden="true" className="en-phases">
-          {section.phases.map((p) => (
-            <span key={p.label} style={{ "--x": `${p.at}%` } as CSSProperties}>
-              {p.label}
-            </span>
-          ))}
-        </div>
-        <div aria-hidden="true" className="en-ch">
-          {section.columns.does}
-        </div>
-        {section.steps.map((step) => (
-          <div key={step.label} className="contents">
-            <div className="en-lab">
-              <Icon name={step.icon} />
-              {step.label}
-            </div>
-            <div aria-hidden="true" className="en-track">
-              <Ticks phases={section.phases} />
-              <Bars step={step} />
-            </div>
-            <div className="en-note">{step.note}</div>
+      <div className="en-panel" style={band}>
+        <div className="en-chart-h">
+          <div className="en-head">
+            <EntLabel label={section.label} />
+            <h2 className="ld-h2" id={headingId}>
+              {section.title}
+            </h2>
+            {section.lede ? <p className="en-lead">{section.lede}</p> : null}
           </div>
-        ))}
-        <div className="contents">
-          <div className="en-lab">
-            <Icon name={go.icon} />
-            {go.label}
-          </div>
-          <div aria-hidden="true" className="en-track">
-            <Ticks phases={section.phases} />
-            <GoLive go={go} />
-          </div>
-          <div className="en-note">{go.note}</div>
+          <div className="en-wide-lg">{legend}</div>
         </div>
-      </div>
 
-      {/* phones and tablets: one step after another */}
-      <div className="en-steps-wrap">
-        <ol className="en-steps">
-          {section.steps.map((step) => (
-            <li key={step.label} className="en-step">
-              <span className="en-lab">
+        <p className="sr-only">{section.chartLabel}</p>
+
+        {/* wide screens: step · track · what the product does */}
+        <div className="en-chart">
+          <div aria-hidden="true" className="en-ch">
+            {section.columns.step}
+          </div>
+          <Scale className="en-scale" phases={phases} />
+          <div aria-hidden="true" className="en-ch">
+            {section.columns.does}
+          </div>
+          {section.steps.map((step, i) => (
+            <div key={step.label} className="contents">
+              <div className="en-lab">
                 <Icon name={step.icon} />
                 {step.label}
-              </span>
-              <span aria-hidden="true" className="en-track">
+              </div>
+              <div aria-hidden="true" className={i === 0 ? "en-track first" : "en-track"}>
                 <Bars step={step} />
-              </span>
-              <p>{step.note}</p>
-            </li>
+              </div>
+              <div className="en-note">
+                <span>
+                  <Note step={step} />
+                </span>
+              </div>
+            </div>
           ))}
-          <li className="en-step">
-            <span className="en-lab">
+          <div className="contents">
+            <div className="en-lab">
               <Icon name={go.icon} />
               {go.label}
-            </span>
-            <span aria-hidden="true" className="en-track en-track-go">
+            </div>
+            <div aria-hidden="true" className="en-track">
               <GoLive go={go} />
-            </span>
-            <p>{go.note}</p>
-          </li>
-        </ol>
-      </div>
+            </div>
+            <div className="en-note">
+              <span>{go.note}</span>
+            </div>
+          </div>
+        </div>
 
-      <div className="en-foot">
-        <span className="ld-st en-sample">
-          <ChartLine aria-hidden="true" />
-          {section.sample}
-        </span>
-        <span className="ld-small text-muted">{section.footnote}</span>
+        {/* phones and tablets: the same chart on one shared scale, words folded under each step */}
+        <div className="en-pchart">
+          {legend}
+          <Scale className="en-pscale" phases={phases} />
+          <ul className="en-prows">
+            {section.steps.map((step, i) => (
+              <li key={step.label}>
+                <details className="en-prow" open={i === 0}>
+                  <summary className="en-prow-h">
+                    <span className="en-prow-l">
+                      <Icon name={step.icon} />
+                      <span className="grow">{step.label}</span>
+                      <ChevronDown aria-hidden="true" className="en-prow-c" />
+                    </span>
+                    <span aria-hidden="true" className="en-ptrack">
+                      <Bars step={step} />
+                    </span>
+                  </summary>
+                  <p>
+                    <Note step={step} />
+                  </p>
+                </details>
+              </li>
+            ))}
+            <li>
+              <details className="en-prow">
+                <summary className="en-prow-h">
+                  <span className="en-prow-l">
+                    <Icon name={go.icon} />
+                    <span className="grow">{go.label}</span>
+                    <ChevronDown aria-hidden="true" className="en-prow-c" />
+                  </span>
+                  <span aria-hidden="true" className="en-ptrack go-row">
+                    <GoLive go={go} phone />
+                  </span>
+                </summary>
+                <p>{go.note}</p>
+              </details>
+            </li>
+          </ul>
+        </div>
+
+        <div className="en-foot">
+          <span className="ld-st en-sample">
+            <ChartLine aria-hidden="true" />
+            {section.sample}
+          </span>
+          <span className="ld-small text-muted">{section.footnote}</span>
+        </div>
       </div>
     </EntSec>
   );

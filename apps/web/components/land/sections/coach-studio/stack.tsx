@@ -1,28 +1,31 @@
 /**
  * The layer stack (boards LandCoachStudioLayers*): Coach Studio's board as seven planes of the same
- * 1064 × 600 board, lifted on `translateZ` inside one isometric group (orthographic: no perspective).
+ * surface (a sport's own board, ./layers-art), lifted on `translateZ` inside one isometric group
+ * (orthographic: no perspective).
  *
  * Every stage is drawn at its board size (`Pose.w × Pose.h`) and scales with its column: the stage
  * keeps its aspect ratio (its box is reserved, nothing shifts) and is a size container, so every
  * length inside is written in `cqw` of the board size. Leader lines, numbers and labels are placed
  * from the same projection the browser applies to the planes, so they meet the planes' corners.
  *
- * A pose reads one number, `--p` (0 to 1), set in CSS: the hero's state chips (./hero-states) pick
- * 0 (apart), 0.5 (halfway) or 1 (flat on the editor, `settle`); a lifted plane stands at its lifted
- * place at 1. Transform and opacity only, so a later motion pass can drive `--p` with the scroll.
+ * A pose reads one number, `--p` (0 to 1), set in CSS: the hero holds 0 (apart; 1 is flat, `settle`)
+ * and a lifted plane stands at its lifted place at 1. Transform and opacity only, so the later
+ * motion pass can drive `--p` with the scroll.
  */
 import { EyeSlash } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
-import type { StudioLayer, StudioLayerKey, StudioLayerWords } from "@/lib/marketing/content";
+import type {
+  StudioBoardKey,
+  StudioLayer,
+  StudioLayerKey,
+  StudioLayerWords,
+} from "@/lib/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";
-import { LayerArt, Lines } from "./layers-art";
+import { LayerArt, Lines, planeOf } from "./layers-art";
 
-/** A plane at scale 1, in stage pixels (the board is drawn at half its 1064 × 600). */
-const PW = 532;
-const PH = 300;
 const RAD = Math.PI / 180;
 
 /** Where and how the stack stands in a stage of `w × h` board pixels. */
@@ -79,26 +82,18 @@ function project(p: Pose, x: number, y: number, z: number) {
   return { x: p.cx + x1, y: p.cy + y2 };
 }
 
-/** The flat end of a stage whose editor frame sits `left` px in and `width` px wide (picture 16:10). */
-export function settleOn(w: number, h: number, left: number, width: number) {
-  const img = width * 0.625;
-  // The editor picture's empty board: 3.89 % in, 11.11 % down, 73.89 % × 72.65 % of the picture;
-  // the board (16:9) fills its width and sits in the middle of its height.
-  return {
-    settle: {
-      x: left + width * (0.0389 + 0.7389 / 2),
-      y: (h - img) / 2 + img * (0.1111 + 0.7265 / 2),
-      ypx: 18,
-      s: (width * 0.7389) / PW,
-    } satisfies Settle,
-    frame: { left, width, top: (h - img) / 2 },
-  };
+/** The flat end of a stage: the board lying flat in its middle, `fill` of the stage's width. */
+export function settleFlat(w: number, h: number, board: StudioBoardKey, fill = 0.7): Settle {
+  const plane = planeOf(board);
+  return { x: w / 2, y: h / 2, ypx: 0, s: Math.min((w * fill) / plane.w, (h * 0.8) / plane.h) };
 }
 
 export interface StackProps {
   /** Unique on the page (arrow markers). */
   uid: string;
   pose: Pose;
+  /** The sport's drawing. */
+  board: StudioBoardKey;
   layers: readonly StudioLayer[];
   words?: StudioLayerWords;
   /** The lifted layer. */
@@ -112,7 +107,7 @@ export interface StackProps {
   tags?: boolean;
   /** Collapse into this flat pose as `--p` goes to 1 (the hero). */
   settle?: Settle;
-  /** Drawn under the stack (the editor frame) and over it (the bracketed note). */
+  /** Drawn under the stack and over it (the editor bar). */
   under?: ReactNode;
   over?: ReactNode;
   /** Accessible description of the stack. */
@@ -127,6 +122,7 @@ export interface StackProps {
 export function Stack({
   uid,
   pose,
+  board,
   layers,
   words,
   lift,
@@ -141,6 +137,7 @@ export function Stack({
   className,
 }: StackProps) {
   const { w, h } = pose;
+  const { w: PW, h: PH } = planeOf(board);
   /** Board pixels → cqw of this stage. */
   const q = (n: number) => `${r1((n * 1000) / w) / 10}cqw`;
   const pctX = (n: number) => `${r1((n * 1000) / w) / 10}%`;
@@ -181,7 +178,13 @@ export function Stack({
         className={cn("csl-pl", kind, i === liftAt && "csl-on", isHidden(l.key) && "csl-off")}
         style={style}
       >
-        <LayerArt layer={l.key} pills={l.pills} uid={`${uid}-${l.key}`} />
+        <LayerArt
+          board={board}
+          layer={l.key}
+          lifted={i === liftAt}
+          pills={l.pills}
+          uid={`${uid}-${l.key}`}
+        />
         {tags ? (
           <span className="csl-ptag" style={{ fontSize: q(14) }}>
             {pad(i)} {l.title}
@@ -220,7 +223,7 @@ export function Stack({
     const off = isHidden(l.key);
 
     if (labels === "all") {
-      const lx = 860 * (w / 1200);
+      const lx = 811.4 * (w / 1200);
       lines.push(
         <g key={l.key}>
           <path className="csl-ll" d={`M${r1(right.x)} ${r1(right.y)} H${r1(lx - 10)}`} />

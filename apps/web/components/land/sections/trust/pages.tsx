@@ -1,36 +1,45 @@
 /**
  * The sections of `/security` and `/trust/data-residency` (boards LandSecurityPage and
- * LandDataResidency), and the trust centre's grouped provider table (board LandSecurity). Server
- * components; nothing here is interactive beyond links.
+ * LandDataResidency, canvas v43: light pages), and the trust centre's grouped provider table
+ * (board LandSecurity). Server components; nothing here is interactive beyond links.
  *
  * Every section carries its anchor (`tr-anchor`: room for the header and the product bar when it
- * is the target of a link) and a hairline above it when it follows another of these sections, as
- * the boards draw them.
+ * is the target of a link), a hairline above it when it follows another of these sections, and the
+ * page's two guide lines at the edges of the 1200 column (`tr-guides`), as the boards draw them.
+ * Their labels are the boards' slash and bold words (`tr-label`), not the uppercase eyebrow.
  */
 import { ArrowDown, Check, Clock } from "@gravity-ui/icons";
 import { dataRegion } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
-import type {
-  ProductShot,
-  RegionCellsSection,
-  SubProcessorTableSection,
-  Tone,
-  TrustCardsSection,
-  TrustProvidersSection,
-  TrustRoadmapSection,
-  TrustRowSection,
-  TrustSaysSection,
-  TrustStepsSection,
-  TrustWallsSection,
+import {
+  pathOf,
+  type ProductShot,
+  type RegionCellsSection,
+  type SubProcessorTableSection,
+  type Tone,
+  type TrustCardsSection,
+  type TrustChecksSection,
+  type TrustClosingSection,
+  type TrustNextSection,
+  type TrustProvidersSection,
+  type TrustQaSection,
+  type TrustRoadmapSection,
+  type TrustRowSection,
+  type TrustSaysSection,
+  type TrustStepsSection,
+  type TrustWallsSection,
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
+import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
+import { Cta } from "../../kit/cta";
 import { Shot } from "../../kit/shot";
+import { PrevNextFor } from "../../shell/product-bar";
 import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
+import { ProviderName } from "./provider-name";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -40,6 +49,7 @@ function Sec({
   tone,
   tight,
   labelled = true,
+  guides = true,
   className,
   children,
 }: {
@@ -47,6 +57,8 @@ function Sec({
   tone?: Tone;
   tight?: boolean;
   labelled?: boolean;
+  /** The page's guide lines at the edges of the column (not on the trust centre's table). */
+  guides?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -55,6 +67,7 @@ function Sec({
       aria-labelledby={labelled ? `${id}-heading` : undefined}
       className={cn(
         "ld-sec tr-sec tr-anchor",
+        guides && "tr-guides",
         tight && "tight",
         TONE[tone ?? "default"],
         className,
@@ -66,23 +79,35 @@ function Sec({
   );
 }
 
-/** Eyebrow, title and lede, stacked. */
+/** The boards' label: the slanted bar and the bold words ("Tenant isolation"). */
+export function Label({ children }: { children: ReactNode }) {
+  return (
+    <p className="tr-label">
+      <b>{children}</b>
+    </p>
+  );
+}
+
+/** Label (or the uppercase eyebrow), title and lede, stacked. */
 function Words({
   id,
   eyebrow,
   title,
   mark,
   lede,
+  upper,
 }: {
   id: string;
   eyebrow?: string;
   title?: string;
   mark?: string;
   lede?: string;
+  /** The trust centre's uppercase eyebrow instead of the label. */
+  upper?: boolean;
 }) {
   return (
     <>
-      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+      {eyebrow ? upper ? <Eyebrow>{eyebrow}</Eyebrow> : <Label>{eyebrow}</Label> : null}
       {title ? (
         <Title id={`${id}-heading`} mark={mark}>
           {title}
@@ -117,9 +142,9 @@ function SplitHead({
   );
 }
 
-/** A provider's name as a tile. Its logo comes later (see the hand-over notes). */
-function Tile({ children }: { children: string }) {
-  return <span className="tr-tile">{children}</span>;
+/** A provider's name as a tile with its mark ("Works with", PAGE-TYPES section 5). */
+function Tile({ children, small }: { children: string; small?: boolean }) {
+  return <ProviderName name={children} small={small} />;
 }
 
 /** A caption with a bold start. */
@@ -154,9 +179,10 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
   };
   const [purpose, data, location] = section.columns;
   return (
-    <Sec id={id} tone={section.tone}>
+    <Sec guides={false} id={id} tone={section.tone}>
       <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">
         <Words
+          upper
           eyebrow={section.eyebrow}
           id={id}
           lede={section.lede}
@@ -196,7 +222,7 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
                   <td className="text-muted">{r.data}</td>
                   <td>{where(r)}</td>
                   <td>
-                    <Tile>{r.provider}</Tile>
+                    <Tile small>{r.provider}</Tile>
                   </td>
                 </tr>
               ))}
@@ -214,7 +240,7 @@ export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSec
                   key={`${r.purpose}-${r.provider}`}
                   className="flex flex-col items-start gap-2 rounded-(--radius-lg) bg-surface p-4 shadow-(--surface-shadow)"
                 >
-                  <Tile>{r.provider}</Tile>
+                  <Tile small>{r.provider}</Tile>
                   <span className="ld-small">
                     <span className="sr-only">{purpose}: </span>
                     {r.purpose}
@@ -273,6 +299,7 @@ function RowShot({ shot, lead, wide }: { shot: ProductShot; lead?: string; wide?
   return (
     <figure className="flex min-w-0 flex-col gap-3">
       <Shot
+        tray
         caption={false}
         className="w-full"
         shot={shot}
@@ -303,6 +330,7 @@ export function TrustRow({ section, site }: SectionProps<TrustRowSection>) {
           {section.aside ? (
             <div className="mt-2 w-full">
               <Shot
+                tray
                 className="w-full"
                 shot={section.aside}
                 sizes="(max-width: 899px) 92vw, 480px"
@@ -643,5 +671,112 @@ export function RegionCells({ section }: SectionProps<RegionCellsSection>) {
         ))}
       </ul>
     </Sec>
+  );
+}
+
+/* --------------------------------------------------------------------------------- checks */
+
+/** `trustChecks` — the head on the start side, a list of checks on the end side ("Who can see it"). */
+export function TrustChecks({ section }: SectionProps<TrustChecksSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="tr-split">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+        </div>
+        <ul className="tr-clist">
+          {section.checks.map((c) => (
+            <li key={c}>
+              <Check aria-hidden="true" />
+              <span>{c}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Sec>
+  );
+}
+
+/* ------------------------------------------------------------------------------------- qa */
+
+/** `trustQa` — questions with their answers, all open, side by side. */
+export function TrustQa({ section }: SectionProps<TrustQaSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">
+        <Words
+          eyebrow={section.eyebrow}
+          id={id}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+      </div>
+      <ul className="tr-g3">
+        {section.items.map((it) => (
+          <li key={it.q} className="tr-step">
+            <h3 className="ld-h4">{it.q}</h3>
+            <p className="ld-small text-muted">{it.a}</p>
+          </li>
+        ))}
+      </ul>
+    </Sec>
+  );
+}
+
+/* ------------------------------------------------------------------------------ prev, next */
+
+/** `trustNext` — the previous / next cards of the page's sibling group, above the closing band. */
+export function TrustNext({ section, doc, site }: SectionProps<TrustNextSection>) {
+  return <PrevNextFor id={section.anchor} locale={site.locale} path={pathOf(doc)} />;
+}
+
+/* ----------------------------------------------------------------------------- closing band */
+
+const CLOSING_VARIANT = {
+  primary: "primary",
+  secondary: "outline",
+  tertiary: "ghost",
+} as const;
+
+/**
+ * `trustClosing` — the closing band (the shell's `lk-cta` look) whose actions keep their own
+ * variants, so the page's one lime action can stay the hero's (owner, 15 Nov): "Book a demo" as an
+ * outline and "Start free trial" as a ghost button on `/trust/data-residency`.
+ */
+export function TrustClosing({ section }: SectionProps<TrustClosingSection>) {
+  const id = section.anchor ?? section._key;
+  const actions = [section.primary, section.secondary].flatMap((c, i) =>
+    c ? [{ ...c, v: CLOSING_VARIANT[c.variant ?? (i ? "secondary" : "primary")] }] : [],
+  );
+  return (
+    <section aria-labelledby={`${id}-heading`} className="lk-cta tr-anchor" id={id}>
+      <Bars className="lk-cta-bars" size="sm" />
+      <div className="ld-wrap lk-cta-grid">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+            {section.title}
+          </Title>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+        </div>
+        <div className="lk-cta-act">
+          {actions.map((c) => (
+            <Cta key={c.href + c.label} block href={c.href} size="lg" variant={c.v}>
+              {c.label}
+            </Cta>
+          ))}
+          {section.fine ? <p className="ld-fine text-muted">{section.fine}</p> : null}
+        </div>
+      </div>
+    </section>
   );
 }

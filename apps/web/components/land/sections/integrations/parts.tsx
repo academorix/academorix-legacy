@@ -40,7 +40,10 @@ export const categoryName = (words: IntegrationsWordsSection | null, key: string
 export const entryWords = (words: IntegrationsWordsSection | null, slug: string) =>
   words?.entries.find((e) => e.slug === slug) ?? { slug, blurb: "", price: "" };
 
-/** "Book a demo" is the one lime action of a view; every other action is the outline button. */
+/**
+ * "Book a demo" is the page body's one lime action; every other action, the free trial
+ * included, is the outline button (PAGE-TYPES section 10).
+ */
 export const variantFor = (href: string): CtaVariant =>
   href === DEMO_HREF ? "primary" : "outline";
 
@@ -100,7 +103,7 @@ export function EntryStatus({
   );
 }
 
-/** A provider card: tile, name, one line, status and price line. The whole card is the link. */
+/** A provider card: logo, name, one line, status and price line. The whole card is the link. */
 export function ProviderCell({
   entry,
   words,
@@ -119,7 +122,8 @@ export function ProviderCell({
       href={`/integrations/${entry.slug}`}
     >
       <span className="ig-cell-h">
-        <ProviderTile entry={entry} />
+        {/* No approved mark (UAE PASS, our own webhooks and API): the name stands alone. */}
+        {entry.mark ? <ProviderTile entry={entry} /> : null}
         <span className="min-w-0">
           <b>{entry.name}</b>
           <small>{words?.by}</small>
@@ -190,7 +194,13 @@ export function IntegrationsClose({ section }: SectionProps<IntegrationsCloseSec
         </div>
         <div className="ig-close-act">
           {actions.map((a) => (
-            <Cta key={a.href + a.label} block href={a.href} size="lg" variant={variantFor(a.href)}>
+            <Cta
+              key={a.href + a.label}
+              block
+              href={a.href}
+              size="lg"
+              variant={section.quiet ? "outline" : variantFor(a.href)}
+            >
               {a.label}
             </Cta>
           ))}

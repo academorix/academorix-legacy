@@ -1,30 +1,26 @@
 /**
  * Documents of the "white-label" area in the 2026-11 redesign (part of the local snapshot, the seed of
- * the Sanity dataset): the page `/white-label` (LandWhiteLabelMotionP1–P3, the corrected version of
- * LandWhiteLabelP1–P2). The page is new: no earlier document had this slug.
+ * the Sanity dataset): the page `/white-label`, "Branding and white label" (board LandWhiteLabelP1 to
+ * P3, canvas v43; the colour preview from LandWhiteLabelMotionP2 in its settled state). The page is
+ * new: no earlier document had this slug.
  *
- * Numbers come from code. Which plan includes a brand add-on, which plan it needs and whether it is
- * on sale are read from the price book (`@academorix/domain` `ADD_ONS`); a priced add-on that is not
- * on sale yet reads "Coming soon" and never shows a price (D28, pricing review 2026-11-14). When an
- * add-on goes on sale its price appears here from the same book. Plan prices and the trial come
- * from the price book and `TRIAL_*`.
+ * Numbers come from code. Which plan includes a brand add-on, what it costs on the others and the
+ * plan it needs are read from the price book (`@academorix/domain` `ADD_ONS`) and formatted from
+ * integer minor units; the trial from `TRIAL_*`. Screens are captured from the board
+ * (`scripts/land-shot.mjs`) and drawn live by the kit's `<Shot>`.
  */
 import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
   ADD_ONS,
   TRIAL_DAYS,
-  TRIAL_PLAN,
-  formatMoney,
-  quotableVersionAt,
-  quotedMonthlyMinor,
+  currencyExponent,
   type AcademyPlanId,
   type AddOnId,
-  type AddOnOnPlan,
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc, PageDoc, WlAppItem, WlMock, WlPause } from "../../schema";
+import type { AnyDoc, PageDoc, ProductShot, WlCell, WlMock } from "../../schema";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 
@@ -33,109 +29,113 @@ const NAME = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
-
-/** Brand add-ons an academy uses today where its plan includes them. */
-const WORKS_TODAY: ReadonlySet<AddOnId> = new Set<AddOnId>(["basic_look", "own_domain"]);
-
-const onSale = (id: AddOnId) => ADD_ONS[id].launchState === "live";
-
-const plansWhere = (id: AddOnId, kind: AddOnOnPlan["kind"]): AcademyPlanId[] =>
-  ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === kind);
-
-/** "a month" or "a month, billed yearly", from how the add-on is billed. */
-const per = (id: AddOnId) =>
-  ADD_ONS[id].billing === "year" ? "a month, billed yearly" : "a month";
-
-/** The add-on's price on a plan, or null when it is not sold there or not on sale yet. */
-const priceOn = (id: AddOnId, plan: AcademyPlanId): string | null => {
-  const on = ADD_ONS[id].perPlan[plan];
-  if (on.kind !== "price" || !onSale(id)) return null;
-  const setup = on.setup ? `, plus ${aed(on.setup.AED)} once to set up` : "";
-  return `${aed(on.amount.AED)} ${per(id)}${setup}`;
+/** "AED 29.00": the currency's code and every decimal it is charged in, as the pricing boards
+ *  print prices (the shared `formatMoney` drops whole decimals). */
+const aed = (minor: number) => {
+  const exp = currencyExponent("AED");
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "AED",
+    currencyDisplay: "code",
+    minimumFractionDigits: exp,
+    maximumFractionDigits: exp,
+  }).format(minor / 10 ** exp);
 };
 
-/** A brand add-on's terms as a card shows them: a lead line and a few facts. */
-function terms(id: AddOnId): Pick<WlAppItem, "lead" | "facts"> {
-  const def = ADD_ONS[id];
-  const included = plansWhere(id, "included").map(NAME);
+const plansWhere = (id: AddOnId, kind: "included" | "price" | "not_sold"): AcademyPlanId[] =>
+  ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => ADD_ONS[id].perPlan[p].kind === kind);
+
+/** The monthly amount on a plan where the add-on is sold (minor units), else null. */
+const amountOn = (id: AddOnId, plan: AcademyPlanId): number | null => {
+  const on = ADD_ONS[id].perPlan[plan];
+  return on.kind === "price" ? on.amount.AED : null;
+};
+
+/** The one-off set-up amount, where the add-on has one (minor units), else null. */
+const setupOf = (id: AddOnId): number | null => {
+  for (const p of ACADEMY_PLAN_IDS) {
+    const on = ADD_ONS[id].perPlan[p];
+    if (on.kind === "price" && on.setup) return on.setup.AED;
+  }
+  return null;
+};
+
+/** "AED 149.00 a month on Starter and Pro, included on Business and Enterprise". */
+function priceLine(id: AddOnId): string {
   const sold = plansWhere(id, "price");
-  const needs =
-    def.minimumPlan && def.minimumPlan !== "starter"
-      ? `Needs ${NAME(def.minimumPlan)} or higher`
-      : "";
-  const prices = sold.map((p) => priceOn(id, p)).filter((p): p is string => Boolean(p));
-  if (prices.length) {
-    return {
-      lead: prices[0]!,
-      facts: [
-        `On ${andList(sold.map(NAME))}`,
-        included.length ? `Included on ${andList(included)}` : "",
-        needs,
-      ].filter(Boolean),
-    };
+  const included = plansWhere(id, "included");
+  const amounts = new Set(sold.map((p) => amountOn(id, p)));
+  const parts: string[] = [];
+  if (sold.length && amounts.size === 1) {
+    const value = aed(amountOn(id, sold[0]!)!);
+    parts.push(
+      sold.length === ACADEMY_PLAN_IDS.length
+        ? `${value} a month on every plan`
+        : `${value} a month on ${andList(sold.map(NAME))}`,
+    );
+  } else {
+    for (const p of sold) parts.push(`${aed(amountOn(id, p)!)} a month on ${NAME(p)}`);
   }
-  if (WORKS_TODAY.has(id) && included.length) {
-    return {
-      lead: `Included on ${andList(included)}`,
-      facts: [sold.length ? `Coming soon on ${andList(sold.map(NAME))}` : "", needs].filter(
-        Boolean,
-      ),
-    };
-  }
-  return {
-    lead: "Coming soon",
-    facts: [
-      included.length ? `Included on ${andList(included)} when it arrives` : "",
-      sold.length ? `An add-on on ${andList(sold.map(NAME))}, priced before it goes on sale` : "",
-      needs,
-    ].filter(Boolean),
-  };
+  if (included.length) parts.push(`included on ${andList(included.map(NAME))}`);
+  return parts.join(", ");
 }
 
-/** How a brand add-on stands on one plan, in words: never a price for something not on sale. */
-function cell(id: AddOnId, plan: AcademyPlanId): { text: string; muted?: boolean } {
+/** "AED 299.00 a month from Pro. Included on Business and Enterprise." */
+function fromLine(id: AddOnId): string {
+  const def = ADD_ONS[id];
+  const sold = plansWhere(id, "price");
+  const included = plansWhere(id, "included");
+  const first = sold[0];
+  const lead = first
+    ? `${aed(amountOn(id, first)!)} a month ${first === def.minimumPlan ? "from" : "on"} ${NAME(first)}.`
+    : "";
+  const inc = included.length ? ` Included on ${andList(included.map(NAME))}.` : "";
+  return `${lead}${inc}`.trim();
+}
+
+/** The branded store app's terms: from its minimum plan, billed yearly, with the set-up fee. */
+function brandedAppLine(): string {
+  const id: AddOnId = "branded_app";
+  const [first, ...rest] = plansWhere(id, "price");
+  if (!first) return "";
+  const setup = setupOf(id);
+  const yearly = ADD_ONS[id].billing === "year" ? " billed yearly" : "";
+  const lead = `From ${NAME(first)}: ${aed(amountOn(id, first)!)} a month${yearly}${setup ? `, plus ${aed(setup)} to set up` : ""}.`;
+  const more = rest.map((p) => `${aed(amountOn(id, p)!)} a month on ${NAME(p)}.`).join(" ");
+  return [lead, more].filter(Boolean).join(" ");
+}
+
+/** How a brand add-on stands on one plan: a tick and a word, a dash and the plan it needs, a price. */
+function cell(id: AddOnId, plan: AcademyPlanId): WlCell {
   const def = ADD_ONS[id];
   const on = def.perPlan[plan];
   switch (on.kind) {
-    case "not_sold":
-      return def.minimumPlan
-        ? { text: `Needs ${NAME(def.minimumPlan)}`, muted: true }
-        : { text: "Not available", muted: true };
-    case "contract":
-      return { text: "By contract" };
     case "included":
-      return { text: WORKS_TODAY.has(id) ? "Included" : "Included, coming soon" };
+      return { text: "Included", kind: "yes" };
     case "price":
-      return { text: priceOn(id, plan) ?? "Add-on, coming soon" };
+      return { text: aed(on.amount.AED), kind: "price" };
+    case "contract":
+      return { text: "By contract", kind: "price" };
+    case "not_sold":
+      return def.freeSubstitute
+        ? { text: "Free", kind: "yes" }
+        : def.minimumPlan
+          ? { text: `Needs ${NAME(def.minimumPlan)}`, kind: "no" }
+          : { text: "Not available", kind: "no" };
   }
 }
 
-const row = (feature: string, id: AddOnId) => ({
+const row = (feature: string, id: AddOnId, status?: "coming") => ({
   feature,
+  ...(status ? { status } : {}),
   cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => cell(id, p)),
 });
 
-/** "AED 249 a month on Starter, AED 449 on Pro, …" from the price book in force today. */
-const PLAN_PRICES = (() => {
-  const version = quotableVersionAt(new Date(), "high", "AED")?.version;
-  if (version === undefined) return "";
-  const price = (plan: AcademyPlanId) => {
-    const minor = quotedMonthlyMinor({ book: "high", version, currency: "AED" }, plan);
-    return minor === null ? null : aed(minor);
-  };
-  const parts = ACADEMY_PLAN_IDS.map((p: AcademyPlanId, i: number) => {
-    const value = price(p);
-    if (!value) return null;
-    const from = p === "enterprise" ? "from " : "";
-    return i === 0 ? `${value} a month on ${NAME(p)}` : `${from}${value} on ${NAME(p)}`;
-  }).filter((p): p is string => Boolean(p));
-  return parts.length ? `Plans start at ${andList(parts)}, before VAT.` : "";
-})();
+const BRANDED_SETUP = setupOf("branded_app");
 
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
-/* ─── The fictional academy in the pictures ─────────────────────────────────────────────── */
+/* ─── The fictional academy in the colour preview ───────────────────────────────────────── */
 
 const SITE: NonNullable<WlMock["site"]> = {
   name: "Elite Sports Academy",
@@ -179,67 +179,30 @@ const SITE: NonNullable<WlMock["site"]> = {
   powered: "Powered by Academorix",
 };
 
-const EMAIL: NonNullable<WlMock["email"]> = {
-  sharedFrom: "Elite Sports Academy via Academorix",
-  sharedAddress: "notifications@academorix.com",
-  from: "Elite Sports Academy",
-  address: "news@mail.elitesports.example",
-  subject: "Your invoice for November",
-  body: "AED 450.00 for U10 Football is due on 30 November. Pay by card in the app.",
-  action: "View invoice",
-  footer: "Elite Sports Academy · Downtown Sports Park",
-};
-
-const INVOICE: NonNullable<WlMock["invoice"]> = {
-  title: "Invoice",
-  number: "INV-2026-0412",
-  due: "Due 30 Nov 2026",
-  lines: [
-    { label: "U10 Football · November", amount: "AED 428.57" },
-    { label: "VAT 5%", amount: "AED 21.43" },
-  ],
-  totalLabel: "Total",
-  total: "AED 450.00",
-  footer: "Elite Sports Academy · TRN on file",
-};
-
-const APP: NonNullable<WlMock["app"]> = {
-  findTitle: "Find your academy",
-  findBody: "Type your academy's web address. You'll find it in emails from your academy.",
-  fieldLabel: "Academy address",
-  fieldValue: "elite.academorix.com",
-  findAction: "Continue to sign in",
-  place: "Downtown Sports Park",
-  greeting: "Good afternoon",
-  nextLabel: "Next session",
-  session: "U10 Football · Mon 16:30",
-  where: "Downtown Sports Park, Pitch 1",
-  going: "Going",
-  payLabel: "To pay",
-  bill: "November fees",
-  amount: "AED 450.00",
-  billNote: "VAT included · due 30 Nov",
-  payAction: "Pay now",
-};
-
-const pause = (what: string): WlPause => ({
-  label: `Pause the ${what}`,
-  pause: "Pause",
-  play: "Play",
-});
-
 /* ─── The page ──────────────────────────────────────────────────────────────────────────── */
+
+/** One family app in three academies' brands (board LandWhiteLabelP1, the hero). */
+const heroShot = (name: string, url: string, alt: string): ProductShot => ({
+  frame: "window",
+  src: `/shots/white-label/${name}.webp`,
+  width: 1128,
+  height: 1563,
+  theme: "light",
+  url,
+  alt,
+  flush: ["b"],
+});
 
 const WHITE_LABEL: PageDoc = {
   _type: "page",
   _id: "page.white-label",
   slug: "white-label",
   path: "/white-label",
-  title: "White label",
+  title: "Branding and white label",
   seo: {
-    title: "White label: your academy's name on everything",
+    title: "Branding and white label: your academy's name on everything",
     description:
-      "Your own web address, email sender and app, with no Powered by Academorix. See your colour on your site, what stays Academorix and why, and each brand add-on by plan.",
+      "Your crest and colours on every plan, and your own web address, email sender and app with no Powered by Academorix. What stays Academorix and why, and each brand add-on by plan.",
   },
   sections: [
     {
@@ -249,60 +212,130 @@ const WHITE_LABEL: PageDoc = {
       title: "Your academy's name on everything",
       titleMark: "everything",
       body: "Your own web address, your own email sender and your own app, with no Powered by Academorix. Families see your academy. Academorix stays in the background, except in the few places where it keeps them safe.",
-      action: { label: "Try your colour", href: "#try" },
-      link: { label: "See the prices", href: "#apps" },
+      action: { label: "See the prices", href: "#prices" },
+      link: { label: "Compare plans", href: "/pricing" },
       status: "coming",
       statusNote:
         "Your own domain works today. White label, the own email sender and the branded store app are on the way.",
-      stepsLabel: "Where the brand changes, in order",
-      steps: [
-        {
-          key: "website",
-          label: "Website",
-          alt: "Your academy website switching from the standard look with Powered by Academorix to your crest and colour on your own address",
-        },
-        {
-          key: "app",
-          label: "App",
-          alt: "The family app switching from Find your academy, powered by Academorix, to the academy's own home screen in its colours",
-        },
-        {
-          key: "email",
-          label: "Email",
-          alt: "An invoice email switching from Elite Sports Academy via Academorix to your own sender address and colours",
-        },
-        {
-          key: "invoice",
-          label: "Invoice",
-          alt: "An invoice PDF switching from Powered by Academorix to your crest and colour",
-        },
+      shots: [
+        heroShot(
+          "hero-elite",
+          "portal.elitesports.example",
+          "The family app for Elite Sports Academy: next session Tomorrow, 17:00, U12 Girls, Pitch 2, and an open invoice of AED 450.00, in Elite Sports Academy's own colours",
+        ),
+        heroShot(
+          "hero-marina",
+          "app.marinaswim.example",
+          "The family app for Marina Swim School: next session Saturday, 09:30, Level 3, Lane 4, and an open invoice of AED 380.00, in Marina Swim School's own colours",
+        ),
+        heroShot(
+          "hero-desert",
+          "my.desertkarate.example",
+          "The family app for Desert Karate Club: next session Monday, 18:00, Brown belts, Dojo A, and an open invoice of AED 300.00, in Desert Karate Club's own colours",
+        ),
       ],
-      pause: pause("brand switch"),
-      mock: { site: SITE, email: EMAIL, invoice: INVOICE, app: APP },
+      caption:
+        "One family app, three academies: each shows its own crest, name, colours and address. Sample academies.",
     },
     {
-      _type: "wlLooks",
-      _key: "looks",
-      anchor: "looks",
-      tone: "muted",
-      eyebrow: "Looks",
-      title: "Three looks, in your colours",
-      titleMark: "colours",
-      lede: "Pick Bold, Clean or Night. Your logo and colours come from your academy's brand, checked for contrast, and the site follows each visitor's light or dark setting.",
-      checks: [
-        "Change the look at any time; your words and sections stay",
-        "Every look works in English and Arabic, right to left included",
-        "The same colours reach the app, emails and invoices",
+      _type: "wlPlaces",
+      _key: "places",
+      anchor: "academy-look",
+      eyebrow: "Where families meet you",
+      title: "Your name in the browser, the inbox and the app",
+      rows: [
+        {
+          eyebrow: "In the browser",
+          title: "An address you own",
+          body: "Put the console and your family sign-up page on your own domain. Add two records where you manage your domain, and we take it from there.",
+          checks: [
+            "We check every 10 minutes for 3 days and tell you when it is live",
+            "The secure certificate renews by itself",
+            priceLine("own_domain"),
+          ],
+          shot: {
+            frame: "browser",
+            src: "/shots/white-label/domains.webp",
+            width: 1600,
+            height: 961,
+            theme: "light",
+            url: "app.academorix.com",
+            bar: "none",
+            tray: true,
+            flush: ["r", "b"],
+            alt: "Your own web address in the console: portal.elitesports.example waiting for DNS with its two records, and join.elitesports.example verified and live",
+            caption: "Each address shows its records and where it stands, from added to live.",
+          },
+        },
+        {
+          anchor: "own-email-sender",
+          eyebrow: "In the inbox",
+          title: "Emails from your own domain",
+          body: "Today families see your academy's name via Academorix. With your own email sender, emails leave from an address at your domain, and replies still reach you.",
+          checks: [
+            "Four records, checked for you",
+            "If a record is removed, sending moves back to Academorix at once, so nothing is lost",
+            priceLine("email_sender"),
+          ],
+          status: "coming",
+          shot: {
+            frame: "window",
+            src: "/shots/white-label/email-sender.webp",
+            width: 1600,
+            height: 1184,
+            theme: "light",
+            status: "coming",
+            tray: true,
+            flush: ["r", "b"],
+            alt: "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified",
+            caption: "Until every record is found, emails keep going via Academorix.",
+          },
+        },
+        {
+          eyebrow: "On the phone",
+          title: "One app that turns into yours",
+          body: "Families install the Academorix app and find your academy by its address. From there it opens in your crest and colours, and a member of two academies switches between them.",
+          checks: [
+            "Your crest and name before anyone signs in",
+            "Your colours on every screen once they are in",
+          ],
+          card: {
+            title: "Your own app in the stores",
+            status: "coming",
+            body: `A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. ${brandedAppLine()}`.trim(),
+          },
+          shot: {
+            frame: "phone",
+            src: "/shots/white-label/find-academy.webp",
+            width: 1056,
+            height: 2280,
+            theme: "light",
+            crop: 0.66,
+            alt: "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix",
+            caption: "Today: one Academorix app, branded at sign-in.",
+          },
+          lift: {
+            name: "Elite Sports Academy",
+            initial: "E",
+            note: "Found at elite.academorix.com",
+            alt: "Elite Sports Academy found, powered by Academorix",
+          },
+        },
       ],
-      looksLabel: "Look",
-      looks: [
-        { key: "bold", label: "Bold", note: "Your colour across the top" },
-        { key: "clean", label: "Clean", note: "Quiet ground, softer corners" },
-        { key: "night", label: "Night", note: "Dark ground, your colour on buttons" },
+    },
+    {
+      _type: "wlKit",
+      _key: "kit",
+      anchor: "brand-kit",
+      eyebrow: "Brand kit",
+      title: "Set your brand once, use it everywhere",
+      lede: "Upload your crest, pick your colours and Academorix checks the contrast. The family app, the sign-in page, emails, invoices and your website all pick them up.",
+      items: [
+        "Crest and academy name on every screen families see",
+        "Your colours, checked for readable contrast",
+        "English, Arabic and Russian wording, right to left included",
+        "The same look on invoices, emails and the website",
       ],
-      pause: pause("looks"),
-      alt: "Your academy site in the Bold, Clean and Night looks, one after another, all in the academy's blue",
-      mock: { site: SITE },
     },
     {
       _type: "wlTry",
@@ -344,42 +377,37 @@ const WHITE_LABEL: PageDoc = {
       mock: { site: SITE },
     },
     {
-      _type: "wlSurfaces",
-      _key: "surfaces",
-      anchor: "where",
-      eyebrow: "Where families meet you",
-      title: "Your name in the browser, the inbox and the app",
-      titleMark: "app",
-      lede: "Set your brand once in Academorix. The website, the family app, every email and every invoice follow it.",
-      tiles: [
-        {
-          key: "website",
-          caption: "Your website on your own address, with no Powered by Academorix.",
-          alt: "Elite Sports Academy's website on join.elitesports.example in its blue, with programmes and fees",
-        },
-        {
-          key: "app",
-          caption: "The family app in your crest and colours once they sign in.",
-          alt: "The family app home screen in the academy's blue: the next session and November fees to pay",
-        },
-        {
-          key: "email",
-          caption: "Emails from your own address; replies still reach you.",
-          alt: "An invoice email from news@mail.elitesports.example with the academy's crest and colour",
-        },
-        {
-          key: "invoice",
-          caption: "Invoices and receipts with your crest and your name only.",
-          alt: "An invoice PDF with the academy's crest, a coloured rule and its own name in the footer",
-        },
-      ],
-      mock: { site: SITE, email: EMAIL, invoice: INVOICE, app: APP },
+      _type: "wlRemove",
+      _key: "white-label",
+      anchor: "white-label",
+      tone: "muted",
+      eyebrow: "White label",
+      status: "coming",
+      title: "No Powered by Academorix",
+      lede: "Your crest, colours and name show on every plan. White label also removes our name from the places families and staff see, and brings your own fonts.",
+      price: fromLine("white_label"),
+      table: {
+        caption: "Where white label removes Powered by Academorix",
+        corner: "Where",
+        every: "Every plan",
+        with: "With white label",
+        everyCell: "Powered by Academorix",
+        withCell: "Your name only",
+        rows: [
+          "Your academy website and widgets",
+          "The sign-in page",
+          "The console's side rail",
+          "Invitation and notice emails",
+          "Invoice and receipt PDFs",
+          "The check-in screen at reception",
+        ],
+      },
     },
     {
       _type: "featureGrid",
       _key: "what-stays",
       anchor: "what-stays",
-      tone: "muted",
+      tone: "night",
       columns: 4,
       eyebrow: "Said plainly",
       title: "What stays Academorix, and why",
@@ -409,115 +437,42 @@ const WHITE_LABEL: PageDoc = {
     },
     {
       _type: "wlApps",
-      _key: "apps",
-      anchor: "apps",
-      eyebrow: "Apps",
-      title: "Your brand, one app at a time",
-      titleMark: "time",
-      lede: "Each part of your brand is an app with one price, added once in Apps. Higher plans include more of them. Prices are a month, in UAE dirhams, before VAT, and each is published before it goes on sale.",
-      items: [
-        {
-          key: "own_domain",
-          icon: "globe",
-          available: "Available",
-          title: "Own domain",
-          body: "Put the console and your family sign-up page on an address you own. Two records, checked for you.",
-          ...terms("own_domain"),
-        },
-        {
-          key: "white_label",
-          icon: "flag",
-          status: "coming",
-          title: "White label",
-          body: "Removes Powered by Academorix from your site, sign-in page, emails, invoices and check-in screen, and brings your own fonts.",
-          ...terms("white_label"),
-        },
-        {
-          key: "email_sender",
-          icon: "mail",
-          status: "coming",
-          title: "Own email sender",
-          body: "Emails leave from an address at your domain, and replies still reach you. Four records, checked for you.",
-          ...terms("email_sender"),
-        },
-        {
-          key: "branded_app",
-          icon: "phone",
-          status: "coming",
-          title: "Branded store app",
-          body: "A separate app with your name, icon and store page, under your own Apple and Google accounts.",
-          ...terms("branded_app"),
-        },
-      ],
+      _key: "prices",
+      anchor: "prices",
+      eyebrow: "Prices",
+      title: "Your brand, by plan",
+      lede: "A month, in UAE dirhams, no VAT charged. Each add-on has one price, bought once in Apps.",
+      link: { label: "See every add-on", href: "/pricing/add-ons" },
       table: {
-        caption: "Brand apps by plan",
-        corner: "By plan",
+        caption: "Brand add-ons by plan",
         columns: ACADEMY_PLAN_IDS.map(NAME),
         rows: [
           row("Crest, colours and name", "basic_look"),
-          row("Own domain", "own_domain"),
-          row("White label", "white_label"),
-          row("Own email sender", "email_sender"),
-          row("Branded store app", "branded_app"),
+          row("Your own domain", "own_domain"),
+          row("White label", "white_label", "coming"),
+          row("Own email sender", "email_sender", "coming"),
+          row("SMS sender name, through your own provider", "sms_sender_ae"),
+          row(
+            ADD_ONS.branded_app.billing === "year"
+              ? "Branded store app, billed yearly"
+              : "Branded store app",
+            "branded_app",
+            "coming",
+          ),
         ],
       },
-      note: [
-        "The branded store app also needs Apple and Google developer accounts in your academy's name.",
-        PLAN_PRICES,
-      ]
-        .filter(Boolean)
-        .join(" "),
-      link: { label: "See every add-on", href: "/pricing#add-ons" },
+      note: `The branded store app also${BRANDED_SETUP ? ` costs ${aed(BRANDED_SETUP)} once to set up, and` : ""} needs Apple and Google developer accounts in your academy's name.`,
     },
-    {
-      _type: "faq",
-      _key: "questions",
-      anchor: "questions",
-      eyebrow: "White label questions",
-      title: "What academies ask",
-      structuredData: true,
-      items: [
-        {
-          q: "What shows our brand on every plan?",
-          a: "Your crest, colours and academy name, on every plan: on your website, in the family app once a family finds your academy, in emails and on invoices. White label, when it arrives, also takes Powered by Academorix off them.",
-        },
-        {
-          q: "Can we use our own web address?",
-          a: `Yes. Put the console and your family sign-up page on an address you own: you add two records where you manage your domain, we check them for you and tell you when it is live, and the secure certificate renews by itself. ${terms("own_domain").lead}.${terms("own_domain").facts.length ? ` ${terms("own_domain").facts.join(". ")}.` : ""}`,
-        },
-        {
-          q: "Why do families still sign in at auth.academorix.com?",
-          a: "One sign-in place keeps passkeys and two-step sign-in working for every academy and makes a fake sign-in page easier to spot. Families come straight back to your address afterwards.",
-        },
-        {
-          q: "Do families need a different app?",
-          a: "No. Families install the Academorix app from the App Store or Google Play and type your academy's address; from then on it shows your crest and colours. A separate app with your own name, icon and store page is coming as the branded store app, and needs Apple and Google developer accounts in your academy's name.",
-        },
-        {
-          q: "Will emails come from our own address?",
-          a: "Today emails to families come from your academy's name via Academorix, and replies reach you. With the own email sender, which is coming, they leave from an address at your domain. If one of its records is removed, sending moves back to Academorix at once, so nothing is lost.",
-        },
-        {
-          q: "Does our brand work in Arabic?",
-          a: "Yes. Every look works in English and Arabic, right to left included, and follows each visitor's light or dark setting.",
-        },
-        {
-          q: "Where is our families' data kept?",
-          a: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.",
-        },
-        {
-          q: "Can we try it before we pay?",
-          a: `Yes. Start a ${TRIAL_DAYS}-day free trial on ${NAME(TRIAL_PLAN)}, with no card, and set your crest and colours in Brand settings. Your own domain can be connected once you choose a plan.`,
-        },
-      ],
-    },
+    { _type: "wlNext", _key: "next", anchor: "keep-exploring" },
     {
       _type: "cta",
       _key: "cta",
+      eyebrow: "Branding and white label",
       title: "See your academy in your own colours",
       body: "In a demo we load your crest and colours onto a practice academy and show you every place families will see them.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
+      fine: "The trial needs no card. No VAT on Academorix prices.",
     },
   ],
 };

@@ -1,95 +1,105 @@
 import { cn } from "@heroui/styles";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type {
   JobTourSection,
-  JobsSection,
   ProductShot,
+  RoleArt,
+  RoleRowSection,
   ShipStatus,
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
-import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
-import { Cap, Checks, Eyebrow, Section, Status } from "../../kit/base";
-import { PhoneCrop } from "../../kit/frames";
-import { Shot } from "../../kit/shot";
+import { Cap, Checks, Eyebrow, Section, Title } from "../../kit/base";
 import { ShipChip } from "../land-core";
 import type { SectionProps } from "../types";
+import { Art, Framed } from "./art";
 import { withFacts } from "./facts";
-import { mockupShot } from "./mockups";
 
 /**
- * A phone shot zoomed in a pale card and cut by the card's bottom edge (PAGE-TYPES section 7, item
- * 6): the top of the screen at a readable size, never a whole phone shrunk. The box's height is
- * reserved from the phone's width, so nothing moves when the picture loads.
+ * The picture side of a row. A composition (`art`) is drawn as the board composes it. A framed
+ * screen with a cut edge (`flush`) bleeds past the column to the section's edge on that side, at
+ * the board's width (782 px); one that stands alone keeps the board's width, or its column's.
  */
-function PhoneCard({ shot }: { shot: ProductShot }) {
-  const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
-  const theme = shot.theme ?? SHOT_THEMES[shot.src];
+function Picture({
+  shot,
+  art,
+  width,
+  settings,
+}: {
+  shot?: ProductShot;
+  art?: RoleArt;
+  width?: number;
+  settings: SiteSettingsDoc;
+}) {
+  if (art) return <Art art={art} className="mx-auto w-full" />;
+  if (!shot) return null;
+  const end = shot.flush?.includes("r");
+  const start = shot.flush?.includes("l");
+  const bleed = end || start;
+  const status = shot.status && shot.status !== "shipped" ? shot.status : null;
   return (
-    <figure className="ld-shot">
-      <div className="ro-phonecard">
-        <PhoneCrop
-          platform={shot.frame === "android" ? "android" : "ios"}
-          show={0.6}
-          theme={theme}
-          width={340}
-        >
-          <Image
-            alt={shot.image?.alt || shot.alt}
-            height={shot.height}
-            loader={sanity ? sanityLoader : undefined}
-            sizes="340px"
-            src={sanity ?? shot.src}
-            width={shot.width}
-          />
-        </PhoneCrop>
+    <figure
+      className={cn("ld-shot ro-pic", bleed && "ro-bleed", end && "is-end", start && "is-start")}
+      style={width ? { ["--ro-pic-w" as string]: `${width}px` } : undefined}
+    >
+      <div className="ro-pic-frame relative">
+        <Framed shot={shot} sizes={bleed ? "782px" : "(max-width: 899px) 92vw, 662px"} />
+        {status ? (
+          <span className="ld-corner">
+            <ShipChip settings={settings} status={status} />
+          </span>
+        ) : null}
       </div>
       {shot.caption ? <Cap>{shot.caption}</Cap> : null}
     </figure>
   );
 }
 
-/** One job: the words on one side, its screen on the other; every second row is flipped. */
-function JobRow({
+/** One row: the words on one side, the picture on the other; `flip` swaps the sides. */
+function Row({
   id,
   flip,
   lead,
+  heading,
   title,
+  mark,
   body,
   bullets,
   bulletStatus,
+  noteStatus,
   shot,
-  phoneCard,
+  art,
+  width,
   settings,
 }: {
   id: string;
   flip: boolean;
-  /** The counter line and any chip above the title. */
+  /** The line above the title (the counter or an eyebrow) and any chip. */
   lead: ReactNode;
+  heading: "h2" | "h3";
   title: string;
+  mark?: string;
   body: string;
   bullets: readonly string[];
-  /** A point not on sale yet carries its chip after its words. */
+  /** Points not on general sale yet carry their chip after their words. */
   bulletStatus?: readonly { text: string; status: ShipStatus }[];
-  shot: ProductShot;
-  /** Draw a phone shot zoomed in a card (`PhoneCard`) instead of as a whole phone. */
-  phoneCard?: boolean;
+  /** A chip under the points. */
+  noteStatus?: ShipStatus;
+  shot?: ProductShot;
+  art?: RoleArt;
+  width?: number;
   settings: SiteSettingsDoc;
 }) {
-  const phone = shot.frame === "phone" || shot.frame === "android";
-  const zoomed = phone && phoneCard;
   const statusOf = (text: string) => bulletStatus?.find((b) => b.text === text)?.status;
   return (
-    <li className={cn("ld-frow", flip && "flip")}>
+    <div className={cn("ld-frow ro-row", flip && "flip")}>
       <div className="ld-ftext">
         {lead}
-        <h3 className="ld-h2" id={id}>
+        <Title as={heading} id={id} mark={mark} size="h2">
           {title}
-        </h3>
+        </Title>
         <p className="ld-body text-muted">{withFacts(body)}</p>
         {bulletStatus?.length ? (
           <ul className="ld-checks">
@@ -107,55 +117,54 @@ function JobRow({
         ) : (
           <Checks items={bullets.map(withFacts)} />
         )}
+        {noteStatus ? <ShipChip settings={settings} status={noteStatus} /> : null}
       </div>
-      <div className={cn("min-w-0", phone && !zoomed && "mx-auto w-full max-w-[20rem]")}>
-        {zoomed ? (
-          <PhoneCard shot={shot} />
-        ) : (
-          <Shot
-            shot={shot}
-            sizes={phone ? "320px" : "(max-width: 899px) 92vw, 640px"}
-            words={settings.land.status}
-          />
-        )}
+      <div className="ro-side min-w-0">
+        <Picture art={art} settings={settings} shot={shot} width={width} />
       </div>
-    </li>
+    </div>
   );
 }
 
 /**
- * `jobTour` — the person's top jobs, one row each: "Job 1 of 4", the job, a sentence, three
- * points and the captured screen it happens in (with its caption). Rows alternate sides.
+ * `jobTour` — the person's top jobs (`#what-you-use` on the role pages), one row each: "Job 1 of
+ * 4", the job, a sentence, its points and the screen it happens in, as the board composes it (a
+ * console screen cut by the section's edge, or the zoomed phone with one card lifted in front).
+ * Rows alternate sides.
  */
 export function JobTour({ section, site }: SectionProps<JobTourSection>) {
   const id = section.anchor ?? section._key;
   const total = section.items.length;
   return (
-    <Section section={section} tight>
+    <Section className="ro-clip" section={section} tight>
       <ol className="flex flex-col gap-(--ld-sec-tight)">
         {section.items.map((job, i) => (
-          <JobRow
-            key={job.title}
-            body={job.body}
-            bulletStatus={job.bulletStatus}
-            bullets={job.bullets}
-            flip={i % 2 === 1}
-            id={`${id}-${i + 1}`}
-            lead={
-              section.counter || job.status ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  {section.counter ? (
-                    <Eyebrow>{fill(section.counter, { n: i + 1, total })}</Eyebrow>
-                  ) : null}
-                  <ShipChip settings={site.settings} status={job.status} />
-                </div>
-              ) : null
-            }
-            phoneCard={section.phoneCard}
-            settings={site.settings}
-            shot={job.shot}
-            title={job.title}
-          />
+          <li key={job.title}>
+            <Row
+              art={job.art}
+              body={job.body}
+              bulletStatus={job.bulletStatus}
+              bullets={job.bullets}
+              flip={i % 2 === 1}
+              heading="h3"
+              id={`${id}-${i + 1}`}
+              lead={
+                section.counter || job.status ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {section.counter ? (
+                      <Eyebrow>{fill(section.counter, { n: i + 1, total })}</Eyebrow>
+                    ) : null}
+                    <ShipChip settings={site.settings} status={job.status} />
+                  </div>
+                ) : null
+              }
+              noteStatus={job.noteStatus}
+              settings={site.settings}
+              shot={job.art ? undefined : job.shot}
+              title={job.title}
+              width={job.shotWidth}
+            />
+          </li>
         ))}
       </ol>
     </Section>
@@ -163,35 +172,28 @@ export function JobTour({ section, site }: SectionProps<JobTourSection>) {
 }
 
 /**
- * `jobs` — the earlier type: the same rows, each with the captured screen of its coded mockup
- * (`./mockups`) and a number in place of the counter line.
+ * `roleRow` — one feature on its own row ("Who viewed my child's data", "Consent centre", the
+ * desk's pickup check on a dark band): eyebrow, title, a sentence and its points beside the
+ * composed picture or the framed screen.
  */
-export function Jobs({ section, site }: SectionProps<JobsSection>) {
+export function RoleRow({ section, site }: SectionProps<RoleRowSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Section section={section} tight>
-      <ol className="flex flex-col gap-(--ld-sec-tight)">
-        {section.items.map((job, i) => (
-          <JobRow
-            key={job.title}
-            body={job.body}
-            bullets={job.bullets}
-            flip={i % 2 === 1}
-            id={`${id}-${i + 1}`}
-            lead={
-              <div className="flex flex-wrap items-center gap-3">
-                <span aria-hidden="true" className="ld-stat-v text-[40px]! text-mark">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                {job.badge ? <Status kind="new">{job.badge}</Status> : null}
-              </div>
-            }
-            settings={site.settings}
-            shot={mockupShot(job.mockup, job.mockupLabel)}
-            title={job.title}
-          />
-        ))}
-      </ol>
+    <Section className="ro-clip" head={false} id={id} section={section} tight>
+      <Row
+        art={section.art}
+        body={section.body}
+        bulletStatus={section.bulletStatus}
+        bullets={section.bullets}
+        flip={Boolean(section.flip)}
+        heading="h2"
+        id={`${id}-heading`}
+        lead={section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+        mark={section.titleMark}
+        settings={site.settings}
+        shot={section.shot}
+        title={section.title ?? ""}
+      />
     </Section>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * A provider's page `/integrations/<slug>` (board LandIntegrationDetail, canvas v21-3, drawn for
+ * A provider's page `/integrations/<slug>` (board LandIntegrationDetail, canvas v21-4, drawn for
  * QuickBooks): the provider header with its scene, the reading column beside the facts panel,
  * and three providers to look at next. Who the provider is (name, category, status, mark) comes
  * from the catalogue; the words from the page document.
@@ -17,7 +17,6 @@ import type {
 
 import { Checks, More } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
-import { Faq } from "../../kit/faq";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { integrationBySlug, type IntegrationEntry } from "./catalogue";
@@ -52,7 +51,7 @@ export function IntegrationHero({ section, doc, site }: SectionProps<Integration
         <div className="dt-hero-grid">
           <div className="flex min-w-0 flex-col items-start gap-6">
             <div className="dt-id">
-              <ProviderTile entry={entry} size="xl" />
+              {entry.mark ? <ProviderTile entry={entry} size="xl" /> : null}
               <span className="min-w-0">
                 <b>{entry.name}</b>
                 <small>{section.kicker}</small>
@@ -187,7 +186,7 @@ function ProviderStage({
     <div className="ig-scene dt-stage">
       <div className="dt-stage-card">
         <span className="ig-cell-h">
-          <ProviderTile entry={entry} size="lg" />
+          {entry.mark ? <ProviderTile entry={entry} size="lg" /> : null}
           <span className="min-w-0">
             <b>{entry.name}</b>
             <small>{categoryName(words, entry.category)}</small>
@@ -285,7 +284,14 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
           {section.faq ? (
             <>
               <h3>{section.faq.title}</h3>
-              <Faq items={section.faq.items} />
+              <dl className="dt-faq">
+                {section.faq.items.map((f) => (
+                  <div key={f.q}>
+                    <dt>{f.q}</dt>
+                    <dd>{f.a}</dd>
+                  </div>
+                ))}
+              </dl>
             </>
           ) : null}
         </div>

@@ -6,12 +6,15 @@ import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
 import { WlHero } from "./hero";
-import { WlApps, WlLooks, WlSurfaces, WlTry } from "./sections";
+import { WlPlaces } from "./places";
+import { WlApps, WlKit, WlNext, WlRemove, WlTry } from "./sections";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   wlHero: WlHero,
-  wlLooks: WlLooks,
+  wlPlaces: WlPlaces,
+  wlKit: WlKit,
   wlTry: WlTry,
-  wlSurfaces: WlSurfaces,
+  wlRemove: WlRemove,
   wlApps: WlApps,
+  wlNext: WlNext,
 } as Record<string, ComponentType<SectionProps<never>>>;

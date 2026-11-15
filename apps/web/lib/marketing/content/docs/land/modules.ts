@@ -1,8 +1,8 @@
 /**
  * Documents of the "modules" area in the 2026-11 redesign: the capability pages at
  * /product/<slug>, one `page` document each (slug `product-<slug>`, path `/product/<slug>`, served
- * by app/[locale]/product/[slug]). Boards: canvas-v21-3 LandModule<Name>P1..Pn (+ PhoneP1..Pn),
- * anatomy on canvas-v21-1 LandModuleTemplate and LandSectionCraft.
+ * by app/[locale]/product/[slug]). Boards: canvas-v21-4 (landing canvas v43, the frame pass)
+ * LandModule<Name>P1..Pn (+ PhoneP1..Pn), anatomy on LandModuleTemplate and LandSectionCraft.
  *
  * GUIDE FOR PAGE AGENTS (content only; the section types are documented at the top of
  * schema/land/modules.ts):
@@ -28,9 +28,12 @@
  *   bar itself is drawn by the shell. Sections without a topic get no anchor (the `_key` is used).
  * - Shots: `public/shots/modules/<page>-<part>[-n].webp`, e.g. `schedule-hero`,
  *   `schedule-hero-phone` (the phone board's composition), `schedule-timetable-1`. Capture the
- *   tray as the board crops it: `land-shot.mjs grab <Board> --selector ".lm-fr" --nth 0 --frame
- *   stage modules/<name>` (an unclipped copy of the board part lets you grab anything below the
- *   part's 3,200 px), then `land-shot-themes.mjs`. Use the `shot()` helper below.
+ *   tray as the board crops it, always from the lasting canvas folder (the shot tool's default):
+ *   `land-shot.mjs grab LandModule<Name>P<n> --selector ".lm-fr" --nth 0 --frame stage
+ *   modules/<name>`, from the part P<n> that holds the element (each part is the whole page
+ *   cut at another height). The grab records the board, so the screen is drawn as live HTML
+ *   once `land-live.mjs build` has run. Use the `shot()` helper below; the alt is the board's
+ *   `aria-label` on the frame.
  * - Words: every word is here. Prices, allowances, plan names and counts come from the price book
  *   (`@academorix/domain`: `ACADEMY_PLANS`, `METERS`, `ADD_ONS`, `TRIAL_DAYS`) through
  *   `formatMoney`; never typed. "Pro and up" is `PRO_AND_UP`.
@@ -141,7 +144,7 @@ const SCHEDULE: PageDoc = {
             "schedule-timetable-1",
             1152,
             993,
-            "The schedule builder listing the dates it will create for U12 Girls training, with a warning and a blocked date",
+            "The schedule builder listing the dates it will create for U14 Girls volleyball, with a warning and a blocked date",
           ),
         },
         {
@@ -161,7 +164,7 @@ const SCHEDULE: PageDoc = {
             "schedule-timetable-3",
             1152,
             993,
-            "The change dialog for U12 Girls training with this session, this and following, and all sessions, and what the change reaches",
+            "The change dialog for U14 Girls volleyball with this session, this and following, and all sessions, and what the change reaches",
           ),
         },
       ],
@@ -212,7 +215,7 @@ const SCHEDULE: PageDoc = {
             "schedule-attendance-1",
             1600,
             1005,
-            "The U12 Girls register with desk check-in times, a trial athlete not yet marked, and present, late, absent and excused buttons",
+            "The Squad swim register with desk check-in times, a trial athlete not yet marked, and present, late, absent and excused buttons",
           ),
         },
         {
@@ -262,7 +265,7 @@ const SCHEDULE: PageDoc = {
             "schedule-spaces-3",
             1152,
             993,
-            "The call-up for U12 Girls against Palm Coast Youth with nine going, three awaiting and two not going",
+            "The call-up for U14 Girls against Palm Coast Youth with nine going, three awaiting and two not going",
           ),
         },
       ],
@@ -306,7 +309,7 @@ const SCHEDULE: PageDoc = {
       title: "Tell families once. They see it before they ask",
       titleMark: "see it before they ask",
       quote:
-        "Friday, 15:50. The pitch is shut, three parents are already driving, and the only message is a text from a coach's own phone.",
+        "Friday, 15:50. The hall is shut, three parents are already driving, and the only message is a text from a coach's own phone.",
       quoteStyle: "pain",
       body: "Cancel or move the session on the calendar. Every family on the team gets one notice, and their replies, absences and cover requests come back to the register.",
       checks: [
@@ -321,13 +324,13 @@ const SCHEDULE: PageDoc = {
         "schedule-families",
         1600,
         1329,
-        "Notices on a guardian's phone that a session moved and another was cancelled, the coach's absence alerts, and the notice to U12 Girls sent to 14 of 14 families with their replies",
+        "Notices on a guardian's phone that a session moved and another was cancelled, the coach's absence alerts, and the notice to U14 Girls volleyball sent to 14 of 14 families with their replies",
       ),
       phoneShot: shot(
         "schedule-families-phone",
         1170,
-        1203,
-        "A notice that a session moved, and the notice to U12 Girls sent to every family with their replies",
+        1443,
+        "A notice that a session moved, and the notice to U14 Girls volleyball sent to every family with their replies",
       ),
     },
     {
@@ -413,16 +416,16 @@ const SCHEDULE: PageDoc = {
       tone: "muted",
       eyebrow: "Sample case",
       eyebrowNote: "An invented academy, sample data",
-      title: "How a hired pitch is caught",
+      title: "How a hired court is caught",
       sample: "Sample",
-      kicker: "Elite Sports Academy · U12 Girls · Thursday 4 February",
-      caseTitle: "A hired pitch, caught while the term is built",
+      kicker: "Elite Sports Academy · U14 Girls volleyball · Thursday 4 February",
+      caseTitle: "A hired court, caught while the term is built",
       steps: [
         {
           lead: "The builder flags Thu 4 Feb.",
-          text: "Pitch 2 is hired 16:00 to 18:00 by Gulf Corporate League.",
+          text: "Court 1 is hired 16:00 to 18:00 by Gulf Corporate League.",
         },
-        { lead: "Mariam moves the date to Pitch 1,", text: "which is free, in one tap." },
+        { lead: "Mariam moves the date to Court 2,", text: "which is free, in one tap." },
         {
           lead: "14 families get one notice,",
           text: "and Omar opens a register that is ready at 16:30.",
@@ -432,7 +435,7 @@ const SCHEDULE: PageDoc = {
         "schedule-case",
         1600,
         1054,
-        "The schedule builder showing the blocked Thursday 4 February date with a button to use Pitch 1",
+        "The schedule builder showing the blocked Thursday 4 February date with a button to use Court 2",
       ),
       footnote:
         "Sample data: Elite Sports Academy is an invented academy. Names, times and pitches are made up for this page.",
@@ -691,7 +694,7 @@ const FRONT_DESK: PageDoc = {
       phoneShot: shot(
         "front-desk-drawer-phone",
         1170,
-        1200,
+        2340,
         "The Z-report for Saturday with two tills closed and the variance signed off",
       ),
     },
@@ -822,7 +825,7 @@ const ENROLMENT: PageDoc = {
       shot: shot(
         "enrolment-hero",
         1600,
-        1063,
+        1015,
         "The Leads board in the console: seven stages from New to Lost, each lead with its child, source, next step, owner and due date, beside a completed registration and a lead that went from enquiry to trial to registered",
       ),
       phoneShot: shot(
@@ -1525,7 +1528,7 @@ const BRANCHES: PageDoc = {
         "branches-hero-phone",
         1050,
         1998,
-        "The sample Elite Sports Academy with its three branches, each with athletes, attendance and money collected, and the all-branches total",
+        "A tree of the sample Elite Sports Academy: three branches, Downtown, Marina and Al Ain, each with athletes, attendance and money collected, adding up to an all-branches roll-up, with a branch switch",
       ),
     },
     {

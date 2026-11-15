@@ -1,7 +1,7 @@
 /**
- * New section types of the "coach-studio" area (the layered Coach Studio page, boards
- * LandCoachStudioLayers*) — mirrors `apps/web/lib/marketing/content/schema/land/coach-studio.ts`
- * field for field.
+ * New section types of the "coach-studio" area (the layered Coach Studio page for every sport,
+ * boards LandCoachStudioLayers*, canvas v43) — mirrors
+ * `apps/web/lib/marketing/content/schema/land/coach-studio.ts` field for field.
  */
 import {
   bool,
@@ -17,6 +17,17 @@ import {
 } from "../../helpers";
 
 const LAYER_KEYS = ["surface", "zones", "players", "runs", "setPieces", "comments", "ai"];
+const BOARD_KEYS = [
+  "basketball",
+  "volleyball",
+  "football",
+  "handball",
+  "tennis",
+  "padel",
+  "pool",
+  "track",
+  "mat",
+];
 const CHIP_STATES = [
   { title: "On (tint and its mark)", value: "on" },
   { title: "Off (muted, struck eye)", value: "off" },
@@ -31,41 +42,70 @@ const chips = (name = "chips", member = "studioLayerChip") =>
     { preview: { select: { title: "label", subtitle: "state" } } },
   );
 
+const ledeShort = () =>
+  text("ledeShort", { rows: 2, description: "The lede on a phone (shorter)." });
+
+const sport = () =>
+  str("sport", {
+    required: true,
+    description: "The hero sport (its key) whose stack this section shows.",
+  });
+
 export const studioLayersHero = defineSection(
   "studioLayersHero",
   "Coach Studio hero (the board in layers)",
   [
-    text("ledeShort", { rows: 2, description: "The lede on a phone (shorter)." }),
+    ledeShort(),
     ctaList("ctas"),
-    strList("steps", {
+    str("badge", { description: 'The chip beside the lockup ("On every plan").' }),
+    str("lockupLabel", {
       required: true,
-      max: 3,
-      description: 'The three scroll states, in order ("Lift the layers" …).',
+      description: 'Accessible name of the lockup ("Studio by Academorix").',
     }),
-    str("stepsLabel", {
-      required: true,
-      description: 'Accessible name of the state chips ("Scroll states").',
-    }),
+    str("sportsLabel", { required: true, description: "Accessible name of the sport switch." }),
     objList(
-      "layers",
-      "studioLayer",
+      "sports",
+      "studioSport",
       [
-        str("key", {
+        str("key", { required: true, description: "Unique on the page; sections name it." }),
+        str("label", { required: true }),
+        str("board", { required: true, list: BOARD_KEYS, description: "Which drawing." }),
+        str("drill", { required: true, description: 'On the editor bar ("Horns, 5 v 5").' }),
+        str("surface", {
           required: true,
-          list: LAYER_KEYS,
-          description: "Which drawing the layer shows.",
+          description: 'On the editor bar ("Basketball · half court").',
         }),
-        str("title", { required: true }),
-        str("note", { required: true, description: "The line under the name." }),
-        strList("pills", { description: "Words painted on the layer's own drawing, in order." }),
+        text("stackLabel", {
+          required: true,
+          rows: 2,
+          description: "What the stack shows (alt text).",
+        }),
+        objList(
+          "layers",
+          "studioLayer",
+          [
+            str("key", {
+              required: true,
+              list: LAYER_KEYS,
+              description: "Which drawing the layer shows.",
+            }),
+            str("title", { required: true }),
+            str("note", { required: true, description: "The line under the name." }),
+            strList("pills", {
+              description: "Words painted on the layer's own drawing, in order.",
+            }),
+          ],
+          {
+            required: true,
+            max: 7,
+            description: "Bottom to top. The number shown (01 …) is the place in this list.",
+            preview: { select: { title: "title", subtitle: "note" } },
+          },
+        ),
       ],
-      {
-        required: true,
-        max: 7,
-        description: "Bottom to top. The number shown (01 …) is the place in this list.",
-        preview: { select: { title: "title", subtitle: "note" } },
-      },
+      { required: true, preview: { select: { title: "label", subtitle: "board" } } },
     ),
+    str("sport", { required: true, description: "The sport shown first (its key)." }),
     obj(
       "words",
       [
@@ -75,44 +115,23 @@ export const studioLayersHero = defineSection(
       ],
       { required: true, title: "Layer state words" },
     ),
-    text("stackLabel", {
-      required: true,
-      rows: 2,
-      description: "What the stack shows (alt text).",
-    }),
     str("legendLabel", {
       required: true,
       description: "Accessible name of the phone's layer list.",
     }),
-    obj("note", [str("label", { required: true }), text("body", { required: true, rows: 2 })], {
-      description: "The bracketed note beside the stack.",
-    }),
-    typed("editor", "productShot", {
-      required: true,
-      description: "The flat editor the layers settle into (a window shot with an empty board).",
-    }),
-    chips("flatChips"),
-    str("flatChipsLabel", {
-      required: true,
-      description: "Accessible name of the chips under the still editor (reduced motion).",
-    }),
   ],
   {
     requireTitle: true,
-    description:
-      "The board pulled apart into its layers; the state chips settle it into the flat editor.",
+    description: "The picked sport's board pulled apart into its layers, with the sport switch.",
   },
 );
 
 export const studioScrollStates = defineSection(
   "studioScrollStates",
-  "Coach Studio scroll states",
+  "Coach Studio states (apart, together, one board)",
   [
-    strList("rail", {
-      required: true,
-      max: 3,
-      description: 'The rail\'s marks ("0% scrolled" …).',
-    }),
+    ledeShort(),
+    sport(),
     objList(
       "states",
       "studioScrollState",
@@ -124,15 +143,16 @@ export const studioScrollStates = defineSection(
           rows: 2,
           description: "What the picture shows (alt text).",
         }),
+        bool("phone", { description: "Off: left out on a phone." }),
       ],
       { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
     ),
-    typed("editor", "productShot", {
+    typed("shot", "productShot", {
       required: true,
-      description: "The flat editor of the third state.",
+      description: "The flat board of the third state.",
     }),
   ],
-  { requireTitle: true, description: "The hero's three states side by side." },
+  { requireTitle: true, description: "The stack apart, closed up, and as one flat board." },
 );
 
 export const studioRules = defineSection(
@@ -155,94 +175,152 @@ const BLOCK_KINDS = [
   { title: "The Assistant's draft card", value: "draft" },
 ];
 
+/** `StudioBlock`: a piece of the product drawn in words. */
+const blocks = (o: { required?: boolean } = {}) =>
+  objList(
+    "blocks",
+    "studioBlock",
+    [
+      str("kind", { required: true, list: BLOCK_KINDS, radio: true }),
+      str("only", {
+        list: [
+          { title: "Wide screens only", value: "desktop" },
+          { title: "Phones only", value: "phone" },
+        ],
+      }),
+      str("icon", { list: ["zone", "steps", "share", "ai", "players", "plan", "week"] }),
+      str("title", { description: "The card's head, or the label over a row of chips." }),
+      str("meta"),
+      str("badge", { description: 'A status chip at the end of the head ("Staff only").' }),
+      objList(
+        "fields",
+        "studioBlockField",
+        [str("label", { required: true }), str("value", { required: true })],
+        { preview: { select: { title: "label", subtitle: "value" } } },
+      ),
+      str("chipIcon", { list: ["check", "eye"] }),
+      chips("chips", "studioBlockChip"),
+      strList("steps"),
+      num("step", { integer: true, min: 0, description: "The current step (0-based)." }),
+      strList("runs", { description: "{n} paints a shirt number, [[words]] an attached chip." }),
+      objList(
+        "week",
+        "studioWeekRow",
+        [
+          str("day", { required: true }),
+          str("title", { required: true }),
+          str("meta", { required: true }),
+          str("chip", { required: true }),
+        ],
+        { preview: { select: { title: "title", subtitle: "day" } } },
+      ),
+      objList(
+        "messages",
+        "studioMessage",
+        [
+          str("name", { required: true }),
+          str("time", { required: true }),
+          str("photo", {
+            required: true,
+            description: "Library id of the official photo (staff only).",
+          }),
+          text("text", { required: true, rows: 2 }),
+          str("mention"),
+        ],
+        { preview: { select: { title: "name", subtitle: "text" } } },
+      ),
+      obj("progress", [
+        str("label", { required: true }),
+        str("meta"),
+        num("done", { required: true, integer: true, min: 0 }),
+        num("total", { required: true, integer: true, min: 1 }),
+      ]),
+      text("body", { rows: 2 }),
+      strList("actions", { description: "Drawn buttons; the last one is the main one." }),
+      str("cap"),
+      str("note"),
+    ],
+    { required: o.required, preview: { select: { title: "title", subtitle: "kind" } } },
+  );
+
 export const studioLayerRow = defineSection(
   "studioLayerRow",
   "Coach Studio lifted layer",
   [
-    text("ledeShort", { rows: 2, description: "The lede on a phone (shorter)." }),
+    ledeShort(),
+    sport(),
     str("layer", { required: true, list: LAYER_KEYS, description: "The lifted layer." }),
-    strList("hidden", { list: LAYER_KEYS, description: "Layers switched off in this view." }),
-    str("liftNote", {
-      description: "The lifted label's line, when it differs from the layer's own.",
-    }),
     bool("flip", { description: "The stack on the end side." }),
-    str("layout", {
-      list: [
-        { title: "Stack beside the words", value: "row" },
-        { title: "Head on one line, stack beside a shot", value: "wide" },
-      ],
-      radio: true,
-    }),
     text("stackLabel", {
       required: true,
       rows: 2,
       description: "What the stack shows (alt text).",
     }),
-    objList(
-      "blocks",
-      "studioBlock",
-      [
-        str("kind", { required: true, list: BLOCK_KINDS, radio: true }),
-        str("only", {
-          list: [
-            { title: "Wide screens only", value: "desktop" },
-            { title: "Phones only", value: "phone" },
-          ],
-        }),
-        str("icon", { list: ["zone", "steps", "share", "ai"] }),
-        str("title", { description: "The card's head, or the label over a row of chips." }),
-        str("meta"),
-        str("badge", { description: 'A status chip at the end of the head ("Staff only").' }),
-        objList(
-          "fields",
-          "studioBlockField",
-          [str("label", { required: true }), str("value", { required: true })],
-          { preview: { select: { title: "label", subtitle: "value" } } },
-        ),
-        str("chipIcon", { list: ["check", "eye"] }),
-        chips("chips", "studioBlockChip"),
-        strList("steps"),
-        num("step", { integer: true, min: 0, description: "The current step (0-based)." }),
-        strList("runs", { description: "{n} paints a shirt number." }),
-        objList(
-          "messages",
-          "studioMessage",
-          [
-            str("name", { required: true }),
-            str("time", { required: true }),
-            str("photo", {
-              required: true,
-              description: "Library id of the official photo (staff only).",
-            }),
-            text("text", { required: true, rows: 2 }),
-            str("mention"),
-          ],
-          { preview: { select: { title: "name", subtitle: "text" } } },
-        ),
-        obj("progress", [
-          str("label", { required: true }),
-          str("meta"),
-          num("done", { required: true, integer: true, min: 0 }),
-          num("total", { required: true, integer: true, min: 1 }),
-        ]),
-        text("body", { rows: 2 }),
-        strList("actions", { description: "Drawn buttons; the last one is the main one." }),
-        str("cap"),
-        str("note"),
-      ],
-      { preview: { select: { title: "title", subtitle: "kind" } } },
-    ),
-    typed("shot", "productShot", {
-      description: "A product shot beside the stack (wide screens).",
-    }),
-    str("note"),
+    blocks(),
+    str("note", { description: "A small muted line at the end (wide screens)." }),
   ],
-  { requireTitle: true, description: "The stack with one layer lifted, beside what it does." },
+  {
+    requireTitle: true,
+    description: "A sport's stack with one layer lifted, beside what it does.",
+  },
 );
+
+export const studioSessionPlans = defineSection(
+  "studioSessionPlans",
+  "Coach Studio session plans",
+  [ledeShort(), blocks({ required: true })],
+  { requireTitle: true, description: "Words beside the plan cards." },
+);
+
+export const studioPresent = defineSection(
+  "studioPresent",
+  "Coach Studio Present mode",
+  [
+    ledeShort(),
+    typed("shot", "productShot", { required: true, description: "The tablet's screen." }),
+    obj(
+      "lift",
+      [
+        str("title", { required: true }),
+        str("body", { required: true }),
+        str("bodyShort", { description: "The line on a phone (shorter)." }),
+      ],
+      { required: true, description: "The step control lifted in front of the tablet." },
+    ),
+  ],
+  { requireTitle: true, description: "The tablet cut by its panel, the step control lifted." },
+);
+
+export const studioKinds = defineSection(
+  "studioKinds",
+  "Coach Studio kinds of board",
+  [
+    ledeShort(),
+    objList(
+      "kinds",
+      "studioKind",
+      [
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        typed("shot", "productShot", { required: true }),
+      ],
+      { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+  ],
+  { requireTitle: true, description: "The three kinds of board side by side." },
+);
+
+export const studioNext = defineSection("studioNext", "Coach Studio previous and next", [], {
+  description: "The sibling group's previous / next cards, from the navigation document.",
+});
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   studioLayersHero,
   studioScrollStates,
   studioRules,
   studioLayerRow,
+  studioSessionPlans,
+  studioPresent,
+  studioKinds,
+  studioNext,
 ];

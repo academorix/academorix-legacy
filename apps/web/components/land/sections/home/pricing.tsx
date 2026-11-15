@@ -12,8 +12,7 @@ import { cn } from "@heroui/styles";
 import type { Locale } from "@/lib/i18n/locale";
 import type { HomePricingSection, PricingTeaserSection } from "@/lib/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { More, Section, Status } from "../../kit/base";
+import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
 import { getPlanSummaries } from "../../util/pricing-data";
 import type { PlanSummary, SectionProps } from "../types";
 import { PlanPrice } from "./plan-price";
@@ -35,15 +34,18 @@ function PlanCards({
   labels,
   site,
   plans,
+  compact,
 }: {
   labels: Labels;
   site: SectionProps<HomePricingSection>["site"];
   plans: { named: readonly PlanSummary[]; priced: readonly PlanSummary[] };
+  /** The home's two-by-two cards: name and price only (board LandHome). */
+  compact?: boolean;
 }) {
   const { locale } = site;
   const limit = (n: number | null) => (n === null ? labels.unlimited : count(n, locale));
   return (
-    <ul className="ld-plans home-plans">
+    <ul className={cn("ld-plans home-plans", compact && "hpr-plans")}>
       {ACADEMY_PLAN_IDS.map((id: AcademyPlanId) => {
         const plan = ACADEMY_PLANS[id];
         const summary = plans.named.find((p) => p.id === id);
@@ -52,7 +54,7 @@ function PlanCards({
         // The AED amount is the price book's own; the other currencies are the pricing document's.
         const table = listed ? { ...listed, AED: plan.monthlyPriceMinor } : null;
         const from = plan.priceFrom && labels.from ? labels.from : undefined;
-        const featured = id === MOST_POPULAR_PLAN;
+        const featured = !compact && id === MOST_POPULAR_PLAN;
         const ai = AI_TOKEN_CREDITS_PER_MONTH[id];
         return (
           <li key={id} className={cn("ld-plan", featured && "pick")}>
@@ -71,18 +73,20 @@ function PlanCards({
                 <span>{labels.perMonth}</span>
               </span>
             )}
-            <dl className="ld-allow">
-              <dt>{labels.athletes}</dt>
-              <dd>{limit(plan.limits.athletes)}</dd>
-              <dt>{labels.staff}</dt>
-              <dd>{limit(plan.limits.staffLogins)}</dd>
-              {labels.aiCredits ? (
-                <>
-                  <dt>{labels.aiCredits}</dt>
-                  <dd>{limit(ai)}</dd>
-                </>
-              ) : null}
-            </dl>
+            {compact ? null : (
+              <dl className="ld-allow">
+                <dt>{labels.athletes}</dt>
+                <dd>{limit(plan.limits.athletes)}</dd>
+                <dt>{labels.staff}</dt>
+                <dd>{limit(plan.limits.staffLogins)}</dd>
+                {labels.aiCredits ? (
+                  <>
+                    <dt>{labels.aiCredits}</dt>
+                    <dd>{limit(ai)}</dd>
+                  </>
+                ) : null}
+              </dl>
+            )}
           </li>
         );
       })}
@@ -91,8 +95,9 @@ function PlanCards({
 }
 
 /**
- * `homePricing` — the home's plans: the head with the way to /pricing on its far side, the four
- * plan cards, and short notes under them (safety is never capped, nothing stops mid-month, VAT).
+ * `homePricing` — the home's plans (board LandHome): the head with the way to /pricing on the
+ * reading-start side; on the other, the four plans as small cards (name and price from the price
+ * book) with short lines under them (nothing stops mid-month, safety is never capped, add-ons).
  */
 export async function HomePricing({ section, site }: SectionProps<HomePricingSection>) {
   // The page context loads the plans only for the earlier teaser types; read them here otherwise.
@@ -100,24 +105,29 @@ export async function HomePricing({ section, site }: SectionProps<HomePricingSec
   // price book is written into (a translated copy can lag behind a price change).
   const named = site.plans.length ? site.plans : (await getPlanSummaries(site.locale)).plans;
   const priced = site.locale === "en" ? named : (await getPlanSummaries("en")).plans;
-  const plans = { named, priced };
+  const id = section.anchor ?? section._key;
   return (
-    <Section
-      headAside={<More href={section.link.href}>{section.link.label}</More>}
-      section={section}
-      tight
-    >
-      <PlanCards labels={section.labels} plans={plans} site={site} />
-      {section.notes?.length ? (
-        <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
-          {section.notes.map((n) => (
-            <li key={n.text} className="flex items-start gap-2 text-[14px] text-muted">
-              {n.icon ? <Icon className="mt-0.5 size-4 shrink-0 text-mark" name={n.icon} /> : null}
-              {n.text}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <Section head={false} id={id} tone={section.tone} tight>
+      <div className="hpr-grid">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+            {section.title ?? ""}
+          </Title>
+          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+          <More href={section.link.href}>{section.link.label}</More>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <PlanCards compact labels={section.labels} plans={{ named, priced }} site={site} />
+          {section.notes?.length ? (
+            <ul className="ld-checks">
+              {section.notes.map((n) => (
+                <li key={n.text}>{n.text}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
     </Section>
   );
 }

@@ -1,6 +1,7 @@
 /**
- * `downloadHub` — the top of `/download` (board LandDownload): the hero with the panel for the
- * visitor's device, then "Choose your device". Every link comes from the one source
+ * `downloadHub` — the top of `/download` (canvas v43 board LandDownload): the hero (the words and
+ * the panel for the visitor's device beside the console window and the cut phone, with the store
+ * buttons under them; no slanted panel), then "Choose your device". Every link comes from the one source
  * (`getDownloadLinks`, `APP_LINKS`, the newest desktop release): a desktop app with no installer
  * yet says "Coming soon" and offers the email sign-up, a phone app with no listing or public beta
  * offers the beta. No button is ever a dead link.
@@ -23,7 +24,8 @@ import { fill } from "@/lib/marketing/copy";
 import { getDownloadLinks } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
 
-import { Bars, Eyebrow, Head, Picto, Slab, Status, Title } from "../../kit/base";
+import { Eyebrow, Head, Picto, Status, Title } from "../../kit/base";
+import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { LeadPanel, type LeadAction } from "./lead";
 import { fileKind, fileSize, getReleaseInfo, releaseDate } from "./release";
@@ -149,32 +151,55 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
 
   return (
     <>
-      <section aria-labelledby={`${id}-heading`} className="ld-hero pb-12!" id={id}>
-        <Slab className="w-[34%]!" tone="soft" />
-        <Bars className="abs end-24 top-14 max-[899px]:hidden" size="lg" />
-        <div className="ld-wrap flex flex-col gap-8">
-          <div className="flex max-w-[1100px] flex-col items-start gap-5">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <Title
-              as="h1"
-              className="ap-fit"
-              id={`${id}-heading`}
-              mark={section.titleMark}
-              size="display"
-            >
-              {section.title}
-            </Title>
-            <p className="ld-lead max-w-[62ch] text-muted">{body}</p>
+      <section
+        aria-labelledby={`${id}-heading`}
+        className="ld-hero pb-12! [--ld-display-size:clamp(44px,5vw,72px)]"
+        id={id}
+      >
+        <div className="ld-wrap ap-hero">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex flex-col items-start gap-5">
+              {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+              <Title
+                as="h1"
+                className="ap-fit"
+                id={`${id}-heading`}
+                mark={section.titleMark}
+                size="display"
+              >
+                {section.title}
+              </Title>
+              <p className="ld-lead">{body}</p>
+            </div>
+            <LeadPanel
+              actions={actions}
+              fallbackBody={section.lead.fallbackBody}
+              fallbackTitle={section.lead.fallbackTitle}
+              others={section.lead.others}
+              othersHref={`#${devicesId}`}
+              storeLabels={store}
+              stores={stores}
+            />
           </div>
-          <LeadPanel
-            actions={actions}
-            fallbackBody={section.lead.fallbackBody}
-            fallbackTitle={section.lead.fallbackTitle}
-            others={section.lead.others}
-            othersHref={`#${devicesId}`}
-            storeLabels={store}
-            stores={stores}
-          />
+          {section.art ? (
+            <div className="ap-art">
+              <div className="ap-dev">
+                <div className="ap-con">
+                  <Shot caption={false} priority shot={section.art.console} sizes="272px" tray />
+                </div>
+                <div className="ap-phone">
+                  <Shot
+                    caption={false}
+                    crop={0.76}
+                    priority
+                    shot={section.art.phone}
+                    sizes="262px"
+                  />
+                </div>
+              </div>
+              <StoreBadges labels={store} links={stores} />
+            </div>
+          ) : null}
         </div>
       </section>
 

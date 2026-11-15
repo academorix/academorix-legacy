@@ -1,8 +1,8 @@
 /**
  * The frame of the site's utility pages in the 2026-11 design (the "flows": `/join/<token>`,
  * `/pay/<token>`, `/s/<token>`, `/auth/magic`, `/documents/sign/<id>`, the 404 and the error
- * page). The hero vocabulary of the marketing pages (`ld-hero`, the soft slab on the lean, the
- * eyebrow and the display title) with the page's task under the title and a brand illustration on
+ * page). The hero vocabulary of the marketing pages (`ld-hero`, the eyebrow and the display
+ * title; no slanted panel in a hero, owner rule of 15 Nov) with the page's task under the title and a brand illustration on
  * the far side. No state and no server-only import: the 404 and error pages are client components.
  */
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 
 import { BrandIllustration } from "@/components/site/spot-illustration";
 
-import { Bars, Eyebrow, Slab, Title, type TitleSize } from "../../kit/base";
+import { Bars, Eyebrow, Title, type TitleSize } from "../../kit/base";
 
 export function FlowHero({
   eyebrow,
@@ -27,7 +27,7 @@ export function FlowHero({
 }: {
   eyebrow: string;
   title: string;
-  /** The one word of the title on the lime slab. */
+  /** The word of the title behind the lime marker. */
   mark?: string;
   /** id of the h1 (the section's `aria-labelledby`). */
   titleId: string;
@@ -43,7 +43,6 @@ export function FlowHero({
 }) {
   return (
     <section aria-labelledby={titleId} className={cn("ld-hero ld-flow", className)} role={role}>
-      {illustration ? <Slab tone="soft" /> : null}
       <div
         className={cn(
           "ld-wrap grid items-center gap-(--ld-col-gap)",

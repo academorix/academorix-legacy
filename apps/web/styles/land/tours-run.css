@@ -1,5 +1,5 @@
 /* Styles of the "tours-run" area: what the Pay, Finance, Coaching, app and Messaging boards
-   (canvas-v21-3) draw beyond the capability template (styles/land/modules.css, whose classes these
+   (canvas-v21-4) draw beyond the capability template (styles/land/modules.css, whose classes these
    sections also use). Tokens only; logical properties; everything inside @layer components. No
    motion: entrances arrive with PAGE-TYPES section 8. */
 @layer components {
@@ -14,6 +14,19 @@
         transparent 70%
       ),
       var(--background);
+  }
+  /* The product's "by Academorix" lockup in place of the hero label (LandModulePayments): the
+     file's built-in clear space is cropped as the board crops it (0.75 px a unit). */
+  .run-lockup {
+    display: block;
+    flex: none;
+    margin-block: -16px -12px;
+    margin-inline: -10px -14px;
+    line-height: 0;
+  }
+  .run-lockup img {
+    width: auto;
+    height: 95px;
   }
   .run-chips {
     display: flex;

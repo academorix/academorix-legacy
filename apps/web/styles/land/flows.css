@@ -271,6 +271,231 @@
     background: var(--danger-soft);
     color: var(--danger-soft-foreground);
   }
+
+  /* ── the system status page (boards LandStatus, LandStatusIncident): a 960 px column ──────── */
+  .sx {
+    padding: 48px var(--ld-gutter) 0;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .sx-wrap {
+    width: min(100%, 960px);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .sx-h {
+    font: 600 22px / 1.25 var(--font-sans);
+  }
+  .sx-sample {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0 0 -16px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 14px;
+  }
+  .sx-card {
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .sx-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+  }
+  .sx-edge-ok {
+    box-shadow:
+      inset 4px 0 0 var(--success),
+      var(--surface-shadow);
+  }
+  .sx-edge-warn {
+    box-shadow:
+      inset 4px 0 0 var(--warning),
+      var(--surface-shadow);
+  }
+  .sx-edge-down {
+    box-shadow:
+      inset 4px 0 0 var(--danger),
+      var(--surface-shadow);
+  }
+  [dir="rtl"] .sx-edge-ok {
+    box-shadow:
+      inset -4px 0 0 var(--success),
+      var(--surface-shadow);
+  }
+  [dir="rtl"] .sx-edge-warn {
+    box-shadow:
+      inset -4px 0 0 var(--warning),
+      var(--surface-shadow);
+  }
+  [dir="rtl"] .sx-edge-down {
+    box-shadow:
+      inset -4px 0 0 var(--danger),
+      var(--surface-shadow);
+  }
+  .sx-banner-ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-lg);
+  }
+  .sx-banner-ic svg {
+    width: 30px;
+    height: 30px;
+  }
+  .sx-banner-ic.sx-ok {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .sx-banner-ic.sx-warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .sx-banner-ic.sx-down {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  .sx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    min-height: 24px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .sx-chip svg {
+    width: 13px;
+    height: 13px;
+  }
+  .sx-chip.sx-ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .sx-chip.sx-warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .sx-chip.sx-down {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  .sx-key {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-sm);
+  }
+  .sx-key-ok {
+    background: var(--success);
+  }
+  .sx-key-warn {
+    background: var(--warning);
+  }
+  .sx-key-down {
+    background: var(--danger);
+  }
+  .sx-list {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+  }
+  .sx-comp {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--separator);
+  }
+  .sx-comp:first-child {
+    border-top: 0;
+  }
+  .sx-bars {
+    display: grid;
+    grid-template-columns: repeat(90, minmax(0, 1fr));
+    gap: 2px;
+    height: 28px;
+  }
+  .sx-bars i {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--success);
+  }
+  .sx-bars i.w {
+    background: var(--warning);
+  }
+  .sx-bars i.d {
+    background: var(--danger);
+  }
+  .sx-inc {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 24px;
+  }
+  .sx-upd {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 16px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .sx-upd dt {
+    font-weight: 600;
+  }
+  .sx-upd dd {
+    margin: 0;
+    color: var(--muted);
+  }
+  .sx-upd dd b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .sx-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 24px 0 48px;
+    border-top: 1px solid var(--separator);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  @media (max-width: 639px) {
+    .sx-bars {
+      gap: 1px;
+      height: 24px;
+    }
+    .sx-banner {
+      flex-wrap: wrap;
+      padding: 20px;
+    }
+    .sx-banner-ic {
+      width: 48px;
+      height: 48px;
+    }
+    .sx-upd {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+    .sx-comp {
+      padding: 14px 16px;
+    }
+    .sx-inc {
+      padding: 16px;
+    }
+  }
 }
 
 /* ── consent banner (boards LandNav, LandMenuPhone) ─────────────────────────────────────────────────

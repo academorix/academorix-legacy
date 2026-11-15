@@ -1,7 +1,7 @@
 /**
  * Documents of the "integrations" area in the 2026-11 redesign (part of the local snapshot, the
  * seed of the Sanity dataset): the directory `/integrations` (board LandIntegrations, canvas
- * v21-3) and one page per provider at `/integrations/<slug>` (board LandIntegrationDetail, drawn
+ * v21-4) and one page per provider at `/integrations/<slug>` (board LandIntegrationDetail, drawn
  * for QuickBooks). Both pages are new: no earlier document had these slugs.
  *
  * Which providers exist, their category and status come from the product's catalogue
@@ -175,10 +175,12 @@ const comingNames = INTEGRATION_DIRECTORY.filter(
 ).map((e) => e.name);
 
 const connectorShot: ProductShot = {
-  frame: "window",
+  frame: "browser",
   src: "/shots/integrations/connector-footbar.webp",
   width: 1600,
   height: 726,
+  url: "app.academorix.com",
+  bar: "address",
   alt: "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected",
   caption:
     "A connector's own page in the console: what it can see, who connected it, and what happens on disconnect.",
@@ -206,9 +208,18 @@ const directory: PageDoc = {
       title: "Does it work with Stripe, WhatsApp, our calendar?",
       titleMark: "our calendar?",
       body: "Yes, and each connection says what it does with your data. Connect your own accounts from the console, free on every plan, and see what is live today and what is coming next.",
-      primary: { label: TRIAL, href: START_TRIAL_HREF },
+      primary: { label: "Book a demo", href: DEMO_HREF },
       secondary: { label: "How Apps works", href: "/product/apps" },
-      mosaicLabel: "Providers an academy can connect, by category",
+      hubLabel: "Providers an academy can connect, by what they do",
+      groups: [
+        { label: "Payments", providers: ["stripe"] },
+        { label: "Messaging", providers: ["twilio", "whatsapp", "resend"] },
+        { label: "Accounting", providers: ["quickbooks", "xero", "odoo"] },
+        { label: "Calendar", providers: ["google-calendar"] },
+        { label: "Ads and social", providers: ["meta", "tiktok"] },
+        { label: "Support", providers: ["intercom"] },
+        { label: "Automation", providers: ["zapier"] },
+      ],
       liveKey: "Live today: {count}",
       comingKey: "Coming: {count}",
       worksWith: "Works with, not endorsed by",
@@ -320,7 +331,7 @@ const directory: PageDoc = {
         href: "/white-label",
       },
     },
-    DIRECTORY_CLOSE,
+    { ...DIRECTORY_CLOSE, quiet: true },
   ],
 };
 
@@ -496,10 +507,10 @@ function accounting(e: IntegrationEntry): DetailWords {
     ],
     shot: qb
       ? {
-          frame: "window",
+          frame: "browser",
           src: "/shots/integrations/quickbooks-accounts.webp",
           width: 1600,
-          height: 826,
+          height: 849,
           alt: "Mapping Academorix fee types to QuickBooks accounts and tax codes",
           caption: "Accounts and tax: map each fee type to an account once.",
           ...(shotStatus ? { status: shotStatus } : {}),
@@ -567,10 +578,10 @@ function accounting(e: IntegrationEntry): DetailWords {
       ? {
           badge: "Posts to your books",
           shot: {
-            frame: "window",
+            frame: "browser",
             src: "/shots/integrations/quickbooks-sync-log.webp",
             width: 1600,
-            height: 792,
+            height: 1013,
             alt: "The QuickBooks sync log: invoices, payments and refunds posted, and one invoice waiting for a tax code",
             ...(shotStatus ? { status: shotStatus } : {}),
           },

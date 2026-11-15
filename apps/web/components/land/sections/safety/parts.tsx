@@ -1,5 +1,6 @@
 import { cn } from "@heroui/styles";
-import type { ReactNode } from "react";
+import Image from "next/image";
+import type { CSSProperties, ReactNode } from "react";
 
 import type {
   ProductShot,
@@ -7,8 +8,11 @@ import type {
   SectionBase,
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
+import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
-import { Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
+import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
+import { Lift } from "../../kit/frames";
+import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import { Shot } from "../../kit/shot";
 
 /**
@@ -39,63 +43,100 @@ export function Points({
   );
 }
 
+/** The element lifted in front of a zoomed phone: the board's markup drawn live, else its picture. */
+function LiftScreen({ shot }: { shot: ProductShot }) {
+  const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
+  const alt = shot.image?.alt || shot.alt;
+  const live = sanity ? null : liveShotKey(shot.src);
+  if (live) return <LiveShot alt={alt} name={live} theme={shot.theme} />;
+  return (
+    <Image
+      alt={alt}
+      height={shot.height}
+      loader={sanity ? sanityLoader : undefined}
+      sizes="300px"
+      src={sanity ?? shot.src}
+      width={shot.width}
+    />
+  );
+}
+
 /**
- * A shot drawn no wider than the board drew it: a cropped detail at half its 2x capture, a phone
- * at the board's 300 px; centred in its column.
+ * A screen of the safety page as the board frames it. A phone is the zoomed phone cut by its box
+ * (PAGE-TYPES section 7 item 6) with one element lifted in front of it (`lift`, on the reading-start
+ * side in the hero, the end side in the rows); a console screen sits in its tray, cut where the
+ * board cuts it (the shot's `flush`). `width` is the board's drawn width; it narrows with the
+ * column. The caption goes under the frame.
  */
 export function SafetyShot({
   shot,
   settings,
+  width,
+  lift,
+  liftWidth = 292,
+  liftSide = "end",
   priority,
   className,
 }: {
   shot: ProductShot;
   settings: SiteSettingsDoc;
+  width?: number;
+  lift?: ProductShot;
+  liftWidth?: number;
+  liftSide?: "start" | "end";
   priority?: boolean;
   className?: string;
 }) {
   const phone = shot.frame === "phone" || shot.frame === "android";
-  const max = phone ? 300 : Math.round(shot.width / 2);
+  const max = width ?? (phone ? 372 : 708);
   return (
-    <div className={cn("mx-auto w-full min-w-0", className)} style={{ maxWidth: `${max}px` }}>
-      <Shot
-        priority={priority}
-        shot={shot}
-        sizes={phone ? "300px" : `(max-width: 899px) 92vw, ${max}px`}
-        words={settings.land.status}
-      />
+    <div className={cn("sf-media", className)} style={{ maxWidth: `${max}px` }}>
+      <div className="relative">
+        <Shot
+          caption={false}
+          priority={priority}
+          shot={shot}
+          sizes={phone ? "360px" : `(max-width: 899px) 92vw, ${max}px`}
+          words={settings.land.status}
+        />
+        {lift ? (
+          <Lift
+            className={cn("sf-lift", liftSide === "start" ? "sf-lift-start" : "sf-lift-end")}
+            style={{ ["--sf-lift-w" as string]: `${liftWidth}px` } as CSSProperties}
+          >
+            <LiftScreen shot={lift} />
+          </Lift>
+        ) : null}
+      </div>
+      {shot.caption ? <Cap>{shot.caption}</Cap> : null}
     </div>
   );
 }
 
 /**
  * One feature section of the safety page: eyebrow, title (its marked word on the lime slab), lede
- * and points beside a shot or a coded panel (`aside`). `flip` puts the picture on the reading-start
- * side on wide screens (the rows alternate down the page); on a phone the words always come first.
+ * and points beside a screen or a coded panel (`aside`). `flip` puts the picture on the
+ * reading-start side on wide screens (the rows alternate down the page); on a phone the words
+ * always come first.
  */
 export function SafetyRow({
   section,
-  settings,
-  shot,
-  aside,
+  media,
   flip,
   points,
   titleSize = "h2",
   children,
 }: {
   section: SectionBase & { title?: string };
-  settings: SiteSettingsDoc;
-  shot?: ProductShot;
-  /** A coded panel instead of a shot (the ratio rules). */
-  aside?: ReactNode;
+  /** The screen (`SafetyShot`) or a coded panel (the ratio rules). */
+  media?: ReactNode;
   flip?: boolean;
   points: readonly SafetyPoint[];
   titleSize?: TitleSize;
-  /** More under the points (the concern steps). */
+  /** More under the points (the concern flow). */
   children?: ReactNode;
 }) {
   const id = section.anchor ?? section._key;
-  const media = shot ? <SafetyShot settings={settings} shot={shot} /> : (aside ?? null);
   return (
     <Section head={false} id={id} tight tone={section.tone}>
       <div className={cn(media ? "ld-frow" : "ld-narrow", media && flip && "flip")}>

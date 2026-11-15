@@ -149,298 +149,6 @@
     outline-offset: 2px;
   }
 
-  /* ══ the hero (owner spec, 14 Nov evening; canvas v22 LandHomeP1, LandHeroScenes) ══════════════ */
-  .home-hero-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
-  }
-  .home-hero-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 24px;
-    max-width: 860px;
-  }
-  /* the tabs beside the stage: 380 px of tabs, the stage takes the rest at a locked 772 : 500 */
-  .hs-wide {
-    display: grid;
-    grid-template-columns: 380px minmax(0, 1fr);
-    gap: 48px;
-    align-items: start;
-  }
-  .hs-narrow {
-    display: none;
-  }
-  .hs-side {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
-  .hs-side > .ld-label {
-    padding-inline: 12px;
-  }
-  /* stacked pressable items: a 4 px gap, 6 px to the list's edge, each keeps its corners */
-  .hs-tabs {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px;
-    margin: -6px;
-  }
-  .hs-tab {
-    position: relative;
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-    row-gap: 2px;
-    width: 100%;
-    min-height: 56px;
-    padding: 8px 12px;
-    border: 0;
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--foreground);
-    text-align: start;
-    font: 600 17px/1.3 var(--font-sans);
-    transition:
-      background-color 140ms ease,
-      box-shadow 140ms ease;
-  }
-  .hs-tab > .ld-picto {
-    grid-row: 1 / span 2;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius);
-    transition: background-color 140ms ease;
-  }
-  .hs-tab > .ld-picto svg {
-    width: 22px;
-    height: 22px;
-  }
-  .hs-tab-l {
-    min-width: 0;
-  }
-  /* the chosen tab's line keeps two lines' room, so the list never changes height */
-  .hs-tab > small {
-    grid-column: 2;
-    display: none;
-    min-height: calc(2 * 1.45em);
-    font: 400 14px/1.45 var(--font-sans);
-    color: var(--muted);
-  }
-  .hs-tab > .hs-bar {
-    grid-column: 1 / -1;
-    display: none;
-    height: 4px;
-    margin-top: 8px;
-  }
-  .hs-tab[aria-selected="true"] {
-    background: var(--surface);
-    box-shadow: var(--surface-shadow);
-  }
-  .hs-tab[aria-selected="true"] > small,
-  .hs-tab[aria-selected="true"] > .hs-bar {
-    display: block;
-  }
-  .hs-tab[aria-selected="true"] > .ld-picto {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-  @media (hover: hover) {
-    .hs-tab:not([aria-selected="true"]):hover {
-      background-color: var(--surface-secondary);
-    }
-  }
-  .hs-tab:not([aria-selected="true"]):active {
-    background-color: var(--surface-tertiary);
-    transform: scale(0.99);
-  }
-  [lang="ar"] :is(.hs-tab, .hs-tab > small, .hs-chip, .hs-who b, .hs-who small) {
-    font-family: var(--font-arabic);
-  }
-  /* the bar that times a scene: fills in 6 s (its animation ends the scene) */
-  .hs-bar {
-    position: relative;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: var(--surface-tertiary);
-  }
-  .hs-bar > i {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--mark);
-    transform-origin: left center;
-    animation-name: hs-fill;
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
-  }
-  [dir="rtl"] .hs-bar > i {
-    transform-origin: right center;
-  }
-  .hs-bar > i.is-full {
-    animation: none;
-  }
-  @keyframes hs-fill {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
-  }
-  .hs-ctl {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    padding: 8px 12px 0;
-  }
-  .hs-iconbtn {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-    transition: background-color 140ms ease;
-  }
-  @media (hover: hover) {
-    .hs-iconbtn:hover {
-      background-color: var(--surface-secondary);
-    }
-  }
-  .hs-iconbtn:active {
-    background-color: var(--surface-tertiary);
-    transform: scale(0.98);
-  }
-  .hs-iconbtn svg {
-    width: 18px;
-    height: 18px;
-  }
-  /* the stage: one box of locked ratio; every scene is composed inside it */
-  .hs-stage {
-    position: relative;
-    aspect-ratio: 772 / 500;
-    overflow: hidden;
-    border-radius: calc(var(--radius-lg) * 2);
-    background: var(--surface);
-    box-shadow: var(--surface-shadow);
-    isolation: isolate;
-  }
-  .hs-slab {
-    position: absolute;
-    z-index: -1;
-    inset-block: 0;
-    inset-inline-end: -18%;
-    width: 58%;
-    background: var(--accent-soft);
-    transform: skewX(var(--lean));
-    transform-origin: 0 100%;
-  }
-  [dir="rtl"] .hs-slab {
-    transform: skewX(calc(var(--lean) * -1));
-  }
-  .hs-stage > .hs-bars {
-    position: absolute;
-    z-index: 1;
-    inset-inline-start: 28px;
-    bottom: 28px;
-  }
-  .hs-count {
-    position: absolute;
-    z-index: 3;
-    inset-inline-end: 24px;
-    top: 32px;
-    font: 600 13px/1 var(--font-sans);
-    letter-spacing: 0.06em;
-    color: var(--accent-soft-foreground);
-    font-variant-numeric: tabular-nums;
-  }
-  .hs-scene,
-  .hs-pscene {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity 500ms ease,
-      visibility 0s 500ms;
-  }
-  .hs-scene.is-on,
-  .hs-pscene.is-on {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 500ms ease;
-  }
-  .hs-who {
-    position: absolute;
-    z-index: 3;
-    inset-inline-start: 24px;
-    top: 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    max-width: calc(100% - 140px);
-    padding: 8px 20px 8px 8px;
-    padding-inline: 8px 20px;
-    border-radius: 9999px;
-    background: var(--background);
-    color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
-  }
-  .hs-who .hp-face img {
-    border-radius: 27%;
-  }
-  .hs-who b {
-    display: block;
-    font: 600 15px/1.25 var(--font-sans);
-  }
-  .hs-who small {
-    display: block;
-    font: 400 13px/1.3 var(--font-sans);
-    color: var(--muted);
-  }
-  /* the device rises a little as its scene comes in (transform only) */
-  .hs-dev {
-    position: absolute;
-    z-index: 2;
-    translate: 0 16px;
-    transition: translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  .is-on > .hs-dev,
-  .is-on > .hs-pdev {
-    translate: 0 0;
-  }
-  .hs-dev .ld-shot {
-    margin: 0;
-  }
-  /* positions from the board's 772 × 500 stage */
-  .hs-browser {
-    inset-inline-start: 8.5%;
-    top: 16.8%;
-    width: 82.9%;
-  }
-  .hs-tablet {
-    inset-inline-start: 8.2%;
-    top: 16.8%;
-    width: 83.7%;
-  }
-  .hs-phone {
-    inset-inline-start: 33.3%;
-    top: 20%;
-    width: 33.4%;
-  }
-  .hs-phone .ld-shot > div {
-    max-width: none;
-  }
-
   /* ══ the holo player card (board LandPlayerCardHolo) ════════════════════════════════════════════
      The tier faces mix the brand's fixed palette (amber, night, ink, graphite, chalk, white, volt):
      the card is artwork (ui.md: the tier frame is a gradient exception) and looks the same on a
@@ -1450,10 +1158,6 @@
 
   /* ══ widths ═════════════════════════════════════════════════════════════════════════════════════ */
   @media (max-width: 1199px) {
-    .hs-wide {
-      grid-template-columns: 300px minmax(0, 1fr);
-      gap: 32px;
-    }
   }
   @media (max-width: 1099px) {
     .hc-sec {
@@ -1476,28 +1180,6 @@
     }
   }
   @media (max-width: 899px) {
-    /* tablets: the tabs in three columns over the stage; the bar keeps its own room */
-    .hs-wide {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-    }
-    .hs-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .hs-tab {
-      min-height: 64px;
-      padding-block: 8px 16px;
-    }
-    .hs-tab[aria-selected="true"] > small {
-      display: none;
-    }
-    .hs-tab > .hs-bar {
-      position: absolute;
-      inset-inline: 12px;
-      bottom: 6px;
-      margin: 0;
-    }
     .hp-lead {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1512,121 +1194,6 @@
     }
   }
   @media (max-width: 767px) {
-    /* the phone's own hero (LandHomePhoneP1): the whole of it inside the first screen */
-    .home-hero {
-      display: flex;
-      flex-direction: column;
-      height: clamp(600px, calc(100svh - var(--ld-header-h)), 860px);
-      padding-block: 24px 0;
-      overflow: hidden;
-    }
-    .home-hero > .home-hero-slab {
-      top: 55%;
-      width: 64%;
-    }
-    .home-hero-wrap {
-      flex: 1;
-      gap: 16px;
-      width: 100%;
-      min-height: 0;
-    }
-    .home-hero-copy {
-      gap: 16px;
-    }
-    .home-hero-copy .ld-actions .btn,
-    .home-hero-copy .ld-actions a {
-      min-width: 0;
-    }
-    .hs-root {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .hs-wide {
-      display: none;
-    }
-    .hs-narrow {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      gap: 16px;
-      min-height: 0;
-    }
-    /* the persona chips: one row that scrolls sideways, the chosen chip with its bar */
-    .hs-chips {
-      display: flex;
-      gap: 8px;
-      margin-inline: calc(var(--ld-gutter) * -1);
-      padding: 2px var(--ld-gutter);
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      scroll-padding-inline: var(--ld-gutter);
-      scrollbar-width: none;
-      flex: none;
-    }
-    .hs-chips::-webkit-scrollbar {
-      display: none;
-    }
-    .hs-chip {
-      position: relative;
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      height: 44px;
-      padding: 0 16px;
-      border: 0;
-      border-radius: 9999px;
-      background: var(--surface-secondary);
-      color: var(--foreground);
-      font: 600 15px/1 var(--font-sans);
-      white-space: nowrap;
-      overflow: hidden;
-      scroll-snap-align: start;
-      transition:
-        background-color 140ms ease,
-        box-shadow 140ms ease;
-    }
-    .hs-chip[aria-selected="true"] {
-      background: var(--surface);
-      box-shadow: inset 0 0 0 2px var(--mark);
-    }
-    .hs-chip:not([aria-selected="true"]):active {
-      background-color: var(--surface-tertiary);
-      transform: scale(0.98);
-    }
-    .hs-chip > .hs-bar {
-      position: absolute;
-      inset-inline: 14px;
-      bottom: 5px;
-      height: 3px;
-    }
-    /* the app rising from the bottom edge: a large phone, its top half and more showing */
-    .hs-pwrap {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-      margin-inline: calc(var(--ld-gutter) * -1);
-      overflow: hidden;
-      touch-action: pan-y;
-    }
-    .hs-pdev {
-      position: absolute;
-      top: 0;
-      inset-inline: 0;
-      display: flex;
-      justify-content: center;
-      padding-inline: var(--ld-gutter);
-      translate: 0 24px;
-      transition: translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .hs-pdev > .ld-shot {
-      width: min(80vw, 320px);
-      margin: 0;
-    }
-    .hs-pdev.hs-pwide > .ld-shot {
-      width: 100%;
-    }
     .hc-holo {
       --hc-zoom: 0.8824;
     }
@@ -1658,13 +1225,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hs-dev,
-    .hs-pdev,
-    .hs-scene,
-    .hs-pscene {
-      transition: none;
-      translate: 0 0;
-    }
     .hc-rot,
     .hc-press,
     .hc-flip {
@@ -1687,18 +1247,6 @@
     }
     .hc-foil {
       transition: none;
-    }
-    .hc-mini,
-    .hc-pick,
-    .hp-card,
-    .hp-card .ld-more svg,
-    .hp-arrow,
-    .hs-tab,
-    .hs-chip,
-    .hs-iconbtn {
-      transition: none;
-      transform: none !important;
-      translate: 0 0 !important;
     }
   }
 }
@@ -1945,6 +1493,654 @@
     }
     .home-cap-os {
       gap: 24px;
+    }
+  }
+}
+
+/* ══ canvas v43 (batch v21-4): hero C, the platform rail, the day, every sport, the role phones ═══
+   Boards LandHomeHeroC / CPhone, LandHomeHeroA and B (as sections), LandHome P1 to P4 and
+   LandHomePhone, LandHomeDataBand. Frames come from the kit; only the composition lives here. */
+@layer components {
+  /* ── the hero, direction C: a very large question, one light moment cut by the hero's edge ── */
+  .hh-hero {
+    padding-block: 72px 0;
+  }
+  .hh-eb {
+    margin-bottom: 24px;
+  }
+  .hh-t {
+    font-size: clamp(46px, 8.6vw, 124px);
+    line-height: 0.86;
+    max-width: none;
+    text-wrap: initial;
+  }
+  .hh-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 64px;
+    align-items: end;
+    margin-top: 36px;
+  }
+  .hh-row > .ld-lead {
+    margin: 0;
+    max-width: 600px;
+  }
+  .hh-act {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  /* the stage is cut by the hero's bottom edge; the lifted parts may reach into the gutter */
+  .hh-stage {
+    position: relative;
+    height: 400px;
+    margin-top: 56px;
+    clip-path: inset(-120px -200px 0 -200px);
+  }
+  .hh-fr {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+  .hh-lift {
+    width: 356px;
+    overflow: hidden;
+  }
+  .hh-lift-start {
+    top: 280px;
+    inset-inline-start: -56px;
+    width: 340px;
+  }
+  .hh-lift-top {
+    top: -34px;
+    inset-inline-start: 432px;
+    width: 366px;
+  }
+  .hh-lift-end {
+    top: 282px;
+    inset-inline-end: -56px;
+  }
+
+  /* ── the platform rail: light cropped moments, one card per capability ── */
+  .hm-head {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+    align-items: start;
+    margin-bottom: 40px;
+  }
+  .hm-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 28px;
+  }
+  .hm-aside > .ld-lead {
+    margin: 0;
+  }
+  .hm-arrs {
+    display: inline-flex;
+    gap: 8px;
+    margin-inline-start: auto;
+    margin-top: -36px;
+  }
+  .hm-rail {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin-inline: calc(var(--ld-gutter) * -1);
+    padding-inline: var(--ld-gutter);
+    scroll-padding-inline: var(--ld-gutter);
+  }
+  .hm-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .hm-rail:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .hm-card {
+    flex: none;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+    scroll-snap-align: start;
+  }
+  .hm-pic {
+    position: relative;
+    height: 272px;
+    padding: 24px 32px 0;
+    overflow: hidden;
+    background: color-mix(in oklch, var(--surface-secondary) 70%, var(--surface));
+  }
+  .hm-fr[data-lift] {
+    width: 232px;
+  }
+  .hm-lift {
+    top: 34px;
+    inset-inline-end: 22px;
+    width: 160px;
+    overflow: hidden;
+  }
+  .hm-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 24px 24px;
+    border-top: 1px solid var(--separator);
+  }
+  .hm-link {
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+    transition: color 140ms;
+  }
+  .hm-link:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .hm-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ── a day at the academy: the busiest hour as one scene, then the thread ── */
+  .hd-head {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 48px;
+    align-items: start;
+    margin-bottom: 40px;
+  }
+  .hd-head > .ld-lead {
+    margin: 0;
+    padding-top: 28px;
+  }
+  .hd-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+  }
+  .hd-scene {
+    position: relative;
+    height: 600px;
+    overflow: hidden;
+  }
+  .hd-con {
+    position: absolute;
+    top: 36px;
+    inset-inline-start: 0;
+    width: 720px;
+  }
+  .hd-kiosk {
+    position: absolute;
+    top: 360px;
+    inset-inline-start: 96px;
+    width: 300px;
+  }
+  .hd-phone {
+    position: absolute;
+    top: 150px;
+    inset-inline-end: 24px;
+    width: 320px;
+  }
+  .hd-lift {
+    top: 400px;
+    inset-inline-end: 230px;
+    width: 332px;
+    overflow: hidden;
+  }
+  .hd-time {
+    position: absolute;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--foreground);
+    color: var(--background);
+    white-space: nowrap;
+  }
+  .hd-time > i {
+    width: 4px;
+    height: 14px;
+    background: var(--accent);
+    transform: skewX(var(--lean));
+  }
+  .hd-time > b {
+    font: italic 800 18px/1 var(--font-display);
+  }
+  .hd-time > span {
+    font: 500 13px/1 var(--font-sans);
+    opacity: 0.8;
+  }
+  .hd-time-con {
+    top: -18px;
+    inset-inline-start: 320px;
+  }
+  .hd-time-kiosk {
+    top: -18px;
+    inset-inline-start: 16px;
+  }
+  .hd-time-phone {
+    top: 220px;
+    inset-inline-start: -64px;
+  }
+  .hd-thread {
+    margin-top: 48px;
+  }
+  .hd-stops {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hd-stops::before {
+    content: "";
+    position: absolute;
+    top: 21px;
+    inset-inline: 8%;
+    height: 2px;
+    background: var(--separator);
+  }
+  .hd-stop-b {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 6px;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--foreground);
+    text-align: center;
+    transition:
+      background-color 140ms,
+      box-shadow 140ms;
+  }
+  .hd-stop-b:hover {
+    background: var(--surface-secondary);
+  }
+  .hd-stop-b:active {
+    transform: scale(0.98);
+  }
+  .hd-stop-b:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .hd-stop-b[aria-current="step"] {
+    background: color-mix(in oklch, var(--accent) 16%, transparent);
+  }
+  .hd-dot {
+    width: 16px;
+    height: 16px;
+    margin-bottom: 10px;
+    border: 2px solid var(--separator);
+    background: var(--background);
+    transform: skewX(var(--lean));
+  }
+  .done > .hd-stop-b .hd-dot {
+    border-color: var(--mark);
+    background: var(--mark);
+  }
+  .open > .hd-stop-b .hd-dot {
+    width: 24px;
+    height: 24px;
+    margin-top: -4px;
+    margin-bottom: 6px;
+    border-color: var(--mark);
+    background: var(--accent);
+  }
+  .hd-t {
+    font: italic 800 24px/1 var(--font-display);
+  }
+  .hd-stop:not(.done, .open) .hd-t {
+    color: var(--muted);
+  }
+  .hd-n {
+    font: 600 14px/1.25 var(--font-sans);
+  }
+  .hd-w {
+    font: 400 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .hd-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--separator);
+  }
+  .hd-pn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── every sport: five cards fanned over their surfaces, wider than the column ── */
+  .hsp-sec {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .hsp-stage {
+    position: relative;
+    margin-top: 48px;
+    margin-inline: calc(var(--ld-gutter) * -1);
+  }
+  .hsp-band {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 52%;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 96px,
+        color-mix(in oklch, var(--foreground) 6%, transparent) 96px 98px
+      ),
+      color-mix(in oklch, var(--accent) 12%, var(--surface-secondary));
+  }
+  .hsp-fan {
+    position: relative;
+    width: min(1440px, 100%);
+    margin-inline: auto;
+  }
+
+  /* ── guardian safety: the zoomed phone cut by its card, the code lifted out ── */
+  .hz-figure {
+    width: min(100%, 420px);
+    margin-inline: auto;
+  }
+  .hz-card {
+    position: relative;
+    height: 500px;
+    padding-top: 28px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .hz-lift {
+    bottom: 40px;
+    inset-inline: 16px;
+    overflow: hidden;
+  }
+
+  /* ── the academy in their pocket: a card per person, the phone cut by it ── */
+  .ha-roles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .ha-role {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .ha-rt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 24px 24px 20px;
+  }
+  .ha-pic {
+    position: relative;
+    height: 400px;
+    padding-top: 16px;
+    overflow: hidden;
+    background: color-mix(in oklch, var(--surface-secondary) 70%, var(--surface));
+  }
+  .ha-lift {
+    overflow: hidden;
+  }
+  .ha-lift-a {
+    bottom: 64px;
+    inset-inline: 12px;
+  }
+  .ha-lift-b {
+    bottom: 40px;
+    inset-inline: 12px;
+  }
+  .ha-lift-c {
+    top: 150px;
+    inset-inline-end: 12px;
+    width: 212px;
+  }
+  .ha-also {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .ha-also-a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 16px 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      background-color 140ms,
+      box-shadow 140ms;
+  }
+  .ha-also-a:hover {
+    background: var(--surface-secondary);
+  }
+  .ha-also-a:active {
+    transform: scale(0.98);
+  }
+  .ha-also-a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ── pricing: the head beside four small plan cards ── */
+  .hpr-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .hpr-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .hpr-plans > .ld-plan {
+    padding: 20px;
+    gap: 8px;
+  }
+
+  /* ── where your data lives ── */
+  .hdb-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    gap: 48px;
+    align-items: center;
+    padding: 32px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .hdb-line {
+    max-width: 30ch;
+    font: 600 clamp(20px, 2vw, 26px) / 1.3 var(--font-sans);
+  }
+  .hdb-map {
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.hd-stop-b, .ha-also-a):active {
+      transform: none;
+    }
+  }
+
+  /* ── tablets and phones ── */
+  @media (max-width: 1023px) {
+    .hd-scene {
+      transform-origin: 0 0;
+      height: 520px;
+    }
+    .hd-con {
+      width: 600px;
+    }
+    .hd-kiosk {
+      top: 300px;
+      inset-inline-start: 24px;
+    }
+    .hd-lift {
+      inset-inline-end: 140px;
+      top: 360px;
+    }
+    .ha-roles,
+    .ha-also {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 460px;
+      margin-inline: auto;
+    }
+  }
+  @media (max-width: 899px) {
+    .hm-head,
+    .hd-head,
+    .hpr-grid,
+    .hdb-card {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .hm-aside,
+    .hd-head > .ld-lead {
+      padding-top: 0;
+    }
+    .hm-arrs {
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .hh-hero {
+      padding-block-start: 40px;
+    }
+    .hh-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+    }
+    .hh-act {
+      align-items: stretch;
+    }
+    .hh-stage {
+      height: 330px;
+      margin-top: 40px;
+      clip-path: inset(-60px 0 0 0);
+    }
+    .hh-fr {
+      width: 1040px;
+      inset-inline-end: auto;
+    }
+    .hh-lift-start {
+      display: none;
+    }
+    .hh-lift-top {
+      top: -28px;
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+      width: 280px;
+    }
+    .hh-lift-end {
+      top: 230px;
+      inset-inline-start: 8px;
+      inset-inline-end: auto;
+      width: 300px;
+    }
+    .hm-card {
+      width: 320px;
+    }
+    .hm-pic {
+      padding-inline: 16px;
+    }
+    .hd-scene {
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      overflow: visible;
+      padding-top: 20px;
+    }
+    .hd-con,
+    .hd-kiosk,
+    .hd-phone {
+      position: relative;
+      top: auto;
+      inset-inline: auto;
+    }
+    .hd-con {
+      width: 100%;
+      padding-top: 20px;
+      overflow: hidden;
+    }
+    .hd-time-con {
+      top: 0;
+      inset-inline-start: 16px;
+    }
+    .hd-con > .ld-browser {
+      width: 640px;
+    }
+    .hd-kiosk {
+      width: min(100%, 300px);
+    }
+    .hd-phone {
+      width: 100%;
+    }
+    .hd-time-phone {
+      top: -18px;
+      inset-inline-start: 16px;
+    }
+    .hd-lift {
+      position: relative;
+      inset: auto;
+      margin-top: -120px;
+      margin-inline: auto;
+      width: min(100%, 332px);
+    }
+    .hd-stops {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hd-stops > li {
+      flex: none;
+      width: 120px;
+    }
+    .hd-stops::before {
+      inset-inline: 40px;
+    }
+    .hsp-fan {
+      width: 1100px;
+      margin-inline: calc((100% - 1100px) / 2);
+    }
+    .hz-card {
+      height: 440px;
     }
   }
 }

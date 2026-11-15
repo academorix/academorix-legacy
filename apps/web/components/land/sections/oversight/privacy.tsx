@@ -1,7 +1,7 @@
 /**
  * Privacy by levels (`ovsPrivacy`, LandOversightP2): the worry, the promise and its four rules on
  * the start side; on the end side a named-record request with its two approvals and the four
- * levels, in the pale tray, cut by the panel's edges. Under it what an authority never sees, at
+ * levels, two windows on the pale panel, cut by its edges. Under it what an authority never sees, at
  * any level, and how safeguarding reaches it.
  */
 import { Xmark } from "@gravity-ui/icons";
@@ -10,7 +10,7 @@ import { Checks } from "../../kit/base";
 import type { OvsPrivacySection } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
-import { OvsLabelLine, OvsSec, OvsStatementBox, TrayPicture, anchorOf } from "./parts";
+import { OvsLabelLine, OvsSec, OvsPanel, OvsStatementBox, anchorOf } from "./parts";
 
 export function OvsPrivacy({ section, site }: SectionProps<OvsPrivacySection>) {
   const id = anchorOf(section);
@@ -29,14 +29,14 @@ export function OvsPrivacy({ section, site }: SectionProps<OvsPrivacySection>) {
           <Checks items={section.checks} />
         </div>
         <div className="ov-split-pic">
-          <TrayPicture
+          <OvsPanel
             className={section.phoneShot ? "ov-fill ov-wide-only" : "ov-fill"}
             shot={section.shot}
             site={site}
             sizes="(max-width: 767px) 1px, 700px"
           />
           {section.phoneShot ? (
-            <TrayPicture
+            <OvsPanel
               className="ov-fill ov-phone-only"
               shot={section.phoneShot}
               site={site}

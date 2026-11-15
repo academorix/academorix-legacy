@@ -1,11 +1,12 @@
 /**
- * The drawn parts of the residency map (allow-listed in `ci/scripts/illustration-allowlist.json`:
+ * The drawn parts of the residency maps (allow-listed in `ci/scripts/illustration-allowlist.json`:
  * a diagram of where data is stored and processed, drawn from data): the dotted land, the arcs
  * from "Your academy" to each place, and the small legend keys that repeat those marks. Tokens
  * only (`styles/land/trust.css`); geography, so it never mirrors. Decorative: the places are
  * buttons with names, and the list under the map says everything again.
  */
 import { MAP_H, MAP_W, arcPath, type ResolvedPlace } from "./geo";
+import { DR_H, DR_LAND, DR_W } from "./dr-world";
 import { WORLD_LAND } from "./world";
 
 export function MapDrawing({ places, id }: { places: readonly ResolvedPlace[]; id: string }) {
@@ -60,6 +61,103 @@ export function LegendKey({ kind }: { kind: "stored" | "ai" | "sub" | "future" }
       ) : (
         <circle className="k-fut" cx="36" cy="8" r="6" />
       )}
+    </svg>
+  );
+}
+
+/**
+ * The data residency hero's map (board LandDataResidency): the dotted land, the live region with
+ * its halo, the coming region's ring and the dashed arcs to the two places where the Assistant
+ * processes. Points are in the 235 × 80 space of `dr-world.ts`; the labels sit over it in HTML.
+ */
+export function ResidencyDots({
+  home,
+  ring,
+  pins,
+}: {
+  /** The live region (the UAE). */
+  home: { x: number; y: number };
+  /** A coming region (Saudi Arabia), drawn as a dashed ring. */
+  ring?: { x: number; y: number };
+  /** Processing-only places, joined to `home` by a dashed arc. */
+  pins: { x: number; y: number; c: readonly [number, number] }[];
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="dr-svg"
+      focusable="false"
+      preserveAspectRatio="xMidYMid meet"
+      viewBox={`0 0 ${DR_W} ${DR_H}`}
+    >
+      <path className="dr-land" d={DR_LAND} />
+      {pins.map((p) => (
+        <path
+          key={`${p.x}-${p.y}`}
+          className="dr-arc"
+          d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
+        />
+      ))}
+      {ring ? <circle className="dr-ring" cx={ring.x} cy={ring.y} r="2.6" /> : null}
+      <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
+      <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
+      <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
+      {pins.map((p) => (
+        <circle key={`${p.x}-${p.y}`} className="dr-pin" cx={p.x} cy={p.y} r="1.1" />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * The lines of the trust centre's hero scene (board LandSecurity): from each reader's card to the
+ * academy's data, and from the data to each helper's card (dashed where it runs only when the
+ * Assistant is on). Coordinates are the scene's own px (`heroes.tsx`); decorative.
+ */
+export function SceneLines({
+  w,
+  h,
+  hub,
+  readers,
+  helpers,
+}: {
+  w: number;
+  h: number;
+  /** The hub's start edge, end edge and middle. */
+  hub: { x0: number; x1: number; y: number };
+  /** Each reader card's end edge and middle. */
+  readers: { x: number; y: number }[];
+  /** Each helper card's start edge and middle; `dashed` when it runs only when switched on. */
+  helpers: { x: number; y: number; dashed?: boolean }[];
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="tr-lines"
+      focusable="false"
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      width={w}
+    >
+      {readers.map((r) => {
+        const m = (hub.x0 + r.x) / 2;
+        return (
+          <path key={`r${r.y}`} d={`M${hub.x0} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`} />
+        );
+      })}
+      {helpers.map((r) => {
+        const m = (hub.x1 + r.x) / 2;
+        return (
+          <path
+            key={`h${r.y}`}
+            className={r.dashed ? "dash" : undefined}
+            d={`M${hub.x1} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`}
+          />
+        );
+      })}
+      {[...readers, ...helpers].map((r) => (
+        <circle key={`c${r.x}-${r.y}`} className="tr-lines-end" cx={r.x} cy={r.y} r="3.5" />
+      ))}
     </svg>
   );
 }

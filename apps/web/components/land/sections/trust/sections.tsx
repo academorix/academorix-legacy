@@ -1,11 +1,10 @@
 /**
- * The trust centre's sections (`/trust`), drawn from the LandSecurity boards: the hero with its
- * residency card, the security practices, data residency with its map and list, who can see what,
+ * The trust centre's sections (`/trust`), drawn from the LandSecurity boards (the hero is in
+ * `heroes.tsx`): the security practices, data residency with its map and list, who can see what,
  * the sub-processors, the certification roadmap, the DPA request and responsible disclosure. Server
  * components; the map (`residency-map.tsx`) and the DPA form (`dpa-form.tsx`) are the client islands.
  */
 import { ChevronDown, Clock, Envelope } from "@gravity-ui/icons";
-import { defaultDataRegion } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
@@ -17,19 +16,17 @@ import type {
   SubProcessorsSection,
   Tone,
   TrustAccessSection,
-  TrustHeroSection,
   TrustPracticesSection,
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Bars, Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
 import { Flag, isFlagCode } from "./flag";
 import { PlaceChip } from "./place-chip";
-import { resolvePlaces, type FlagCode } from "./places";
+import { resolvePlaces } from "./places";
 import { ResidencyMap } from "./residency-map";
 import { Where } from "./where";
 
@@ -82,58 +79,6 @@ function SideHead({
       ) : null}
       {lede ? <p className="ld-lead text-muted">{lede}</p> : null}
     </>
-  );
-}
-
-/* ------------------------------------------------------------------------------------ hero */
-
-/** `trustHero` — the page title on night, with the card that says where the data is stored. */
-export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
-  const id = section.anchor ?? section._key;
-  const region = defaultDataRegion();
-  const flag = isFlagCode(region.country) ? (region.country as FlagCode) : null;
-  const [button, link] = section.ctas ?? [];
-  return (
-    <section aria-labelledby={`${id}-heading`} className="ld-hero dark ld-band" id={id}>
-      <Bars className="abs end-(--ld-gutter) top-18 max-[899px]:hidden" size="lg" />
-      <div className="ld-wrap grid items-end gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="flex min-w-0 flex-col items-start gap-5">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
-            {section.title}
-          </Title>
-          <p className="ld-lead text-muted">{section.body}</p>
-          {button || link ? (
-            <Actions className="items-center">
-              {button ? (
-                <Cta href={button.href} size="lg" variant="outline">
-                  {button.label}
-                </Cta>
-              ) : null}
-              {link ? <More href={link.href}>{link.label}</More> : null}
-            </Actions>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-4 rounded-(--radius-lg) bg-surface p-7 shadow-(--surface-shadow) max-sm:p-5">
-          <p className="flex items-center gap-3">
-            {flag ? <Flag code={flag} /> : null}
-            <span className="ld-h3">{section.card.title}</span>
-          </p>
-          <p className="ld-small text-muted">{section.card.body}</p>
-          <hr className="border-separator" />
-          <ul className="flex flex-col gap-3">
-            {section.card.lines.map((l) => (
-              <li key={l.text} className="ld-small flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-4 flex-none text-mark [&_svg]:size-4">
-                  {l.icon ? <Icon name={l.icon} /> : null}
-                </span>
-                {l.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
   );
 }
 

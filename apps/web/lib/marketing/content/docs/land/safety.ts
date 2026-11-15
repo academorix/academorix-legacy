@@ -2,103 +2,156 @@
  * Documents of the "safety" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * `/safety` (boards LandSafetyPageP1 to P4): the guardian safety page. It replaces the earlier
- * `page.safety` of `docs/safety.ts` and keeps every one of its sections in the same order (the
- * hero tracker, safe pickup, the access log, consent, verified coaches, the ratio guard, the
- * medical card, the concern button, messaging rules, emergency broadcast, graduated autonomy, data
- * protection, questions and the closing band), adds the "On this page" chips, and gives each
- * feature section the product shot the boards draw.
+ * `/safety` (boards LandSafetyPageP1 to P4, canvas v43): the guardian safety page. It replaces the
+ * earlier `page.safety` of `docs/safety.ts`. Its sections follow the boards: the night hero with the
+ * pickup code, safe pickup, the access log, consent, verified coaches, the ratio guard, the medical
+ * card, incidents, safeguarding, messages, emergency broadcast, graduated autonomy, data protection,
+ * questions, the previous / next cards and the closing band. The product bar (drawn by the shell)
+ * links to the anchors pickup, medical, incidents, safeguarding and access-log; the earlier "On this
+ * page" strip is gone.
  *
  * Hosting (owner, 2026-11): personal data is stored in the UAE; AI processing in the United States
- * or the European Union is the one exception. The earlier "hosted in the EU (Ireland)" lines are
- * gone.
+ * or the European Union is the one exception, and it is not used to train models.
  *
- * Fields the boards no longer draw (the coded mockups' example data: pickup list, access-log
- * entries, consent toggles, credentials, the medical card, the case log, the thread, the alert and
- * the roll-call) are kept, aligned with the shots, because the section types still require them.
  * Children appear by first name only; staff are the sample cast.
  */
-import { DEMO_HREF } from "../../../site";
+import { TRIAL_DAYS } from "@academorix/domain";
+
+import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
 /* ---------------------------------------------------------------------------------- shots */
 
-/** A shot captured from the boards (`scripts/land-shot.mjs`); every safety screen is dark. */
-const shot = (s: Omit<ProductShot, "theme">): ProductShot => ({ theme: "dark", ...s });
-
+/**
+ * Screens captured from the boards (`scripts/land-shot.mjs`, canvas v43): light on light, a part
+ * of a screen cut by its frame. The hero's phone and the roll-call (on the dark band) are dark.
+ */
 const SHOTS = {
-  pickupCode: shot({
+  pickupCode: {
     frame: "phone",
+    theme: "dark",
+    crop: 0.69,
     src: "/shots/safety/pickup-code.webp",
-    width: 600,
-    height: 1056,
-    alt: "The family app shows a one-time pickup code for the person collecting, with the time it expires. The child's name is hidden here.",
+    width: 1056,
+    height: 2283,
+    alt: "The family app shows a one-time pickup code for the person collecting, with the time it expires.",
     caption: "Families send a one-time code to whoever collects. It works once.",
-  }),
-  pickupDesk: shot({
-    frame: "detail",
+  },
+  pickupCodeLift: {
+    frame: "stage",
+    theme: "dark",
+    src: "/shots/safety/pickup-code-lift.webp",
+    width: 876,
+    height: 405,
+    alt: "The pickup code for Rashid Al Hammadi: 7 3 1 5 9 4, valid for 3 hours 12 minutes",
+  },
+  pickupDesk: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
     src: "/shots/safety/pickup-desk.webp",
-    width: 962,
-    height: 1438,
-    alt: "The pickup check at the desk: a six-digit one-time code, the named collector on the family's list, and a button to release the child. The child's name is hidden here.",
+    width: 1323,
+    height: 1983,
+    alt: "The pickup check at the desk: a six-digit one-time code, the named collector on the family's list, and a button to release the child.",
     caption: "A code works once, for one named person, until a set time.",
-  }),
-  whoViewed: shot({
+  },
+  whoViewed: {
     frame: "phone",
+    theme: "light",
+    crop: 0.72,
     src: "/shots/safety/who-viewed.webp",
-    width: 602,
-    height: 1458,
+    width: 1056,
+    height: 2283,
     alt: "The family app's Who viewed page: staff who opened the child's medical card, photos or an incident report, with the reason for each view",
     caption: "Families read the same log the academy keeps.",
-  }),
-  consents: shot({
-    frame: "detail",
+  },
+  whoViewedLift: {
+    frame: "stage",
+    theme: "light",
+    src: "/shots/safety/who-viewed-lift.webp",
+    width: 879,
+    height: 246,
+    alt: "Dr Leila Farouk viewed the medical card today at 16:12, reason: pre-session check",
+  },
+  consents: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
+    flush: ["r", "b"],
     src: "/shots/safety/consents.webp",
-    width: 1322,
-    height: 460,
-    alt: "The consents page in the console: for four athletes, whether photos, video, medical sharing, marketing and Academorix AI are granted, withdrawn or not given. Children's names are hidden here.",
+    width: 1600,
+    height: 575,
+    alt: "The consents page in the console: for four athletes, whether photos, video, medical sharing, marketing and Academorix AI are granted, withdrawn or not given.",
     caption: "Consent is a switch per purpose, opt-in, with its history.",
-  }),
-  credentials: shot({
-    frame: "detail",
+  },
+  credentials: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
+    flush: ["r", "b"],
     src: "/shots/safety/credentials.webp",
-    width: 1322,
-    height: 500,
+    width: 1600,
+    height: 622,
     alt: "Staff credentials in the console: Omar Haddad is a verified coach with first aid expiring on 2 December; Sara Nasser can't be assigned because her first aid expired on 9 November.",
     caption: "An expired check blocks the coach before the session, not after.",
-  }),
-  medicalLocked: shot({
+  },
+  medicalLocked: {
     frame: "phone",
+    theme: "light",
+    crop: 0.72,
     src: "/shots/safety/medical-locked.webp",
-    width: 602,
-    height: 898,
+    width: 1056,
+    height: 2280,
     alt: "A coach's phone outside the session window: the medical card is locked and opens 30 minutes before the session",
     caption: "Locked until 30 minutes before the coach's session.",
-  }),
-  safeguarding: shot({
-    frame: "detail",
+  },
+  medicalLockedLift: {
+    frame: "stage",
+    theme: "light",
+    src: "/shots/safety/medical-locked-lift.webp",
+    width: 843,
+    height: 267,
+    alt: "The medical card opens at 16:00 today",
+  },
+  safeguarding: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
     src: "/shots/safety/safeguarding.webp",
-    width: 1282,
-    height: 1022,
+    width: 1600,
+    height: 1254,
     alt: "The safeguarding case log as the owner sees it: restricted, with the safeguarding lead rota named and a button to raise a concern. No case is shown.",
     caption: "Owners and admins see who to call, never a case.",
-  }),
-  messages: shot({
+  },
+  messages: {
     frame: "phone",
+    theme: "light",
+    crop: 0.72,
     src: "/shots/safety/messages.webp",
-    width: 602,
-    height: 1338,
+    width: 1056,
+    height: 2280,
     alt: "A staff thread with an athlete under 18: the guardian is copied and a notice says so",
     caption: "A guardian is copied on every staff thread with a child.",
-  }),
-  rollCall: shot({
-    frame: "detail",
+  },
+  messagesLift: {
+    frame: "stage",
+    theme: "light",
+    src: "/shots/safety/messages-lift.webp",
+    width: 879,
+    height: 309,
+    alt: "Fatima Al Zaabi is copied on this thread",
+  },
+  rollCall: {
+    frame: "browser",
+    theme: "dark",
+    tray: true,
+    flush: ["r", "b"],
     src: "/shots/safety/roll-call.webp",
-    width: 1322,
-    height: 644,
-    alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting. Children's names are hidden here.",
+    width: 1600,
+    height: 748,
+    alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
     caption: "Every family answers; the roll-call fills in as they do.",
-  }),
+  },
 } satisfies Record<string, ProductShot>;
 
 /* ----------------------------------------------------------------------------------- page */
@@ -116,9 +169,8 @@ const SAFETY: PageDoc = {
   },
   sections: [
     {
-      _type: "safetyTracker",
+      _type: "safetyHero",
       _key: "hero",
-      tone: "night",
       eyebrow: "Guardian safety",
       badge: "Built in, not bolted on",
       title: "The safest place your child trains",
@@ -130,59 +182,24 @@ const SAFETY: PageDoc = {
       ],
       note: "In every plan. Child safety is never counted against an allowance or locked.",
       shot: SHOTS.pickupCode,
+      lift: SHOTS.pickupCodeLift,
+      liftWidth: 292,
       stepsLabel: "One session, as a guardian follows it",
-      childName: "Zayd",
-      sessionLabel: "U10 Boys football · Tuesday",
       steps: [
-        { key: "arrived", label: "Arrived", time: "15:24", detail: "Signed in at reception" },
+        { time: "15:24", label: "Arrived", detail: "Signed in at reception" },
+        { time: "15:27", label: "Checked in", detail: "Marked present by the coach" },
+        { time: "15:30", label: "Session running", detail: "90 minutes, ratio met" },
+        { time: "17:00", label: "Ended", detail: "Waiting for a named collector" },
         {
-          key: "checked-in",
-          label: "Checked in",
-          time: "15:27",
-          detail: "Marked present by the coach",
-        },
-        {
-          key: "running",
-          label: "Session running",
-          time: "15:30",
-          detail: "90 minutes, ratio met",
-        },
-        { key: "ended", label: "Ended", time: "17:00", detail: "Waiting for a named collector" },
-        {
-          key: "picked-up",
-          label: "Picked up",
           time: "17:04",
+          label: "Picked up",
           detail: "One-time code checked at the desk, and every guardian told",
         },
       ],
-      toast: {
-        app: "Academorix",
-        title: "Zayd is on his way home",
-        body: "Zayd was collected by Ahmed at 17:04",
-      },
       caption: "Illustrative example: the times are made up.",
     },
     {
-      _type: "anchorNav",
-      _key: "topics",
-      label: "On this page",
-      items: [
-        { label: "Pickup", href: "#pickup" },
-        { label: "Who viewed", href: "#who-viewed" },
-        { label: "Consent", href: "#consent" },
-        { label: "Verified coaches", href: "#coaches" },
-        { label: "Ratios", href: "#ratio" },
-        { label: "Medical card", href: "#medical" },
-        { label: "Concerns", href: "#concern" },
-        { label: "Messages", href: "#messaging" },
-        { label: "Emergencies", href: "#emergency" },
-        { label: "Growing up", href: "#autonomy" },
-        { label: "Your data", href: "#data" },
-        { label: "Questions", href: "#questions" },
-      ],
-    },
-    {
-      _type: "safePickup",
+      _type: "safetyRow",
       _key: "safe-pickup",
       anchor: "pickup",
       eyebrow: "Safe pickup",
@@ -190,19 +207,7 @@ const SAFETY: PageDoc = {
       titleMark: "named",
       lede: "Guardians keep a pickup list. At the end of the session the desk or the coach checks a one-time code, and anyone who isn't on the list is stopped before the gate.",
       shot: SHOTS.pickupDesk,
-      childName: "Zayd",
-      authorised: [
-        { name: "Fatima", relation: "Mother · guardian" },
-        { name: "Ahmed", relation: "Father · guardian" },
-        { name: "Huda Haddad", relation: "Relative · until 30 Nov" },
-      ],
-      code: "482 107",
-      codeExpiry: "Works once, until 18:05",
-      blocked: {
-        title: "Pickup stopped",
-        detail: "This person isn't on Zayd's pickup list.",
-        alerted: "Pickup lead alerted · guardians told",
-      },
+      shotWidth: 462,
       points: [
         {
           icon: "persons",
@@ -222,46 +227,18 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "accessLog",
+      _type: "safetyRow",
       _key: "access-log",
-      anchor: "who-viewed",
+      anchor: "access-log",
       tone: "muted",
+      flip: true,
       eyebrow: "Who viewed my child's data",
       title: "Every look is logged, and you can read the log",
       titleMark: "you",
       lede: "Guardians see each time staff open their child's medical card, photos or incident reports: who, in which role, what they opened, when, and the reason recorded.",
       shot: SHOTS.whoViewed,
-      childName: "Zayd",
-      entries: [
-        {
-          who: "Omar Haddad",
-          role: "Head coach",
-          what: "Medical card",
-          when: "Yesterday · 17:40",
-          why: "On duty: U10 Boys football",
-        },
-        {
-          who: "Dr Leila Farouk",
-          role: "Medical staff",
-          what: "Medical card",
-          when: "Today · 16:10",
-          why: "Pre-session check",
-        },
-        {
-          who: "Noor Kareem",
-          role: "Front desk",
-          what: "Photos",
-          when: "12 Nov · 17:02",
-          why: "Pickup verification",
-        },
-        {
-          who: "Mariam Saleh",
-          role: "Admin",
-          what: "Incident report",
-          when: "10 Nov · 09:40",
-          why: "Guardian sign-off follow-up",
-        },
-      ],
+      lift: SHOTS.whoViewedLift,
+      liftWidth: 292,
       points: [
         {
           icon: "eye",
@@ -281,7 +258,7 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "photoConsent",
+      _type: "safetyRow",
       _key: "photo-consent",
       anchor: "consent",
       eyebrow: "Consent centre",
@@ -289,19 +266,7 @@ const SAFETY: PageDoc = {
       titleMark: "No",
       lede: "Photos, video, medical sharing, marketing and Academorix AI are separate switches, each with its history. No answer means no.",
       shot: SHOTS.consents,
-      athletes: [
-        { name: "Zayd", consent: true },
-        { name: "Adam", consent: true },
-        { name: "Idris", consent: false },
-        { name: "Lina", consent: true },
-      ],
-      toggles: [
-        { label: "Photos", on: true, changed: "Granted by Fatima · 2 Sep" },
-        { label: "Video", on: true, changed: "Granted by Fatima · 2 Sep" },
-        { label: "Medical sharing", on: true, changed: "Granted by Fatima · 2 Sep" },
-        { label: "Marketing", on: false, changed: "Withdrawn by Fatima · 14 Sep" },
-        { label: "Academorix AI", on: false, changed: "Not given" },
-      ],
+      shotWidth: 708,
       points: [
         {
           icon: "eyeOff",
@@ -316,37 +281,17 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "verifiedCoaches",
+      _type: "safetyRow",
       _key: "verified-coaches",
       anchor: "coaches",
       tone: "muted",
+      flip: true,
       eyebrow: "Verified coaches",
       title: "Lapsed checks mean no sessions",
       titleMark: "no",
       lede: "Background checks, coaching licences and first aid are tracked with their expiry dates. A coach is verified while all three are valid, and can't be assigned once one lapses.",
       shot: SHOTS.credentials,
-      coaches: [
-        {
-          name: "Omar Haddad",
-          role: "Head coach",
-          credentials: [
-            { label: "Background check", expires: "14 Jun 2028", status: "valid" },
-            { label: "Coaching licence", expires: "30 Aug 2027", status: "valid" },
-            { label: "First aid", expires: "2 Dec 2026", status: "expiring" },
-          ],
-        },
-        {
-          name: "Sara Nasser",
-          role: "Coach",
-          credentials: [
-            { label: "Background check", expires: "9 Jan 2028", status: "valid" },
-            { label: "Coaching licence", expires: "31 Jul 2027", status: "valid" },
-            { label: "First aid", expires: "Expired 9 Nov 2026", status: "expired" },
-          ],
-        },
-      ],
-      blockedMessage:
-        "Sara Nasser can't be assigned: first aid expired. Until it is renewed she can't start a session or be added to a team.",
+      shotWidth: 708,
       points: [
         {
           icon: "bell",
@@ -399,25 +344,18 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "medicalCard",
+      _type: "safetyRow",
       _key: "medical-card",
       anchor: "medical",
       tone: "muted",
+      flip: true,
       eyebrow: "Medical card",
       title: "Visible to the on-duty coach, only during the session",
       titleMark: "during",
       lede: "Allergies, conditions and emergency contacts are one tap away for the coach running the session, and locked for everyone else. Every opening is logged and shown to the family.",
       shot: SHOTS.medicalLocked,
-      childName: "Zayd",
-      sessionLabel: "U10 Boys football · 16:30 to 18:00",
-      allergies: ["Peanuts (severe)", "Bee stings"],
-      conditions: ["Asthma: inhaler in kit bag"],
-      contacts: [
-        { name: "Fatima", relation: "Mother" },
-        { name: "Ahmed", relation: "Father" },
-      ],
-      lockedMessage:
-        "Medical card locked. The card opens at 16:00 today, 30 minutes before your session with him.",
+      lift: SHOTS.medicalLockedLift,
+      liftWidth: 280,
       points: [
         {
           icon: "clock",
@@ -437,31 +375,29 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "concernButton",
-      _key: "concern",
-      anchor: "concern",
+      _type: "safetyChecks",
+      _key: "incidents",
+      anchor: "incidents",
+      eyebrow: "Incidents",
+      title: "If something happens, the right people know first",
+      lede: "A coach records an injury or incident in the app, and the child's guardians are told and asked to sign it off. Return to play is set by medical staff, not by guesswork.",
+      checks: [
+        "Guardians are notified and sign off the report",
+        "Staff see a status, never a diagnosis",
+        "Return to play is cleared by medical staff",
+        "Every report stays in the child's record",
+      ],
+    },
+    {
+      _type: "safetyRow",
+      _key: "safeguarding",
+      anchor: "safeguarding",
       eyebrow: "Safeguarding by design",
       title: "One button when something feels wrong",
       titleMark: "wrong",
       lede: "Staff, guardians and older athletes can raise a concern in two taps. It goes straight to the Designated Safeguarding Lead and the people they add.",
       shot: SHOTS.safeguarding,
-      buttonLabel: "Raise a concern",
-      steps: [
-        { title: "Raised", body: "What happened, when and who was there, in two taps." },
-        {
-          title: "Routed",
-          body: "To the safeguarding lead rota, never through the person it might be about.",
-        },
-        {
-          title: "Case opened",
-          body: "A restricted case with its own reader list and full history.",
-        },
-      ],
-      caseLog: {
-        reference: "Case SG-0142",
-        status: "Open · with the safeguarding lead",
-        access: ["Mariam Saleh · safeguarding lead", "Sara Nasser · deputy"],
-      },
+      shotWidth: 622,
       points: [
         {
           icon: "lock",
@@ -474,44 +410,32 @@ const SAFETY: PageDoc = {
           body: "Alerts about a case never carry a child's name or any detail.",
         },
       ],
+      flow: [
+        { title: "Raised", body: "What happened, when and who was there, in two taps." },
+        {
+          title: "Routed",
+          body: "To the safeguarding lead rota, never through the person it might be about.",
+        },
+        {
+          title: "Case opened",
+          body: "A restricted case with its own reader list and full history.",
+        },
+      ],
     },
     {
-      _type: "messagingRules",
+      _type: "safetyRow",
       _key: "messaging",
       anchor: "messaging",
       tone: "muted",
+      flip: true,
       eyebrow: "Messages",
       title: "No private messages between coaches and children",
       titleMark: "No",
       lede: "Staff can't open a one-to-one chat with an athlete under 18. A guardian is always copied, messages are kept, and staff can't delete them.",
       shot: SHOTS.messages,
-      threadTitle: "Holiday training plan",
-      participants: [
-        { name: "Omar Haddad", role: "Coach" },
-        { name: "Zayd", role: "Athlete · under 18" },
-        { name: "Fatima Al Zaabi", role: "Guardian · always copied" },
-      ],
-      thread: [
-        {
-          from: "Omar Haddad",
-          role: "Coach",
-          text: "Here is your plan for the two weeks off: three runs a week and the passing drill on Sundays.",
-          time: "17:05",
-        },
-        {
-          from: "Zayd",
-          role: "Athlete",
-          text: "Thanks coach. Can I come to the sprint sessions too?",
-          time: "18:20",
-        },
-        {
-          from: "Fatima Al Zaabi",
-          role: "Guardian",
-          text: "He can, if they finish before 19:00.",
-          time: "18:31",
-        },
-      ],
-      rules: [
+      lift: SHOTS.messagesLift,
+      liftWidth: 292,
+      points: [
         {
           icon: "persons",
           title: "A guardian in every thread",
@@ -530,7 +454,7 @@ const SAFETY: PageDoc = {
       ],
     },
     {
-      _type: "emergencyBroadcast",
+      _type: "safetyRow",
       _key: "emergency",
       anchor: "emergency",
       tone: "night",
@@ -539,21 +463,7 @@ const SAFETY: PageDoc = {
       titleMark: "accounted",
       lede: "Lightning, heat or a closed venue: one alert reaches every family on the affected sessions. Each family answers, and staff watch the roll-call fill in.",
       shot: SHOTS.rollCall,
-      alert: {
-        kind: "Weather alert",
-        title: "Lightning: all outdoor sessions stopped",
-        body: "All athletes are inside the sports hall. Pickup from the hall door from 16:20.",
-        time: "16:05",
-        action: "I'm safe",
-      },
-      rollCall: [
-        { name: "Zayd's family", confirmed: true },
-        { name: "Adam's family", confirmed: true },
-        { name: "Idris's family", confirmed: true },
-        { name: "Lina's family", confirmed: false },
-        { name: "Hana's family", confirmed: true },
-        { name: "Maya's family", confirmed: false },
-      ],
+      shotWidth: 708,
       points: [
         {
           icon: "bolt",
@@ -595,7 +505,7 @@ const SAFETY: PageDoc = {
           abilities: ["Own replies and reminders", "A guardian copied on staff messages until 18"],
         },
       ],
-      note: "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never offered to an athlete under 18.",
+      note: "Age bands are defaults. Each academy can adjust them to match local law. Academorix AI is never used for an athlete under 18.",
     },
     {
       _type: "dataProtection",
@@ -627,7 +537,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Stored in the UAE",
-          body: "Records, files and backups are stored in the UAE. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and nothing is kept there.",
+          body: "Records, files and backups are stored in the UAE. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
         },
         {
           icon: "eyeOff",
@@ -655,7 +565,7 @@ const SAFETY: PageDoc = {
       link: { label: "Visit the trust centre", href: "/trust" },
     },
     {
-      _type: "faq",
+      _type: "safetyQuestions",
       _key: "faq",
       anchor: "questions",
       eyebrow: "Questions",
@@ -680,7 +590,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the UAE. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and nothing is stored there. Child data is never sent to analytics tools.",
+          a: "In the UAE. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -689,12 +599,20 @@ const SAFETY: PageDoc = {
       ],
     },
     {
+      _type: "safetyNext",
+      _key: "next",
+      anchor: "keep-exploring",
+    },
+    {
       _type: "cta",
       _key: "cta",
+      anchor: "start",
+      eyebrow: "Guardian safety",
       title: "See the safety features live",
       body: "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.",
-      primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: "Visit the trust centre", href: "/trust" },
+      primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+      fine: "The trial needs no card. No VAT charged on Academorix prices.",
     },
   ],
 };

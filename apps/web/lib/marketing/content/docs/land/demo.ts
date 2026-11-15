@@ -2,12 +2,13 @@
  * Documents of the "demo" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * `/demo` (boards LandDemo and LandDemoDone) replaces `page.demo` of `docs/product.ts`: the same
- * one `demoBooking` section, its words kept, plus the 2026-11 `booking` words (what happens next,
- * the trial link, the privacy line, the done state with the acknowledgement email, and the three
- * ways a request may not go through). The form's labels and messages stay in
- * `siteSettings.forms`. Step 2 of the boards ("Pick a time", LandDemoTime) waits for a scheduler
- * and is not on the page.
+ * `/demo` (canvas v43 boards LandDemo and LandDemoDone) replaces `page.demo` of `docs/product.ts`:
+ * the same one `demoBooking` section, its words kept, plus the 2026-11 `booking` words (what
+ * happens next, the trial link, the privacy line, the done state with the acknowledgement email,
+ * and the three ways a request may not go through). The form's labels and messages stay in
+ * `siteSettings.forms`. Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the
+ * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
+ * page keeps the boards' own fallback, today's email flow.
  */
 import { TRIAL_DAYS } from "@academorix/domain";
 

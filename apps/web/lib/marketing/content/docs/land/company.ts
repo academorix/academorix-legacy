@@ -2,9 +2,15 @@
  * Documents of the "company" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
+ * Canvas v43 (batch v21-4): each page's hero is its own (`companyHero`: the words beside the
+ * page's card), the product pictures are cropped light frames, help links go to the Help Centre
+ * (help.academorix.com).
+ *
  * - `/about` (boards LandAboutP1, P2): replaces `docs/about.ts`. Every earlier section is kept
  *   (story, beliefs, company, how we build, the closing band) and the boards add the "Where we
- *   are" strip, the team and the careers card.
+ *   are" strip, the team and the careers card. The hero card draws the team by role: the board's
+ *   portraits are the sample academy's cast, so a portrait shows only once a real official photo
+ *   of that person exists and they agreed (`photo`).
  * - `/contact` (board LandContact): replaces the contact page of `docs/pages.ts`. The four routes
  *   become six route cards; the boards add the help chat band and the three company facts.
  * - `/careers` (boards LandCareers, LandCareersEmpty): replaces the careers page of
@@ -16,7 +22,9 @@
  *   zipped as `public/press/academorix-logos.zip`; the product pictures (the shots below, as PNG)
  *   as `academorix-product-pictures.zip`; both together as `academorix-press-kit.zip`. A file's
  *   size is the size of that ZIP. Files that do not exist yet (brand guide) show a Coming chip.
- *   The board's third logo ground (lime) is left out: LOGO.md allows paper and night only.
+ *   The board's third logo ground (lime) is left out: LOGO.md allows paper and night only. The
+ *   board's press@ address, Linux app and "2880 by 1800" picture size are not true today, so the
+ *   facts keep hello@, Mac and Windows, and no size.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE). No price or count is typed here.
@@ -28,6 +36,8 @@ import type { AnyDoc, PageDoc } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
 
 const HELLO = "hello@academorix.com";
+/** The Help Centre (the separate docs app). */
+const HELP = "https://help.academorix.com";
 const LEGAL = "legal@academorix.com";
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
@@ -56,17 +66,28 @@ const ABOUT: PageDoc = {
   },
   sections: [
     {
-      _type: "hero",
+      _type: "companyHero",
       _key: "hero",
       eyebrow: "About",
       title: "Built for the people who run the session",
       titleMark: "session",
       body: "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.",
-      visual: "none",
-      ctas: [
-        { label: "Our story", href: "#story", variant: "tertiary" },
-        { label: "Careers", href: "#careers", variant: "tertiary" },
+      actions: [
+        { label: "Our story", href: "#story", variant: "link" },
+        { label: "Careers", href: "#careers", variant: "link" },
       ],
+      mission: {
+        label: "Our mission, and the Academorix team by role",
+        eyebrow: "Our mission",
+        quote: "Less admin at the touchline. More time for the session.",
+        people: [
+          { role: "Founder", icon: "flag" },
+          { role: "Product and design", icon: "pencil" },
+          { role: "Engineering", icon: "code" },
+          { role: "Academy onboarding", icon: "list" },
+        ],
+        tags: ["Based in the UAE", "English, Arabic, Russian"],
+      },
     },
     {
       _type: "aboutStory",
@@ -117,26 +138,27 @@ const ABOUT: PageDoc = {
       ],
     },
     {
-      _type: "aboutBeliefs",
+      _type: "featureGrid",
       _key: "beliefs",
       eyebrow: "What we believe",
       title: "Three commitments shape every screen",
       titleMark: "every screen",
+      columns: 3,
       items: [
         {
           title: "Every sport, no forks",
           body: "The platform speaks each sport's language, its sessions, squads, scores and cards, without special-case code.",
-          pictogram: "sport-other",
+          icon: "globe",
         },
         {
           title: "Safety the product enforces",
           body: "Safe pickup, consent and access rules are checked by the software, not written in a policy nobody reads.",
-          pictogram: "guardian",
+          icon: "shield",
         },
         {
           title: "Families never pay for the app",
           body: "Academies subscribe. Guardians and athletes use the app free of charge, in English, Arabic or Russian.",
-          pictogram: "payment",
+          icon: "card",
         },
       ],
     },
@@ -221,7 +243,7 @@ const ABOUT: PageDoc = {
         {
           title: "Safety first",
           body: "Safe pickup, enforced consent and ratio checks are in every plan, because an academy is responsible for children.",
-          pictogram: "guardian",
+          icon: "shield",
         },
         {
           title: "Private by design",
@@ -231,7 +253,7 @@ const ABOUT: PageDoc = {
         {
           title: "Every sport",
           body: "Pitches, pools, dojos and courts share one platform, each with its own words and its own progress card.",
-          pictogram: "sport-other",
+          icon: "globe",
         },
       ],
       link: { label: "Visit the Trust centre", href: "/trust" },
@@ -260,13 +282,48 @@ const CONTACT: PageDoc = {
   },
   sections: [
     {
-      _type: "hero",
+      _type: "companyHero",
       _key: "hero",
       eyebrow: "Contact",
       title: "Talk to us",
       titleMark: "us",
       body: "Choose the route that fits. We'll get you to the right person, and a person replies.",
-      visual: "none",
+      bottom: "tight",
+      contact: {
+        form: {
+          title: "Write to us",
+          reply: "We reply within one working day",
+          name: "Name",
+          namePlaceholder: "Khalid Al Mansoori",
+          email: "Work email",
+          emailPlaceholder: "khalid@elitesports.example",
+          topic: "I am asking about",
+          topics: [
+            { id: "sales", label: "Sales and demos" },
+            { id: "academy-help", label: "Help for academies" },
+            { id: "family-help", label: "Help for families" },
+            { id: "privacy", label: "Data and privacy" },
+            { id: "press", label: "Press and partners" },
+            { id: "other", label: "Something else" },
+          ],
+          message: "Message",
+          messagePlaceholder:
+            "We run football and swimming across two branches. Can we see the family billing?",
+          submit: "Send message",
+          alternative: "Or write to {email}",
+          alternativeEmail: HELLO,
+          successTitle: "Message sent",
+          successBody: "Thank you. A person replies to {email} within one working day.",
+          errors: {
+            topic: "Choose what you are asking about.",
+            message: "Write a few words so we know how to help.",
+          },
+        },
+        place: {
+          title: "Ras Al Khaimah, United Arab Emirates",
+          body: "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.",
+        },
+      },
     },
     {
       _type: "contactRoutes",
@@ -285,13 +342,13 @@ const CONTACT: PageDoc = {
           title: "Help for academies",
           body: "Already on Academorix? Search the help centre, or ask from the console's Help menu and we reply there.",
           icon: "question",
-          links: [{ label: "Help centre", href: "/resources/help" }],
+          links: [{ label: "Help centre", href: HELP }],
         },
         {
           title: "Help for families",
           body: "Your academy is your first stop for sessions, payments and pickups. The help centre covers the app itself.",
           icon: "persons",
-          links: [{ label: "Help for families", href: "/resources/help" }],
+          links: [{ label: "Help for families", href: HELP }],
         },
         {
           title: "Data and privacy",
@@ -325,7 +382,7 @@ const CONTACT: PageDoc = {
       title: "Ask Academorix AI",
       lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
       button: "Ask a question",
-      href: "/resources/help",
+      href: HELP,
       note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
       shot: {
         frame: "stage",
@@ -378,13 +435,40 @@ const CAREERS: PageDoc = {
   },
   sections: [
     {
-      _type: "hero",
+      _type: "companyHero",
       _key: "hero",
       eyebrow: "Careers",
       title: "Build for the touchline",
       titleMark: "touchline",
       body: "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.",
-      visual: "none",
+      bottom: "short",
+      values: {
+        label:
+          "What we value at Academorix: children's safety, three languages, craft and accessibility",
+        eyebrow: "What we value",
+        items: [
+          {
+            title: "Children's safety first",
+            body: "Every role works under our safeguarding and privacy rules from week one.",
+            icon: "shield",
+          },
+          {
+            title: "Three languages",
+            body: "Everything we ship works in English, Arabic and Russian, right to left included.",
+            icon: "globe",
+          },
+          {
+            title: "Craft",
+            body: "We get the details right, from the register at the poolside to the receipt.",
+            icon: "pencil",
+          },
+          {
+            title: "Accessible by default",
+            body: "Labels, contrast and focus order are checked on every screen.",
+            icon: "accessible",
+          },
+        ],
+      },
     },
     {
       // Boards LandCareers (roles open) and LandCareersEmpty (none): no role is open today, so
@@ -490,18 +574,40 @@ const PRESS: PageDoc = {
   },
   sections: [
     {
-      _type: "hero",
+      _type: "companyHero",
       _key: "hero",
       eyebrow: "Press kit",
       title: "Everything you need to write about Academorix",
       titleMark: "Academorix",
       body: "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
-      visual: "none",
-      ctas: [
-        { label: "Download the full kit", href: KIT.full, variant: "secondary" },
-        { label: "Contact the press team", href: `mailto:${HELLO}`, variant: "tertiary" },
+      bottom: "short",
+      actions: [
+        {
+          label: "Download the full kit",
+          href: KIT.full,
+          variant: "secondary",
+          icon: "download",
+          download: true,
+        },
+        {
+          label: "Contact the press team",
+          href: `mailto:${HELLO}`,
+          variant: "tertiary",
+          icon: "mail",
+        },
       ],
       note: "ZIP · 1.7 MB · updated 15 Nov 2026",
+      kit: {
+        label: "The press kit: the wordmark on light and dark grounds, and the files inside",
+        title: "Academorix press kit",
+        updated: "Updated 15 Nov 2026",
+        grounds: ["light", "dark"],
+        files: [
+          { label: "Logo pack", format: "ZIP · 0.3 MB", icon: "picture" },
+          { label: "Brand guide", format: "PDF", icon: "file", status: "coming" },
+          { label: "Fact sheet", format: "Page", icon: "file" },
+        ],
+      },
     },
     {
       _type: "pressDownloads",
@@ -552,26 +658,10 @@ const PRESS: PageDoc = {
       tone: "muted",
       eyebrow: "The logo",
       title: "One wordmark, two grounds",
-      lede: "Keep clear space of one slash width on every side. Never stretch, recolour or put the logo on a busy photo.",
+      lede: "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.",
       grounds: [
-        {
-          ground: "light",
-          caption: "On light grounds",
-          files: [
-            { label: "English, SVG", href: "/press/logos/academorix-logo-light.svg" },
-            { label: "Arabic, SVG", href: "/press/logos/academorix-logo-arabic-light.svg" },
-            { label: "Symbol, SVG", href: "/press/logos/academorix-symbol-light.svg" },
-          ],
-        },
-        {
-          ground: "dark",
-          caption: "On dark grounds",
-          files: [
-            { label: "English, SVG", href: "/press/logos/academorix-logo-dark.svg" },
-            { label: "Arabic, SVG", href: "/press/logos/academorix-logo-arabic-dark.svg" },
-            { label: "Symbol, SVG", href: "/press/logos/academorix-symbol-dark.svg" },
-          ],
-        },
+        { ground: "light", caption: "On light grounds" },
+        { ground: "dark", caption: "On dark grounds" },
       ],
       dos: {
         title: "Do",
@@ -600,55 +690,59 @@ const PRESS: PageDoc = {
       items: [
         {
           frame: "browser",
+          theme: "light",
           src: "/shots/company/press-console.webp",
-          width: 1440,
-          height: 804,
-          url: "app.academorix.com",
-          alt: "The owner's overview in the console, light: athletes, attendance rate, overdue invoices and sessions without a coach, collected against billed by month, and staff cover gaps",
-          caption: "Console overview, light, Elite Sports Academy",
+          width: 1008,
+          height: 783,
+          alt: "The console's schedule for Thursday 7 January, three registers taken: Squad swim at 4:30 pm in lane 3 and Orange belts at 5:00 pm in the dojo taken, U12 Volleyball at 5:30 pm in hall A still open",
+          caption: "Console overview, light",
         },
         {
           frame: "phone",
+          theme: "light",
           src: "/shots/company/press-family-week.webp",
-          width: 729,
-          height: 1575,
-          alt: "The family app in Arabic, right to left: a child's week with swimming and football sessions, one already checked in, and the November fees to pay",
-          caption: "The family app on iPhone, week view, Arabic",
+          width: 963,
+          height: 2079,
+          alt: "The family app in Arabic, right to left: this week's swimming, karate and volleyball sessions with their day, time and place",
+          caption: "Family app, week view, Arabic",
         },
         {
           frame: "browser",
+          theme: "light",
           src: "/shots/company/press-academy-site.webp",
-          width: 1600,
-          height: 1281,
+          width: 1008,
+          height: 675,
           url: "elitesports.sites.academorix.com",
-          alt: "Elite Sports Academy's own website made from its own data: the timetable for this week, a free trial booking card and three branches with directions",
-          caption: "An academy website at elitesports.sites.academorix.com",
+          bar: "address",
+          alt: "Elite Sports Academy's own website: term 2 registration is open for swimming, karate, volleyball and football, ages 5 to 16, with a Register button",
+          caption: "An academy website",
         },
         {
-          frame: "tablet",
-          theme: "dark",
+          frame: "browser",
+          theme: "light",
           src: "/shots/company/press-coach-studio.webp",
-          width: 1600,
-          height: 1117,
-          alt: "Coach Studio on an iPad: the board for Thursday's session, Press in pairs, 4 v 4, playing its three steps. Shirt numbers only, no names.",
-          caption: "Coach Studio on iPad, a football drill",
+          width: 1008,
+          height: 783,
+          alt: "Coach Studio's Tuesday swim set, 1,200 m: a 200 m mixed warm-up, a main set of 4 by 100 m freestyle on 2:00 and a kick set, each with its lane",
+          caption: "Coach Studio on iPad, a swim set",
         },
         {
-          frame: "tablet",
-          theme: "dark",
+          frame: "browser",
+          theme: "light",
           src: "/shots/company/press-station.webp",
-          width: 1428,
-          height: 999,
-          alt: "The front-desk check-in station in landscape: the sessions on now with how many have checked in, the sessions next, Check in and Scan a pickup code",
-          caption: "Front desk check-in station on a Saturday morning",
+          width: 1008,
+          height: 783,
+          alt: "Front desk check-in at 5:40 pm, six arrived: Hana from gymnastics level 4 and Zayd from orange belts are in, Maya from squad swim is due",
+          caption: "Front desk check-in",
         },
         {
-          frame: "phone",
+          frame: "browser",
+          theme: "light",
           src: "/shots/company/press-coach-register.webp",
-          width: 729,
-          height: 1575,
-          alt: "A coach marks the U12 Girls register on a phone: Present, Late, Absent or Excused for each athlete, a trial attended or no-show, saved as they go",
-          caption: "Coach marking the register at the pitch side, daylight",
+          width: 1008,
+          height: 783,
+          alt: "The U12 Volleyball register at 5:30 pm in hall A: Layla and Lina present, Hana late",
+          caption: "Register in the sports hall",
         },
       ],
     },

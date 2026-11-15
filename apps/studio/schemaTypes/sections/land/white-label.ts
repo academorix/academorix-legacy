@@ -2,21 +2,11 @@
  * New section types of the "white-label" area (`/white-label`) — mirrors
  * `apps/web/lib/marketing/content/schema/land/white-label.ts` field for field.
  *
- * The page draws a fictional academy's website, email, invoice and app (`mock`): editors change the
- * words; the colours are the brand's tokens. Add-on terms (prices, plans) are written from the price
- * book when the seed is built: edit them there, not here.
+ * Screens are product shots captured from the board; the colour preview draws a fictional academy's
+ * website (`mock`): editors change the words; the colours are the brand's tokens. Add-on terms
+ * (prices, plans) are written from the price book when the seed is built: edit them there, not here.
  */
-import {
-  bool,
-  defineSection,
-  iconField,
-  obj,
-  objList,
-  str,
-  strList,
-  text,
-  typed,
-} from "../../helpers";
+import { defineSection, obj, objList, str, strList, text, typed, typedList } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
 const COLOURS = [
@@ -26,19 +16,6 @@ const COLOURS = [
   { title: "Indigo (academic)", value: "academic" },
   { title: "Red (combat)", value: "combat" },
   { title: "Charcoal (elite)", value: "elite" },
-];
-
-const SURFACES = [
-  { title: "Website", value: "website" },
-  { title: "App", value: "app" },
-  { title: "Email", value: "email" },
-  { title: "Invoice", value: "invoice" },
-];
-
-const LOOKS = [
-  { title: "Bold", value: "bold" },
-  { title: "Clean", value: "clean" },
-  { title: "Night", value: "night" },
 ];
 
 const req = { required: true };
@@ -89,133 +66,14 @@ const mockField = () =>
         ],
         { collapsed: true },
       ),
-      obj(
-        "email",
-        [
-          str("sharedFrom", req),
-          str("sharedAddress", req),
-          str("from", req),
-          str("address", req),
-          str("subject", req),
-          text("body", { required: true, rows: 2 }),
-          str("action", req),
-          str("footer", req),
-        ],
-        { collapsed: true },
-      ),
-      obj(
-        "invoice",
-        [
-          str("title", req),
-          str("number", req),
-          str("due", req),
-          objList("lines", "wlInvoiceLine", [str("label", req), str("amount", req)], {
-            required: true,
-            preview: { select: { title: "label", subtitle: "amount" } },
-          }),
-          str("totalLabel", req),
-          str("total", req),
-          str("footer", req),
-        ],
-        { collapsed: true },
-      ),
-      obj(
-        "app",
-        [
-          str("findTitle", req),
-          text("findBody", { required: true, rows: 2 }),
-          str("fieldLabel", req),
-          str("fieldValue", req),
-          str("findAction", req),
-          str("place", req),
-          str("greeting", req),
-          str("nextLabel", req),
-          str("session", req),
-          str("where", req),
-          str("going", req),
-          str("payLabel", req),
-          str("bill", req),
-          str("amount", req),
-          str("billNote", req),
-          str("payAction", req),
-        ],
-        { collapsed: true },
-      ),
     ],
     {
       required: true,
       collapsed: true,
-      description: "The fictional academy drawn in the pictures (words only; colours are tokens).",
+      description:
+        "The fictional academy drawn in the colour preview (words only; colours are tokens).",
     },
   );
-
-const pauseField = () =>
-  obj(
-    "pause",
-    [
-      str("label", {
-        required: true,
-        description: 'Accessible name, e.g. "Pause the brand switch".',
-      }),
-      str("pause", req),
-      str("play", req),
-    ],
-    { required: true, collapsed: true },
-  );
-
-export const wlHero = defineSection(
-  "wlHero",
-  "White label hero",
-  [
-    text("body", { required: true }),
-    typed("action", "linkRef", {
-      required: true,
-      description: '"Try your colour", to the colour section (#try).',
-    }),
-    typed("link", "linkRef", { description: 'A quiet link, e.g. "See the prices".' }),
-    str("status", { list: SHIP_STATUSES, description: "Status chip beside the note." }),
-    str("statusNote", { description: "One line beside the status chip." }),
-    str("stepsLabel", { required: true, description: "Accessible name of the step chips." }),
-    objList(
-      "steps",
-      "wlStep",
-      [
-        str("key", { required: true, list: SURFACES }),
-        str("label", req),
-        text("alt", { required: true, rows: 2, description: "What the picture shows." }),
-      ],
-      { required: true, min: 4, max: 4, preview: { select: { title: "label", subtitle: "key" } } },
-    ),
-    pauseField(),
-    mockField(),
-  ],
-  {
-    requireTitle: true,
-    description: "The top of the page with the brand switch: website, app, email and invoice.",
-  },
-);
-
-export const wlLooks = defineSection(
-  "wlLooks",
-  "White label looks",
-  [
-    strList("checks", { title: "Points" }),
-    str("looksLabel", {
-      required: true,
-      description: 'Accessible name of the buttons, e.g. "Look".',
-    }),
-    objList(
-      "looks",
-      "wlLook",
-      [str("key", { required: true, list: LOOKS }), str("label", req), str("note", req)],
-      { required: true, min: 3, max: 3, preview: { select: { title: "label", subtitle: "note" } } },
-    ),
-    pauseField(),
-    text("alt", { required: true, rows: 2, description: "What the browser shows." }),
-    mockField(),
-  ],
-  { requireTitle: true, description: "The website's three looks in the academy's colour." },
-);
 
 export const wlTry = defineSection(
   "wlTry",
@@ -257,88 +115,159 @@ export const wlTry = defineSection(
   { requireTitle: true, description: "Pick a colour, see the site take it on, contrast checked." },
 );
 
-export const wlSurfaces = defineSection(
-  "wlSurfaces",
-  "Where families see the brand",
+const statusField = (name = "status", description = "Status chip.") =>
+  str(name, { list: SHIP_STATUSES, description });
+
+export const wlHero = defineSection(
+  "wlHero",
+  "White label hero",
   [
-    objList(
-      "tiles",
-      "wlTile",
-      [
-        str("key", { required: true, list: SURFACES }),
-        str("caption", req),
-        text("alt", { required: true, rows: 2 }),
-      ],
-      {
-        required: true,
-        min: 4,
-        max: 4,
-        preview: { select: { title: "caption", subtitle: "key" } },
-      },
-    ),
-    mockField(),
+    text("body", { required: true }),
+    typed("action", "linkRef", {
+      required: true,
+      description: '"See the prices" (the outline button), to the prices section (#prices).',
+    }),
+    typed("link", "linkRef", { description: 'A quiet link, e.g. "Compare plans".' }),
+    statusField("status", "Status chip beside the note (the parts still to come)."),
+    str("statusNote", { description: "One line beside the status chip." }),
+    typedList("shots", "productShot", {
+      required: true,
+      max: 3,
+      description: "The same family app in three academies' brands (window frames).",
+    }),
+    str("caption", { description: "One line under the three windows." }),
   ],
-  { requireTitle: true, description: "Website, app, email and invoice in the academy's brand." },
+  {
+    requireTitle: true,
+    description: "The top of the page: one family app in three academies' brands.",
+  },
 );
 
-export const wlApps = defineSection(
-  "wlApps",
-  "Brand apps and prices",
+export const wlPlaces = defineSection(
+  "wlPlaces",
+  "Where families meet the brand",
   [
     objList(
-      "items",
-      "wlApp",
+      "rows",
+      "wlPlaceRow",
       [
-        str("key", { required: true, description: "Price book id, e.g. own_domain." }),
-        iconField("icon", { required: true }),
-        str("status", { list: SHIP_STATUSES }),
-        str("available", { description: 'Green chip on a part that works today ("Available").' }),
-        str("title", req),
-        text("body", { required: true, rows: 2 }),
-        str("lead", {
-          required: true,
-          description: "First line of its terms, from the price book.",
+        str("anchor", {
+          description: "In-page anchor of the row (a product bar topic, e.g. own-email-sender).",
+          regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
         }),
-        strList("facts", { title: "Terms" }),
+        str("eyebrow", req),
+        str("title", req),
+        text("body", { required: true, rows: 3 }),
+        strList("checks", { title: "Points" }),
+        statusField("status", "A chip under the points."),
+        typed("shot", "productShot", { required: true }),
+        obj("card", [str("title", req), statusField(), text("body", { required: true, rows: 3 })], {
+          collapsed: true,
+          description: "A small card under the points.",
+        }),
+        obj(
+          "lift",
+          [
+            str("name", req),
+            str("initial", { required: true, max: 2, description: "The letter on the crest." }),
+            str("note", req),
+            text("alt", { required: true, rows: 2 }),
+          ],
+          { collapsed: true, description: "The academy found, lifted in front of the phone." },
+        ),
       ],
-      { required: true, preview: { select: { title: "title", subtitle: "key" } } },
+      { required: true, preview: { select: { title: "title", subtitle: "eyebrow" } } },
     ),
+  ],
+  { requireTitle: true, description: "The browser, the inbox and the phone, one row each." },
+);
+
+export const wlKit = defineSection(
+  "wlKit",
+  "Brand kit",
+  [strList("items", { required: true, title: "Points" })],
+  { requireTitle: true, description: "The head beside the brand kit's ticked points." },
+);
+
+export const wlRemove = defineSection(
+  "wlRemove",
+  "What white label removes",
+  [
+    statusField(),
+    str("price", { description: "The price line, written from the price book." }),
     obj(
       "table",
       [
         str("caption", req),
-        str("corner", req),
+        str("corner", { required: true, description: 'First column heading, e.g. "Where".' }),
+        str("every", { required: true, description: '"Every plan".' }),
+        str("with", { required: true, description: '"With white label".' }),
+        str("everyCell", { required: true, description: '"Powered by Academorix".' }),
+        str("withCell", { required: true, description: '"Your name only".' }),
+        strList("rows", { required: true, title: "Places" }),
+      ],
+      { required: true, collapsed: true },
+    ),
+  ],
+  { requireTitle: true, description: "Words and price beside the places white label changes." },
+);
+
+export const wlApps = defineSection(
+  "wlApps",
+  "Brand add-ons by plan",
+  [
+    obj(
+      "table",
+      [
+        str("caption", req),
         strList("columns", { required: true, title: "Plans" }),
         objList(
           "rows",
           "wlRow",
           [
             str("feature", req),
+            statusField(),
             objList(
               "cells",
               "wlCell",
-              [str("text", req), bool("muted", { description: "A plan where it is not sold." })],
-              {
-                required: true,
-                preview: { select: { title: "text" } },
-              },
+              [
+                str("text", req),
+                str("kind", {
+                  list: [
+                    { title: "Included or free (tick)", value: "yes" },
+                    { title: "Not sold (dash)", value: "no" },
+                    { title: "A price", value: "price" },
+                  ],
+                }),
+              ],
+              { required: true, preview: { select: { title: "text", subtitle: "kind" } } },
             ),
           ],
           { required: true, preview: { select: { title: "feature" } } },
         ),
       ],
-      { required: true, collapsed: true, description: "The same terms by plan." },
+      {
+        required: true,
+        collapsed: true,
+        description: "Written from the price book when the seed is built.",
+      },
     ),
     text("note", { rows: 2 }),
-    typed("link", "linkRef"),
+    typed("link", "linkRef", { description: '"See every add-on", at the end of the head.' }),
   ],
-  { requireTitle: true, description: "Each brand add-on with its terms, then a table by plan." },
+  { requireTitle: true, description: "The brand add-ons by plan, from the price book." },
 );
+
+export const wlNext = defineSection("wlNext", "White label previous and next", [], {
+  description: "The sibling group's previous / next cards, from the navigation document.",
+});
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   wlHero,
-  wlLooks,
+  wlPlaces,
+  wlKit,
   wlTry,
-  wlSurfaces,
+  wlRemove,
   wlApps,
+  wlNext,
 ];

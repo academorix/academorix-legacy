@@ -1,7 +1,7 @@
 /**
  * `foundingHero` — the offer at the top of `/founding`: title, points and two links on the
- * reading-start side, the offer card (price, terms, the apply action) on the far side over the
- * soft slab, then a strip of academies like the visitor's. Once the places are taken or the closing
+ * reading-start side, the offer card (price, terms, the apply action) on the far side (no slab:
+ * canvas v43), then a strip of academies like the visitor's, each with its short caption. Once the places are taken or the closing
  * date has passed the same section says why and Book a demo becomes the lime action.
  */
 import { Clock, Persons } from "@gravity-ui/icons";
@@ -11,7 +11,7 @@ import { fillNodes } from "@/lib/marketing/copy";
 import type { FoundingHeroSection } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Bars, Checks, Eyebrow, More, Slab, Status, Title } from "../../kit/base";
+import { Checks, Eyebrow, More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
@@ -218,8 +218,6 @@ export async function FoundingHero({ section, site }: SectionProps<FoundingHeroS
   return (
     <>
       <section aria-labelledby={`${id}-heading`} className="ld-hero fd-hero" id={id}>
-        <Slab tone="soft" />
-        <Bars className="abs fd-hero-bars max-[999px]:hidden" />
         {state === "open" ? (
           <OfferGate
             closesAt={CLOSES_AT}
@@ -237,7 +235,13 @@ export async function FoundingHero({ section, site }: SectionProps<FoundingHeroS
           <ul className="ld-wrap fd-pics">
             {section.photos.map((p) => (
               <li key={p.photo} className="fd-pic">
-                <Photo fill locale={site.locale} photo={p} sizes="(max-width: 767px) 92vw, 480px" />
+                <Photo
+                  fill
+                  locale={site.locale}
+                  photo={{ ...p, caption: undefined }}
+                  sizes="(max-width: 767px) 92vw, 480px"
+                />
+                {p.caption ? <span className="fd-pic-cap">{p.caption}</span> : null}
               </li>
             ))}
           </ul>

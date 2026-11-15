@@ -66,3 +66,35 @@ export function RichText({
     </div>
   );
 }
+
+/** One block's words inline (a playbook task inside its label): links and emphasis, no paragraph. */
+export function RichInline({
+  value,
+  locale,
+  newTabLabel,
+}: {
+  value: RichTextValue;
+  locale: Locale;
+  newTabLabel: string;
+}) {
+  const base = components(locale, newTabLabel);
+  return (
+    <PortableText
+      components={{
+        ...base,
+        block: { normal: ({ children }) => <>{children}</> },
+        list: {
+          bullet: ({ children }) => <>{children}</>,
+          number: ({ children }) => <>{children}</>,
+        },
+        listItem: ({ children }) => <>{children}</>,
+      }}
+      value={value.map((b) => ({
+        ...b,
+        listItem: undefined,
+        level: undefined,
+        style: "normal" as const,
+      }))}
+    />
+  );
+}

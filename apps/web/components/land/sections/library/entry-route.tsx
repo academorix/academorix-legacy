@@ -1,6 +1,8 @@
 /**
- * `/resources/<hub>/<slug>` — one resource-library document (post, guide, case study, template,
- * webinar or help article) in the 2026-11 design. The route file is a few lines over this.
+ * `/resources/<hub>/<slug>` — one resource-library document in the 2026-11 design (canvas v43):
+ * an article (`./article.tsx`, board LandArticle), a playbook (`./playbook.tsx`, LandPlaybook) or
+ * a template (`./template.tsx`, LandTemplateDetail), each reading its cover and extras from the
+ * `libraryKit` on `/resources`. The route file is a few lines over this.
  *
  * Keeps what the earlier page did: metadata with the document's locales, the "translation
  * pending" notice where the English document stands in, the template download (or the note that
@@ -31,19 +33,24 @@ import {
   type CtaSection,
   type LibraryDoc,
   type PostDoc,
+  type TemplateDoc,
 } from "@/lib/marketing/content";
 import { hubHref as listHref, itemsOf } from "@/lib/marketing/content/collections";
 import { fill } from "@/lib/marketing/copy";
 import { libraryLocales, pathMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
-import { Bars, More, Section, Slab, Status, Title } from "../../kit/base";
+import { More, Section, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { CtaBand } from "../core";
 import { JsonLd } from "../../util/json-ld";
 import { SmartLink } from "../../util/smart-link";
 import { TranslationNotice } from "../../util/translation-notice";
+import { ArticlePage } from "./article";
+import { libraryIndex, loadHub, kitOf } from "./data";
 import { EntryGrid, Meta, Tag, cardTag, metaItems, type LibraryLabels } from "./parts";
+import { PlaybookPage } from "./playbook";
+import { TemplatePage } from "./template";
 import { RichText } from "./rich-text";
 
 type Params = { params: Promise<{ locale: string; slug: string; entry: string }> };
@@ -157,6 +164,54 @@ export function libraryEntryRoute() {
       const tag = cardTag(doc, labels);
       // The hub's closing band (its words live in the hub's document) closes the entry too.
       const hubCta = hub?.sections.find((s): s is CtaSection => s._type === "cta");
+      const jsonLd =
+        doc._type === "post" || doc._type === "helpArticle" ? (
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "Article",
+              headline: stegaClean(doc.title),
+              description: stegaClean(doc.summary),
+              inLanguage: locale,
+              datePublished: doc._type === "post" ? doc.publishedAt : doc.updated,
+              dateModified: doc._type === "post" ? doc.publishedAt : doc.updated,
+              author: { "@type": "Organization", name: SITE_NAME },
+              publisher: { "@type": "Organization", name: SITE_NAME },
+              mainEntityOfPage: absoluteUrl(localePath(libraryPath(doc), locale)),
+            }}
+          />
+        ) : null;
+      const notice =
+        locale !== DEFAULT_LOCALE && doc.translationPending ? (
+          <TranslationNotice kind="pending" locale={locale} />
+        ) : null;
+
+      // The boards' pages: an article, a playbook, a template (canvas v43).
+      const [resourcesPage, index] = await Promise.all([loadHub(locale), libraryIndex(locale)]);
+      const kit = kitOf(resourcesPage?.sections);
+      if (kit && (doc._type === "post" || doc._type === "template")) {
+        const common = { kit, hub: resourcesPage, settings, locale, fallbackBand: hubCta };
+        return (
+          <>
+            {notice}
+            {doc._type === "template" ? (
+              <TemplatePage
+                {...common}
+                doc={doc}
+                templates={
+                  [...index.values()].filter((d) => d._type === "template") as TemplateDoc[]
+                }
+              />
+            ) : doc.kind === "guide" ? (
+              <PlaybookPage {...common} doc={doc} index={index} />
+            ) : (
+              <ArticlePage {...common} doc={doc} index={index} />
+            )}
+            {jsonLd}
+          </>
+        );
+      }
+
       const meta = [
         ...(doc._type === "post"
           ? [{ icon: Person, text: fill(labels.byAuthor, { author: doc.author }) }]
@@ -166,16 +221,9 @@ export function libraryEntryRoute() {
 
       return (
         <>
-          {locale !== DEFAULT_LOCALE && doc.translationPending ? (
-            <TranslationNotice kind="pending" locale={locale} />
-          ) : null}
+          {notice}
           <article aria-labelledby="entry-title">
             <header className="ld-hero">
-              <Slab className="w-[34%]!" tone="soft" />
-              <Bars
-                className="abs end-(--ld-gutter) top-(--ld-sec) max-[1099px]:hidden"
-                size="lg"
-              />
               <div className="ld-wrap">
                 <div className="flex max-w-[46rem] flex-col items-start gap-6">
                   <Link
@@ -246,22 +294,7 @@ export function libraryEntryRoute() {
             />
           ) : null}
 
-          {doc._type === "post" || doc._type === "helpArticle" ? (
-            <JsonLd
-              data={{
-                "@context": "https://schema.org",
-                "@type": "Article",
-                headline: stegaClean(doc.title),
-                description: stegaClean(doc.summary),
-                inLanguage: locale,
-                datePublished: doc._type === "post" ? doc.publishedAt : doc.updated,
-                dateModified: doc._type === "post" ? doc.publishedAt : doc.updated,
-                author: { "@type": "Organization", name: SITE_NAME },
-                publisher: { "@type": "Organization", name: SITE_NAME },
-                mainEntityOfPage: absoluteUrl(localePath(libraryPath(doc), locale)),
-              }}
-            />
-          ) : null}
+          {jsonLd}
         </>
       );
     },

@@ -23,6 +23,127 @@ const FLAGS = ["AE", "SA"];
 /** The shared icons plus the few the company boards draw that the shared set lacks. */
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
 
+const linkFields = [str("label", { required: true }), str("href", { required: true })];
+
+export const companyHero = defineSection(
+  "companyHero",
+  "Company hero (words beside the page's card)",
+  [
+    text("body", { required: true, rows: 3 }),
+    objList(
+      "actions",
+      "companyHeroAction",
+      [
+        ...linkFields,
+        str("variant", {
+          list: ["primary", "secondary", "tertiary", "link"],
+          description: "Primary is the lime action (one per page). Link: the quiet arrow link.",
+        }),
+        companyIcon(),
+        bool("download", { description: "On for a file to save." }),
+      ],
+      { max: 3, preview: { select: { title: "label", subtitle: "href" } } },
+    ),
+    str("note", { description: "A fine line under the actions." }),
+    str("bottom", {
+      list: ["tight", "short"],
+      description: "Bottom padding as the board draws it (tight: Contact; short: 48 px).",
+    }),
+    obj(
+      "mission",
+      [
+        str("label", { required: true, description: "What the card shows, read out." }),
+        str("eyebrow", { required: true }),
+        text("quote", { required: true, rows: 2 }),
+        objList(
+          "people",
+          "companyHeroPerson",
+          [
+            str("role", { required: true }),
+            companyIcon(),
+            str("photo", {
+              description:
+                "Library id of a real official portrait, only once the person agreed. Never a sample academy's person.",
+            }),
+          ],
+          { max: 6, preview: { select: { title: "role", subtitle: "photo" } } },
+        ),
+        strList("tags"),
+      ],
+      { description: "About: the mission and the team by role." },
+    ),
+    obj(
+      "values",
+      [
+        str("label", { required: true }),
+        str("eyebrow", { required: true }),
+        objList(
+          "items",
+          "companyHeroValue",
+          [str("title", { required: true }), text("body", { rows: 2 }), companyIcon()],
+          { max: 6, preview: { select: { title: "title", subtitle: "body" } } },
+        ),
+      ],
+      { description: "Careers: what we value." },
+    ),
+    obj(
+      "contact",
+      [
+        obj("form", [
+          str("title", { required: true }),
+          str("reply", { required: true }),
+          str("name", { required: true }),
+          str("namePlaceholder"),
+          str("email", { required: true }),
+          str("emailPlaceholder"),
+          str("topic", { required: true }),
+          objList(
+            "topics",
+            "contactTopic",
+            [
+              str("id", { required: true, description: "The value the form endpoint accepts." }),
+              str("label", { required: true }),
+            ],
+            { preview: { select: { title: "label", subtitle: "id" } } },
+          ),
+          str("message", { required: true }),
+          text("messagePlaceholder", { rows: 2 }),
+          str("submit", { required: true }),
+          str("alternative", { required: true, description: "{email} becomes the mail link." }),
+          str("alternativeEmail", { required: true }),
+          str("successTitle", { required: true }),
+          text("successBody", { required: true, rows: 2, description: "{email}: the sender." }),
+          obj("errors", [str("topic", { required: true }), str("message", { required: true })]),
+        ]),
+        obj("place", [str("title", { required: true }), text("body", { rows: 2 })]),
+      ],
+      { description: "Contact: the form and where we are." },
+    ),
+    obj(
+      "kit",
+      [
+        str("label", { required: true }),
+        str("title", { required: true }),
+        str("updated", { required: true }),
+        strList("grounds", { list: ["light", "dark"], description: "LOGO.md: paper and night." }),
+        objList(
+          "files",
+          "companyHeroKitFile",
+          [
+            str("label", { required: true }),
+            str("format", { required: true }),
+            companyIcon(),
+            str("status", { list: SHIP_STATUSES }),
+          ],
+          { max: 6, preview: { select: { title: "label", subtitle: "format" } } },
+        ),
+      ],
+      { description: "Press: the kit's preview." },
+    ),
+  ],
+  { requireTitle: true },
+);
+
 export const companyFacts = defineSection("companyFacts", "Company facts (strip or columns)", [
   str("layout", {
     list: ["strip", "columns"],
@@ -230,7 +351,7 @@ export const pressLogos = defineSection("pressLogos", "Press kit: the logo", [
         description: "The grounds LOGO.md allows: paper and night.",
       }),
       str("caption", { required: true }),
-      logoFile,
+      { ...logoFile, description: "Optional: the files for that ground, under its caption." },
     ],
     { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
   ),
@@ -285,6 +406,7 @@ export const pressFacts = defineSection("pressFacts", "Press kit: facts and boil
 ]);
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  companyHero,
   companyFacts,
   aboutTeam,
   careersBand,

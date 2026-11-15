@@ -30,6 +30,37 @@ const PLACE_KINDS = [
   { title: "Demo", value: "demo" },
 ];
 
+const FLAGS = [
+  { title: "United Arab Emirates", value: "AE" },
+  { title: "Saudi Arabia", value: "SA" },
+  { title: "United States", value: "US" },
+  { title: "European Union", value: "EU" },
+];
+
+/** One card of the trust centre's hero scene. */
+const sceneCard = (name: string) =>
+  objList(
+    name,
+    "trustSceneCard",
+    [
+      iconField(),
+      str("flag", {
+        list: [
+          { title: "United States", value: "US" },
+          { title: "European Union", value: "EU" },
+          { title: "Saudi Arabia", value: "SA" },
+        ],
+        description: "The flag before the title.",
+      }),
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      strList("providers", {
+        description: "Providers' names, drawn as their tiles (only ones the product uses).",
+      }),
+    ],
+    { required: true, preview: { select: { title: "title", subtitle: "body" } } },
+  );
+
 export const trustHero = defineSection(
   "trustHero",
   "Trust centre (hero)",
@@ -40,6 +71,32 @@ export const trustHero = defineSection(
       description:
         "The first is a button, the second a quiet link. Never primary: the page's lime action is lower down.",
     }),
+    objList(
+      "chips",
+      "trustHeroChip",
+      [
+        str("text", { required: true }),
+        bool("flag", { description: "The live data region's flag before the words." }),
+      ],
+      { preview: { select: { title: "text" } } },
+    ),
+    obj("scene", [
+      str("label", { required: true, description: "Accessible description of the scene." }),
+      str("readersLabel", { required: true, description: '"Who reads it".' }),
+      str("helpersLabel", { required: true, description: '"Who helps run it".' }),
+      sceneCard("readers"),
+      obj(
+        "hub",
+        [
+          str("label", { required: true, description: '"Stored in the UAE".' }),
+          str("title", { required: true }),
+          text("body", { required: true, rows: 2 }),
+          strList("chips", { required: true }),
+        ],
+        { required: true },
+      ),
+      sceneCard("helpers"),
+    ]),
     obj(
       "card",
       [
@@ -51,13 +108,150 @@ export const trustHero = defineSection(
         }),
       ],
       {
-        required: true,
         description:
-          "Where the data is stored. The flag is the live data region's, from the registry in code.",
+          "The earlier night hero's residency card. The flag is the live data region's, from the registry in code.",
       },
     ),
   ],
   { requireTitle: true },
+);
+
+export const securityHero = defineSection(
+  "securityHero",
+  "Security (hero with layers)",
+  [
+    str("audience", { description: '"For IT, procurement and data protection officers".' }),
+    text("body", { required: true }),
+    ctaList("ctas", { max: 2, description: "The page's own lime action first, then the second." }),
+    str("layersLabel", { required: true, description: "Accessible name of the layers." }),
+    objList(
+      "layers",
+      "securityLayer",
+      [
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        objList(
+          "chips",
+          "securityLayerChip",
+          [
+            str("text", { required: true }),
+            str("tone", {
+              radio: true,
+              list: [
+                { title: "Holds (check)", value: "ok" },
+                { title: "Restricted", value: "warn" },
+              ],
+            }),
+          ],
+          { preview: { select: { title: "text", subtitle: "tone" } } },
+        ),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+    typed("shot", "productShot", { required: true }),
+    obj("lift", [str("title", { required: true }), str("body", { required: true })], {
+      description: "The line lifted out in front of the screen.",
+    }),
+    str("caption"),
+  ],
+  { requireTitle: true },
+);
+
+export const residencyHero = defineSection(
+  "residencyHero",
+  "Data residency (hero with map)",
+  [
+    str("audience", { description: '"For procurement and data protection officers".' }),
+    text("body", { required: true }),
+    ctaList("ctas", { max: 2, description: "The page's own lime action first, then the second." }),
+    obj(
+      "map",
+      [
+        str("label", { required: true, description: "Accessible description of the map." }),
+        objList(
+          "pins",
+          "residencyPin",
+          [
+            str("key", {
+              required: true,
+              description:
+                "uae, ksa (data regions of the registry), se-ai, us-ai. Its spot on the map comes from code.",
+              regex: { pattern: /^[a-z][a-z0-9-]*$/, name: "id" },
+            }),
+            str("name", { required: true }),
+            str("body", { required: true }),
+            str("chip", { description: '"Live", "Coming".' }),
+            str("flag", { list: FLAGS }),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "key" } } },
+        ),
+        obj(
+          "lift",
+          [
+            str("label", { required: true }),
+            str("title", { required: true }),
+            str("body", { required: true }),
+          ],
+          { required: true },
+        ),
+        objList(
+          "legend",
+          "residencyLegendLine",
+          [
+            str("key", { description: "A data region of the registry takes live or coming." }),
+            str("name", { required: true }),
+            str("flag", { list: FLAGS }),
+            str("chip"),
+            str("body"),
+          ],
+          { required: true, preview: { select: { title: "name", subtitle: "body" } } },
+        ),
+      ],
+      { required: true },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const trustChecks = defineSection(
+  "trustChecks",
+  "Head beside a list of checks",
+  [strList("checks", { required: true })],
+  { requireTitle: true },
+);
+
+export const trustQa = defineSection(
+  "trustQa",
+  "Questions with their answers (all open)",
+  [
+    objList(
+      "items",
+      "trustQaItem",
+      [str("q", { required: true }), text("a", { required: true, rows: 3 })],
+      { required: true, preview: { select: { title: "q", subtitle: "a" } } },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const trustClosing = defineSection(
+  "trustClosing",
+  "Closing band (each action keeps its variant)",
+  [
+    typed("primary", "ctaLink", { required: true }),
+    typed("secondary", "ctaLink"),
+    str("fine", { description: "One fine line under the actions (a fact only)." }),
+  ],
+  { requireTitle: true },
+);
+
+export const trustNext = defineSection(
+  "trustNext",
+  "Previous and next cards (from the product bar)",
+  [],
+  {
+    description: "The sibling pages' cards above the closing band; the words come from navigation.",
+  },
 );
 
 export const trustAccess = defineSection(
@@ -154,13 +348,6 @@ export const residencyMapField = obj(
   ],
   { description: "2026-11 design: the residency map and its list." },
 );
-
-const FLAGS = [
-  { title: "United Arab Emirates", value: "AE" },
-  { title: "Saudi Arabia", value: "SA" },
-  { title: "United States", value: "US" },
-  { title: "European Union", value: "EU" },
-];
 
 export const subProcessorTable = defineSection(
   "subProcessorTable",
@@ -394,6 +581,12 @@ export const regionCells = defineSection(
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   trustHero,
+  securityHero,
+  residencyHero,
+  trustChecks,
+  trustQa,
+  trustClosing,
+  trustNext,
   trustAccess,
   subProcessorTable,
   trustSays,

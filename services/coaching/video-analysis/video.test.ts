@@ -444,6 +444,43 @@ describe("the runner seam", () => {
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });
 
+  it("a replayed upload request signs fresh part links while pending, none after the video is stored, and no old link overwrites it", async () => {
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    const req = {
+      idempotencyKey: idem(),
+      id: m.id,
+      name: "u10.mp4",
+      mime: "video/mp4",
+      sizeBytes: 2048,
+    };
+    const first = await video_analysis.requestMatchUpload(req, as());
+    const second = await video_analysis.requestMatchUpload(req, as());
+    expect(second.fileId).toBe(first.fileId);
+    expect(second.parts[0]!.url).not.toBe(first.parts[0]!.url);
+    for (const p of second.parts)
+      expect(
+        (await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes))).status,
+      ).toBe(200);
+    await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
+    const key = await withTenant(
+      await filesOrm(),
+      { tenantID: w.tenantId },
+      async (em) => (await em.findOneOrFail(FileRow, { id: first.fileId as never })).objectKey,
+    );
+    const stored = await careFiles.download(`${key}/p/1`);
+    // A replay after the video is stored hands out no link; the link signed before is refused.
+    expect(await code(video_analysis.requestMatchUpload(req, as()))).toBe("failed_precondition");
+    const evil = Buffer.alloc(first.parts[0]!.sizeBytes, 7);
+    expect(
+      (await storeUpload(first.parts[0]!.url.split("/").pop()!, "video/mp4", evil)).status,
+    ).toBe(404);
+    expect((await careFiles.download(`${key}/p/1`)).equals(stored)).toBe(true);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
+  });
+
   it("an upload started and never completed is purged after 30 days, parts included", async () => {
     const m = await video_analysis.createVideoMatch(
       { idempotencyKey: idem(), fixtureId: w.fixture2Id },

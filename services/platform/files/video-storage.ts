@@ -38,6 +38,9 @@ export interface MatchVideoStorage {
     objectKey: string;
     mime: string;
     sizeBytes: number;
+    /** The pending file row and its academy: a part is refused once the row is not pending. */
+    fileId?: string;
+    tenantId?: string;
   }): Promise<{ uploadId: string; partSize: number; parts: VideoUploadPart[] }>;
   /** The stored size once every part is there, or null while a part is missing. */
   completedSize(objectKey: string, sizeBytes: number, partSize: number): Promise<number | null>;
@@ -55,7 +58,13 @@ const partKey = (objectKey: string, n: number) => `${objectKey}/p/${n}`;
 export class LocalFakeVideoStorage implements MatchVideoStorage {
   readonly name = "fake" as const;
 
-  async createUpload(slot: { objectKey: string; mime: string; sizeBytes: number }) {
+  async createUpload(slot: {
+    objectKey: string;
+    mime: string;
+    sizeBytes: number;
+    fileId?: string;
+    tenantId?: string;
+  }) {
     const parts: VideoUploadPart[] = [];
     const n = partCount(slot.sizeBytes, FAKE_PART_BYTES);
     for (let i = 1; i <= n; i++) {
@@ -63,7 +72,12 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
       const token = randomBytes(32).toString("base64url");
       await uploadSlots.set(
         { token },
-        { objectKey: partKey(slot.objectKey, i), mime: slot.mime, sizeBytes: size },
+        {
+          objectKey: partKey(slot.objectKey, i),
+          mime: slot.mime,
+          sizeBytes: size,
+          ...(slot.fileId && slot.tenantId ? { fileId: slot.fileId, tenantId: slot.tenantId } : {}),
+        },
       );
       parts.push({
         partNumber: i,

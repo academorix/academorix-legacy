@@ -26,6 +26,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
+import { signedUploadStart } from "./upload-parts";
 import {
   VideoMatchRow,
   VideoPlayerMetricRow,
@@ -198,7 +199,8 @@ export const requestMatchUpload = api(
       const { m } = await coachedMatch(a, req.id);
       if (m.videoState !== "none")
         throw APIError.failedPrecondition("This match already has its video");
-      return once(a, "requestMatchUpload", req.idempotencyKey, async () => {
+      // Ids only are stored; the part links are signed after, while the upload is pending.
+      const stored = await once(a, "requestMatchUpload", req.idempotencyKey, async () => {
         const up = await files.requestVideoUpload(
           { ownerId: m.id, name: req.name, mime: req.mime, sizeBytes: req.sizeBytes },
           { authData: a },
@@ -208,14 +210,9 @@ export const requestMatchUpload = api(
           row.fileId = up.file.id as never;
           await em.flush();
         });
-        return {
-          fileId: up.file.id,
-          uploadId: up.uploadId,
-          partSize: up.partSize,
-          parts: up.parts,
-          expiresAt: up.expiresAt,
-        };
+        return { fileId: up.file.id };
       });
+      return signedUploadStart(a, m.id, stored);
     }),
 );
 

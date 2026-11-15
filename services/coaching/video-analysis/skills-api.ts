@@ -14,6 +14,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NOT_FOUND, runnerValue } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { signedUploadStart } from "./upload-parts";
 import { getOrm } from "./orm";
 import { countShortVideo } from "./skills-allowance";
 import {
@@ -391,7 +392,7 @@ export const requestSkillUpload = api(
         throw APIError.invalidArgument("durationS must be a positive number");
       if (req.durationS > SKILL_CLIP_MAX_SECONDS + 1)
         throw APIError.invalidArgument("Record up to 60 seconds");
-      return once(a, "requestSkillUpload", req.idempotencyKey, async () => {
+      const stored = await once(a, "requestSkillUpload", req.idempotencyKey, async () => {
         // The Video Analytics allowance hook (a no-op until the pool exists; see the file).
         await countShortVideo(a, x.id);
         const up = await files.requestSkillClipUpload(
@@ -404,14 +405,9 @@ export const requestSkillUpload = api(
           row.durationS = req.durationS;
           await em.flush();
         });
-        return {
-          fileId: up.file.id,
-          uploadId: up.uploadId,
-          partSize: up.partSize,
-          parts: up.parts,
-          expiresAt: up.expiresAt,
-        };
+        return { fileId: up.file.id };
       });
+      return signedUploadStart(a, x.id, stored);
     }),
 );
 

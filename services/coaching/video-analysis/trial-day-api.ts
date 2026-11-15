@@ -11,6 +11,7 @@ import {
 } from "../../academy/people/events";
 import { requireVideoOn } from "./access";
 import { idempotencyStore } from "./cache";
+import { signedUploadStart } from "./upload-parts";
 import {
   assessTrialists,
   createSession,
@@ -18,6 +19,7 @@ import {
   linkTrialTrack,
   playTrialClip,
   purgeTrialist,
+  checkTrialUpload,
   requestTrialUpload,
   requireTrialDayOn,
   runTrialRetention,
@@ -88,9 +90,12 @@ export const requestTrialVideoUpload = api(
   }): Promise<VideoUploadStartWire> =>
     guard(async () => {
       const a = await caller();
-      return once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
+      // Authorise first; only the file id is stored, the part links are signed after.
+      const s = await checkTrialUpload(a, req.id);
+      const stored = await once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
         requestTrialUpload(a, req.id, { name: req.name, mime: req.mime, sizeBytes: req.sizeBytes }),
       );
+      return signedUploadStart(a, s.id, stored);
     }),
 );
 

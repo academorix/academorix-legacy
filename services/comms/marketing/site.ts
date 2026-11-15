@@ -5,12 +5,15 @@ import {
   upgradeSite,
   validateSite,
   type OrgHubDocument,
+  type PublicPolicies,
   type PublicSiteDocument,
   type SiteDocument,
   type SiteDocumentV2,
   type SiteImageLookup,
   type SiteLocale,
   type SitePublicExtras,
+  type SiteTerms,
+  type SiteWordsPayload,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -35,6 +38,7 @@ import { liveOfferKeys } from "./site-offers";
 import { publicKey } from "./site-v2";
 import { siteDownloadLookup } from "./site-downloads";
 import { publicHub } from "./site-hub";
+import { siteExtrasFor } from "./site-words";
 import { liveDocument, type LiveRow } from "./site-live-document";
 import { siteImageLookup } from "./site-images";
 import { purgeSiteCache } from "./site-purge";
@@ -305,6 +309,12 @@ export interface PublicSiteWire {
    * every classic answer, which is exactly as before.
    */
   renderer?: "v2";
+  /** v2 only: the platform's words with this academy's own over the fixed list (site-words.ts). */
+  words?: SiteWordsPayload;
+  /** v2 only: the trial and VAT words the academy chose, from its records. */
+  terms?: SiteTerms;
+  /** v2 only: the policies the academy has published (privacy, refunds, terms). */
+  policies?: PublicPolicies;
   /**
    * The one canonical host of this site (SEO audit C1): the academy's verified website custom
    * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
@@ -406,6 +416,12 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     ...academy.theme,
     favicon: await publicFavicon(academy.id, academy.theme.favicon),
   };
+  // The platform's words (the academy's own over the fixed list), its trial and VAT terms and its
+  // published policies travel with the v2 view; a failure leaves them out, never the site.
+  const extras =
+    chosen.v2 && live.published_at
+      ? await siteExtrasFor(academy.id, new Date(live.published_at)).catch(() => null)
+      : null;
   return {
     academy: {
       slug: academy.slug,
@@ -418,6 +434,7 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
     },
     site: chosen.site,
     ...(chosen.v2 ? { renderer: "v2" as const } : {}),
+    ...(extras ? { words: extras.words, terms: extras.terms, policies: extras.policies } : {}),
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
     primaryHost: primary ?? normalHost(host),
     publishedAt: live.published_at ? new Date(live.published_at).toISOString() : null,

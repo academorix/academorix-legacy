@@ -40,6 +40,7 @@ import { brandedAppOf } from "./site-app";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
+import { siteExtrasFor } from "./site-words";
 import { resultsLive, resultsRefsOf, shownResultsSections } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
 import { recordSiteVersion } from "./site-version-store";
@@ -1049,14 +1050,21 @@ export const siteData = api(
       const live = host ? await publishedV2(host) : null;
       if (!live) throw coded.notFound("marketing_site_not_found", "site not found");
       const k = { tenant: live.tenantId, version: live.version };
+      // The words, trial and VAT terms and policies are composed beside the cached data (their own
+      // short memo and last good copy, site-words.ts): the cache holds only the live records.
+      const extras = await siteExtrasFor(live.tenantId, new Date(Number(live.version))).catch(
+        () => null,
+      );
+      const withWords = (d: SiteLiveData): SiteLiveData =>
+        extras ? { ...d, words: extras.words, terms: extras.terms, policies: extras.policies } : d;
       const cached = await siteDataCache.get(k).catch(() => undefined);
-      if (cached) return cached;
+      if (cached) return withWords(cached);
       // Only a miss (a real composition) counts against the academy's budget (review L7).
       await hit(sendLimits, DATA_TENANT, live.tenantId);
       const { academy } = await tenancy.academyProfile({ tenantId: live.tenantId });
       const data = await liveData(live.tenantId, live.doc, live.salt, academy?.timezone ?? "UTC");
       await siteDataCache.set(k, data).catch(() => undefined);
-      return data;
+      return withWords(data);
     }),
 );
 

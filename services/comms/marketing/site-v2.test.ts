@@ -285,7 +285,14 @@ describe("website v2: publish and the public live data (F1, F5)", () => {
   });
 
   it("live data: chosen records only, the academy's words, numbers from the owners, nothing else", async () => {
-    const data = await marketing.siteData({ host: A.host });
+    const served = await marketing.siteData({ host: A.host });
+    // The platform's words ride along (their own tests: site-words.test.ts); they hold the form
+    // placeholders ("name@example.com", "+971"), so the scan below covers the records only.
+    const { words, terms, policies, ...data } = served;
+    expect(words?.version).toMatch(/^\d+\.[0-9a-f]{8}$/);
+    expect(terms).toEqual({ trial: null, vat: null });
+    expect(policies).toEqual({});
+    expect(JSON.stringify(words)).not.toMatch(INTERNAL_ID);
     const json = JSON.stringify(data);
     // Nothing written by staff in tenancy, scheduling or commerce; no person; no id; no contact.
     for (const banned of [

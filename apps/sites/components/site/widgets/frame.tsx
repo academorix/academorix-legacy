@@ -9,10 +9,18 @@ import { WIDGETS } from "@/lib/strings/widgets";
 import { V2_LABELS } from "@/lib/v2-labels";
 import { liveItems } from "@/lib/v2-view";
 
+import type { SiteQuery } from "../ctx";
+import { Ic } from "../icons";
+import { branchGroup, FilterBar, sportGroup } from "../live/filters";
+import { siteBranches } from "../live/links";
+import { matches, readFilter } from "../live/model";
 import { WidgetShell } from "../widget-shell";
 import { BranchesBody, OpenDayBody, ProgrammesBody, TimetableBody, TrialBody } from "./bodies";
 import { Down, Limited, Nothing, type WidgetCtx } from "./common";
 import { sitePhone, todayIn, upcomingTrials, widgetSection, type WidgetLive } from "./data";
+import { EnquiryWidgetBody } from "./forms-enquiry";
+import { RegisterWidgetBody } from "./forms-register";
+import { ResultsBody } from "./results-body";
 
 /*
  * One widget frame (study 03 §7, canvas EmbedCatalogue / EmbedTrialHost / EmbedFallback): the
@@ -36,8 +44,13 @@ export function EmbedFrame(props: {
   locale: SiteLocale;
   live: WidgetLive;
   now: Date;
+  /** The frame address's query (first values): the filters and a form's step and handle. */
+  query?: SiteQuery;
+  /** The embedding page's origin (from the Referer), or null. */
+  parent?: string | null;
 }) {
   const { widget, options, doc, academy, locale, live, now } = props;
+  const query = props.query ?? {};
   const theme = siteTheme({
     primary: academy.primary,
     brandColor: academy.brandColor,
@@ -62,31 +75,78 @@ export function EmbedFrame(props: {
     live: live.state === "ok" ? live.data : null,
     now,
     academy: { name: academy.name, logo: academy.logo },
-    path: hit?.page.path ?? "/",
+    // The frame's own address: a filter chip reloads it with the same options.
+    path: `/~embed/${widget}`,
+    query,
     w,
+    embed: { widget, key: options.key, parent: props.parent ?? null },
   };
   let body: ReactNode;
   if (!hit) body = <Nothing ctx={ctx} />;
   else if (live.state === "limited") body = <Limited ctx={ctx} phone={sitePhone(doc)} />;
   else if (live.state === "unavailable") body = <Down ctx={ctx} />;
+  else if (widget === "register") body = <RegisterWidgetBody ctx={ctx} query={query} />;
+  else if (widget === "enquiry") body = <EnquiryWidgetBody ctx={ctx} query={query} />;
   else {
-    const items = liveItems(live.data, hit.section.id) ?? [];
+    // The host page's narrowing (`only=`): that branch's records alone.
+    const all = (liveItems(live.data, hit.section.id) ?? []).filter(
+      (i) => !options.only || i.branch === options.only,
+    );
     const today = todayIn(live.data.timeZone, now);
     const s = hit.section;
-    const common = { ctx, page: hit.page, items };
-    body =
-      s.kind === "schedule" ? (
-        <TimetableBody {...common} section={s} />
+    const page = { ...hit.page };
+    // The filter rows of the board (EmbedCatalogue): Branch on the timetable, Sport on the
+    // programmes; each a link that reloads the frame. Values are checked against what is listed.
+    const sports = new Set(all.flatMap((i) => i.sports ?? []));
+    const branches = siteBranches(ctx).filter((b) => all.some((i) => i.branch === b.key));
+    const f = readFilter(query, { sports, branches: new Set(branches.map((b) => b.key)) });
+    const items = all.filter((i) => matches(i, f));
+    // A chip keeps the frame's options; `by=filter` marks the render the Worker counts as a filter.
+    const keep = { ...frameQuery(query), by: "filter" };
+    const filters =
+      s.kind === "schedule" && !options.only ? (
+        <FilterBar
+          ctx={ctx}
+          groups={[branchGroup(ctx, branches, f)]}
+          keep={keep}
+          sectionId={s.id}
+        />
       ) : s.kind === "programmes" ? (
-        <ProgrammesBody {...common} section={s} />
-      ) : s.kind === "branches" ? (
-        <BranchesBody {...common} section={s} />
-      ) : s.kind === "trials" && widget === "trial" ? (
-        <TrialBody {...common} items={upcomingTrials(items, today)} section={s} />
-      ) : s.kind === "trials" ? (
-        <OpenDayBody {...common} items={upcomingTrials(items, today)} section={s} />
+        <FilterBar
+          ctx={ctx}
+          groups={[sportGroup(ctx, [...sports], f)]}
+          keep={keep}
+          sectionId={s.id}
+        />
       ) : null;
+    const common = { ctx, page, items };
+    body = (
+      <>
+        {filters}
+        {s.kind === "schedule" ? (
+          <TimetableBody {...common} section={s} />
+        ) : s.kind === "programmes" ? (
+          <ProgrammesBody {...common} section={s} />
+        ) : s.kind === "branches" ? (
+          <BranchesBody {...common} section={s} />
+        ) : s.kind === "results" ? (
+          <ResultsBody ctx={ctx} section={s} />
+        ) : s.kind === "trials" && widget === "trial" ? (
+          <TrialBody {...common} items={upcomingTrials(items, today)} section={s} />
+        ) : s.kind === "trials" ? (
+          <OpenDayBody {...common} items={upcomingTrials(items, today)} section={s} />
+        ) : null}
+      </>
+    );
   }
+  // A test key says so in the head and above the body; a live key never shows the tag.
+  if (options.test)
+    body = (
+      <>
+        <p className="st-small st-muted">{w.testLine}</p>
+        {body}
+      </>
+    );
   // The theme attribute decides the mode: light (plain .ax), dark, or the visitor's setting.
   const mode = options.theme === "dark" ? "dark" : options.theme === "auto" ? "st-auto" : null;
   const html = theme.htmlClass
@@ -110,11 +170,31 @@ export function EmbedFrame(props: {
           look={options.look}
           poweredBy={FRAME[locale].poweredBy}
           siteAddress={props.siteAddress}
-          title={w.title[widget]}
+          tag={
+            options.test ? (
+              <span className="st-testtag">
+                <Ic size={12}>
+                  <circle cx="8" cy="15" r="4" />
+                  <path d="M11 12l9-9M17 6l3 3M14 9l2 2" />
+                </Ic>
+                {w.testTag}
+              </span>
+            ) : null
+          }
+          title={w.title[widget].replace("{name}", academy.name)}
         >
           {body}
         </WidgetShell>
       </div>
     </div>
   );
+}
+
+/** The frame options a filter link keeps (the loader's choices and the key), nothing else. */
+const FRAME_PARAMS = ["v", "look", "theme", "id", "key", "in", "only"] as const;
+
+export function frameQuery(query: SiteQuery): SiteQuery {
+  const out: Record<string, string> = {};
+  for (const k of FRAME_PARAMS) if (query[k]) out[k] = query[k];
+  return out;
 }

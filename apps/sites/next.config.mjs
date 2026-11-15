@@ -1,4 +1,4 @@
-import { SECURITY_HEADERS } from "./security-headers.mjs";
+import { SECURITY_HEADERS, contentSecurityPolicy } from "./security-headers.mjs";
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 
 /** @type {import('next').NextConfig} */
@@ -56,6 +56,19 @@ const nextConfig = {
         source: "/:path*",
         headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
       },
+      // The form paths also allow the security check (security-headers.mjs `isFormPath`); a later
+      // entry wins for the same header.
+      ...[
+        "/:step(trial|register)",
+        "/:step(trial|register)/:sub(when|details|confirm|done)",
+        "/:locale(en|ar|ru)/:step(trial|register)",
+        "/:locale(en|ar|ru)/:step(trial|register)/:sub(when|details|confirm|done)",
+        "/~embed/:widget(trial|register|enquiry)",
+        "/:locale(en|ar|ru)/~embed/:widget(trial|register|enquiry)",
+      ].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy("/trial") }],
+      })),
     ];
   },
   transpilePackages: ["@academorix/api", "@academorix/brand", "@academorix/domain"],

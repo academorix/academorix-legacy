@@ -4,15 +4,17 @@ import { notFound } from "next/navigation";
 
 import { EmbedFrame } from "@/components/site/widgets/frame";
 import { widgetLive } from "@/components/site/widgets/data";
-import { embedOptions, isEmbedWidget, widgetsOn } from "@/lib/embed";
+import { siteQuery } from "@/components/site/ctx";
+import { embedOptions, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
 import { currentSite, requestHost } from "@/lib/site";
 import { httpsUrl, localeFor } from "@/lib/site-url";
 import { WIDGETS } from "@/lib/strings/widgets";
 
 /*
  * One widget frame: `/~embed/<widget>`, optionally after a language prefix, rewritten here by
- * next.config.mjs. Display widgets only (timetable, programmes, open day, trial hand-off,
- * branches), drawn from the same published document and live data as the site itself. A request
+ * next.config.mjs. The display widgets (timetable, programmes, open day, trial hand-off, branches,
+ * fixtures and results) and the two form widgets (registration start, the question form), drawn
+ * from the same published document, live data and forms as the site itself. A request
  * a browser makes for anything but a frame (`Sec-Fetch-Dest` present and not `iframe`) is a 404,
  * as is a widget that is off, unknown, or a site that isn't a revamped one.
  */
@@ -40,7 +42,8 @@ async function resolve(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
   if (!r) return {};
-  return { title: `${WIDGETS[r.locale].title[r.widget]} · ${r.found.academy.name}` };
+  const name = r.found.academy.name;
+  return { title: `${WIDGETS[r.locale].title[r.widget].replace("{name}", name)} · ${name}` };
 }
 
 export default async function EmbedPage({ params, searchParams }: Props) {
@@ -48,6 +51,7 @@ export default async function EmbedPage({ params, searchParams }: Props) {
   if (!r) notFound();
   const { found, widget, locale } = r;
   const host = await requestHost();
+  const raw = await searchParams;
   return (
     <EmbedFrame
       academy={{
@@ -61,7 +65,9 @@ export default async function EmbedPage({ params, searchParams }: Props) {
       live={await widgetLive(host)}
       locale={locale}
       now={new Date()}
-      options={embedOptions(await searchParams)}
+      options={embedOptions(raw)}
+      parent={refererOrigin((await headers()).get("referer"))}
+      query={siteQuery(raw)}
       siteAddress={found.primaryHost}
       widget={widget}
     />

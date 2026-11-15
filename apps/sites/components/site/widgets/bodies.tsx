@@ -153,7 +153,12 @@ export function ProgrammesBody({ ctx, page, section, items }: Body<PublicProgram
                 {section.showFee ? <Price ctx={ctx} fee={i.fee} small /> : null}
                 {register && i.availability !== "full" ? (
                   <div className="st-card-foot">
-                    <WLink className="st-btn st-btn-sm st-btn-line" ctx={ctx} href={register.href}>
+                    <WLink
+                      book
+                      className="st-btn st-btn-sm st-btn-line"
+                      ctx={ctx}
+                      href={register.href}
+                    >
                       {register.label}
                       <span className="sr">: {t(ctx, i.label)}</span>
                     </WLink>
@@ -214,7 +219,7 @@ export function OpenDayBody({ ctx, page, section, items }: Body<PublicTrialsSect
           {ctx.w.full}
         </span>
       ) : (
-        <WLink className="st-btn st-btn-light" ctx={ctx} href={book.href}>
+        <WLink book className="st-btn st-btn-light" ctx={ctx} href={book.href}>
           {book.label}
         </WLink>
       )}
@@ -270,7 +275,7 @@ export function TrialBody({ ctx, page, section, items }: Body<PublicTrialsSectio
         </p>
       )}
       <div className="st-whandoff">
-        <WLink className="st-btn st-btn-block" ctx={ctx} href={book.href}>
+        <WLink book className="st-btn st-btn-block" ctx={ctx} href={book.href}>
           {book.label}
         </WLink>
         <span className="st-meta">{ctx.w.bookNote}</span>

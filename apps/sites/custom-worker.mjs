@@ -2,7 +2,8 @@
 // generated worker behind one edge step (ADR-0021 §4).
 //   in   the visitor's Cookie / Authorization are dropped before the app runs (lib/edge-request.ts)
 //   out  no Set-Cookie; CSP, HSTS, nosniff on every answer; X-Robots-Tag: noindex outside
-//        production (security-headers.mjs)
+//        production (security-headers.mjs); the form paths' CSP also allows the security
+//        check's script and frame (challenges.cloudflare.com), every other path keeps the policy
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
@@ -13,7 +14,9 @@
 //        by the embedding page's one origin when it is on the publishable key's allowed sites (as
 //        the API answers them, remembered a minute per host and key), the console's origin (the
 //        set-up preview) or the local test page; unframable on any miss. A render with a key is
-//        counted on the embedding site after the answer (nothing about the visitor).
+//        counted on the embedding site after the answer (nothing about the visitor), as a filter
+//        when one of the frame's own filter chips asked for it (`by=filter`); a press on a
+//        booking button is counted by the `/~embed/go` route on its way to the academy's page.
 //        Every other path is answered as before.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
@@ -28,6 +31,7 @@ import {
 import {
   accessCache,
   apiAccess,
+  embedEventOf,
   embedKeyOf,
   embedWidgetOf,
   isEmbedPath,
@@ -58,7 +62,7 @@ export default {
     // The token is in the path only; nothing here logs it.
     if (isPreviewPath(path))
       return withPreviewHeaders(
-        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
         env.ACADEMORIX_APP_ENV,
       );
     // A widget frame (lib/embed.ts): the same edge rules and headers, no not-found view (a widget
@@ -70,7 +74,7 @@ export default {
       const url = new URL(request.url);
       const key = embedKeyOf(url.searchParams);
       const out = await withEmbedHeaders(
-        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
         env.SITES_EMBED_FRAMING,
         {
           access: key && res.status === 200 ? await accessFor(env, url.hostname, key) : null,
@@ -81,7 +85,13 @@ export default {
       const widget = embedWidgetOf(path);
       if (key && parent && widget && res.status === 200)
         ctx.waitUntil(
-          reportEmbedView(env.ACADEMORIX_API_URL, { host: url.hostname, key, widget, parent }),
+          reportEmbedView(env.ACADEMORIX_API_URL, {
+            host: url.hostname,
+            key,
+            widget,
+            parent,
+            event: embedEventOf(url.searchParams),
+          }),
         );
       return out;
     }
@@ -92,6 +102,6 @@ export default {
       // The view's own address is not a page: a direct visit is a 404 as well.
       res = new Response(res.body, { status: 404, headers: res.headers });
     }
-    return withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV);
+    return withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path);
   },
 };

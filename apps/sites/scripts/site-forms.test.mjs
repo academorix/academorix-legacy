@@ -1,0 +1,70 @@
+/**
+ * The website's forms on the public site (booking-forms, w3-booking-forms) and the integration
+ * guards around them (w3d-site, 15 Nov 2026):
+ *
+ *   - the site never reads a visitor's credentials (site-edge.test.mjs pins it for every module);
+ *   - the forms' Worker token comes from the Worker's environment only, in its own header, never
+ *     as `Authorization` and never from the request;
+ *   - the security check's CSP opens Cloudflare's challenge origin on the form paths only.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  CONTENT_SECURITY_POLICY,
+  contentSecurityPolicy,
+  isFormPath,
+  withResponseHeaders,
+} from "../security-headers.mjs";
+
+const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
+const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
+test("the forms' Worker token comes from the environment, in its own header", () => {
+  const api = code(read("components", "site", "booking-forms", "api.ts"));
+  assert.match(api, /const token = process\.env\.SITES_FORMS_TOKEN\?\.trim\(\);/);
+  assert.match(api, /h\["X-Sites-Forms-Token"\] = token;/);
+  assert.equal(/authorization/i.test(api), false);
+  assert.equal(/cookie/i.test(api), false);
+  // The only request header it reads is the edge address, for the per-network limits.
+  const reads = [...api.matchAll(/\.get\(\s*"([^"]+)"\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(reads, ["cf-connecting-ip"]);
+});
+
+test("the security check's origin is allowed on the form paths only", () => {
+  const forms = [
+    "/trial",
+    "/ar/trial/when",
+    "/register/details",
+    "/ru/register/confirm/",
+    "/trial/done",
+    "/~embed/trial",
+    "/ar/~embed/enquiry",
+    "/~embed/register/",
+    "/embed/en/enquiry",
+    "/embed/ar/trial",
+  ];
+  for (const p of forms) assert.equal(isFormPath(p), true, p);
+  for (const p of ["/", "/programmes", "/trial/other", "/ar/news", "/~embed/schedule", "/trials"])
+    assert.equal(isFormPath(p), false, p);
+  const formCsp = contentSecurityPolicy("/trial");
+  const plainCsp = contentSecurityPolicy("/");
+  assert.match(formCsp, /script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+  assert.match(formCsp, /frame-src https:\/\/challenges\.cloudflare\.com/);
+  assert.equal(plainCsp, CONTENT_SECURITY_POLICY, "every other path keeps today's policy");
+  assert.match(formCsp, /connect-src 'self'/);
+  // The response helper takes the path and keeps today's policy without one.
+  const res = withResponseHeaders(new Response("x"), "production", "/register");
+  assert.match(res.headers.get("Content-Security-Policy"), /challenges\.cloudflare\.com/);
+  const plain = withResponseHeaders(new Response("x"), "production");
+  assert.equal(plain.headers.get("Content-Security-Policy").includes("challenges"), false);
+  // The Worker passes the visited path.
+  assert.match(
+    read("custom-worker.mjs"),
+    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\)/,
+  );
+});

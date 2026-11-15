@@ -236,8 +236,12 @@ export function filterHref(
   query: LiveQuery | undefined,
   change: Partial<Record<FilterParam, string | null>>,
   anchor?: string,
+  /** Parameters every link keeps as they are (a widget frame's options), written first. */
+  keep?: Readonly<Record<string, string>>,
 ): string {
   const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(keep ?? {}))
+    if (!(FILTER_PARAMS as readonly string[]).includes(k)) q.set(k, v);
   for (const k of FILTER_PARAMS) {
     const v = k in change ? change[k] : query?.[k];
     if (v) q.set(k, v);

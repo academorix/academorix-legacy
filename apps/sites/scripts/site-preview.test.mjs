@@ -265,14 +265,14 @@ test("the Worker sends preview paths to their own branch and every other path as
   const branch = main.slice(branchAt, notFoundAt);
   assert.match(
     branch,
-    /return withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
+    /return withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
   );
   assert.equal(/console\./.test(entry), false);
   // Every other path ends exactly as before, without the preview headers.
   const rest = main.slice(notFoundAt);
   assert.match(
     rest,
-    /return withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\);/,
+    /return withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\);/,
   );
   assert.equal(/withPreviewHeaders/.test(rest), false);
 });

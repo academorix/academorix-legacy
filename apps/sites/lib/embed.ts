@@ -28,10 +28,21 @@ export const EMBED_PATH = /^\/(?:(?:en|ar|ru)\/)?~embed\//;
 export const isEmbedPath = (pathname: string): boolean => EMBED_PATH.test(pathname);
 
 /**
- * The display widgets of version 1, as the path names them (the element is `academorix-<name>`).
- * Only public data: the trial widget is the hand-off to the academy's own site, never a form.
+ * The widgets of version 1, as the path names them (the element is `academorix-<name>`): the
+ * display widgets (public data only; the trial widget is the hand-off to the academy's own site),
+ * fixtures and results (decision 06-E), and the two form widgets (canvas EmbedForms: registration
+ * start and the question form, the website's own forms in the sealed frame).
  */
-export const EMBED_WIDGETS = ["timetable", "programmes", "open-day", "trial", "branches"] as const;
+export const EMBED_WIDGETS = [
+  "timetable",
+  "programmes",
+  "open-day",
+  "trial",
+  "branches",
+  "results",
+  "register",
+  "enquiry",
+] as const;
 export type EmbedWidget = (typeof EMBED_WIDGETS)[number];
 
 export const isEmbedWidget = (raw: string | null | undefined): raw is EmbedWidget =>
@@ -47,7 +58,20 @@ export interface EmbedOptions {
   id: string | null;
   /** Drawn inside the loader's pop-up (`in=dialog`): no border, room for the close button. */
   inDialog: boolean;
+  /**
+   * The one branch the host page narrowed the widget to (the element's `branch` attribute, sent
+   * as `only=`), or null: every branch. The frame lists that branch's records only and leaves out
+   * its branch filter.
+   */
+  only: string | null;
+  /** The publishable key in the frame's address, or null. */
+  key: string | null;
+  /** A `pk_test_` key: the frame carries the Test key tag and its line (canvas SiteStates). */
+  test: boolean;
 }
+
+/** A branch key as the site writes it (= BRANCH_KEY in components/site/live/model.ts). */
+const BRANCH_KEY = /^[A-Za-z0-9_-]{1,40}$/;
 
 const one = (v: string | string[] | undefined): string =>
   (Array.isArray(v) ? v[0] : v)?.trim().toLowerCase() ?? "";
@@ -57,11 +81,17 @@ export function embedOptions(query: Record<string, string | string[] | undefined
   const look = one(query.look);
   const theme = one(query.theme);
   const id = one(query.id);
+  const only = (Array.isArray(query.only) ? query.only[0] : query.only)?.trim() ?? "";
+  const rawKey = (Array.isArray(query.key) ? query.key[0] : query.key)?.trim() ?? "";
+  const key = EMBED_KEY.test(rawKey) ? rawKey : null;
   return {
     look: look === "plain" || look === "compact" ? look : "card",
     theme: theme === "light" || theme === "dark" ? theme : "auto",
     id: /^[a-z0-9]{1,16}$/.test(id) ? id : null,
     inDialog: one(query.in) === "dialog",
+    only: BRANCH_KEY.test(only) ? only : null,
+    key,
+    test: !!key && key.startsWith("pk_test_"),
   };
 }
 
@@ -269,13 +299,21 @@ export function accessCache(
   };
 }
 
+/** What a frame counts: a render, a render after a filter chip, a press on its booking button. */
+export type EmbedEvent = "view" | "filter" | "book";
+
+/** A frame render that came from one of its own filter chips (`by=filter`) counts as a filter. */
+export const embedEventOf = (search: URLSearchParams): EmbedEvent =>
+  search.get("by") === "filter" ? "filter" : "view";
+
 /**
- * Counts one frame render on the embedding site (`POST <api>/sites/widget-seen`): the site host,
- * the key, the widget word and the parent origin. Nothing about the visitor. Never throws.
+ * Counts one frame render (or a filter, or a press on Book) on the embedding site
+ * (`POST <api>/sites/widget-seen`): the site host, the key, the widget word and the parent origin.
+ * Nothing about the visitor. Never throws.
  */
 export async function reportEmbedView(
   apiUrl: string | null | undefined,
-  input: { host: string; key: string; widget: string; parent: string },
+  input: { host: string; key: string; widget: string; parent: string; event?: EmbedEvent },
   fetchImpl: Fetch = fetch,
 ): Promise<void> {
   const base = String(apiUrl ?? "").replace(/\/+$/, "");
@@ -284,7 +322,7 @@ export async function reportEmbedView(
     await fetchImpl(`${base}/sites/widget-seen`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...input, event: "view" }),
+      body: JSON.stringify({ ...input, event: input.event ?? "view" }),
       signal: AbortSignal.timeout(2000),
     });
   } catch {
@@ -348,3 +386,46 @@ export const EMBED_FRAME_SCRIPT = "/embed/v1/frame.js";
 
 /** The loader a host page includes, served by the academy's own site host for now. */
 export const EMBED_LOADER = "/embed/v1/loader.js";
+
+// --- a press on a widget's booking button ----------------------------------------------------------
+
+/**
+ * `/~embed/go?to=<site path>&w=<widget>&key=<key>&p=<parent origin>`: a widget's booking button
+ * goes through this address so the press is counted ("28 pressed Book a place", EmbedUsage),
+ * then lands on the academy's own page. Only a path on the same site is followed (never another
+ * host: no open redirect); the count is made only for a well-formed key, widget and origin.
+ */
+export interface EmbedGo {
+  /** The site path to answer with (a 302 to the same origin). */
+  to: string;
+  /** What to count, or null (nothing to count; the visitor still lands). */
+  count: { key: string; widget: EmbedWidget; parent: string } | null;
+}
+
+/** A path on the same site: one leading slash, no scheme, no backslash, no control character. */
+const SITE_PATH = /^\/(?![/\\])[^\s\\]{0,300}$/;
+
+export function embedGoOf(search: URLSearchParams): EmbedGo | null {
+  const to = search.get("to") ?? "";
+  if (!SITE_PATH.test(to)) return null;
+  const key = embedKeyOf(search);
+  const widget = search.get("w");
+  const parent = refererOrigin(search.get("p"));
+  return {
+    to,
+    count:
+      key && parent && isEmbedWidget(widget) && search.get("p") === parent
+        ? { key, widget, parent }
+        : null,
+  };
+}
+
+/** The counted address for a booking button in a frame, or the target itself without a key. */
+export function embedGoHref(
+  to: string,
+  o: { key: string | null; widget: EmbedWidget; parent: string | null },
+): string {
+  if (!o.key || !o.parent || !SITE_PATH.test(to)) return to;
+  const q = new URLSearchParams({ to, w: o.widget, key: o.key, p: o.parent });
+  return `/~embed/go?${q.toString()}`;
+}

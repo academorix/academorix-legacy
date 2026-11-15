@@ -22,6 +22,7 @@ export function WidgetShell({
   poweredBy,
   children,
   footer,
+  tag,
 }: {
   /** The widget's job in words ("Book a free trial"): its heading and accessible name. */
   title: string;
@@ -33,6 +34,8 @@ export function WidgetShell({
   poweredBy: string | null;
   children: ReactNode;
   footer?: ReactNode;
+  /** A tag at the end of the head (the Test key tag of a `pk_test_` frame). */
+  tag?: ReactNode;
 }) {
   const cls = [
     "st-widget",
@@ -53,6 +56,7 @@ export function WidgetShell({
           <h2 className="st-h4">{title}</h2>
           <span className="st-meta">{academy.name}</span>
         </span>
+        {tag}
       </div>
       <div className="st-widget-b">{children}</div>
       {(footer ?? (poweredBy || siteAddress)) ? (

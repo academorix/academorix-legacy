@@ -35,6 +35,10 @@ export interface WidgetStrings {
   full: string;
   /** The week list's hidden caption. */
   week: string;
+  /** The tag in the head of a frame opened with a test key (canvas SiteStates "Test-key widget"). */
+  testTag: string;
+  /** The line under it: what a test key does. */
+  testLine: string;
 }
 
 export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
@@ -45,6 +49,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "Next trial session",
       trial: "Book a trial",
       branches: "Our branches",
+      results: "Fixtures and results",
+      register: "Register with {name}",
+      enquiry: "Ask us a question",
     },
     seeAll: {
       timetable: "The full timetable on our website",
@@ -52,6 +59,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "All trial dates on our website",
       trial: "All trial dates on our website",
       branches: "Our branches on our website",
+      results: "All fixtures and results on our website",
+      register: "Register on our website",
+      enquiry: "Contact us on our website",
     },
     bookTrial: "Book a trial",
     bookNote: "Booking opens on our website in a new tab.",
@@ -64,6 +74,8 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
     call: "Call us on {phone}",
     full: "Full",
     week: "Training times each week",
+    testTag: "Test key",
+    testLine: "Test key: every check runs, nothing is saved and no one is told.",
   },
   ar: {
     title: {
@@ -72,6 +84,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "أقرب حصة تجريبية",
       trial: "احجز حصة تجريبية",
       branches: "فروعنا",
+      results: "المباريات والنتائج",
+      register: "سجّل في {name}",
+      enquiry: "اسألنا",
     },
     seeAll: {
       timetable: "الجدول الكامل على موقعنا",
@@ -79,6 +94,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "كل مواعيد الحصص التجريبية على موقعنا",
       trial: "كل مواعيد الحصص التجريبية على موقعنا",
       branches: "فروعنا على موقعنا",
+      results: "كل المباريات والنتائج على موقعنا",
+      register: "سجّلوا على موقعنا",
+      enquiry: "تواصلوا معنا عبر موقعنا",
     },
     bookTrial: "احجز حصة تجريبية",
     bookNote: "يُفتح الحجز على موقعنا في علامة تبويب جديدة.",
@@ -91,6 +109,8 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
     call: "اتصلوا بنا على {phone}",
     full: "مكتمل",
     week: "مواعيد التدريب الأسبوعية",
+    testTag: "مفتاح تجريبي",
+    testLine: "مفتاح تجريبي: تُجرى كل الفحوص، ولا يُحفظ شيء ولا يُبلَّغ أحد.",
   },
   ru: {
     title: {
@@ -99,6 +119,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "Ближайшее пробное занятие",
       trial: "Записаться на пробное занятие",
       branches: "Наши филиалы",
+      results: "Матчи и результаты",
+      register: "Запись в {name}",
+      enquiry: "Задайте нам вопрос",
     },
     seeAll: {
       timetable: "Полное расписание на нашем сайте",
@@ -106,6 +129,9 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
       "open-day": "Все даты пробных занятий на нашем сайте",
       trial: "Все даты пробных занятий на нашем сайте",
       branches: "Наши филиалы на нашем сайте",
+      results: "Все матчи и результаты на нашем сайте",
+      register: "Записаться на нашем сайте",
+      enquiry: "Связаться с нами на нашем сайте",
     },
     bookTrial: "Записаться на пробное",
     bookNote: "Запись откроется на нашем сайте в новой вкладке.",
@@ -118,5 +144,8 @@ export const WIDGETS: Record<SiteLocale, WidgetStrings> = {
     call: "Позвонить нам: {phone}",
     full: "Мест нет",
     week: "Расписание тренировок на неделю",
+    testTag: "Тестовый ключ",
+    testLine:
+      "Тестовый ключ: все проверки выполняются, но ничего не сохраняется и никто не получает уведомлений.",
   },
 };

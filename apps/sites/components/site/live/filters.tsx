@@ -58,11 +58,14 @@ export function FilterBar({
   sectionId,
   groups,
   end,
+  keep,
 }: {
   ctx: SiteCtx;
   sectionId: string;
   groups: FilterGroup[];
   end?: ReactNode;
+  /** Parameters every chip keeps (a widget frame's options and `by=filter`). */
+  keep?: Readonly<Record<string, string>>;
 }) {
   const shown = groups.filter((g) => g.choices.length >= 2);
   if (!shown.length) return end ? <div className="st-filterbar">{end}</div> : null;
@@ -74,7 +77,7 @@ export function FilterBar({
       <a
         aria-current={on ? "true" : undefined}
         className={on ? "chip on" : "chip"}
-        href={filterHref(base, ctx.query, { [g.param]: value }, anchor)}
+        href={filterHref(base, ctx.query, { [g.param]: value }, anchor, keep)}
         key={value ?? ""}
         rel="nofollow"
       >

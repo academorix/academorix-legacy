@@ -1,6 +1,7 @@
 import type { SiteLink as SiteLinkValue } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import { embedGoHref, type EmbedWidget } from "@/lib/embed";
 import type { WidgetStrings } from "@/lib/strings/widgets";
 import { fill } from "@/lib/strings/frame";
 import { anchorId, OUTBOUND_REL } from "@/lib/v2-view";
@@ -16,6 +17,20 @@ import { hrefIn, isOutbound } from "../kit";
  */
 export interface WidgetCtx extends SiteCtx {
   w: WidgetStrings;
+  /**
+   * The frame this body is drawn in: its widget, the publishable key and the embedding page's
+   * origin (a booking button's press is counted through `/~embed/go`), or null outside a frame.
+   */
+  embed?: { widget: EmbedWidget; key: string | null; parent: string | null } | null;
+}
+
+/**
+ * A booking button's target in a frame: through the counted `/~embed/go` when the frame has a key
+ * and a parent origin and the target is on the academy's own site; otherwise the target itself.
+ */
+export function bookHref(ctx: WidgetCtx, href: string): string {
+  const to = hrefIn(ctx, href);
+  return ctx.embed && !isOutbound(to) ? embedGoHref(to, ctx.embed) : to;
 }
 
 /** A link out of the frame: always a new tab; the academy's typed outside links keep their rel. */
@@ -25,14 +40,17 @@ export function WLink({
   className,
   icon,
   children,
+  book,
 }: {
   ctx: WidgetCtx;
   href: string;
   className?: string;
   icon?: IconName;
   children: ReactNode;
+  /** A booking button: its press is counted on the way (`bookHref`). */
+  book?: boolean;
 }) {
-  const to = hrefIn(ctx, href);
+  const to = book ? bookHref(ctx, href) : hrefIn(ctx, href);
   return (
     <a
       className={className}

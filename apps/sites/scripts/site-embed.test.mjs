@@ -25,7 +25,10 @@ import {
   accessCache,
   accessFrom,
   apiAccess,
+  embedEventOf,
   embedFramedPolicy,
+  embedGoHref,
+  embedGoOf,
   embedKeyOf,
   embedOptions,
   embedWidgetOf,
@@ -45,6 +48,7 @@ import {
 import { isConsoleOrigin } from "../lib/preview.ts";
 import { WIDGETS } from "../lib/strings/widgets.ts";
 import { CONTENT_SECURITY_POLICY, withResponseHeaders } from "../security-headers.mjs";
+import { integrity, outputs, serve, versionOf } from "./build-embed.mjs";
 import { hostPage, hostServer } from "./embed-host.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,21 +85,47 @@ test("only /~embed/ right after the host or a language prefix is an embed path",
     assert.equal(isEmbedPath(p), false, p);
 });
 
-test("the display widgets only, and options that fall back instead of failing", () => {
+test("the widgets of version 1, and options that fall back instead of failing", () => {
+  // The display widgets, fixtures and results (06-E) and the two form widgets (EmbedForms).
   assert.deepEqual(
     [...EMBED_WIDGETS],
-    ["timetable", "programmes", "open-day", "trial", "branches"],
+    ["timetable", "programmes", "open-day", "trial", "branches", "results", "register", "enquiry"],
   );
   for (const w of EMBED_WIDGETS) assert.equal(isEmbedWidget(w), true, w);
-  for (const w of ["register", "enquiry", "results", "", "TRIAL", "trial/"])
-    assert.equal(isEmbedWidget(w), false, w);
-  assert.deepEqual(embedOptions({}), { look: "card", theme: "auto", id: null, inDialog: false });
+  for (const w of ["go", "news", "", "TRIAL", "trial/"]) assert.equal(isEmbedWidget(w), false, w);
+  const none = { only: null, key: null, test: false };
+  assert.deepEqual(embedOptions({}), {
+    look: "card",
+    theme: "auto",
+    id: null,
+    inDialog: false,
+    ...none,
+  });
   assert.deepEqual(embedOptions({ look: "Plain", theme: "dark", id: "w12", in: "dialog" }), {
     look: "plain",
     theme: "dark",
     id: "w12",
     inDialog: true,
+    ...none,
   });
+  // The host page's one branch (`only=`), the key and a test key's tag.
+  const test = `pk_test_ae1_${"T".repeat(32)}`;
+  const live = `pk_live_ae1_${"L".repeat(32)}`;
+  assert.equal(embedOptions({ only: "downtown" }).only, "downtown");
+  for (const bad of ["", "a b", "<x>", "x".repeat(41)])
+    assert.equal(embedOptions({ only: bad }).only, null);
+  assert.deepEqual(
+    [embedOptions({ key: test }).key, embedOptions({ key: test }).test],
+    [test, true],
+  );
+  assert.deepEqual(
+    [embedOptions({ key: live }).key, embedOptions({ key: live }).test],
+    [live, false],
+  );
+  assert.deepEqual(
+    [embedOptions({ key: "pk_test_x" }).key, embedOptions({ key: "pk_test_x" }).test],
+    [null, false],
+  );
   assert.deepEqual(embedOptions({ look: ["compact", "card"], theme: "night" }).look, "compact");
   assert.equal(embedOptions({ theme: "night" }).theme, "auto");
   // An id is a short word: anything else means the frame posts nothing.
@@ -425,7 +455,7 @@ test("the Worker sends embed paths to their own branch, before any not-found vie
   const branch = main.slice(branchAt, notFoundAt);
   assert.match(
     branch,
-    /withEmbedHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.SITES_EMBED_FRAMING,\s*\{/,
+    /withEmbedHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV, path\),\s*env\.SITES_EMBED_FRAMING,\s*\{/,
   );
   // The key from the address, its allowed sites (only for a 200), the console origin; counted after.
   assert.match(branch, /const key = embedKeyOf\(url\.searchParams\);/);
@@ -509,8 +539,16 @@ test("the loader: plain script, small, no cookies, storage or requests of its ow
   // The publishable key: read from its own script tag, checked, and sent in the frame's address.
   assert.match(c, /me\.getAttribute\("data-key"\)/);
   assert.match(c, /\(KEY \? "&key=" \+ KEY : ""\)/);
-  // Without a key the fallback says the widget isn't set up for this site (canvas EmbedFallback).
-  assert.match(c, /!KEY\s*\?\s*trial\s*\?\s*words\.fail\.wrongTrial/);
+  // Without a key the fallback says the widget isn't set up for this site (canvas EmbedFallback,
+  // EmbedForms for the two forms).
+  assert.match(c, /!KEY\s*\?\s*trial\s*\?\s*f\.wrongTrial\s*:\s*form\s*\?\s*f\["wrong" \+ form\]/);
+  // Every element of version 1, with its reserved height; `branch` narrows the frame (`only=`).
+  const list = new Script(`(${/const WIDGETS = (\[[^\]]*\])/.exec(c)[1]})`).runInContext(
+    createContext({}),
+  );
+  assert.deepEqual(Array.from(list), [...EMBED_WIDGETS]);
+  for (const w of EMBED_WIDGETS) assert.match(c, new RegExp(`(^|[\\s{])"?${w}"?: \\d+,`, "m"), w);
+  assert.match(c, /"&only=" \+ el\.getAttribute\("branch"\)/);
   // Button mode: a native modal dialog, a 44 px close, focus back to the button on close.
   assert.match(c, /dialog\.showModal\(\)/);
   assert.match(c, /width:44px;height:44px/);
@@ -608,5 +646,118 @@ test("the local host test page: every widget with its fallback link, on its own 
     assert.equal((await fetch(`${base}/other`)).status, 404);
   } finally {
     server.close();
+  }
+});
+
+test("the loader is built from its source: latest 1.x, pinned versions with their integrity", () => {
+  const src = read("embed", "loader.src.js");
+  const version = versionOf(src);
+  const manifest = JSON.parse(read("public", "embed", "versions.json"));
+  assert.equal(manifest.latest, version);
+  // Latest is the source without comments; it parses and names its version in one header line.
+  assert.equal(loader, serve(src), "run node scripts/build-embed.mjs");
+  assert.match(
+    loader,
+    new RegExp(`^/\\* Academorix widgets loader ${version.replaceAll(".", "\\.")} \\*/\n`),
+  );
+  // Every pinned version is on disk and its hash is the one the snippet hands out.
+  for (const [v, hash] of Object.entries(manifest.versions)) {
+    const pinned = read("public", "embed", `v${v}`, "loader.js");
+    assert.equal(integrity(pinned), hash, v);
+    assert.doesNotThrow(() => new Script(pinned), v);
+  }
+  assert.ok(manifest.versions[version], "the current version is pinned");
+  // A pinned file is never rewritten: the build keeps an existing version's bytes.
+  const kept = outputs(src, { [version]: "old bytes" });
+  assert.equal(kept.pinned[version], "old bytes");
+  assert.match(kept.manifest, new RegExp(integrity("old bytes").replace(/[+/]/g, "\\$&")));
+  // = WIDGET_LOADER_VERSION in @academorix/domain (Check my site reads `/embed/v<version>/`).
+  assert.match(
+    readFileSync(
+      join(SITES, "..", "..", "packages", "academorix", "domain", "src", "site-widget-keys.ts"),
+      "utf8",
+    ),
+    new RegExp(`WIDGET_LOADER_VERSION = "${version.replaceAll(".", "\\.")}"`),
+  );
+  // A pinned file loads with `crossorigin="anonymous"`: the assets answer it with CORS.
+  assert.match(read("public", "_headers"), /^\/embed\/\*\n  Access-Control-Allow-Origin: \*$/m);
+});
+
+test("a press on a booking button: counted through /~embed/go, never leaving the site", () => {
+  const key = `pk_live_ae1_${"k".repeat(32)}`;
+  const parent = "https://www.elitesports.example";
+  const q = (o) => new URLSearchParams(o);
+  assert.deepEqual(embedGoOf(q({ to: "/ar/trial", w: "open-day", key, p: parent })), {
+    to: "/ar/trial",
+    count: { key, widget: "open-day", parent },
+  });
+  // Another host, a protocol-relative or backslash path: no redirect at all.
+  for (const to of [
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil.example",
+    "trial",
+    "",
+    "/a b",
+  ])
+    assert.equal(embedGoOf(q({ to, w: "trial", key, p: parent })), null, to);
+  // A bad key, widget or origin still lands, uncounted.
+  for (const bad of [
+    { key: "pk_live_x" },
+    { w: "go" },
+    { p: "https://www.elitesports.example/page" },
+    { p: "javascript:alert(1)" },
+  ])
+    assert.equal(embedGoOf(q({ to: "/trial", w: "trial", key, p: parent, ...bad })).count, null);
+  assert.equal(
+    embedGoHref("/trial", { key, widget: "trial", parent }),
+    `/~embed/go?${q({ to: "/trial", w: "trial", key, p: parent })}`,
+  );
+  assert.equal(embedGoHref("/trial", { key: null, widget: "trial", parent }), "/trial");
+  assert.equal(
+    embedGoHref("https://book.example/", { key, widget: "trial", parent }),
+    "https://book.example/",
+  );
+  // The route: off with the widgets, a 302 on the same host, the count as "book".
+  const route = code(read("app", "embed", "[locale]", "go", "route.ts"));
+  assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\)/);
+  assert.match(
+    route,
+    /reportEmbedView\(mode\.baseURL, \{ host, \.\.\.go\.count, event: "book" \}\)/,
+  );
+  assert.match(route, /status: 302, headers: \{ \.\.\.NO_STORE, Location: go\.to \}/);
+  // A filter chip's render counts as a filter; anything else as a view.
+  assert.equal(embedEventOf(q({ by: "filter" })), "filter");
+  assert.equal(embedEventOf(q({ by: "book" })), "view");
+  assert.match(read("custom-worker.mjs"), /event: embedEventOf\(url\.searchParams\)/);
+});
+
+test("the frame: every widget's body, the host page's branch, filters and a test key's tag", () => {
+  const frame = code(read("components", "site", "widgets", "frame.tsx"));
+  assert.match(
+    frame,
+    /widget === "register"\) body = <RegisterWidgetBody ctx=\{ctx\} query=\{query\} \/>/,
+  );
+  assert.match(
+    frame,
+    /widget === "enquiry"\) body = <EnquiryWidgetBody ctx=\{ctx\} query=\{query\} \/>/,
+  );
+  assert.match(frame, /s\.kind === "results" \? \(\s*<ResultsBody ctx=\{ctx\} section=\{s\} \/>/);
+  assert.match(frame, /!options\.only \|\| i\.branch === options\.only/);
+  assert.match(frame, /const keep = \{ \.\.\.frameQuery\(query\), by: "filter" \};/);
+  assert.match(frame, /options\.test \? \(\s*<span className="st-testtag">/);
+  // Booking buttons go through the counted address; the forms carry the key and the origin.
+  const bodies = read("components", "site", "widgets", "bodies.tsx");
+  assert.equal((bodies.match(/<WLink book /g) ?? []).length, 3);
+  assert.match(
+    read("components", "site", "booking-forms", "frame.tsx"),
+    /\{ ek: ctx\.embed\.key, ep: ctx\.embed\.parent \}/,
+  );
+  const actions = read("components", "site", "booking-forms", "actions.ts");
+  assert.match(actions, /EMBED_KEY\.test\(key\) && parent && refererOrigin\(parent\) === parent/);
+  assert.match(actions, /embed: embedOf\(fd\),/);
+  for (const l of ["en", "ar", "ru"]) {
+    assert.ok(WIDGETS[l].testTag && WIDGETS[l].testLine, l);
+    assert.match(WIDGETS[l].title.register, /\{name\}/, l);
   }
 });

@@ -1,15 +1,20 @@
 /*
- * Academorix widgets loader v1 (study 03-embed-widgets §4 to §6, canvas EmbedMap). One per page:
+ * Academorix widgets loader (study 03 §4 to §6, canvas EmbedMap, EmbedForms, EmbedSnippet). The
+ * source: scripts/build-embed.mjs writes it, without comments, to
+ * public/embed/v1/loader.js (latest 1.x, gets fixes) and public/embed/<VERSION>/loader.js (pinned,
+ * never changes, with its integrity hash in public/embed/versions.json). One per page:
  *   <script async src="https://<academy site>/embed/v1/loader.js" data-key="pk_live_…"></script>
  *   <academorix-timetable theme="auto" lang="auto"><a href="…">Training times</a></academorix-timetable>
- * Elements: academorix-timetable, -programmes, -open-day, -trial, -branches; attributes look,
- * theme, lang, mode. The child link is the fallback until the frame is ready (and after 4 s a panel
- * says why). data-key is the publishable key: the frame opens only on its allowed sites. The frame
- * is a sandboxed, titled iframe in a closed shadow root; messages only from that frame and origin
- * (ready, resize); only theme is posted back. No cookies, storage or requests of its own.
+ * Elements: academorix-<widget> (WIDGETS); attributes look, theme, lang, mode, branch (one branch
+ * only). The child link is the fallback until the frame is ready (after 4 s a panel says why).
+ * data-key: the frame opens only on the key's allowed sites. The frame is a sandboxed, titled
+ * iframe in a closed shadow root; messages only from that frame and origin (ready, resize); only
+ * theme is posted back. No cookies, storage or requests of its own.
  */
 (function () {
   "use strict";
+  /* = public/embed/versions.json `latest`; a change of behaviour is a new version. */
+  const VERSION = "1.0.0";
   const me = document.currentScript;
   if (!me || !me.src || !window.customElements || !window.URL) return;
   const ORIGIN = new URL(me.src).origin;
@@ -20,9 +25,27 @@
     : "";
   const SOURCE = "academorix-embed";
   const WAIT = 4000;
-  const WIDGETS = ["timetable", "programmes", "open-day", "trial", "branches"];
+  const WIDGETS = [
+    "timetable",
+    "programmes",
+    "open-day",
+    "trial",
+    "branches",
+    "results",
+    "register",
+    "enquiry",
+  ];
   /* Reserved heights while a frame loads (keeps the page from jumping). */
-  const MIN = { timetable: 320, programmes: 420, "open-day": 150, trial: 360, branches: 300 };
+  const MIN = {
+    timetable: 320,
+    programmes: 420,
+    "open-day": 150,
+    trial: 360,
+    branches: 300,
+    results: 300,
+    register: 520,
+    enquiry: 460,
+  };
   const WORDS = {
     en: {
       open: {
@@ -31,6 +54,9 @@
         "open-day": "Next trial session",
         trial: "Book a trial",
         branches: "See our branches",
+        results: "See fixtures and results",
+        register: "Register",
+        enquiry: "Ask us a question",
       },
       title: {
         timetable: "Training times",
@@ -38,6 +64,9 @@
         "open-day": "Next trial session",
         trial: "Book a trial",
         branches: "Our branches",
+        results: "Fixtures and results",
+        register: "Register",
+        enquiry: "Ask us a question",
       },
       close: "Close",
       down: "This can't be shown here right now.",
@@ -47,6 +76,12 @@
         wrongTrial: "This booking form isn't set up for this site.",
         downTrial: "Online booking isn't available here right now.",
         stillTrial: "You can still book on the academy's own website.",
+        wrongReg: "This registration form isn't set up for this site.",
+        downReg: "This registration form can't load here.",
+        stillReg: "You can still register on the academy's own website.",
+        wrongAsk: "This question form isn't set up for this site.",
+        downAsk: "This question form can't load here.",
+        stillAsk: "You can still ask on the academy's own website.",
       },
     },
     ar: {
@@ -56,6 +91,9 @@
         "open-day": "أقرب حصة تجريبية",
         trial: "احجز حصة تجريبية",
         branches: "تعرّف على فروعنا",
+        results: "المباريات والنتائج",
+        register: "سجّل الآن",
+        enquiry: "اسألنا",
       },
       title: {
         timetable: "مواعيد التدريب",
@@ -63,6 +101,9 @@
         "open-day": "أقرب حصة تجريبية",
         trial: "احجز حصة تجريبية",
         branches: "فروعنا",
+        results: "المباريات والنتائج",
+        register: "التسجيل",
+        enquiry: "اسألنا",
       },
       close: "إغلاق",
       down: "لا يمكن عرض هذا هنا الآن.",
@@ -72,6 +113,12 @@
         wrongTrial: "نموذج الحجز هذا غير مُعدّ لهذا الموقع.",
         downTrial: "الحجز عبر الإنترنت غير متاح هنا الآن.",
         stillTrial: "ما زال بإمكانكم الحجز في موقع الأكاديمية نفسها.",
+        wrongReg: "نموذج التسجيل هذا غير مُعدّ لهذا الموقع.",
+        downReg: "لا يمكن تحميل نموذج التسجيل هنا.",
+        stillReg: "ما زال بإمكانكم التسجيل في موقع الأكاديمية نفسها.",
+        wrongAsk: "نموذج الأسئلة هذا غير مُعدّ لهذا الموقع.",
+        downAsk: "لا يمكن تحميل نموذج الأسئلة هنا.",
+        stillAsk: "ما زال بإمكانكم السؤال في موقع الأكاديمية نفسها.",
       },
     },
     ru: {
@@ -81,6 +128,9 @@
         "open-day": "Ближайшее пробное занятие",
         trial: "Записаться на пробное",
         branches: "Наши филиалы",
+        results: "Матчи и результаты",
+        register: "Записаться",
+        enquiry: "Задать вопрос",
       },
       title: {
         timetable: "Расписание тренировок",
@@ -88,6 +138,9 @@
         "open-day": "Ближайшее пробное занятие",
         trial: "Записаться на пробное занятие",
         branches: "Наши филиалы",
+        results: "Матчи и результаты",
+        register: "Запись",
+        enquiry: "Задайте нам вопрос",
       },
       close: "Закрыть",
       down: "Сейчас это нельзя показать здесь.",
@@ -97,6 +150,12 @@
         wrongTrial: "Эта форма записи не настроена для этого сайта.",
         downTrial: "Онлайн-запись здесь сейчас недоступна.",
         stillTrial: "Записаться можно на сайте самой академии.",
+        wrongReg: "Эта регистрационная форма не настроена для этого сайта.",
+        downReg: "Регистрационную форму сейчас нельзя загрузить здесь.",
+        stillReg: "Зарегистрироваться можно на сайте самой академии.",
+        wrongAsk: "Эта форма вопросов не настроена для этого сайта.",
+        downAsk: "Форму вопросов сейчас нельзя загрузить здесь.",
+        stillAsk: "Задать вопрос можно на сайте самой академии.",
       },
     },
   };
@@ -161,6 +220,9 @@
       "&id=" +
       id +
       (KEY ? "&key=" + KEY : "") +
+      (/^[A-Za-z0-9_-]{1,40}$/.test(el.getAttribute("branch") || "")
+        ? "&only=" + el.getAttribute("branch")
+        : "") +
       (inDialog ? "&in=dialog" : "");
     return ORIGIN + (lang ? "/" + lang : "") + "/~embed/" + widget + "?" + q;
   }
@@ -192,19 +254,27 @@
     head.innerHTML = ICON_INFO;
     /* No key: never opens here. With one, a site off its list and an outage look the same. */
     const trial = widget === "trial";
+    const f = words.fail;
+    const form = { register: "Reg", enquiry: "Ask" }[widget];
     head.appendChild(
       document.createTextNode(
         !KEY
           ? trial
-            ? words.fail.wrongTrial
-            : words.fail.wrong
+            ? f.wrongTrial
+            : form
+              ? f["wrong" + form]
+              : f.wrong
           : trial
-            ? words.fail.downTrial
-            : words.down,
+            ? f.downTrial
+            : form
+              ? f["down" + form]
+              : words.down,
       ),
     );
     panel.appendChild(head);
-    panel.appendChild(make("span", {}, trial ? words.fail.stillTrial : words.still));
+    panel.appendChild(
+      make("span", {}, trial ? f.stillTrial : form ? f["still" + form] : words.still),
+    );
     const fb = make("div", { class: "fb" });
     fb.appendChild(panel);
     fb.appendChild(document.createElement("slot"));
@@ -238,7 +308,9 @@
       if (window.console && console.warn && !warned) {
         warned = true;
         console.warn(
-          "Academorix widgets: no answer from " +
+          "Academorix widgets " +
+            VERSION +
+            ": no answer from " +
             ORIGIN +
             (KEY
               ? ". " + location.origin + " may not be allowed for key " + KEY.slice(0, 16) + "…"

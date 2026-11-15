@@ -24,6 +24,36 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+/** Cloudflare Turnstile, the forms' security check (booking-forms/challenge.tsx, plan R6). */
+export const CHALLENGE_ORIGIN = "https://challenges.cloudflare.com";
+
+/**
+ * The paths that draw a form with the security check: the trial and registration steps, in any
+ * language, and the form widgets (the visited `/~embed/<widget>` and the rewritten
+ * `/embed/<locale>/<widget>`). Only these load the check's script and frame.
+ */
+const FORM_PAGE =
+  /^(?:\/(?:en|ar|ru))?\/(?:trial|register)(?:\/(?:when|details|confirm|done))?\/?$/;
+const FORM_EMBED = /^(?:\/(?:en|ar|ru))?\/~embed\/(?:trial|register|enquiry)\/?$/;
+const FORM_FRAME = /^\/embed\/(?:en|ar|ru)\/(?:trial|register|enquiry)\/?$/;
+
+/** True for a path that draws a form with the security check. */
+export const isFormPath = (pathname) =>
+  typeof pathname === "string" &&
+  (FORM_PAGE.test(pathname) || FORM_EMBED.test(pathname) || FORM_FRAME.test(pathname));
+
+/**
+ * The policy for one path: today's policy everywhere, plus the challenge's script and frame on
+ * the form paths (nothing else is widened: connect-src stays 'self').
+ */
+export function contentSecurityPolicy(pathname) {
+  if (!isFormPath(pathname)) return CONTENT_SECURITY_POLICY;
+  return CONTENT_SECURITY_POLICY.replace(
+    "script-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline' ${CHALLENGE_ORIGIN}`,
+  ).replace("object-src 'none'", `frame-src ${CHALLENGE_ORIGIN}; object-src 'none'`);
+}
+
 /** Sent on every response: pages, robots.txt, the sitemap, redirects and 404s. */
 export const SECURITY_HEADERS = {
   "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -44,15 +74,19 @@ export const isProduction = (appEnv) =>
       .toLowerCase(),
   );
 
-/** The headers to set on a response for this deployment. */
-export function responseHeaders(appEnv) {
-  return { ...SECURITY_HEADERS, ...(isProduction(appEnv) ? {} : NOINDEX_HEADER) };
+/** The headers to set on a response for this deployment (and path: the forms' CSP). */
+export function responseHeaders(appEnv, pathname) {
+  return {
+    ...SECURITY_HEADERS,
+    "Content-Security-Policy": contentSecurityPolicy(pathname),
+    ...(isProduction(appEnv) ? {} : NOINDEX_HEADER),
+  };
 }
 
 /** `res` with the headers set (a WebSocket upgrade passes through untouched). */
-export function withResponseHeaders(res, appEnv) {
+export function withResponseHeaders(res, appEnv, pathname) {
   if (res.status === 101) return res;
   const out = new Response(res.body, res);
-  for (const [k, v] of Object.entries(responseHeaders(appEnv))) out.headers.set(k, v);
+  for (const [k, v] of Object.entries(responseHeaders(appEnv, pathname))) out.headers.set(k, v);
   return out;
 }

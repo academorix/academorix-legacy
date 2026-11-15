@@ -1,6 +1,7 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import type {
+  SiteFormEmbed,
   SiteFormKind,
   SiteFormsConfig,
   SiteFormStartRequest,
@@ -74,11 +75,14 @@ async function post(path: string, body: object): Promise<SiteFormStepResult | nu
 
 export const startForm = (req: Omit<SiteFormStartRequest, "host">) => post("/sites/forms", req);
 
-export const confirmForm = (handle: string, code: string) =>
-  post("/sites/forms/confirm", { handle, code });
+export const confirmForm = (handle: string, code: string, embed?: SiteFormEmbed | null) =>
+  post("/sites/forms/confirm", { handle, code, embed: embed ?? null });
 
-export const resendForm = (handle: string, channel: "email" | "sms" | null) =>
-  post("/sites/forms/resend", { handle, channel });
+export const resendForm = (
+  handle: string,
+  channel: "email" | "sms" | null,
+  embed?: SiteFormEmbed | null,
+) => post("/sites/forms/resend", { handle, channel, embed: embed ?? null });
 
 export const viewForm = (handle: string) => post("/sites/forms/view", { handle });
 

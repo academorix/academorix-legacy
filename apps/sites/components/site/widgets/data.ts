@@ -51,6 +51,11 @@ export const WIDGET_KIND = {
   "open-day": "trials",
   trial: "trials",
   branches: "branches",
+  results: "results",
+  // The registration form lists the groups of the site's programmes; the question form belongs
+  // with the academy's contact section (no contact section: the form is not offered).
+  register: "programmes",
+  enquiry: "contact",
 } as const satisfies Record<EmbedWidget, PublicSiteSection["kind"]>;
 
 export type WidgetSection<W extends EmbedWidget> = Extract<

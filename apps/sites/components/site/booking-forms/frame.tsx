@@ -134,9 +134,17 @@ export function copiesLine(s: FormsStrings, v: SiteFormView): string {
   return s.copyEmail.replace("{email}", ltr(email ?? v.to));
 }
 
-/** The hidden fields every post carries: where to go next and in which language. */
-export const postFields = (ctx: SiteCtx, base: string) => ({
+/**
+ * The hidden fields every post carries: where to go next and in which language; in a widget frame
+ * also its publishable key and the embedding page's origin (`ek`, `ep`), so the form's steps are
+ * counted on that site (EmbedUsage "N started · N sent"). Both are public; the server checks them.
+ */
+export const postFields = (
+  ctx: SiteCtx & { embed?: { key: string | null; parent: string | null } | null },
+  base: string,
+) => ({
   base,
   locale: ctx.locale,
   fallback: ctx.fallback,
+  ...(ctx.embed?.key && ctx.embed.parent ? { ek: ctx.embed.key, ep: ctx.embed.parent } : {}),
 });

@@ -102,6 +102,10 @@
         <academorix-timetable look="plain" theme="auto">
           <a href="{{SITE}}/timetable">Training times at Elite Sports Academy</a>
         </academorix-timetable>
+        <h2>At one branch</h2>
+        <academorix-timetable branch="downtown" theme="auto">
+          <a href="{{SITE}}/timetable">Training times at Elite Sports Academy</a>
+        </academorix-timetable>
         <h2>Our programmes</h2>
         <academorix-programmes theme="auto">
           <a href="{{SITE}}/programmes">Programmes at Elite Sports Academy</a>
@@ -114,12 +118,23 @@
         <academorix-trial lang="ar" theme="auto">
           <a href="{{SITE}}/ar/trial">احجز حصة تجريبية في أكاديمية النخبة الرياضية</a>
         </academorix-trial>
+        <h2>Join</h2>
+        <academorix-register theme="auto">
+          <a href="{{SITE}}/register">Register at Elite Sports Academy</a>
+        </academorix-register>
+        <h2>Contact us</h2>
+        <academorix-enquiry theme="auto">
+          <a href="{{SITE}}/contact">Contact Elite Sports Academy</a>
+        </academorix-enquiry>
       </div>
       <aside aria-label="Visit us">
         <h2>Visit us</h2>
         <academorix-branches look="compact" theme="auto">
           <a href="{{SITE}}/contact">Branches of Elite Sports Academy</a>
         </academorix-branches>
+        <academorix-results look="compact" theme="auto">
+          <a href="{{SITE}}/results">Fixtures and results of Elite Sports Academy</a>
+        </academorix-results>
       </aside>
     </main>
     <footer>
@@ -134,7 +149,7 @@
         document.documentElement.toggleAttribute("data-dark", dark);
         document
           .querySelectorAll(
-            "academorix-timetable, academorix-programmes, academorix-open-day, academorix-trial, academorix-branches",
+            "academorix-timetable, academorix-programmes, academorix-open-day, academorix-trial, academorix-branches, academorix-results, academorix-register, academorix-enquiry",
           )
           .forEach(function (w) {
             w.setAttribute("theme", dark ? "dark" : "light");

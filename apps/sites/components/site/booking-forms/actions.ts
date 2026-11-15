@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import type {
   SiteFormChannel,
+  SiteFormEmbed,
   SiteFormError,
   SiteFormField,
   SiteFormFieldError,
@@ -13,6 +14,7 @@ import type {
 } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
+import { EMBED_KEY, refererOrigin } from "@/lib/embed";
 import { localizeHref } from "@/lib/site-url";
 
 import { confirmForm, formsConfig, handleOf, resendForm, startForm } from "./api";
@@ -51,6 +53,16 @@ const str = (fd: FormData, k: string): string => {
 };
 const orNull = (v: string): string | null => (v.trim() ? v.trim() : null);
 const localeOf = (v: string): SiteLocale => LOCALES.find((l) => l === v) ?? "en";
+
+/**
+ * The widget frame a post came from (`ek`, `ep`, written by postFields), checked: a well-formed
+ * publishable key and an origin as a browser writes it; anything else is no frame.
+ */
+function embedOf(fd: FormData): SiteFormEmbed | null {
+  const key = str(fd, "ek");
+  const parent = str(fd, "ep");
+  return EMBED_KEY.test(key) && parent && refererOrigin(parent) === parent ? { key, parent } : null;
+}
 
 function pathOf(fd: FormData, step: "confirm" | "done", handle: string, extra = ""): string {
   const base = BASES.find((b) => b === str(fd, "base")) ?? "/trial";
@@ -110,6 +122,7 @@ export async function sendDetails(prev: DetailsState, fd: FormData): Promise<Det
       kind === "register"
         ? fd.getAll("consent").length >= Number(str(fd, "ticks") || 1)
         : undefined,
+    embed: embedOf(fd),
   });
   if (!res) return { error: "unavailable", fields: [], stamp: null, n };
   if (res.ok && res.handle) {
@@ -143,10 +156,11 @@ export async function codeStep(prev: CodeState, fd: FormData): Promise<CodeState
         : "confirm";
   const res =
     intent === "confirm"
-      ? await confirmForm(handle, str(fd, "code").replace(/\D/g, "").slice(0, 6))
+      ? await confirmForm(handle, str(fd, "code").replace(/\D/g, "").slice(0, 6), embedOf(fd))
       : await resendForm(
           handle,
           intent === "switch" ? (str(fd, "channel") === "sms" ? "sms" : "email") : null,
+          embedOf(fd),
         );
   if (!res) return { error: "unavailable", view: prev.view, intent, n };
   if (intent === "confirm" && res.ok && res.view?.status === "sent")

@@ -1589,10 +1589,11 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/staff/incident/${s(d.incidentId)}`,
     console: "/health/incidents",
   }),
-  // Sites revamp: the staff member's own Website profile (My profile) answers the ask; the
-  // console's own profile page holds the same switch.
+  // Sites revamp: the staff member's own Website profile answers the ask. The app's root route
+  // (not under /staff), so a coach who holds no staff persona opens it too; the console's own
+  // profile page holds the same switch.
   "staff.website_profile_asked": () => ({
-    mobile: "/staff/website-profile",
+    mobile: "/website-profile",
     console: "/settings/profile",
   }),
   // The editor's quotes section shows each quote's permission; the inbox is enough on a phone.

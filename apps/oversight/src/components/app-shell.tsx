@@ -143,6 +143,10 @@ function NavPanel({ session }: { session: OversightSession }) {
                   const label = t(item.labelKey);
                   const raw = item.count ? session.counts[item.count] : null;
                   const count = raw && typeof raw === "object" ? raw.open : raw;
+                  // Board CcRail: the count of alerts is hot while one is serious, and the one of
+                  // evidence while any waits; the words say so too, never the colour alone.
+                  const serious = raw && typeof raw === "object" ? raw.serious : 0;
+                  const hot = item.count === "evidence" || serious > 0;
                   return (
                     <Sidebar.MenuItem
                       key={item.section}
@@ -160,8 +164,13 @@ function NavPanel({ session }: { session: OversightSession }) {
                       <Sidebar.MenuLabel>{label}</Sidebar.MenuLabel>
                       {count && !rail ? (
                         <Chip
-                          aria-label={t("oversight.nav.open", { count })}
+                          aria-label={
+                            serious > 0
+                              ? t("oversight.nav.openSerious", { count, serious })
+                              : t("oversight.nav.open", { count })
+                          }
                           className="ms-auto"
+                          color={hot ? "danger" : "default"}
                           size="sm"
                           variant="soft"
                         >

@@ -55,7 +55,8 @@ import type { World, WorldAcademy } from "./world";
 
 const denied = () => new ApiError("permission_denied", "Your role cannot do this.");
 
-const normalise = (code: string) => code.replace(/\s+/g, "").toUpperCase();
+/** A code is read by its letters and digits: a dash or a space between its groups does not matter. */
+const normalise = (code: string) => code.replace(/[\s\-–]+/g, "").toUpperCase();
 
 /** The address an official signs in with: `first.last` at the authority's own domain. */
 function addressOf(world: World, key: OfficialKey): string {

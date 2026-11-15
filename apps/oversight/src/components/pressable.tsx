@@ -162,7 +162,7 @@ export function ActionLink({
           {label ? null : <span className="sr-only">({opensTab})</span>}
         </>
       ) : href !== undefined ? (
-        <ArrowRight aria-hidden className="size-3.5 shrink-0 rtl:-scale-x-100" />
+        <ArrowRight aria-hidden className="action-link__arrow size-3.5 shrink-0 rtl:-scale-x-100" />
       ) : null}
     </Pressable>
   );

@@ -610,15 +610,38 @@ body {
     @media (pointer: coarse) {
       min-height: calc(var(--spacing) * 11);
     }
+    /* Owner, 15 Nov: only the arrow moves, 4 px toward where the link goes, on hover and on
+       keyboard focus; the words and the box stay and nothing is underlined. */
     @media (hover: hover) {
       &[data-hovered="true"] {
         color: var(--foreground);
-        background-color: var(--pressable-hover);
       }
     }
-    &[data-pressed="true"] {
+    &[data-pressed="true"],
+    &[data-focus-visible="true"] {
       color: var(--foreground);
-      background-color: var(--pressable-pressed);
+    }
+    & .action-link__arrow {
+      translate: 0 0;
+      transition: translate var(--motion-quick, 140ms) ease-out;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-focus-visible="true"] .action-link__arrow,
+      &[data-pressed="true"] .action-link__arrow {
+        translate: 4px 0;
+      }
+      [dir="rtl"] &[data-focus-visible="true"] .action-link__arrow,
+      [dir="rtl"] &[data-pressed="true"] .action-link__arrow {
+        translate: -4px 0;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+      &[data-hovered="true"] .action-link__arrow {
+        translate: 4px 0;
+      }
+      [dir="rtl"] &[data-hovered="true"] .action-link__arrow {
+        translate: -4px 0;
+      }
     }
   }
 
@@ -1002,4 +1025,69 @@ body {
   font-weight: 700;
   line-height: 18px;
   text-align: center;
+}
+
+/* The code field (components/code-field.tsx; owner, 15 Nov: every code moves). Cells arrive 90 ms
+   apart when a code comes in whole, the cell that takes the next character shows the caret
+   (HeroUI's own), an accepted code lifts cell by cell, a refused one shakes the row once. Under
+   reduced motion each state is settled: the success mark and the words carry it. */
+.code-field [data-slot="input-otp-slot"][data-filled="true"],
+.code-field [data-slot="input-otp-slot"][data-active="true"] {
+  transition: border-color var(--motion-quick, 140ms);
+}
+.code-field[data-state="success"] [data-slot="input-otp-slot"] {
+  border-color: var(--success);
+}
+.code-field[data-state="wrong"] [data-slot="input-otp-slot"] {
+  border-color: var(--danger);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code-field [data-slot="input-otp-slot-value"] {
+    animation: code-arrive 180ms ease-out both;
+    animation-delay: var(--code-delay, 0ms);
+  }
+  .code-field[data-state="success"] [data-slot="input-otp-slot"] {
+    animation: code-wave 420ms ease-in-out both;
+    animation-delay: calc(var(--code-i, 0) * 45ms);
+  }
+  .code-field[data-shake="true"] {
+    animation: code-shake 320ms ease-in-out 1;
+  }
+}
+@keyframes code-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes code-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes code-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
 }

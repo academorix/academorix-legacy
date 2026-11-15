@@ -59,12 +59,13 @@ export interface NavGroup {
 
 export const NAV: readonly NavGroup[] = [
   {
+    // Board CcRail: one unnamed group (Command centre, Overview, Academies, Map, Alerts), then
+    // Work and Insight. The call centre's desk, the auditor's workspace and the national view
+    // are the start pages of the roles that have them (boards CcCallCentre, CcAuditor, CcNational).
     id: "main",
     labelKey: null,
     items: [
-      // The call centre's desk (board CcCallCentre): the official's own start page.
       { section: "calls", to: "/calls", labelKey: "oversight.nav.calls", icon: "calls" },
-      // The internal auditor's own start page (board CcAuditor): read only, every page logged.
       { section: "audit", to: "/audit", labelKey: "oversight.nav.audit", icon: "audit" },
       { section: "wall", to: "/", labelKey: "oversight.nav.wall", icon: "wall" },
       {
@@ -74,23 +75,15 @@ export const NAV: readonly NavGroup[] = [
         icon: "overview",
       },
       {
-        // The authority above its offices, for an official whose reach is everything (CcNational).
         section: "national",
         to: "/national",
         labelKey: "oversight.nav.national",
         icon: "national",
       },
-    ],
-  },
-  {
-    // Register and Map are two views of the same academies.
-    id: "academies",
-    labelKey: "oversight.nav.academies",
-    items: [
       {
         section: "academies",
         to: "/academies",
-        labelKey: "oversight.nav.register",
+        labelKey: "oversight.nav.academies",
         icon: "register",
       },
       { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map", workspace: true },
@@ -164,18 +157,24 @@ export const NAV: readonly NavGroup[] = [
         icon: "participation",
       },
       { section: "reports", to: "/reports", labelKey: "oversight.nav.reports", icon: "reports" },
-      {
-        section: "assistant",
-        to: "/assistant",
-        labelKey: "oversight.nav.assistant",
-        icon: "assistant",
-        panel: true,
-      },
     ],
   },
 ];
 
-export const NAV_ITEMS: readonly NavItem[] = NAV.flatMap((g) => g.items);
+/*
+ * The Assistant is not on the rail: it is opened from the top bar (docs/standards/ui.md "The
+ * Assistant's fixed places"), and `/assistant` only lands on the official's home with it open. The
+ * entry exists so that the address is a known one and the section names its page.
+ */
+const ASSISTANT_ENTRY: NavItem = {
+  section: "assistant",
+  to: "/assistant",
+  labelKey: "oversight.nav.assistant",
+  icon: "assistant",
+  panel: true,
+};
+
+export const NAV_ITEMS: readonly NavItem[] = [...NAV.flatMap((g) => g.items), ASSISTANT_ENTRY];
 
 /** The groups an official sees: only the sections the server granted. */
 export function visibleNav(sections: readonly OversightSection[]): NavGroup[] {

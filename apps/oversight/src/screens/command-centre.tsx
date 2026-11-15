@@ -1,6 +1,6 @@
 import type { AlertSummary, OversightSession, WallView } from "@academorix/oversight-api";
 import { useWall } from "@academorix/oversight-api/react";
-import { ArrowUpRightFromSquare, ListCheck, TriangleExclamation, Xmark } from "@gravity-ui/icons";
+import { Display, ListCheck, TriangleExclamation, Xmark } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
@@ -503,7 +503,7 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
           <div className="flex flex-wrap items-center gap-3">
             <ScopeSegment session={session} value={scope} onChange={setScope} />
             <Button size="sm" variant="secondary" onPress={() => void navigate("/wall")}>
-              <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+              <Display aria-hidden className="size-4" />
               {t("oversight.wall.openWall")}
             </Button>
           </div>

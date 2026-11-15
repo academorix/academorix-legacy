@@ -22,11 +22,13 @@ import { useNavigate } from "react-router";
 
 import { BetaFrame } from "@/components/beta-frame";
 import { BetaStrip } from "@/components/beta-strip";
+import { CodeField, type CodeState } from "@/components/code-field";
 import { ChoiceCards } from "@/components/fields";
 import { Loading, LoadError, PersonAvatar } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { SuccessState } from "@/components/success-state";
+import { codeCells, withSeparators } from "@/lib/code";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -73,19 +75,27 @@ function DemoHost({ access }: { access: BetaAccess }) {
   const redeem = useRedeemBetaCode();
   const navigate = useNavigate();
   const [officialId, setOfficialId] = useState<string>(access.officials[0]?.id ?? "");
-  const [code, setCode] = useState(access.demo.codeMask);
-  const [refused, setRefused] = useState(false);
+  const [cells, setCells] = useState(codeCells(access.demo.codeMask));
+  const [codeState, setCodeState] = useState<CodeState>("idle");
+  const [attempt, setAttempt] = useState(0);
   const chosen = access.officials.find((o) => o.id === officialId) ?? access.officials[0];
 
   const open = () => {
-    setRefused(false);
+    setCodeState("idle");
     redeem.mutate(
-      { code, officialId },
+      { code: withSeparators(access.demo.codeMask, cells), officialId },
       {
-        onSuccess: () => void navigate("/"),
+        onSuccess: () => {
+          // The cells lift one after the other, then the demo opens (at once under reduced motion).
+          setCodeState("success");
+          const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.setTimeout(() => void navigate("/"), still ? 0 : 900);
+        },
         onError: (error) => {
-          if (isApiError(error, "permission_denied")) setRefused(true);
-          else notify.error(t("oversight.state.error.title"));
+          if (isApiError(error, "permission_denied")) {
+            setCodeState("wrong");
+            setAttempt((n) => n + 1);
+          } else notify.error(t("oversight.state.error.title"));
         },
       },
     );
@@ -117,22 +127,19 @@ function DemoHost({ access }: { access: BetaAccess }) {
         onChange={setOfficialId}
       />
 
-      <TextField
-        className="w-full"
-        isInvalid={refused}
-        value={code}
-        onChange={(v) => {
-          setCode(v);
-          setRefused(false);
+      <CodeField
+        attempt={attempt}
+        description={t("oversight.beta.demo.codeHint", { date: date(access.demo.validTo) })}
+        errorMessage={t("oversight.beta.demo.codeRefused")}
+        format={access.demo.codeMask}
+        label={t("oversight.beta.demo.code")}
+        state={codeState}
+        value={cells}
+        onChange={(next) => {
+          setCells(next);
+          setCodeState("idle");
         }}
-      >
-        <Label>{t("oversight.beta.demo.code")}</Label>
-        <Input className="font-mono text-base sm:text-sm" dir="ltr" />
-        <Description>
-          {t("oversight.beta.demo.codeHint", { date: date(access.demo.validTo) })}
-        </Description>
-        <FieldError>{t("oversight.beta.demo.codeRefused")}</FieldError>
-      </TextField>
+      />
 
       <Button fullWidth isPending={redeem.isPending} size="lg" variant="primary" onPress={open}>
         <ArrowRightToSquare aria-hidden className="size-4 rtl:-scale-x-100" />

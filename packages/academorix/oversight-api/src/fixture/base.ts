@@ -245,7 +245,7 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
   // capability to change anything; the approval chains and the audit log in Settings.
   auditor: {
     ...NOTHING,
-    sections: sections("audit", "inspections", "cases", "reports", "settings"),
+    sections: sections("audit", "standards", "inspections", "cases", "reports", "settings"),
     viewAccess: true,
     viewAudit: true,
   },

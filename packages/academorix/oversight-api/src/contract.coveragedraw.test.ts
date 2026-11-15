@@ -131,7 +131,7 @@ describe.each(AUTHORITIES)("draw an area on the coverage (%s)", (authorityId) =>
       [
         [55, 25],
         [56, 25],
-        [999, 26],
+        [181, 26],
       ],
       Array.from({ length: 301 }, (_, i) => [55 + i / 1000, 25 + (i % 2) / 100]),
       "not a line",

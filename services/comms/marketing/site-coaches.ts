@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 
+import { publicSiteView, type SiteCoachesSection, type SiteDocumentV2 } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { iam, settings, tenancy } from "~encore/clients";
 
@@ -19,9 +20,10 @@ import { authAs } from "../../lib/synthetic-auth";
  *     Any doubt (settings or iam unreachable) answers no: a coach is never shown without a yes.
  *
  * Families and athletes never appear: only `stf_…` refs are read, and only staff records answer.
- * The public item carries the editor's words, the sport keys of the teams the coach runs and an
- * official photo (null until staff photos merge: `approvedPhoto` below). Never a user id, staff
- * id, email or title from the record. Tenant from the caller's context (the host's academy).
+ * The public item carries the editor's words, the sport keys of the teams the coach runs and the
+ * coach's APPROVED official photo as an `stf_…` key (`coachPhotoKey`; null without one, and the
+ * site draws the staff default character). Never a user id, staff id, file id, email or title from
+ * the record. Tenant from the caller's context (the host's academy).
  *
  * The site's cache (`siteDataCache`, ≤ 120 s) is dropped at once when a coach changes their
  * answer, leaves, or loses their staff role (./site-coach-cache.ts), so a withdrawal shows on the
@@ -90,27 +92,30 @@ async function stillStaff(tenantId: string, userId: string): Promise<boolean> {
   }
 }
 
+/** The derived copy's bound (tenancy site-staff-photos.ts): photos are drawn in a square frame. */
+export const COACH_PHOTO_SIZE = { width: 1024, height: 1024 } as const;
+
 /**
- * The coach's APPROVED staff official photo as a site image, or null (the site then draws the
- * staff default character). Returns null for every coach until feat/staff-photo-2026-11-14 is
- * merged: this branch has no staff-photo store.
- *
- * Replaced, once that branch is merged, by tenancy's staff-photos.ts (`staff_official_photos`):
- * the approved photo is the row with `approved_file_id IS NOT NULL AND left_at IS NULL` joined to
- * an active `structure_staff` record, exactly the WHERE clause of `staffPhotoLinks`
- * (`GET /tenancy/staff/photos/links`). That endpoint needs a member's AuthData and signs a
- * 5-minute link per user, so the wiring step adds its no-caller twin beside it,
- * `tenancy.siteStaffPhotos({ tenantId, staffIds })` → `{ photos: { staffId, width, height }[] }`
- * (the 1024 px EXIF-free variant's size), and this function returns
- * `{ key: "stf_" + <opaque per-site id>, width, height }`; marketing's site-images.ts then
- * resolves an `stf_…` key on `GET /sites/image` to a signed URL of that variant, re-checking the
- * same clause (and this file's yes) on every request.
+ * A coach photo's public key: `stf_` + the coach's own public key (opaque per published version,
+ * never the staff id). `GET /sites/image` resolves it back with `coachPhotoUrl` below.
  */
-export async function approvedPhoto(
-  _tenantId: string,
-  _staffRef: string,
-): Promise<CoachLiveItem["photo"]> {
-  return null;
+export const coachPhotoKey = (salt: string, ref: string): string => `stf_${keyOf(salt, ref)}`;
+
+/**
+ * Which of these staff records have an APPROVED official photo now (tenancy `siteStaffPhotos`:
+ * approved, the person still holds a staff role here, an active record; the same clause as
+ * `GET /tenancy/staff/photos/links`). Unreadable = none: the site then draws the staff default
+ * character, never a broken picture.
+ */
+async function approvedPhotos(tenantId: string, refs: readonly string[]): Promise<Set<string>> {
+  if (!refs.length) return new Set();
+  try {
+    const { staffIds } = await tenancy.siteStaffPhotos({ tenantId, staffIds: [...refs] });
+    return new Set(staffIds);
+  } catch (e) {
+    warn("site coaches: photos unreadable", { code: (e as { code?: string }).code ?? "unknown" });
+    return new Set();
+  }
 }
 
 /**
@@ -131,6 +136,10 @@ export async function coachesLive(
   if (!chosen.length) return [];
   const { staff } = await tenancy.siteStaff({ tenantId, refs: chosen.map((c) => c.ref) });
   const facts = new Map(staff.map((s) => [s.ref, s]));
+  const photos = await approvedPhotos(
+    tenantId,
+    staff.map((s) => s.ref),
+  );
   const shown = await Promise.all(
     chosen.map(async (c) => {
       const f = facts.get(c.ref);
@@ -140,15 +149,55 @@ export async function coachesLive(
         stillStaff(tenantId, f.userId),
       ]);
       if (!yes || !staffRole) return null;
+      // The photo only with the coach's own yes (checked above) and an approved photo now.
       const item: CoachLiveItem = {
         key: keyOf(salt ?? tenantId, c.ref),
         label: labelOr(c.label, f.firstName),
         description: c.description ?? null,
         sports: f.sports,
-        photo: await approvedPhoto(tenantId, c.ref),
+        photo: photos.has(c.ref)
+          ? { key: coachPhotoKey(salt ?? tenantId, c.ref), ...COACH_PHOTO_SIZE }
+          : null,
       };
       return item;
     }),
   );
   return shown.filter((x): x is CoachLiveItem => x !== null);
+}
+
+/**
+ * The signed link behind a coach photo key (`GET /sites/image`, marketing site-images.ts), or
+ * null. Re-decided on every request from the live published document: the key must be the photo
+ * key of a coach chosen in a coaches section a visitor can see (`publicSiteView` keeps it), that
+ * coach must still be shown (`coachesLive`: an active staff record, a staff role, their own yes)
+ * and still have an approved photo; then tenancy signs the 256 px copy (1024 px for a width of
+ * 960 or more). `salt` is the published version's data salt, as for `/sites/data`.
+ */
+export async function coachPhotoUrl(o: {
+  tenantId: string;
+  doc: SiteDocumentV2;
+  salt: string;
+  key: string;
+  width: number;
+}): Promise<string | null> {
+  if (!/^stf_[A-Za-z0-9_-]{12}$/.test(o.key)) return null;
+  const shown = new Set(
+    publicSiteView(o.doc).pages.flatMap((p) =>
+      p.sections.filter((s) => s.kind === "coaches").map((s) => s.id),
+    ),
+  );
+  const choices = o.doc.pages
+    .flatMap((p) => p.sections)
+    .filter((s): s is SiteCoachesSection => s.kind === "coaches" && shown.has(s.id))
+    .flatMap((s) => (Array.isArray(s.items) ? s.items : []));
+  const choice = choices.find((c) => coachPhotoKey(o.salt, c.ref) === o.key);
+  if (!choice) return null;
+  const [coach] = await coachesLive(o.tenantId, [choice], o.salt);
+  if (!coach?.photo || coach.photo.key !== o.key) return null;
+  const { url } = await tenancy.siteStaffPhotoUrl({
+    tenantId: o.tenantId,
+    staffId: choice.ref,
+    size: o.width >= 960 ? "1024" : "256",
+  });
+  return url;
 }

@@ -1,18 +1,31 @@
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import type { SiteDocumentV2 } from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, settings, tenancy } from "~encore/clients";
+import { files, iam, identity, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { FileRow } from "../../platform/files/entities";
+import { getOrm as filesOrm } from "../../platform/files/orm";
 import { onCoachGrantChanged, onShowMeChanged } from "./site-coach-cache";
-import { SHOW_ME_KEY, coachesLive, labelOr, type CoachChoice } from "./site-coaches";
+import {
+  COACH_PHOTO_SIZE,
+  SHOW_ME_KEY,
+  coachPhotoKey,
+  coachPhotoUrl,
+  coachesLive,
+  labelOr,
+  type CoachChoice,
+} from "./site-coaches";
 
 /*
  * Coaches on the academy website (content contract §4): a chosen coach appears only while their
  * own "Show me on the academy website" answer is yes (default no; a withdrawal hides them), only
  * while they are an active staff member with a staff role here (a leaver disappears), only for
  * the refs the section chose, in its order, and never a family member. The public item carries
- * the editor's words, sport keys and no photo yet; never an internal id.
+ * the editor's words, sport keys and the coach's APPROVED official photo as an opaque `stf_` key
+ * (none while it waits for review, after a removal, or without the coach's yes); never an
+ * internal id. `coachPhotoUrl` signs that photo for `/sites/image` only for a coach shown now.
  */
 
 const SALT = "test-salt";
@@ -107,6 +120,82 @@ const choice = (p: Person, label: Record<string, string> = { en: "Coach" }): Coa
 });
 
 const live = (t: Academy, choices: CoachChoice[]) => coachesLive(t.tenantId, choices, SALT);
+
+/** An image the owner uploaded for a staff photo, left as the scanner and the deriver would. */
+async function upload(t: Academy): Promise<string> {
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "staff_official_photo",
+      name: "coach.png",
+      mime: "image/png",
+      sizeBytes: 4,
+    },
+    as(t.owner),
+  );
+  await withTenant(await filesOrm(), t.owner, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+    row.status = "clean";
+    row.variants = ["256", "1024"];
+  });
+  return r.file.id;
+}
+
+/** The reviewer adds (approved at once) or removes a coach's official photo. */
+const setPhoto = async (t: Academy, p: Person, on: boolean) =>
+  tenancy.setStaffPhoto(
+    { idempotencyKey: idem(), staffId: p.staffId, fileId: on ? await upload(t) : null },
+    as(t.owner),
+  );
+
+/** A pending photo: the coach's own upload, not reviewed. */
+async function submitOwn(t: Academy, p: Person) {
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "staff_official_photo",
+      name: "me.png",
+      mime: "image/png",
+      sizeBytes: 4,
+    },
+    as(p.auth),
+  );
+  await withTenant(await filesOrm(), p.auth, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+    row.status = "clean";
+    row.variants = ["256", "1024"];
+  });
+  await tenancy.submitMyStaffPhoto({ idempotencyKey: idem(), fileId: r.file.id }, as(p.auth));
+}
+
+/** A published document with one coaches section choosing these coaches. */
+const siteWith = (choices: CoachChoice[], hidden = false): SiteDocumentV2 => ({
+  schema: 2,
+  defaultLocale: "en",
+  locales: ["en"],
+  design: { preset: "bold", mode: "system" },
+  announcement: null,
+  header: { links: [], button: null },
+  footer: { links: [] },
+  pages: [
+    {
+      id: "home",
+      path: "/",
+      title: { en: "Home" },
+      sections: [
+        { id: "hero", kind: "hero", title: { en: "Train with us" }, background: "pattern" },
+        {
+          id: "team",
+          kind: "coaches",
+          title: { en: "Coaches" },
+          items: choices,
+          ...(hidden ? { hidden: true } : {}),
+        },
+      ],
+    },
+  ],
+  seo: {},
+});
 
 let A: Academy;
 let B: Academy;
@@ -204,6 +293,74 @@ describe("coachesLive", () => {
       en: "Zaid",
       ar: "زيد",
     });
+  });
+});
+
+describe("official photos (content contract §4)", () => {
+  it("an approved photo shows as an opaque stf_ key; pending or removed shows none", async () => {
+    const hana = await person(A, "coach", "Hana Approved");
+    const waits = await person(A, "coach", "Waleed Waiting");
+    await answer(hana, true);
+    await answer(waits, true);
+    await setPhoto(A, hana, true);
+    await submitOwn(A, waits);
+    const items = await live(A, [choice(hana), choice(waits)]);
+    expect(items.map((i) => i.photo)).toEqual([
+      { key: coachPhotoKey(SALT, hana.staffId), ...COACH_PHOTO_SIZE },
+      null,
+    ]);
+    expect(items[0]!.photo!.key).toMatch(/^stf_[A-Za-z0-9_-]{12}$/);
+    expect(items[0]!.photo!.key).toBe(`stf_${items[0]!.key}`);
+    // The photo key is the coach's opaque public key under the contract's `stf_` prefix, never
+    // the staff id; nothing else in the item looks like an id.
+    expect(items[0]!.photo!.key).not.toBe(hana.staffId);
+    expect(JSON.stringify(items.map((i) => ({ ...i, photo: null })))).not.toMatch(INTERNAL_ID);
+    await setPhoto(A, hana, false);
+    expect((await live(A, [choice(hana)]))[0]!.photo).toBeNull();
+  });
+
+  it("no yes, no photo: an approved photo never leaves without the coach's own answer", async () => {
+    const noor = await person(A, "coach", "Noor Quiet");
+    await setPhoto(A, noor, true);
+    expect(await live(A, [choice(noor)])).toEqual([]);
+    const key = coachPhotoKey(SALT, noor.staffId);
+    expect(
+      await coachPhotoUrl({
+        tenantId: A.tenantId,
+        doc: siteWith([choice(noor)]),
+        salt: SALT,
+        key,
+        width: 480,
+      }),
+    ).toBeNull();
+  });
+
+  it("the photo link: only for a shown coach of a visible section, with the right key", async () => {
+    const omar = await person(A, "coach", "Omar Photo");
+    await answer(omar, true);
+    await setPhoto(A, omar, true);
+    const key = coachPhotoKey(SALT, omar.staffId);
+    const url = (o: Partial<Parameters<typeof coachPhotoUrl>[0]>) =>
+      coachPhotoUrl({
+        tenantId: A.tenantId,
+        doc: siteWith([choice(omar)]),
+        salt: SALT,
+        key,
+        width: 480,
+        ...o,
+      });
+    expect(await url({})).toMatch(/^https?:\/\//);
+    expect(await url({ width: 1600 })).toMatch(/^https?:\/\//);
+    // Another salt, a made-up key, a hidden section, a coach not chosen, another academy.
+    expect(await url({ salt: "other" })).toBeNull();
+    expect(await url({ key: "stf_AAAAAAAAAAAA" })).toBeNull();
+    expect(await url({ key: "img_AAAAAAAAAAAA" })).toBeNull();
+    expect(await url({ doc: siteWith([choice(omar)], true) })).toBeNull();
+    expect(await url({ doc: siteWith([]) })).toBeNull();
+    expect(await url({ tenantId: B.tenantId })).toBeNull();
+    // A withdrawal ends it at once.
+    await answer(omar, false);
+    expect(await url({})).toBeNull();
   });
 });
 

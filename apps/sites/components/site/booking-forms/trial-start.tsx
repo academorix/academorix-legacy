@@ -1,4 +1,5 @@
-import type { FormsStrings } from "@/lib/words";
+import { siteMoney } from "@/lib/intl";
+import { fill, type FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 
 import type { SiteCtx } from "../ctx";
@@ -48,6 +49,18 @@ export function TrialStart({
         s={s}
         title={title || s.trialTitle}
       />
+      {ctx.terms.trial?.kind === "priced" ? (
+        <p className="st-small">
+          <b>
+            {fill(s.trialPriceLine, {
+              price: siteMoney({
+                amountMinor: ctx.terms.trial.priceMinor,
+                currency: ctx.terms.trial.currency,
+              }),
+            })}
+          </b>
+        </p>
+      ) : null}
       <form
         action={at(`${TRIAL_BASE}/when`)}
         aria-label={s.stepWhat}

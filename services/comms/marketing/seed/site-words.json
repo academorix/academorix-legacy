@@ -410,6 +410,14 @@
     "limit": 40
   },
   {
+    "key": "content.coachLine",
+    "en": "Coach {name}",
+    "ar": "المدرب {name}",
+    "ru": "Тренер {name}",
+    "where": ["live/programme-card"],
+    "limit": 40
+  },
+  {
     "key": "content.coachesEyebrow",
     "en": "Coaches",
     "ar": "المدربون",
@@ -3089,6 +3097,14 @@
     "limit": 160
   },
   {
+    "key": "forms.trialPriceLine",
+    "en": "The trial costs {price}.",
+    "ar": "تبلغ رسوم الحصة التجريبية {price}.",
+    "ru": "Пробное занятие стоит {price}.",
+    "where": ["booking-forms/trial-start"],
+    "limit": 70
+  },
+  {
     "key": "forms.trialTitle",
     "en": "Book a trial",
     "ar": "احجز حصة تجريبية",
@@ -3449,6 +3465,14 @@
     "limit": 40
   },
   {
+    "key": "frame.stickyPrice",
+    "en": "{price} for the trial",
+    "ar": "{price} للحصة التجريبية",
+    "ru": "{price} за пробное занятие",
+    "where": ["frame"],
+    "limit": 50
+  },
+  {
     "key": "frame.stickyTitle",
     "en": "Try a session",
     "ar": "جرّب حصة",
@@ -3641,6 +3665,14 @@
     "limit": 40
   },
   {
+    "key": "kinds.downloadAria",
+    "en": "Download {title}, {size}",
+    "ar": "نزّل {title}، {size}",
+    "ru": "Скачать {title}, {size}",
+    "where": ["sections/download"],
+    "limit": 80
+  },
+  {
     "key": "kinds.downloadPdf",
     "en": "Download PDF",
     "ar": "تنزيل ملف PDF",
@@ -3815,14 +3847,6 @@
     "ru": "Карточка ребёнка",
     "where": ["app/parts"],
     "limit": 40
-  },
-  {
-    "key": "kinds.fileSoon",
-    "en": "The file will be here shortly.",
-    "ar": "سيتوفر الملف هنا قريبًا.",
-    "ru": "Файл скоро появится здесь.",
-    "where": ["sections/download"],
-    "limit": 50
   },
   {
     "key": "kinds.findUs",
@@ -4105,14 +4129,6 @@
     "limit": 40
   },
   {
-    "key": "kinds.openPost",
-    "en": "Open the post on {service}",
-    "ar": "افتحوا المنشور على {service}",
-    "ru": "Открыть публикацию в {service}",
-    "where": ["sections/social"],
-    "limit": 50
-  },
-  {
     "key": "kinds.opensMaps",
     "en": "Opens in your maps app, in a new tab.",
     "ar": "يُفتح في تطبيق الخرائط لديكم، في علامة تبويب جديدة.",
@@ -4122,11 +4138,11 @@
   },
   {
     "key": "kinds.opensOn",
-    "en": "Opens on {service}, in a new tab.",
-    "ar": "يُفتح على {service} في علامة تبويب جديدة.",
-    "ru": "Откроется в {service}, в новой вкладке.",
+    "en": "Opens on {service}, in a new tab. Nothing loads from {service} until you press it.",
+    "ar": "يُفتح على {service} في علامة تبويب جديدة، ولا يُحمَّل شيء من {service} قبل أن تضغطوا.",
+    "ru": "Открывается на {service} в новой вкладке. С {service} ничего не загружается, пока вы не нажмёте.",
     "where": ["sections/social"],
-    "limit": 70
+    "limit": 160
   },
   {
     "key": "kinds.ownAppOf",
@@ -4529,6 +4545,14 @@
     "limit": 160
   },
   {
+    "key": "kinds.postAria",
+    "en": "{title}, a post on {service}",
+    "ar": "{title}، منشور على {service}",
+    "ru": "{title}, публикация в {service}",
+    "where": ["sections/social"],
+    "limit": 80
+  },
+  {
     "key": "kinds.qrFor",
     "en": "QR code for the {app} app",
     "ar": "رمز QR لتحميل تطبيق {app}",
@@ -4626,9 +4650,9 @@
   },
   {
     "key": "kinds.socialEyebrow",
-    "en": "On {service}",
-    "ar": "على {service}",
-    "ru": "В {service}",
+    "en": "Social",
+    "ar": "التواصل الاجتماعي",
+    "ru": "Соцсети",
     "where": ["sections/social"],
     "limit": 40
   },

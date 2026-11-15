@@ -5,6 +5,7 @@ import { agesLine, daysLine } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
+import { SiteImg, StaffCharacter } from "../media";
 import { Availability, Btn, isOutbound, Price, SiteLink, sportName } from "../kit";
 import { generatedHref, siteBranches, words } from "./links";
 import { SportTag } from "./sport";
@@ -61,6 +62,8 @@ export function ProgrammeCard({
   const about = t(ctx, item.description);
   const full = item.availability === "full";
   const H = heading;
+  const coach = item.coach ?? null;
+  const coachName = coach ? t(ctx, coach.label) : "";
   const sport = (item.sports ?? []).find((k) => sportName(ctx, k));
   const where = branchName(ctx, item.branch) || t(ctx, item.place);
   return (
@@ -93,6 +96,29 @@ export function ProgrammeCard({
             </li>
           ) : null}
         </ul>
+      ) : null}
+      {coach && coachName ? (
+        // The team's coach (board TeamWebsiteSwitches, "What the public page shows"): only while the
+        // team shows its coach and that coach said yes; the approved official photo with its mark.
+        <div className="row g8">
+          <span className="w4-ph" style={{ "--w4-s": "28px" } as React.CSSProperties}>
+            {coach.photo ? (
+              <>
+                <SiteImg
+                  alt={fill(ctx.words.kinds.photoOf, { name: coachName })}
+                  img={coach.photo}
+                  sizes="28px"
+                />
+                <span aria-label={ctx.words.kinds.verifiedPhoto} className="w4-ver" role="img">
+                  <Ic name="check" />
+                </span>
+              </>
+            ) : (
+              <StaffCharacter kitColour={ctx.academy.brand} label={coachName} seed={coach.key} />
+            )}
+          </span>
+          <span className="st-small">{fill(ctx.words.content.coachLine, { name: coachName })}</span>
+        </div>
       ) : null}
       {about ? <p className="st-small st-muted">{about}</p> : null}
       <FeeLine ctx={ctx} fee={item.fee ?? null} />

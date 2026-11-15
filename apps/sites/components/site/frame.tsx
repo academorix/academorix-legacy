@@ -15,7 +15,7 @@ import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
 import { MenuEnhance } from "./menu-enhance";
 import { ThemeSwitch } from "./theme-switch";
-import { intl } from "@/lib/intl";
+import { intl, siteMoney } from "@/lib/intl";
 import { FootAppLine } from "./app/banner";
 
 /*
@@ -272,6 +272,16 @@ function StickyBar({ ctx }: { ctx: SiteCtx }) {
       {trial ? (
         <span className="st-sticky-w">
           <b className="st-h4">{ctx.frame.stickyTitle}</b>
+          {ctx.terms.trial?.kind === "priced" ? (
+            <span className="st-meta">
+              {fill(ctx.frame.stickyPrice, {
+                price: siteMoney({
+                  amountMinor: ctx.terms.trial.priceMinor,
+                  currency: ctx.terms.trial.currency,
+                }),
+              })}
+            </span>
+          ) : null}
           {next ? (
             <time className="st-meta" dateTime={next.at}>
               {fill(ctx.frame.stickyNext, { date: next.date, time: next.time })}

@@ -89,6 +89,8 @@ export interface FrameStrings {
   stickyTitle: string;
   /** "Next: {date}, {time}" */
   stickyNext: string;
+  /** "{price} for the trial", beside a priced trial's bar (never said for a free trial). */
+  stickyPrice: string;
   /** The visitor's light / dark control (canvas SiteThemeSwitch): its name, then its three choices. */
   themeAppearance: string;
   themeSystem: string;
@@ -170,6 +172,8 @@ export interface ContentStrings {
   /** A full group with a waiting list (the academy's register link takes the request). */
   fullWaitNote: string;
   joinWaitlist: string;
+  /** "Coach {name}": a team's coach on its card, when they said yes. */
+  coachLine: string;
   /** The same group at another branch: "Same group at Al Ain". */
   sameGroupAt: string;
   /** A group taken off the website (canvas SiteGenStates). */
@@ -229,21 +233,21 @@ export interface KindsStrings {
   /** "Plays on {service}, in a new tab. Nothing loads from {service} until you press it." */
   playsOn: string;
   // social
-  /** "On {service}" */
+  /** "Social" */
   socialEyebrow: string;
-  /** "Open the post on {service}" */
-  openPost: string;
-  /** "Opens on {service}, in a new tab." */
+  /** "{title}, a post on {service}": the card's accessible name (the new-tab mark follows). */
+  postAria: string;
+  /** "Opens on {service}, in a new tab. Nothing loads from {service} until you press it." */
   opensOn: string;
   // download
   download: string;
   downloadPdf: string;
+  /** "Download {title}, {size}": the card's accessible name, `size` already "PDF · 412 KB". */
+  downloadAria: string;
   /** "PDF · {size}" */
   pdfSize: string;
   kb: string;
   mb: string;
-  /** The file is still being checked or was removed. */
-  fileSoon: string;
   // map
   findUs: string;
   openInMaps: string;
@@ -414,6 +418,8 @@ export interface FormsStrings {
   leaveDetails: string;
   noDates: string;
   guardianName: string;
+  /** "The trial costs {price}.", under the Book a trial heading when the academy charges for it. */
+  trialPriceLine: string;
   /** The form section's enquiry (board EditorSectionForm). */
   programme: string;
   programmeAny: string;

@@ -1,4 +1,4 @@
-import type { PublicDownloadSection } from "@academorix/domain";
+import type { PublicDownloadSection, SiteText } from "@academorix/domain";
 
 import { siteDownloadHref } from "@/lib/site-download";
 
@@ -25,7 +25,6 @@ export function fileSize(bytes: number, w: { kb: string; mb: string }): string {
 export function DownloadSection({
   s,
   ctx,
-  first,
 }: {
   s: PublicDownloadSection;
   ctx: SiteCtx;
@@ -33,45 +32,45 @@ export function DownloadSection({
 }) {
   const w = blockWords(ctx);
   const f = s.file;
-  const H = first ? "h1" : "h2";
+  // No file (still being checked, or removed): the block is not shown (board "The same page after
+  // the file was removed").
+  if (!f) return null;
+  const title = t(ctx, s.title);
+  const size = fileSize(f.bytes, w);
+  // The button's own words are the academy's ("Download the timetable"); none = the catalogue's.
+  const label = t(ctx, (s as { label?: SiteText }).label) || w.downloadPdf;
   return (
     <Section className="st-block" ctx={ctx} s={s}>
       <BlocksSheet />
       <FallbackLine ctx={ctx} s={s} />
-      <div className="st-card st-dl">
+      <div className="st-sec-h">
+        <span className="st-eyebrow">{w.download}</span>
+      </div>
+      <a
+        aria-label={fill(w.downloadAria, { title, size: fill(w.pdfSize, { size }) })}
+        className="st-card sx-dl"
+        download={f.name}
+        href={siteDownloadHref(f.key)}
+        type="application/pdf"
+      >
         <span aria-hidden="true" className="st-pict">
           <Ic name="file" />
         </span>
-        <div className="st-stack grow">
-          <span className="st-eyebrow">{w.download}</span>
-          <H className="st-h3">
+        <span className="col g2 grow" style={{ alignItems: "flex-start" }}>
+          <b className="st-h4">
             <W ctx={ctx} v={s.title} />
-          </H>
+          </b>
+          <span className="st-meta">{fill(w.pdfSize, { size })}</span>
           {t(ctx, s.body) ? (
-            <p className="st-small st-muted">
+            <span className="st-small st-muted">
               <W ctx={ctx} v={s.body} />
-            </p>
-          ) : null}
-          {f ? (
-            <span className="st-meta" dir="auto">
-              {f.name} · {fill(w.pdfSize, { size: fileSize(f.bytes, w) })}
             </span>
-          ) : (
-            <span className="st-meta">{w.fileSoon}</span>
-          )}
-        </div>
-        {f ? (
-          <a
-            className="st-btn"
-            download={f.name}
-            href={siteDownloadHref(f.key)}
-            type="application/pdf"
-          >
-            <Ic name="file" size={18} />
-            {w.downloadPdf}
-          </a>
-        ) : null}
-      </div>
+          ) : null}
+        </span>
+        <span aria-hidden="true" className="st-btn st-btn-sm">
+          {label}
+        </span>
+      </a>
     </Section>
   );
 }

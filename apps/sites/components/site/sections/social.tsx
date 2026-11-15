@@ -4,16 +4,9 @@ import { FallbackLine, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { Section } from "../kit";
+import { Illustration, SiteImg } from "../media";
 import { OUTBOUND_REL } from "@/lib/v2-view";
-import {
-  BlockHead,
-  blockWords,
-  fill,
-  OutLine,
-  PictureLink,
-  serviceName,
-  BlocksSheet,
-} from "./blocks";
+import { blockWords, fill, serviceName, BlocksSheet } from "./blocks";
 
 /*
  * Social post (canvas EditorEmbedBlocks "Social post: a link card to a post, with its picture
@@ -23,7 +16,6 @@ import {
 export function SocialSection({
   s,
   ctx,
-  first,
 }: {
   s: PublicSocialSection;
   ctx: SiteCtx;
@@ -32,33 +24,47 @@ export function SocialSection({
   if (!s.url) return null;
   const w = blockWords(ctx);
   const service = serviceName(s.service);
-  const open = fill(w.openPost, { service });
+  const title = t(ctx, s.title);
   return (
     <Section className="st-block" ctx={ctx} s={s}>
       <BlocksSheet />
       <FallbackLine ctx={ctx} s={s} />
-      <BlockHead
-        ctx={ctx}
-        eyebrow={fill(w.socialEyebrow, { service })}
-        first={first}
-        title={s.title}
-      />
-      <div className="st-post">
-        <PictureLink ctx={ctx} href={s.url} img={s.image} label={open} />
-        <div className="st-stack">
-          {t(ctx, s.caption) ? (
-            <p className="st-body">
-              <W ctx={ctx} v={s.caption} />
-            </p>
-          ) : null}
-          <a className="st-link" href={s.url} rel={OUTBOUND_REL} target="_blank">
-            <Ic name="send" size={16} />
-            {open}
-            <span className="sr"> {ctx.v2.newTab}</span>
-          </a>
-          <OutLine>{fill(w.opensOn, { service })}</OutLine>
-        </div>
+      <div className="st-sec-h">
+        <span className="st-eyebrow">{w.socialEyebrow}</span>
       </div>
+      <a
+        aria-label={`${fill(w.postAria, { title: title || service, service })} ${ctx.v2.newTab}`}
+        className="st-card sx-post"
+        href={s.url}
+        rel={OUTBOUND_REL}
+        target="_blank"
+      >
+        <span className="sx-postpic">
+          {s.image ? (
+            <SiteImg
+              alt={t(ctx, s.image.alt)}
+              img={s.image}
+              sizes="(max-width: 767px) 100vw, 560px"
+            />
+          ) : (
+            <Illustration name="sports" />
+          )}
+        </span>
+        <span className="col g2">
+          <b className="st-h4">
+            <W ctx={ctx} v={s.title} />
+          </b>
+          {t(ctx, s.caption) ? (
+            <span className="st-small">
+              <W ctx={ctx} v={s.caption} />
+            </span>
+          ) : null}
+          <span className="st-meta st-outline">
+            <Ic name="ext" size={14} />
+            <span>{fill(w.opensOn, { service })}</span>
+          </span>
+        </span>
+      </a>
     </Section>
   );
 }

@@ -2,10 +2,13 @@ import { SITE_POLICY_PATHS, isSitePolicyRecordKind, type SitePolicyRecordKind } 
 import type { Metadata } from "next";
 
 import { intl } from "@/lib/intl";
+import { plainText, policyBlocks, type Inline } from "@/lib/policy-text";
+import { OUTBOUND_REL } from "@/lib/v2-view";
 import { fill } from "@/lib/words";
 
 import { bookingMetadata, bookingTrail } from "../booking/meta";
 import { bookingLocales } from "../booking/model";
+import type { SiteCtx } from "../ctx";
 import { Section } from "../kit";
 import { AcademyShell, generatedCtx } from "../page";
 import type { GeneratedInput, GeneratedPage } from "./types";
@@ -42,6 +45,31 @@ function policyOf(input: GeneratedInput) {
       return heading && paragraphs.length ? [{ id: s.id, heading, paragraphs }] : [];
     }),
   };
+}
+
+/** Bold and links of one line, as elements (never HTML); an outside link says it opens a new tab. */
+function Parts({ ctx, parts }: { ctx: SiteCtx; parts: Inline[] }) {
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.kind === "bold" ? (
+          <b key={i}>{p.text}</b>
+        ) : p.kind === "link" ? (
+          <a
+            className="st-link"
+            href={p.href}
+            key={i}
+            {...(p.external ? { rel: OUTBOUND_REL, target: "_blank" } : {})}
+          >
+            {p.text}
+            {p.external ? <span className="sr"> {ctx.v2.newTab}</span> : null}
+          </a>
+        ) : (
+          p.text
+        ),
+      )}
+    </>
+  );
 }
 
 const ctxOf = (input: GeneratedInput, title: string) =>
@@ -100,9 +128,25 @@ export const policyPage: GeneratedPage = {
                   <h2 className="st-h3" id={`t-${s.id}`}>
                     {s.heading}
                   </h2>
-                  {s.paragraphs.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
+                  {policyBlocks(s.paragraphs).map((b, i) =>
+                    b.kind === "ul" ? (
+                      <ul key={i}>
+                        {b.items.map((it, j) => (
+                          <li key={j}>
+                            <Parts ctx={ctx} parts={it} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : b.kind === "h" ? (
+                      <h3 className="st-h4" key={i}>
+                        <Parts ctx={ctx} parts={b.parts} />
+                      </h3>
+                    ) : (
+                      <p key={i}>
+                        <Parts ctx={ctx} parts={b.parts} />
+                      </p>
+                    ),
+                  )}
                 </div>
               ))}
             </div>
@@ -117,7 +161,9 @@ export const policyPage: GeneratedPage = {
     return bookingMetadata(input, {
       base: input.path,
       title: hit.title,
-      description: hit.sections[0]?.paragraphs[0]?.slice(0, 160) ?? hit.title,
+      description:
+        plainText(policyBlocks(hit.sections[0]?.paragraphs.slice(0, 1) ?? [])).slice(0, 160) ||
+        hit.title,
       real: true,
       atBase: true,
     });

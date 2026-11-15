@@ -302,12 +302,14 @@ describe("siteOfferChoices (the drawer, as the editor)", () => {
     expect(JSON.stringify(r)).not.toContain("EARLY-SECRET");
   });
 
-  it("a coach gets nothing, and another academy's offers never show", async () => {
-    expect(await commerce.siteOfferChoices({ today: TODAY }, { authData: A.coach })).toEqual({
-      allowed: false,
-      offers: [],
-      camps: [],
-    });
+  it("staff who may not change offers see the terms without a staff name, and another academy's offers never show", async () => {
+    const coach = await commerce.siteOfferChoices({ today: TODAY }, { authData: A.coach });
+    expect(coach.allowed).toBe(false);
+    expect(coach.offers.map((o) => o.ref)).toContain(A.early.id);
+    expect(coach.offers.every((o) => o.name === "")).toBe(true);
+    expect(coach.camps.every((c) => c.name === "")).toBe(true);
+    expect(JSON.stringify(coach)).not.toContain(SENTINEL);
+    expect(JSON.stringify(coach)).not.toContain("EARLY-SECRET");
     const b = await commerce.siteOfferChoices({ today: TODAY }, { authData: B.owner });
     expect(b.offers.map((o) => o.ref)).not.toContain(A.early.id);
     expect(b.camps.map((c) => c.ref)).not.toContain(A.camp.id);

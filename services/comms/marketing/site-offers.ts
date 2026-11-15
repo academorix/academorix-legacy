@@ -301,8 +301,10 @@ export interface SiteOfferChoicesWire {
 /**
  * `GET /marketing/site/offers` — what the Choose offers drawer lists (canvas EditorSectionFees): the
  * sibling rule, promotions and early-bird offers of Finance, ended ones marked, and the camps an
- * offer can name. Only for staff who may change fees (`discounts.manage` / `finance.manage`, asked
- * of commerce); every other editor gets `allowed: false` and nothing else.
+ * offer can name. Only staff who may change fees (`discounts.manage` / `finance.manage`, asked of
+ * commerce) get `allowed: true` and the names they gave the discounts; every other editor gets
+ * `allowed: false` and the offers' public terms read-only (never a staff name), for "Only finance
+ * staff can change offers".
  */
 export const siteOfferChoices = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/site/offers" },
@@ -315,10 +317,12 @@ export const siteOfferChoices = api(
       const zone =
         (await tenancy.academyProfile({ tenantId: a.tenantID })).academy?.timezone ?? "UTC";
       const r = await commerce.siteOfferChoices({ today: dayIn(zone) });
-      if (!r.allowed) return { allowed: false, limits: LIMITS, offers: [], camps: [] };
-      const names = await scopeNames(r.offers.flatMap((o) => o.scopePaths));
+      // Staff who may not change offers still see the terms (read-only): no staff name, no group names.
+      const names = r.allowed
+        ? await scopeNames(r.offers.flatMap((o) => o.scopePaths))
+        : new Map<string, string>();
       return {
-        allowed: true,
+        allowed: r.allowed,
         limits: LIMITS,
         offers: r.offers.map((o) => ({
           ref: o.ref,

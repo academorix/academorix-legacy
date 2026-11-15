@@ -448,11 +448,17 @@ describe("choosing offers (checked as the caller)", () => {
     expect(by.get(A.ended)?.status).toBe("ended");
     expect(r.camps.map((c) => c.ref)).toEqual([A.camp]);
     expect(JSON.stringify(r)).not.toMatch(/CODE-/);
-    expect(await marketing.siteOfferChoices({ authData: A.web })).toMatchObject({
-      allowed: false,
-      offers: [],
-      camps: [],
+    // Staff who may edit the site but not change offers see the terms, read-only, with no staff name.
+    const web = await marketing.siteOfferChoices({ authData: A.web });
+    expect(web.allowed).toBe(false);
+    expect(web.offers.map((o) => o.ref)).toContain(A.early);
+    expect(web.offers.every((o) => o.name === "" && o.appliesTo.names.length === 0)).toBe(true);
+    expect(web.offers.find((o) => o.ref === A.early)).toMatchObject({
+      type: "early_bird",
+      status: "live",
+      appliesTo: { scope: "camps" },
     });
+    expect(JSON.stringify(web)).not.toMatch(/CODE-/);
     const other = await marketing.siteOfferChoices({ authData: B.owner });
     expect(other.offers.map((o) => o.ref)).not.toContain(A.early);
   });

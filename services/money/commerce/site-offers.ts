@@ -20,8 +20,11 @@ import { maySiteFees } from "./site-fees-rule";
  *                     ended" card); past that, or switched off, or used up, an offer drops out by
  *                     itself. Camps (`prd_…`, kind camp, active) come with their price.
  *   siteOfferChoices  internal, as the signed-in editor: everything the Choose offers drawer lists
- *                     (ended ones too, marked), for the staff who may change fees; nothing for the
- *                     rest.
+ *                     (ended ones too, marked). Staff who may change fees get it with the names they
+ *                     gave the discounts; every other caller gets `allowed: false` and the same
+ *                     offers as PUBLIC TERMS only (no staff name), so the fees panel can show what is
+ *                     offered, read-only ("Only finance staff can change offers"). The caller (marketing)
+ *                     has already checked that they may edit the website.
  *
  * An offer's ref is `sibling` (the one rule in Settings, pricing.sibling.rule) or `dsc_…` (a
  * discount record). `early_bird` is a discount that applies to camps only; every other discount is
@@ -291,7 +294,8 @@ export const siteOffers = api(
 
 /**
  * What the Choose offers drawer lists, as the signed-in editor. Staff who may not change fees get
- * `{ allowed: false }` and nothing else (the drawer is closed to them, board EditorSectionFees).
+ * `allowed: false` and the offers' public terms with no staff-given name (the drawer is closed to
+ * them but the panel still shows what the site offers, board EditorSectionFees).
  */
 export const siteOfferChoices = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/site-offer-choices" },
@@ -305,7 +309,7 @@ export const siteOfferChoices = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!maySiteFees(a)) return { allowed: false, offers: [], camps: [] };
+      const allowed = maySiteFees(a);
       const today = todayOf(req.today);
       return withTenant(await getOrm(), a, async (em) => {
         const tenant = fromPublicId("tenant", a.tenantID);
@@ -316,13 +320,16 @@ export const siteOfferChoices = api(
         const camps = await em.execute<ProductSqlRow[]>(`${CAMP_SELECT} ORDER BY name LIMIT 100`, [
           tenant,
         ]);
+        // Public terms only for staff who may not change offers: the name staff gave a discount
+        // ("Early bird, staff kids") is Finance's, never shown to them.
+        const blank = <T extends { name: string }>(x: T): T => (allowed ? x : { ...x, name: "" });
         return {
-          allowed: true,
+          allowed,
           offers: [
             siblingChoice((await loadSettings(em)).sibling),
             ...rows.flatMap((r) => sqlWire(r, today) ?? []),
-          ],
-          camps: camps.flatMap((c) => campOf(c) ?? []),
+          ].map(blank),
+          camps: camps.flatMap((c) => campOf(c) ?? []).map(blank),
         };
       });
     }),

@@ -1,10 +1,8 @@
 import type { CaseView, OversightSession } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
 import { useCase } from "@academorix/oversight-api/react";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import {
   CaseStepChip,
@@ -17,7 +15,8 @@ import {
 } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
-import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
+import { BandChip, Fact, Facts, LicenceChip, Loading, Panel } from "@/components/kit";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useRouteSheet } from "@/lib/drawer";
@@ -139,7 +138,6 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { n, date } = useFmt();
   const names = useNames();
-  const navigate = useNavigate();
   const words = useCaseWords();
   const caseId = useParams().caseId ?? "";
   const query = useCase(caseId || null);
@@ -150,21 +148,13 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const [stepsOnly, setStepsOnly] = useState(false);
 
   if (query.data === undefined) {
-    if (query.isError && isApiError(query.error, "not_found"))
+    if (query.isError)
       return (
-        <EmptyState>
-          <EmptyState.Header>
-            <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
-            <EmptyState.Description>{t("oversight.drawer.notFound.body")}</EmptyState.Description>
-          </EmptyState.Header>
-          <EmptyState.Content>
-            <Button size="sm" variant="secondary" onPress={() => void navigate("/cases")}>
-              {t("oversight.nav.cases")}
-            </Button>
-          </EmptyState.Content>
-        </EmptyState>
+        <PageShell variant="list">
+          <SubPageHeader fallback="/cases" title={t("oversight.nav.cases")} />
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        </PageShell>
       );
-    if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
     return <Loading rows={8} />;
   }
   const view = query.data;

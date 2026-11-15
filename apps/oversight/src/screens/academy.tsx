@@ -1,5 +1,4 @@
 import type { AcademyActivity, AcademyPage, OversightSession } from "@academorix/oversight-api";
-import { isApiError } from "@academorix/oversight-api";
 import { useAcademy } from "@academorix/oversight-api/react";
 import {
   Briefcase,
@@ -12,7 +11,6 @@ import {
   Paperclip,
   ShieldCheck,
 } from "@gravity-ui/icons";
-import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
 import { Button, Tabs } from "@heroui/react";
 import { lazy, Suspense, type ComponentType, type SVGProps } from "react";
@@ -34,7 +32,6 @@ import {
   PersonLine,
   LicenceChip,
   Loading,
-  LoadError,
   Panel,
   PillarBars,
   Stat,
@@ -43,6 +40,7 @@ import {
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useRouteSheet } from "@/lib/drawer";
@@ -529,21 +527,13 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
     void navigate(`/academies/${academyId}${next === "overview" ? "" : `/${next}`}`);
 
   if (page.data === undefined) {
-    if (page.isError && isApiError(page.error, "not_found"))
+    if (page.isError)
       return (
-        <EmptyState>
-          <EmptyState.Header>
-            <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
-            <EmptyState.Description>{t("oversight.drawer.notFound.body")}</EmptyState.Description>
-          </EmptyState.Header>
-          <EmptyState.Content>
-            <Button size="sm" variant="secondary" onPress={() => void navigate("/academies")}>
-              {t("oversight.nav.academies")}
-            </Button>
-          </EmptyState.Content>
-        </EmptyState>
+        <PageShell variant="list">
+          <SubPageHeader fallback="/academies" title={t("oversight.nav.academies")} />
+          <ErrorState error={page.error} onRetry={() => void page.refetch()} />
+        </PageShell>
       );
-    if (page.isError) return <LoadError onRetry={() => void page.refetch()} />;
     return <Loading rows={8} />;
   }
   const data = page.data;

@@ -157,7 +157,7 @@ export function LockedReason({
           <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
           <div className="min-w-0 flex-1 space-y-2 p-3">
             <Popover.Heading className="type-section-title leading-tight">{title}</Popover.Heading>
-            <p className="text-sm">{reason}</p>
+            <div className="text-sm">{reason}</div>
           </div>
         </Popover.Dialog>
       </Popover.Content>

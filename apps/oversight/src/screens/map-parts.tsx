@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronUp, CircleInfo, Lock } from "@gravity-ui/icons";
-import { Button, Chip, Popover } from "@heroui/react";
+import { ChevronDown, ChevronUp } from "@gravity-ui/icons";
+import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, type ReactNode } from "react";
 
+import { InlineHelp, LockedReason } from "@/components/kit-console/inline-help";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -132,37 +133,16 @@ export function InfoHelp({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  return (
-    <Popover>
-      <Button
-        isIconOnly
-        aria-label={t(locked ? "oversight.map.pick.locked" : "oversight.map.pick.about", { label })}
-        className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 text-muted",
-          className,
-        )}
-        size="sm"
-        variant="ghost"
-      >
-        {locked ? (
-          <Lock aria-hidden className="size-3.5" />
-        ) : (
-          <CircleInfo aria-hidden className="size-4" />
-        )}
-      </Button>
-      <Popover.Content
-        className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
-        offset={6}
-        placement="top"
-      >
-        <Popover.Dialog aria-label={label} className="flex outline-none">
-          <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
-          <div className="min-w-0 flex-1 space-y-1.5 p-3 text-xs">
-            <Popover.Heading className="text-sm font-semibold">{label}</Popover.Heading>
-            {children}
-          </div>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+  // The one inline-help primitive (components/kit-console/inline-help.tsx) draws both.
+  const body = <div className="space-y-1.5 text-xs">{children}</div>;
+  return locked ? (
+    <LockedReason
+      className={className}
+      label={label}
+      reason={body}
+      title={t("oversight.kit.help.notAvailable")}
+    />
+  ) : (
+    <InlineHelp className={className} extra={body} label={label} />
   );
 }

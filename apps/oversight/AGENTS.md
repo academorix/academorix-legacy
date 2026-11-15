@@ -43,6 +43,27 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
 12. **Deploy is prepared, not done.** `wrangler.jsonc` stays static assets only (no Worker script,
     no secret, no variable). The build lane wires CI and deploys (`README.md`).
+13. **Pages and lists use `src/components/kit-console/`**: local copies of the console's page and
+    list primitives, with the console's names and props, so the later swap to the shared UI kit is
+    mechanical. Every file there starts with "Local copy: to be replaced by the shared UI kit
+    after launch (see apps/console/src/components/<path>)". Never import from `apps/console` and
+    never depend on `@figentra/ui`. Bring a console primitive over only when a screen needs it,
+    under the same name; leave out console-only wiring (Refine, tenancy, the command menu) and
+    say so in the file's head.
+    - A page in the rail opens with `PageShell` (`list`, or `document` for a form or a text to
+      read) and one `PageHeader`; a page with no place in the rail (an academy, a case, a
+      request, a shared record, the minister's report) opens with `SubPageHeader`.
+    - A list of records is `ResourceTable`: the page owns search, filters, sort and the page
+      size (`useListPaging(tableId)`), because every list is paged, filtered and sorted by the
+      server. A header is `sortable` only when the call can order by it; never sort rows in a
+      screen, and never by a number about children.
+    - Filters of a list or a map are one `Filters` control (count, removable chips, Clear all).
+    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/lib/drawer.ts`
+      names the list of each kind of record); the entity drawer draws `RecordPager` from it. A
+      list built another way calls `usePublishListOrder`.
+    - An info icon is `InlineHelp`, a lock with a reason is `LockedReason`, an icon-only button
+      is `IconButton` (its name is its tooltip), an empty list is `EmptyState`, a failed read is
+      `ErrorState` (classed by the error; `QueryState` uses it).
 
 ## Known gaps of the beta
 

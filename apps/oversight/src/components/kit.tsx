@@ -37,6 +37,7 @@ import { useState, type ComponentType, type ReactNode, type SVGProps } from "rea
 import { KpiTile } from "@/components/kpi";
 import { VerifiedMark } from "@/components/verified-mark";
 import { useFmt } from "@/lib/format";
+import { ErrorState } from "@/components/kit-console/error-state";
 import { useI18n, useT } from "@/lib/i18n";
 
 /*
@@ -646,11 +647,18 @@ export function QueryState<T>({
   rows,
   children,
 }: {
-  query: { data: T | undefined; isPending: boolean; isError: boolean; refetch: () => unknown };
+  query: {
+    data: T | undefined;
+    isPending: boolean;
+    isError: boolean;
+    /** What the server answered: the state is classed by it (not found, no access, no connection). */
+    error?: unknown;
+    refetch: () => unknown;
+  };
   rows?: number;
   children: (data: T) => ReactNode;
 }) {
   if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   return <Loading rows={rows} />;
 }

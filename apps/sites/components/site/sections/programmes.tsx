@@ -8,7 +8,7 @@ import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SecHead, Section, sportName, Unavailable } from "../kit";
 import { ageGroup, branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
-import { branchesOf, contactPage, pageHref, previewOf, words } from "../live/links";
+import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { AGE_BANDS, ageChoices, matches, readFilter } from "../live/model";
 import { ProgrammeCard } from "../live/programme-card";
 import { SportGlyph, sportKind, inSiteOrder, sportsOf } from "../live/sport";
@@ -100,10 +100,12 @@ export function ProgrammesSection({
   }
 
   if (all) {
-    // A preview: groups with places first, the academy's order kept within each.
+    // A preview: groups with places first, the academy's order kept within each; the header's
+    // branch choice narrows it.
+    const near = inChosenBranch(ctx, items);
     const shown = [
-      ...items.filter((i) => i.availability !== "full"),
-      ...items.filter((i) => i.availability === "full"),
+      ...near.filter((i) => i.availability !== "full"),
+      ...near.filter((i) => i.availability === "full"),
     ].slice(0, PREVIEW);
     return (
       <>

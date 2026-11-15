@@ -12,7 +12,7 @@ import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { hrefIn, isOutbound, PlacesOpen, SecHead, Section, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
-import { branchesOf, contactPage, pageHref, previewOf, words } from "../live/links";
+import { branchesOf, contactPage, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { isFiltered, matches, readFilter, upcomingTrials, wallNow } from "../live/model";
 import { branchName } from "../live/programme-card";
 import { inSiteOrder, sportsOf } from "../live/sport";
@@ -119,7 +119,7 @@ export function TrialsSection({
   });
   const coming = upcoming.filter((i) => matches(i, f));
   const sportOnly = upcoming.filter((i) => matches(i, { ...f, branch: null }));
-  const shown = all ? coming.slice(0, PREVIEW) : coming;
+  const shown = all ? inChosenBranch(ctx, coming).slice(0, PREVIEW) : coming;
   const contact = contactPage(ctx);
   return (
     <Section ctx={ctx} s={s}>

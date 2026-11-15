@@ -1,4 +1,4 @@
-import type { PublicBranchesSection } from "@academorix/domain";
+import { SITE_MAP_PROVIDER, type PublicBranchesSection } from "@academorix/domain";
 
 import { CONTENT } from "@/lib/strings/content";
 import { liveItems } from "@/lib/v2-view";
@@ -7,6 +7,7 @@ import type { SiteCtx } from "../ctx";
 import { SecHead, Section, Unavailable } from "../kit";
 import { FilterBar, sportGroup } from "../live/filters";
 import { PlaceRows, StaticMap } from "../live/map";
+import { MapConsent } from "../live/map-consent";
 import { mapPins, matches, readFilter, sportChoices } from "../live/model";
 import { isKnownSport } from "../live/sport";
 
@@ -43,7 +44,11 @@ export function BranchesSection({
   const pins = mapPins(items);
   const shown = items.filter((i) => matches(i, f));
   const keep = new Set(shown.map((i) => i.key));
-  const map = <StaticMap ctx={ctx} items={shown} pins={pins.filter((p) => keep.has(p.key))} />;
+  const map = (
+    <MapConsent ctx={ctx} provider={SITE_MAP_PROVIDER}>
+      <StaticMap ctx={ctx} items={shown} pins={pins.filter((p) => keep.has(p.key))} />
+    </MapConsent>
+  );
   const rows = <PlaceRows ctx={ctx} items={shown} pins={pins} />;
   const located = pins.some((p) => p.x !== null && keep.has(p.key));
   return (

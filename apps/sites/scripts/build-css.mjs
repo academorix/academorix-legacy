@@ -4,10 +4,10 @@
  * order). The sources are the design canvas's classes as drawn: boards are fixed width and show a
  * phone page with `.st-phone` and a dark page with `.ax.dark`. On a real page:
  *
- *   - every rule that names `.st-phone` is kept (a widget or a sample can still opt in) and copied
- *     into `@media (max-width: 767.98px)` with `.ax.ax` where `.ax .st-phone` was, so a phone gets
- *     the phone layout at the weight the board gave it (a phone rule still beats the base rule it
- *     overrides, such as `.ax a.st-link`);
+ *   - every rule that names `.st-phone` is copied into `@media (max-width: 767.98px)` with `.ax.ax`
+ *     where `.ax .st-phone` was, so a phone gets the phone layout at the weight the board gave it
+ *     (a phone rule still beats the base rule it overrides, such as `.ax a.st-link`); the board's
+ *     own `.st-phone` selector stays only while the code can draw `st-phone` (today it never does);
  *   - every rule that names `.ax.dark` is kept (the site's "always dark" and the Night preset) and
  *     copied into `@media (prefers-color-scheme: dark)` as `.ax.st-auto`, the site that follows the
  *     visitor's setting;
@@ -207,8 +207,11 @@ export function build(sources, words = codeWords()) {
       .map(tightSel);
     if (!sels.length) continue;
     const decl = tightDecl(body);
-    lines.push(`${sels.join(",")}{${decl}}`);
     const phone = sels.filter((s) => s.includes(".st-phone"));
+    // The board's own `.st-phone` selector stays only when the code can put `st-phone` on a page;
+    // otherwise the phone query's copy is the whole rule.
+    const base = words.has("st-phone") ? sels : sels.filter((s) => !s.includes(".st-phone"));
+    if (base.length) lines.push(`${base.join(",")}{${decl}}`);
     if (phone.length)
       lines.push(`${PHONE}{${[...new Set(phone.map(unphone))].join(",")}{${decl}}}`);
     const dark = sels.filter((s) => s.includes(".ax.dark"));

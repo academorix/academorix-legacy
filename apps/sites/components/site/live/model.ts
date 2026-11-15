@@ -174,6 +174,7 @@ export function mapPins(items: readonly Pick<SiteLiveItem, "key" | "location">[]
  *   sport    a registry sport key                 ?sport=football
  *   branch   a branch's public key on this site   ?branch=b1
  *   age      an age band: "4-7", "8-11", "17+"    ?age=8-11
+ *   day      the phone timetable's day             ?day=mon
  *   photos   the gallery's page, from 2           ?photos=2
  */
 
@@ -188,7 +189,7 @@ export interface LiveFilter {
 }
 
 /** A filter's parameter names, in the order an address writes them. */
-export const FILTER_PARAMS = ["sport", "branch", "age"] as const;
+export const FILTER_PARAMS = ["sport", "branch", "age", "day"] as const;
 export type FilterParam = (typeof FILTER_PARAMS)[number];
 
 const BRANCH_KEY = /^[A-Za-z0-9_-]{1,40}$/;
@@ -248,6 +249,15 @@ export function filterHref(
   }
   const s = q.toString();
   return `${base}${s ? `?${s}` : ""}${anchor ? `#${anchor}` : ""}`;
+}
+
+/** The address's names for the weekdays (0 Sunday), as `?day=` writes them. */
+export const DAY_PARAMS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+
+/** The weekday `?day=` asks for, or null when it names none. */
+export function dayOf(query: LiveQuery | undefined): number | null {
+  const i = (DAY_PARAMS as readonly string[]).indexOf(query?.day ?? "");
+  return i >= 0 ? i : null;
 }
 
 /** The gallery's page from the query: 1 when absent or out of range. */

@@ -46,8 +46,27 @@ export const generatedHref = (ctx: SiteCtx, kind: GeneratedLiveKind, key: string
   hrefIn(ctx, generatedPath(kind, key));
 
 /** The visited-language href of a page of the site. */
-export const pageHref = (ctx: SiteCtx, page: Pick<PublicSitePage, "path">): string =>
-  hrefIn(ctx, page.path);
+export const pageHref = (ctx: SiteCtx, page: Pick<PublicSitePage, "path">): string => {
+  const b = chosenBranch(ctx);
+  return `${hrefIn(ctx, page.path)}${b ? `?branch=${encodeURIComponent(b)}` : ""}`;
+};
+
+/**
+ * The branch the header's switcher chose (`?branch=`, canvas SiteHome "All branches · Change
+ * branch"): a key of this site's branches, else null (all branches). A query parameter only: no
+ * cookie, nothing stored.
+ */
+export function chosenBranch(ctx: Pick<SiteCtx, "live" | "locale" | "fallback" | "query">) {
+  const key = ctx.query?.branch;
+  if (!key) return null;
+  return siteBranches(ctx).some((b) => b.key === key) ? key : null;
+}
+
+/** A preview's items narrowed to the chosen branch (all of them when none is chosen). */
+export function inChosenBranch<T extends SiteLiveItem>(ctx: SiteCtx, items: readonly T[]): T[] {
+  const b = chosenBranch(ctx);
+  return b ? items.filter((i) => i.branch === b) : [...items];
+}
 
 /** The academy's first day of the week: its timetable section says it, else Sunday. */
 export function weekStartOf(doc: PublicSiteDocument): SiteWeekStart | undefined {

@@ -6,6 +6,7 @@ import { localizeHref } from "@/lib/site-url";
 import { fill } from "@/lib/strings/frame";
 import { timeText } from "@/lib/v2-view";
 
+import { BranchRow, BranchSwitch } from "./branch-switch";
 import { t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
 import { Btn, hrefIn, isOutbound, SiteLink } from "./kit";
@@ -16,8 +17,9 @@ import { MenuEnhance } from "./menu-enhance";
 /*
  * The frame of every revamped academy page (canvas SiteHome, SiteMenuPhone; site.css parts 5 to 7):
  * the announcement bar, the header (logo, navigation, the other language, the one filled button),
- * the full-screen phone menu and the footer. The menu, the button and the links are the academy's
- * own (`doc.header`, `doc.footer`); the frame's own words come from `ctx.frame` / `ctx.labels`.
+ * the branch switcher (two branches or more), the full-screen phone menu and the footer. The menu,
+ * the button and the links are the academy's own (`doc.header`, `doc.footer`); the frame's own
+ * words come from `ctx.frame` / `ctx.labels`.
  */
 
 const isCurrent = (ctx: SiteCtx, href: string) =>
@@ -105,6 +107,7 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
           </nav>
         ) : null}
         <div className="st-headtools">
+          <BranchSwitch ctx={ctx} />
           {other ? <LangLink className="st-lang" ctx={ctx} to={other} /> : null}
           <Btn ctx={ctx} link={doc.header.button} small />
           <PhoneMenu ctx={ctx} />
@@ -175,6 +178,7 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
               </ul>
             </>
           ) : null}
+          <BranchRow ctx={ctx} />
           {ctx.languages.length > 1 ? (
             <>
               <h2 className="sr" id="st-menu-lang">

@@ -8,7 +8,7 @@ import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SecHead, Section, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
-import { branchesOf, pageHref, previewOf, words } from "../live/links";
+import { branchesOf, inChosenBranch, pageHref, previewOf, words } from "../live/links";
 import { matches, readFilter } from "../live/model";
 import { inSiteOrder, sportsOf } from "../live/sport";
 import { sectionWeek, WeekGrid, weekRange, weekSessions, weekStartText } from "../live/timetable";
@@ -75,7 +75,12 @@ export function ScheduleSection({
       <Section ctx={ctx} s={s}>
         {head}
         <p className="st-count st-lrange">{weekRange(ctx, days)}</p>
-        <WeekGrid ctx={ctx} items={timed} sectionId={s.id} weekStart={s.weekStart} />
+        <WeekGrid
+          ctx={ctx}
+          items={inChosenBranch(ctx, timed)}
+          sectionId={s.id}
+          weekStart={s.weekStart}
+        />
       </Section>
     );
 
@@ -96,6 +101,7 @@ export function ScheduleSection({
           ctx={ctx}
           groups={[branchGroup(ctx, branches, f), sportGroup(ctx, sports, f)]}
           sectionId={s.id}
+          sheet
         />
       ) : null}
       {shown.length ? (
@@ -106,7 +112,7 @@ export function ScheduleSection({
               sessions: n === 1 ? c.sessionOne : fill(c.sessions, { count: n }),
             })}
           </p>
-          <WeekGrid ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />
+          <WeekGrid full ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />
         </>
       ) : (
         <NoMatch

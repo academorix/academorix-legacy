@@ -59,6 +59,7 @@ export function FilterBar({
   groups,
   end,
   keep,
+  sheet = false,
 }: {
   ctx: SiteCtx;
   sectionId: string;
@@ -66,6 +67,11 @@ export function FilterBar({
   end?: ReactNode;
   /** Parameters every chip keeps (a widget frame's options and `by=filter`). */
   keep?: Readonly<Record<string, string>>;
+  /**
+   * On a phone the rows fold into a Filters sheet (canvas SiteTimetablePhone): a `<details>` whose
+   * summary says what is chosen ("All branches · All sports"); a desktop keeps the rows.
+   */
+  sheet?: boolean;
 }) {
   const shown = groups.filter((g) => g.choices.length >= 2);
   if (!shown.length) return end ? <div className="st-filterbar">{end}</div> : null;
@@ -86,19 +92,42 @@ export function FilterBar({
       </a>
     );
   };
-  return (
-    <div className="st-filterbar" id={anchor}>
-      {shown.map((g, i) => (
-        <div aria-label={g.label} className="st-filters" key={g.param} role="group">
-          <span aria-hidden="true" className="st-filters-l">
-            {g.label}
-          </span>
-          {chip(g, null, g.all)}
-          {g.choices.map((c) => chip(g, c.value, c.label, c.icon))}
-          {i === shown.length - 1 ? end : null}
-        </div>
-      ))}
+  const rows = shown.map((g, i) => (
+    <div aria-label={g.label} className="st-filters" key={g.param} role="group">
+      <span aria-hidden="true" className="st-filters-l">
+        {g.label}
+      </span>
+      {chip(g, null, g.all)}
+      {g.choices.map((c) => chip(g, c.value, c.label, c.icon))}
+      {i === shown.length - 1 ? end : null}
     </div>
+  ));
+  if (!sheet)
+    return (
+      <div className="st-filterbar" id={anchor}>
+        {rows}
+      </div>
+    );
+  const chosen = shown
+    .map((g) => g.choices.find((c) => c.value === g.current)?.label ?? g.all)
+    .join(" · ");
+  return (
+    <>
+      <div className="st-filterbar st-lbar" id={anchor}>
+        {rows}
+      </div>
+      <details className="st-sheet st-lsheet">
+        <summary>
+          <Ic>
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </Ic>
+          {CONTENT[ctx.locale].filters}
+          <span className="st-meta st-lsheet-m">{chosen}</span>
+          <Ic className="st-lsheet-v" name="chevronDown" />
+        </summary>
+        <div className="st-sheet-b">{rows}</div>
+      </details>
+    </>
   );
 }
 

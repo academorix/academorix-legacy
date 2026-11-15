@@ -20,6 +20,9 @@ export interface FrameStrings {
   /** The phone menu's group headings. */
   pages: string;
   language: string;
+  /** The branch switcher (two or more branches): its end words and its accessible name. */
+  changeBranch: string;
+  branchIs: string;
   /** The phone's sticky booking bar (canvas SiteHomePhone): the first line, then the next date. */
   stickyTitle: string;
   /** "Next: {date}, {time}" */
@@ -38,6 +41,8 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "Powered by",
     pages: "Pages",
     language: "Language",
+    changeBranch: "Change branch",
+    branchIs: "Branch: {name}. Change branch",
     stickyTitle: "First session free",
     stickyNext: "Next: {date}, {time}",
   },
@@ -52,6 +57,8 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "بدعم من",
     pages: "الصفحات",
     language: "اللغة",
+    changeBranch: "تغيير الفرع",
+    branchIs: "الفرع: {name}. تغيير الفرع",
     stickyTitle: "الحصة الأولى مجانية",
     stickyNext: "التالية: {date} {time}",
   },
@@ -66,6 +73,8 @@ export const FRAME: Record<SiteLocale, FrameStrings> = {
     poweredBy: "Работает на",
     pages: "Страницы",
     language: "Язык",
+    changeBranch: "Сменить филиал",
+    branchIs: "Филиал: {name}. Сменить филиал",
     stickyTitle: "Первое занятие бесплатно",
     stickyNext: "Ближайшее: {date}, {time}",
   },

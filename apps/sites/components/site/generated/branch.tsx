@@ -1,9 +1,10 @@
-import type {
-  PublicProgrammesSection,
-  PublicScheduleSection,
-  PublicTrialsSection,
-  SiteLink as SiteLinkValue,
-  SiteLiveItem,
+import {
+  SITE_MAP_PROVIDER,
+  type PublicProgrammesSection,
+  type PublicScheduleSection,
+  type PublicTrialsSection,
+  type SiteLink as SiteLinkValue,
+  type SiteLiveItem,
 } from "@academorix/domain";
 
 import { generatedItems, generatedKey, generatedOn, hasGeneratedSource } from "@/lib/generated-pages";
@@ -17,6 +18,7 @@ import { Btn, sportName } from "../kit";
 import { Crumbs, feeText, LivePage, liveMetadata, resolveLive } from "../live/generated";
 import { pageHref, pageWith, weekStartOf, words } from "../live/links";
 import { Directions, StaticMap } from "../live/map";
+import { MapConsent } from "../live/map-consent";
 import { upcomingTrials, wallNow } from "../live/model";
 import { agesOf, ProgrammeCard } from "../live/programme-card";
 import { TrialRow } from "../sections/trials";
@@ -365,13 +367,15 @@ export const branchPage: GeneratedPage = {
                       </div>
                     </div>
                     {it.location ? (
-                      <StaticMap
-                        className="st-lmap-one"
-                        ctx={ctx}
-                        current={it.key}
-                        items={[it]}
-                        pins={pin}
-                      />
+                      <MapConsent ctx={ctx} provider={SITE_MAP_PROVIDER}>
+                        <StaticMap
+                          className="st-lmap-one"
+                          ctx={ctx}
+                          current={it.key}
+                          items={[it]}
+                          pins={pin}
+                        />
+                      </MapConsent>
                     ) : null}
                   </div>
                 </div>

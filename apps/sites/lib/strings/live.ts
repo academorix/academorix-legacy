@@ -32,6 +32,17 @@ export interface LiveStrings {
   today: string;
   /** The phone's row of day links. */
   pickDay: string;
+  /** The phone's day heading, before the count: "Today · 3 groups". */
+  todayLead: string;
+  /** How many groups train that day, one per plural rule (`Intl.PluralRules`; "{n}" the number). */
+  groupsZero: string;
+  groupsOne: string;
+  groupsTwo: string;
+  groupsFew: string;
+  groupsMany: string;
+  groupsOther: string;
+  /** The phone timetable's way between days, for screen readers: "Previous and next day". */
+  dayNav: string;
   /** A group's end time on the phone's day list: "to {time}". */
   until: string;
   /** A trial's booking button and its accessible name. */
@@ -74,6 +85,14 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     today: "today",
     until: "to {time}",
     pickDay: "Pick a day",
+    todayLead: "Today",
+    groupsZero: "{n} groups",
+    groupsOne: "1 group",
+    groupsTwo: "{n} groups",
+    groupsFew: "{n} groups",
+    groupsMany: "{n} groups",
+    groupsOther: "{n} groups",
+    dayNav: "Previous and next day",
     book: "Book",
     bookOf: "Book {name}, {date}",
     notOpen: "Not open",
@@ -105,6 +124,14 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     today: "اليوم",
     until: "حتى {time}",
     pickDay: "اختر يومًا",
+    todayLead: "اليوم",
+    groupsZero: "لا مجموعات",
+    groupsOne: "مجموعة واحدة",
+    groupsTwo: "مجموعتان",
+    groupsFew: "{n} مجموعات",
+    groupsMany: "{n} مجموعة",
+    groupsOther: "{n} مجموعة",
+    dayNav: "اليوم السابق والتالي",
     book: "احجز",
     bookOf: "احجز {name}، {date}",
     notOpen: "الحجز غير متاح",
@@ -136,6 +163,14 @@ export const LIVE: Record<SiteLocale, LiveStrings> = {
     today: "сегодня",
     until: "до {time}",
     pickDay: "Выберите день",
+    todayLead: "Сегодня",
+    groupsZero: "{n} групп",
+    groupsOne: "{n} группа",
+    groupsTwo: "{n} группы",
+    groupsFew: "{n} группы",
+    groupsMany: "{n} групп",
+    groupsOther: "{n} группы",
+    dayNav: "Предыдущий и следующий день",
     book: "Записаться",
     bookOf: "Записаться: {name}, {date}",
     notOpen: "Запись закрыта",

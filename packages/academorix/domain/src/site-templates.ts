@@ -353,6 +353,43 @@ export function starterSectionKinds(layout: StarterLayout): string[] {
   return seen;
 }
 
+/** A page a layout creates: its address and its title in every language the words have. */
+export interface StarterPage {
+  path: string;
+  title: SiteText;
+  /** The section kinds on it, in order. */
+  sections: string[];
+}
+
+/**
+ * The pages a layout creates with the template's own words (for the Start step's "Pages it
+ * creates"), a card's page titles. Pure; two sample branches and fees allowed, as the section
+ * kinds list is made.
+ */
+export function starterPages(
+  layout: StarterLayout,
+  words: StarterWords,
+  locales: readonly SiteLocale[] = SITE_LOCALES,
+): StarterPage[] {
+  const doc = buildStarterDocument(layout, words, {
+    defaultLocale: locales[0] ?? "en",
+    locales,
+    preset: "clean",
+    mode: "system",
+    headline: "",
+    eyebrow: {},
+    branchRefs: ["scp_aaaaaa", "scp_bbbbbb"],
+    email: null,
+    phone: null,
+    fees: true,
+  });
+  return doc.pages.map((p) => ({
+    path: p.path,
+    title: p.title,
+    sections: p.sections.map((s) => s.kind),
+  }));
+}
+
 // --- readiness (the card's "Russian 86%": how much of the template's words each language has) ----------
 
 /** The texts of a template a language must have: its words, its name and its description. */

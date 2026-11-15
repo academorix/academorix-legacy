@@ -103,8 +103,54 @@ export interface SiteNewsPost extends SiteNewsPostInput {
   updatedAt: string;
 }
 
+/**
+ * A picture's photo-consent state as the editor shows it (board EditorNewsPost "cover with consent
+ * chip"): `none` no people, `staff` staff only, `cleared` every tagged athlete consents now,
+ * `blocked` at least one does not (the picture is hidden on the site and Publish is disabled).
+ */
+export type SiteNewsConsentState = "none" | "staff" | "cleared" | "blocked";
+
+export interface SiteNewsConsent {
+  state: SiteNewsConsentState;
+  /** Athletes tagged, and how many of them consent now (never who). */
+  tagged: number;
+  shown: number;
+}
+
+/** The pictures of a post (the cover and the ones the body uses) and how many are cleared. */
+export interface SiteNewsPictures {
+  total: number;
+  /** Cleared = `none`, `staff` or `cleared`. */
+  cleared: number;
+  blocked: number;
+}
+
+/**
+ * The consent state of one picture, from the athletes' answers now (pure). A picture with athletes
+ * and an unknown answer counts as not consenting (fails closed).
+ */
+export function newsConsentOf(
+  image: { people: "none" | "staff" | "athletes"; athletes?: readonly string[] } | null | undefined,
+  consents: ReadonlyMap<string, boolean>,
+): SiteNewsConsent | null {
+  if (!image) return null;
+  if (image.people === "none") return { state: "none", tagged: 0, shown: 0 };
+  if (image.people === "staff") return { state: "staff", tagged: 0, shown: 0 };
+  const tagged = [...new Set(image.athletes ?? [])];
+  const shown = tagged.filter((id) => consents.get(id) === true).length;
+  return {
+    state: tagged.length > 0 && shown === tagged.length ? "cleared" : "blocked",
+    tagged: tagged.length,
+    shown,
+  };
+}
+
 /** A post as the editor reads it over the wire (`GET /marketing/site/v2/news…`). */
 export interface SiteNewsPostWire extends SiteNewsPost {
+  /** The cover's photo-consent chip; null without a cover. */
+  coverConsent: SiteNewsConsent | null;
+  /** How many of the post's pictures are cleared for the public ("2 of 3 pictures cleared"). */
+  pictures: SiteNewsPictures;
   /** What staff see now: a scheduled post whose time has come reads as published. */
   shownStatus: SiteNewsStatus;
   /** The last editor's name as identity has it now (never stored); null when unknown. */

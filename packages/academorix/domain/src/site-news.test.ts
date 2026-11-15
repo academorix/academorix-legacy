@@ -7,6 +7,7 @@ import {
   newsBold,
   newsExcerpt,
   newsHeading,
+  newsConsentOf,
   newsLink,
   newsPicture,
   newsReadMinutes,
@@ -193,5 +194,31 @@ describe("the editor's toolbar on the markup", () => {
       caption: "Swimmers at the pool",
     });
     expect(newsPicture("", 0, "img_abcdefgh12", "").text).toBe("![](img_abcdefgh12)");
+  });
+});
+
+describe("newsConsentOf", () => {
+  const yes = new Map([["ath_aaaaaa", true]]);
+  it("is cleared only when every tagged athlete consents now", () => {
+    expect(newsConsentOf(null, yes)).toBeNull();
+    expect(newsConsentOf({ people: "none" }, yes)).toEqual({ state: "none", tagged: 0, shown: 0 });
+    expect(newsConsentOf({ people: "staff" }, yes)).toEqual({
+      state: "staff",
+      tagged: 0,
+      shown: 0,
+    });
+    expect(newsConsentOf({ people: "athletes", athletes: ["ath_aaaaaa"] }, yes)).toEqual({
+      state: "cleared",
+      tagged: 1,
+      shown: 1,
+    });
+    expect(
+      newsConsentOf({ people: "athletes", athletes: ["ath_aaaaaa", "ath_bbbbbb"] }, yes),
+    ).toEqual({ state: "blocked", tagged: 2, shown: 1 });
+    // An answer we do not have, and a picture of athletes with nobody tagged, fail closed.
+    expect(newsConsentOf({ people: "athletes", athletes: ["ath_cccccc"] }, new Map())?.state).toBe(
+      "blocked",
+    );
+    expect(newsConsentOf({ people: "athletes", athletes: [] }, yes)?.state).toBe("blocked");
   });
 });

@@ -211,7 +211,7 @@ export function CoverageLegend({ data }: { data: Coverage }) {
         <li className="flex items-center gap-2">
           <span
             aria-hidden
-            className="inline-block size-3 rounded-sm bg-(--brand-mark) opacity-30 ring-1 ring-border"
+            className="inline-block size-3 rounded-mark bg-(--brand-mark) opacity-30 ring-1 ring-border"
           />
           {t("oversight.coverage.legend.reach", { minutes: data.minutes })}
         </li>
@@ -222,7 +222,7 @@ export function CoverageLegend({ data }: { data: Coverage }) {
         <li className="flex items-center gap-2">
           <span
             aria-hidden
-            className="inline-block size-3 rounded-sm border-2 border-dashed border-foreground"
+            className="inline-block size-3 rounded-mark border-2 border-dashed border-foreground"
           />
           {t("oversight.coverage.legend.gap")}
         </li>

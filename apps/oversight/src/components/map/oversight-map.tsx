@@ -427,7 +427,7 @@ const BANDS = ["meets", "improving", "below", "provisional"] as const;
  * interactive element has every state").
  */
 const MARK_BUTTON =
-  "group/mark h-auto min-h-0 min-w-0 gap-1 rounded-md bg-transparent p-0 font-normal hover:bg-transparent data-[hovered=true]:bg-transparent data-[pressed=true]:bg-transparent";
+  "group/mark h-auto min-h-0 min-w-0 gap-1 rounded-control bg-transparent p-0 font-normal hover:bg-transparent data-[hovered=true]:bg-transparent data-[pressed=true]:bg-transparent";
 /** The lift a mark's shape takes under the pointer and while pressed. */
 const MARK_STATES =
   "transition-shadow group-data-[hovered=true]/mark:ring-[3px] group-data-[hovered=true]/mark:ring-foreground group-data-[pressed=true]/mark:ring-[3px] group-data-[pressed=true]/mark:ring-mark";
@@ -489,7 +489,7 @@ function Cluster({
   const name = (
     <span
       className={clsx(
-        "rounded-sm bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-sm",
+        "rounded-control bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-sm",
         wall ? "text-lg" : "text-xs",
       )}
     >
@@ -501,7 +501,7 @@ function Cluster({
       {c.notes.map((note) => (
         <span
           key={note}
-          className="rounded-sm bg-overlay/90 px-1.5 text-[11px] whitespace-nowrap text-muted shadow-sm"
+          className="rounded-control bg-overlay/90 px-1.5 text-[11px] whitespace-nowrap text-muted shadow-sm"
         >
           {note}
         </span>
@@ -543,7 +543,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     pin.kind === "emergency" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-md bg-danger text-danger-foreground shadow-md ring-2 ring-surface",
+          "grid place-items-center rounded-control bg-danger text-danger-foreground shadow-md ring-2 ring-surface",
           box,
           states,
         )}
@@ -553,7 +553,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "inspection" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-md bg-overlay text-foreground shadow-md ring-[1.5px] ring-foreground",
+          "grid place-items-center rounded-control bg-overlay text-foreground shadow-md ring-[1.5px] ring-foreground",
           box,
           states,
         )}
@@ -565,7 +565,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "office" ? (
       <span
         className={clsx(
-          "flex items-center gap-1 rounded-md bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-md ring-2 ring-surface",
+          "flex items-center gap-1 rounded-control bg-foreground px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-background shadow-md ring-2 ring-surface",
           states,
         )}
       >
@@ -575,7 +575,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "label" ? (
       <span
         className={clsx(
-          "block rounded-sm border border-transparent bg-overlay/85 px-1.5 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap text-muted uppercase",
+          "block rounded-control border border-transparent bg-overlay/85 px-1.5 py-0.5 text-[11px] font-medium tracking-wide whitespace-nowrap text-muted uppercase",
           onPress &&
             "group-data-[hovered=true]/mark:border-foreground group-data-[hovered=true]/mark:text-foreground group-data-[pressed=true]/mark:border-mark",
         )}
@@ -585,7 +585,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "gap" ? (
       <span
         className={clsx(
-          "grid place-items-center rounded-md border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-md",
+          "grid place-items-center rounded-control border-2 border-dashed border-foreground bg-overlay text-xs font-bold text-foreground shadow-md",
           box,
           pin.selected && "outline-2 outline-offset-2 outline-mark",
           states,
@@ -640,7 +640,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-full z-10 hidden justify-center pb-2 group-focus-within/pin:flex group-hover/pin:flex"
       >
-        <span className="block w-64 shrink-0 rounded-lg bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
+        <span className="block w-64 shrink-0 rounded-surface bg-overlay p-3 text-start text-sm text-foreground shadow-overlay">
           {pin.card}
         </span>
       </span>
@@ -712,7 +712,7 @@ export function OversightMap({
     <div
       className={clsx(
         "oversight-map relative h-full min-h-64 w-full overflow-hidden",
-        !flush && "rounded-lg",
+        !flush && "rounded-surface",
         className,
       )}
     >
@@ -794,7 +794,7 @@ export function OversightMap({
       </Map>
       {/* Where nobody can point at a ring, each group's band mix is printed in words. */}
       {wall && grouped ? (
-        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-md bg-overlay/90 p-3 text-lg leading-snug shadow-md">
+        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-control bg-overlay/90 p-3 text-lg leading-snug shadow-md">
           {wide.map((c) => (
             <li key={c.id}>
               <p className="font-semibold">
@@ -816,7 +816,7 @@ export function OversightMap({
       ) : null}
       <p
         className={clsx(
-          "absolute z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-muted",
+          "absolute z-10 rounded-control bg-background/70 px-1.5 py-0.5 text-muted",
           // With the zoom buttons at the bottom end, the credit moves to the bottom middle.
           controls === "bottom" ? "inset-x-0 bottom-1.5 mx-auto w-fit" : "end-2 bottom-1.5",
           wall ? "text-lg" : "text-[10.5px]",

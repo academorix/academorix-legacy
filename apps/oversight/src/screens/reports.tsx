@@ -58,7 +58,7 @@ function Card({ card }: { card: ReportCard }) {
   const title = words.title(card.titleKey);
   const target = card.target;
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface p-4 shadow-surface">
+    <li className="flex min-w-0 flex-col gap-2 rounded-surface bg-surface p-4 shadow-surface">
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 font-semibold">{title}</h3>
         <IconButton

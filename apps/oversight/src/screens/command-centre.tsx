@@ -224,7 +224,7 @@ function AlertsFeed({ data, now, wall }: { data: WallView; now: string; wall: bo
   const { t } = useI18n();
   const { n } = useFmt();
   return (
-    <section className="min-w-0 rounded-lg bg-surface shadow-surface">
+    <section className="min-w-0 rounded-surface bg-surface shadow-surface">
       <header
         className={clsx(
           "flex flex-wrap items-baseline justify-between gap-2",
@@ -261,7 +261,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
   const { n } = useFmt();
   const done = data.inspectionsToday.filter((i) => i.status === "done").length;
   return (
-    <section className="min-w-0 rounded-lg bg-surface shadow-surface">
+    <section className="min-w-0 rounded-surface bg-surface shadow-surface">
       <header
         className={clsx(
           "flex flex-wrap items-baseline justify-between gap-2",

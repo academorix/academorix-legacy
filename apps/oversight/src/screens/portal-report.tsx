@@ -520,7 +520,7 @@ function Report({ form }: { form: PortalReportForm }) {
       {current === "declaration" ? (
         <Panel title={t("oversight.portal.report.declaration.title")}>
           <div className="space-y-4">
-            <ul className="divide-y divide-separator rounded-md bg-surface-secondary">
+            <ul className="divide-y divide-separator rounded-control bg-surface-secondary">
               {(
                 [
                   [

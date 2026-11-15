@@ -105,7 +105,7 @@ function DiscardPrompt({
         ref={panel}
         aria-describedby={bodyId}
         aria-labelledby={titleId}
-        className="m-3 flex w-full flex-col gap-3 rounded-lg border border-separator bg-overlay p-4 shadow-overlay"
+        className="m-3 flex w-full flex-col gap-3 rounded-surface border border-separator bg-overlay p-4 shadow-overlay"
         role="alertdialog"
       >
         <div className="flex items-start gap-3">

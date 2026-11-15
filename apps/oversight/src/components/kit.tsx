@@ -149,7 +149,7 @@ export function VisitChip({
  */
 function Mark({ children }: { children: ReactNode }) {
   return (
-    <span className="hatch inline-flex h-[1.6em] items-center gap-1 rounded-sm border border-border px-1.5 align-middle text-[0.8em] font-medium whitespace-nowrap text-muted">
+    <span className="hatch inline-flex h-[1.6em] items-center gap-1 rounded-control border border-border px-1.5 align-middle text-[0.8em] font-medium whitespace-nowrap text-muted">
       <EyeSlash aria-hidden className="size-[1em] shrink-0" />
       {children}
     </span>
@@ -298,7 +298,7 @@ export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest:
           points: p.points,
           weight: p.weight,
         })}
-        className="block h-2.5 overflow-hidden rounded-sm bg-surface-tertiary"
+        className="block h-2.5 overflow-hidden rounded-mark bg-surface-tertiary"
         role="img"
         style={{ width: `${(p.weight / widest) * 100}%` }}
       >
@@ -462,7 +462,7 @@ export function OrgTile({
     <span
       aria-hidden
       className={clsx(
-        "inline-grid shrink-0 place-items-center rounded-md font-semibold tracking-wide",
+        "inline-grid shrink-0 place-items-center rounded-control font-semibold tracking-wide",
         size === "sm" && "size-6 text-[10px]",
         size === "md" && "size-8 text-xs",
         size === "lg" && "size-14 text-lg",
@@ -479,8 +479,8 @@ export function OrgTile({
 /** The four bands as one bar, each part with its own shape in the legend beside it. */
 const BAND_BAR: readonly { key: keyof BandMix; fill: string; shape: string }[] = [
   { key: "meets", fill: "bg-success", shape: "rounded-full" },
-  { key: "improving", fill: "bg-warning", shape: "rounded-sm" },
-  { key: "below", fill: "bg-danger", shape: "rotate-45 scale-90 rounded-sm" },
+  { key: "improving", fill: "bg-warning", shape: "rounded-mark" },
+  { key: "below", fill: "bg-danger", shape: "rotate-45 scale-90 rounded-mark" },
   { key: "provisional", fill: "bg-muted", shape: "rounded-full" },
 ];
 
@@ -513,7 +513,7 @@ export function BandsBar({ mix, large = false }: { mix: BandMix; large?: boolean
           <span
             key={b.key}
             className={clsx(
-              "min-w-1.5 rounded-sm",
+              "min-w-1.5 rounded-mark",
               b.key === "provisional" ? "hatch border border-border" : b.fill,
             )}
             style={{ flexGrow: mix[b.key], flexBasis: 0 }}
@@ -541,7 +541,7 @@ export function DataBar({ share, label }: { share: number; label: string }) {
   return (
     <span
       aria-label={label}
-      className="block h-2.5 w-full overflow-hidden rounded-sm bg-surface-tertiary"
+      className="block h-2.5 w-full overflow-hidden rounded-mark bg-surface-tertiary"
       role="img"
     >
       <span
@@ -577,7 +577,9 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={clsx("min-w-0 rounded-lg bg-surface p-4 shadow-surface sm:p-5", className)}>
+    <section
+      className={clsx("min-w-0 rounded-surface bg-surface p-4 shadow-surface sm:p-5", className)}
+    >
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="type-section-title">{title}</h2>
         {aside}
@@ -615,7 +617,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
     </div>
   );

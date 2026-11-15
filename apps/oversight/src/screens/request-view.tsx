@@ -351,7 +351,7 @@ function Shared({ view }: { view: RequestView }) {
         {loggedLine}
       </Notice>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <article className="relative min-w-0 self-start rounded-lg bg-surface p-5 shadow-surface sm:p-8 print:hidden">
+        <article className="relative min-w-0 self-start rounded-surface bg-surface p-5 shadow-surface sm:p-8 print:hidden">
           <Watermark words={mark} />
           <div className="relative space-y-5">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b border-separator pb-4">
@@ -424,7 +424,7 @@ function Shared({ view }: { view: RequestView }) {
                   {t("oversight.requestView.side.notAllowed")}
                 </Fact>
               </Facts>
-              <p className="rounded-md bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
+              <p className="rounded-control bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
                 {words.reason(r)}
               </p>
               <ul className="space-y-1.5 text-sm">

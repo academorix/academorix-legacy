@@ -57,7 +57,7 @@ export function FloatPanel({
     <section
       aria-label={title}
       className={clsx(
-        "pointer-events-auto flex min-h-0 flex-col rounded-lg bg-overlay shadow-overlay",
+        "pointer-events-auto flex min-h-0 flex-col rounded-surface bg-overlay shadow-overlay",
         className,
       )}
     >
@@ -138,7 +138,7 @@ export function InfoHelp({
         isIconOnly
         aria-label={t(locked ? "oversight.map.pick.locked" : "oversight.map.pick.about", { label })}
         className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 text-muted",
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 text-muted",
           className,
         )}
         size="sm"

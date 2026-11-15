@@ -32,6 +32,7 @@ import {
 } from "@/components/kit";
 import { useAssistantPanel } from "@/lib/assistant";
 import { useAddressValue } from "@/lib/address";
+import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -158,7 +159,7 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
     .sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
     .slice(0, 3);
   return (
-    <section className="rounded-lg border border-(--ai-ink)/40 bg-surface p-4 sm:p-5">
+    <section className="rounded-surface border border-(--ai-ink)/40 bg-surface p-4 sm:p-5">
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <AiMark className="h-4 w-auto" />
         <h2 className="type-section-title">{t("oversight.brief.title")}</h2>
@@ -248,7 +249,7 @@ function Expiring({ data }: { data: OverviewView }) {
       title={t("oversight.overview.expiring")}
     >
       {e.featured ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-secondary p-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-secondary p-3">
           <div className="min-w-0">
             <p className="font-semibold">
               <EntityLink entity={{ kind: "academy", id: e.featured.academy.id }}>
@@ -464,7 +465,7 @@ function Safety({ data }: { data: OverviewView }) {
   const s = data.safety;
   return (
     <Panel title={t("oversight.overview.safety")}>
-      <p className="mb-4 rounded-md bg-surface-secondary px-3 py-2 text-sm">
+      <p className="mb-4 rounded-control bg-surface-secondary px-3 py-2 text-sm">
         {t("oversight.safeguarding.notice")}
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3">
@@ -657,55 +658,61 @@ function OverviewFigures({ session }: { session: OversightSession }) {
   const overview = useOverview({ period, ...(scope === ALL ? {} : { scope }) });
   const data = overview.data;
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="type-page-title">{t("oversight.overview.title")}</h1>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            {data ? (
-              <>
-                <span>
-                  {t("oversight.overview.range", {
-                    from: date(data.period.from),
-                    to: date(data.period.to),
-                    scope: data.scope ? names.scope(data.scope) : t("oversight.scope.all"),
-                  })}
-                </span>
-                <AsOfLine at={data.asOf.at} />
-              </>
-            ) : null}
-          </p>
-        </div>
-        <div className="flex max-w-full flex-wrap items-center gap-3 overflow-x-auto">
-          <Segment
-            aria-label={t("oversight.overview.period")}
-            selectedKey={period}
-            size="sm"
-            onSelectionChange={(key) => setPeriod(key as OverviewPeriod)}
-          >
-            {PERIODS.map((p) => (
-              <Segment.Item key={p} id={p}>
-                {t(`oversight.period.${p}`)}
-              </Segment.Item>
-            ))}
-          </Segment>
-          {offices.length > 1 ? (
-            <Segment
-              aria-label={t("oversight.scope.label")}
-              selectedKey={scope}
-              size="sm"
-              onSelectionChange={(key) => setScope(String(key))}
-            >
-              <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
-              {offices.map((o) => (
-                <Segment.Item key={o.id} id={o.id}>
-                  {text(o.name)}
-                </Segment.Item>
-              ))}
-            </Segment>
-          ) : null}
-        </div>
-      </header>
+    <PageShell variant="list">
+      <PageHeader
+        actions={
+          <>
+            <div className="flex max-w-full flex-wrap items-center gap-3 overflow-x-auto">
+              <Segment
+                aria-label={t("oversight.overview.period")}
+                selectedKey={period}
+                size="sm"
+                onSelectionChange={(key) => setPeriod(key as OverviewPeriod)}
+              >
+                {PERIODS.map((p) => (
+                  <Segment.Item key={p} id={p}>
+                    {t(`oversight.period.${p}`)}
+                  </Segment.Item>
+                ))}
+              </Segment>
+              {offices.length > 1 ? (
+                <Segment
+                  aria-label={t("oversight.scope.label")}
+                  selectedKey={scope}
+                  size="sm"
+                  onSelectionChange={(key) => setScope(String(key))}
+                >
+                  <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
+                  {offices.map((o) => (
+                    <Segment.Item key={o.id} id={o.id}>
+                      {text(o.name)}
+                    </Segment.Item>
+                  ))}
+                </Segment>
+              ) : null}
+            </div>
+          </>
+        }
+        description={
+          <>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              {data ? (
+                <>
+                  <span>
+                    {t("oversight.overview.range", {
+                      from: date(data.period.from),
+                      to: date(data.period.to),
+                      scope: data.scope ? names.scope(data.scope) : t("oversight.scope.all"),
+                    })}
+                  </span>
+                  <AsOfLine at={data.asOf.at} />
+                </>
+              ) : null}
+            </p>
+          </>
+        }
+        title={t("oversight.overview.title")}
+      />
       <QueryState query={overview} rows={10}>
         {(d) => (
           <div className="space-y-4">
@@ -725,6 +732,6 @@ function OverviewFigures({ session }: { session: OversightSession }) {
           </div>
         )}
       </QueryState>
-    </div>
+    </PageShell>
   );
 }

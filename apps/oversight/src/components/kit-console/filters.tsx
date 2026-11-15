@@ -44,7 +44,7 @@ function FilterLabel({ count }: { count: number }) {
       <Sliders aria-hidden className="size-4" />
       <span>{t("oversight.kit.filters.label")}</span>
       {count ? (
-        <span className="ms-0.5 rounded-sm bg-accent px-1 text-xs leading-4 font-semibold text-accent-foreground tabular-nums">
+        <span className="ms-0.5 rounded-full bg-accent px-1 text-xs leading-4 font-semibold text-accent-foreground tabular-nums">
           {count}
         </span>
       ) : null}

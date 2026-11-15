@@ -217,7 +217,7 @@ function LoadingRows({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-label={label} className="space-y-3 p-4" role="status">
       {Array.from({ length: 8 }, (_, i) => (
-        <Skeleton key={i} className="h-11 w-full rounded-md" />
+        <Skeleton key={i} className="h-11 w-full rounded-control" />
       ))}
     </div>
   );

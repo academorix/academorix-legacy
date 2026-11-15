@@ -40,7 +40,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
           <div className="flex items-center gap-3">
             <span
               aria-hidden
-              className="inline-grid size-12 shrink-0 place-items-center rounded-md bg-accent-foreground text-base font-semibold tracking-wide text-accent"
+              className="inline-grid size-12 shrink-0 place-items-center rounded-control bg-accent-foreground text-base font-semibold tracking-wide text-accent"
             >
               {authority.brand.markInitials}
             </span>

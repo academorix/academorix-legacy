@@ -72,7 +72,7 @@ function Worried({ entry }: { entry: PublicRegisterEntry }) {
   return (
     <section
       aria-labelledby="concern-title"
-      className="scroll-mt-4 space-y-3 rounded-lg bg-surface p-4 shadow-surface sm:p-5"
+      className="scroll-mt-4 space-y-3 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
       id="concern"
       tabIndex={-1}
     >
@@ -187,9 +187,9 @@ function Standards({ entry }: { entry: PublicRegisterEntry }) {
             </ul>
           </div>
         ) : null}
-        <Disclosure className="rounded-lg border border-separator">
+        <Disclosure className="rounded-surface border border-separator">
           <Disclosure.Heading>
-            <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-start font-medium">
+            <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-surface px-3 py-2 text-start font-medium">
               <Disclosure.Indicator className="ms-0 shrink-0" />
               {t("oversight.public.academy.whatMeans")}
             </Disclosure.Trigger>
@@ -361,7 +361,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
 
           <Panel title={t("oversight.public.academy.branches")}>
             <div className="space-y-4">
-              <div className="h-64 overflow-hidden rounded-lg">
+              <div className="h-64 overflow-hidden rounded-surface">
                 <LazyOversightMap
                   ariaLabel={t("oversight.public.academy.branchesMap")}
                   pins={entry.branchList.map((b) => ({
@@ -485,7 +485,7 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
             {entry.badge && entry.band ? (
               <Panel title={t("oversight.public.academy.badge.title")}>
                 <p className="text-sm text-muted">{t("oversight.public.academy.badge.body")}</p>
-                <div className="mt-3 inline-flex items-center gap-2.5 rounded-lg border border-separator p-2.5 pe-3.5">
+                <div className="mt-3 inline-flex items-center gap-2.5 rounded-surface border border-separator p-2.5 pe-3.5">
                   <OrgTile initials={context.authority.brand.markInitials} tone="brand" />
                   <div className="min-w-0 text-sm leading-tight">
                     <p className="font-semibold">

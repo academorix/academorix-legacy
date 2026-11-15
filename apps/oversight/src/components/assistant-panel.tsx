@@ -237,7 +237,7 @@ function Sources({ sources }: { sources: readonly AssistantSource[] }) {
                 {n(s.id)}
               </span>
               <span
-                className="rounded-sm border border-border px-1 text-[0.7rem] font-semibold"
+                className="rounded-control border border-border px-1 text-[0.7rem] font-semibold"
                 title={t("oversight.assistant.level", { level: s.level })}
               >
                 {s.level}

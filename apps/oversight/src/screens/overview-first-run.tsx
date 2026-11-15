@@ -36,7 +36,7 @@ function Queue({
   action?: ReactNode;
 }) {
   return (
-    <li className="rounded-lg bg-surface shadow-surface">
+    <li className="rounded-surface bg-surface shadow-surface">
       <EmptyState className="items-start p-5 text-start">
         <EmptyState.Header className="items-start text-start">
           <EmptyState.Media variant="icon">

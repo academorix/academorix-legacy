@@ -144,7 +144,7 @@ export function MonthSlider({
   // and the chosen month until the slider is wide.
   const long = heat.months.some((m) => monthName(m).length > 4);
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-overlay px-4 py-3 shadow-overlay">
+    <div className="pointer-events-auto flex flex-wrap items-center gap-x-5 gap-y-2 rounded-surface bg-overlay px-4 py-3 shadow-overlay">
       <Slider
         aria-label={t("oversight.heat.month")}
         className="@container min-w-56 flex-1"

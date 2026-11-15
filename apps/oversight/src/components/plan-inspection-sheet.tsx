@@ -213,7 +213,7 @@ function Form({
           </Notice>
         ) : null}
         {kind === "follow_up" && options.openFindings.length ? (
-          <div className="rounded-md bg-surface-secondary p-3 text-sm">
+          <div className="rounded-control bg-surface-secondary p-3 text-sm">
             <p className="font-semibold">{t("oversight.plan.recheck")}</p>
             <ul className="mt-1 space-y-0.5 text-muted">
               {options.openFindings.map((f) => (
@@ -301,7 +301,7 @@ function Form({
         />
       ) : null}
 
-      <div className="rounded-md bg-surface-secondary p-3 text-sm">
+      <div className="rounded-control bg-surface-secondary p-3 text-sm">
         <p className="font-semibold">
           {t("oversight.plan.checklist", {
             items: n(options.checklist.items),

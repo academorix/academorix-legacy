@@ -30,7 +30,7 @@ export interface InlineHelpContent {
 }
 
 const TRIGGER =
-  "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted";
+  "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted";
 
 export function InlineHelp({
   label,
@@ -68,7 +68,7 @@ export function InlineHelp({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-control bg-accent-soft text-accent-soft-foreground"
               >
                 <CircleInfo className="size-4" />
               </span>

@@ -63,7 +63,7 @@ function Sec({
 function Stats({ children, columns }: { children: ReactNode; columns: 3 | 5 }) {
   return (
     <div
-      className={`grid grid-cols-2 gap-px overflow-hidden rounded-md border border-separator bg-separator ${
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-control border border-separator bg-separator ${
         columns === 5 ? "sm:grid-cols-5 print:grid-cols-5" : "sm:grid-cols-3 print:grid-cols-3"
       }`}
     >
@@ -143,7 +143,7 @@ function Sheet({
   const { t } = useI18n();
   const { n } = useFmt();
   return (
-    <article className="report-sheet mx-auto flex w-full max-w-[60rem] flex-col gap-6 rounded-lg bg-surface p-5 shadow-surface sm:p-10">
+    <article className="report-sheet mx-auto flex w-full max-w-[60rem] flex-col gap-6 rounded-surface bg-surface p-5 shadow-surface sm:p-10">
       <PageHead full={page === 1} r={r} session={session} />
       {children}
       <footer className="mt-auto flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-separator pt-3 text-xs text-muted">
@@ -303,7 +303,7 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
             {r.expiring.buckets.map((b) => (
               <li
                 key={b.to}
-                className="flex items-baseline justify-between gap-2 rounded-md bg-surface-secondary px-3 py-2"
+                className="flex items-baseline justify-between gap-2 rounded-control bg-surface-secondary px-3 py-2"
               >
                 <span className="text-muted">
                   {t("oversight.overview.toDate", { date: day(b.to) })}

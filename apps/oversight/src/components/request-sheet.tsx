@@ -317,11 +317,11 @@ function Form({
               </p>
             ) : null}
           </div>
-          <div className="rounded-lg border border-separator p-3 text-sm">
+          <div className="rounded-surface border border-separator p-3 text-sm">
             <p className="font-medium">{t("oversight.requestNew.download")}</p>
             <p className="text-xs text-muted">{t("oversight.requestNew.downloadOff")}</p>
           </div>
-          <div className="rounded-lg border border-separator p-3">
+          <div className="rounded-surface border border-separator p-3">
             <Switch
               isDisabled={!kindOption?.aboutChild}
               isSelected={identity}
@@ -380,7 +380,7 @@ function Form({
           />
         </Step>
 
-        <section className="space-y-2.5 rounded-lg border border-separator p-3 text-sm">
+        <section className="space-y-2.5 rounded-surface border border-separator p-3 text-sm">
           <header>
             <h3 className="font-semibold">
               {t("oversight.requestNew.preview", {
@@ -439,7 +439,7 @@ function Form({
               {t("oversight.requestNew.previewReadableValue", { days })}
             </Fact>
           </Facts>
-          <p className="rounded-md bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
+          <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
             {reason.trim() ? (
               reason
             ) : (

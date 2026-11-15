@@ -328,7 +328,7 @@ export function IssueStepSheet({
             </div>
           ) : null}
 
-          <section className="space-y-2 rounded-lg border border-separator p-3 text-sm">
+          <section className="space-y-2 rounded-surface border border-separator p-3 text-sm">
             <h3 className="text-xs font-semibold text-muted">{t("oversight.issue.preview")}</h3>
             <div className="flex items-center gap-2.5">
               <OrgTile initials={session.authority.brand.markInitials} tone="brand" />

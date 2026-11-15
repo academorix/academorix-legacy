@@ -12,6 +12,173 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Radius roles (docs/standards/ui.md "Radius roles"; docs/plans/radius-and-field-unification.md).
+ * THE one place Oversight sets a corner: mark 2 px, control 4 px, surface 6 px, pill full. A screen
+ * writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
+ * shared kit's bars, tracks and legend swatches); a HeroUI or HeroUI Pro part takes its corner
+ * from the rules below, never from a class. Avatars, switches, radio dots and status dots stay round.
+ */
+:root,
+.light,
+.dark,
+[data-theme="light"],
+[data-theme="dark"] {
+  --radius-mark: 2px;
+  --radius: 0.25rem;
+  --field-radius: var(--radius);
+  --radius-surface-size: 6px;
+  --radius-pill: 9999px;
+}
+/* The role utilities, and HeroUI's multiplier steps folded onto the roles (nearest value). */
+@theme inline {
+  --radius-mark: var(--radius-mark);
+  --radius-control: var(--radius);
+  --radius-surface: var(--radius-surface-size);
+  --radius-field: var(--radius);
+  --radius-xs: var(--radius-mark);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius-surface-size);
+  --radius-lg: var(--radius-surface-size);
+  --radius-xl: var(--radius-surface-size);
+  --radius-2xl: var(--radius-surface-size);
+  --radius-3xl: var(--radius-surface-size);
+  --radius-4xl: var(--radius-surface-size);
+}
+/* HeroUI parts by role. HeroUI's own rules sit earlier in the same layer, so these win by order. */
+@layer components {
+  .button,
+  .toggle-button,
+  .tabs__list-container,
+  .tabs__tab,
+  .tabs__indicator,
+  .pagination__link,
+  .calendar__cell,
+  .calendar__nav-button,
+  .range-calendar__cell,
+  .range-calendar__cell-button,
+  .menu-item,
+  .list-box-item,
+  .tag,
+  .tooltip,
+  .kbd,
+  .close-button,
+  .link,
+  .toolbar--attached,
+  .date-input-group__segment,
+  .input,
+  .textarea,
+  .input-group,
+  .select__trigger,
+  .search-field__group,
+  .number-field__group,
+  .date-input-group {
+    border-radius: var(--radius);
+  }
+  .button-group--horizontal .button:not(:first-child),
+  .toggle-button-group--horizontal:not(.toggle-button-group--detached)
+    .toggle-button:not(:first-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .button-group--horizontal .button:not(:last-child),
+  .toggle-button-group--horizontal:not(.toggle-button-group--detached)
+    .toggle-button:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .card,
+  .alert,
+  .modal__dialog:not(.modal__dialog--full),
+  .alert-dialog__dialog,
+  .popover,
+  .dropdown__popover,
+  .select__popover,
+  .combo-box__popover,
+  .autocomplete__popover,
+  .date-picker__popover,
+  .date-range-picker__popover,
+  .color-picker__popover,
+  .toast,
+  .accordion--surface,
+  .table-root--primary {
+    border-radius: var(--radius-surface-size);
+  }
+  .checkbox__control,
+  .checkbox__control::before,
+  .skeleton,
+  .separator,
+  .progress-bar__track,
+  .progress-bar__fill,
+  .meter__track,
+  .meter__fill {
+    border-radius: var(--radius-mark);
+  }
+  .chip,
+  .badge,
+  .radio .radio__control,
+  .radio .radio__indicator,
+  .switch .switch__control,
+  .switch .switch__thumb,
+  .slider__track,
+  .slider__thumb {
+    border-radius: var(--radius-pill);
+  }
+}
+/* HeroUI Pro ships compiled, unlayered corners (`calc(var(--radius) * N)`): the parts Oversight
+   uses, by role. The doubled class outranks Pro's own rule whatever the import order. */
+.kpi.kpi,
+.kpi-group.kpi-group,
+.chart-tooltip.chart-tooltip,
+.chat-message__bubble.chat-message__bubble,
+.prompt-input .prompt-input__shell.prompt-input__shell,
+.prompt-input__token-suggestions.prompt-input__token-suggestions,
+.prompt-input__queue.prompt-input__queue,
+.prompt-suggestion__item--card.prompt-suggestion__item--card,
+.map .map__popup-content,
+.sidebar--floating.sidebar--floating,
+.sheet [data-sheet-detached],
+.sheet [data-sheet-detached] .sheet__dialog {
+  border-radius: var(--radius-surface-size);
+}
+.kpi-group.kpi-group > [data-slot="kpi"] {
+  border-radius: 0;
+}
+.kpi.kpi > .kpi__chart:not(:has(+ .kpi__separator, + .kpi__footer)) {
+  border-radius: 0 0 var(--radius-surface-size) var(--radius-surface-size);
+}
+.sheet__content--bottom.sheet__content--bottom,
+.sheet__dialog--bottom.sheet__dialog--bottom {
+  border-radius: var(--radius-surface-size) var(--radius-surface-size) 0 0;
+}
+.sheet__content--top.sheet__content--top,
+.sheet__dialog--top.sheet__dialog--top {
+  border-radius: 0 0 var(--radius-surface-size) var(--radius-surface-size);
+}
+.sheet__content--left.sheet__content--left,
+.sheet__dialog--left.sheet__dialog--left {
+  border-radius: 0 var(--radius-surface-size) var(--radius-surface-size) 0;
+}
+.sheet__content--right.sheet__content--right,
+.sheet__dialog--right.sheet__dialog--right {
+  border-radius: var(--radius-surface-size) 0 0 var(--radius-surface-size);
+}
+.segment.segment,
+.segment__item.segment__item,
+.segment__indicator.segment__indicator,
+.sidebar__menu-item-content.sidebar__menu-item-content,
+.sidebar__menu-action.sidebar__menu-action,
+.stepper__step-button.stepper__step-button,
+.kpi__icon.kpi__icon,
+.prompt-input__token.prompt-input__token,
+.map .map__tooltip {
+  border-radius: var(--radius);
+}
+/* A prompt suggestion drawn as a pill is a filter-like chip: it stays a pill. */
+.prompt-suggestion__item--pill.prompt-suggestion__item--pill {
+  border-radius: var(--radius-pill);
+}
+
 /* Field edges in both modes, as in the console (WCAG 1.4.11). */
 :root:not(.dark):not([data-theme="dark"]) {
   --field-border-width: 1px;
@@ -467,7 +634,7 @@ body {
     }
   }
   .pressable.pressable.pressable.pressable--card {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-surface-size);
     @media (prefers-reduced-motion: no-preference) {
       &[data-pressed="true"] {
         transform: scale(var(--press-scale, 0.97));

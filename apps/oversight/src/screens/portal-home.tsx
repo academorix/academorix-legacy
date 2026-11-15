@@ -258,7 +258,7 @@ function Home({ home }: { home: PortalHome }) {
           <NextReport home={home} />
           <Requirements home={home} />
           {home.academorixNote ? (
-            <section className="rounded-lg border border-separator p-4 sm:p-5">
+            <section className="rounded-surface border border-separator p-4 sm:p-5">
               <h2 className="font-semibold">{t("oversight.portal.note.title")}</h2>
               <p className="mt-1 max-w-prose text-sm text-muted">
                 {t("oversight.portal.note.body", { authority: words.authority })}

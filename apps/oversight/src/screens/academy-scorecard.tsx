@@ -129,9 +129,9 @@ function Pillar({
   const columns = useStandardColumns();
   const name = t(`oversight.pillar.${pillar.key}`);
   return (
-    <Disclosure className="rounded-lg border border-separator" defaultExpanded={open}>
+    <Disclosure className="rounded-surface border border-separator" defaultExpanded={open}>
       <Disclosure.Heading>
-        <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-start">
+        <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-surface px-3 py-2 text-start">
           <Disclosure.Indicator className="ms-0 shrink-0" />
           <PillarLine pillar={pillar} widest={widest} />
         </Disclosure.Trigger>
@@ -145,7 +145,7 @@ function Pillar({
             minWidth={820}
             rows={pillar.standards}
           />
-          <div className="space-y-1.5 rounded-md bg-surface-secondary p-3 text-sm">
+          <div className="space-y-1.5 rounded-control bg-surface-secondary p-3 text-sm">
             <p className="font-semibold">
               {t("oversight.scorecard.why")} ·{" "}
               {t("oversight.scorecard.lost", { lost: pillar.why.lost })}

@@ -385,22 +385,22 @@ export function LayerMark({ kind }: { kind: LayerMarkKind }) {
       ) : kind === "venues" ? (
         <span className="block size-2.5 rounded-full bg-foreground ring-2 ring-surface" />
       ) : kind === "offices" ? (
-        <span className="grid size-4.5 place-items-center rounded-md bg-foreground text-background">
+        <span className="grid size-4.5 place-items-center rounded-control bg-foreground text-background">
           <PlaceIcon className="size-3" />
         </span>
       ) : kind === "areas" ? (
-        <span className="flex h-3 w-5 items-center justify-center rounded-sm border border-muted bg-overlay">
+        <span className="flex h-3 w-5 items-center justify-center rounded-mark border border-muted bg-overlay">
           <span className="block h-0.5 w-3 rounded-full bg-muted" />
         </span>
       ) : kind === "inspections" ? (
-        <span className="grid size-4.5 place-items-center rounded-md bg-overlay text-foreground ring-[1.5px] ring-foreground">
+        <span className="grid size-4.5 place-items-center rounded-control bg-overlay text-foreground ring-[1.5px] ring-foreground">
           <ListCheck className="size-3" />
         </span>
       ) : (
         // Findings, corrective actions and cases are counted in a line under each group.
         <span className="flex flex-col items-center gap-0.5">
           <span className="block size-2 rounded-full bg-muted" />
-          <span className="block h-1 w-4.5 rounded-sm bg-muted" />
+          <span className="block h-1 w-4.5 rounded-mark bg-muted" />
         </span>
       )}
     </span>

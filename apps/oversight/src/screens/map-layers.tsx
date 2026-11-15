@@ -84,8 +84,8 @@ const groupOf = (figure: FigureLayer): GroupId =>
  * cannot be used is dimmed.
  */
 const CARD =
-  "group flex h-full w-full flex-col gap-2 rounded-lg border border-separator p-2 transition-colors data-[hovered=true]:bg-surface-secondary data-[pressed=true]:bg-(--surface-tertiary) data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-(--focus) data-[selected=true]:border-mark data-[selected=true]:bg-(--accent-soft) data-[selected=true]:data-[hovered=true]:bg-(--accent-soft-hover) data-[disabled=true]:opacity-50";
-const CARD_THUMB = "block w-full overflow-hidden rounded-md border border-separator";
+  "group flex h-full w-full flex-col gap-2 rounded-surface border border-separator p-2 transition-colors data-[hovered=true]:bg-surface-secondary data-[pressed=true]:bg-(--surface-tertiary) data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-(--focus) data-[selected=true]:border-mark data-[selected=true]:bg-(--accent-soft) data-[selected=true]:data-[hovered=true]:bg-(--accent-soft-hover) data-[disabled=true]:opacity-50";
+const CARD_THUMB = "block w-full overflow-hidden rounded-control border border-separator";
 const CARD_NAME =
   "min-w-0 flex-1 text-xs leading-snug font-medium group-data-[selected=true]:font-semibold";
 
@@ -164,7 +164,7 @@ function FigureCards({ cards, chosen }: { cards: readonly FigureCard[]; chosen: 
               </div>
             ))}
             {open ? (
-              <div className="col-span-2 space-y-2 rounded-md bg-surface-secondary px-2.5 py-2 shadow-[inset_2px_0_0_var(--mark)] rtl:shadow-[inset_-2px_0_0_var(--mark)]">
+              <div className="col-span-2 space-y-2 rounded-control bg-surface-secondary px-2.5 py-2 shadow-[inset_2px_0_0_var(--mark)] rtl:shadow-[inset_-2px_0_0_var(--mark)]">
                 {open.note ? <p className="text-xs text-muted">{open.note}</p> : null}
                 {open.controls ? (
                   <div className="flex flex-wrap items-center gap-2">{open.controls}</div>
@@ -208,7 +208,7 @@ function SwitchRow({
   const on = !locked && view.layers.includes(id);
   return (
     <Switch
-      className="relative flex min-h-9 w-full flex-row items-center gap-2 rounded-md px-1.5 py-1 transition-colors has-[[data-slot=switch-content][data-hovered=true]]:bg-surface-secondary has-[[data-slot=switch-content][data-pressed=true]]:bg-(--surface-tertiary)"
+      className="relative flex min-h-9 w-full flex-row items-center gap-2 rounded-control px-1.5 py-1 transition-colors has-[[data-slot=switch-content][data-hovered=true]]:bg-surface-secondary has-[[data-slot=switch-content][data-pressed=true]]:bg-(--surface-tertiary)"
       isDisabled={!!locked}
       isSelected={on}
       onChange={(next: boolean) =>
@@ -262,7 +262,7 @@ function Group({
   return (
     <Disclosure isExpanded={open} onExpandedChange={onToggle}>
       <Disclosure.Heading>
-        <Disclosure.Trigger className="flex min-h-8 w-full items-center gap-2 rounded-md px-1.5 text-start type-label text-muted transition-colors data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground data-[pressed=true]:bg-(--surface-tertiary)">
+        <Disclosure.Trigger className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 text-start type-label text-muted transition-colors data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground data-[pressed=true]:bg-(--surface-tertiary)">
           <span className={clsx("min-w-0 flex-1", on > 0 && "text-foreground")}>
             {on > 0 ? t("oversight.map.pick.group.on", { name: title, count: on }) : title}
           </span>

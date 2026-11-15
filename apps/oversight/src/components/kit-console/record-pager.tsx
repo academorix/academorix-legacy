@@ -140,7 +140,7 @@ export function RecordPager({
         aria-live="polite"
         className={clsx(
           "px-1 text-sm text-muted tabular-nums",
-          className && ["rounded-md py-1", className],
+          className && ["rounded-control py-1", className],
         )}
       >
         {t("oversight.kit.pager.position", { index: pager.index, total: pager.total })}

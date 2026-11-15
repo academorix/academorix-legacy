@@ -41,7 +41,9 @@ export function LazyOversightMap({
       fallback={
         <Skeleton
           aria-label={t("oversight.map.loading")}
-          className={props.flush ? "h-full min-h-64 w-full" : "h-full min-h-64 w-full rounded-lg"}
+          className={
+            props.flush ? "h-full min-h-64 w-full" : "h-full min-h-64 w-full rounded-surface"
+          }
         />
       }
     >

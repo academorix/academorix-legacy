@@ -51,7 +51,7 @@ export function HeatLegend({ view }: { view: HeatmapView }) {
             {/* Data colours stay Academorix's in every brand; the words carry the meaning. */}
             <span
               aria-hidden
-              className="inline-block size-3 rounded-sm bg-(--brand-mark) ring-1 ring-border"
+              className="inline-block size-3 rounded-mark bg-(--brand-mark) ring-1 ring-border"
               style={{ opacity: heatStrength(bin.level, view.bins.length) }}
             />
             {words(bin)}
@@ -62,14 +62,14 @@ export function HeatLegend({ view }: { view: HeatmapView }) {
             <li className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="hatch inline-block size-3 rounded-sm border border-dashed border-muted"
+                className="hatch inline-block size-3 rounded-mark border border-dashed border-muted"
               />
               {t("oversight.heat.legend.hidden")}
             </li>
             <li className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="inline-block size-3 rounded-sm border border-dashed border-muted"
+                className="inline-block size-3 rounded-mark border border-dashed border-muted"
               />
               {t("oversight.heat.legend.noBase")}
             </li>
@@ -219,7 +219,7 @@ function CellRow({
               : t("oversight.heat.figure.participation", { value }),
       })}
       aria-pressed={selected}
-      className="h-auto min-h-11 justify-between gap-3 rounded-sm px-2 py-2 text-start font-normal whitespace-normal"
+      className="h-auto min-h-11 justify-between gap-3 rounded-control px-2 py-2 text-start font-normal whitespace-normal"
       variant={selected ? "secondary" : "ghost"}
       onPress={() => onPick(cell.id)}
     >
@@ -266,11 +266,11 @@ function CellsPanel({
         {groups.map((group) => (
           <Disclosure
             key={group.areaId}
-            className="rounded-lg border border-separator"
+            className="rounded-surface border border-separator"
             defaultExpanded={group.cells.some((c) => c.id === cellId)}
           >
             <Disclosure.Heading>
-              <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-semibold">
+              <Disclosure.Trigger className="flex min-h-11 w-full items-center gap-3 rounded-surface px-3 py-2 text-start text-sm font-semibold">
                 <Disclosure.Indicator className="ms-0 shrink-0" />
                 {t("oversight.heat.cells.area", {
                   name: names.area(group.areaId),

@@ -79,7 +79,7 @@ function AcademyRows({ rows }: { rows: readonly MapAcademyRow[] }) {
   const { text, td } = useI18n();
   const names = useNames();
   return (
-    <ul className="divide-y divide-separator rounded-md bg-surface-secondary">
+    <ul className="divide-y divide-separator rounded-control bg-surface-secondary">
       {rows.map((row) => (
         <li key={row.academy.id}>
           <EntityLink
@@ -525,7 +525,7 @@ function RequestBody({ e }: { e: RequestEntity }) {
         <RequestFacts r={e} />
       </Section>
       <Section title={t("oversight.request.reason")}>
-        <p className="rounded-md bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
+        <p className="rounded-control bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
           {words.reason(e)}
         </p>
         <RequestPeople r={e} />

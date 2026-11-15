@@ -530,7 +530,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
       />
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col gap-3 p-3">
-        <header className="pointer-events-auto space-y-2.5 rounded-lg bg-overlay px-4 py-3 shadow-overlay">
+        <header className="pointer-events-auto space-y-2.5 rounded-surface bg-overlay px-4 py-3 shadow-overlay">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="min-w-0">
               <p aria-hidden className="type-page-title text-2xl leading-none">
@@ -611,7 +611,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
         </header>
 
         {academies.isError && !data ? (
-          <div className="pointer-events-auto mx-auto w-full max-w-md rounded-lg bg-overlay p-4 shadow-overlay">
+          <div className="pointer-events-auto mx-auto w-full max-w-md rounded-surface bg-overlay p-4 shadow-overlay">
             <LoadError onRetry={() => void academies.refetch()} />
           </div>
         ) : null}

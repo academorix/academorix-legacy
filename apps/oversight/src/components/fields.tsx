@@ -202,7 +202,7 @@ export function ChoiceCards<T extends string>({
       >
         {options.map((o) => (
           <Radio key={o.id} className="mt-0! min-w-0" value={o.id}>
-            <Radio.Content className="flex w-full items-start gap-2.5 rounded-lg border border-separator p-3 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-foreground data-[selected=true]:bg-surface-secondary">
+            <Radio.Content className="flex w-full items-start gap-2.5 rounded-surface border border-separator p-3 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-foreground data-[selected=true]:bg-surface-secondary">
               <Radio.Control className="mt-0.5">
                 <Radio.Indicator />
               </Radio.Control>

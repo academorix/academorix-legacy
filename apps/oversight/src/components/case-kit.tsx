@@ -167,7 +167,9 @@ function EntryBody({ entry: e }: { entry: CaseEntry }) {
       </p>
       {e.text ? <p className="font-medium">{sentence("oversight.caseText.", e.text)}</p> : null}
       {e.reason ? (
-        <p className="rounded-md bg-surface-secondary px-3 py-2 whitespace-pre-wrap">{e.reason}</p>
+        <p className="rounded-control bg-surface-secondary px-3 py-2 whitespace-pre-wrap">
+          {e.reason}
+        </p>
       ) : null}
       {e.branch ? <p className="text-muted">{text(e.branch.name)}</p> : null}
       {e.measure ? <p>{words.measure(e.measure)}</p> : null}

@@ -66,7 +66,7 @@ function Card({ card }: { card: PublicRegisterCard }) {
   const where =
     card.areaIds.length > 1 ? list(card.areaIds.map(names.area)) : names.area(card.areaId);
   return (
-    <li className="space-y-3 rounded-lg bg-surface p-4 shadow-surface">
+    <li className="space-y-3 rounded-surface bg-surface p-4 shadow-surface">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="type-section-title">{name}</h3>
@@ -142,7 +142,10 @@ function Words({ authority, bands }: { authority: string; bands: boolean }) {
       : []),
   ];
   return (
-    <section className="scroll-mt-4 rounded-lg bg-surface p-4 shadow-surface sm:p-5" id="words">
+    <section
+      className="scroll-mt-4 rounded-surface bg-surface p-4 shadow-surface sm:p-5"
+      id="words"
+    >
       <h2 className="type-section-title mb-3">{t("oversight.public.words.title")}</h2>
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         {rows.map(([word, meaning]) => (
@@ -240,7 +243,7 @@ export function PublicRegisterScreen() {
 
       <form
         aria-label={t("oversight.public.search.form")}
-        className="grid items-end gap-3 rounded-lg bg-surface p-4 shadow-surface sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+        className="grid items-end gap-3 rounded-surface bg-surface p-4 shadow-surface sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
         role="search"
         onSubmit={submit}
       >
@@ -364,7 +367,7 @@ export function PublicRegisterScreen() {
                   ) : null}
                 </div>
                 {wide ? (
-                  <div className="sticky top-4 h-[32rem] overflow-hidden rounded-lg shadow-surface">
+                  <div className="sticky top-4 h-[32rem] overflow-hidden rounded-surface shadow-surface">
                     <LazyOversightMap
                       ariaLabel={t("oversight.public.results.map")}
                       pins={pins}

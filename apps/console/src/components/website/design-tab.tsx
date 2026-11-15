@@ -1,63 +1,118 @@
 import type { SiteDesign, SitePreset } from "@academorix/domain";
+import { CircleInfo, LayoutHeaderCellsLarge } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 
-import { ChoiceCards, ModePreview } from "@/components/platform";
+import { ModePreview, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { PictureChoice } from "./fields";
+
 /*
- * The Design tab (plan §3, §7.3): the site-only look, for every page. A style preset and light
- * or dark; type comes only from the vetted fonts and colours from the academy's brand (the Brand
- * tab), so neither is chosen here.
+ * The Design tab (plan §3, §7.3; canvas EditorDesign): the site-only look, for every page. The
+ * style (Bold, Clean, Night) and light or dark are picture choices (ui.md "Choosing how something
+ * looks"), each with one line that says what the current choice means. Type comes only from the
+ * vetted fonts and colours from the academy's brand (the Brand tab), so neither is chosen here.
+ * The template card shows where the editor passes the current template and a way to change it.
  */
 
 const PRESETS = ["bold", "clean", "night"] as const satisfies readonly SitePreset[];
 const MODES = ["system", "light", "dark"] as const satisfies readonly SiteDesign["mode"][];
 
+export interface DesignTemplate {
+  /** The template's name ("Multi-branch"). */
+  name: string;
+  /** What it holds, and why it was suggested. */
+  detail: string;
+  suggested?: boolean;
+}
+
 export function DesignTab({
   design,
   onChange,
   readOnly,
+  template,
+  onChangeTemplate,
 }: {
   design: SiteDesign;
   onChange: (d: SiteDesign) => void;
   readOnly?: boolean;
+  /** The site's template, when the editor knows it. */
+  template?: DesignTemplate | null;
+  /** Opens the template choice (the start dialog); no card without it. */
+  onChangeTemplate?: () => void;
 }) {
   const t = useT();
+  const night = design.preset === "night";
   return (
     <div className="grid gap-5">
-      <section aria-labelledby="design-preset" className="grid gap-2">
-        <h3 className="type-small font-semibold" id="design-preset">
-          {t("console.website.design.preset")}
-        </h3>
-        <ChoiceCards<SitePreset>
-          ariaLabel={t("console.website.design.preset")}
-          isDisabled={readOnly}
-          options={PRESETS.map((id) => ({
-            id,
-            label: t.dynamic(`console.website.design.presetName.${id}`, id),
-            description: t.dynamic(`console.website.design.presetHelp.${id}`, ""),
-            preview: <PresetPreview preset={id} />,
-          }))}
-          value={design.preset}
-          onChange={(preset) => onChange({ ...design, preset })}
-        />
-      </section>
-      <section aria-labelledby="design-mode" className="grid gap-2">
-        <h3 className="type-small font-semibold" id="design-mode">
-          {t("console.website.design.mode")}
-        </h3>
-        <ChoiceCards<SiteDesign["mode"]>
-          ariaLabel={t("console.website.design.mode")}
-          isDisabled={readOnly}
-          options={MODES.map((id) => ({
-            id,
-            label: t.dynamic(`console.website.design.modeName.${id}`, id),
-            preview: <ModePreview mode={id} />,
-          }))}
-          value={design.mode}
-          onChange={(mode) => onChange({ ...design, mode })}
-        />
-      </section>
-      <p className="type-small text-muted">{t("console.website.design.fontsNote")}</p>
+      <PictureChoice<SitePreset>
+        fallback="bold"
+        help={t.dynamic(`console.website.design.presetHint.${design.preset}`, "")}
+        isDisabled={readOnly}
+        label={t("console.website.design.preset")}
+        options={PRESETS.map((id) => ({
+          id,
+          label: t.dynamic(`console.website.design.presetName.${id}`, id),
+          preview: <PresetPreview preset={id} />,
+        }))}
+        value={design.preset}
+        onChange={(preset) => onChange({ ...design, preset })}
+      />
+      <PictureChoice<SiteDesign["mode"]>
+        fallback="system"
+        help={
+          night
+            ? t("console.website.design.modeHint.night")
+            : t.dynamic(`console.website.design.modeHint.${design.mode}`, "")
+        }
+        isDisabled={readOnly}
+        label={t("console.website.design.mode")}
+        options={MODES.map((id) => ({
+          id,
+          label: t.dynamic(`console.website.design.modeName.${id}`, id),
+          preview: <ModePreview mode={id} />,
+        }))}
+        value={design.mode}
+        onChange={(mode) => onChange({ ...design, mode })}
+      />
+      {onChangeTemplate ? (
+        <section aria-labelledby="design-template" className="grid gap-2">
+          <h3 className="type-small font-medium" id="design-template">
+            {t("console.website.design.template")}
+          </h3>
+          <div className="grid gap-2 rounded-surface border border-separator bg-surface-secondary p-3">
+            {template ? (
+              <>
+                <span className="flex items-center gap-2">
+                  <LayoutHeaderCellsLarge aria-hidden className="size-4 shrink-0" />
+                  <span className="type-small min-w-0 flex-1 font-semibold">{template.name}</span>
+                  {template.suggested ? (
+                    <StatusChip
+                      icon={CircleInfo}
+                      label={t("console.website.design.suggested")}
+                      tone="success"
+                    />
+                  ) : null}
+                </span>
+                <span className="type-caption text-muted">{template.detail}</span>
+              </>
+            ) : null}
+            <Button
+              className="justify-self-start"
+              isDisabled={readOnly}
+              size="sm"
+              variant="secondary"
+              onPress={onChangeTemplate}
+            >
+              {t("console.website.design.changeTemplate")}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      <p className="type-caption flex items-start gap-2 text-muted">
+        <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        {t("console.website.design.fontsNote")}
+      </p>
     </div>
   );
 }

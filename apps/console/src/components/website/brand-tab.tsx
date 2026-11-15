@@ -1,6 +1,8 @@
 import type { TenantThemeInput } from "@academorix/theming";
 import { useTenant } from "@academorix/tenancy";
-import { Button, Description, Input, Label, Spinner, TextField } from "@heroui/react";
+import { useMe } from "@academorix/api/react";
+import { CircleCheck, Lock, TriangleExclamation } from "@gravity-ui/icons";
+import { Button, ColorSwatch, Description, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useEffect, useId, useState } from "react";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
@@ -10,7 +12,7 @@ import {
   FindingList,
 } from "@/components/dashboard/settings/branding-editor/controls";
 import { ErrorNote } from "@/components/dashboard/ui";
-import { notify, Notice } from "@/components/platform";
+import { notify, Notice, StatusChip } from "@/components/platform";
 import { BrandIconSlot, BrandLogoSlots } from "@/components/platform/brand-logo-slots";
 import { useT } from "@/lib/i18n";
 
@@ -46,8 +48,14 @@ export function BrandTab(_: BrandTabProps) {
 
   return (
     <div className="grid gap-4" data-testid="website-brand-tab">
-      <Notice kind="info">{t("console.website.brand.note")}</Notice>
-      {!b.canEdit ? <Notice kind="info">{t("console.website.brand.readOnly")}</Notice> : null}
+      {/* Read only: the reason comes first (canvas EditorDesign, "Brand tab, read only"). */}
+      {b.canEdit ? (
+        <Notice kind="info">{t("console.website.brand.note")}</Notice>
+      ) : (
+        <Notice icon={Lock} kind="info">
+          {t("console.website.brand.readOnly")}
+        </Notice>
+      )}
       <BrandTrouble b={b} />
       {b.status === "conflict" ? (
         <Notice kind="warning">{t("console.website.brand.conflict")}</Notice>
@@ -59,9 +67,9 @@ export function BrandTab(_: BrandTabProps) {
         <Description>{t("console.website.brand.nameHelp")}</Description>
       </TextField>
 
-      <BrandControls b={b} />
+      {b.canEdit ? <BrandControls b={b} /> : <BrandSummary b={b} />}
 
-      <SaveWords status={b.status} />
+      {b.canEdit ? <SaveWords status={b.status} /> : <SignedInAs />}
       {b.canEdit && b.staged ? (
         <Button
           className="justify-self-start"
@@ -223,6 +231,77 @@ function BrandControls({ b }: { b: BrandDraft }) {
         </div>
       </FieldGroup>
     </>
+  );
+}
+
+/**
+ * The brand for someone who can't change it (canvas EditorDesign, "Brand tab, read only"): the
+ * logos, and each colour as a swatch with its value and what the contrast check did to it.
+ */
+function BrandSummary({ b }: { b: BrandDraft }) {
+  const t = useT();
+  const { output, mode } = useStagedTheme();
+  const adjusted = (c: "primary" | "accent") =>
+    !!output?.findings.some(
+      (f) => f.code === "CONTRAST_ADJUSTED" && f.mode === mode && controlOf(f) === c,
+    );
+  const v = b.value;
+  return (
+    <>
+      <FieldGroup title={t("theming.branding.logo.title")}>
+        <BrandLogoSlots isDisabled heading={null} value={v.logo} onChange={() => undefined} />
+      </FieldGroup>
+      <FieldGroup title={t("theming.branding.colours.title")}>
+        {(["primary", "accent"] as const).map((c) => {
+          const value = v[c];
+          return (
+            <div key={c} className="grid gap-1.5">
+              <span className="type-small font-medium">
+                {c === "primary"
+                  ? t("console.website.brand.primary")
+                  : t("console.website.brand.accent")}
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                {value ? <ColorSwatch color={value} size="md" /> : null}
+                <span className="type-small min-w-0 flex-1 font-mono uppercase" dir="ltr">
+                  {value
+                    ? value.replace(/^#/, "")
+                    : c === "primary"
+                      ? t("theming.branding.default")
+                      : t("theming.branding.derived")}
+                </span>
+                {value ? (
+                  adjusted(c) ? (
+                    <StatusChip
+                      icon={TriangleExclamation}
+                      label={t("console.website.brand.darkened")}
+                      tone="warning"
+                    />
+                  ) : (
+                    <StatusChip
+                      icon={CircleCheck}
+                      label={t("console.website.brand.readable")}
+                      tone="success"
+                    />
+                  )
+                ) : null}
+              </span>
+            </div>
+          );
+        })}
+      </FieldGroup>
+    </>
+  );
+}
+
+/** Who is looking, so they know why it is read only and whom to ask. */
+function SignedInAs() {
+  const t = useT();
+  const me = useMe().data;
+  if (!me) return null;
+  const name = me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim();
+  return (
+    <p className="type-caption text-muted">{t("console.website.brand.signedInAs", { name })}</p>
   );
 }
 

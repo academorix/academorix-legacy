@@ -167,7 +167,8 @@ function Thumb({
   );
 }
 
-function StoredThumb({ imageKey, className }: { imageKey: string; className?: string }) {
+/** A stored picture's thumbnail (also the news post's pictures). */
+export function StoredThumb({ imageKey, className }: { imageKey: string; className?: string }) {
   const service = useSitePictures();
   const thumb = usePictureThumb(imageKey);
   return (
@@ -496,7 +497,13 @@ export function GalleryPictures({
 
 type Shows = SiteImagePeople | "other";
 
-const SHOWS: readonly Shows[] = ["none", "staff", "athletes", "other"];
+/**
+ * The board's three answers (canvas EditorImages, EditorPhotoGate; lead decision A4): nobody,
+ * only tagged children from the roster, other people. "Only staff" stays offered only for a
+ * picture already declared that way, so its declaration can still be read and kept.
+ */
+const SHOWS: readonly Shows[] = ["none", "athletes", "other"];
+const SHOWS_WITH_STAFF: readonly Shows[] = ["none", "staff", "athletes", "other"];
 
 const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024
@@ -732,7 +739,7 @@ function DrawerBody({
           }}
         >
           <Label className="type-small font-medium">{t("console.website.picture.shows")}</Label>
-          {SHOWS.map((s) => (
+          {(image?.people === "staff" ? SHOWS_WITH_STAFF : SHOWS).map((s) => (
             <Radio key={s} className="mt-0! w-full" value={s}>
               <Radio.Content
                 className={clsx(

@@ -7,42 +7,27 @@ import {
 } from "@academorix/api/react";
 import {
   newsBodyImageKeys,
-  newsBold,
-  newsHeading,
-  newsLink,
-  newsPicture,
   siteNewsProblems,
   sport,
   SITE_NEWS_LIMITS,
   SITE_NEWS_TOPIC_WORDS,
-  type NewsEdit,
-  type SiteImage,
   type SiteLocale,
   type SiteNewsPostInput,
   type SiteNewsPostWire,
   type SiteText,
 } from "@academorix/domain";
-import { Bold, Calendar, Heading, Link as LinkIcon, Picture, Xmark } from "@gravity-ui/icons";
-import {
-  Button,
-  DateField,
-  Description,
-  Input,
-  Label,
-  Modal,
-  Popover,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Calendar, Xmark } from "@gravity-ui/icons";
+import { Button, DateField, Description, Label, Modal } from "@heroui/react";
 import { parseDateTime, toZoned, type CalendarDateTime } from "@internationalized/date";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { dirOf, LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
+import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
 import { newsTime, useStatusWord } from "./news-words";
+import { NewsRichText } from "./news-rich-text";
 import { ImageField } from "./panel-pictures";
 import { withText } from "./website-model";
 
@@ -361,7 +346,7 @@ function AuthorField({
   );
 }
 
-/** The post with its toolbar: Bold, Heading, Link, Picture (canvas: one rich text editor). */
+/** The post in the rich text editor: Bold, Heading, Link, Picture (canvas: one rich text editor). */
 function PostField({
   draft,
   onChange,
@@ -374,162 +359,30 @@ function PostField({
   locales: readonly SiteLocale[];
 }) {
   const t = useT();
-  const area = useRef<HTMLTextAreaElement>(null);
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [href, setHref] = useState("");
-  const [linkBad, setLinkBad] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const text = draft.body[lang] ?? "";
-  const hint = lang === defaultLocale ? undefined : draft.body[defaultLocale];
-
-  const apply = (r: NewsEdit, extra: Partial<SiteNewsPostInput> = {}) => {
-    onChange({ ...draft, ...extra, body: withText(draft.body, lang, r.text) });
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(r.start, r.end);
-    });
-  };
-  const sel = (): [number, number] => [
-    area.current?.selectionStart ?? text.length,
-    area.current?.selectionEnd ?? text.length,
-  ];
-
-  const toolButton = "text-muted";
+  // The latest draft, so a picture added while the words change keeps both.
+  const latest = useRef(draft);
+  useLayoutEffect(() => {
+    latest.current = draft;
+  });
   return (
-    <div className="grid gap-2">
-      <TextField
-        maxLength={SITE_NEWS_LIMITS.body}
-        value={text}
-        onChange={(v) => onChange({ ...draft, body: withText(draft.body, lang, v) })}
-      >
-        <Label>{t("console.website.news.field.post")}</Label>
-        <div className="grid gap-2 rounded-lg border border-separator bg-field p-2">
-          <div
-            aria-label={t("console.website.news.toolbar")}
-            className="flex items-center gap-1"
-            role="toolbar"
-          >
-            <Button
-              isIconOnly
-              aria-label={t("console.website.news.bold")}
-              className={toolButton}
-              size="sm"
-              variant="ghost"
-              onPress={() => apply(newsBold(text, ...sel()))}
-            >
-              <Bold aria-hidden className="size-4" />
-            </Button>
-            <Button
-              isIconOnly
-              aria-label={t("console.website.news.heading")}
-              className={toolButton}
-              size="sm"
-              variant="ghost"
-              onPress={() => apply(newsHeading(text, ...sel()))}
-            >
-              <Heading aria-hidden className="size-4" />
-            </Button>
-            <Popover
-              isOpen={linkOpen}
-              onOpenChange={(open) => {
-                setLinkOpen(open);
-                if (open) {
-                  setHref("");
-                  setLinkBad(false);
-                }
-              }}
-            >
-              <Button
-                isIconOnly
-                aria-label={t("console.website.news.link")}
-                className={toolButton}
-                size="sm"
-                variant="ghost"
-              >
-                <LinkIcon aria-hidden className="size-4" />
-              </Button>
-              <Popover.Content className="w-72 max-w-[calc(100vw-2rem)]" placement="bottom start">
-                <Popover.Dialog aria-label={t("console.website.news.link")} className="grid gap-3">
-                  <TextField
-                    autoFocus
-                    isInvalid={linkBad}
-                    value={href}
-                    onChange={(v) => {
-                      setHref(v);
-                      setLinkBad(false);
-                    }}
-                  >
-                    <Label>{t("console.website.news.linkAddress")}</Label>
-                    <Input dir="ltr" placeholder="/trial" />
-                    {linkBad ? (
-                      <Description className="text-danger">
-                        {t("console.website.news.linkInvalid")}
-                      </Description>
-                    ) : null}
-                  </TextField>
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="tertiary" onPress={() => setLinkOpen(false)}>
-                      {t("console.drawer.cancel")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onPress={() => {
-                        const r = newsLink(text, ...sel(), href);
-                        if (!r) return setLinkBad(true);
-                        setLinkOpen(false);
-                        apply(r);
-                      }}
-                    >
-                      {t("console.website.news.linkAdd")}
-                    </Button>
-                  </div>
-                </Popover.Dialog>
-              </Popover.Content>
-            </Popover>
-            <Button
-              isIconOnly
-              aria-expanded={adding}
-              aria-label={t("console.website.news.picture")}
-              className={toolButton}
-              isDisabled={draft.images.length >= SITE_NEWS_LIMITS.images}
-              size="sm"
-              variant="ghost"
-              onPress={() => setAdding((v) => !v)}
-            >
-              <Picture aria-hidden className="size-4" />
-            </Button>
-          </div>
-          <TextArea
-            ref={area}
-            className="min-h-[140px] border-0 bg-transparent shadow-none"
-            dir={dirOf(lang)}
-            lang={lang}
-            placeholder={hint}
-            rows={6}
-          />
-        </div>
-        <Description>{t("console.website.news.postHelp")}</Description>
-      </TextField>
-      {adding ? (
-        <ImageField
-          crumb={t("console.website.news.panelTitle")}
-          defaultLocale={defaultLocale}
-          image={null}
-          label={t("console.website.news.pictureAdd")}
-          lang={lang}
-          locales={locales}
-          onChange={(image: SiteImage | null) => {
-            if (!image) return setAdding(false);
-            setAdding(false);
-            const at = area.current?.selectionEnd ?? text.length;
-            apply(newsPicture(text, at, image.key, image.alt?.[lang] ?? ""), {
-              images: [...draft.images.filter((i) => i.key !== image.key), image],
-            });
-          }}
-        />
-      ) : null}
-    </div>
+    <NewsRichText
+      crumb={t("console.website.news.panelTitle")}
+      defaultLocale={defaultLocale}
+      hint={lang === defaultLocale ? undefined : draft.body[defaultLocale]}
+      images={draft.images.length}
+      lang={lang}
+      locales={locales}
+      text={draft.body[lang] ?? ""}
+      onChange={(markup) =>
+        onChange({ ...latest.current, body: withText(latest.current.body, lang, markup) })
+      }
+      onImage={(image) => {
+        const d = latest.current;
+        const next = { ...d, images: [...d.images.filter((i) => i.key !== image.key), image] };
+        latest.current = next;
+        onChange(next);
+      }}
+    />
   );
 }
 

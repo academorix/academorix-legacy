@@ -272,3 +272,74 @@
     color: var(--danger-soft-foreground);
   }
 }
+
+/* ── consent banner (boards LandNav, LandMenuPhone) ─────────────────────────────────────────────────
+   The card is drawn by @academorix/analytics (`ConsentBanner`, marked `data-consent-banner`) with
+   Tailwind utilities, so this block is deliberately outside the layers: it has to win over them.
+   It changes the look only, never the behaviour: no icon tile, the title then the words, and the
+   three actions on one wrapping row. "Necessary only" and "Accept all" are equal outline buttons
+   (the one lime action of a view stays "Book a demo"), "Customise" is the quiet text button. HeroUI
+   keeps its own hover, pressed, focus-ring, disabled and pending states: only its colour variables
+   change here. */
+@media (min-width: 640px) {
+  [data-consent-banner] {
+    width: min(520px, calc(100vw - 48px));
+    inset-inline-start: 24px;
+    inset-block-end: 24px;
+  }
+}
+/* the main view (not the preferences, which hold the category list) */
+[data-consent-banner] > div:not(:has(ul)) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+[data-consent-banner] > div:not(:has(ul)) > :is(div:first-child, p) {
+  flex: 1 0 100%;
+}
+[data-consent-banner] > div:not(:has(ul)) > div:has(> .button) {
+  display: contents;
+}
+[data-consent-banner] > div:not(:has(ul)) .button {
+  width: auto;
+  margin: 0;
+  align-self: center;
+}
+/* the board has no icon tile beside the title */
+[data-consent-banner] span[aria-hidden="true"]:has(+ h2) {
+  display: none;
+}
+[data-consent-banner] h2 {
+  padding-block-start: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+[data-consent-banner] > div > p {
+  font-size: var(--ld-fine-size);
+  line-height: 1.45;
+}
+[data-consent-banner] .button {
+  height: 40px;
+  padding-inline: 16px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  transition-duration: var(--motion-quick);
+}
+[data-consent-banner] :is(.button--primary, .button--secondary) {
+  --button-bg: transparent;
+  --button-bg-hover: var(--default);
+  --button-bg-pressed: var(--default-hover);
+  --button-fg: var(--foreground);
+  /* the kit's outline button edge (HeroUI `.button--outline`); fields are borderless in this theme */
+  border: 1px solid var(--border);
+}
+[data-consent-banner] .button--ghost {
+  --button-fg: var(--foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-consent-banner] .button:active {
+    transform: none;
+  }
+}

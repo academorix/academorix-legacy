@@ -8,7 +8,6 @@
  * only signal. Prices come from the page's plans (the price book, integer minor units) through
  * the shared money formatter; names from the plans section's picker words.
  */
-import { formatMoney } from "@academorix/domain";
 import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
@@ -21,6 +20,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
+import { formatPrice } from "./format";
 import { CurrencyFlag } from "./flag";
 import { priceIn } from "./pricing-math";
 import { usePricing } from "./state";
@@ -29,15 +29,15 @@ import { usePricing } from "./state";
 function cell(plan: PricingPlan, c: PricingCurrency, section: PricingCurrenciesSection) {
   if (plan.monthly) {
     return {
-      price: formatMoney(priceIn(plan.monthly, c)),
+      price: formatPrice(priceIn(plan.monthly, c)),
       under: plan.yearly
-        ? fill(section.yearlyLine, { price: formatMoney(priceIn(plan.yearly, c)) })
+        ? fill(section.yearlyLine, { price: formatPrice(priceIn(plan.yearly, c)) })
         : null,
     };
   }
   return {
     price: plan.fromPrice
-      ? fill(section.fromLine, { price: formatMoney(priceIn(plan.fromPrice, c)) })
+      ? fill(section.fromLine, { price: formatPrice(priceIn(plan.fromPrice, c)) })
       : section.agreed,
     under: plan.fromPrice ? section.agreed : null,
   };

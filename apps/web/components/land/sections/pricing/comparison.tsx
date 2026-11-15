@@ -7,7 +7,7 @@
  * The first group is each plan's price in the visitor's currency and billing period; the others are
  * the document's rows (numbers there come from the price list, see the pricing document).
  */
-import { formatMoney, isAcademyPlanId, PLAN_CATALOGUE } from "@academorix/domain";
+import { isAcademyPlanId, PLAN_CATALOGUE } from "@academorix/domain";
 import { ChevronDown, CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
@@ -22,6 +22,7 @@ import { fill } from "@/lib/marketing/copy";
 import { Head } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { useSiteCopy } from "../../util/site-copy";
+import { formatPrice } from "./format";
 import { BillingSwitch } from "./controls";
 import { billed, priceIn } from "./pricing-math";
 import { usePricing } from "./state";
@@ -68,10 +69,10 @@ function priceRows(
         feature: g.monthly,
         values: cols.map((p) => {
           const m = billed(p, "monthly", currency);
-          if (m) return text(formatMoney(m.perMonth));
+          if (m) return text(formatPrice(m.perMonth));
           return text(
             p.fromPrice
-              ? fill(fromWord, { price: formatMoney(priceIn(p.fromPrice, currency)) })
+              ? fill(fromWord, { price: formatPrice(priceIn(p.fromPrice, currency)) })
               : g.agreed,
           );
         }),
@@ -80,7 +81,7 @@ function priceRows(
         feature: g.yearly,
         values: cols.map((p) => {
           const y = billed(p, "annual", currency);
-          return text(y?.year ? formatMoney(y.perMonth) : g.agreed);
+          return text(y?.year ? formatPrice(y.perMonth) : g.agreed);
         }),
       },
       {

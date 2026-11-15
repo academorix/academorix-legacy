@@ -5,12 +5,7 @@
  * period. Prices come from the pricing document (the price book, integer minor units) and are
  * formatted with the shared money formatter; allowances come from `@academorix/domain`.
  */
-import {
-  ACADEMY_PLANS,
-  AI_TOKEN_CREDITS_PER_MONTH,
-  formatMoney,
-  isAcademyPlanId,
-} from "@academorix/domain";
+import { ACADEMY_PLANS, AI_TOKEN_CREDITS_PER_MONTH, isAcademyPlanId } from "@academorix/domain";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
@@ -18,10 +13,11 @@ import type { PricingPlan, PricingPlansSection, PricingRegion } from "@/lib/mark
 import type { PlanRowKey, PricingCurrencyWords, PricingPlansLand } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Checks, Status } from "../../kit/base";
+import { Status } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { CurrencyPicker } from "../../util/preferences";
 import { useSiteCopy } from "../../util/site-copy";
+import { formatPrice } from "./format";
 import { BillingSwitch } from "./controls";
 import { PricingCurrencyPicker } from "./currency-picker";
 import { billed, formatFee, priceIn, type Billing } from "./pricing-math";
@@ -101,6 +97,8 @@ function PlanCard({
   const p = billed(plan, billing, currency);
   const headingId = `plan-${plan.id}`;
   const support = land.support.find((s) => s.id === plan.id)?.text;
+  // Phones keep fewer rows (LandPricingPhone board); the support row only when none are named.
+  const phone = land.phoneRows?.length ? new Set(land.phoneRows) : null;
   return (
     <li
       aria-labelledby={headingId}
@@ -122,14 +120,14 @@ function PlanCard({
         {p ? (
           <>
             <p className="ld-price">
-              <b>{formatMoney(p.perMonth)}</b>
+              <b>{formatPrice(p.perMonth)}</b>
               <span>{land.perMonth}</span>
             </p>
             <p className="ld-fine text-muted tabular-nums">
               {billing === "annual" && plan.monthly
-                ? fill(land.monthlyLine, { price: formatMoney(priceIn(plan.monthly, currency)) })
+                ? fill(land.monthlyLine, { price: formatPrice(priceIn(plan.monthly, currency)) })
                 : plan.yearly
-                  ? fill(land.yearlyLine, { price: formatMoney(priceIn(plan.yearly, currency)) })
+                  ? fill(land.yearlyLine, { price: formatPrice(priceIn(plan.yearly, currency)) })
                   : null}
             </p>
           </>
@@ -137,7 +135,7 @@ function PlanCard({
           <>
             <p className="ld-price">
               <span>{land.from}</span>
-              <b>{plan.fromPrice ? formatMoney(priceIn(plan.fromPrice, currency)) : t.custom}</b>
+              <b>{plan.fromPrice ? formatPrice(priceIn(plan.fromPrice, currency)) : t.custom}</b>
               <span>{land.perMonth}</span>
             </p>
             <p className="ld-fine text-muted">{land.contractLine}</p>
@@ -151,13 +149,16 @@ function PlanCard({
       <hr className="border-separator" />
       <dl className="ld-allow">
         {land.rows.map((r) => (
-          <div key={r.key} className="contents">
+          <div
+            key={r.key}
+            className={cn("contents", phone && !phone.has(r.key) && "max-md:hidden")}
+          >
             <dt>{r.label}</dt>
             <dd>{rowValue(plan, r.key, t)}</dd>
           </div>
         ))}
         {support ? (
-          <div className="contents">
+          <div className={cn("contents", phone && "max-md:hidden")}>
             <dt>{land.supportLabel}</dt>
             <dd>{support}</dd>
           </div>
@@ -168,7 +169,11 @@ function PlanCard({
           <hr className="border-separator" />
           <div className="flex flex-col gap-2">
             <p className="ld-label text-muted">{land.appsLabel}</p>
-            <Checks className="[&>li]:text-sm" items={plan.features} />
+            {plan.features.map((f) => (
+              <p key={f} className="ld-small">
+                {f}
+              </p>
+            ))}
           </div>
         </>
       ) : null}

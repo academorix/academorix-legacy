@@ -23,11 +23,11 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Head, More, Picto, Section, Status } from "../../kit/base";
+import { Head, More, Section, Status } from "../../kit/base";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
-import { Details, Flag, MailLink, NewTabMark } from "./parts";
+import { CompanyPicto, Details, Flag, MailLink, NewTabMark } from "./parts";
 
 /** A file to save: the quiet action link with the new-tab mark (it leaves the page). */
 function FileLink({
@@ -56,7 +56,7 @@ export function PressDownloads({ section, site }: SectionProps<PressDownloadsSec
           const coming = d.status === "coming" || !d.href;
           return (
             <li key={d.title} className="ld-feat gap-3!">
-              {d.icon ? <Picto icon={d.icon} size="sm" /> : null}
+              <CompanyPicto icon={d.icon} size="sm" />
               <h3 className="ld-h3">{d.title}</h3>
               <p className="ld-small">{d.body}</p>
               <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-2">

@@ -85,7 +85,7 @@ export const residencyMapField = obj(
     str("label", { required: true, description: "Accessible name of the map." }),
     str("arcLabel", {
       required: true,
-      description: 'The pill on an AI arc, e.g. "Processing only".',
+      description: 'The pill on an AI arc, e.g. "Processed, not used to train models".',
     }),
     obj(
       "home",
@@ -118,6 +118,13 @@ export const residencyMapField = obj(
         }),
         strList("points", { required: true }),
         str("foot", { description: "One line at the foot of the map card." }),
+        str("listWhere", {
+          description:
+            "The list's line under the name, where it differs from the map card's. {cloudRegion} is filled from the registry.",
+        }),
+        strList("listPoints", {
+          description: "The list's points, where they differ from the map card's.",
+        }),
       ],
       { required: true, preview: { select: { title: "name", subtitle: "kind" } } },
     ),

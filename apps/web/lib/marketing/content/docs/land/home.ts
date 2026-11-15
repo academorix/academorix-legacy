@@ -3,109 +3,82 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * `page.home` replaces the earlier home (`../pages.ts`). Every earlier section is kept, restyled
- * and brought up to the boards (LandHomeRich P1 to P5); the boards add the platform's parts, the
- * solution grids, the apps, the plans and Academorix Oversight. Prices, allowances, the trial and
- * the sport count come from `@academorix/domain`, never typed.
+ * and brought up to the canvas v22 boards: LandHomeRich P1 to P5 (the page), LandHomeP1 and
+ * LandHomePhoneP1 with LandHeroScenes (the hero's six scenes), LandPlayerCardHolo (the player
+ * card, replacing the sport switcher) and LandPersonasRich (who it's for, replacing "By role").
+ * Prices, allowances, the trial, the sport and language counts come from code, never typed.
+ *
+ * Shots are captured from the v22 boards (`scripts/land-shot.mjs`) into `public/shots/home/`:
+ * the scenes from LandHeroScenes and the four Shot* boards, the persona screens from
+ * LandPersonasRich, the rest from LandHomeRichP1.
  */
 import { ACADEMY_PLANS, REGISTRY_SPORTS, TRIAL_DAYS, TRIAL_PLAN } from "@academorix/domain";
 
+import { LOCALES } from "../../../../i18n/locale";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type {
   AnyDoc,
   HomeAppsSection,
   HomePricingSection,
+  HoloCardData,
   PageDoc,
+  PersonaCardsSection,
+  PlayerCardHoloSection,
   ProductShot,
   Section,
 } from "../../schema";
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts";
 
-/** The console's host, as the v18 boards draw it. */
+/** The console's host, as the boards draw it. */
 const URL = "app.academorix.com";
 const TRIAL_PLAN_NAME = ACADEMY_PLANS[TRIAL_PLAN].name;
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
-/** A console screen in a browser window. */
-const browser = (
-  name: string,
-  width: number,
-  height: number,
+/** Frame, size, theme and address of each captured shot, as the capture tool printed them. */
+const SHOTS = {
+  // the hero's six scenes (LandHeroScenes, ShotSessionPlanCard, ShotStationCheckIn,
+  // ShotMedicalCardPhone, ShotPickupCodeCard)
+  "scene-owner": { frame: "browser", width: 1600, height: 980, theme: "dark", url: URL },
+  "scene-session-plan": { frame: "phone", width: 1170, height: 2532, theme: "dark" },
+  "scene-station": { frame: "tablet", width: 1600, height: 1112, theme: "dark" },
+  "scene-medical": { frame: "phone", width: 1170, height: 2532, theme: "dark" },
+  "scene-pickup": { frame: "phone", width: 1170, height: 2532, theme: "dark" },
+  "scene-athlete": { frame: "phone", width: 729, height: 1572, theme: "dark" },
+  // the platform (LandHomeRichP1)
+  "mod-schedule": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  "mod-front-desk": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  "mod-coaching": { frame: "stage", width: 936, height: 507 },
+  "mod-safety": { frame: "stage", width: 936, height: 459 },
+  "mod-money": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  "mod-community": { frame: "stage", width: 936, height: 507 },
+  "mod-marketing": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  "mod-ai": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  "mod-apps": { frame: "browser", width: 936, height: 399, theme: "dark", url: URL },
+  // who it's for (LandPersonasRich)
+  "who-owner": { frame: "browser", width: 1600, height: 1003, theme: "light", url: URL },
+  "who-coach": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  "who-family": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  "who-athlete": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  // the bands (LandHomeRichP1)
+  "safety-pickup": { frame: "phone", width: 711, height: 1536, theme: "dark" },
+  "academy-charts": { frame: "stage", width: 1600, height: 1443 },
+  "rtl-athletes": { frame: "stage", width: 1600, height: 584 },
+  "app-coach-register": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "app-family-card": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+} satisfies Record<string, Pick<ProductShot, "frame" | "width" | "height" | "theme" | "url">>;
+
+/** A captured shot of this area: its frame and size from `SHOTS`, the words from the document. */
+const shot = (
+  name: keyof typeof SHOTS,
   alt: string,
   caption?: string,
   status?: ProductShot["status"],
 ): ProductShot => ({
-  frame: "browser",
+  ...SHOTS[name],
   src: `/shots/home/${name}.webp`,
-  width,
-  height,
-  url: URL,
   alt,
   ...(caption ? { caption } : {}),
   ...(status ? { status } : {}),
-});
-
-/** A fragment captured with its own stage panel (canvas v18). */
-const stage = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption?: string,
-): ProductShot => ({
-  frame: "stage",
-  src: `/shots/home/${name}.webp`,
-  width,
-  height,
-  alt,
-  ...(caption ? { caption } : {}),
-});
-
-/** The front-desk station on a tablet. */
-const tablet = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption?: string,
-): ProductShot => ({
-  frame: "tablet",
-  src: `/shots/home/${name}.webp`,
-  width,
-  height,
-  alt,
-  ...(caption ? { caption } : {}),
-});
-
-/** One part of a screen, cropped. */
-const detail = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption?: string,
-): ProductShot => ({
-  frame: "detail",
-  src: `/shots/home/${name}.webp`,
-  width,
-  height,
-  alt,
-  ...(caption ? { caption } : {}),
-});
-
-/** An app screen in a phone. */
-const phone = (
-  name: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption?: string,
-): ProductShot => ({
-  frame: "phone",
-  src: `/shots/home/${name}.webp`,
-  width,
-  height,
-  alt,
-  ...(caption ? { caption } : {}),
 });
 
 /** The people with their own screens (the facts strip counts them). */
@@ -145,7 +118,7 @@ const PRICING: HomePricingSection = {
       icon: "bell",
     },
     {
-      text: "Plan prices are before VAT. The fees your families see always include VAT",
+      text: "No VAT is charged on Academorix plans. The fees your families see include VAT where it applies",
       icon: "receipt",
     },
   ],
@@ -178,22 +151,301 @@ const APPS: HomeAppsSection = {
     },
   ],
   shots: [
-    phone(
+    shot(
       "app-coach-register",
-      602,
-      1338,
       "A coach marks the U12 Girls register on a phone: Present, Late, Absent or Excused for each athlete, saved as they go",
       "Coach: the next session, replies and the register.",
     ),
-    phone(
+    shot(
       "app-family-card",
-      602,
-      1356,
-      "The family app opens a child's new player card from their coach, with the week, payments and family in the tab bar. The child's name is hidden here.",
+      "The family app opens a child's new player card from their coach, with the week, payments and family in the tab bar.",
       "Family: every child's week, their card and every invoice.",
     ),
   ],
   link: { label: "Download the apps", href: "/download" },
+};
+
+/** Who it's for (board LandPersonasRich, replacing the "By role" tiles). */
+const WHO: PersonaCardsSection = {
+  _type: "personaCards",
+  _key: "roles",
+  anchor: "roles",
+  eyebrow: "Who it's for",
+  title: "Built for everyone on the team",
+  titleMark: "everyone",
+  lede: "Owners run the console; coaches, families and athletes use the app. Each person sees their own screens, and only what their role allows.",
+  officialPhoto: "Official photo",
+  lead: {
+    role: "Academy owners",
+    surface: "Console",
+    name: "Khalid Al Mansoori, owner",
+    photo: "img-034",
+    points: [
+      "See every branch, invoice and register on one screen",
+      "Collect what you are owed without chasing",
+      "Give each person exactly the access their role needs",
+    ],
+    href: "/solutions/academy-owners",
+    linkLabel: "Academorix for owners",
+    shot: shot(
+      "who-owner",
+      "The owner's console home: money collected this month, attendance, active athletes and overdue invoices, collected against billed by month, today's sessions and an Assistant note with a drafted message",
+    ),
+  },
+  apps: [
+    {
+      role: "Coaches",
+      surface: "App",
+      name: "Omar Haddad, head coach",
+      photo: "img-038",
+      points: [
+        "Take the register on the pitch, signal or not",
+        "Rate on the sport's own card in a minute",
+        "Plan Thursday's session and share the board",
+      ],
+      href: "/solutions/coaches",
+      linkLabel: "Academorix for coaches",
+      shot: shot(
+        "who-coach",
+        "Omar Haddad's register for U12 Girls: two still to mark, Layla marked late, and a button to mark the rest present",
+      ),
+    },
+    {
+      role: "Families",
+      surface: "App",
+      name: "Fatima Al Zaabi, guardian",
+      avatar: "/shots/home/avatars/fatima.svg",
+      points: [
+        "See every child's week in one place",
+        "Collect with a one-time pickup code",
+        "Pay fees and sign forms from the phone",
+      ],
+      href: "/solutions/families",
+      linkLabel: "Academorix for families",
+      shot: shot(
+        "who-family",
+        "Fatima Al Zaabi's Today: Zayd checked in at 16:24 for U10 Boys football, today's pickup code and a note from Omar Haddad",
+      ),
+    },
+    {
+      role: "Athletes",
+      surface: "App",
+      name: "Zayd, U10 Boys",
+      avatar: "/shots/home/avatars/zayd.svg",
+      points: [
+        "Watch the card move up a tier",
+        "See what the coach wants next",
+        "Know their role before Thursday",
+      ],
+      href: "/solutions/athletes",
+      linkLabel: "Academorix for athletes",
+      shot: shot(
+        "who-athlete",
+        "Zayd's Progress: his Gold card at 77, his ratings since September and what to work on next",
+      ),
+    },
+  ],
+  more: [
+    {
+      role: "Front desk",
+      name: "Noor Kareem",
+      photo: "img-048",
+      line: "Check-in, visitors and pickup at the busiest hour",
+      href: "/solutions/front-desk",
+    },
+    {
+      role: "Medical staff",
+      name: "Dr Leila Farouk",
+      photo: "img-042",
+      line: "Health records only the right people open",
+      href: "/solutions/medical-staff",
+    },
+    {
+      role: "Admins",
+      name: "Mariam Saleh",
+      photo: "img-036",
+      line: "Registrations, roles and the academy's settings",
+      href: "/solutions/academy-owners#jobs",
+    },
+  ],
+};
+
+/**
+ * The four children of the player card (board LandPlayerCardHolo): first names only, the values a
+ * coach entered. The overall, the tier, the stat names and the time format come from the sport
+ * registry (`holo/card-model.ts`).
+ */
+const HOLO_CARDS: HoloCardData[] = [
+  {
+    key: "zayd",
+    sport: "football",
+    name: "Zayd",
+    photo: "img-003",
+    avatar: "/shots/home/avatars/zayd.svg",
+    group: "U10 Boys",
+    ageGroup: "U10",
+    season: "2026/27",
+    academy: "Elite Sports Academy",
+    chips: ["MID", "Right"],
+    role: "Midfield",
+    values: [
+      { key: "pac", value: 75 },
+      { key: "sho", value: 74 },
+      { key: "pas", value: 74 },
+      { key: "dri", value: 80 },
+      { key: "def", value: 75 },
+      { key: "phy", value: 82 },
+    ],
+    improved: ["pas", "dri"],
+    period: "This season · 1 Sep to 14 Nov",
+    totals: [
+      { value: "31/34", label: "sessions" },
+      { value: "8", label: "matches" },
+      { value: "3", label: "goals" },
+    ],
+    measured: "Measured: top speed 24.1 km/h, 9 Nov",
+    quote: "Passing range is much better this term. Next: tracking runners.",
+    approvedBy: { line: "Approved by Omar Haddad · 3 Nov 2026", photo: "img-038" },
+  },
+  {
+    key: "layla",
+    sport: "volleyball",
+    name: "Layla",
+    avatar: "/shots/home/avatars/layla.svg",
+    group: "U14 Girls",
+    ageGroup: "U14",
+    season: "2026/27",
+    academy: "Elite Sports Academy",
+    chips: ["Outside", "Right"],
+    role: "Outside hitter",
+    values: [
+      { key: "serve", value: 84 },
+      { key: "reception", value: 86 },
+      { key: "setting", value: 83 },
+      { key: "attack", value: 89 },
+      { key: "block", value: 85 },
+      { key: "defense", value: 88 },
+    ],
+    improved: ["attack"],
+    period: "This season · 1 Sep to 14 Nov",
+    totals: [
+      { value: "28/30", label: "sessions" },
+      { value: "9", label: "matches" },
+      { value: "14", label: "aces" },
+    ],
+    measured: "Measured: vertical jump 46 cm, 6 Nov",
+    quote: "Reads the setter early now. Next: a steadier jump serve.",
+    approvedBy: { line: "Approved by Omar Haddad · 7 Nov 2026", photo: "img-038" },
+  },
+  {
+    key: "lina",
+    sport: "swimming",
+    name: "Lina",
+    avatar: "/shots/home/avatars/lina.svg",
+    group: "Swim Level 2",
+    season: "2026/27",
+    academy: "Elite Sports Academy",
+    chips: ["Freestyle"],
+    headline: "50 m freestyle, best",
+    role: "Freestyle",
+    values: [
+      { key: "free50", value: 34.82 },
+      { key: "back50", value: 41.1 },
+      { key: "breast50", value: 46.35 },
+      { key: "fly50", value: 39.9 },
+    ],
+    improved: ["free50", "fly50"],
+    period: "This season · 1 Sep to 14 Nov",
+    totals: [
+      { value: "22/24", label: "sessions" },
+      { value: "2", label: "galas" },
+      { value: "3", label: "bests" },
+    ],
+    measured: "Timed on touchpads: gala, 2 Nov",
+    quote: "Turns are quicker. Next: a steady breathing pattern on backstroke.",
+    approvedBy: { line: "Approved by Sara Nasser · 4 Nov 2026", photo: "img-040" },
+    pickLine: "Swimming · best times",
+  },
+  {
+    key: "maya",
+    sport: "gymnastics",
+    name: "Maya",
+    avatar: "/shots/home/avatars/maya.svg",
+    group: "Gymnastics Juniors",
+    season: "2026/27",
+    academy: "Elite Sports Academy",
+    chips: ["Artistic"],
+    role: "Artistic",
+    level: 4,
+    values: [
+      { key: "floor", value: 6 },
+      { key: "vault", value: 5 },
+      { key: "bars", value: 4 },
+      { key: "beam", value: 7 },
+    ],
+    improved: ["beam"],
+    period: "This season · 1 Sep to 14 Nov",
+    totals: [
+      { value: "26/28", label: "sessions" },
+      { value: "1", label: "competition" },
+      { value: "5", label: "new skills" },
+    ],
+    measured: "Signed off on video, 10 Nov",
+    quote: "Beam is steady and confident. Next: the kip on bars.",
+    approvedBy: { line: "Approved by Sara Nasser · 10 Nov 2026", photo: "img-040" },
+  },
+];
+
+/** The player card (board LandPlayerCardHolo, replacing "Switch sport, watch the card change"). */
+const CARDS: PlayerCardHoloSection = {
+  _type: "playerCardHolo",
+  _key: "sports",
+  anchor: "sports",
+  tone: "night",
+  eyebrow: "Player cards",
+  title: "A card worth earning",
+  titleMark: "earning",
+  lede: "Coaches rate on the sport's own card. Players and families get it in the app: a card that tilts, catches the light and turns over, and moves up a tier when the numbers do.",
+  points: [
+    "Every sport its own card: ratings for football and volleyball, best times for swimming, levels for gymnastics, belts for karate",
+    "Rated against the age group, approved by the coach before a family sees it",
+    "Measured data from wearables and timing becomes a number only when the coach approves it",
+    "A photo only with consent; otherwise the child's own drawn character",
+  ],
+  links: [
+    { label: "See player development", href: "/product/coaching" },
+    { label: "Explore every sport", href: "/sports" },
+  ],
+  cards: HOLO_CARDS,
+  labels: {
+    showBack: "Show the back",
+    showFront: "Show the front",
+    hint: "Point at the card to tilt it. Press it to turn it over.",
+    hintTouch: "Tap the card to turn it over.",
+    pickTitle: "Pick a card",
+    pickBody: "Four children, four sports, one card built from each sport's own fields.",
+    ladderTitle: "How a tier is earned",
+    ladderBody:
+      "The overall is the average of the ratings on the card, against the age group. Times and levels have no tier: they move with personal bests and skills signed off.",
+    tierRules: {
+      bronze: "Overall under {silver}",
+      silver: "Overall {silver} to {silverTop}",
+      gold: "Overall {gold} to {goldTop}",
+      elite: "{elite} and over, with foil",
+    },
+    against: "vs {group}",
+    ratingsAgainst: "Ratings, against {group}",
+    personalBests: "Personal bests",
+    bestTimes: "Best times, 50 m",
+    level: "Level {level}",
+    skillsFor: "Skills signed off for level {next}",
+    of: "{passed} of {total}",
+    pb: "PB",
+    srRating:
+      "{name}'s {sport} card. {tier}, overall {overall} against the {group} age group. {stats}.",
+    srTimes: "{name}'s {sport} card. No tier: best times. {stats}.",
+    srLevel: "{name}'s {sport} card. Level {level}. Skills signed off: {stats}.",
+  },
 };
 
 const SECTIONS: Section[] = [
@@ -203,18 +455,35 @@ const SECTIONS: Section[] = [
     eyebrow: "The operating system for sports academies",
     title: "Every sport. One academy.",
     titleMark: "One",
-    body: "Schedules, squads, attendance, progress, safe pickup and payments, for football pitches and swimming pools, dojos and courts, across every branch. One console for the people who run the academy, one app for everyone around it.",
+    body: "Schedules, squads, attendance, progress, safe pickup and payments, for football pitches and swimming pools, dojos and courts, across every branch.",
+    bodyShort: "One platform for every session, family and payment.",
     ctas: [
       { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       { label: TRIAL_LABEL, href: START_TRIAL_HREF, variant: "secondary" },
       { label: "Explore the platform", href: "/features", variant: "tertiary" },
     ],
+    secondaryShort: "Free trial",
     note: "The trial needs no card.",
     personasLabel: "See it as",
+    carousel: {
+      label: "Academorix as each person sees it",
+      previous: "Previous person",
+      next: "Next person",
+      pause: "Pause the tour",
+      play: "Play the tour",
+      count: "{n} of {total}",
+    },
+    phoneOrder: ["parent", "coach", "frontDesk", "medical", "owner", "athlete"],
     personas: [
       {
         key: "owner",
         label: "Owner",
+        line: "Every branch, the money and the safety counts on one screen",
+        person: {
+          name: "Khalid Al Mansoori",
+          line: "Owner, Elite Sports Academy",
+          photo: "img-034",
+        },
         headline: "The whole academy on one screen",
         points: [
           "Every branch's sessions, athletes and capacity",
@@ -225,17 +494,16 @@ const SECTIONS: Section[] = [
         console: "overview",
         href: "/solutions/academy-owners",
         linkLabel: "Academorix for academy owners",
-        shot: browser(
-          "persona-owner",
-          1424,
-          872,
+        shot: shot(
+          "scene-owner",
           "The owner's overview in the console: athletes, attendance, money collected and overdue, staff cover gaps and safety counts for the term",
-          "The owner's overview: the term, the money and the safety counts on one page.",
         ),
       },
       {
         key: "coach",
         label: "Coach",
+        line: "Today's plan, the register and the squad on the touchline",
+        person: { name: "Omar Haddad", line: "Head football coach", photo: "img-038" },
         headline: "Run the session, not the admin",
         points: [
           "Today's sessions and who's actually coming",
@@ -246,17 +514,16 @@ const SECTIONS: Section[] = [
         console: "schedule",
         href: "/solutions/coaches",
         linkLabel: "Academorix for coaches",
-        shot: browser(
-          "persona-coach",
-          1200,
-          752,
-          "The coach's Home in the console: today's three sessions with the register to open, what needs the coach, the two teams they coach and the Assistant. Children's names are hidden here.",
-          "A coach's day: sessions, replies, registers and plans, for their teams only.",
+        shot: shot(
+          "scene-session-plan",
+          "A coach opens today's U10 Boys session plan on a phone: the squad count, the minutes planned and the four steps from warm-up to cool-down",
         ),
       },
       {
         key: "frontDesk",
         label: "Front desk",
+        line: "Check-in, visitors and verified pickups at the desk",
+        person: { name: "Noor Kareem", line: "Front desk", photo: "img-048" },
         headline: "A calm desk at the busiest hour",
         points: [
           "Who is arriving, and check-in by name, phone or pass",
@@ -267,17 +534,16 @@ const SECTIONS: Section[] = [
         console: "schedule",
         href: "/solutions/front-desk",
         linkLabel: "Academorix for front desk",
-        shot: browser(
-          "persona-front-desk",
-          1200,
-          736,
-          "The front desk home for Noor at Downtown Sports Park: live figures, the Assistant, check-in by name, phone or pass, three things that need the desk and who is arriving now",
-          "The desk at 16:18: who is arriving, what needs the desk, and check-in by name, phone or pass.",
+        shot: shot(
+          "scene-station",
+          "The front-desk station on a tablet: arrivals to check in, who is on site and a verified pickup",
         ),
       },
       {
         key: "medical",
         label: "Medical",
+        line: "The medical card, only while you are on duty",
+        person: { name: "Dr Leila Farouk", line: "Medical lead", photo: "img-042" },
         headline: "Health records, kept close",
         points: [
           "Profiles, clearances, injuries and return to play in one place",
@@ -288,17 +554,20 @@ const SECTIONS: Section[] = [
         console: "overview",
         href: "/solutions/medical-staff",
         linkLabel: "Academorix for medical staff",
-        shot: browser(
-          "persona-medical",
-          1200,
-          752,
-          "Medical and clearances in the console for medical staff: 3 injured, 2 cleared to return, 4 clearances expired and 9 with none on file, and a list of athletes with their status and the note coaches see. Names are hidden here.",
-          "The medical list: status, clearance and the note coaches see.",
+        shot: shot(
+          "scene-medical",
+          "A coach on duty opens a child's medical card on a phone: the emergency plan, allergies, medication and emergency contacts",
         ),
       },
       {
         key: "parent",
         label: "Family",
+        line: "The week, pickup codes, payments and messages",
+        person: {
+          name: "Fatima Al Zaabi",
+          line: "Parent of Zayd and Aisha",
+          avatar: "/shots/home/avatars/fatima.svg",
+        },
         headline: "Every child, one calm app",
         points: [
           "All your children's weeks together",
@@ -309,17 +578,16 @@ const SECTIONS: Section[] = [
         console: "finance",
         href: "/solutions/families",
         linkLabel: "Academorix for families",
-        shot: phone(
-          "persona-family",
-          602,
-          1338,
-          "The family app's week for two children: football and karate sessions from Monday to Sunday, each with the child, the place and the reply, and one still waiting for an answer. Children's names are hidden here.",
-          "Every child's week in one list, whatever they play.",
+        shot: shot(
+          "scene-pickup",
+          "The family app shows a one-time pickup code for the relative collecting, with the time it expires",
         ),
       },
       {
         key: "athlete",
         label: "Athlete",
+        line: "Their card, their progress and their next session",
+        person: { name: "Zayd", line: "Athlete, U10 Boys", avatar: "/shots/home/avatars/zayd.svg" },
         headline: "Your card, your progress",
         points: [
           "A card shaped by your sport",
@@ -330,12 +598,9 @@ const SECTIONS: Section[] = [
         console: "progress",
         href: "/solutions/athletes",
         linkLabel: "Academorix for athletes",
-        shot: detail(
-          "persona-athlete",
-          680,
-          518,
-          "A football player card: Gold tier, overall 76 against the U12 age group, six ratings",
-          "Every athlete gets a card, rated against their age group.",
+        shot: shot(
+          "scene-athlete",
+          "The athlete's own player card in the app, with the week, payments and family in the tab bar",
         ),
       },
     ],
@@ -356,7 +621,10 @@ const SECTIONS: Section[] = [
           "roles with their own screens: owner, admin, coach, front desk, finance, medical, family and athlete",
       },
       { value: "4", label: "access layers: academy, branch, team, person" },
-      { value: "2", label: "languages, English and Arabic, with right to left" },
+      {
+        value: String(LOCALES.length),
+        label: "languages: English, Arabic and Russian, with right to left",
+      },
     ],
   },
   {
@@ -383,10 +651,8 @@ const SECTIONS: Section[] = [
         body: "Timetables for every branch, replies from families, the register on the coach's phone even with no signal, and check-in at the desk or by pass.",
         icon: "calendar",
         who: ["owner", "coach", "frontDesk", "family"],
-        shot: browser(
+        shot: shot(
           "mod-schedule",
-          624,
-          266,
           "The week calendar for all branches: sessions by day and venue, a pitch clash marked on Friday, and the selected session with its replies and a fix for the clash",
         ),
         href: "/product/schedule",
@@ -398,10 +664,8 @@ const SECTIONS: Section[] = [
         body: "Trials, registrations and waitlists in one queue. A desk home for check-in, visitors and pickup at the busiest hour.",
         icon: "briefcase",
         who: ["admin", "frontDesk", "family"],
-        shot: browser(
+        shot: shot(
           "mod-front-desk",
-          624,
-          266,
           "The front desk home for Noor at Downtown Sports Park: live figures, the Assistant, check-in by name, phone or pass, three things that need the desk and who is arriving now",
         ),
         href: "/product/front-desk",
@@ -413,10 +677,8 @@ const SECTIONS: Section[] = [
         body: "A player card shaped by each sport, assessments against the age group, and drills and session plans drawn once in Coach Studio.",
         icon: "medal",
         who: ["coach", "athlete", "family"],
-        shot: detail(
+        shot: shot(
           "mod-coaching",
-          624,
-          338,
           "Coach Studio's set builder for swimming: Tuesday aerobic set for Swim Level 2 in a 25 m pool, with warm-up, cool-down, an AI draft main set of 8×100 free on 1:45, totals by zone and lanes",
         ),
         href: "/product/coaching",
@@ -428,11 +690,9 @@ const SECTIONS: Section[] = [
         body: "Pickup codes, consent, a medical card only the coach on duty can open, incidents, emergency alerts and safeguarding cases.",
         icon: "shield",
         who: ["medical", "coach", "family"],
-        shot: detail(
+        shot: shot(
           "mod-safety",
-          624,
-          306,
-          "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting. Children's names are hidden here.",
+          "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
         ),
         href: "/product/safety",
         linkLabel: "Safety tour",
@@ -443,10 +703,8 @@ const SECTIONS: Section[] = [
         body: "Memberships, invoices and card payments in one ledger, refunds with a reason, and payroll with bank details masked.",
         icon: "card",
         who: ["owner", "finance", "family"],
-        shot: browser(
+        shot: shot(
           "mod-money",
-          624,
-          266,
           "The November pay run: steps from draft to paid, gross and net pay, and payslips with bank accounts and labour numbers masked to the last four digits",
         ),
         href: "/product/money",
@@ -458,10 +716,8 @@ const SECTIONS: Section[] = [
         body: "Messages with a guardian copied on every staff thread with a child, announcements, and a community feed with moderation.",
         icon: "comments",
         who: ["coach", "family", "athlete"],
-        shot: detail(
+        shot: shot(
           "mod-community",
-          624,
-          338,
           "Community feed: a coach's post about the U12 Girls skills block with three photos shown as plain tiles here, and a post by an athlete under 18 held for approval",
         ),
         href: "/product/families",
@@ -473,10 +729,8 @@ const SECTIONS: Section[] = [
         body: "Campaigns only to adults who said yes, a consent ledger, and website numbers without cookies.",
         icon: "megaphone",
         who: ["owner", "admin"],
-        shot: browser(
+        shot: shot(
           "mod-marketing",
-          624,
-          266,
           "The Campaigns page in the console: five campaigns with their state, channels, audience and results, and the month's text message allowance",
         ),
         href: "/product/marketing",
@@ -489,11 +743,9 @@ const SECTIONS: Section[] = [
         body: "Answers that show their sources, and drafts a person confirms. Off until an owner switches it on.",
         icon: "bulb",
         who: ["owner", "coach", "family"],
-        shot: browser(
+        shot: shot(
           "mod-ai",
-          624,
-          266,
-          "The Assistant panel beside the Athletes list: it answers which U12 Girls families have not paid, with their names hidden here, and waits for approval before sending 3 reminders",
+          "The Assistant panel beside the Athletes list: it answers which U12 Girls families have not paid, for Lina, Maya and Layla, and waits for approval before sending 3 reminders",
         ),
         href: "/ai",
         linkLabel: "AI tour",
@@ -505,10 +757,8 @@ const SECTIONS: Section[] = [
         body: "Payments with Stripe, text messages, accounting and wearables connect today. One catalogue, priced once, is on its way.",
         icon: "layers",
         who: ["owner", "finance"],
-        shot: browser(
+        shot: shot(
           "mod-apps",
-          624,
-          266,
           "The Apps catalogue in the console: the academy's apps with their providers and status, and the Run the money category with Payments, Accounting and Payroll",
           undefined,
           "coming",
@@ -518,39 +768,7 @@ const SECTIONS: Section[] = [
       },
     ],
   },
-  {
-    _type: "solutionIndex",
-    _key: "roles",
-    anchor: "roles",
-    eyebrow: "Who it's for",
-    title: "Built for everyone on the team",
-    titleMark: "everyone",
-    lede: "Each person gets their own screens and sees only what their role allows. Find yours, or find the kind of organisation you run.",
-    kind: "role",
-    large: true,
-    exploreLabel: "Explore",
-    label: "By role",
-    cards: [
-      {
-        slug: "academy-owners",
-        line: "Every branch, every invoice, one console",
-        linkLabel: "For academy owners",
-      },
-      { slug: "coaches", line: "Run the session, not the admin", linkLabel: "For coaches" },
-      {
-        slug: "front-desk",
-        line: "Check-in, visitors and pickup at the busiest hour",
-        linkLabel: "For front desk",
-      },
-      {
-        slug: "medical-staff",
-        line: "Health records only the right people open",
-        linkLabel: "For medical staff",
-      },
-      { slug: "families", line: "Every child, one calm app", linkLabel: "For families" },
-      { slug: "athletes", line: "Your card, your progress, your goals", linkLabel: "For athletes" },
-    ],
-  },
+  WHO,
   {
     _type: "solutionIndex",
     _key: "organisations",
@@ -599,134 +817,7 @@ const SECTIONS: Section[] = [
       },
     ],
   },
-  {
-    _type: "sportSwitcher",
-    _key: "sports",
-    anchor: "sports",
-    tone: "muted",
-    eyebrow: "Every sport, its own card",
-    title: "Switch sport, watch the card change",
-    lede: "One player card, driven by the sport registry. The brand stays; the sport changes the pattern, the pictogram and the words. Any sport we have not coded yet runs on the universal profile from day one.",
-    sports: [...REGISTRY_SPORTS, "generic"],
-    link: { label: "Explore every sport", href: "/sports" },
-    cards: [
-      {
-        sport: "football",
-        label: "Football",
-        shot: detail(
-          "card-football",
-          512,
-          438,
-          "A football player card: Gold tier, midfielder on the right foot, overall 76 against the U12 age group, with six ratings. The child's name is hidden here.",
-          "Football gets a rating card, swimming a lane card with times, karate a belt card.",
-        ),
-      },
-      {
-        sport: "handball",
-        label: "Handball",
-        shot: detail(
-          "card-handball",
-          512,
-          436,
-          "A handball rating card: Gold tier, centre back with the right hand, overall 76 against the U16 age group, with five ratings. The child's name is hidden here.",
-          "Handball gets a rating card with throwing, passing and defence.",
-        ),
-      },
-      {
-        sport: "basketball",
-        label: "Basketball",
-        shot: detail(
-          "card-basketball",
-          512,
-          590,
-          "A basketball stat line card: Silver tier, point guard, overall 70 against the U14 age group over 9 games, with five ratings and points, rebounds, assists and shooting per game. The child's name is hidden here.",
-          "Basketball gets a stat line from every game.",
-        ),
-      },
-      {
-        sport: "volleyball",
-        label: "Volleyball",
-        shot: detail(
-          "card-volleyball",
-          512,
-          436,
-          "A volleyball rating card: Silver tier, setter, overall 70 against the U14 age group, with six ratings. The child's name is hidden here.",
-          "Volleyball gets a rating card from serve to block.",
-        ),
-      },
-      {
-        sport: "tennis",
-        label: "Tennis",
-        shot: detail(
-          "card-tennis",
-          512,
-          438,
-          "A tennis ladder card: Silver tier, right-handed, overall 71 against the U14 age group, third of 12 on the ladder, with five ratings. The child's name is hidden here.",
-          "Tennis gets a ladder card with a place on the club ladder.",
-        ),
-      },
-      {
-        sport: "padel",
-        label: "Padel",
-        shot: detail(
-          "card-padel",
-          512,
-          436,
-          "A padel ladder card: Silver tier, right side, overall 69 against the U16 age group, second of 10 on the ladder, with five ratings. The child's name is hidden here.",
-          "Padel gets a ladder card with play off the walls.",
-        ),
-      },
-      {
-        sport: "swimming",
-        label: "Swimming",
-        shot: detail(
-          "card-swimming",
-          512,
-          514,
-          "A swimming card of personal bests in freestyle, backstroke, breaststroke and butterfly over 50 metres, one with no time yet. The child's name is hidden here.",
-          "Swimming gets a lane card with personal bests.",
-        ),
-      },
-      {
-        sport: "athletics",
-        label: "Athletics",
-        shot: detail(
-          "card-athletics",
-          512,
-          512,
-          "An athletics card of best marks in sprints: 100 m, 200 m, a 400 m with no time yet, and the long jump. The child's name is hidden here.",
-          "Athletics gets best marks for every event.",
-        ),
-      },
-      {
-        sport: "gymnastics",
-        label: "Gymnastics",
-        shot: detail(
-          "card-gymnastics",
-          512,
-          512,
-          "A gymnastics level card: level 4 artistic, with skills passed towards level 5 on floor, vault, bars and beam. The child's name is hidden here.",
-          "Gymnastics gets a level card, skill by skill.",
-        ),
-      },
-      {
-        sport: "karate",
-        label: "Karate",
-        shot: detail(
-          "card-karate",
-          512,
-          314,
-          "A karate belt card: Silver tier, orange belt with 2 of 3 stripes, with kihon and kata rated and kumite not assessed. The child's name is hidden here.",
-          "Karate gets a belt card with stripes and gradings.",
-        ),
-      },
-      {
-        sport: "generic",
-        label: "Any other sport",
-        note: "Any other sport runs on the universal profile from day one: attendance, sessions, goals and a coach's notes, in your sport's own words.",
-      },
-    ],
-  },
+  CARDS,
   {
     _type: "safetyHighlight",
     _key: "safety-highlight",
@@ -762,10 +853,8 @@ const SECTIONS: Section[] = [
     ],
     note: "In every plan. Child safety is never counted against an allowance or locked.",
     link: { label: "Explore guardian safety", href: "/safety" },
-    shot: phone(
+    shot: shot(
       "safety-pickup",
-      602,
-      1058,
       "The family app shows a one-time pickup code for the person collecting, with the time it expires. The child's name is hidden here.",
       "Families send a one-time code to whoever collects. It works once.",
     ),
@@ -836,10 +925,8 @@ const SECTIONS: Section[] = [
     title: "Know who turns up and who owes what",
     lede: "Attendance by week, and money collected against billed by month. The console turns the week's records into charts an owner reads in seconds, and the Assistant can explain any number on them.",
     note: "Sample records from Elite Sports Academy. Your console shows your own.",
-    shot: detail(
+    shot: shot(
       "academy-charts",
-      1282,
-      1156,
       "Two widgets from the owner's overview: collected against billed by month, and the attendance rate by week for 12 weeks",
     ),
     link: { label: "See reports", href: "/solutions/academy-owners" },
@@ -909,10 +996,8 @@ const SECTIONS: Section[] = [
       "Each family chooses their language; the academy doesn't have to",
       "Times and amounts stay readable in both directions",
     ],
-    shot: detail(
+    shot: shot(
       "rtl-athletes",
-      1282,
-      468,
       "The Athletes list in the console in Arabic, right to left: names, teams, attendance and status",
       "Every screen works in Arabic, right to left.",
     ),

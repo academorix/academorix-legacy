@@ -8,6 +8,7 @@ import type { SectionProps } from "../types";
 import { AppBeta } from "./beta";
 import { AppFind } from "./find";
 import { DownloadFiles } from "./files";
+import { AppGet } from "./get";
 import { DownloadHub } from "./hub";
 import { AppOptions } from "./options";
 import { DownloadStart, DownloadTour } from "./start";
@@ -20,6 +21,7 @@ export const SECTIONS: Record<string, AnyRenderer> = {
   downloadStart: DownloadStart as AnyRenderer,
   downloadTour: DownloadTour as AnyRenderer,
   appOptions: AppOptions as AnyRenderer,
+  appGet: AppGet as AnyRenderer,
   appFind: AppFind as unknown as AnyRenderer,
   appBeta: AppBeta as unknown as AnyRenderer,
 };

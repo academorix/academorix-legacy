@@ -6,7 +6,7 @@
  * next plan's price for the same academy. Extra athletes are not billed yet, so a plan fits only up
  * to its athletes (and the tolerance `quote` allows).
  */
-import { formatMoney, money } from "@academorix/domain";
+import { money } from "@academorix/domain";
 import { Label, Slider } from "@heroui/react";
 import { useState } from "react";
 
@@ -16,6 +16,7 @@ import { fill } from "@/lib/marketing/copy";
 import { More, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { useSiteCopy } from "../../util/site-copy";
+import { formatPrice } from "./format";
 import { BillingSwitch, Stepper } from "./controls";
 import { billed, formatFee, priceIn, quote } from "./pricing-math";
 import { usePricing } from "./state";
@@ -137,7 +138,7 @@ export function PricingEstimator({
               </p>
               <p className="ld-price">
                 <span className="sr-only">{labels.pricing.estimateSr}</span>
-                <b>{formatMoney(q.total)}</b>
+                <b>{formatPrice(q.total)}</b>
                 <span>
                   {s.billing === "annual"
                     ? labels.pricing.perMonthBilledYearly
@@ -154,15 +155,15 @@ export function PricingEstimator({
                       })
                     : q.plan.name}
                 </dt>
-                <dd>{formatMoney(q.planPrice)}</dd>
+                <dd>{formatPrice(q.planPrice)}</dd>
               </dl>
               <p className="ld-small text-muted">
-                {land ? fill(land.perAthlete, { price: formatMoney(perAthlete) }) : null}{" "}
+                {land ? fill(land.perAthlete, { price: formatPrice(perAthlete) }) : null}{" "}
                 {land && q.plan.paymentFeeBps !== null
                   ? fill(land.cardFee, { fee: formatFee(q.plan.paymentFeeBps) })
                   : null}{" "}
                 {land && next && nextPrice
-                  ? fill(land.nextPlan, { plan: next.name, price: formatMoney(nextPrice.perMonth) })
+                  ? fill(land.nextPlan, { plan: next.name, price: formatPrice(nextPrice.perMonth) })
                   : null}
               </p>
               <Actions>
@@ -186,7 +187,7 @@ export function PricingEstimator({
                 <p className="font-semibold tabular-nums">
                   {custom.name}:{" "}
                   {fill(labels.pricing.fromPerMonth, {
-                    price: formatMoney(priceIn(custom.fromPrice, s.currency)),
+                    price: formatPrice(priceIn(custom.fromPrice, s.currency)),
                   })}
                 </p>
               ) : null}

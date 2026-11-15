@@ -36,6 +36,14 @@ export interface DownloadWebStep {
 }
 
 /**
+ * One first-launch step. A step for `linux` shows only once a release carries a Linux file (the
+ * Mac and Windows steps always show).
+ */
+export interface DownloadLaunchStep extends DownloadWebStep {
+  platform?: "mac" | "windows" | "linux";
+}
+
+/**
  * `downloadHub` — the top of `/download`: the hero with a panel for the visitor's own device
  * (known only in the browser), then "Choose your device": a card per desktop platform, the phone
  * apps with the store buttons and a QR code to `/app`, and the console in a browser.
@@ -44,6 +52,8 @@ export interface DownloadHubSection extends SectionBase {
   _type: "downloadHub";
   title: string;
   body: string;
+  /** The same line naming Linux too: used instead of `body` once a release carries a Linux file. */
+  bodyLinux?: string;
   lead: {
     /** `{platform}`. */
     title: string;
@@ -113,7 +123,8 @@ export interface DownloadFilesSection extends SectionBase {
   /** `{date}`. */
   released: string;
   releaseNotes: LinkRef;
-  columns: { file: string; for: string; checksum: string; download: string };
+  /** `size` heads the size column, shown when the release lists file sizes. */
+  columns: { file: string; for: string; size?: string; checksum: string; download: string };
   /** What each kind of file is for. */
   kinds: {
     dmg: string;
@@ -147,7 +158,7 @@ export interface DownloadStartSection extends SectionBase {
   benefits: string[];
   stepsEyebrow?: string;
   stepsTitle: string;
-  steps: DownloadWebStep[];
+  steps: DownloadLaunchStep[];
 }
 
 /** `downloadTour` — install and first launch: the desktop app's screens, two by two, captioned. */
@@ -190,12 +201,26 @@ export interface AppOptionsSection extends SectionBase {
   options: AppOption[];
 }
 
+/**
+ * A card that floats beside the phone while its step is shown (decorative: the step's own words
+ * say the same). `place`: beside the phone's start edge, or at the top or bottom of its end edge.
+ */
+export interface AppFindCallout {
+  _key?: string;
+  icon: "search" | "palette" | "globe";
+  title: string;
+  detail: string;
+  place: "start" | "end-top" | "end-bottom";
+}
+
 /** One step from download to the academy, with the phone screen it shows. */
 export interface AppFindStep {
   _key?: string;
   title: string;
   body: string;
   shot: ProductShot;
+  /** Cards beside the phone while this step is shown (wide screens only). */
+  callouts?: AppFindCallout[];
 }
 
 /**
@@ -211,8 +236,26 @@ export interface AppFindSection extends SectionBase {
   playLabel: string;
 }
 
+/**
+ * `appGet` — "Get the Academorix app": the store buttons beside a card with the QR code to `/app`
+ * (which sends a phone to the App Store or Google Play). Links from the site config.
+ */
+export interface AppGetSection extends SectionBase {
+  _type: "appGet";
+  title: string;
+  body: string;
+  qr: {
+    title: string;
+    body: string;
+    /** The address the code opens, printed under it ("academorix.com/app"). */
+    url: string;
+    alt: string;
+  };
+}
+
 export type LandAppsSection =
   | DownloadHubSection
+  | AppGetSection
   | DownloadFilesSection
   | DownloadStartSection
   | DownloadTourSection

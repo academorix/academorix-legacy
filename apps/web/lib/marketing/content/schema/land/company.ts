@@ -17,6 +17,13 @@ import type { ProductShot, ShipStatus } from "../land";
 export type CompanyFlag = "AE" | "SA";
 
 /**
+ * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a
+ * screen, a list). Drawn by `components/land/sections/company/parts.tsx` `CompanyIcon`.
+ */
+export const COMPANY_ICON_KEYS = ["question", "pencil", "picture", "display", "list"] as const;
+export type CompanyIconKey = IconKey | (typeof COMPANY_ICON_KEYS)[number];
+
+/**
  * `companyFacts` — short facts about the company: where it works, its languages, its prices,
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
  * section head; `columns` as the contact page's three columns, each with an icon on its tile.
@@ -29,7 +36,7 @@ export interface CompanyFactsSection extends SectionBase {
     body: string;
     /** Flags drawn before the title (the strip) or the body (the columns). */
     flags?: CompanyFlag[];
-    icon?: IconKey;
+    icon?: CompanyIconKey;
     link?: LinkRef;
   }[];
 }
@@ -46,7 +53,7 @@ export interface AboutTeamSection extends SectionBase {
     /** The person's name, only once they agree to it being shown. */
     name?: string;
     body: string;
-    icon?: IconKey;
+    icon?: CompanyIconKey;
   }[];
 }
 
@@ -88,7 +95,7 @@ export interface ContactRoutesSection extends SectionBase {
   items: {
     title: string;
     body: string;
-    icon?: IconKey;
+    icon?: CompanyIconKey;
     /** A button at the foot ("Book a demo"). Never the page's lime action. */
     action?: LinkRef;
     links?: ContactRouteLink[];
@@ -101,14 +108,16 @@ export interface ContactRoutesSection extends SectionBase {
 
 /**
  * `helpChatBand` — the public help chat ("Ask Academorix AI"): what it answers, a picture of it,
- * and the button that opens it. While `status` is `coming` the button is replaced by the chip
- * (the chat is behind a flag that is off).
+ * and the button that opens it. Where the chat is off, the button goes to `href` (the help
+ * centre) instead. `status: "coming"` replaces the button by the chip.
  */
 export interface HelpChatBandSection extends SectionBase {
   _type: "helpChatBand";
   title: string;
   /** The button's words ("Ask a question"). */
   button: string;
+  /** Where the button goes while the help chat is not on (the help centre). */
+  href?: string;
   /** One quiet line beside the button. */
   note?: string;
   status?: ShipStatus;
@@ -171,8 +180,8 @@ export interface CareersHiringSection extends SectionBase {
 export interface PressDownload {
   title: string;
   body: string;
-  icon?: IconKey;
-  /** The file's kind as people know it ("ZIP", "PDF", "Page"). */
+  icon?: CompanyIconKey;
+  /** The file's kind and size as people know it ("ZIP · 0.3 MB", "Page"). */
   format: string;
   /** The file (a download) or a page; unset while `status` is `coming`. */
   href?: string;

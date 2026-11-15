@@ -49,9 +49,20 @@ export interface PersonaHeroSection extends SectionBase {
      * of the `playerCardHolo` section).
      */
     card?: HoloCardData;
+    /** One line under the chosen tab (canvas v22): "Every branch, the money and the safety counts on one screen". */
+    line?: string;
+    /**
+     * The person on the scene's chip (canvas v22, LandHeroScenes): staff with their official
+     * photo (`img-034`), families and athletes with their drawn character (a child by first name).
+     */
+    person?: { name: string; line: string; photo?: string; avatar?: string };
   }[];
   /** The phone's one short sentence under the headline (the 2026-11 hero; `body` on wider screens). */
   bodyShort?: string;
+  /** The secondary action's shorter words in the phone's row of two ("Free trial"). */
+  secondaryShort?: string;
+  /** The persona keys in the order the phone's chips show them (LandHomePhone: family first). */
+  phoneOrder?: string[];
   /** The words of the athlete's card in its scene (the same as the `playerCardHolo` labels). */
   cardLabels?: PlayerCardHoloSection["labels"];
   /** Accessible names of the scene carousel's controls. */
@@ -62,6 +73,8 @@ export interface PersonaHeroSection extends SectionBase {
     play: string;
     /** The carousel's own name ("What each person sees"). */
     label: string;
+    /** The counter beside the pause button and on the stage: "{n} of {total}". */
+    count?: string;
   };
 }
 

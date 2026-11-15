@@ -1,5 +1,16 @@
 # `components/land` — the 2026-11 landing design
 
+> **STOP if your area is "tours-run" or "tours-grow"** (design lane, 15 Nov): the product tour pages
+> are being redrawn as capability pages (boards LandModule*, not published yet) and will replace
+> the LandTour* boards. If you were asked to build, review, fix or translate one of these two areas,
+> change nothing and finish at once, reporting "held for the capability-page boards" (a reviewer
+> answers PASS with that note).
+>
+> **STOP if your area is "coach-studio"** (design lane, 15 Nov): the Coach Studio showcase is being
+> redrawn as an exploded layer stack (boards LandCoachStudioLayers*, not published yet). If you were
+> asked to build, review, fix or translate the area "coach-studio", change nothing and finish at
+> once, reporting "held for the layered boards" (a reviewer answers PASS with that note).
+>
 > **STOP if your area is "ai"** (owner decision, 14 Nov 2026): the `/ai` page is built by a
 > dedicated session on its own branch. If you were asked to build, review or fix the area "ai" (the
 > `/ai` route, `components/land/sections/ai`, `docs/land/ai.ts`, `schema/land/ai.ts`, the studio

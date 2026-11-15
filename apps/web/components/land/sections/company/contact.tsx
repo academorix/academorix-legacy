@@ -3,18 +3,18 @@
  *
  * - `contactRoutes` — one card per kind of question, its action, links and address at the foot;
  * - `helpChatBand` — "Ask Academorix AI": what the public help chat answers, a picture of it and
- *   the button that opens it (a Coming chip while the chat is off).
+ *   the button that opens it (where the chat is off, the button goes to the help centre).
  */
 import { TriangleExclamation } from "@gravity-ui/icons";
 
 import type { ContactRoutesSection, HelpChatBandSection } from "@/lib/marketing/content";
 
-import { Eyebrow, More, Picto, Status, Title } from "../../kit/base";
+import { Eyebrow, More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { AskButton } from "./ask-button";
-import { MailLink } from "./parts";
+import { CompanyPicto, MailLink } from "./parts";
 
 export function ContactRoutes({ section, site }: SectionProps<ContactRoutesSection>) {
   const id = section.anchor ?? section._key;
@@ -42,7 +42,7 @@ export function ContactRoutes({ section, site }: SectionProps<ContactRoutesSecti
             const coming = r.links?.filter((l) => l.status === "coming") ?? [];
             return (
               <li key={r.title} className="ld-feat gap-3.5!">
-                {r.icon ? <Picto icon={r.icon} /> : null}
+                <CompanyPicto icon={r.icon} />
                 <H className="ld-h3">{r.title}</H>
                 <p className="ld-small">{r.body}</p>
                 {r.notice ? (
@@ -104,7 +104,7 @@ export function HelpChatBand({ section, site }: SectionProps<HelpChatBandSection
             {coming ? (
               <Status kind="coming">{site.settings.land.status.coming}</Status>
             ) : (
-              <AskButton>{section.button}</AskButton>
+              <AskButton href={section.href}>{section.button}</AskButton>
             )}
             {section.status === "beta" ? (
               <Status kind="beta">{site.settings.land.status.beta}</Status>

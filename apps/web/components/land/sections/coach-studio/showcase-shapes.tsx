@@ -18,7 +18,7 @@ export function ShapeChooser({ formations }: { formations: StudioFormations }) {
   const label = formations.options.find((o) => o.key === shape)?.label ?? shape;
   return (
     <div className="cx-form">
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div aria-label={formations.label} className="cx-fchips" role="radiogroup">
           {formations.options.map((o) => (
             <label key={o.key} className="cx-fchip">

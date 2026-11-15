@@ -60,12 +60,35 @@ export const personaHero = defineSection(
         obj("card", holoCardFields(), {
           description: "The athlete's scene: a real player card instead of a screen.",
         }),
+        str("line", { description: "One line under the chosen tab (what this person sees)." }),
+        obj(
+          "person",
+          [
+            str("name", { required: true, description: "A child by first name only." }),
+            str("line", {
+              required: true,
+              description: 'Their role: "Owner, Elite Sports Academy".',
+            }),
+            str("photo", { description: "Staff: the official headshot (library id, img-034)." }),
+            str("avatar", {
+              description: "Families and athletes: the drawn character (file path).",
+            }),
+          ],
+          { description: "The person on the scene's chip." },
+        ),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "headline" } } },
     ),
     text("bodyShort", {
       rows: 2,
       description: "The phone's one short sentence under the headline (body on wider screens).",
+    }),
+    str("secondaryShort", {
+      description:
+        "The secondary action's shorter words in the phone's row of two (\"Free trial\").",
+    }),
+    strList("phoneOrder", {
+      description: "Persona keys in the order the phone's chips show them (family first).",
     }),
     obj("cardLabels", holoLabelFields(), {
       description: "The words of the athlete's card in its scene (as the player card section).",
@@ -78,6 +101,7 @@ export const personaHero = defineSection(
         str("next", { required: true }),
         str("pause", { required: true }),
         str("play", { required: true }),
+        str("count", { description: 'The counter: "{n} of {total}".' }),
       ],
       { description: "Accessible names of the scene carousel and its controls." },
     ),

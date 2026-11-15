@@ -25,9 +25,15 @@ export function SportsHero({ section, site }: SectionProps<SportsHeroSection>) {
       <Slab tone="soft" />
       <Bars className="abs end-(--ld-gutter) top-(--ld-sec) max-[899px]:hidden" size="lg" />
       <div className="ld-wrap flex flex-col gap-12 min-[900px]:gap-16">
-        <div className="relative flex max-w-[760px] flex-col items-start gap-6">
+        <div className="sp-fit-text relative flex max-w-[760px] flex-col items-start gap-6">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
+          <Title
+            as="h1"
+            className="sp-fit"
+            id={`${id}-heading`}
+            mark={section.titleMark}
+            size="display"
+          >
             {section.title}
           </Title>
           <p className="ld-lead text-muted">{section.body}</p>
@@ -68,7 +74,7 @@ export function SportHero({ section, doc, site }: SectionProps<SportHeroSection>
           shot && "min-[900px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]",
         )}
       >
-        <div className="flex min-w-0 flex-col items-start gap-6">
+        <div className="sp-fit-text flex min-w-0 flex-col items-start gap-6">
           {section.parent ? (
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
               <li>
@@ -88,7 +94,13 @@ export function SportHero({ section, doc, site }: SectionProps<SportHeroSection>
             </ol>
           ) : null}
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
+          <Title
+            as="h1"
+            className="sp-fit"
+            id={`${id}-heading`}
+            mark={section.titleMark}
+            size="display"
+          >
             {section.title}
           </Title>
           <p className="ld-lead text-muted">{section.body}</p>
@@ -102,7 +114,7 @@ export function SportHero({ section, doc, site }: SectionProps<SportHeroSection>
             </ul>
           ) : null}
           {section.links?.length ? (
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               {section.links.map((l) => (
                 <More key={l.href} href={l.href}>
                   {l.label}

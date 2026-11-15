@@ -54,6 +54,9 @@ const DEMO: PageDoc = {
           selected: "{count} selected",
           remove: "Remove {label}",
           close: "Close",
+          search: "Search",
+          noMatches: "No matches for “{query}”",
+          clearSearch: "Clear search",
         },
         nextTitle: "What happens next",
         next: NEXT,
@@ -81,7 +84,7 @@ const DEMO: PageDoc = {
           ack: {
             from: "Academorix · forms@academorix.com",
             subject: "We've got your demo request",
-            to: "To {email}",
+            to: "To {email} · {date}",
             eyebrow: "Request received",
             title: "Thanks for asking for a demo",
             intro: "Your request reached the Academorix team.",
@@ -96,6 +99,7 @@ const DEMO: PageDoc = {
         },
         failed: {
           kept: "Your answers are still here.",
+          keptLabels: { academy: "Academy", sports: "Sports" },
           edit: "Change my answers",
           retry: {
             lead: "We couldn't send that just now.",

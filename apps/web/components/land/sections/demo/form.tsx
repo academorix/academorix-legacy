@@ -57,7 +57,7 @@ export function DemoFields({
   summary,
   alert,
   pending,
-  planLabel,
+  plans,
   sports,
   trap,
   onTrap,
@@ -78,7 +78,8 @@ export function DemoFields({
   /** A form-level message (a request the server refused without naming a field). */
   alert: string | null;
   pending: boolean;
-  planLabel?: string;
+  /** The plans `?plan=` may name (the notice of the named one shows). */
+  plans: readonly LabeledOption[];
   sports: readonly LabeledOption[];
   trap: string;
   onTrap: (v: string) => void;
@@ -116,12 +117,18 @@ export function DemoFields({
         <h2 className="ld-h3" id={`${formId}-title`}>
           {booking.formTitle}
         </h2>
-        {planLabel ? (
-          <p className="flex items-start gap-2 rounded-(--radius) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground">
+        {/* One notice per plan, hidden; `?plan=` shows its own before the first paint
+            (`./booking.tsx`), so nothing moves after load. */}
+        {plans.map((p) => (
+          <p
+            key={p.id}
+            className="hidden items-start gap-2 rounded-(--radius) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground"
+            data-plan-notice={p.id}
+          >
             <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>{fillNodes(demo.planNotice, { plan: <strong>{planLabel}</strong> })}</span>
+            <span>{fillNodes(demo.planNotice, { plan: <strong>{p.label}</strong> })}</span>
           </p>
-        ) : null}
+        ))}
       </div>
 
       <Honeypot label={common.honeypot} value={trap} onChange={onTrap} />

@@ -15,9 +15,13 @@ import {
   typed,
   typedList,
 } from "../../helpers";
-import { SHIP_STATUSES } from "../../lists";
+import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
+import { ICONS, SHIP_STATUSES } from "../../lists";
 
 const FLAGS = ["AE", "SA"];
+
+/** The shared icons plus the few the company boards draw that the shared set lacks. */
+const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
 
 export const companyFacts = defineSection("companyFacts", "Company facts (strip or columns)", [
   str("layout", {
@@ -36,7 +40,7 @@ export const companyFacts = defineSection("companyFacts", "Company facts (strip 
         list: FLAGS,
         description: "Flags drawn beside the words; the country is always named too.",
       }),
-      iconField(),
+      companyIcon(),
       typed("link", "linkRef"),
     ],
     { required: true, max: 4, preview: { select: { title: "title", subtitle: "body" } } },
@@ -54,7 +58,7 @@ export const aboutTeam = defineSection("aboutTeam", "About: the team", [
           "Only once the person has agreed to their name being shown. Never a made-up person.",
       }),
       text("body", { required: true, rows: 2 }),
-      iconField(),
+      companyIcon(),
     ],
     { required: true, max: 8, preview: { select: { title: "role", subtitle: "name" } } },
   ),
@@ -87,7 +91,7 @@ export const contactRoutes = defineSection("contactRoutes", "Contact routes", [
     [
       str("title", { required: true }),
       text("body", { required: true, rows: 2 }),
-      iconField(),
+      companyIcon(),
       typed("action", "linkRef", {
         description: "A button at the foot of the card. Never the page's lime action.",
       }),
@@ -119,10 +123,13 @@ export const helpChatBand = defineSection(
   "Help chat band",
   [
     str("button", { required: true, description: 'The button\'s words ("Ask a question").' }),
+    str("href", {
+      description: "Where the button goes while the help chat is not on (the help centre).",
+    }),
     str("note", { description: "One quiet line beside the button." }),
     str("status", {
       list: SHIP_STATUSES,
-      description: "Coming: the button is replaced by the chip (the help chat is off).",
+      description: "Coming: the button is replaced by the chip.",
     }),
     typed("shot", "productShot"),
   ],
@@ -190,8 +197,8 @@ export const pressDownloads = defineSection("pressDownloads", "Press kit: downlo
     [
       str("title", { required: true }),
       text("body", { required: true, rows: 2 }),
-      iconField(),
-      str("format", { required: true, description: '"ZIP", "PDF", "Page".' }),
+      companyIcon(),
+      str("format", { required: true, description: 'Kind and size: "ZIP · 0.3 MB", "Page".' }),
       str("href", { description: "The file or page. Leave empty while it is Coming." }),
       str("linkLabel", { description: '"Download", "Open the page".' }),
       bool("download", { description: "On for a file to save (adds the new-tab mark)." }),

@@ -31,7 +31,15 @@ export interface StoreLinks {
 }
 
 const BADGE =
-  "inline-flex h-12 min-w-[156px] items-center gap-2.5 rounded-(--radius) bg-night px-3.5 text-chalk ring-1 ring-chalk/15 transition-colors duration-(--motion-quick) hover:bg-graphite active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100";
+  "inline-flex items-center gap-2.5 rounded-(--radius) bg-night text-chalk ring-1 ring-chalk/15 transition-colors duration-(--motion-quick) hover:bg-graphite active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100";
+const BADGE_SIZE = {
+  md: { box: "h-12 min-w-[156px] px-3.5", line: "text-[10px]", name: "text-base" },
+  lg: {
+    box: "h-13 min-w-[168px] ps-3.5 pe-4.5 rounded-[calc(var(--radius)*2)]",
+    line: "text-[11px]",
+    name: "text-xl leading-none",
+  },
+} as const;
 
 function Badge({
   href,
@@ -40,6 +48,7 @@ function Badge({
   icon,
   line,
   name,
+  size,
 }: {
   href: string;
   label: string;
@@ -47,21 +56,24 @@ function Badge({
   icon: ReactNode;
   line: string;
   name: string;
+  size: keyof typeof BADGE_SIZE;
 }) {
   const external = href.startsWith("http");
+  const z = BADGE_SIZE[size];
+  const badge = cn(BADGE, z.box);
   return (
     <a
       aria-label={label}
-      className={BADGE}
+      className={badge}
       data-cta={`download.store.${name.toLowerCase().replace(/\s+/g, "-")}`}
       href={href}
       rel={external ? "noopener" : undefined}
       onClick={onPress}
     >
       {icon}
-      <span className="flex flex-col text-start leading-tight">
-        <span className="text-[10px]">{line}</span>
-        <span className="text-base font-semibold">{name}</span>
+      <span className="flex flex-col gap-px text-start leading-tight">
+        <span className={z.line}>{line}</span>
+        <span className={cn("font-semibold", z.name)}>{name}</span>
       </span>
     </a>
   );
@@ -72,32 +84,40 @@ export function StoreBadges({
   links,
   labels,
   only,
+  size = "md",
   className,
 }: {
   links: StoreLinks;
   labels: UiLabels["store"];
   only?: "ios" | "android";
+  /** `lg`: the bigger buttons of the "Get the Academorix app" band. */
+  size?: "md" | "lg";
   className?: string;
 }) {
+  const icon = size === "lg" ? "size-6.5" : "size-6";
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div className={cn("flex flex-wrap", size === "lg" ? "gap-3" : "gap-2", className)}>
       {only === "android" ? null : (
         <Badge
           href={links.appStore ?? BETA_ANCHOR}
-          icon={<LogoApple aria-hidden="true" className="size-6" />}
+          icon={<LogoApple aria-hidden="true" className={icon} />}
           label={links.appStoreListed ? labels.appStoreLabel : labels.appStoreBetaLabel}
           line={labels.appStoreLine}
           name={labels.appStore}
+          size={size}
           onPress={links.appStore ? undefined : pick("ios")}
         />
       )}
       {only === "ios" ? null : (
         <Badge
           href={links.googlePlay ?? BETA_ANCHOR}
-          icon={<LogoGooglePlay aria-hidden="true" className="size-5" />}
+          icon={
+            <LogoGooglePlay aria-hidden="true" className={size === "lg" ? "size-6" : "size-5"} />
+          }
           label={links.googlePlayListed ? labels.playLabel : labels.playBetaLabel}
           line={labels.playLine}
           name={labels.googlePlay}
+          size={size}
           onPress={links.googlePlay ? undefined : pick("android")}
         />
       )}

@@ -1516,6 +1516,7 @@
     padding: 28px 24px;
   }
   .cx-art-form {
+    align-items: flex-start;
     padding: 28px;
   }
   .cx-txt {
@@ -1533,6 +1534,31 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+  /* the small speed ticks before a kicker and the hero's caption (the board's ff-bars) */
+  .cx-ticks {
+    display: inline-flex;
+    gap: 2px;
+    flex: none;
+  }
+  .cx-ticks > i {
+    display: block;
+    width: 4px;
+    height: 12px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .cx-ticks > i:nth-child(2) {
+    opacity: 0.7;
+  }
+  .cx-ticks > i:nth-child(3) {
+    opacity: 0.4;
+  }
+  .cx-kicker .cx-ticks > i {
+    height: 10px;
+  }
+  [dir="rtl"] .cx-ticks > i {
+    transform: skewX(12deg);
   }
   .cx-kicker .ld-st {
     letter-spacing: 0;

@@ -31,11 +31,36 @@ const leadSteps = (name: string, member: string, title: string) =>
     { required: true, title, preview: { select: { title: "lead", subtitle: "text" } } },
   );
 
+const launchSteps = objList(
+  "steps",
+  "downloadLaunchStep",
+  [
+    str("lead", { required: true, description: "Bold start, e.g. Mac:" }),
+    text("text", { required: true, rows: 2 }),
+    str("platform", {
+      list: [
+        { title: "Mac", value: "mac" },
+        { title: "Windows", value: "windows" },
+        { title: "Linux (shown once a release has a Linux file)", value: "linux" },
+      ],
+    }),
+  ],
+  {
+    required: true,
+    title: "First launch steps",
+    preview: { select: { title: "lead", subtitle: "text" } },
+  },
+);
+
 const downloadHub = defineSection(
   "downloadHub",
   "Download: hero and devices",
   [
     text("body", { required: true, rows: 3 }),
+    text("bodyLinux", {
+      rows: 3,
+      description: "The same line naming Linux: used once a release carries a Linux file.",
+    }),
     obj(
       "lead",
       [
@@ -134,7 +159,13 @@ const downloadFiles = defineSection(
     typed("releaseNotes", "linkRef", req),
     obj(
       "columns",
-      [str("file", req), str("for", req), str("checksum", req), str("download", req)],
+      [
+        str("file", req),
+        str("for", req),
+        str("size", { description: "Shown when the release lists file sizes." }),
+        str("checksum", req),
+        str("download", req),
+      ],
       { required: true },
     ),
     obj(
@@ -173,7 +204,7 @@ const downloadStart = defineSection(
     strList("benefits", req),
     str("stepsEyebrow"),
     str("stepsTitle", req),
-    leadSteps("steps", "downloadLaunchStep", "First launch steps"),
+    launchSteps,
   ],
   { description: "Two columns: what the desktop app adds, and the first launch step by step." },
 );
@@ -267,6 +298,36 @@ const appFind = defineSection(
         str("title", req),
         text("body", { required: true, rows: 2 }),
         typed("shot", "productShot", req),
+        objList(
+          "callouts",
+          "appFindCallout",
+          [
+            str("icon", {
+              required: true,
+              list: [
+                { title: "Search", value: "search" },
+                { title: "Palette", value: "palette" },
+                { title: "Globe", value: "globe" },
+              ],
+            }),
+            str("title", req),
+            str("detail", req),
+            str("place", {
+              required: true,
+              list: [
+                { title: "Beside the phone's start edge", value: "start" },
+                { title: "Top of the end edge", value: "end-top" },
+                { title: "Bottom of the end edge", value: "end-bottom" },
+              ],
+              radio: true,
+            }),
+          ],
+          {
+            max: 3,
+            description: "Cards beside the phone while this step is shown (wide screens only).",
+            preview: { select: { title: "title", subtitle: "detail" } },
+          },
+        ),
       ],
       { required: true, min: 2, max: 6, preview: { select: { title: "title", subtitle: "body" } } },
     ),
@@ -283,8 +344,32 @@ const appFind = defineSection(
   },
 );
 
+const appGet = defineSection(
+  "appGet",
+  "App: get the Academorix app",
+  [
+    text("body", { required: true, rows: 2 }),
+    obj(
+      "qr",
+      [
+        str("title", req),
+        text("body", { required: true, rows: 2 }),
+        str("url", { required: true, description: "The address the code opens, as printed." }),
+        str("alt", req),
+      ],
+      { required: true, title: "QR code card" },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The store buttons beside the QR code to /app. Store links come from the site config.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   downloadHub,
+  appGet,
   downloadFiles,
   downloadStart,
   downloadTour,

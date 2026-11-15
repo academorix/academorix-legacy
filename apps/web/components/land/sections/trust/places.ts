@@ -22,16 +22,21 @@ export function resolvePlaces(map: TrustResidencyMap): ResolvedPlace[] {
     const region = dataRegion(p.key);
     let kind = p.kind;
     let where = p.where;
+    let listWhere = p.listWhere;
+    const code = region?.cloudRegion ?? undefined;
     if (region) {
       if (region.status === "planned") continue;
       kind = region.status === "live" ? "stored" : "future";
-      where = where.replace("{cloudRegion}", region.cloudRegion ?? "");
+      where = where.replace("{cloudRegion}", code ?? "");
+      listWhere = listWhere?.replace("{cloudRegion}", code ?? "");
     }
     const geo = GEO[p.key];
     out.push({
       ...p,
       kind,
       where,
+      listWhere,
+      code,
       flag: (region?.country as FlagCode | undefined) ?? FLAG[p.key],
       geo,
       pill:

@@ -2,19 +2,22 @@
  * Documents of the "apps" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * `/download` (boards LandDownload, LandDownloadStates, LandAppSection) replaces `page.download` of
- * `docs/pages.ts`. Its `appDownloads` lead and platforms move into `downloadHub` (hero, the panel
- * for the visitor's device, a card per platform, the phone apps with the store buttons and the QR
- * code, and the browser install that was the `install` feature grid); `desktopDownloads` becomes
- * `downloadFiles` (the release's files with SHA-256); the benefits and first launch become
- * `downloadStart`; `appBeta` stays as it was. New: the install and first-launch shots
- * (`downloadTour`), the two ways families get the app (`appOptions`) and the steps from download
- * to the academy (`appFind`).
+ * `/download` (canvas v22 boards LandDownload, LandDownloadStates, LandAppSection) replaces
+ * `page.download` of `docs/pages.ts`. Its `appDownloads` lead and platforms move into
+ * `downloadHub` (hero, the panel for the visitor's device, a card per platform, the phone apps
+ * with the store buttons and the QR code, and the browser install that was the `install` feature
+ * grid); `desktopDownloads` becomes `downloadFiles` (the release's files with size and SHA-256);
+ * the benefits and first launch become `downloadStart`; `appBeta` stays as it was. New: the
+ * install and first-launch shots (`downloadTour`), the two ways families get the app
+ * (`appOptions`), the store buttons with the QR code (`appGet`) and the steps from download to the
+ * academy (`appFind`).
  *
  * Facts follow the code where a board says more: Windows ships unsigned (owner decision in
- * `.github/workflows/desktop-release.yml`), no Linux build is published yet (its card and files
- * appear by themselves once a release carries one), and the branded store app is not on sale yet,
- * so its card shows no price (D28; the price comes from the price book when it goes on sale).
+ * `.github/workflows/desktop-release.yml`; the board's "signed by Figentra Technologies FZ-LLC"
+ * lines and its Windows installer shot wait for that decision), and no Linux build is published
+ * yet (its card, files, hero words and first-launch step appear by themselves once a release
+ * carries one). The branded store app's price is read from the price book; its card keeps the
+ * board's "Coming" chip while the add-on is not on sale.
  */
 import {
   ACADEMY_PLAN_IDS,
@@ -35,17 +38,20 @@ const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
 
-/** The own-app card's terms line, from the price book: a price once on sale, else where it comes. */
+/**
+ * The own-app card's terms line, from the price book: the entry price (the first plan that sells
+ * it) with its set-up fee and minimum plan, as the board writes it. With no price in the book it
+ * names the plans that will sell it.
+ */
 function ownAppTerms(id: AddOnId): { priceLead: string; priceNote: string } {
   const def = ADD_ONS[id];
   const sold = ACADEMY_PLAN_IDS.filter((p: AcademyPlanId) => def.perPlan[p].kind === "price");
   const first = sold[0];
   const on = first ? def.perPlan[first] : undefined;
-  if (def.launchState === "live" && on?.kind === "price") {
-    const per = def.billing === "year" ? "a month, billed yearly" : "a month";
-    const setup = on.setup ? `, plus ${aed(on.setup.AED)} to set up` : "";
-    const from = def.minimumPlan ? `, from the ${NAME(def.minimumPlan)} plan` : "";
-    return { priceLead: aed(on.amount.AED), priceNote: `${per}${setup}${from}` };
+  if (on?.kind === "price") {
+    const setup = on.setup ? `, plus ${aed(on.setup.AED)} set-up` : "";
+    const from = def.minimumPlan ? ` · from the ${NAME(def.minimumPlan)} plan` : "";
+    return { priceLead: aed(on.amount.AED), priceNote: `a month${setup}${from}` };
   }
   return {
     priceLead: `On ${andList(sold.map(NAME))}`,
@@ -53,7 +59,7 @@ function ownAppTerms(id: AddOnId): { priceLead: string; priceNote: string } {
   };
 }
 
-/* ─── Shots (captured from canvas v18 with scripts/land-shot.mjs) ──────────────────────────── */
+/* ─── Shots (captured from canvas v22 with scripts/land-shot.mjs) ──────────────────────────── */
 
 const FIND_ALT =
   "The Academorix app on an iPhone: a family finds Elite Sports Academy by its address, signs in and the academy's crest and colours load";
@@ -85,6 +91,8 @@ const DOWNLOAD: PageDoc = {
       title: "Academorix on every device",
       titleMark: "every device",
       body: "The console for academy staff on Mac and Windows. The app for coaches, families and athletes on iPhone, iPad and Android. Free to download; you sign in with the account your academy invited.",
+      bodyLinux:
+        "The console for academy staff on Mac, Windows and Linux. The app for coaches, families and athletes on iPhone, iPad and Android. Free to download; you sign in with the account your academy invited.",
       lead: {
         title: "Get Academorix for {platform}",
         fallbackTitle: "Get the Academorix apps",
@@ -184,7 +192,13 @@ const DOWNLOAD: PageDoc = {
       version: "Version {version}",
       released: "Released {date}",
       releaseNotes: { label: "Release notes", href: "/resources/changelog" },
-      columns: { file: "File", for: "For", checksum: "SHA-256", download: "Download" },
+      columns: {
+        file: "File",
+        for: "For",
+        size: "Size",
+        checksum: "SHA-256",
+        download: "Download",
+      },
       kinds: {
         dmg: "Mac, Apple silicon and Intel",
         windowsX64: "Windows, x64 (also runs on Arm)",
@@ -213,19 +227,28 @@ const DOWNLOAD: PageDoc = {
         "Notifications the moment a session moves, a payment lands or a message arrives.",
         "One click from your dock or taskbar, and you stay signed in.",
         "Updates install themselves, so every computer runs the latest version.",
+        "The front-desk check-in station, full screen, with a barcode scanner.",
       ],
       stepsEyebrow: "Your first launch",
       stepsTitle: "Installed in a minute",
       steps: [
         {
           _key: "mac",
+          platform: "mac",
           lead: "Mac:",
           text: "open the download and drag Academorix to Applications. It opens like any other app.",
         },
         {
           _key: "windows",
+          platform: "windows",
           lead: "Windows:",
           text: "run the installer. It is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.",
+        },
+        {
+          _key: "linux",
+          platform: "linux",
+          lead: "Linux:",
+          text: "make the AppImage executable and open it, or install the .deb with your software centre.",
         },
         {
           _key: "sign-in",
@@ -239,8 +262,8 @@ const DOWNLOAD: PageDoc = {
       _key: "tour",
       anchor: "install",
       eyebrow: "Install and first launch",
-      title: "What staff see on the first day",
-      lede: "On a Mac and on the first day with the app: the install, the sign-in in your browser and the updates.",
+      title: "From download to your academy in a minute",
+      lede: "What staff see on a Mac and on the first day with the app.",
       shots: [
         {
           frame: "window",
@@ -288,6 +311,16 @@ const DOWNLOAD: PageDoc = {
           alt: "The console in the desktop app with a notice: version 1.4.3 is ready, Restart now",
           caption: "Updates download by themselves and wait for a restart that suits you.",
         },
+        {
+          frame: "window",
+          src: "/shots/apps/offline.webp",
+          width: 1600,
+          height: 1020,
+          url: "Academorix · Elite Sports Academy",
+          alt: "The desktop app offline: the console as it was at 16:32, read only, with Try again",
+          caption:
+            "With no connection, the app keeps the last console on screen, read only, and tries again.",
+        },
       ],
     },
     {
@@ -327,12 +360,25 @@ const DOWNLOAD: PageDoc = {
           body: "Your academy's name and crest on the home screen, with its own App Store and Google Play pages.",
           checks: [
             "Your name and icon under the app",
-            "Your own store pages, in English and Arabic",
+            "Your own store pages, in English, Arabic and Russian",
             "Store accounts in your academy's name",
           ],
           ...ownAppTerms("branded_app"),
         },
       ],
+    },
+    {
+      _type: "appGet",
+      _key: "get",
+      anchor: "get-the-app",
+      title: "Get the Academorix app",
+      body: "For iPhone, iPad and Android. Your academy sends you its address or an invite link.",
+      qr: {
+        title: "Scan with your phone",
+        body: "Opens the App Store or Google Play, whichever your phone uses.",
+        url: "academorix.com/app",
+        alt: "QR code that opens academorix.com/app: the App Store or Google Play on your phone",
+      },
     },
     {
       _type: "appFind",
@@ -362,6 +408,22 @@ const DOWNLOAD: PageDoc = {
             2,
             "Find your academy: elitesports.academorix.com typed in, and Elite Sports Academy found",
           ),
+          callouts: [
+            {
+              _key: "address",
+              icon: "search",
+              title: "Found by its address",
+              detail: "elitesports.academorix.com",
+              place: "start",
+            },
+            {
+              _key: "languages",
+              icon: "globe",
+              title: "English, Arabic and Russian",
+              detail: "Right to left included",
+              place: "end-bottom",
+            },
+          ],
         },
         {
           _key: "sign-in",
@@ -375,8 +437,17 @@ const DOWNLOAD: PageDoc = {
         {
           _key: "look",
           title: "Your academy's look loads",
-          body: "Crest, colours and the family's week, in English or Arabic.",
+          body: "Crest, colours and the family's week, in English, Arabic or Russian.",
           shot: findShot(4, FIND_ALT),
+          callouts: [
+            {
+              _key: "crest",
+              icon: "palette",
+              title: "Crest and colours load",
+              detail: "Only for this academy",
+              place: "end-top",
+            },
+          ],
         },
       ],
     },

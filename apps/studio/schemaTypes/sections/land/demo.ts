@@ -40,6 +40,15 @@ export const demoBookingCopy = obj(
           description: '"Remove {label}": a chip\'s remove button.',
         }),
         str("close", { required: true, description: '"Close": the sheet\'s close button.' }),
+        str("search", {
+          required: true,
+          description: '"Search": the search field of a list longer than 7 options (sports).',
+        }),
+        str("noMatches", {
+          required: true,
+          description: '"No matches for "{query}"": {query} is what was typed.',
+        }),
+        str("clearSearch", { required: true, description: '"Clear search".' }),
       ],
       {
         required: true,
@@ -86,7 +95,10 @@ export const demoBookingCopy = obj(
           [
             str("from", { required: true }),
             str("subject", { required: true }),
-            str("to", { required: true, description: TOKENS }),
+            str("to", {
+              required: true,
+              description: `${TOKENS} {date}: when the request was sent, in the page's language.`,
+            }),
             str("eyebrow", { required: true }),
             str("title", { required: true }),
             str("intro", { required: true }),
@@ -110,6 +122,12 @@ export const demoBookingCopy = obj(
       "failed",
       [
         str("kept", { required: true }),
+        obj("keptLabels", [str("academy", { required: true }), str("sports", { required: true })], {
+          required: true,
+          title: "Kept answers: short labels",
+          description:
+            'Short labels of the kept answers ("Academy", "Sports"); name and email keep the form\'s labels.',
+        }),
         str("edit", { required: true }),
         failure("retry", "Not sent: try again", true),
         obj(

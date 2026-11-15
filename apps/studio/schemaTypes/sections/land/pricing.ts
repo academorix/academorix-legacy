@@ -107,6 +107,11 @@ export const plansLand = obj(
         collapsed: true,
       },
     ),
+    strList("phoneRows", {
+      list: PLAN_ROW_KEYS,
+      description:
+        "The rows a card keeps on phones; the support row shows on phones only when this is empty.",
+    }),
   ],
   { title: "2026-11 design", collapsed: true },
 );
@@ -146,6 +151,48 @@ export const estimatorLand = obj(
       required: true,
       description: "The trial sign-up (console:/sign-up).",
     }),
+    obj(
+      "addOns",
+      [
+        str("label", { required: true, description: 'Over the switches, e.g. "Add-ons".' }),
+        objList(
+          "items",
+          "pricingEstimatorAddOn",
+          [
+            str("id", { required: true, description: "The add-on's catalogue id." }),
+            str("label", { required: true }),
+            objList(
+              "prices",
+              "pricingEstimatorAddOnPrice",
+              [
+                str("plan", { required: true, description: "Plan id." }),
+                typed("price", "priceTable", {
+                  description: "Its monthly price on this plan (from the pricing catalogue).",
+                }),
+                bool("included", { description: "The plan includes it." }),
+              ],
+              {
+                required: true,
+                description: "One entry per plan that sells or includes it.",
+                preview: { select: { title: "plan" } },
+              },
+            ),
+            bool("from", { description: 'Its price grows with use: "from {price}".' }),
+          ],
+          { required: true, preview: { select: { title: "label", subtitle: "id" } } },
+        ),
+        str("from", { required: true, description: '"from {price}".' }),
+        str("unavailable", {
+          required: true,
+          description: "Shown instead of the switches in a currency without add-on prices.",
+        }),
+      ],
+      { title: "Add-ons", collapsed: true },
+    ),
+    str("extraAthletes", { description: '"Extra athletes".' }),
+    str("vat", { description: '"VAT".' }),
+    str("vatValue", { description: '"None charged".' }),
+    str("total", { description: '"A month, no VAT charged".' }),
   ],
   { title: "2026-11 design", collapsed: true },
 );
@@ -162,6 +209,25 @@ export const comparePriceGroup = obj(
     str("termMonthly", { required: true }),
     str("termMonths", { required: true, description: '"{count} months".' }),
     str("caption", { required: true, description: '"Prices in {currency}".' }),
+    objList(
+      "statuses",
+      "pricingCompareStatus",
+      [str("feature", { required: true, description: "A row's name." }), status()],
+      {
+        description: "Rows that carry a status chip beside their name.",
+        preview: { select: { title: "feature", subtitle: "status" } },
+      },
+    ),
+    objList(
+      "groupNotes",
+      "pricingCompareGroupNote",
+      [str("module", { required: true, description: "A group's name." }), str("note")],
+      {
+        description: "A line under each group's name on phones.",
+        preview: { select: { title: "module", subtitle: "note" } },
+      },
+    ),
+    str("phoneHint", { description: '"Open a group to see its rows."' }),
   ],
   {
     title: "Price group",
@@ -188,6 +254,10 @@ export const addOnsLand = obj(
           { preview: { select: { title: "label", subtitle: "value" } } },
         ),
         bool("featured", { description: "Shown first; the others open under More." }),
+        str("price", {
+          description: "The featured card's price line, from the pricing catalogue.",
+        }),
+        str("summary", { description: "The featured card's one sentence." }),
       ],
       { required: true, preview: { select: { title: "id", subtitle: "status" } } },
     ),
@@ -268,8 +338,66 @@ export const pricingCurrencies = defineSection(
   },
 );
 
+export const pricingBestPrice = defineSection(
+  "pricingBestPrice",
+  "Pricing: best price",
+  [
+    text("body", { required: true, rows: 2 }),
+    status(),
+    obj(
+      "example",
+      [
+        str("title", { required: true, description: '"An example month on Pro".' }),
+        str("note", { description: '"No VAT charged".' }),
+        objList(
+          "rows",
+          "pricingBestPriceRow",
+          [
+            str("label", { required: true }),
+            str("value", { required: true, description: "Rated by the pricing catalogue." }),
+            bool("strong"),
+          ],
+          { required: true, preview: { select: { title: "label", subtitle: "value" } } },
+        ),
+        text("footer", { rows: 2 }),
+      ],
+      { required: true },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The best-price promise: a dark band with an example month rated by the pricing catalogue.",
+  },
+);
+
+export const pricingFaq = defineSection(
+  "pricingFaq",
+  "Pricing: questions",
+  [
+    objList(
+      "items",
+      "pricingFaqItem",
+      [
+        str("q", { title: "Question", required: true }),
+        text("a", { title: "Answer", required: true }),
+      ],
+      { required: true, preview: { select: { title: "q", subtitle: "a" } } },
+    ),
+    bool("structuredData", {
+      description: "Emit FAQPage JSON-LD for these questions (one per page).",
+    }),
+  ],
+  {
+    requireTitle: true,
+    description: "Questions beside the head, the first open.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   pricingIncluded,
   pricingBand,
   pricingCurrencies,
+  pricingBestPrice,
+  pricingFaq,
 ];

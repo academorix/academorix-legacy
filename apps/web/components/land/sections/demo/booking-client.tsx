@@ -67,8 +67,8 @@ export function DemoBookingClient({
   const formWrap = useRef<HTMLDivElement>(null);
   const failedRef = useRef<HTMLElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
-  const planLabel = plan ? plans.find((p) => p.id === plan)?.label : undefined;
 
+  // The plan sent with the request (its notice is already shown, before the first paint).
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("plan") ?? undefined;
     if (p && plans.some((x) => x.id === p)) setPlan(p);
@@ -129,7 +129,13 @@ export function DemoBookingClient({
     if (res.ok) {
       setPhase({
         kind: "done",
-        info: { name: v.name, email: v.email, academy: v.academy, reference: res.reference },
+        info: {
+          name: v.name,
+          email: v.email,
+          academy: v.academy,
+          reference: res.reference,
+          sentAt: Date.now(),
+        },
       });
       requestAnimationFrame(() => {
         doneRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -218,7 +224,7 @@ export function DemoBookingClient({
             formId={formId}
             locale={locale}
             pending={pending}
-            planLabel={planLabel}
+            plans={plans}
             sports={sports}
             summary={summary}
             trap={trap}

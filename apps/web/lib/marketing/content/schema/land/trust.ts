@@ -69,7 +69,7 @@ export interface TrustPlace {
   short: string;
   /** The map label's second part, e.g. "Stored here" (a coming region shows its chip instead). */
   role?: string;
-  /** The chip's word, e.g. "Live", "Processing only", "If we switch", "Coming". */
+  /** The chip's word, e.g. "Live", "Processed, not used to train models", "Coming". */
   chip?: string;
   /** One muted line under the name, e.g. "Amazon Web Services, UAE region ({cloudRegion})". */
   where: string;
@@ -77,6 +77,10 @@ export interface TrustPlace {
   points: string[];
   /** One line at the foot of the map card. */
   foot?: string;
+  /** The list's muted line under the name, where it differs from the map card's `where`. */
+  listWhere?: string;
+  /** The list's points, where they differ from the map card's `points` (shorter lines). */
+  listPoints?: string[];
 }
 
 /** The words of the residency map: places, legend, controls and the list under it. */

@@ -9,11 +9,12 @@ import type {
 import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
-import { Bars, Eyebrow, More, Status, Title } from "../../kit/base";
+import { Eyebrow, More, Status, Title } from "../../kit/base";
 import { PhoneFrame } from "../../kit/frames";
 import type { SectionProps } from "../types";
 import { ShowcasePlayer } from "./showcase-play";
 import { ShapeChooser } from "./showcase-shapes";
+import { Ticks } from "./ticks";
 
 const themeOf = (s: ProductShot) => s.theme ?? SHOT_THEMES[s.src];
 
@@ -92,7 +93,7 @@ export function StudioShowcase({ section, site }: SectionProps<StudioShowcaseSec
   const tileHeading = section.hero ? "h2" : "h3";
   const caption = section.caption ? (
     <p className="cx-cap">
-      <Bars size="sm" />
+      <Ticks />
       {section.caption}
     </p>
   ) : null;
@@ -136,7 +137,7 @@ export function StudioShowcase({ section, site }: SectionProps<StudioShowcaseSec
                 <TileArt tile={tile} />
                 <div className="cx-txt">
                   <span className="cx-kicker">
-                    <Bars size="sm" />
+                    <Ticks />
                     {tile.kicker}
                     {status ? (
                       <Status kind={status}>{site.settings.land.status[status]}</Status>

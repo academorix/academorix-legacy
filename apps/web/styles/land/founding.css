@@ -163,7 +163,8 @@
   /* ── the home announcement bar: slim, dark, never lime ── */
   .fd-bar {
     position: relative;
-    z-index: 41;
+    /* below the site header (z 40) and its docked menu panel: an open menu covers the bar */
+    z-index: 1;
     background: var(--background);
     color: var(--foreground);
   }

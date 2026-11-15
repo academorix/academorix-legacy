@@ -42,7 +42,7 @@ const TRUST: PageDoc = {
       ],
       card: {
         title: "Stored in the UAE",
-        body: "Athlete, family and staff records, attendance, payments, documents, photos and backups.",
+        body: "Athlete, family and staff records, attendance, money, documents, photos, video and backups.",
         lines: [
           { icon: "shield", text: "Isolated per academy, checked again by the database" },
           { icon: "eye", text: "Families can read who opened their child's records" },
@@ -99,13 +99,9 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is stored in the UAE",
       titleMark: "UAE",
-      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      lede: "Academy records, files, video and backups are stored in the United Arab Emirates, on Amazon Web Services (AWS) in me-central-1. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models. Every academy can see where its data is stored, in its own settings.",
       stores: [
-        "Athlete, family and staff records",
-        "Attendance and payments",
-        "Documents, photos and files",
-        "Backups",
-        "Audit log",
+        "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
       points: [
         {
@@ -121,7 +117,7 @@ const TRUST: PageDoc = {
         {
           icon: "server",
           title: "One region per academy.",
-          body: "Each region has its own databases, files and backups. Each academy sees its region in Settings, under Data and privacy.",
+          body: "Each region has its own databases, files and backups. Only a list of web addresses and their region is shared, with no names and no people.",
         },
         {
           icon: "file",
@@ -132,14 +128,14 @@ const TRUST: PageDoc = {
       note: "Some sub-processors, such as email delivery and analytics, process limited data outside the UAE. They're listed below.",
       map: {
         label: "Map: where academy data is stored and processed",
-        arcLabel: "Processing only",
+        arcLabel: "Processed, not used to train models",
         home: {
           label: "Your academy",
           body: "The console, the apps and your academy website.",
           points: [
             "What you enter is stored in the UAE",
-            "AI requests leave the UAE only if your academy turns AI on",
-            "Switch AI off at any time: AI processing outside the UAE stops and everything else keeps working",
+            "Assistant questions leave the UAE only if your academy turns the Assistant on",
+            "Switch the Assistant off at any time: all AI processing outside the UAE stops and everything else keeps working",
           ],
         },
         storedLabel: "Stored here",
@@ -151,13 +147,21 @@ const TRUST: PageDoc = {
             short: "UAE",
             role: "Stored here",
             chip: "Live",
-            where: "Amazon Web Services, UAE region ({cloudRegion})",
+            where:
+              "Data centre: AWS UAE region {cloudRegion}. Encore deploys into Figentra's own AWS accounts.",
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
               "Backed up automatically in the UAE",
             ],
             foot: "We tell every academy before its data moves to another region.",
+            listWhere: "Stored here: AWS, {cloudRegion}",
+            listPoints: [
+              "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
+              "Encrypted in transit and at rest",
+              "Each academy isolated, and again by the database",
+              "Encore deploys into Figentra's own AWS accounts",
+            ],
           },
           {
             key: "us-ai",
@@ -165,15 +169,22 @@ const TRUST: PageDoc = {
             name: "United States",
             short: "United States",
             role: "AI processing",
-            chip: "Processing only",
-            where: "AI processing: Anthropic, through the Claude API",
+            chip: "Processed, not used to train models",
+            where: "AI processing: Anthropic, through its API",
             points: [
-              "Only when an academy turns AI on",
+              "Only when an academy turns AI on. Off until an owner or admin switches it on",
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
               "A child's data only with their family's AI consent",
               "Not used to train AI models",
+              "Not used to train models by the provider",
             ],
-            foot: "The answer comes back. Your academy's records stay stored in the UAE.",
+            foot: "The answer comes back. Your academy's records stay stored in the UAE. Turning the Assistant off stops all AI processing outside the UAE.",
+            listPoints: [
+              "Only when an academy turns the Assistant on",
+              "Contact details removed; never medical or safeguarding records",
+              "Not used to train AI models",
+              "Not used to train models by the provider",
+            ],
           },
           {
             key: "se-ai",
@@ -181,13 +192,14 @@ const TRUST: PageDoc = {
             name: "Sweden, EU",
             short: "Sweden",
             role: "AI processing",
-            chip: "If we switch",
-            where: "AI processing: Amazon Bedrock in Stockholm, running the GLM-5 model",
+            chip: "Processed, not used to train models",
+            where: "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model",
             points: [
-              "Used only if we switch to it, and we tell customers first",
-              "Same rules as the United States: contact details removed, never medical or safeguarding records",
-              "Your academy's records stay stored in the UAE",
+              "Processed, not used to train models",
+              "Not used to train models by the provider",
+              "Same rules as the US: contact details removed, never medical or safeguarding records",
             ],
+            listWhere: "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model",
           },
           {
             key: "us-subs",
@@ -202,6 +214,11 @@ const TRUST: PageDoc = {
               "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
               "Sentry: error reports, with no personal data",
             ],
+            listPoints: [
+              "Resend: email delivery",
+              "Twilio: text messages, when an academy turns them on",
+              "Sentry: error reports with no personal data",
+            ],
           },
           {
             key: "eu-subs",
@@ -213,7 +230,11 @@ const TRUST: PageDoc = {
             where: "PostHog and Intercom",
             points: [
               "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data",
-              "Intercom: support chat for academy staff, only if we use it instead of our own chat in the UAE",
+              "Intercom: support chat for academy staff",
+            ],
+            listPoints: [
+              "PostHog: product analytics with consent, opaque ids only",
+              "Intercom: support chat for academy staff",
             ],
           },
           {
@@ -224,8 +245,8 @@ const TRUST: PageDoc = {
             chip: "Coming",
             where: "A region of its own",
             points: [
-              "Not open yet",
-              "An academy there will keep its records, files and backups in that region",
+              "An academy there keeps its records, files and backups in that region",
+              "Opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told",
             ],
           },
           {
@@ -240,7 +261,7 @@ const TRUST: PageDoc = {
         ],
         legend: {
           stored: "Stored in the UAE: records, files, backups",
-          ai: "AI processing: processed there, stored in the UAE",
+          ai: "AI processing: processed, not used to train models",
           sub: "Sub-processor location",
           future: "Future region",
         },
@@ -257,7 +278,7 @@ const TRUST: PageDoc = {
           {
             icon: "server",
             lead: "Deployment platform:",
-            text: "Encore Cloud, deploying into Figentra's own AWS account, no academy data stored",
+            text: "Encore Cloud, deploying into Figentra's own AWS accounts",
           },
           {
             icon: "clock",
@@ -267,7 +288,7 @@ const TRUST: PageDoc = {
           {
             icon: "eyeOff",
             lead: "Off for now:",
-            text: "reading scanned documents (Amazon Textract), Google Wallet passes and video streaming (Cloudflare Stream)",
+            text: "reading scanned documents (Amazon Textract) and Google Wallet passes",
           },
         ],
         link: { label: "All sub-processors", href: "#sub-processors" },
@@ -291,10 +312,10 @@ const TRUST: PageDoc = {
             "Academorix support can see an academy only after the academy allows it, for a set time",
           ],
           shot: {
-            frame: "detail",
+            frame: "stage",
             src: "/shots/trust/step-up-confirm.webp",
-            width: 1563,
-            height: 1416,
+            width: 1600,
+            height: 1600,
             alt: "Confirm it's you before a sensitive action: exporting November pay with full bank details asks for a passkey or an authenticator code, and is recorded in the audit log.",
             caption: "Before an export with bank details, staff confirm it's them.",
             status: "coming",
@@ -310,10 +331,10 @@ const TRUST: PageDoc = {
             "Log lines can't be edited or deleted",
           ],
           shot: {
-            frame: "detail",
+            frame: "stage",
             src: "/shots/trust/audit-masked.webp",
             width: 1600,
-            height: 468,
+            height: 719,
             alt: "An audit log entry for a safeguarding case update: status, assigned to and readers are hidden as special category, with a Reveal values button.",
             caption: "Special-category values stay hidden until someone gives a reason.",
             status: "coming",
@@ -329,15 +350,15 @@ const TRUST: PageDoc = {
       eyebrow: "Sub-processors",
       title: "Who helps us run the service",
       titleMark: "helps us",
-      lede: 'The providers we use. Entries marked "To be confirmed" are not final; we publish the confirmed list before general availability.',
+      lede: 'The providers we use, the data each one sees and where it is processed. Academy records, files and backups stay in the UAE. Locations marked "To be confirmed" are published before general availability.',
       columns: ["Purpose", "Data involved", "Where", "Provider"],
       rows: [
         {
-          purpose: "Application hosting, databases, file storage and backups",
+          purpose: "Hosting, databases, file storage, backups and video analysis",
           data: "All academy data",
-          region: "UAE (me-central-1)",
+          region: "UAE",
           country: "ae",
-          vendor: "Amazon Web Services (AWS)",
+          vendor: "Amazon Web Services",
         },
         {
           purpose: "Deployment and tracing of the application",
@@ -346,18 +367,18 @@ const TRUST: PageDoc = {
           vendor: "Encore Cloud",
         },
         {
-          purpose: "Academorix AI, when an academy turns it on",
+          purpose: "Academorix AI, when an academy uses the Assistant",
           data: "The facts a request needs, with contact details removed",
           region: "United States",
           country: "us",
-          vendor: "Anthropic (Claude API)",
+          vendor: "Anthropic",
         },
         {
-          purpose: "Academorix AI (if Academorix switches to Amazon Bedrock)",
-          data: "The facts a request needs, with contact details removed",
-          region: "EU (Sweden)",
+          purpose: "Academorix AI, second provider",
+          data: "The same",
+          region: "Sweden",
           country: "eu",
-          vendor: "Amazon Web Services (Amazon Bedrock)",
+          vendor: "Amazon Bedrock",
         },
         {
           purpose: "Card payments",
@@ -367,7 +388,7 @@ const TRUST: PageDoc = {
         },
         {
           purpose: "Email delivery",
-          data: "Recipient email address, message content",
+          data: "Recipient email address, message",
           region: "United States",
           country: "us",
           vendor: "Resend",
@@ -380,14 +401,14 @@ const TRUST: PageDoc = {
         },
         {
           purpose: "Text messages, when an academy turns them on",
-          data: "Recipient phone number, message text",
+          data: "Recipient phone number, message",
           region: "United States",
           country: "us",
           vendor: "Twilio",
         },
         {
-          purpose: "Text messages, when an academy turns them on",
-          data: "Recipient phone number, message text",
+          purpose: "Text messages in Saudi Arabia, when an academy turns them on",
+          data: "Recipient phone number, message",
           region: TBC,
           vendor: "Unifonic",
         },
@@ -405,31 +426,24 @@ const TRUST: PageDoc = {
           vendor: "PostHog",
         },
         {
+          purpose: "Support chat for academy staff",
+          data: "Staff user id, role, academy name and plan, the conversation",
+          region: "European Union",
+          country: "eu",
+          vendor: "Intercom",
+        },
+        {
           purpose: "Error reports",
-          data: "Crash reports with no personal data",
+          data: "Technical details only, no personal data",
           region: "United States",
           country: "us",
           vendor: "Sentry",
-        },
-        {
-          purpose:
-            "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE",
-          data: "Staff user id, role, academy name and plan, conversation",
-          region: "EU",
-          country: "eu",
-          vendor: "Intercom",
         },
         {
           purpose: "Status page",
           data: "Email address, if you subscribe to updates",
           region: TBC,
           vendor: "Better Stack",
-        },
-        {
-          purpose: "Website delivery",
-          data: "Website traffic, no academy data",
-          region: "Global network",
-          vendor: "Cloudflare",
         },
         {
           purpose: "Website content",
@@ -442,6 +456,12 @@ const TRUST: PageDoc = {
           data: "Website usage, no academy data",
           region: TBC,
           vendor: "Google Analytics 4",
+        },
+        {
+          purpose: "Website delivery and forms on the way through",
+          data: "Website traffic, including form entries on their way through",
+          region: "Global network",
+          vendor: "Cloudflare",
         },
       ],
       status: TBC,
@@ -502,7 +522,6 @@ const TRUST: PageDoc = {
         "Don't run tests that degrade the service for academies or families.",
         "Tell us how to reproduce it; we'll keep you updated as we fix it.",
       ],
-      links: [{ label: "Privacy policy", href: "/legal/privacy" }],
     },
     {
       _type: "cta",

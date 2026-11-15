@@ -7,10 +7,9 @@ import { cn } from "@heroui/styles";
 
 import type { CompanyFactsSection } from "@/lib/marketing/content";
 
-import { Icon } from "../../brand/icon";
-import { More, Picto, Section } from "../../kit/base";
+import { More, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { Flags } from "./parts";
+import { CompanyIcon, CompanyPicto, Flags } from "./parts";
 
 export function CompanyFacts({ section }: SectionProps<CompanyFactsSection>) {
   const columns = section.layout === "columns";
@@ -22,7 +21,7 @@ export function CompanyFacts({ section }: SectionProps<CompanyFactsSection>) {
         <ul className="grid gap-10 md:grid-cols-3 md:gap-(--ld-col-gap)">
           {section.items.map((f) => (
             <li key={f.title} className="flex min-w-0 flex-col items-start gap-3">
-              {f.icon ? <Picto icon={f.icon} size="sm" /> : null}
+              <CompanyPicto icon={f.icon} size="sm" />
               <H className="ld-h3">{f.title}</H>
               <p className="ld-small text-muted">
                 <Flags className="me-2 align-[-2px]" codes={f.flags} />
@@ -44,7 +43,7 @@ export function CompanyFacts({ section }: SectionProps<CompanyFactsSection>) {
               <Flags codes={f.flags} />
             ) : f.icon ? (
               <span aria-hidden="true" className="text-muted [&_svg]:size-5">
-                <Icon name={f.icon} />
+                <CompanyIcon name={f.icon} />
               </span>
             ) : null}
             <H className={cn("ld-h3 font-semibold")}>{f.title}</H>

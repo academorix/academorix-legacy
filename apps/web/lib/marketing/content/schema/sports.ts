@@ -59,8 +59,19 @@ export interface SportHeroSection extends SectionBase {
 export interface SportRolesSection extends SectionBase {
   _type: "sportRoles";
   sport: string;
-  /** `label` renames the role on this page (e.g. "Instructors", "Students"). */
-  items: { role: PersonaKey; label?: string; headline: string; points: string[] }[];
+  /**
+   * `label` renames the role on this page (e.g. "Instructors", "Students"); `linkLabel` is the
+   * words of the link to the role's page (e.g. "For coaches").
+   */
+  items: {
+    role: PersonaKey;
+    label?: string;
+    headline: string;
+    points: string[];
+    linkLabel?: string;
+  }[];
+  /** Short cards: each role's points read as one sentence, with no link to the role's page. */
+  compact?: boolean;
 }
 
 export interface SportTerminologySection extends SectionBase {
@@ -85,15 +96,40 @@ export interface SportTerminologySection extends SectionBase {
     squad: string;
     position: string;
   };
+  /** The rows of the table, in order (unset: all eight in the registry's order). */
+  rows?: TerminologyRow[];
+  /**
+   * `table` (the default): the general word beside the sport's. `chips`: the sport's words as
+   * chips, and the example drawn as a message from the academy (`messageFrom`, `messageTime`)
+   * under `exampleCaption`.
+   */
+  layout?: "table" | "chips";
+  messageFrom?: string;
+  messageTime?: string;
 }
+
+export type TerminologyRow =
+  | "event"
+  | "events"
+  | "training"
+  | "venue"
+  | "score"
+  | "mvp"
+  | "squad"
+  | "position";
 
 export interface SportAttributesSection extends SectionBase {
   _type: "sportAttributes";
   sport: string;
-  /** How an assessment is taken in this sport (shown beside the attribute list). */
+  /** How an assessment is taken in this sport (numbered, under the cards); may be empty. */
   howAssessed: string[];
-  /** What is measured, as cards (ratings, position, fitness tests); unset: the registry's list. */
+  /**
+   * What is measured, as cards (ratings, position, fitness tests); unset: the registry's list. A
+   * card with no icon or pictogram is drawn as a short tile.
+   */
   cards?: { title: string; body: string; icon?: IconKey; pictogram?: PictogramName }[];
+  /** One line under the cards with a bold lead-in, e.g. "Fitness tests." and the tests. */
+  note?: { title: string; body: string };
 }
 
 export interface PlayerCardSection extends SectionBase {
@@ -107,6 +143,10 @@ export interface PlayerCardSection extends SectionBase {
   ageRule?: string;
   /** The card as staff or a family see it (a shot of the real card). */
   shot?: ProductShot;
+  /** Put the card on the reading-end side (unset: the card comes first, the words after it). */
+  cardEnd?: boolean;
+  /** `numbered` (the default) or `checks`: how the points are listed. */
+  list?: "numbered" | "checks";
 }
 
 /** A row of every sport's card, side by side (sports index). */

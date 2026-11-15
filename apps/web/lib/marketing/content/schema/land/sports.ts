@@ -53,11 +53,25 @@ export interface SportDirectorySection extends SectionBase {
     card: string;
     /** The link's words, e.g. "See football". */
     linkLabel: string;
+    /**
+     * The registry capabilities to show as chips, in order (only those the sport has); unset: its
+     * first three that have words in `capabilities`.
+     */
+    show?: string[];
   }[];
   /** Words for the registry's capabilities (`key` = the registry's capability, e.g. `LEAGUE_TABLE`). */
   capabilities: { key: string; label: string }[];
   /** The last tile: any other sport on the universal profile. */
   other?: { title: string; body: string; link: LinkRef };
+}
+
+/**
+ * `sportFacts` — a sport's facts at a glance with a visible head (eyebrow and title) and each fact
+ * on its own card (LandSportVolleyball, LandSportHandball). The values are registry counts.
+ */
+export interface SportFactsSection extends SectionBase {
+  _type: "sportFacts";
+  items: { value: string; label: string }[];
 }
 
 /** `sportStudioModes` — Coach Studio's three kinds of board; the sports under each come from the registry. */
@@ -146,6 +160,7 @@ export interface SportLinksSection extends SectionBase {
 
 export type LandSportsSection =
   | SportsHeroSection
+  | SportFactsSection
   | SportDirectorySection
   | SportStudioModesSection
   | SportRegistrySection

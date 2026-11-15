@@ -71,8 +71,8 @@ export const DemoFailed = forwardRef<
   const kept: [string, string][] = [
     [copy.common.name, values.name.trim()],
     [copy.common.email, values.email.trim()],
-    [copy.demo.academy, values.academy.trim()],
-    [copy.demo.sports, sportNames],
+    [failed.keptLabels.academy, values.academy.trim()],
+    [failed.keptLabels.sports, sportNames],
   ];
 
   let action: ReactNode;

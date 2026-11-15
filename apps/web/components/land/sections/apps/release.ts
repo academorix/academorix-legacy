@@ -1,7 +1,8 @@
 /**
  * What `/download` knows about the desktop app and the phone apps, on the server. The links come
  * from the one source (`lib/marketing/site.ts`, `lib/marketing/desktop-release.ts`); this adds the
- * release date (`publishedAt` of `/release.json`, the same cached request) and names each file.
+ * release date (`publishedAt` of `/release.json`, the same cached request), each file's size when
+ * the manifest lists one (`installers[].size`, bytes) and names each file.
  */
 import { getDesktopRelease, type DesktopInstaller } from "@/lib/marketing/desktop-release";
 import type { Locale } from "@/lib/i18n/locale";
@@ -12,6 +13,8 @@ export interface ReleaseInfo {
   /** ISO time the release was published, when the manifest says. */
   publishedAt?: string;
   installers: DesktopInstaller[];
+  /** File name → size in bytes, for the files the manifest gives a size. */
+  sizes: Record<string, number>;
 }
 
 /** The newest production release with its date, or `undefined` while there is none. */
@@ -19,19 +22,28 @@ export async function getReleaseInfo(): Promise<ReleaseInfo | undefined> {
   const release = await getDesktopRelease();
   if (!release) return undefined;
   let publishedAt: string | undefined;
+  const sizes: Record<string, number> = {};
   try {
     // Same address and cache options as `getDesktopRelease`: Next answers it from the same fetch.
     const res = await fetch(DESKTOP_DOWNLOADS.manifest, {
       next: { revalidate: 3600, tags: ["desktop-release"] },
       headers: { accept: "application/json" },
     });
-    const json = res.ok ? ((await res.json()) as { publishedAt?: unknown }) : {};
+    const json = res.ok
+      ? ((await res.json()) as { publishedAt?: unknown; installers?: unknown })
+      : {};
     if (typeof json.publishedAt === "string" && !Number.isNaN(Date.parse(json.publishedAt)))
       publishedAt = json.publishedAt;
+    if (Array.isArray(json.installers))
+      for (const raw of json.installers as unknown[]) {
+        const f = (raw ?? {}) as { name?: unknown; size?: unknown };
+        if (typeof f.name === "string" && typeof f.size === "number" && f.size > 0)
+          sizes[f.name] = f.size;
+      }
   } catch {
     publishedAt = undefined;
   }
-  return { ...release, publishedAt };
+  return { ...release, publishedAt, sizes };
 }
 
 /** What a file is, from its name: picks its "For" words. */
@@ -66,6 +78,16 @@ export function releaseDate(iso: string | undefined, locale: Locale): string {
     year: "numeric",
     timeZone: "Asia/Dubai",
   }).format(new Date(iso));
+}
+
+/** "98.4 MB" in the page's language (decimal megabytes, as the operating systems show them). */
+export function fileSize(bytes: number | undefined, locale: Locale): string {
+  if (!bytes) return "";
+  return new Intl.NumberFormat(DATE_LOCALE[locale] ?? "en-GB", {
+    style: "unit",
+    unit: "megabyte",
+    maximumFractionDigits: 1,
+  }).format(bytes / 1_000_000);
 }
 
 /** The first 12 and last 6 characters of a checksum, as the table prints it. */

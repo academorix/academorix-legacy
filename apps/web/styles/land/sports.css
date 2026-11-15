@@ -1,4 +1,65 @@
 /* Styles of the "sports" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+
+/* The hero's first paint (/sports and /sports/[slug]). Barlow Condensed and Barlow arrive after the
+   first paint (font-display: swap) and the faces used until then are wider, so "Speaks your sport"
+   wrapped onto two lines and the two hero links onto two rows at phone width, and everything under
+   them moved when the brand faces came in. These local faces, scaled to the brand faces' widths and
+   limited to Latin (Cyrillic keeps Roboto, Arabic keeps Changa and Tajawal), hold the lines until the
+   brand faces are in:
+   - display, italic 800 to 900, in capitals: 68.5% of Arial (the titles here measure 66.7 to 71.2%);
+   - text at 400 to 500: 96.5% of Arial (95.6 to 99.6%); at 600 to 700: 91.5% of Arial Bold (89.7 to
+     93%). */
+@font-face {
+  font-family: "Academorix Sports Display Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans"), local("Roboto");
+  font-style: italic;
+  font-weight: 800 900;
+  size-adjust: 68.5%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Academorix Sports Text Fallback";
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans");
+  font-style: normal;
+  font-weight: 300 500;
+  size-adjust: 96.5%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Academorix Sports Text Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"),
+    local("Liberation Sans Bold");
+  font-style: normal;
+  font-weight: 600 700;
+  size-adjust: 91.5%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer components {
+  /* the hero title keeps its lines from the first paint (see the faces above) */
+  :root:not(:lang(ar)) .sp-fit {
+    font-family:
+      var(--font-barlow-condensed), "Academorix Sports Display Fallback",
+      var(--font-roboto-condensed), var(--font-barlow), var(--font-roboto), ui-sans-serif,
+      system-ui, sans-serif;
+  }
+
+  /* the hero's lead, chips and links keep their lines and rows from the first paint */
+  :root:not(:lang(ar)) .sp-fit-text :is(.ld-lead, .ld-chip, .ld-more) {
+    font-family:
+      var(--font-barlow), "Academorix Sports Text Fallback", var(--font-roboto), ui-sans-serif,
+      system-ui, sans-serif;
+  }
 }

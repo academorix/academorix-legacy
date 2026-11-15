@@ -11,7 +11,7 @@
  * pause button (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
  * legend and labels' words follow the page's language.
  */
-import { ArrowLeft, Check, House, Keyboard, Pause, Play } from "@gravity-ui/icons";
+import { ArrowLeft, Check, CircleDashed, House, Keyboard, Pause, Play } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useId, useState, type CSSProperties } from "react";
 
@@ -20,6 +20,7 @@ import type { TrustResidencyMap } from "@/lib/marketing/content";
 import { Flag } from "./flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
 import { PlaceChip } from "./place-chip";
+import { Where } from "./where";
 import { HOME, MAP_H, MAP_W, PHONE_VIEW, offPhone, type ResolvedPlace } from "./geo";
 
 const PHONE = "(max-width: 767px)";
@@ -110,6 +111,7 @@ export function ResidencyMap({
             {onMap.map((p) =>
               p.pill ? (
                 <span key={`${p.key}-pill`} className="ld-st tm-pill" style={at(p.pill)}>
+                  <CircleDashed aria-hidden="true" />
                   {map.arcLabel}
                 </span>
               ) : null,
@@ -268,12 +270,17 @@ export function PlaceCard({
 }) {
   return (
     <>
-      <p className="flex items-center gap-2">
-        {place.flag ? <Flag code={place.flag} /> : null}
-        <span className="flex-1 font-semibold">{place.name}</span>
+      {/* a long chip wraps under the name instead of running out of the card */}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <span className="flex min-w-[60%] flex-1 items-center gap-2">
+          {place.flag ? <Flag code={place.flag} /> : null}
+          <span className="font-semibold">{place.name}</span>
+        </span>
         {place.chip ? <PlaceChip kind={place.kind}>{place.chip}</PlaceChip> : null}
       </p>
-      <p className="ld-fine text-muted">{place.where}</p>
+      <p className="ld-fine text-muted">
+        <Where code={place.code} text={place.where} />
+      </p>
       {place.kind === "stored" && stores.length ? (
         <div className="flex flex-col gap-1.5">
           <span className="ld-label text-muted">{storedLabel}</span>

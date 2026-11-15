@@ -1,10 +1,9 @@
 "use client";
 
-import { formatMoney } from "@academorix/domain";
-
 import type { PricingPlan, PricingRegion } from "@/lib/marketing/content";
 
 import { useSiteCopy } from "../../util/site-copy";
+import { formatPrice } from "./format";
 import { priceIn } from "./pricing-math";
 import { usePricing } from "./state";
 
@@ -26,7 +25,7 @@ export function FromPrice({
   return (
     <p className="ld-price">
       {!plan.monthly ? <span>{from}</span> : null}
-      <b>{table ? formatMoney(priceIn(table, currency)) : t.custom}</b>
+      <b>{table ? formatPrice(priceIn(table, currency)) : t.custom}</b>
       <span>{perMonth}</span>
     </p>
   );

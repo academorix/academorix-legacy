@@ -37,7 +37,7 @@ export const GEO: Record<string, Geo> = {
   uae: { x: 873.6, y: 345, side: "b", curve: [905, 420] },
   ksa: { x: 828, y: 348, side: "l" },
   "us-ai": { x: 141.6, y: 262.4, side: "r", curve: [600, -160], pill: [563, 99] },
-  "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [741, 383] },
+  "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [703, 380] },
   "us-subs": { x: 196, y: 336, side: "r" },
   "eu-subs": { x: 629, y: 219, side: "l", phoneSide: "r" },
 };
@@ -56,6 +56,8 @@ export interface ResolvedPlace extends TrustPlace {
   kind: TrustPlaceKind;
   flag?: FlagCode;
   geo?: Geo;
+  /** The data region's cloud region ("me-central-1"), set in a code face inside `where`. */
+  code?: string;
   /** The pill's spot on an AI arc (the middle of the curve). */
   pill?: { x: number; y: number };
 }

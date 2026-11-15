@@ -31,6 +31,7 @@ import { Flag, isFlagCode } from "./flag";
 import { PlaceChip } from "./place-chip";
 import { resolvePlaces, type FlagCode } from "./places";
 import { ResidencyMap } from "./residency-map";
+import { Where } from "./where";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -201,17 +202,10 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
                     <span className="ld-h4 flex-1">{p.name}</span>
                     {p.chip ? <PlaceChip kind={p.kind}>{p.chip}</PlaceChip> : null}
                   </span>
-                  <span className="ld-fine text-muted">{p.where}</span>
-                  {p.kind === "stored" ? (
-                    <ul className="flex flex-wrap gap-1.5">
-                      {section.stores.map((s) => (
-                        <li key={s} className="ld-chip">
-                          {s}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <Checks items={p.points} />
+                  <span className="ld-fine text-muted">
+                    <Where code={p.code} text={p.listWhere ?? p.where} />
+                  </span>
+                  <Checks items={p.listPoints ?? p.points} />
                 </li>
               ))}
             </ul>
@@ -222,22 +216,17 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
                     {/* states: hover, pressed and focus-visible in styles/land/trust.css (.tm-acc summary) */}
                     <summary>
                       {p.flag ? <Flag code={p.flag} /> : <Icon name="console" />}
-                      <span className="flex-1">{p.name}</span>
-                      {p.chip ? <PlaceChip kind={p.kind}>{p.chip}</PlaceChip> : null}
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <span>{p.name}</span>
+                        {p.chip ? <PlaceChip kind={p.kind}>{p.chip}</PlaceChip> : null}
+                      </span>
                       <ChevronDown aria-hidden="true" className="tm-chev" />
                     </summary>
                     <div className="tm-accb">
-                      <span className="ld-fine text-muted">{p.where}</span>
-                      {p.kind === "stored" ? (
-                        <ul className="flex flex-wrap gap-1.5">
-                          {section.stores.map((s) => (
-                            <li key={s} className="ld-chip">
-                              {s}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                      <Checks items={p.points} />
+                      <span className="ld-fine text-muted">
+                        <Where code={p.code} text={p.listWhere ?? p.where} />
+                      </span>
+                      <Checks items={p.listPoints ?? p.points} />
                     </div>
                   </details>
                 </li>
@@ -261,15 +250,18 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
           </div>
         </>
       ) : (
-        <ul className="flex flex-wrap gap-1.5">
-          {section.stores.map((s) => (
-            <li key={s} className="ld-chip">
-              {s}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-wrap gap-1.5">
+            {section.stores.map((s) => (
+              <li key={s} className="ld-chip">
+                {s}
+              </li>
+            ))}
+          </ul>
+          {/* Without the map, the note says what the map's lines say about sub-processors. */}
+          <p className="ld-fine mt-4 text-muted">{section.note}</p>
+        </>
       )}
-      <p className="ld-fine mt-4 text-muted">{section.note}</p>
     </Band>
   );
 }
@@ -294,10 +286,10 @@ export function TrustAccess({ section, site }: SectionProps<TrustAccessSection>)
                 <Shot
                   className={cn(
                     "w-full",
-                    r.shot.height / r.shot.width > 0.75 ? "max-w-[560px]" : "max-w-[660px]",
+                    r.shot.height / r.shot.width > 0.75 ? "max-w-[608px]" : "max-w-[663px]",
                   )}
                   shot={r.shot}
-                  sizes="(max-width: 899px) 92vw, 660px"
+                  sizes="(max-width: 899px) 92vw, 663px"
                   words={site.settings.land.status}
                 />
               </div>

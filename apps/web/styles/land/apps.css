@@ -1,8 +1,33 @@
 /* Styles of the "apps" area (`/download`) that Tailwind utilities and styles/land.css do not cover:
    the app tile in the device panel, the QR tile, the files table, the drawn phone home screens of
-   "One app for every family" and the step screens of "From download to your academy". Tokens only;
-   logical properties; everything inside @layer components. */
+   "One app for every family", the "Get the Academorix app" band and the steps, screens and floating
+   cards of "From download to your academy". Tokens only; logical properties; everything inside
+   @layer components. */
+/* The hero title's first paint: Barlow Condensed arrives after the first paint (font-display: swap)
+   and a system face is half as wide again, so the one-line title wrapped and everything under it
+   moved. This local face, scaled to Barlow Condensed's width and limited to Latin (Cyrillic keeps
+   Roboto Condensed, Arabic keeps Changa), holds the title's lines until the brand face is in. */
+@font-face {
+  font-family: "Academorix Display Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans"), local("Roboto");
+  font-style: italic;
+  font-weight: 800 900;
+  size-adjust: 66.5%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer components {
+  /* the hero title keeps its lines from the first paint (see the face above) */
+  :root:not(:lang(ar)) .ap-fit {
+    font-family:
+      var(--font-barlow-condensed), "Academorix Display Fallback", var(--font-roboto-condensed),
+      var(--font-barlow), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  }
+
   /* the app's tile beside the device panel's title: the mark's slanted lime bar on ink */
   .ap-appico {
     display: inline-grid;
@@ -39,6 +64,37 @@
     height: 112px;
     image-rendering: pixelated;
   }
+  .ap-qr.lg > img {
+    width: 124px;
+    height: 124px;
+  }
+
+  /* "Get the Academorix app": the store buttons on a soft band beside the QR card */
+  .ap-get {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 48px;
+    align-items: center;
+    padding: 40px 48px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .ap-getqr {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-block: 16px;
+    padding-inline: 16px 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  @media (max-width: 767px) {
+    .ap-get {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 28px 20px;
+    }
+  }
 
   /* the desktop files */
   .ap-files th {
@@ -67,97 +123,131 @@
     font-size: 13px;
   }
 
-  /* a drawn phone home screen: three neighbouring apps, dimmed, and the highlighted one */
+  /* a drawn phone home screen: three neighbouring apps, dimmed, and the highlighted one, on a
+     wallpaper tinted with a programme colour (team green for the shared app, aquatic blue for the
+     demo academy's own app) */
   .ap-home {
+    --pc: var(--programme-team);
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    gap: clamp(16px, 2.6vw, 32px);
-    width: 100%;
-    padding: 28px 16px 22px;
-  }
-  .ap-home.shared {
+    gap: clamp(12px, 2.2vw, 28px);
+    height: 188px;
+    flex: none;
+    padding-inline: 12px;
     background: linear-gradient(
       160deg,
-      color-mix(in oklch, var(--accent-soft) 85%, var(--surface)),
-      color-mix(in oklch, var(--mark) 70%, var(--night))
+      color-mix(in oklab, var(--pc) 30%, var(--chalk)),
+      color-mix(in oklab, var(--pc) 55%, var(--night))
     );
   }
   .ap-home.own {
-    background: linear-gradient(
-      160deg,
-      color-mix(in oklch, var(--night) 18%, var(--surface-secondary)),
-      color-mix(in oklch, var(--night) 70%, var(--surface-secondary))
-    );
+    --pc: var(--programme-aquatic);
   }
   .ap-app {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    font: 500 11px/1.2 var(--font-sans);
+    gap: 8px;
+    width: 72px;
+    font: 500 12px/1.2 var(--font-sans);
     color: var(--chalk);
-    text-shadow: 0 1px 2px color-mix(in oklch, var(--night) 40%, transparent);
+    text-align: center;
+    white-space: nowrap;
   }
   .ap-app.dim {
-    opacity: 0.7;
+    opacity: 0.55;
   }
   .ap-app.hl {
     font-weight: 700;
   }
   .ap-ico {
-    display: inline-grid;
+    display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    background: color-mix(in oklch, var(--chalk) 70%, transparent);
-    color: var(--night);
+    width: 64px;
+    height: 64px;
+    border-radius: calc(var(--radius-lg) * 2);
+    background: color-mix(in oklab, var(--chalk) 82%, var(--pc));
+    color: color-mix(in oklab, var(--pc) 50%, var(--night));
+    box-shadow: 0 2px 6px color-mix(in oklch, var(--night) 25%, transparent);
   }
   .ap-ico svg {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
   }
   .ap-app.hl .ap-ico {
     box-shadow:
-      0 0 0 2px var(--chalk),
-      0 8px 18px color-mix(in oklch, var(--night) 35%, transparent);
+      0 0 0 3px var(--chalk),
+      0 6px 18px color-mix(in oklch, var(--night) 40%, transparent);
   }
   .ap-ico.ax {
     background: var(--night);
   }
   .ap-ico.ax > i {
     display: block;
-    width: 9px;
-    height: 26px;
+    width: 11px;
+    height: 34px;
     background: var(--accent);
     transform: skewX(var(--lean));
   }
+  [dir="rtl"] .ap-ico.ax > i {
+    transform: skewX(12deg);
+  }
   .ap-ico.own {
-    background: var(--night);
+    background: color-mix(in oklab, var(--pc) 40%, var(--night));
     color: var(--chalk);
   }
   @media (max-width: 479px) {
-    .ap-home {
-      gap: 10px;
+    .ap-app {
+      width: 60px;
+      font-size: 11px;
     }
     .ap-ico {
-      width: 44px;
-      height: 44px;
+      width: 52px;
+      height: 52px;
     }
+    .ap-ico svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  /* the terms line under an option */
+  .ap-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    align-self: stretch;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .ap-price > b {
+    font: 600 20px/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .ap-price > span {
+    font: 400 14px/1.4 var(--font-sans);
+    color: var(--muted);
   }
 
   /* the steps beside the phone: the number on a soft tile, lime while current */
   .ap-num {
     display: inline-grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     flex: none;
     border-radius: 9999px;
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--separator);
-    font: italic 900 18px/1 var(--font-display);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: italic 800 18px/1 var(--font-display);
+  }
+  .ap-step-t {
+    font: 600 17px/1.35 var(--font-sans);
+  }
+  .ap-step-b {
+    font: 400 15px/1.45 var(--font-sans);
   }
   .ap-num.on {
     background: var(--accent);
@@ -181,8 +271,43 @@
   .ap-screens > img.on {
     opacity: 1;
   }
+
+  /* a card beside the phone while its step shows */
+  .ap-float {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 12px;
+    padding-inline: 12px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+    font: 600 14px/1.3 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .ap-float.on {
+    opacity: 1;
+  }
+  .ap-float small {
+    font: 400 12.5px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .ap-float .ld-picto {
+    width: 36px;
+    height: 36px;
+  }
+  .ap-float .ld-picto svg {
+    width: 18px;
+    height: 18px;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .ap-screens > img {
+    .ap-screens > img,
+    .ap-float {
       transition: none;
     }
   }

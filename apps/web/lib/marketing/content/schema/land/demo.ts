@@ -10,7 +10,8 @@
  *
  * Tokens the components fill: `{name}` (the visitor's first name), `{email}` (the address they
  * typed), `{academy}`, `{address}` (our contact address, `siteSettings.contact.email`) and
- * `{reference}` (the short reference of the request, shown only when the server returns it).
+ * `{reference}` (the short reference of the request, shown only when the server returns it),
+ * `{date}` (when the request was sent), `{query}` (what was typed in a picker's search).
  */
 import type { LinkRef } from "../core";
 
@@ -19,7 +20,7 @@ export interface DemoAckEmailCopy {
   /** Sender line: "Academorix · forms@academorix.com". */
   from: string;
   subject: string;
-  /** "To {email}". */
+  /** "To {email} · {date}" ({date}: when the request was sent, in the page's language). */
   to: string;
   eyebrow: string;
   title: string;
@@ -83,6 +84,15 @@ export interface DemoPickerCopy {
   remove: string;
   /** Accessible name of the sheet's close button: "Close". */
   close: string;
+  /**
+   * The search field at the top of a list of more than 7 options (the sports): its accessible
+   * name and placeholder, "Search".
+   */
+  search: string;
+  /** No option matches what was typed: "No matches for "{query}"". */
+  noMatches: string;
+  /** Empties the search field: "Clear search". */
+  clearSearch: string;
 }
 
 /** The words of `demoBooking` in the 2026-11 design, beside the form copy of `siteSettings.forms`. */
@@ -110,7 +120,11 @@ export interface DemoBookingCopy {
   failed: {
     /** "Your answers are still here." */
     kept: string;
-    /* The kept answers are labelled with the form's own labels (siteSettings.forms). */
+    /**
+     * Short labels of the kept answers where the form's own (siteSettings.forms) are long:
+     * "Academy", "Sports". Name and email keep the form's labels.
+     */
+    keptLabels: { academy: string; sports: string };
     /** "Change my answers": back to the form, nothing lost. */
     edit: string;
     /** The email could not be sent, or the connection dropped: try again. */

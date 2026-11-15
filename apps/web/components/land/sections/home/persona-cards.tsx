@@ -1,48 +1,17 @@
 import { ArrowRight, Check } from "@gravity-ui/icons";
-import Image from "next/image";
 
 import type { PersonaCard, PersonaCardsSection } from "@/lib/marketing/content";
-import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 
 import { Checks, MoreLabel, Section } from "../../kit/base";
 import { Photo } from "../../kit/photo";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
+import { Face } from "./face";
 
-/** The verified mark on a staff member's official photo. */
-function Verified() {
-  return (
-    <span aria-hidden="true" className="hp-vf">
-      <Check />
-    </span>
-  );
-}
-
-/** A face: staff show their official photo with the verified mark, families and athletes their drawn character. */
-function Face({ card, size }: { card: PersonaCard; size: number }) {
-  const meta = card.photo && card.photo in PHOTOS ? PHOTOS[card.photo as PhotoId] : null;
-  if (meta) {
-    return (
-      <span className="hp-face" style={{ width: size, height: size }}>
-        <Image
-          alt=""
-          height={size * 2}
-          sizes={`${size}px`}
-          src={meta.src}
-          style={{ objectPosition: meta.focus ?? "50% 30%" }}
-          width={size * 2}
-        />
-        <Verified />
-      </span>
-    );
-  }
-  if (!card.avatar) return null;
-  return (
-    <span className="hp-face" style={{ width: size, height: size }}>
-      <Image unoptimized alt="" height={size} src={card.avatar} width={size} />
-    </span>
-  );
+/** A card's face: the official photo with the verified mark, or the drawn character. */
+function CardFace({ card, size }: { card: PersonaCard; size: number }) {
+  return <Face avatar={card.avatar} photo={card.photo} size={size} />;
 }
 
 /** Role, the surface chip and the name. */
@@ -123,7 +92,7 @@ export function PersonaCards({ section, site }: SectionProps<PersonaCardsSection
               >
                 <span className="hp-app-text">
                   <span className="flex items-center gap-3">
-                    <Face card={card} size={56} />
+                    <CardFace card={card} size={56} />
                     <Who card={card} h="h3" />
                   </span>
                   {card.points?.length ? <Checks items={card.points} /> : null}
@@ -149,7 +118,7 @@ export function PersonaCards({ section, site }: SectionProps<PersonaCardsSection
                   href={card.href}
                   icon={false}
                 >
-                  <Face card={card} size={48} />
+                  <CardFace card={card} size={48} />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="ld-label">{card.role}</span>
                     <span className="ld-h4">{card.name}</span>

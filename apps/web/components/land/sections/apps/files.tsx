@@ -1,7 +1,7 @@
 /**
  * `downloadFiles` — the desktop app's installers from the newest production release (board
- * LandDownload, "The console on your desktop"): file, what it is for, SHA-256 with a copy button,
- * and the download. While no release is published the `unavailable` line stands instead.
+ * LandDownload, "The console on your desktop"): file, what it is for, its size (when the release
+ * lists sizes), SHA-256 with a copy button, and the download. While no release is published the `unavailable` line stands instead.
  */
 import { ArrowDownToLine, LogoLinux, LogoMacos, LogoWindows } from "@gravity-ui/icons";
 import { buttonVariants, cn } from "@heroui/styles";
@@ -12,7 +12,7 @@ import { fill } from "@/lib/marketing/copy";
 import { Head, More, Section, Status } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
-import { fileKind, getReleaseInfo, releaseDate, shortSha } from "./release";
+import { fileKind, fileSize, getReleaseInfo, releaseDate, shortSha } from "./release";
 
 const OS_LOGO = { macos: LogoMacos, windows: LogoWindows, linux: LogoLinux } as const;
 
@@ -27,6 +27,9 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
   const release = await getReleaseInfo();
   const id = section.anchor ?? section._key;
   const date = releaseDate(release?.publishedAt, site.locale);
+  const sizes = Boolean(
+    section.columns.size && release?.installers.some((f) => release.sizes[f.name]),
+  );
   return (
     <Section head={false} id={id} tone={section.tone ?? "muted"}>
       <div className="flex flex-col gap-8">
@@ -60,6 +63,7 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
                   <tr>
                     <th scope="col">{section.columns.file}</th>
                     <th scope="col">{section.columns.for}</th>
+                    {sizes ? <th scope="col">{section.columns.size}</th> : null}
                     <th scope="col">{section.columns.checksum}</th>
                     <th scope="col">
                       <span className="sr-only">{section.columns.download}</span>
@@ -80,6 +84,11 @@ export async function DownloadFiles({ section, site }: SectionProps<DownloadFile
                           </span>
                         </td>
                         <td className="text-muted">{section.kinds[fileKind(f)]}</td>
+                        {sizes ? (
+                          <td className="whitespace-nowrap text-muted tabular-nums">
+                            {fileSize(release.sizes[f.name], site.locale)}
+                          </td>
+                        ) : null}
                         <td>
                           {f.sha256 ? (
                             <span className="flex items-center gap-1">

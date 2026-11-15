@@ -16,10 +16,10 @@ export function RoleRules({ section, site }: SectionProps<RoleRulesSection>) {
         {section.items.map((r) => (
           <li
             key={r.title}
-            className="grid items-start gap-6 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+            className="grid items-start gap-6 sm:grid-cols-[minmax(0,16.25rem)_minmax(0,1fr)]"
           >
-            <div className="mx-auto w-full max-w-[15rem]">
-              <Shot shot={r.shot} sizes="240px" words={site.settings.land.status} />
+            <div className="mx-auto w-full max-w-[16.25rem]">
+              <Shot shot={r.shot} sizes="260px" words={site.settings.land.status} />
             </div>
             <div className="flex flex-col gap-3 sm:pt-2">
               <h3 className="ld-h3">{r.title}</h3>

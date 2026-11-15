@@ -21,6 +21,7 @@ import {
   type SportAttributesSection,
   type SportCompetitionSection,
   type SportDirectorySection,
+  type SportFactsSection,
   type SportFeature,
   type SportFeaturesSection,
   type SportGroupsSection,
@@ -220,7 +221,10 @@ export async function SportDirectory({ section, site }: SectionProps<SportDirect
           const cfg = sport(item.sport);
           const doc = docs.get(item.sport);
           const w = cfg.terminology;
-          const caps = cfg.capabilities
+          const keys: readonly string[] = item.show?.length
+            ? item.show.filter((c) => (cfg.capabilities as readonly string[]).includes(c))
+            : cfg.capabilities;
+          const caps = keys
             .map((c) => capability.get(c))
             .filter((c): c is string => Boolean(c))
             .slice(0, 3);
@@ -380,6 +384,28 @@ export function SportRegistry({ section }: SectionProps<SportRegistrySection>) {
 
 /* ------------------------------------------------------------------------------ a sport page */
 
+/**
+ * `sportFacts` — a sport's facts at a glance: the head, then each fact on its own card (a big
+ * figure and its line). The figures are registry counts written into the document.
+ */
+export function SportFacts({ section }: SectionProps<SportFactsSection>) {
+  return (
+    <Section section={section} tight>
+      <dl className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-4 min-[900px]:gap-6">
+        {section.items.map((f) => (
+          <div
+            key={f.label}
+            className="flex flex-col gap-1.5 rounded-(--radius-lg) bg-surface p-5 shadow-(--surface-shadow)"
+          >
+            <dt className="ld-small order-2 text-muted">{f.label}</dt>
+            <dd className="ld-stat-v order-1">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}
+
 /** Where each role's page lives and the icon on its card; the words come from `siteSettings`. */
 const ROLE: Record<
   PersonaKey,
@@ -393,10 +419,29 @@ const ROLE: Record<
 
 /**
  * `sportRoles` — the same programme seen by the owner, the coach, the family and the athlete: a
- * card each, topped by the sport's tint, linking to the role's page.
+ * card each, topped by the sport's tint, linking to the role's page. `compact`: a short card per
+ * role (its points read as one sentence) with no link.
  */
 export function SportRoles({ section, site }: SectionProps<SportRolesSection>) {
   const t = site.settings.labels.sports;
+  if (section.compact)
+    return (
+      <Section section={section}>
+        <ul className="ld-fgrid c4">
+          {section.items.map((item) => {
+            const r = ROLE[item.role];
+            return (
+              <li key={item.role} className="ld-feat">
+                <Picto icon={r.icon} />
+                <Eyebrow>{item.label ?? site.settings.land.roles[r.land]}</Eyebrow>
+                <h3 className="ld-h3">{item.headline}</h3>
+                <p className="ld-small">{item.points.join(" ")}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+    );
   return (
     <Section section={section}>
       <ul className="ld-fgrid c4">
@@ -418,7 +463,7 @@ export function SportRoles({ section, site }: SectionProps<SportRolesSection>) {
                   ))}
                 </ul>
                 <MoreLabel className="mt-auto pt-3">
-                  {fill(t.forRole, { plural: t.roles[item.role].plural })}
+                  {item.linkLabel ?? fill(t.forRole, { plural: t.roles[item.role].plural })}
                 </MoreLabel>
               </SmartLink>
             </li>
@@ -608,7 +653,7 @@ export function PlayerCardBlock({ section, site }: SectionProps<PlayerCardSectio
   const id = section.anchor ?? section._key;
   return (
     <Section head={false} section={section}>
-      <div className="ld-frow flip">
+      <div className={cn("ld-frow", !section.cardEnd && "flip")}>
         <div className="ld-ftext">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           {section.title ? (
@@ -617,7 +662,17 @@ export function PlayerCardBlock({ section, site }: SectionProps<PlayerCardSectio
             </Title>
           ) : null}
           {section.body ? <p className="ld-lead text-muted">{section.body}</p> : null}
-          <Numbered className="mt-2" items={section.points} />
+          {section.list === "checks" ? (
+            <ul className="ld-checks mt-2">
+              {section.points.map((p) => (
+                <li key={p}>
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Numbered className="mt-2" items={section.points} />
+          )}
           {section.ageRule ? <p className="ld-small text-muted">{section.ageRule}</p> : null}
         </div>
         {section.shot ? (
@@ -648,6 +703,51 @@ export function SportTerminology({ section, doc, site }: SectionProps<SportTermi
   const t = site.settings.labels.sports;
   const words = sport(section.sport).terminology;
   const name = doc._type === "sport" ? doc.title : (site.sportNames[section.sport] ?? "");
+  const rows = section.rows?.length ? section.rows : TERMINOLOGY_KEYS;
+  if (section.layout === "chips")
+    return (
+      <Section head={false} section={section}>
+        <div className="ld-split items-center">
+          <div className="ld-ftext">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            {section.title ? (
+              <Title id={`${id}-heading`} mark={section.titleMark}>
+                {section.title}
+              </Title>
+            ) : null}
+            {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
+            <ul aria-label={fill(t.termCaption, { sport: name })} className="flex flex-wrap gap-2">
+              {rows.map((k) => (
+                <li
+                  key={k}
+                  className="rounded-(--radius) bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground"
+                >
+                  {words[k]}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figure className="flex w-full max-w-[520px] flex-col gap-3">
+            {section.exampleCaption ? (
+              <figcaption className="ld-label text-muted">{section.exampleCaption}</figcaption>
+            ) : null}
+            <div className="flex flex-col gap-1.5 rounded-(--radius-lg) bg-surface p-5 shadow-(--surface-shadow)">
+              {section.messageFrom ? (
+                <p className="flex items-baseline gap-2 text-sm">
+                  <span className="font-semibold">{section.messageFrom}</span>
+                  {section.messageTime ? (
+                    <span className="text-xs text-muted tabular-nums">{section.messageTime}</span>
+                  ) : null}
+                </p>
+              ) : null}
+              <blockquote className="text-sm leading-relaxed text-pretty">
+                {section.example}
+              </blockquote>
+            </div>
+          </figure>
+        </div>
+      </Section>
+    );
   return (
     <Section head={false} section={section}>
       <div className="ld-split items-start">
@@ -694,7 +794,7 @@ export function SportTerminology({ section, doc, site }: SectionProps<SportTermi
             </tr>
           </thead>
           <tbody>
-            {TERMINOLOGY_KEYS.map((k) => (
+            {rows.map((k) => (
               <tr key={k} className="border-b border-separator">
                 <th className="px-3 py-3 text-start font-normal text-muted" scope="row">
                   {section.terms?.[k] ?? t.terms[k]}
@@ -736,13 +836,20 @@ export function SportAttributes({ section, site }: SectionProps<SportAttributesS
     <Section section={section}>
       {section.cards?.length ? (
         <ul className="ld-fgrid">
-          {section.cards.map((c) => (
-            <li key={c.title} className="ld-feat">
-              <Picto icon={c.icon} pictogram={c.pictogram} />
-              <h3 className="ld-h3">{c.title}</h3>
-              <p className="ld-small">{c.body}</p>
-            </li>
-          ))}
+          {section.cards.map((c) =>
+            c.icon || c.pictogram ? (
+              <li key={c.title} className="ld-feat">
+                <Picto icon={c.icon} pictogram={c.pictogram} />
+                <h3 className="ld-h3">{c.title}</h3>
+                <p className="ld-small">{c.body}</p>
+              </li>
+            ) : (
+              <li key={c.title} className="ld-feat gap-1 p-5">
+                <h3 className="ld-h4">{c.title}</h3>
+                <p className="ld-small">{c.body}</p>
+              </li>
+            ),
+          )}
         </ul>
       ) : (
         <ul className="ld-fgrid">
@@ -754,7 +861,13 @@ export function SportAttributes({ section, site }: SectionProps<SportAttributesS
           ))}
         </ul>
       )}
-      <Numbered className="mt-10 max-w-[680px]" items={section.howAssessed} />
+      <Numbered className="mt-10 max-w-[680px]" items={section.howAssessed ?? []} />
+      {section.note ? (
+        <p className="ld-small mt-6 max-w-[680px]">
+          <strong className="font-semibold text-foreground">{section.note.title}</strong>{" "}
+          <span className="text-muted">{section.note.body}</span>
+        </p>
+      ) : null}
     </Section>
   );
 }

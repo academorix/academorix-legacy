@@ -2,11 +2,15 @@
  * Documents of the "sports" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
- * - the sports index (`/sports`, boards LandSportsP1 and P2), replacing `page.sports`;
- * - a `sport` document for every sport in the registry (boards LandSportFootball, LandSport
- *   (swimming), LandSportMartialArts (karate), LandSportNew (padel), LandSportTemplate and
- *   LandSportsStrip for the rest). The seven earlier documents are replaced section for section
- *   (every earlier section is kept); volleyball, handball and padel are new.
+ * - the sports index (`/sports`, boards LandSportsP1 and P2 of canvas v22), replacing `page.sports`;
+ * - a `sport` document for every sport in the registry (canvas v22 boards LandSportFootball,
+ *   LandSport (swimming), LandSportMartialArts (karate), LandSportNew (padel), LandSportVolleyball,
+ *   LandSportHandball, and LandSportTemplate with LandSportsStrip for tennis, basketball, athletics
+ *   and gymnastics). The seven earlier documents are replaced section for section; a section a v22
+ *   board no longer draws was dropped (swimming's facts, volleyball's squads and links, handball's
+ *   Coach Studio and links). Volleyball, handball and padel are new.
+ *
+ * Every product shot is captured from the v22 boards with `scripts/land-shot.mjs`.
  *
  * A sport's words, card, attributes, boards and competition formats are read from the sport
  * registry (`@academorix/domain`) by the components at render time. Every count written into the
@@ -15,7 +19,9 @@
  */
 import {
   CARD_TIER_THRESHOLDS,
+  GRADING_OUTCOMES,
   REGISTRY_SPORTS,
+  TIER_LABEL,
   sport,
   type AttributeDef,
   type SportKey,
@@ -32,6 +38,7 @@ import type {
   Section,
   SportDoc,
   SportTheme,
+  TerminologyRow,
 } from "../../schema";
 
 /* ------------------------------------------------------------------ counts from the registry */
@@ -58,9 +65,45 @@ const formats = (k: SportKey) => sport(k).competition.formats.length;
 const tieBreaks = (k: SportKey) => sport(k).competition.tieBreakers.length;
 const tests = (k: SportKey) => Math.max(...sport(k).performance.battery.map((b) => b.tests.length));
 const n = (value: number) => String(value);
+/** A count from the registry in words, as the boards write it in running text ("six ratings"). */
+const WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+] as const;
+const spell = (value: number) => WORDS[value] ?? String(value);
+/** The same, at the start of a sentence or a title ("Six ratings"). */
+const Spell = (value: number) => {
+  const w = spell(value);
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
 const T = CARD_TIER_THRESHOLDS;
-const TIER_LINE = `The tier rises from Bronze to Silver at ${T.silver}, Gold at ${T.gold} and Elite at ${T.elite}.`;
+const TIER = TIER_LABEL;
+const TIER_LINE = `The tier rises from ${TIER.bronze} to ${TIER.silver} at ${T.silver}, ${TIER.gold} at ${T.gold} and ${TIER.diamond} at ${T.elite}.`;
 const SPORT_COUNT = REGISTRY_SPORTS.length;
+/** "A, b or c" (`lower`: every item after the first in lower case, as in running text). */
+const orList = (items: readonly string[], lower = true) => {
+  const list = items.map((x, i) => (lower && i ? x.toLowerCase() : x));
+  return list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : (list[0] ?? "");
+};
+/** "a, b and c". */
+const andList = (items: readonly string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
+/** Results a grading can give (passed, not yet, absent): every outcome but "pending". */
+const GRADING_RESULTS = GRADING_OUTCOMES.filter((o) => o !== "pending").length;
+/** A rating attribute's line on a short tile: its scale, and the skill group it counts towards. */
+const rated = (a: AttributeDef, first = false) =>
+  `Rated ${a.min ?? 1} to ${a.max ?? 99}${first ? " by the coach" : ""}${a.skillCategory ? `, counted as ${a.skillCategory}` : ""}`;
 
 /* ------------------------------------------------------------------------ shared parts */
 
@@ -68,24 +111,28 @@ const SPORTS_LINK = { label: "Sports", href: "/sports" };
 const CLUBS = { label: "Academorix for clubs", href: "/solutions/clubs" };
 const ALL_SPORTS = { label: "All sports", href: "/sports" };
 
-/** Pixel height of each sample card captured from LandSportTemplateP1 / P2 (768 wide, cropped to the card's content). */
-const CARD_HEIGHT = {
-  tennis: 659,
-  basketball: 887,
-  karate: 506,
-  volleyball: 657,
-  handball: 657,
-  padel: 657,
-  athletics: 803,
-  gymnastics: 803,
-} as const satisfies Partial<Record<SportKey, number>>;
+/**
+ * Pixel size of each sample card (canvas v22): the hero card of LandSportMartialArts, LandSportNew,
+ * LandSportVolleyball and LandSportHandball, and the template's card (LandSportTemplate) for the
+ * other four, each cropped to the card's content.
+ */
+const CARD_SIZE = {
+  tennis: [768, 660],
+  basketball: [768, 888],
+  karate: [900, 504],
+  volleyball: [900, 702],
+  handball: [900, 702],
+  padel: [900, 657],
+  athletics: [768, 804],
+  gymnastics: [768, 804],
+} as const satisfies Partial<Record<SportKey, readonly [number, number]>>;
 
-/** A sample card captured from the template board (the light card as staff see it). */
-const card = (slug: keyof typeof CARD_HEIGHT, alt: string): ProductShot => ({
+/** A sample card (the light card as staff see it), drawn over the sport's illustration in the hero. */
+const card = (slug: keyof typeof CARD_SIZE, alt: string): ProductShot => ({
   frame: "detail",
   src: `/shots/sports/card-${slug}.webp`,
-  width: 768,
-  height: CARD_HEIGHT[slug],
+  width: CARD_SIZE[slug][0],
+  height: CARD_SIZE[slug][1],
   alt,
 });
 
@@ -95,6 +142,14 @@ interface Role {
   points: string[];
 }
 
+/** The words of each role card's link to the role's page. */
+const ROLE_LINK: Record<PersonaKey, string> = {
+  owner: "For academy owners",
+  coach: "For coaches",
+  parent: "For families",
+  athlete: "For athletes",
+};
+
 function rolesSection(
   k: SportKey,
   o: {
@@ -102,6 +157,7 @@ function rolesSection(
     title: string;
     lede?: string;
     roles: Record<PersonaKey, Role>;
+    compact?: boolean;
   },
 ): Section {
   return {
@@ -111,13 +167,27 @@ function rolesSection(
     eyebrow: o.eyebrow ?? "Four views of one academy",
     title: o.title,
     lede: o.lede,
-    items: (Object.keys(o.roles) as PersonaKey[]).map((role) => ({ role, ...o.roles[role] })),
+    ...(o.compact ? { compact: true } : {}),
+    items: (Object.keys(o.roles) as PersonaKey[]).map((role) => ({
+      role,
+      ...o.roles[role],
+      ...(o.compact ? {} : { linkLabel: ROLE_LINK[role] }),
+    })),
   };
 }
 
 function wordsSection(
   k: SportKey,
-  o: { title: string; lede: string; example: string; caption: string; column: string },
+  o: {
+    title: string;
+    lede: string;
+    example: string;
+    caption: string;
+    column: string;
+    rows?: TerminologyRow[];
+    /** The chips layout: the example as a message from the academy. */
+    message?: { from: string; time: string };
+  },
 ): Section {
   return {
     _type: "sportTerminology",
@@ -129,6 +199,10 @@ function wordsSection(
     example: o.example,
     exampleCaption: o.caption,
     columnLabel: o.column,
+    ...(o.rows ? { rows: o.rows } : {}),
+    ...(o.message
+      ? { layout: "chips" as const, messageFrom: o.message.from, messageTime: o.message.time }
+      : {}),
     generalLabel: "In general",
     terms: {
       event: "Event",
@@ -214,7 +288,7 @@ const FOOTBALL: SportMeta = {
       eyebrow: "Football",
       title: "Run the whole pitch",
       titleMark: "pitch",
-      body: `Squads by age group, positions and preferred foot, match days with line-ups and results, and a ${ratings("football")}-rating card that moves when a player does.`,
+      body: `Squads by age group, positions and preferred foot, match days with line-ups and results, and a ${spell(ratings("football"))}-rating card that moves when a player does.`,
       bullets: ["Squads and line-ups", "Replies before match day", abbrs("football")],
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
       links: [{ label: "See the rating card", href: "#card" }, CLUBS],
@@ -364,9 +438,9 @@ const FOOTBALL: SportMeta = {
       tone: "night",
       eyebrow: "The player card",
       title: "A rating card every player wants to level up",
-      body: `${ratings("football")} ratings from ${scale("football")}, rated against what is expected of the player's age group, with position and preferred foot beside them.`,
+      body: `${Spell(ratings("football"))} ratings from ${scale("football")}, rated against what is expected of the player's age group, with position and preferred foot beside them.`,
       points: [
-        `The overall is the average of the ${ratings("football")} ratings.`,
+        `The overall is the average of the ${spell(ratings("football"))} ratings.`,
         TIER_LINE,
         "Each assessment keeps its version, so last season's card stays last season's.",
       ],
@@ -390,7 +464,7 @@ const FOOTBALL: SportMeta = {
       body: "A field board on football's own surfaces: players, cones, passes and runs, drawn in steps you can play back and share with the squad.",
       points: [
         {
-          text: `${surfaces("football")} surfaces: 11-a-side, half and third of a pitch, 9-a-side, 7-a-side, 5-a-side and futsal`,
+          text: `${Spell(surfaces("football"))} surfaces: 11-a-side, half and third of a pitch, 9-a-side, 7-a-side, 5-a-side and futsal`,
         },
         { text: "Set pieces: corners, direct free kicks, penalties, long throw-ins and kick-offs" },
         {
@@ -426,7 +500,7 @@ const FOOTBALL: SportMeta = {
       title: "Ratings, positions and fitness tests",
       cards: [
         {
-          title: `${ratings("football")} ratings`,
+          title: `${Spell(ratings("football"))} ratings`,
           body: `Pace, shooting, passing, dribbling, defending and physical, each rated from ${scale("football")} by the player's coach.`,
           icon: "medal",
         },
@@ -458,7 +532,6 @@ const FOOTBALL: SportMeta = {
           title: "Footbar wearables",
           body: "With a guardian's consent, distance, sprints and top speed from each session. Football only. Numbers reach the card only as suggestions the coach approves.",
           icon: "pulse",
-          status: "coming",
         },
         {
           title: "Video analysis",
@@ -513,7 +586,7 @@ const FOOTBALL: SportMeta = {
       },
       {
         q: "Does Footbar work today?",
-        a: "Not yet. The Footbar app is coming: with a guardian's consent it brings distance, sprints and top speed from each session, as suggestions the coach approves. It is for football only.",
+        a: "Yes. With a guardian's consent, the Footbar app brings distance, sprints and top speed from each session, as suggestions the coach approves. It is for football only.",
       },
     ]),
     ctaSection(
@@ -555,26 +628,9 @@ const SWIMMING: SportMeta = {
           "Sets written the way coaches say them, with totals per zone and time in the water.",
       },
     },
-    {
-      _type: "facts",
-      _key: "facts",
-      items: [
-        {
-          value: n(sport("swimming").card.stats.length),
-          label: "best times on the lane card, 50m in each stroke",
-        },
-        {
-          value: n(options("swimming", "stroke").length),
-          label: "main strokes on a swimmer's profile, IM included",
-        },
-        { value: n(formats("swimming")), label: "competition formats: gala and league" },
-        { value: n(tests("swimming")), label: "timed swims in the test battery from age 12" },
-      ],
-    },
     rolesSection("swimming", {
       eyebrow: "For everyone at the pool",
       title: "Swimming, from the office to the poolside",
-      lede: "The same swimming programme, seen by the owner, the coach, the family and the swimmer, each with only what they are allowed to see.",
       roles: {
         owner: {
           headline: "Fill every swim session",
@@ -618,12 +674,13 @@ const SWIMMING: SportMeta = {
       tone: "night",
       eyebrow: "The player card",
       title: "A lane card, not a rating",
-      body: `A swimmer's card holds ${sport("swimming").card.stats.length} best times, 50m in each stroke, with the main stroke beside them. Lower is better, so there is no tier: the card moves when a best time does.`,
+      body: `A swimmer's card holds ${spell(sport("swimming").card.stats.length)} best times, 50m in each stroke, with the main stroke beside them. Lower is better, so there is no tier: the card moves when a best time does.`,
+      list: "checks",
       points: [
         "Times arrive from galas and time trials as suggestions",
         "The swimmer's coach approves before the card changes",
+        "Below the age the academy sets, families see best-time badges without times",
       ],
-      ageRule: "Below the age the academy sets, families see best-time badges without times.",
       shot: {
         frame: "stage",
         theme: "dark",
@@ -640,6 +697,7 @@ const SWIMMING: SportMeta = {
       example: "Tuesday's swim session in Pool A: the squad swims 4 × 50m on the minute.",
       caption: "How a session reminder reads for swimming",
       column: "In swimming",
+      rows: ["event", "training", "venue", "score", "squad", "position", "mvp"],
     }),
     {
       _type: "sportAttributes",
@@ -754,7 +812,7 @@ const TENNIS: SportMeta = {
         { value: n(formats("tennis")), label: "competition formats: tournament, cup and league" },
         {
           value: n(tieBreaks("tennis")),
-          label: "steps to order a table: wins, head-to-head, sets, then games",
+          label: "tie-breaks in a table: wins, head-to-head, sets, then games",
         },
       ],
     },
@@ -819,7 +877,7 @@ const TENNIS: SportMeta = {
       tone: "night",
       eyebrow: "The player card",
       title: "A ladder card, not just a rating",
-      body: `${ratings("tennis")} ratings from ${scale("tennis")}, against what is expected of the player's age group, with the player's place on the ladder and playing hand.`,
+      body: `${Spell(ratings("tennis"))} ratings from ${scale("tennis")}, against what is expected of the player's age group, with the player's place on the ladder and playing hand.`,
       points: [
         "Rating from the five rated strokes and movement",
         "Ladder rank with the group size, updated from results",
@@ -1006,9 +1064,9 @@ const BASKETBALL: SportMeta = {
       tone: "night",
       eyebrow: "The player card",
       title: "A rating card with a stat line",
-      body: `${ratings("basketball")} skill ratings from ${scale("basketball")}, against what is expected of the player's age group, with the season's averages under them.`,
+      body: `${Spell(ratings("basketball"))} skill ratings from ${scale("basketball")}, against what is expected of the player's age group, with the season's averages under them.`,
       points: [
-        `Overall from the ${ratings("basketball")} rated skills`,
+        `Overall from the ${spell(ratings("basketball"))} rated skills`,
         "Per-game averages from entered stat lines",
         "Position from the registry: PG, SG, SF, PF or C",
       ],
@@ -1035,7 +1093,7 @@ const BASKETBALL: SportMeta = {
       title: "Skills, stat lines and positions",
       cards: [
         {
-          title: `${ratings("basketball")} skills`,
+          title: `${Spell(ratings("basketball"))} skills`,
           body: `Shooting, handling, passing, defence and rebounding, each rated from ${scale("basketball")} by the player's coach.`,
           icon: "medal",
         },
@@ -1118,7 +1176,7 @@ const KARATE: SportMeta = {
       _key: "hero",
       sport: "karate",
       parent: SPORTS_LINK,
-      eyebrow: "Martial arts · Karate built in",
+      eyebrow: "Martial arts · karate built in",
       title: "Earn every stripe",
       titleMark: "stripe",
       body: "Classes in the dojo, belts and stripes, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is built in today.",
@@ -1140,10 +1198,10 @@ const KARATE: SportMeta = {
         { value: n(BELTS.length), label: "belts, from white to black" },
         {
           value: n(maxOf("karate", "stripes")),
-          label: "stripes inside each belt; with all of them, a student is ready to grade",
+          label: `stripes inside each belt; with all ${spell(maxOf("karate", "stripes"))}, a student is ready to grade`,
         },
         { value: n(ratings("karate")), label: "technique ratings: kihon, kata and kumite" },
-        { value: n(formats("karate")), label: "competition formats: tournament and cup" },
+        { value: n(GRADING_RESULTS), label: "results at a grading: passed, not yet or absent" },
       ],
     },
     rolesSection("karate", {
@@ -1248,7 +1306,6 @@ const KARATE: SportMeta = {
         alt: "Setting up karate in the console: classes by age group, by grade, or by age and grade. Karate Juniors, U8 to U12, white to orange belt, Monday and Wednesday at 16:30, 18 students; Karate Seniors, U13 to U18, green to black, Tuesday and Thursday at 17:30, 11 students.",
         caption: "Classes by age, with a belt range for each.",
       },
-      photo: { photo: "img-020" },
     },
     {
       _type: "playerCard",
@@ -1256,12 +1313,13 @@ const KARATE: SportMeta = {
       anchor: "card",
       sport: "karate",
       tone: "night",
+      cardEnd: true,
       eyebrow: "The player card",
       title: "A belt card, not a rating",
       body: `The card shows the belt and its stripes first, then kihon, kata and kumite, each rated from ${scale("karate")} against the student's age group.`,
       points: [
         "The belt comes from the grade, from white to black.",
-        "Stripes count towards the next grading: with all of them, a student is ready.",
+        `Stripes count towards the next grading: with all ${spell(maxOf("karate", "stripes"))}, a student is ready.`,
         "The tier follows the grade: Silver from a third of the way, Gold from two thirds, Elite at black belt.",
       ],
       ageRule:
@@ -1343,11 +1401,11 @@ const KARATE: SportMeta = {
       cards: [
         {
           title: "Belt and stripes",
-          body: `${BELTS.length} belts, ${BELTS.join(", ").toLowerCase()}, with 0 to ${maxOf("karate", "stripes")} stripes inside each.`,
+          body: `${Spell(BELTS.length)} belts, ${andList(BELTS).toLowerCase()}, with 0 to ${maxOf("karate", "stripes")} stripes inside each.`,
           pictogram: "sport-martial-arts",
         },
         {
-          title: `${ratings("karate")} techniques`,
+          title: `${Spell(ratings("karate"))} techniques`,
           body: `Kihon for basics, kata for forms and kumite for sparring, each rated from ${scale("karate")} against the student's age group.`,
           icon: "medal",
         },
@@ -1405,12 +1463,17 @@ const KARATE: SportMeta = {
 
 /* ---------------------------------------------------------------------------- volleyball */
 
+const VB = sport("volleyball");
+const VB_SIDE = VB.teamSize ?? 0;
+/** The tile titles of volleyball's rated attributes, in the registry's order (British spelling). */
+const VB_TILES = ["Serve", "Reception", "Setting", "Attack", "Block", "Defence"];
+
 const VOLLEYBALL: SportMeta = {
   slug: "volleyball",
   name: "Volleyball",
   pictogram: "sport-volleyball",
   theme: { heroVariant: "courtPerspective", motif: "grid", tint: "team", motion: "rally" },
-  summary: "Squads, positions from setter to libero, matches in sets and a six-rating card.",
+  summary: "Squads and rotations, matches decided in sets and a rating card approved by the coach.",
   tagline: "Rating cards, rotations and sets",
   sections: [
     {
@@ -1418,101 +1481,75 @@ const VOLLEYBALL: SportMeta = {
       _key: "hero",
       sport: "volleyball",
       parent: SPORTS_LINK,
-      eyebrow: "Volleyball",
+      eyebrow: "Volleyball · in the sport registry",
       title: "Win the rally",
       titleMark: "rally",
-      body: `Squads by age group, positions from setter to libero, matches decided in sets, and a ${ratings("volleyball")}-rating card from serve to defence.`,
-      bullets: ["Squads and line-ups", "Matches in sets", abbrs("volleyball")],
+      body: "Squads and rotations, matches decided in sets, league tables with sets won and lost, and a rating card built from serve, reception, setting, attack, block and defence.",
+      bullets: [`${Spell(VB_SIDE)} a side`, "Sets, won and lost", abbrs("volleyball")],
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
-      links: [{ label: "See the rating card", href: "#card" }, CLUBS],
+      links: [{ label: "See the card", href: "#card" }, CLUBS],
       shot: card(
         "volleyball",
-        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings.",
+        "Layla Hassan's approved volleyball card: Silver tier, overall 71, outside hitter, against U12 Girls, with serve 68, reception 70, setting 64, attack 78, block 69 and defence 77.",
       ),
     },
     {
-      _type: "facts",
+      _type: "sportFacts",
       _key: "facts",
+      eyebrow: "At a glance",
+      title: "Volleyball, as Academorix keeps it",
       items: [
         {
           value: n(ratings("volleyball")),
           label: `ratings on the card, each from ${scale("volleyball")}`,
         },
-        {
-          value: n(options("volleyball", "position").length),
-          label: "positions: setter, outside hitter, opposite, middle blocker and libero",
-        },
-        {
-          value: n(setPieces("volleyball")),
-          label: "set pieces on the court board: serve, serve reception and free ball",
-        },
+        { value: n(VB_SIDE), label: "players on court for each side" },
         {
           value: n(formats("volleyball")),
-          label: `competition formats, with ${sport("volleyball").competition.points.win} points for a win`,
+          label: "competition formats: league, cup and tournament",
+        },
+        {
+          value: n(tieBreaks("volleyball")),
+          label: "tie-breaks: points, wins, sets ratio, then points ratio",
         },
       ],
     },
     rolesSection("volleyball", {
       title: "How Academorix runs volleyball",
       lede: "The same volleyball programme, seen by the owner, the coach, the family and the athlete, each with only what they are allowed to see.",
+      compact: true,
       roles: {
         owner: {
-          headline: "Every squad, every court",
-          points: [
-            "Squads across age groups and branches, with capacity per court",
-            "League and tournament fees per squad",
-            "Court time without double-booking between squads",
-          ],
+          headline: "Courts booked, squads full",
+          points: ["Training and matches on one court calendar, with a capacity on every session."],
         },
         coach: {
-          headline: "Rotations from who is coming",
+          headline: "The line-up and the rotation",
           points: [
-            "Replies for the match before you set the line-up",
-            "Positions from setter to libero on every player",
-            "Rate serve, reception, setting, attack, block and defence",
+            `Pick ${spell(VB_SIDE)} and a libero, mark the register at the court side, rate after the match.`,
           ],
         },
         parent: {
-          headline: "Match day without the group chat",
-          points: [
-            "Match reminders with the court and the meeting time",
-            "Reply going or not going in one tap",
-            "See the rating card rise over the season",
-          ],
+          headline: "Match day, sorted",
+          points: ["Where, when and who drives, with the result and the set scores after."],
         },
         athlete: {
-          headline: "Your card, your position, your season",
+          headline: "A card that grows",
           points: [
-            "Your overall rating and tier, from Bronze to Elite",
-            "The ratings your coach wants you to work on",
-            "MVP moments on your record",
+            `Their own ${spell(ratings("volleyball"))} ratings and position, against what is expected at their age.`,
           ],
         },
       },
     }),
     {
-      _type: "sportGroups",
-      _key: "squads",
-      tone: "muted",
-      flip: true,
-      eyebrow: "Squads",
-      title: "Squads by age group, players by position",
-      body: "Each squad has its own roster, coaches, sessions, register and fees, with every player's position beside their name.",
-      points: [
-        { text: "Squads at every branch, each on its own timetable" },
-        { text: "The register on the coach's phone, even with no signal" },
-        { text: "A waiting list when a squad is full" },
-      ],
-      photo: { photo: "img-032" },
-    },
-    {
       _type: "sportCompetition",
       _key: "matches",
       anchor: "matches",
       sport: "volleyball",
+      tone: "muted",
       eyebrow: "Matches and tables",
       title: "Matches decided in sets",
-      lede: `A match is won in sets. A win earns ${sport("volleyball").competition.points.win} points and a loss none; there are no draws. League tables rank by points, then wins, then the ratio of sets won to sets lost.`,
+      lede: `A match is won in sets. A win earns ${VB.competition.points.win} points and a loss none; there are no draws. League tables rank by points, then wins, then the ratio of sets won to sets lost.`,
       points: [
         { text: "Leagues, cups and tournaments across the academy" },
         { text: "Results entered once, on the phone, at the court side" },
@@ -1524,7 +1561,7 @@ const VOLLEYBALL: SportMeta = {
           src: "/shots/sports/volleyball-league.webp",
           width: 1600,
           height: 601,
-          alt: "A volleyball league table for U12 Girls after six matches: played, won, lost, sets won, sets lost and points for four squads, ours first on 15 points.",
+          alt: "A volleyball league table for U12 Girls after six matches: played, won, lost, sets won, sets lost and points for four squads, Elite Sports U12 Girls first on 15 points.",
           caption: "U12 Girls league, after six matches. SW and SL are sets won and lost.",
         },
       ],
@@ -1536,26 +1573,31 @@ const VOLLEYBALL: SportMeta = {
       sport: "volleyball",
       tone: "night",
       eyebrow: "The player card",
-      title: "A rating card for every position",
-      body: `${ratings("volleyball")} ratings from ${scale("volleyball")}, against what is expected of the player's age group, with the position beside them.`,
+      title: "A rating card, approved by the coach",
+      body: `${n(ratings("volleyball"))} ratings from ${scale("volleyball")}, against what is expected of the athlete's age group. The overall is their average. ${TIER_LINE}`,
+      list: "checks",
       points: [
-        `The overall is the average of the ${ratings("volleyball")} ratings.`,
-        TIER_LINE,
-        "Each assessment keeps its version, so last season's card stays last season's.",
+        "Families see the card only after the coach approves it",
+        "The position kept on the profile",
+        "Turns over to show the season's attendance and notes",
       ],
-      ageRule:
-        "Below the age the academy sets, everyone sees the tier and badges without numbers. Families see only their own child's card.",
-      shot: card(
-        "volleyball",
-        "The volleyball card: Silver tier, overall 70, setter, against the U14 age group, with serve, reception, setting, attack, block and defence ratings.",
-      ),
+      shot: {
+        frame: "detail",
+        theme: "dark",
+        src: "/shots/sports/volleyball-card.webp",
+        width: 1083,
+        height: 756,
+        alt: "Layla Hassan's card: Silver, overall 71, outside hitter, approved by the coach.",
+      },
     },
     wordsSection("volleyball", {
-      title: "Matches, courts and squads",
+      title: "Volleyball words, everywhere",
       lede: "Every screen, message and receipt uses volleyball's own words. Rename any of them for your academy; how volleyball is scored never changes.",
-      example: "Saturday's match on Court 2: the squad meets at 09:00, MVP announced after.",
-      caption: "How a match reminder reads for volleyball",
+      example:
+        "Thursday training on Court 2: serve and reception first, then a practice match to 3 sets. Layla, bring your knee pads.",
+      caption: "How a reminder reads for families",
       column: "In volleyball",
+      message: { from: "Elite Sports Academy", time: "16:40" },
     }),
     {
       _type: "sportAttributes",
@@ -1563,53 +1605,17 @@ const VOLLEYBALL: SportMeta = {
       sport: "volleyball",
       tone: "muted",
       eyebrow: "What is measured",
-      title: "Ratings, positions and fitness tests",
-      cards: [
-        {
-          title: `${ratings("volleyball")} ratings`,
-          body: `Serve, reception, setting, attack, block and defence, each rated from ${scale("volleyball")} by the player's coach.`,
-          icon: "medal",
-        },
-        {
-          title: "Position",
-          body: "Setter, outside hitter, opposite, middle blocker or libero. Recorded once, updated when it changes.",
-          icon: "person",
-        },
-        {
-          title: "Fitness tests",
-          body: "A 20 m sprint, 5-0-5 agility and vertical jump, at every age. A new best can suggest a card change.",
-          icon: "checklist",
-        },
-      ],
-      howAssessed: [
-        `Coaches rate each attribute from ${scale("volleyball")} on the phone after a session.`,
-        "Position is recorded on the player's profile.",
-        "The coach approves a suggested change before the card moves.",
-      ],
-    },
-    {
-      _type: "sportLinks",
-      _key: "solutions",
-      eyebrow: "Volleyball at your kind of academy",
-      title: "Clubs and schools",
-      items: [
-        {
-          eyebrow: "Clubs",
-          title: "Matchday, sorted by Thursday",
-          body: "Squads, fixtures and memberships for a club's whole week.",
-          href: "/solutions/clubs",
-          linkLabel: "Academorix for clubs",
-          pictogram: "sport-volleyball",
-        },
-        {
-          eyebrow: "Schools",
-          title: "After-school sport, run properly",
-          body: "Squads, registers and parent messages for a school's sport programme.",
-          href: "/solutions/schools",
-          linkLabel: "For schools",
-          icon: "layers",
-        },
-      ],
+      title: "What coaches assess",
+      lede: `Typed ratings, versioned, so this term's record stays this term's. Position: ${orList(options("volleyball", "position"))}.`,
+      cards: ratingAttrs("volleyball").map((a, i) => ({
+        title: VB_TILES[i] ?? a.label,
+        body: rated(a, i === 0),
+      })),
+      howAssessed: [],
+      note: {
+        title: "Fitness tests.",
+        body: "A 20 m sprint, the 505 agility test and a vertical jump, for every age.",
+      },
     },
     faqSection("Volleyball", [
       {
@@ -1617,29 +1623,36 @@ const VOLLEYBALL: SportMeta = {
         a: "Built in. Volleyball has its own words, rating card and court board in Academorix, the same for every academy that runs it.",
       },
       {
-        q: "How are matches scored?",
-        a: `Matches are decided in sets. In a league, a win is worth ${sport("volleyball").competition.points.win} points; ties go to wins, then the ratio of sets and of points.`,
+        q: "Can we track the libero separately?",
+        a: `Yes. Libero is one of the ${spell(options("volleyball", "position").length)} positions kept on each player's profile, so the line-up and the card show who plays it.`,
       },
       {
-        q: "Do families see other children's ratings?",
-        a: "No. A family sees only their own child's card. Coaches see the players in the squads they are assigned to.",
+        q: "Do 3-2 wins earn different points?",
+        a: `Not yet. Every win earns ${VB.competition.points.win} points and a loss none, however many sets it took. Ties go to wins, then the ratio of sets and of points.`,
+      },
+      {
+        q: "Can we run beach and indoor squads?",
+        a: "Yes. Run them as separate squads, each with its own roster, sessions, register and fees, on the same family accounts.",
       },
     ]),
     ctaSection(
       "Bring your volleyball programme",
-      "See Academorix with your own squads, courts and timetable in a 30-minute demo.",
+      "See Academorix with your own squads, courts and league in a 30-minute demo.",
     ),
   ],
 };
 
 /* ------------------------------------------------------------------------------ handball */
 
+const HB = sport("handball");
+const HB_SIDE = HB.teamSize ?? 0;
+
 const HANDBALL: SportMeta = {
   slug: "handball",
   name: "Handball",
   pictogram: "sport-handball",
   theme: { heroVariant: "keyArc", motif: "grid", tint: "team", motion: "ballArc" },
-  summary: "Squads of seven, positions from goalkeeper to pivot and a five-rating card.",
+  summary: `Squads of ${spell(HB_SIDE)}, goals for and against, 7-metre throws and a rating card approved by the coach.`,
   tagline: "Rating cards, squads and matches",
   sections: [
     {
@@ -1647,74 +1660,61 @@ const HANDBALL: SportMeta = {
       _key: "hero",
       sport: "handball",
       parent: SPORTS_LINK,
-      eyebrow: "Handball",
-      title: "Run the fast break",
-      titleMark: "fast break",
-      body: `Squads of ${sport("handball").teamSize ?? 7}, positions from goalkeeper to pivot, matches in two halves with 7-metre throws, and a ${ratings("handball")}-rating card from throwing to speed.`,
-      bullets: ["Squads and line-ups", "Two halves, 7-metre throws", abbrs("handball")],
+      eyebrow: "Handball · in the sport registry",
+      title: `${Spell(HB_SIDE)} a side, one academy`,
+      body: `Squads of ${spell(HB_SIDE)}, goals for and against, ${HB.competition.knockoutDecider ?? "7-metre throws"} to settle a cup, and a rating card built from throwing, passing, ball handling, defending and speed, with the throwing hand on the profile.`,
+      bullets: [`${Spell(HB_SIDE)} a side`, "Goals for and against", abbrs("handball")],
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
-      links: [{ label: "See the rating card", href: "#card" }, CLUBS],
+      links: [{ label: "See the card", href: "#card" }, CLUBS],
       shot: card(
         "handball",
-        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings.",
+        "Idris Bello's approved handball card: Silver tier, overall 70, left back, left hand, against U12 Boys, with throwing 74, passing 69, handling 66, defending 67 and speed 76.",
       ),
     },
     {
-      _type: "facts",
+      _type: "sportFacts",
       _key: "facts",
+      eyebrow: "At a glance",
+      title: "Handball, as Academorix keeps it",
       items: [
         {
           value: n(ratings("handball")),
           label: `ratings on the card, each from ${scale("handball")}`,
         },
+        { value: n(HB_SIDE), label: "players on court for each side, goalkeeper included" },
         {
-          value: n(options("handball", "position").length),
-          label: "positions on the card, from goalkeeper to pivot",
+          value: n(HB.competition.points.win),
+          label: `points for a win, ${HB.competition.points.draw ?? 0} for a draw`,
         },
         {
-          value: n(setPieces("handball")),
-          label: "set pieces: throw-off, 9 m free throw, 7-metre throw and throw-in",
-        },
-        {
-          value: n(formats("handball")),
-          label: "competition formats: league, cup and tournament",
+          value: n(tieBreaks("handball")),
+          label: "tie-breaks: points, head-to-head, goal difference, goals scored",
         },
       ],
     },
     rolesSection("handball", {
       title: "How Academorix runs handball",
       lede: "The same handball programme, seen by the owner, the coach, the family and the athlete, each with only what they are allowed to see.",
+      compact: true,
       roles: {
         owner: {
-          headline: "Every squad, every court",
-          points: [
-            "Squads across age groups and branches, with capacity per court",
-            "League and tournament fees per squad",
-            "Court time without double-booking between squads",
-          ],
+          headline: "Courts booked, squads full",
+          points: ["Training and matches on one court calendar, with a capacity on every session."],
         },
         coach: {
-          headline: "Pick the seven from who is coming",
+          headline: "Line-ups by position",
           points: [
-            "Replies for the match before you name the line-up",
-            "Positions and throwing hand on every player",
-            "Rate throwing, passing, handling, defending and speed",
+            "Goalkeeper, wings, backs and pivot on one board, the register marked at the court side.",
           ],
         },
         parent: {
-          headline: "Know the throw-off, the court and the kit",
-          points: [
-            "Match reminders with the court and the meeting time",
-            "Reply going or not going in one tap",
-            "See the rating card rise over the season",
-          ],
+          headline: "Match day, sorted",
+          points: ["Where, when and who drives, with the result and the scorers after."],
         },
         athlete: {
-          headline: "Your card, your position, your season",
+          headline: "A card that grows",
           points: [
-            "Your overall rating and tier, from Bronze to Elite",
-            "The ratings your coach wants you to work on",
-            "Player of the match moments on your record",
+            `Their own ${spell(ratings("handball"))} ratings, position and throwing hand, against what is expected at their age.`,
           ],
         },
       },
@@ -1727,7 +1727,7 @@ const HANDBALL: SportMeta = {
       tone: "muted",
       eyebrow: "Matches and tables",
       title: "Goals, draws and 7-metre throws",
-      lede: `A win earns ${sport("handball").competition.points.win} points and a draw ${sport("handball").competition.points.draw ?? 0}. League tables rank by points, then head-to-head, goal difference and goals scored. A cup match level at the end is settled by ${sport("handball").competition.knockoutDecider ?? "7-metre throws"}.`,
+      lede: `A win earns ${HB.competition.points.win} points and a draw ${HB.competition.points.draw ?? 0}. League tables rank by points, then head-to-head, goal difference and goals scored. A cup match level at the end is settled by ${HB.competition.knockoutDecider ?? "7-metre throws"}.`,
       points: [
         { text: "Leagues, cups and tournaments across the academy" },
         { text: "Results entered once, on the phone, at the court side" },
@@ -1739,7 +1739,7 @@ const HANDBALL: SportMeta = {
           src: "/shots/sports/handball-league.webp",
           width: 1600,
           height: 603,
-          alt: "A handball league table for U12 Boys after six matches: played, won, drawn, lost, goals for, goals against and points for four squads, ours first on 10 points.",
+          alt: "A handball league table for U12 Boys after six matches: played, won, drawn, lost, goals for, goals against and points for four squads, Elite Sports U12 Boys first on 10 points.",
           caption: "U12 Boys league, after six matches. GF and GA are goals for and against.",
         },
       ],
@@ -1751,42 +1751,31 @@ const HANDBALL: SportMeta = {
       sport: "handball",
       tone: "night",
       eyebrow: "The player card",
-      title: "A rating card from throwing to speed",
-      body: `${ratings("handball")} ratings from ${scale("handball")}, against what is expected of the player's age group, with position and throwing hand beside them.`,
+      title: "A rating card, approved by the coach",
+      body: `${n(ratings("handball"))} ratings from ${scale("handball")}, against what is expected of the athlete's age group. The overall is their average. ${TIER_LINE}`,
+      list: "checks",
       points: [
-        `The overall is the average of the ${ratings("handball")} ratings.`,
-        TIER_LINE,
-        "Each assessment keeps its version, so last season's card stays last season's.",
+        "Families see the card only after the coach approves it",
+        "The position and throwing hand kept on the profile",
+        "Turns over to show the season's attendance and notes",
       ],
-      ageRule:
-        "Below the age the academy sets, everyone sees the tier and badges without numbers. Families see only their own child's card.",
-      shot: card(
-        "handball",
-        "The handball card: Gold tier, overall 76, centre back, right hand, against the U16 age group, with throwing, passing, handling, defending and speed ratings.",
-      ),
-    },
-    {
-      _type: "sportStudio",
-      _key: "studio",
-      eyebrow: "Coach Studio",
-      title: "Draw it on the court you train on",
-      body: "A field board on the handball court: players, cones, passes and runs, drawn in steps and shared with the squad.",
-      points: [
-        { text: "Set pieces: throw-off, 9 m free throw, 7-metre throw and throw-in" },
-        {
-          text: `Line-ups with up to ${sport("handball").studio.maxBench ?? 0} on the bench`,
-        },
-        { text: "Session plans from the drill library, block by block" },
-        { text: "A first draft of a drill from the assistant", status: "beta" },
-      ],
+      shot: {
+        frame: "detail",
+        theme: "dark",
+        src: "/shots/sports/handball-card.webp",
+        width: 1083,
+        height: 756,
+        alt: "Idris Bello's card: Silver, overall 70, left back, left hand, approved by the coach.",
+      },
     },
     wordsSection("handball", {
-      title: "Matches, courts and squads",
+      title: "Handball words, everywhere",
       lede: "Every screen, message and receipt uses handball's own words. Rename any of them for your academy; how handball is scored never changes.",
       example:
-        "Sunday's match on Court 1: the squad meets at 16:00, player of the match announced after.",
-      caption: "How a match reminder reads for handball",
+        "Saturday match at 10:00 on Court 1 against Corniche Handball. Arrive by 09:30 for the warm-up. Idris starts at left back.",
+      caption: "How a reminder reads for families",
       column: "In handball",
+      message: { from: "Elite Sports Academy", time: "16:40" },
     }),
     {
       _type: "sportAttributes",
@@ -1794,53 +1783,20 @@ const HANDBALL: SportMeta = {
       sport: "handball",
       tone: "muted",
       eyebrow: "What is measured",
-      title: "Ratings, positions and fitness tests",
+      title: "What coaches assess",
+      lede: `Typed ratings, versioned, so this term's record stays this term's. Position: ${orList(options("handball", "position"), false)}.`,
       cards: [
+        ...ratingAttrs("handball").map((a, i) => ({ title: a.label, body: rated(a, i === 0) })),
         {
-          title: `${ratings("handball")} ratings`,
-          body: `Throwing, passing, ball handling, defending and speed, each rated from ${scale("handball")} by the player's coach.`,
-          icon: "medal",
-        },
-        {
-          title: "Position and hand",
-          body: "Goalkeeper, wings, backs and pivot, and the throwing hand. Recorded once, updated when they change.",
-          icon: "person",
-        },
-        {
-          title: "Fitness tests by age",
-          body: "20 m sprint, 5-0-5 agility and vertical jump from age 5; the Yo-Yo test joins from age 12. A new best can suggest a card change.",
-          icon: "checklist",
+          title: attrs("handball").find((a) => a.key === "hand")?.label ?? "Throwing hand",
+          body: `${orList(options("handball", "hand"))}, kept on the profile`,
         },
       ],
-      howAssessed: [
-        `Coaches rate each attribute from ${scale("handball")} on the phone after a session.`,
-        "Position and throwing hand are recorded once and updated when they change.",
-        "The coach approves a suggested change before the card moves.",
-      ],
-    },
-    {
-      _type: "sportLinks",
-      _key: "solutions",
-      eyebrow: "Handball at your kind of academy",
-      title: "Clubs and academies",
-      items: [
-        {
-          eyebrow: "Clubs",
-          title: "Matchday, sorted by Thursday",
-          body: "Squads, fixtures and memberships for a club's whole week.",
-          href: "/solutions/clubs",
-          linkLabel: "Academorix for clubs",
-          pictogram: "sport-handball",
-        },
-        {
-          eyebrow: "Sports academies",
-          title: "One academy, every branch",
-          body: "Pathways from the youngest squads to the oldest, across every branch.",
-          href: "/solutions/sports-academies",
-          linkLabel: "For sports academies",
-          icon: "layers",
-        },
-      ],
+      howAssessed: [],
+      note: {
+        title: "Fitness tests.",
+        body: "A 20 m sprint, the 505 agility test and a vertical jump; from 12, the Yo-Yo intermittent recovery test too.",
+      },
     },
     faqSection("Handball", [
       {
@@ -1848,17 +1804,21 @@ const HANDBALL: SportMeta = {
         a: "Built in. Handball has its own words, rating card and court board in Academorix, the same for every academy that runs it.",
       },
       {
-        q: "How are league tables decided?",
-        a: `${sport("handball").competition.points.win} points for a win and ${sport("handball").competition.points.draw ?? 0} for a draw. Ties go to head-to-head, goal difference, then goals scored.`,
+        q: "How are cup matches settled?",
+        a: `A cup match level at the end is settled by ${HB.competition.knockoutDecider ?? "7-metre throws"}. In a league, a draw stands and earns ${HB.competition.points.draw ?? 0} point.`,
       },
       {
-        q: "Do families see other children's ratings?",
-        a: "No. A family sees only their own child's card. Coaches see the players in the squads they are assigned to.",
+        q: "Can a player be listed in two positions?",
+        a: "The profile keeps one position, from goalkeeper to pivot, with the throwing hand. The coach changes it when the player moves.",
+      },
+      {
+        q: "Can we run beach handball squads?",
+        a: "Yes. Run them as separate squads, each with its own roster, sessions, register and fees, on the same family accounts.",
       },
     ]),
     ctaSection(
       "Bring your handball programme",
-      "See Academorix with your own squads, courts and timetable in a 30-minute demo.",
+      "See Academorix with your own squads, courts and league in a 30-minute demo.",
     ),
   ],
 };
@@ -1907,7 +1867,7 @@ const PADEL: SportMeta = {
         { value: n(formats("padel")), label: "competition formats: tournament, cup and league" },
         {
           value: n(tieBreaks("padel")),
-          label: "steps to order a table: wins, head-to-head, sets, then games",
+          label: "tie-breaks in a table: wins, head-to-head, sets, then games",
         },
       ],
     },
@@ -1988,9 +1948,10 @@ const PADEL: SportMeta = {
       anchor: "card",
       sport: "padel",
       tone: "night",
+      cardEnd: true,
       eyebrow: "The player card",
       title: "A ladder card, with a side",
-      body: `${ratings("padel")} ratings from ${scale("padel")}, against what is expected of the player's age group, the player's place on the ladder, and the side they play.`,
+      body: `${Spell(ratings("padel"))} ratings from ${scale("padel")}, against what is expected of the player's age group, the player's place on the ladder, and the side they play.`,
       points: [
         "The overall is the average of serve, volley, bandeja, wall play and movement.",
         TIER_LINE,
@@ -2338,7 +2299,7 @@ const GYMNASTICS: SportMeta = {
       bullets: [
         "Classes and capacity",
         "Levels and apparatus skills",
-        `${options("gymnastics", "discipline").length} disciplines`,
+        `${Spell(options("gymnastics", "discipline").length)} disciplines`,
       ],
       ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
       links: [{ label: "See the level card", href: "#card" }, CLUBS],
@@ -2539,17 +2500,40 @@ const SPORT_PAGES: SportDoc[] = REGISTRY_SPORTS.map((k) => BY_KEY[k])
 
 /** One line about each sport's card on the index tiles. */
 const DIRECTORY_CARD: Partial<Record<SportKey, string>> = {
-  football: `Rating card: ${ratings("football")} ratings and a tier`,
+  football: `Rating card: ${spell(ratings("football"))} ratings and a tier`,
   swimming: "Lane card: best 50m time in each stroke",
-  tennis: `Ladder card: ${ratings("tennis")} ratings and a ladder place`,
+  tennis: `Ladder card: ${spell(ratings("tennis"))} ratings and a ladder place`,
   basketball: "Rating card with a stat line",
   karate: "Belt card: belt, stripes and ratings",
   gymnastics: "Level card by discipline",
   athletics: "Best marks: times and distances",
   volleyball: "Rating card and a tier",
   handball: "Rating card and a tier",
-  padel: "Ladder card: ratings, a ladder place and a side",
 };
+
+/** The capabilities a tile shows when not its first three (LandSportsP1). */
+const DIRECTORY_SHOW: Partial<Record<SportKey, readonly string[]>> = {
+  football: ["FORMATIONS", "LINEUP_BUILDER", "LEAGUE_TABLE"],
+  volleyball: ["TACTICAL_BOARD", "LINEUP_BUILDER", "BRACKET_TOURNAMENT"],
+};
+
+/** The order of the index tiles (LandSportsP1); a registry sport missing here is added at the end. */
+const DIRECTORY_ORDER: readonly SportKey[] = [
+  "football",
+  "swimming",
+  "tennis",
+  "basketball",
+  "karate",
+  "gymnastics",
+  "athletics",
+  "volleyball",
+  "handball",
+  "padel",
+];
+const DIRECTORY_SPORTS = [
+  ...DIRECTORY_ORDER.filter((k) => REGISTRY_SPORTS.includes(k)),
+  ...REGISTRY_SPORTS.filter((k) => !DIRECTORY_ORDER.includes(k)),
+];
 
 const SPORTS_INDEX: PageDoc = {
   _type: "page",
@@ -2559,7 +2543,7 @@ const SPORTS_INDEX: PageDoc = {
   title: "Sports",
   seo: {
     title: "Every sport, its own card",
-    description: `${SPORT_COUNT} sports built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile.`,
+    description: `${Spell(SPORT_COUNT)} sports built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile.`,
   },
   sections: [
     {
@@ -2568,7 +2552,7 @@ const SPORTS_INDEX: PageDoc = {
       eyebrow: "Sports",
       title: "Speaks your sport",
       titleMark: "your",
-      body: `${SPORT_COUNT} sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.`,
+      body: `${Spell(SPORT_COUNT)} sports are built into Academorix, each with its own words, player card and coaching board. Any other sport runs on the universal profile, in the words you choose.`,
       link: { label: "Your sport isn't listed?", href: "#any-sport" },
       shot: {
         frame: "browser",
@@ -2587,12 +2571,13 @@ const SPORTS_INDEX: PageDoc = {
       _key: "list",
       anchor: "sports",
       eyebrow: "Every sport, its own card",
-      title: `${SPORT_COUNT} sports, built in`,
+      title: `${Spell(SPORT_COUNT)} sports, built in`,
       lede: "The words below are what coaches, families and athletes see: the event, the session, the venue and the group.",
-      items: REGISTRY_SPORTS.map((k) => ({
+      items: DIRECTORY_SPORTS.map((k) => ({
         sport: k,
         card: DIRECTORY_CARD[k] ?? "Rating card and a tier",
         linkLabel: `See ${(BY_KEY[k]?.name ?? sport(k).name).toLowerCase()}`,
+        ...(DIRECTORY_SHOW[k] ? { show: [...DIRECTORY_SHOW[k]] } : {}),
       })),
       capabilities: [
         { key: "FORMATIONS", label: "Formations" },
@@ -2618,7 +2603,7 @@ const SPORTS_INDEX: PageDoc = {
       tone: "night",
       eyebrow: "Player cards",
       title: "One card, shaped by each sport",
-      lede: `Football gets ${ratings("football")} ratings, swimming the best time in each stroke, tennis a ladder place, karate a belt and its stripes. The brand stays; the sport changes what is measured.`,
+      lede: `Football gets ${spell(ratings("football"))} ratings, swimming the best time in each stroke, tennis a ladder place, karate a belt and its stripes. The brand stays; the sport changes what is measured.`,
       sports: [...REGISTRY_SPORTS],
       shot: {
         frame: "browser",
@@ -2633,7 +2618,7 @@ const SPORTS_INDEX: PageDoc = {
       points: [
         {
           title: "Rated against the age group",
-          body: "A rating of 76 means against what is expected of an under 12, so a younger player is never measured against adults.",
+          body: "A rating of 76 means against what is expected of an under 10, so a younger player is never measured against adults.",
         },
         {
           title: "No numbers for the youngest",
@@ -2656,7 +2641,7 @@ const SPORTS_INDEX: PageDoc = {
         {
           mode: "field",
           title: "A field board",
-          body: `For team and court sports: the sport's own pitch or court, players, arrows, set pieces and line-ups. Football has ${surfaces("football")} surfaces, from 11-a-side to futsal.`,
+          body: `For team and court sports: the sport's own pitch or court, players, arrows, set pieces and line-ups. Football has ${spell(surfaces("football"))} surfaces, from 11-a-side to futsal.`,
           pictogram: "sport-football",
         },
         {
@@ -2681,10 +2666,6 @@ const SPORTS_INDEX: PageDoc = {
       eyebrow: "One registry, no forks",
       title: "The same sport for every academy",
       body: "How a sport scores, what its card measures and which boards it uses are written once in Academorix, the same for every academy. You choose the sports you run and rename the words; you never rebuild a sport. That is how cards compare fairly and every improvement reaches every academy.",
-      points: [
-        "Attribute sets are versioned, so last season's records keep the version they were recorded under",
-        "A sport with active enrolments cannot be switched off by accident",
-      ],
       aside: {
         eyebrow: "Your sport isn't listed",
         title: "Start on the universal profile",

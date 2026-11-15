@@ -26,7 +26,7 @@ import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
 import { Bars, Eyebrow, Head, Picto, Slab, Status, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { LeadPanel, type LeadAction } from "./lead";
-import { getReleaseInfo, releaseDate } from "./release";
+import { fileKind, fileSize, getReleaseInfo, releaseDate } from "./release";
 import { NotifyLink, StoreBadges, type StoreLinks } from "./store-badges";
 
 const DESKTOP_LOGO: Record<"mac" | "windows" | "linux", ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -90,6 +90,16 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
     ? fill(section.lead.release, { version: release.version, date }).replace(/\s·\s$/, "")
     : "";
   const linuxFiles = (release?.installers ?? []).filter((f) => f.os === "linux");
+  const body = linuxFiles.length && section.bodyLinux ? section.bodyLinux : section.body;
+  /** The size of the file a platform's button opens, when the manifest lists it ("98.4 MB"). */
+  const sizeOf = (platform: "mac" | "windows") => {
+    const file = release?.installers.find((f) =>
+      platform === "mac"
+        ? fileKind(f) === "dmg"
+        : fileKind(f) === "windowsX64" && f.name.endsWith("-setup.exe"),
+    );
+    return file ? fileSize(release?.sizes[file.name], site.locale) : "";
+  };
   const appImage = linuxFiles.find((f) => /\.appimage$/i.test(f.name));
   const deb = linuxFiles.find((f) => /\.deb$/i.test(f.name));
 
@@ -116,7 +126,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
         platform: p.platform,
         title,
         meta: release
-          ? [releaseLine, p.platform === "mac" ? section.lead.macNote : ""]
+          ? [releaseLine, sizeOf(p.platform), p.platform === "mac" ? section.lead.macNote : ""]
               .filter(Boolean)
               .join(" · ")
           : needs,
@@ -145,10 +155,16 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
         <div className="ld-wrap flex flex-col gap-8">
           <div className="flex max-w-[1100px] flex-col items-start gap-5">
             {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
+            <Title
+              as="h1"
+              className="ap-fit"
+              id={`${id}-heading`}
+              mark={section.titleMark}
+              size="display"
+            >
               {section.title}
             </Title>
-            <p className="ld-lead max-w-[62ch] text-muted">{section.body}</p>
+            <p className="ld-lead max-w-[62ch] text-muted">{body}</p>
           </div>
           <LeadPanel
             actions={actions}

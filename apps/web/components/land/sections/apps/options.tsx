@@ -50,9 +50,12 @@ export function AppOptions({ section, site }: SectionProps<AppOptionsSection>) {
     <Section headSize="h1" section={section}>
       <div className="grid gap-6 min-[900px]:grid-cols-2">
         {section.options.map((o) => (
-          <article key={o._key ?? o.key} className="ld-feat gap-0! overflow-hidden p-0!">
+          <article
+            key={o._key ?? o.key}
+            className="flex flex-col overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+          >
             <HomeScreen apps={section.homeApps} option={o} />
-            <div className="flex w-full grow flex-col items-start gap-3 p-6">
+            <div className="flex w-full grow flex-col items-start gap-3.5 p-6 md:px-8 md:pt-7 md:pb-8">
               <div className="flex flex-wrap gap-2">
                 {o.chips?.map((c) =>
                   c.kind === "plan" ? (
@@ -72,10 +75,10 @@ export function AppOptions({ section, site }: SectionProps<AppOptionsSection>) {
               </div>
               <h3 className="ld-h3">{o.title}</h3>
               <p className="ld-body text-muted">{o.body}</p>
-              <Checks items={o.checks} />
-              <p className="mt-auto flex w-full flex-wrap items-baseline gap-x-2 border-t border-separator pt-4">
-                <b className="ld-h4">{o.priceLead}</b>
-                <span className="ld-small text-muted">{o.priceNote}</span>
+              <Checks className="mt-1" items={o.checks} />
+              <p className="ap-price mt-auto">
+                <b>{o.priceLead}</b>
+                <span>{o.priceNote}</span>
               </p>
             </div>
           </article>

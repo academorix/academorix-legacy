@@ -6,14 +6,21 @@
  *
  * Plan names come from the pricing document, sport names from the sport documents; labels and
  * messages from `siteSettings.forms`; the words around the form from the section's `booking`.
- * Step 2 of the boards ("Pick a time", LandDemoTime) needs a scheduler that does not exist yet and
- * is not drawn.
+ * Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3) needs a scheduler that does not exist
+ * yet and is not drawn.
  */
 import type { DemoBookingSection } from "@/lib/marketing/content";
 
 import { Checks, Eyebrow, More, Slab, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { DemoBookingClient } from "./booking-client";
+
+/** Marks the wrapper with `?plan=` (letters, digits, dash and underscore only). */
+const PLAN_SCRIPT =
+  '(function(s){try{var p=new URLSearchParams(location.search).get("plan");if(p&&/^[a-z0-9_-]{1,40}$/i.test(p))s.parentElement.setAttribute("data-plan",p)}catch(e){}})(document.currentScript)';
+
+/** A plan id as it may appear inside a CSS attribute selector. */
+const cssId = (id: string) => id.replace(/[^a-z0-9_-]/gi, "");
 
 export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
   const id = section.anchor ?? section._key;
@@ -67,18 +74,32 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
       id={id}
     >
       <Slab className="w-[46%]" tone="soft" />
-      <div className="ld-wrap">
+      <div className="ld-wrap" data-plan-root="" suppressHydrationWarning>
         {booking ? (
-          <DemoBookingClient
-            address={site.settings.contact.email}
-            booking={booking}
-            copy={site.settings.forms}
-            headingId={headingId}
-            intro={intro}
-            locale={site.locale}
-            plans={plans}
-            sports={sports}
-          />
+          <>
+            {/* `?plan=` is read before the first paint, so the form's plan notice never pushes
+                the fields down after load (no layout shift): the script marks this wrapper, and
+                the rule below shows the notice of a plan the pricing document names. */}
+            <script dangerouslySetInnerHTML={{ __html: PLAN_SCRIPT }} />
+            <style>
+              {plans
+                .map(
+                  (p) =>
+                    `[data-plan="${cssId(p.id)}"] [data-plan-notice="${cssId(p.id)}"]{display:flex}`,
+                )
+                .join("")}
+            </style>
+            <DemoBookingClient
+              address={site.settings.contact.email}
+              booking={booking}
+              copy={site.settings.forms}
+              headingId={headingId}
+              intro={intro}
+              locale={site.locale}
+              plans={plans}
+              sports={sports}
+            />
+          </>
         ) : (
           intro
         )}

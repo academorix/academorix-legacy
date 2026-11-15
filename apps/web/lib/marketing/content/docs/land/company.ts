@@ -12,8 +12,11 @@
  *   /about), like before. No role is open, so the empty card shows; hiring steps and benefits
  *   are the boards' words and wait for the owner's check before careers are switched on.
  * - `/press` (boards LandPressKitP1, P2): new. Logo files are copied from the brand package
- *   (`packages/academorix/brand/assets/logos` → `public/press/logos`, zipped as
- *   `public/press/academorix-logos.zip`); files that do not exist yet show a Coming chip.
+ *   (`packages/academorix/brand/assets/logos` → `public/press/logos`, with PNGs made from them),
+ *   zipped as `public/press/academorix-logos.zip`; the product pictures (the shots below, as PNG)
+ *   as `academorix-product-pictures.zip`; both together as `academorix-press-kit.zip`. A file's
+ *   size is the size of that ZIP. Files that do not exist yet (brand guide) show a Coming chip.
+ *   The board's third logo ground (lime) is left out: LOGO.md allows paper and night only.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
  * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE). No price or count is typed here.
@@ -88,7 +91,7 @@ const ABOUT: PageDoc = {
       eyebrow: "Where we are",
       title: "Building with our first academies in the Gulf",
       titleMark: "Gulf",
-      lede: "In English and Arabic from day one, with prices in the Gulf's own currencies or US dollars.",
+      lede: "In English, Arabic and Russian from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
       items: [
         {
           title: "United Arab Emirates, Saudi Arabia, across the Gulf",
@@ -96,14 +99,14 @@ const ABOUT: PageDoc = {
           flags: ["AE", "SA"],
         },
         {
-          title: "English and Arabic",
-          body: "The app, the console and this site, right to left in Arabic. This site is in Russian too.",
+          title: "English and العربية",
+          body: "The app, the console and this site, right to left in Arabic.",
           icon: "globe",
         },
         {
-          title: "Prices in your currency",
-          body: "UAE dirhams, Saudi riyals and the other Gulf currencies, or US dollars. Plan prices are before VAT.",
-          icon: "wallet",
+          title: "AED, SAR or USD",
+          body: "Family invoices follow each academy's own VAT status.",
+          icon: "card",
         },
         {
           title: "Personal data stored in the UAE",
@@ -132,7 +135,7 @@ const ABOUT: PageDoc = {
         },
         {
           title: "Families never pay for the app",
-          body: "Academies subscribe. Guardians and athletes use the app free of charge, in English or Arabic.",
+          body: "Academies subscribe. Guardians and athletes use the app free of charge, in English, Arabic or Russian.",
           pictogram: "payment",
         },
       ],
@@ -153,7 +156,7 @@ const ABOUT: PageDoc = {
         {
           role: "Product and design",
           body: "Turns a job at the touchline into a screen that takes seconds.",
-          icon: "bulb",
+          icon: "pencil",
         },
         {
           role: "Engineering",
@@ -163,7 +166,7 @@ const ABOUT: PageDoc = {
         {
           role: "Academy onboarding",
           body: "Imports your families and sets up your first branch with you.",
-          icon: "graduation",
+          icon: "list",
         },
       ],
     },
@@ -183,17 +186,17 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Company", value: "Figentra Technologies FZ-LLC" },
           { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
-          { label: "Licence", value: "RAKEZ Services Licence No. 47034892" },
+          { label: "Licence", value: "Services Licence No. 47034892" },
         ],
       },
       regions: {
         heading: "Where we operate",
         body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is stored in the UAE.",
         places: ["United Arab Emirates", "Saudi Arabia", "Across the Gulf"],
-        languages: ["English", "Arabic"],
+        languages: ["English", "Arabic", "Russian"],
         details: [
           { label: "Places", value: "United Arab Emirates, Saudi Arabia, across the Gulf" },
-          { label: "Languages", value: "English, Arabic" },
+          { label: "Languages", value: "English, Arabic, Russian" },
           { label: "Data", value: "Stored in the UAE", flag: "AE" },
         ],
       },
@@ -280,8 +283,8 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Help for academies",
-          body: "Already on Academorix? Search the help centre, or ask from Help in the console and we reply there.",
-          icon: "book",
+          body: "Already on Academorix? Search the help centre, or ask from the console's Help menu and we reply there.",
+          icon: "question",
           links: [{ label: "Help centre", href: "/resources/help" }],
         },
         {
@@ -322,15 +325,14 @@ const CONTACT: PageDoc = {
       title: "Ask Academorix AI",
       lede: "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.",
       button: "Ask a question",
+      href: "/resources/help",
       note: "Health or safeguarding questions get a fixed answer that points you to the right person.",
-      status: "coming",
       shot: {
-        frame: "detail",
-        theme: "light",
+        frame: "stage",
         src: "/shots/company/help-chat.webp",
         width: 1422,
         height: 987,
-        alt: 'The help chat answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge. The answer is marked as written by Academorix AI from the public pages.',
+        alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
       },
     },
     {
@@ -341,7 +343,7 @@ const CONTACT: PageDoc = {
       items: [
         {
           title: "Where we work",
-          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English and Arabic.",
+          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
           flags: ["AE", "SA"],
           icon: "globe",
         },
@@ -392,18 +394,19 @@ const CAREERS: PageDoc = {
       anchor: "roles",
       eyebrow: "Open roles",
       title: "{count} roles open now",
-      lede: "Every role shows its location and salary range. Apply on the role's page and a person replies.",
+      lede: "Every role shows its location and salary range. Apply on the role's page; you hear from a person within five working days.",
       allTeams: "All teams",
       filterLabel: "Show roles for",
       salaryPattern: "{min} to {max} a month",
       roles: [],
-      note: "Salaries are before tax and paid monthly in UAE dirhams.",
+      note: "Updated 14 Nov 2026. Salaries are before tax, paid monthly in UAE dirhams, with UAE visa and health cover for the role holder and family.",
       empty: {
         title: "No roles open right now",
         body: "Every role we open is posted here with its description, location and salary range. Until one fits, tell us about yourself through the contact page. We read every message.",
         icon: "briefcase",
         primary: { label: "Contact us", href: "/contact" },
         secondary: { label: "About Academorix", href: "/about" },
+        note: "Checked 14 Nov 2026.",
       },
     },
     {
@@ -464,7 +467,15 @@ const CAREERS: PageDoc = {
 };
 
 /** The boilerplate paragraph of the press kit (its word count is counted on the page). */
-const ABOUT_PARAGRAPH = `Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it stores every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for ${REGISTRY_SPORT_COUNT} sports, from football and swimming to karate and padel.`;
+const ABOUT_PARAGRAPH =
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it keeps every academy's personal data in the UAE, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
+
+/** The press kit's files (public/press), their sizes as built on 15 Nov 2026. */
+const KIT = {
+  full: "/press/academorix-press-kit.zip",
+  logos: "/press/academorix-logos.zip",
+  pictures: "/press/academorix-product-pictures.zip",
+} as const;
 
 const PRESS: PageDoc = {
   _type: "page",
@@ -484,12 +495,13 @@ const PRESS: PageDoc = {
       eyebrow: "Press kit",
       title: "Everything you need to write about Academorix",
       titleMark: "Academorix",
-      body: "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person replies.",
+      body: "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
       visual: "none",
       ctas: [
-        { label: "Get the logos", href: "#logo", variant: "secondary" },
+        { label: "Download the full kit", href: KIT.full, variant: "secondary" },
         { label: "Contact the press team", href: `mailto:${HELLO}`, variant: "tertiary" },
       ],
+      note: "ZIP · 1.7 MB · updated 15 Nov 2026",
     },
     {
       _type: "pressDownloads",
@@ -500,30 +512,32 @@ const PRESS: PageDoc = {
       items: [
         {
           title: "Logo pack",
-          body: "The logo and the symbol in SVG, for light and dark grounds, in English and Arabic.",
-          icon: "layers",
-          format: "ZIP",
-          href: "/press/academorix-logos.zip",
+          body: "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.",
+          icon: "picture",
+          format: "ZIP · 0.3 MB",
+          href: KIT.logos,
           linkLabel: "Download",
           download: true,
         },
         {
           title: "Product pictures",
           body: "The console, the app and an academy website, in English and Arabic, light and dark.",
-          icon: "console",
-          format: "ZIP",
-          status: "coming",
+          icon: "display",
+          format: "ZIP · 1.5 MB",
+          href: KIT.pictures,
+          linkLabel: "Download",
+          download: true,
         },
         {
           title: "Brand guide",
           body: "Colours, type, the slash and how to place the logo.",
-          icon: "book",
+          icon: "file",
           format: "PDF",
           status: "coming",
         },
         {
           title: "Fact sheet",
-          body: "One page: what Academorix does, who it is for, its plans and where data is kept.",
+          body: "One page: what Academorix does, where data is kept and who it is for.",
           icon: "file",
           format: "Page",
           href: "/about/facts",
@@ -537,8 +551,8 @@ const PRESS: PageDoc = {
       anchor: "logo",
       tone: "muted",
       eyebrow: "The logo",
-      title: "One logo, two grounds",
-      lede: "Keep clear space of one slash width on every side and never draw it under 96 pixels wide. Never stretch, recolour or put the logo on a busy photo.",
+      title: "One wordmark, two grounds",
+      lede: "Keep clear space of one slash width on every side. Never stretch, recolour or put the logo on a busy photo.",
       grounds: [
         {
           ground: "light",
@@ -582,34 +596,32 @@ const PRESS: PageDoc = {
       anchor: "pictures",
       eyebrow: "Product pictures",
       title: "The product as academies see it",
-      lede: "A fictional academy and its people: every name and figure in these pictures is sample data.",
+      lede: "Fictional academy and people: every name and figure in these pictures is sample data.",
       items: [
         {
           frame: "browser",
-          theme: "dark",
           src: "/shots/company/press-console.webp",
-          width: 1600,
-          height: 979,
+          width: 1440,
+          height: 804,
           url: "app.academorix.com",
-          alt: "The owner's overview in the console: athletes, attendance, money collected and overdue, staff cover gaps and safety counts for the term",
-          caption: "The owner's overview in the console, Elite Sports Academy",
+          alt: "The owner's overview in the console, light: athletes, attendance rate, overdue invoices and sessions without a coach, collected against billed by month, and staff cover gaps",
+          caption: "Console overview, light, Elite Sports Academy",
         },
         {
           frame: "phone",
-          theme: "dark",
           src: "/shots/company/press-family-week.webp",
-          width: 843,
-          height: 1818,
-          alt: "The family app's week for two children: football and karate sessions from Monday to Sunday, each with the child, the place and the reply, and one still waiting for an answer.",
-          caption: "The family app on iPhone, the week view",
+          width: 729,
+          height: 1575,
+          alt: "The family app in Arabic, right to left: a child's week with swimming and football sessions, one already checked in, and the November fees to pay",
+          caption: "The family app on iPhone, week view, Arabic",
         },
         {
           frame: "browser",
           src: "/shots/company/press-academy-site.webp",
           width: 1600,
-          height: 999,
+          height: 1281,
           url: "elitesports.sites.academorix.com",
-          alt: "Elite Sports Academy's own website: a green hero with the sports and three branches, and programme cards with ages, times, place, fee and availability",
+          alt: "Elite Sports Academy's own website made from its own data: the timetable for this week, a free trial booking card and three branches with directions",
           caption: "An academy website at elitesports.sites.academorix.com",
         },
         {
@@ -625,19 +637,18 @@ const PRESS: PageDoc = {
           frame: "tablet",
           theme: "dark",
           src: "/shots/company/press-station.webp",
-          width: 1600,
-          height: 1112,
-          alt: "The front-desk check-in station: arrivals for the 16:00 U10 Boys football session, children in session, a pickup released with a verified code, and the sessions later today.",
-          caption: "The front-desk check-in station at the busiest hour",
+          width: 1428,
+          height: 999,
+          alt: "The front-desk check-in station in landscape: the sessions on now with how many have checked in, the sessions next, Check in and Scan a pickup code",
+          caption: "Front desk check-in station on a Saturday morning",
         },
         {
           frame: "phone",
-          theme: "dark",
           src: "/shots/company/press-coach-register.webp",
-          width: 840,
-          height: 1818,
-          alt: "A coach marks the U12 Girls register on a phone: Present, Late, Absent or Excused for each athlete, saved as they go",
-          caption: "A coach marking the register on a phone",
+          width: 729,
+          height: 1575,
+          alt: "A coach marks the U12 Girls register on a phone: Present, Late, Absent or Excused for each athlete, a trial attended or no-show, saved as they go",
+          caption: "Coach marking the register at the pitch side, daylight",
         },
       ],
     },
@@ -656,7 +667,7 @@ const PRESS: PageDoc = {
           value: `${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`,
         },
         { label: "Languages", value: "English, Arabic and Russian" },
-        { label: "Apps", value: "Web console, Mac and Windows, iPhone, iPad and Android" },
+        { label: "Apps", value: "Web console, Mac and Windows, iPhone and Android" },
         { label: "Where data is kept", value: "United Arab Emirates", flag: "AE" },
       ],
       boilerplate: {
@@ -667,7 +678,7 @@ const PRESS: PageDoc = {
       },
       contact: {
         heading: "Press contact",
-        body: "Interviews, product questions and pictures for articles. A person replies.",
+        body: "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.",
         email: HELLO,
       },
     },

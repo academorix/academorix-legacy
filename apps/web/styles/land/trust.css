@@ -217,10 +217,6 @@
     .tm-lab.b {
       top: 26px;
     }
-    /* the crop is narrow: a label keeps its name only (the live region keeps its role) */
-    .tm-lab:not(.keep) :is(.tm-role, .tm-sep, .ld-st) {
-      display: none;
-    }
     .tm-lab.p-r {
       top: 1px;
       right: auto; /* rtl-physical: geography, the map never mirrors */

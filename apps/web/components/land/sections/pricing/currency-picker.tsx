@@ -149,7 +149,11 @@ export function PricingCurrencyPicker({
   const trigger = (
     <Button
       aria-label={`${words.label}: ${triggerText}`}
-      className="gap-2 font-semibold max-md:h-11"
+      className={cn(
+        "gap-2 font-semibold max-md:h-11",
+        // open: the trigger keeps its pressed surface while the list is showing
+        open && "bg-surface-secondary",
+      )}
       size="sm"
       variant="outline"
     >

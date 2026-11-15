@@ -24,7 +24,12 @@ export interface DoneInfo {
   email: string;
   academy: string;
   reference?: string;
+  /** When the request was sent (ms since the epoch), for the email's "To … · date" line. */
+  sentAt: number;
 }
+
+/** Dates as the site writes them: "Sat 14 Nov 2026, 10:42", Latin digits in Arabic. */
+const DATE_LOCALE: Record<Locale, string> = { en: "en-GB", ar: "ar-u-nu-latn", ru: "ru-RU" };
 
 /** The thanks: chip and reference, the title with the first name on the slab, the next steps. */
 export function DemoDoneIntro({
@@ -117,13 +122,22 @@ export function DemoAckEmail({
 }) {
   const { ack } = booking.done;
   const email = info.email.trim();
+  const date = new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(info.sentAt);
   return (
     <figure className="ld-shot">
       <div aria-label={fill(ack.alt, { email })} role="img">
         <EmailFrame from={ack.from} preheader={ack.intro} subject={ack.subject}>
           <div aria-hidden="true" className="flex flex-col gap-3 bg-surface-secondary p-3 sm:p-5">
             <span className="ld-fine text-muted">
-              {fillNodes(ack.to, { email: <bdi dir="ltr">{email}</bdi> })}
+              {fillNodes(ack.to, { email: <bdi dir="ltr">{email}</bdi>, date })}
             </span>
             <div className="flex flex-col gap-3.5 rounded-(--radius-lg) bg-surface p-5 shadow-(--surface-shadow) sm:p-7">
               <Wordmark className="h-5 w-auto self-start" locale={locale} />

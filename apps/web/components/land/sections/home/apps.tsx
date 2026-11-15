@@ -77,9 +77,9 @@ const SLIDE_SHOT: Record<
   AppShowcaseSection["slides"][number]["persona"],
   Omit<ProductShot, "alt">
 > = {
-  coach: { frame: "phone", src: "/shots/home/app-coach-register.webp", width: 602, height: 1338 },
-  family: { frame: "phone", src: "/shots/home/app-family-card.webp", width: 602, height: 1356 },
-  athlete: { frame: "detail", src: "/shots/home/persona-athlete.webp", width: 680, height: 518 },
+  coach: { frame: "phone", src: "/shots/home/app-coach-register.webp", width: 843, height: 1821 },
+  family: { frame: "phone", src: "/shots/home/app-family-card.webp", width: 843, height: 1821 },
+  athlete: { frame: "phone", src: "/shots/home/scene-athlete.webp", width: 729, height: 1572 },
 };
 
 /**

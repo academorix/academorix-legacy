@@ -18,10 +18,9 @@ import type {
   AboutTeamSection,
 } from "@/lib/marketing/content";
 
-import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
-import { Details, Flag, MailLink } from "./parts";
+import { CompanyPicto, Details, Flag, MailLink } from "./parts";
 
 /** The four jobs drawn on the story's tile: the squad, the schedule, safety, payments. */
 const STORY_ICONS: readonly IconKey[] = ["persons", "calendar", "shield", "card"];
@@ -85,12 +84,7 @@ export function AboutTeam({ section }: SectionProps<AboutTeamSection>) {
       <ul className="ld-fgrid c4">
         {section.items.map((m) => (
           <li key={m.role} className="ld-feat gap-4!">
-            <span
-              aria-hidden="true"
-              className="grid size-[72px] flex-none place-items-center rounded-(--radius-lg) bg-default text-muted [&_svg]:size-8"
-            >
-              {m.icon ? <Icon name={m.icon} /> : null}
-            </span>
+            <CompanyPicto icon={m.icon} size="lg" />
             <span className="flex flex-col gap-1">
               <h3 className="ld-h3">{m.role}</h3>
               {m.name ? <span className="ld-small text-muted">{m.name}</span> : null}

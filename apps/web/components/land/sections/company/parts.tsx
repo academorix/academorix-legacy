@@ -1,13 +1,57 @@
 /**
  * Small parts of the company pages: a country flag (always beside the country's name, so it is
- * decorative), an address drawn as a mail link, and a fact's label/value list.
+ * decorative), an icon from the shared set or the few extra glyphs the company boards draw, an
+ * address drawn as a mail link, and a fact's label/value list.
  */
-import { ArrowUpRightFromSquare, Envelope } from "@gravity-ui/icons";
+import {
+  ArrowUpRightFromSquare,
+  CircleQuestion,
+  Display,
+  Envelope,
+  LayoutList,
+  Pencil,
+  Picture,
+} from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { AE, SA } from "country-flag-icons/react/3x2";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import type { CompanyFlag } from "@/lib/marketing/content";
+import type { CompanyFlag, CompanyIconKey, IconKey } from "@/lib/marketing/content";
+
+import { Icon } from "../../brand/icon";
+import { Picto } from "../../kit/base";
+
+const EXTRA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
+  question: CircleQuestion,
+  pencil: Pencil,
+  picture: Picture,
+  display: Display,
+  list: LayoutList,
+};
+
+/** An icon by its key: the shared set, or one of the company boards' extra glyphs. */
+export function CompanyIcon({ name }: { name: CompanyIconKey }) {
+  const G = EXTRA[name];
+  return G ? <G aria-hidden="true" /> : <Icon name={name as IconKey} />;
+}
+
+/** The kit's pictogram tile around a company icon. */
+export function CompanyPicto({
+  icon,
+  size,
+  className,
+}: {
+  icon?: CompanyIconKey;
+  size?: "sm" | "lg";
+  className?: string;
+}) {
+  if (!icon) return null;
+  return (
+    <Picto className={className} size={size}>
+      <CompanyIcon name={icon} />
+    </Picto>
+  );
+}
 
 const FLAGS = { AE, SA } as const;
 

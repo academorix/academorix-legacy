@@ -66,6 +66,10 @@ export const sportDirectory = defineSection(
         str("sport", { required: true, description: "Sport registry key." }),
         str("card", { required: true, description: 'e.g. "Rating card: six ratings and a tier".' }),
         str("linkLabel", { required: true, description: 'e.g. "See football".' }),
+        strList("show", {
+          description:
+            "The registry capabilities shown as chips, in order (only those the sport has). Empty: the first three.",
+        }),
       ],
       { required: true, preview: { select: { title: "sport", subtitle: "card" } } },
     ),
@@ -221,8 +225,28 @@ export const sportLinks = defineSection(
   { description: "Sport page: the solution pages for this sport, as wide link cards." },
 );
 
+export const sportFacts = defineSection(
+  "sportFacts",
+  "Sport facts (cards)",
+  [
+    objList(
+      "items",
+      "sportFact",
+      [
+        str("value", { required: true, description: "A count from the sport registry." }),
+        str("label", { required: true }),
+      ],
+      { required: true, preview: { select: { title: "value", subtitle: "label" } } },
+    ),
+  ],
+  {
+    description: "A sport's facts at a glance, with a visible head and each fact on its own card.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   sportsHero,
+  sportFacts,
   sportDirectory,
   sportStudioModes,
   sportRegistry,

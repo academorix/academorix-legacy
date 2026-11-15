@@ -6,4 +6,7 @@
 export const STRINGS: Record<string, string> = {};
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
-export const MARKS: Record<string, string> = {};
+export const MARKS: Record<string, string> = {
+  // One word only (ui.md highlight rule): the earlier three-word mark ran out of the hero's column.
+  "Learn, plan, get help": "المساعدة",
+};

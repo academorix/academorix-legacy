@@ -7,9 +7,11 @@
  *   `docs/solutions.ts`, every earlier section kept and restructured as the boards draw them.
  * - `/solutions/front-desk`, `/solutions/medical-staff`: new role pages.
  *
- * Shots are captured from the canvas v18 boards (`scripts/land-shot.mjs`) into
- * `public/shots/roles/`; on the medical pages every medical line is hidden in them. Numbers in words
- * come from code through `{tokens}` (`{trialDays}`), filled by the components.
+ * Shots are captured from the canvas v22 boards (`scripts/land-shot.mjs`: LandSolutions,
+ * LandPersonasRich, LandRoleCoach, LandRoleFamilies, LandRoleFrontDesk, LandRoleMedical) into
+ * `public/shots/roles/`; on the medical page every medical line (diagnosis, treatment, medication,
+ * immunisations, clinical notes, emergency contacts) is blurred in them. Numbers in words come from
+ * code through `{tokens}` (`{trialDays}`), filled by the components.
  */
 import type { AnyDoc, PageDoc, ProductShot, SolutionDoc } from "../../schema";
 
@@ -110,20 +112,29 @@ const SHOTS = {
   "medical-injuries": { frame: "stage", width: 1600, height: 1969 },
   "medical-return": { frame: "stage", width: 1600, height: 1740 },
   "medical-views": { frame: "stage", width: 1600, height: 1023 },
-  "athlete-card": { frame: "detail", width: 606, height: 660 },
+  "persona-owner": {
+    frame: "browser",
+    width: 1600,
+    height: 1003,
+    theme: "light",
+    url: "app.academorix.com",
+  },
+  "persona-coach": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  "persona-family": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  "persona-athlete": { frame: "phone", width: 756, height: 1638, theme: "light" },
 } satisfies Record<string, Pick<ProductShot, "frame" | "width" | "height" | "theme" | "url">>;
 
 /** A captured shot of this area: its frame and size from `SHOTS`, the words from the document. */
 const shot = (
   name: keyof typeof SHOTS,
   alt: string,
-  caption: string,
+  caption?: string,
   status?: ProductShot["status"],
 ): ProductShot => ({
   ...SHOTS[name],
   src: `/shots/roles/${name}.webp`,
   alt,
-  caption,
+  ...(caption ? { caption } : {}),
   ...(status ? { status } : {}),
 });
 
@@ -155,22 +166,107 @@ const SOLUTIONS_INDEX: PageDoc = {
       ctas: [{ label: "Browse by organisation", href: "#organisations", variant: "secondary" }],
     },
     {
-      _type: "solutionIndex",
+      // Board LandPersonasRich ("replaces Find your role and By role"): the owner with the
+      // console, three people with their app screen, and the other staff roles.
+      _type: "personaCards",
       _key: "roles",
       anchor: "roles",
       eyebrow: "By role",
       title: "Find your role",
-      lede: "Owners, front desk and medical staff work in the console; coaches use the app and the console; families and athletes use the app.",
-      kind: "role",
-      large: true,
-      exploreLabel: "Explore",
-      cards: [
-        { slug: "academy-owners", line: "Every branch, every invoice, one console." },
-        { slug: "coaches", line: "Run the session, not the admin." },
-        { slug: "front-desk", line: "Check-in, visitors and pickup at the busiest hour." },
-        { slug: "medical-staff", line: "Health records only the right people open." },
-        { slug: "families", line: "Every child, one calm app." },
-        { slug: "athletes", line: "Your card, your progress, your goals." },
+      lede: "Owners run the console; coaches, families and athletes use the app. Each person sees their own screens, and only what their role allows.",
+      officialPhoto: "Official photo",
+      lead: {
+        role: "Academy owners",
+        surface: "Console",
+        name: "Khalid Al Mansoori, owner",
+        photo: "img-034",
+        points: [
+          "See every branch, invoice and register on one screen",
+          "Collect what you are owed without chasing",
+          "Give each person exactly the access their role needs",
+        ],
+        href: "/solutions/academy-owners",
+        linkLabel: "Academorix for owners",
+        shot: shot(
+          "persona-owner",
+          "The owner's Home in the console: money collected this month, attendance, active athletes and overdue invoices, collected against billed by month, today's sessions and three things that need the owner",
+        ),
+      },
+      apps: [
+        {
+          role: "Coaches",
+          surface: "App",
+          name: "Omar Haddad, head coach",
+          photo: "img-038",
+          points: [
+            "Take the register on the pitch, signal or not",
+            "Rate on the sport's own card in a minute",
+            "Plan Thursday's session and share the board",
+          ],
+          href: "/solutions/coaches",
+          linkLabel: "Academorix for coaches",
+          shot: shot(
+            "persona-coach",
+            "The coach app's register for U12 Girls: three athletes to mark present, late, absent or excused, and a button to mark the rest present",
+          ),
+        },
+        {
+          role: "Families",
+          surface: "App",
+          name: "Fatima Al Zaabi, guardian",
+          avatar: "/shots/roles/avatars/fatima.svg",
+          points: [
+            "See every child's week in one place",
+            "Collect with a one-time pickup code",
+            "Pay fees and sign forms from the phone",
+          ],
+          href: "/solutions/families",
+          linkLabel: "Academorix for families",
+          shot: shot(
+            "persona-family",
+            "The family app's Today: Zayd checked in for U10 Boys football, today's one-time pickup code and a note from the coach",
+          ),
+        },
+        {
+          role: "Athletes",
+          surface: "App",
+          name: "Zayd, U10 Boys",
+          avatar: "/shots/roles/avatars/zayd.svg",
+          points: [
+            "Watch the card move up a tier",
+            "See what the coach wants next",
+            "Know their role before Thursday",
+          ],
+          href: "/solutions/athletes",
+          linkLabel: "Academorix for athletes",
+          shot: shot(
+            "persona-athlete",
+            "The athlete app's Progress: a Gold card rated 77 against the U10 age group, ratings since September and what to work on next",
+          ),
+        },
+      ],
+      more: [
+        {
+          role: "Front desk",
+          name: "Noor Kareem",
+          photo: "img-048",
+          line: "Check-in, visitors and pickup at the busiest hour",
+          href: "/solutions/front-desk",
+        },
+        {
+          role: "Medical staff",
+          name: "Dr Leila Farouk",
+          photo: "img-042",
+          line: "Health records only the right people open",
+          href: "/solutions/medical-staff",
+        },
+        {
+          role: "Admins",
+          name: "Mariam Saleh",
+          photo: "img-036",
+          line: "Registrations, roles and the academy's settings",
+          href: "/solutions/academy-owners#jobs",
+        },
       ],
     },
     {
@@ -182,6 +278,7 @@ const SOLUTIONS_INDEX: PageDoc = {
       lede: "Schools, swim schools and clubs work differently. These pages cover terms, billing, procurement and integrations for each.",
       kind: "organisation",
       tone: "muted",
+      large: true,
       exploreLabel: "Explore",
       cards: [
         { slug: "sports-academies", line: "Multi-branch pathways from U6 to elite." },
@@ -387,7 +484,7 @@ const ACADEMY_OWNERS: SolutionDoc = {
           "A family and athlete export",
           "Who should have which access",
         ],
-        note: "Plans differ by size: athletes, academies, branches and staff logins. Every plan has the apps and guardian safety.",
+        note: "Plans differ by size only: athletes, academies, branches and staff logins. Every plan has the apps, guardian safety and an academy website.",
         link: { label: "See pricing", href: "/pricing" },
       },
     },
@@ -626,8 +723,8 @@ const COACHES: SolutionDoc = {
           icon: "persons",
         },
         {
-          title: "Arabic and English",
-          body: "The app and the console in Arabic, right to left, or English. Each coach picks.",
+          title: "Arabic, English and Russian",
+          body: "The app and the console in Arabic, right to left, English or Russian. Each coach picks.",
           icon: "globe",
         },
       ],
@@ -789,13 +886,13 @@ const FAMILIES: SolutionDoc = {
           title: "Pay without the chasing",
           body: "Pay invoices by card, Apple Pay or Google Pay, and keep every receipt. Credit from a cancelled session sits in your family wallet and is used first.",
           bullets: [
-            "Prices you see include VAT",
+            "Prices you see include any VAT your academy charges",
             "One paying guardian per membership; the other sees everything read-only",
             "Pause or cancel a membership in the app, if your academy allows it",
           ],
           shot: shot(
             "family-payments",
-            "The family app's payments: one invoice due with Apple Pay, wallet credit used first, and paid invoices with their receipts. Prices include VAT.",
+            "The family app's payments: one invoice due with Apple Pay, wallet credit used first, and paid invoices with their receipts.",
             "Pay by card, Apple Pay or Google Pay, and keep every receipt.",
           ),
         },
@@ -874,7 +971,7 @@ const FAMILIES: SolutionDoc = {
         {
           title: "Free for families",
           body: "The app costs families nothing. You only pay the fees your academy sets.",
-          icon: "heart",
+          icon: "flag",
         },
       ],
     },
@@ -886,9 +983,9 @@ const FAMILIES: SolutionDoc = {
       flip: true,
       eyebrow: "English and العربية",
       title: "Right to left, done properly",
-      body: "Each guardian picks Arabic or English. Layout, navigation and numbers mirror correctly, and both guardians can read the app in their own language.",
+      body: "Each guardian picks Arabic, English or Russian. Layout, navigation and numbers mirror correctly, and both guardians can read the app in their own language.",
       checks: [
-        "Arabic and English on every screen of the family app",
+        "Arabic, English and Russian on every screen of the family app",
         "Dates and prices in Western digits, as families expect",
         "Messages from the academy arrive in the language it wrote them in",
       ],
@@ -930,7 +1027,7 @@ const FAMILIES: SolutionDoc = {
       items: [
         {
           q: "Does the app cost anything?",
-          a: "No. The app is free for families. You only pay the fees your academy sets, and the prices you see include VAT.",
+          a: "No. The app is free for families. You only pay the fees your academy sets, and the prices you see include any VAT your academy charges.",
         },
         {
           q: "How do I get access?",
@@ -951,10 +1048,6 @@ const FAMILIES: SolutionDoc = {
         {
           q: "Where is our data kept?",
           a: "Personal data is stored in the UAE. The one exception is Academorix AI: if your academy turns it on and you give consent for your child, AI requests are processed in the EU or the US.",
-        },
-        {
-          q: "Can my child use the app too?",
-          a: "Yes, if your academy turns on athlete accounts. Athletes see their own schedule, reply for themselves and follow their progress.",
         },
       ],
     },
@@ -1320,7 +1413,7 @@ const MEDICAL_STAFF: SolutionDoc = {
           ],
           shot: shot(
             "medical-profile",
-            "A medical profile open for medical staff: a notice that the open is logged with the reason the guardians will see, then the emergency plan, medical card, contacts, immunisations, clinical notes for medical staff only, and the clearance. The medical lines are hidden here.",
+            "A medical profile open for medical staff: a notice that the open is logged with the reason the guardians will see, then the emergency plan, medical card, contacts, immunisations, clinical notes for medical staff only, and the clearance. The medical lines are blurred here.",
             "Medical staff see the whole profile, and every open is logged with a reason.",
           ),
         },
@@ -1334,7 +1427,7 @@ const MEDICAL_STAFF: SolutionDoc = {
           ],
           shot: shot(
             "medical-injuries",
-            "An athlete's clearances and injuries: an open injury from 6 Nov whose diagnosis, treatment and letter are for medical staff only, a restriction coaches see, the pre-participation clearance and a return to play not yet recorded. The medical lines are hidden here.",
+            "An athlete's clearances and injuries: an open injury from 6 Nov whose diagnosis, treatment and letter are for medical staff only, a restriction coaches see, the pre-participation clearance and a return to play not yet recorded. The medical lines are blurred here.",
             "Each entry says who sees it. Coaches get the restriction, never the diagnosis.",
           ),
         },
@@ -1348,7 +1441,7 @@ const MEDICAL_STAFF: SolutionDoc = {
           ],
           shot: shot(
             "medical-return",
-            "A return-to-play plan at stage 5 of 7, non-contact training, with four stages completed, a medical clearance needed before full contact and the guardian's sign-off in the family app. What started it is hidden here.",
+            "A return-to-play plan at stage 5 of 7, non-contact training, with four stages completed, a medical clearance needed before full contact and the guardian's sign-off in the family app. What started it is blurred here.",
             "Seven stages, a clearance before contact, and the family signs off.",
           ),
         },
@@ -1505,8 +1598,8 @@ const ATHLETES: SolutionDoc = {
       ],
       note: "Accounts for under-13s are managed by a guardian.",
       shot: shot(
-        "athlete-card",
-        "A football player card: Gold tier, overall 76 against the U10 age group, six ratings",
+        "persona-athlete",
+        "The athlete app's Progress: a Gold card rated 77 against the U10 age group, ratings since September and what to work on next",
         "Every athlete gets a card, rated against their age group.",
       ),
     },

@@ -44,11 +44,13 @@ export function billed(plan: PricingPlan, billing: Billing, currency: PricingCur
   };
 }
 
-/** A basis-point fee as a percentage, e.g. 75 → "0.75%", 150 → "1.5%". */
+/** A basis-point fee as a percentage with at least one decimal: 75 → "0.75%", 100 → "1.0%". */
 export function formatFee(bps: number, locale = "en") {
-  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(
-    bps / 10_000,
-  );
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+  }).format(bps / 10_000);
 }
 
 export interface Quote {

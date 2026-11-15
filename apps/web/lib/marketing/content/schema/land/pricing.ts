@@ -11,7 +11,7 @@
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ShipStatus } from "../land";
-import type { PricingCurrency } from "../pricing";
+import type { PriceTable, PricingCurrency } from "../pricing";
 
 /* ---------------------------------------------------------- fields on the existing sections */
 
@@ -79,6 +79,11 @@ export interface PricingPlansLand {
   headNote?: string;
   /** The display-currency picker's words; without it the site-wide picker is shown. */
   currency?: PricingCurrencyWords;
+  /**
+   * The rows a card keeps on phones (LandPricingPhone board), in `rows` order; the support row
+   * shows on phones only when this is empty. Empty = every row everywhere.
+   */
+  phoneRows?: PlanRowKey[];
 }
 
 /** `pricingEstimator.land` — staff logins, the result's words and the trial link. */
@@ -105,6 +110,36 @@ export interface PricingEstimatorLand {
   nextPlan: string;
   /** "Start free trial" (`console:/sign-up`); the chosen plan is added to it. */
   trial: LinkRef;
+  /**
+   * Add-ons the visitor can switch on (LandPricingAddOns board). Each plan's price comes from the
+   * pricing catalogue (AED, SAR and USD): a plan missing from `prices` does not sell it, so the
+   * estimator moves to a plan that does.
+   */
+  addOns?: {
+    /** Label over the switches ("Add-ons"). */
+    label: string;
+    items: PricingEstimatorAddOn[];
+    /** Before a price that grows with use: "from {price}". */
+    from: string;
+    /** Shown instead of the switches in a currency the catalogue has no prices in. */
+    unavailable: string;
+  };
+  /** The result's rows: "Extra athletes", "VAT", "None charged", "A month, no VAT charged". */
+  extraAthletes?: string;
+  vat?: string;
+  vatValue?: string;
+  total?: string;
+}
+
+/** One add-on of the estimator: a switch and its price on each plan. */
+export interface PricingEstimatorAddOn {
+  /** The add-on's catalogue id (`ADD_ONS`). */
+  id: string;
+  label: string;
+  /** Its monthly price on each plan that sells it; `included` on a plan that includes it. */
+  prices: { plan: string; price?: PriceTable; included?: boolean }[];
+  /** Its price grows with use (payroll employees): the switch reads "from {price}". */
+  from?: boolean;
 }
 
 /** `pricingComparison.priceGroup` — the first group, priced in the visitor's currency. */
@@ -119,8 +154,14 @@ export interface PricingComparePriceGroup {
   termMonthly: string;
   /** "{count} months". */
   termMonths: string;
-  /** Over the plan column: "Prices in {currency}". */
+  /** Over the plan column: "Prices in {currency}" (the currency's plural name). */
   caption: string;
+  /** Rows of the document's groups that carry a status chip beside their name ("White label" · coming). */
+  statuses?: { feature: string; status: ShipStatus }[];
+  /** A line under each group's name in the phone view ("Monthly and yearly"), by group name. */
+  groupNotes?: { module: string; note: string }[];
+  /** After the caption on phones: "Open a group to see its rows." */
+  phoneHint?: string;
 }
 
 /** `pricingAddOns.land` — the 2026-11 add-on cards. */
@@ -132,6 +173,10 @@ export interface PricingAddOnsLand {
     status?: ShipStatus;
     /** Short facts under the card ("Included on" · "Pro, Business, Enterprise"). */
     facts?: { label: string; value: string }[];
+    /** The featured card's price line ("AED 29.00 a month"), from the pricing catalogue. */
+    price?: string;
+    /** The featured card's one sentence ("From Pro: no Powered by Academorix."). */
+    summary?: string;
     /** Shown first; the others open under `more`. */
     featured?: boolean;
   }[];
@@ -200,7 +245,42 @@ export interface PricingCurrenciesSection extends SectionBase {
   points?: string[];
 }
 
+/**
+ * `pricingBestPrice` — the best-price promise (LandPricingAddOns board): a dark band with the claim
+ * on the reading-start side and an example month beside it. The example's amounts are rated by the
+ * pricing catalogue (`cappedMonth`), never typed.
+ */
+export interface PricingBestPriceSection extends SectionBase {
+  _type: "pricingBestPrice";
+  title: string;
+  body: string;
+  status?: ShipStatus;
+  example: {
+    /** "An example month on Pro". */
+    title: string;
+    /** Beside the title: "No VAT charged". */
+    note?: string;
+    rows: { label: string; value: string; strong?: boolean }[];
+    /** Under the rows. */
+    footer?: string;
+  };
+}
+
+/**
+ * `pricingFaq` — the questions before choosing (LandPricing board): the head and a line on the
+ * reading-start side, the questions beside it, the first open.
+ */
+export interface PricingFaqSection extends SectionBase {
+  _type: "pricingFaq";
+  title: string;
+  items: { q: string; a: string }[];
+  /** Emit FAQPage JSON-LD for these questions (one per page). */
+  structuredData?: boolean;
+}
+
 export type LandPricingSection =
   | PricingIncludedSection
   | PricingBandSection
-  | PricingCurrenciesSection;
+  | PricingCurrenciesSection
+  | PricingBestPriceSection
+  | PricingFaqSection;

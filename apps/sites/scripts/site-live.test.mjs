@@ -15,7 +15,6 @@ import {
   AGE_BANDS,
   ageChoices,
   dayRows,
-  FILTER_MAX,
   inBand,
   mapPins,
   sportChoices,
@@ -24,6 +23,12 @@ import {
   wallNow,
   weekAround,
   weekOrder,
+  bandParam,
+  filterHref,
+  isFiltered,
+  matches,
+  pageOf,
+  readFilter,
 } from "../components/site/live/model.ts";
 import {
   generatedAlternates,
@@ -36,6 +41,7 @@ import {
   hasGeneratedSource,
 } from "../lib/generated-pages.ts";
 import { pageUrl } from "../lib/seo.ts";
+import { CONTENT } from "../lib/strings/content.ts";
 import { LIVE } from "../lib/strings/live.ts";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -181,8 +187,24 @@ test("generated branch and programme pages: live data, 404 for an unknown key or
     assert.match(src, new RegExp(`kind: "${kind}"`));
     assert.match(src, /needsLive: true/);
     assert.match(src, new RegExp(`resolveLive\\(input, "${kind}"\\)`));
-    assert.match(src, /if \(!hit\) return null;/);
   }
+  assert.match(
+    code(read("components", "site", "generated", "branch.tsx")),
+    /if \(!hit\) return null;/,
+  );
+  // A programme the live data no longer holds keeps its address and says so (canvas SiteGenStates
+  // "A group taken off the website"), never indexed; an unknown language, programme pages
+  // switched off or no live data stay a 404.
+  const prog = code(read("components", "site", "generated", "programme.tsx"));
+  assert.match(
+    prog,
+    /if \(!hit\) return takenOff\(input\) \? <TakenOffPage input=\{input\} \/> : null;/,
+  );
+  assert.match(
+    prog,
+    /doc\.locales\.includes\(input\.locale\) &&\s+generatedOn\(doc, "programme"\) &&\s+input\.live !== null/,
+  );
+  assert.match(prog, /robots: \{ index: false, follow: false \}/);
   const shared = code(read("components", "site", "live", "generated.tsx"));
   assert.match(shared, /!doc\.locales\.includes\(input\.locale\)\) return null/);
   assert.match(shared, /doc\.seo\.noIndex \|\| !siteIndexable\(\)/);
@@ -232,20 +254,48 @@ test("filters are offered only when they split the list", () => {
     sportChoices([item("1", { sports: ["tennis"] }), item("2", { sports: ["tennis"] })], known),
     [],
   );
-  // Four bands stay under the stylesheet's limit.
-  assert.ok(AGE_BANDS.length <= FILTER_MAX);
 });
 
-test("the stylesheet has a filter rule for every index up to FILTER_MAX, and no more", () => {
-  const css = read("styles", "v3", "51-live.css");
-  for (let n = 1; n <= FILTER_MAX; n++) {
-    assert.ok(css.includes(`.st-fl:has(.st-ft${n}:target) .st-fi:not(.st-f${n})`), `hide ${n}`);
-    assert.ok(css.includes(`.st-fl:has(.st-ft${n}:target) .st-fc${n}`), `chip ${n}`);
-  }
-  assert.equal(css.includes(`.st-ft${FILTER_MAX + 1}:target`), false);
-  assert.match(css, /\.st-fl:not\(:has\(\.st-ft:target\)\) \.st-fc0/);
+test("filters come from the address's query, every value checked, as shareable links", () => {
+  const offer = { sports: new Set(["football", "tennis"]), branches: new Set(["b1", "b2"]) };
+  assert.deepEqual(readFilter({ sport: "tennis", branch: "b2", age: "8-11" }, offer), {
+    sport: "tennis",
+    branch: "b2",
+    age: 1,
+  });
+  // A sport the page does not offer, a branch of another site, a made-up band: read as "all".
+  assert.deepEqual(readFilter({ sport: "rugby", branch: "b9", age: "5-6" }, offer), {
+    sport: null,
+    branch: null,
+    age: null,
+  });
+  assert.deepEqual(readFilter(undefined, offer), { sport: null, branch: null, age: null });
+  assert.equal(readFilter({ age: "17+" }, offer).age, 3);
+  assert.equal(bandParam(0), "0-7");
+  // An item without the value never matches a chosen one.
+  const f = { sport: "tennis", branch: "b2", age: null };
+  assert.equal(matches(item("1", { sports: ["tennis"], branch: "b2" }), f), true);
+  assert.equal(matches(item("2", { sports: ["tennis"], branch: "b1" }), f), false);
+  assert.equal(matches(item("3", { sports: ["football"], branch: "b2" }), f), false);
+  assert.equal(matches(item("4", {}), f), false);
+  assert.equal(isFiltered({ sport: null, branch: null, age: null }), false);
+  // One parameter changed, the others kept, in a fixed order; null clears; the anchor returns.
+  assert.equal(
+    filterHref("/timetable", { branch: "b1", photos: "2" }, { sport: "tennis" }, "f-s1"),
+    "/timetable?sport=tennis&branch=b1#f-s1",
+  );
+  assert.equal(filterHref("/ar/timetable", { sport: "tennis" }, { sport: null }), "/ar/timetable");
+  // The gallery's page: 1 when absent or out of range.
+  assert.equal(pageOf({ photos: "2" }, 2), 2);
+  assert.equal(pageOf({ photos: "3" }, 2), 1);
+  assert.equal(pageOf({ photos: "1.5" }, 2), 1);
+  assert.equal(pageOf(undefined, 2), 1);
+});
+
+test("the old fragment filters are gone from the stylesheet", () => {
   const built = read("public", "v3", "site.css");
-  assert.ok(built.includes(`.ax .st-fl:has(.st-ft${FILTER_MAX}:target) .st-fc${FILTER_MAX}`));
+  assert.equal(built.includes(".st-fl"), false);
+  assert.equal(built.includes(":target) .st-fi"), false);
 });
 
 test("the academy's week around today, in its zone and its order", () => {
@@ -386,4 +436,105 @@ test("the sample API stays fictional: placeholder numbers, .example addresses", 
   assert.equal(/@(?!(?:[a-z0-9-]+\.)*example\b)[a-z0-9-]+\.[a-z]{2,}/i.test(api), false);
   assert.match(api, /DUNES_DATA/);
   assert.match(api, /showFee: false/);
+});
+
+// --- the site's content (w2-content-site) ---------------------------------------------------
+
+test("content words: the same keys in English, Arabic and Russian, written in each", () => {
+  const flat = (o, pre = "") =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === "string" ? [[pre + k, v]] : flat(v, `${pre}${k}.`),
+    );
+  const keys = flat(CONTENT.en)
+    .map(([k]) => k)
+    .sort();
+  for (const l of ["ar", "ru"])
+    assert.deepEqual(
+      flat(CONTENT[l])
+        .map(([k]) => k)
+        .sort(),
+      keys,
+      l,
+    );
+  for (const [l, set] of Object.entries(CONTENT))
+    for (const [k, v] of flat(set)) {
+      assert.ok(v.trim(), `${l}.${k}`);
+      assert.equal(/[—!]/.test(v), false, `${l}.${k}: no em dash or exclamation mark`);
+      const bare = v.replace(/\{\w+\}/g, "");
+      // A line of placeholders only ("{sports}.") has no words to translate.
+      const words = /[A-Za-z]{2}/.test(String(CONTENT.en[k] ?? "x").replace(/\{\w+\}/g, ""));
+      if (l === "ar" && words && /\p{L}/u.test(bare))
+        assert.match(bare, /[\u0600-\u06ff]/, `${l}.${k} is Arabic`);
+      // Never English left in; a line that only joins placeholders ("{from} – {to}") is fine.
+      assert.equal(/[A-Za-z]/.test(bare) && l !== "en", false, `${l}.${k}: no English`);
+      if (l === "ru" && words && /\p{L}/u.test(bare))
+        assert.match(bare, /[\u0400-\u04ff]/, `${l}.${k} is Russian`);
+    }
+});
+
+test("pictures: through /~img with their size, lazy below the fold, a no-script lightbox", () => {
+  const media = code(read("components", "site", "media.tsx"));
+  assert.match(media, /height=\{img\.height\}/);
+  assert.match(media, /width=\{img\.width\}/);
+  assert.match(media, /srcSet=\{siteImageSrcSet\(/);
+  assert.match(media, /loading=\{priority \? "eager" : "lazy"\}/);
+  const gallery = code(read("components", "site", "sections", "gallery.tsx"));
+  // Each picture is a :target overlay; Close and the scrim link back to its tile.
+  assert.match(gallery, /className="w9-lbw" id=\{photoId\(s, n\)\}/);
+  assert.match(gallery, /className="w9-scrim" href=\{back\}/);
+  assert.match(read("styles", "v3", "56-content.css"), /\.w9-lbw:target \{/);
+  // The enhancement only adds Escape, focus and the scroll lock: no request, nothing stored.
+  const lb = code(read("components", "site", "lightbox-enhance.tsx"));
+  assert.match(lb, /e\.key === "Escape"/);
+  assert.equal(/fetch\(|localStorage|document\.cookie|sendBeacon/.test(lb), false);
+});
+
+test("coaches and reviews: an official photo or the drawn character, never a name of a family", () => {
+  const coaches = code(read("components", "site", "sections", "coaches.tsx"));
+  assert.match(coaches, /item\.photo \?/);
+  assert.match(coaches, /<StaffCharacter/);
+  assert.equal(/Photo needed|grey|gray/i.test(coaches), false);
+  assert.match(coaches, /className="w4-ver" role="img"/);
+  // Reviews draw the words and the role only (the public view has no permission or name).
+  const quotes = code(read("components", "site", "sections", "quotes.tsx"));
+  assert.match(quotes, /it\.role/);
+  assert.equal(/permission\b|\.name\b/.test(quotes.replace(/reviewsNote/g, "")), false);
+});
+
+test("filter chips are words only, the chosen one with a tick", () => {
+  const filters = code(read("components", "site", "live", "filters.tsx"));
+  assert.equal(/SportGlyph/.test(filters), false);
+  assert.match(filters, /on \? <Ic name="check" size=\{14\} \/>/);
+});
+
+test("the generated branch page is built from the items that run at the branch", () => {
+  const src = code(read("components", "site", "generated", "branch.tsx"));
+  for (const want of [
+    /item\.branch === key/,
+    /i\.branch === key/,
+    /c\.branchGroups/,
+    /c\.weeklyTimes/,
+    /c\.trialsHere/,
+    /c\.visitOrCall/,
+    /\?branch=\$\{encodeURIComponent\(it\.key\)\}/,
+  ])
+    assert.match(src, want);
+});
+
+test("feature pictograms: the site's list is the brand set without the mark, drawn as st-pict", () => {
+  const brand = read("..", "..", "packages", "academorix", "brand", "pictograms.ts");
+  const block = brand.slice(brand.indexOf("export const PICTOGRAMS = {"));
+  const body = block.slice(0, block.search(/\n}/));
+  // Top-level keys only (two spaces in, then the name and an opening bracket).
+  const names = [...body.matchAll(/^ {2}"?([a-z][a-z-]*)"?: \[/gm)].map((m) => m[1]);
+  assert.ok(names.includes("symbol") && names.length > 20, String(names.length));
+  const site = read("..", "..", "packages", "academorix", "domain", "src", "site.ts");
+  const list = /export const SITE_PICTOGRAMS = \[([\s\S]*?)\] as const/.exec(site)[1];
+  const allowed = [...list.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    allowed,
+    names.filter((n) => n !== "symbol"),
+  );
+  const features = code(read("components", "site", "sections", "features.tsx"));
+  assert.match(features, /<span className="st-pict">\s*<Pictogram name=\{it\.icon\} \/>/);
 });

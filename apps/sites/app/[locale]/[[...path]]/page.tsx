@@ -11,6 +11,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
+import { siteQuery } from "@/components/site/ctx";
 import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedMetadata, generatedPage } from "@/components/site/generated";
 import { AcademyPage } from "@/components/site/page";
@@ -43,6 +44,11 @@ import {
 
 type Props = { params: Promise<{ locale: string; path?: string[] }> };
 
+/** The page itself also reads the query: the live sections' filters and the gallery's page. */
+type PageProps = Props & {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
 interface Resolved {
   found: PublicSite;
   page: SitePage;
@@ -72,13 +78,14 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
  * A generated page of a revamped site (components/site/generated): asked only when the document
  * has no page at the path. Same host, language and moved-apex rules as a written page.
  */
-async function generated(params: Props["params"]) {
+async function generated(params: Props["params"], searchParams?: PageProps["searchParams"]) {
   const { locale: segment, path } = await params;
   const found = await currentSite();
   if (!found?.v2) return null;
   const locale = localeFor(segment, found.site.defaultLocale);
   if (!locale) return null;
-  return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date() };
+  const query = siteQuery(await searchParams);
+  return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date(), query };
 }
 
 /** The site and language when the visited path is the not-found view, else null. */
@@ -197,7 +204,7 @@ function ldNodes(r: Resolved, now: Date): object[] {
   ];
 }
 
-export default async function SitePageRoute({ params }: Props) {
+export default async function SitePageRoute({ params, searchParams }: PageProps) {
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
   const view = await notFoundView(params);
   // A redesigned academy's not-found view keeps its own frame (approved 2026-11-12).
@@ -206,7 +213,7 @@ export default async function SitePageRoute({ params }: Props) {
   if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
   if (!r) {
-    const g = await generated(params);
+    const g = await generated(params, searchParams);
     const body = g ? await generatedPage(g) : null;
     if (body) return body;
     notFound();
@@ -220,7 +227,7 @@ export default async function SitePageRoute({ params }: Props) {
       (p) =>
         p.path === page.path &&
         p.sections.some((s) =>
-          ["programmes", "schedule", "trials", "fees", "branches"].includes(s.kind),
+          ["programmes", "schedule", "trials", "fees", "branches", "coaches"].includes(s.kind),
         ),
     );
     return (
@@ -234,6 +241,7 @@ export default async function SitePageRoute({ params }: Props) {
         logo={httpsUrl(found.academy.logoUrl)}
         now={at}
         path={page.path}
+        query={siteQuery(await searchParams)}
       />
     );
   }

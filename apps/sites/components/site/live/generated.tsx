@@ -117,6 +117,7 @@ export function LivePage({
     languages: generatedLocales(doc),
     live: input.live,
     now: input.now,
+    query: input.query,
   });
   const origin = siteOrigin(input.found.primaryHost);
   const abs = (p: string) => generatedUrl(origin, doc, p, input.locale);

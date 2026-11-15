@@ -31,7 +31,8 @@ export interface SiteCtx {
   live: SiteLiveData | null;
   /** The time of this request (lists show what is still to come). */
   now: Date;
-  academy: { name: string; logo: string | null };
+  /** `brand`: the academy's colour (a staff drawn character's kit), when known. */
+  academy: { name: string; logo: string | null; brand?: string | null };
   /** The path of the visited page (`/`, `/programmes`), for "current page" marks. */
   path: string;
   /** The not-found view: no link is the current page. */
@@ -43,6 +44,27 @@ export interface SiteCtx {
    * raised, so a page alternates its surfaces. A section that is not in it keeps its own tone.
    */
   surfaces?: ReadonlyMap<string, Surface>;
+  /**
+   * The visited address's query, first value of each parameter (the route's `searchParams`): the
+   * sport, branch and age filters of the live sections and the gallery's page are read from it on
+   * the server (`readFilter` in components/site/live/model.ts checks every value). Absent in the preview.
+   */
+  query?: SiteQuery;
+}
+
+/** A page's query parameters: name to its first value. */
+export type SiteQuery = Readonly<Record<string, string>>;
+
+/** The route's `searchParams` as a `SiteQuery`: first values only, names and values bounded. */
+export function siteQuery(
+  params: Record<string, string | string[] | undefined> | null | undefined,
+): SiteQuery {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params ?? {}).slice(0, 12)) {
+    const first = Array.isArray(v) ? v[0] : v;
+    if (typeof first === "string" && /^[a-z]{1,12}$/.test(k)) out[k] = first.slice(0, 64);
+  }
+  return out;
 }
 
 /** A plain section's ground: the page colour or the raised band. */

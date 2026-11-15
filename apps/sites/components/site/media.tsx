@@ -5,14 +5,25 @@ import {
   illustrationVar,
   type BrandIllustrationName,
 } from "@academorix/brand/illustrations";
-import { createElement } from "react";
+import {
+  AVATAR_BOX,
+  AVATAR_RADIUS,
+  avatarDrawing,
+  type AvatarNode,
+} from "@academorix/brand/avatars";
+import { PICTOGRAMS } from "@academorix/brand/pictograms";
+import { defaultAvatar, isSitePictogram } from "@academorix/domain";
+import { createElement, type ReactNode } from "react";
 
+import { siteImageSrc, siteImageSrcSet } from "@/lib/site-image";
 import { initial } from "@/lib/v2-view";
 
 /*
  * The site's pictures: the academy's mark (its logo, else the crest shield with its initial), the
- * brand illustration set, and a photo slot. Logos and favicons come only from the academy's own
- * https branding (lib/site-url `httpsUrl`, checked by the caller).
+ * brand illustration set, a photo slot, the academy's website pictures (`SiteImg`, served
+ * same-origin at `/~img/<key>`), the brand pictograms of feature items and the staff default drawn
+ * character of a coach without an approved photo. Logos and favicons come only from the academy's
+ * own https branding (lib/site-url `httpsUrl`, checked by the caller).
  */
 
 /** The academy's crest: its logo when it has one, else the shield in its colour with its initial. */
@@ -157,6 +168,139 @@ export function MapGround() {
         className="st-m-minor"
         d="M200 400l70-150M400 400l-40-120M480 0l-30 400M0 350l600-60M250 0l60 120M340 40l260 60"
       />
+    </svg>
+  );
+}
+
+/** A website picture as the public document or the live data carries it. */
+export interface SitePicture {
+  key: string;
+  width: number;
+  height: number;
+  focal?: { x: number; y: number } | null;
+}
+
+/**
+ * One website picture (content contract §2 and §5): `/~img/<key>?w=` on the academy's own host,
+ * every derived width in `srcset` up to the picture's own, `width` and `height` set from its size
+ * so the space is kept before it loads (no layout shift; the frame around it fixes the ratio),
+ * lazy unless it is the first thing on the page, `alt` from the document (it describes the scene
+ * and never names a child; "" when the words beside it already say it). The crop follows the
+ * picture's focus when it has one.
+ */
+export function SiteImg({
+  img,
+  alt,
+  sizes,
+  priority,
+  className,
+}: {
+  img: SitePicture;
+  alt: string;
+  /** How wide it is drawn (`sizes`), e.g. "(max-width: 767px) 100vw, 50vw". */
+  sizes: string;
+  /** Above the fold (the hero): loaded at once, before other pictures. */
+  priority?: boolean;
+  className?: string;
+}) {
+  const f = img.focal;
+  return (
+    <img
+      alt={alt}
+      className={className}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
+      height={img.height}
+      loading={priority ? "eager" : "lazy"}
+      sizes={sizes}
+      src={siteImageSrc(img.key, Math.min(img.width, 960))}
+      srcSet={siteImageSrcSet(img.key, img.width)}
+      style={
+        f ? { objectPosition: `${Math.round(f.x * 100)}% ${Math.round(f.y * 100)}%` } : undefined
+      }
+      width={img.width}
+    />
+  );
+}
+
+/**
+ * A brand pictogram (`@academorix/brand/pictograms`, the 24 grid, stroke in the current colour),
+ * by name: a feature item's `icon`. Decorative (the title beside it says it). Nothing for a name
+ * outside the set the site allows.
+ */
+export function Pictogram({ name }: { name: string | null | undefined }) {
+  if (!isSitePictogram(name)) return null;
+  const shapes = PICTOGRAMS[name] as readonly ({ tag: string } & Record<string, string>)[];
+  return (
+    <svg aria-hidden="true" className="ic" focusable="false" viewBox="0 0 24 24">
+      {shapes.map(({ tag, ...attrs }, i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
+}
+
+/** SVG attribute names → React prop names (only the ones the avatar drawing uses). */
+const AVATAR_PROP: Record<string, string> = {
+  "stroke-width": "strokeWidth",
+  "stroke-linecap": "strokeLinecap",
+  "stroke-linejoin": "strokeLinejoin",
+  "fill-rule": "fillRule",
+  "clip-path": "clipPath",
+  "stop-color": "stopColor",
+  "stop-opacity": "stopOpacity",
+};
+
+function avatarNodes(nodes: readonly AvatarNode[]): ReactNode[] {
+  return nodes.map((n, i) => {
+    const props: Record<string, unknown> = { key: i };
+    for (const [k, v] of Object.entries(n.attrs)) props[AVATAR_PROP[k] ?? k] = v;
+    return createElement(n.tag, props, n.children ? avatarNodes(n.children) : undefined);
+  });
+}
+
+/**
+ * The staff default drawn character (ui.md "Avatars"; the console's `RoleAvatar` for a coach) for
+ * a coach without an approved official photo: the coach outfit in the academy's colour, the parts
+ * picked from the coach's opaque public key (never a name). Never a grey circle, never "Photo
+ * needed". Named by the caller (`label`), else decorative.
+ */
+export function StaffCharacter({
+  seed,
+  kitColour,
+  label,
+  className,
+}: {
+  /** The coach's public key on this site. */
+  seed: string;
+  kitColour?: string | null;
+  label?: string;
+  className?: string;
+}) {
+  const id = `sc-${seed.replace(/[^A-Za-z0-9_-]/g, "")}`;
+  const a = defaultAvatar({ role: "coach", seed: `coach:${seed}` });
+  const d = avatarDrawing(a.character, {
+    gradients: id,
+    kitColour: kitColour ?? null,
+    detail: "full",
+    mask: "squircle",
+  });
+  const B = AVATAR_BOX;
+  return (
+    <svg
+      aria-hidden={label ? undefined : "true"}
+      aria-label={label}
+      className={className}
+      focusable="false"
+      role={label ? "img" : undefined}
+      viewBox={`0 0 ${B} ${B}`}
+    >
+      <defs>
+        {avatarNodes(d.defs)}
+        <clipPath id={`${id}-mask`}>
+          <rect height={B} rx={AVATAR_RADIUS} width={B} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id}-mask)`}>{avatarNodes(d.body)}</g>
+      {avatarNodes(d.frame)}
     </svg>
   );
 }

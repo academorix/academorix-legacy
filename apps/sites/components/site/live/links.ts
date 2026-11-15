@@ -9,7 +9,7 @@ import type {
 import { generatedItems, generatedPath, type GeneratedLiveKind } from "@/lib/generated-pages";
 import { LIVE, type LiveStrings } from "@/lib/strings/live";
 
-import type { SiteCtx } from "../ctx";
+import { t, type SiteCtx } from "../ctx";
 import { hrefIn } from "../kit";
 
 /*
@@ -55,3 +55,24 @@ export function weekStartOf(doc: PublicSiteDocument): SiteWeekStart | undefined 
     for (const s of p.sections) if (s.kind === "schedule" && s.weekStart) return s.weekStart;
   return undefined;
 }
+
+/** The site's branches (every branches section's places, each once, in their order), by key. */
+export function siteBranches(ctx: Pick<SiteCtx, "live" | "locale" | "fallback">): {
+  key: string;
+  label: string;
+}[] {
+  const out = new Map<string, string>();
+  for (const s of ctx.live?.sections ?? [])
+    if (s.kind === "branches")
+      for (const i of s.items) if (!out.has(i.key)) out.set(i.key, t(ctx, i.label));
+  return [...out].map(([key, label]) => ({ key, label }));
+}
+
+/** The branches these items run at, in the site's order. */
+export const branchesOf = (
+  ctx: Pick<SiteCtx, "live" | "locale" | "fallback">,
+  items: readonly SiteLiveItem[],
+) => {
+  const used = new Set(items.flatMap((i) => (i.branch ? [i.branch] : [])));
+  return siteBranches(ctx).filter((b) => used.has(b.key));
+};

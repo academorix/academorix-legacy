@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import type { PublicSite } from "@/lib/site";
 
+import type { SiteQuery } from "../ctx";
+
 /*
  * Generated pages of a revamped site (open decision G, recommended option: "bring back as generated
  * pages"): pages the academy does not write itself but that follow from what it publishes, such as
@@ -20,6 +22,8 @@ export interface GeneratedInput {
   /** The public live data when the page needs it (fetched once by the dispatcher), else null. */
   live: SiteLiveData | null;
   now: Date;
+  /** The visited address's query (first values; the page's filters), when the route has one. */
+  query?: SiteQuery;
 }
 
 export interface GeneratedPage {

@@ -1,20 +1,30 @@
 import type { PublicScheduleSection } from "@academorix/domain";
 
+import { CONTENT } from "@/lib/strings/content";
+import { fill } from "@/lib/strings/frame";
 import { liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { SecHead, Section, Unavailable } from "../kit";
-import { pageHref, previewOf, words } from "../live/links";
-import { sectionWeek, WeekGrid, weekRange } from "../live/timetable";
+import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
+import { branchesOf, pageHref, previewOf, words } from "../live/links";
+import { matches, readFilter } from "../live/model";
+import { inSiteOrder, sportsOf } from "../live/sport";
+import { sectionWeek, WeekGrid, weekRange, weekSessions, weekStartText } from "../live/timetable";
 
 /*
- * The timetable (canvas SiteTimetable, SiteTimetablePhone, SiteHome "This week"): the weekly
- * times of the groups the academy chose, as the week around today in the academy's own order and
- * time zone. On the home page, when another page holds the timetable, a "Full timetable" link.
+ * The timetable (canvas SiteTimetable, SiteTimetablePhone, SiteHome "This week", SiteGenStates):
+ * the weekly times of the groups the academy chose, as the week around today in the academy's
+ * own order and time zone, each block in its sport's colour with the sport and the branch.
+ *
+ *   - Full timetable: branch and sport filters (query parameters read on the server, each row
+ *     only when it splits the list), "Week of Saturday 14 November · 19 sessions", and the
+ *     "no match" state with where the sport does run and "Clear filters".
+ *   - Home preview (another page holds the timetable): the week's dates and "Full timetable".
+ *
  * No group with a weekly time: "Ask us for this term's training times". No live data: the "not
- * available" line. Branch and sport filters wait for the branch and sport of each group in the
- * live data (a backend gap).
+ * available" line.
  */
 export function ScheduleSection({
   s,
@@ -26,37 +36,87 @@ export function ScheduleSection({
   first: boolean;
 }) {
   const w = words(ctx);
+  const c = CONTENT[ctx.locale];
   const items = liveItems(ctx.live, s.id);
   const timed = (items ?? []).filter((i) => (i.slots ?? []).length > 0);
   const all = previewOf(ctx, "schedule");
   const { days } = sectionWeek(ctx, s.weekStart);
+  const head = (
+    <SecHead
+      ctx={ctx}
+      end={
+        all && timed.length ? (
+          <a className="st-link" href={pageHref(ctx, all)}>
+            {w.fullTimetable}
+            <Ic name="arrow" size={16} />
+          </a>
+        ) : null
+      }
+      first={first}
+      title={s.title}
+    />
+  );
+  if (items === null || !timed.length)
+    return (
+      <Section ctx={ctx} s={s}>
+        {head}
+        {items === null ? (
+          <Unavailable ctx={ctx} />
+        ) : (
+          <p className="st-unavail">
+            <Ic name="info" size={18} />
+            <span>{ctx.v2.scheduleNone}</span>
+          </p>
+        )}
+      </Section>
+    );
+  if (all)
+    return (
+      <Section ctx={ctx} s={s}>
+        {head}
+        <p className="st-count st-lrange">{weekRange(ctx, days)}</p>
+        <WeekGrid ctx={ctx} items={timed} sectionId={s.id} weekStart={s.weekStart} />
+      </Section>
+    );
+
+  const sports = inSiteOrder(ctx, sportsOf(timed));
+  const branches = branchesOf(ctx, timed);
+  const f = readFilter(ctx.query, {
+    sports: new Set(sports),
+    branches: new Set(branches.map((b) => b.key)),
+  });
+  const shown = timed.filter((i) => matches(i, f));
+  const sportOnly = timed.filter((i) => matches(i, { ...f, branch: null }));
+  const n = weekSessions(shown);
   return (
     <Section ctx={ctx} s={s}>
-      <SecHead
-        ctx={ctx}
-        end={
-          all && timed.length ? (
-            <a className="st-link" href={pageHref(ctx, all)}>
-              {w.fullTimetable}
-              <Ic name="arrow" size={16} />
-            </a>
-          ) : null
-        }
-        first={first}
-        title={s.title}
-      />
-      {items === null ? (
-        <Unavailable ctx={ctx} />
-      ) : !timed.length ? (
-        <p className="st-unavail">
-          <Ic name="info" size={18} />
-          <span>{ctx.v2.scheduleNone}</span>
-        </p>
-      ) : (
+      {head}
+      {shown.length ? (
+        <FilterBar
+          ctx={ctx}
+          groups={[branchGroup(ctx, branches, f), sportGroup(ctx, sports, f)]}
+          sectionId={s.id}
+        />
+      ) : null}
+      {shown.length ? (
         <>
-          <p className="st-count st-lrange">{weekRange(ctx, days)}</p>
-          <WeekGrid ctx={ctx} items={timed} sectionId={s.id} weekStart={s.weekStart} />
+          <p className="st-count st-lrange">
+            {fill(c.weekOf, {
+              date: weekStartText(ctx, days),
+              sessions: n === 1 ? c.sessionOne : fill(c.sessions, { count: n }),
+            })}
+          </p>
+          <WeekGrid ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />
         </>
+      ) : (
+        <NoMatch
+          branchName={branches.find((b) => b.key === f.branch)?.label ?? null}
+          ctx={ctx}
+          days={runDays(ctx, sportOnly)}
+          f={f}
+          runsAt={branchesOf(ctx, sportOnly).map((b) => b.label)}
+          sectionId={s.id}
+        />
       )}
     </Section>
   );

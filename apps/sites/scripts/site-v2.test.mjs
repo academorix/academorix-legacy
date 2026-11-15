@@ -355,10 +355,12 @@ test("a redesigned academy's miss draws its own frame; a classic one the classic
 
 test("the revamped stylesheet: under budget, logical properties only, 44 px targets", () => {
   // Budget raised with the revamp (the design canvas's whole kit, 14 Nov 2026): 100 KB raw,
-  // 16 KB gzipped (it was 30 KB raw for the Stage 1 sheet).
+  // 16 KB gzipped (it was 30 KB raw for the Stage 1 sheet). Raised again on 15 Nov for the
+  // day-1 content (pictures, gallery, coaches, reviews, filters) and the news, results, forms and
+  // organisation parts: 115 KB raw, 18 KB gzipped.
   const css = read("public", "v3", "site.css");
-  assert.ok(css.length <= 100_000, `${css.length} bytes`);
-  assert.ok(gzipSync(css).length <= 16_000, `${gzipSync(css).length} bytes gzipped`);
+  assert.ok(css.length <= 115_000, `${css.length} bytes`);
+  assert.ok(gzipSync(css).length <= 18_000, `${gzipSync(css).length} bytes gzipped`);
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
   // Physical directions only where marked (the map pin's tail; maps never mirror).
   const physical = body.match(

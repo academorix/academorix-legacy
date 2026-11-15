@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { getLiveData } from "@/lib/live";
+
+import type { SiteQuery } from "../ctx";
 import type { PublicSite } from "@/lib/site";
 
 import { appPage } from "./app";
@@ -25,6 +27,7 @@ async function inputFor(o: {
   locale: SiteLocale;
   host: string | null;
   now: Date;
+  query?: SiteQuery;
 }): Promise<{ page: GeneratedPage; input: GeneratedInput } | null> {
   const doc = o.found.v2;
   if (!doc) return null;
@@ -40,6 +43,7 @@ async function inputFor(o: {
       fallback: doc.defaultLocale,
       live: page.needsLive ? await getLiveData(o.host) : null,
       now: o.now,
+      query: o.query,
     },
   };
 }
@@ -51,6 +55,8 @@ export async function generatedPage(o: {
   locale: SiteLocale;
   host: string | null;
   now: Date;
+  /** The visited address's query (the page's filters). */
+  query?: SiteQuery;
 }): Promise<ReactNode | null> {
   const hit = await inputFor(o);
   return hit ? hit.page.render(hit.input) : null;

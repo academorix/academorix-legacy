@@ -1,70 +1,248 @@
+import type { SiteLiveItem } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import { FILTER_MAX } from "./model";
+import { fill } from "@/lib/strings/frame";
+import { weekdayName } from "@/lib/v2-view";
+import { CONTENT } from "@/lib/strings/content";
+
+import type { SiteCtx } from "../ctx";
+import { Ic } from "../icons";
+import { hrefIn, sportName } from "../kit";
+import { weekStartOf, words } from "./links";
+import {
+  AGE_BANDS,
+  bandParam,
+  filterHref,
+  isFiltered,
+  type FilterParam,
+  type LiveFilter,
+  weekOrder,
+} from "./model";
 
 /*
- * Filters as plain in-page links (sites revamp; the canvas's "plain links, no cookie, no script").
- * A section cannot read the address's query (the route keeps `searchParams` to itself), so each
- * choice is a link to a fragment of this section: `#lf-<section>-<n>`. The stylesheet
- * (styles/v3/51-live.css) hides, inside the same `.st-fl` box, every `.st-fi` item without the
- * class `st-f<n>` while that fragment is the target, and marks the chosen chip. The address keeps
- * the choice (it can be shared, Back undoes it), nothing is stored, and without the stylesheet the
- * whole list simply shows. A choice is only offered when it leaves something to show.
+ * The filter chips of a live list (canvas SiteProgrammes, SiteTimetable, SiteCoaches): one row per
+ * filter, each choice a plain link to this page with that query parameter (`readFilter` in ./model.ts), read on
+ * the server; no script, no cookie, no stored choice. The chosen chip is the ink fill with a tick
+ * and `aria-current` (selected never looks like hovered); "All …" clears the parameter. A row is
+ * only drawn when it splits the list (two choices or more). `end` sits at the end of the last row
+ * (the coaches' count).
  */
 
 export interface FilterChoice {
-  /** 1 to FILTER_MAX, unique within the section. */
-  n: number;
+  /** The parameter's value (`football`, a branch key, `8-11`). */
+  value: string;
   label: string;
   /** A glyph before the words (a sport's pictogram). */
   icon?: ReactNode;
 }
 
 export interface FilterGroup {
-  /** The group's name ("Age"), also its accessible name. */
+  param: FilterParam;
+  /** The group's name ("Sport"), also its accessible name. */
   label: string;
-  /** The "everything" choice ("Any age"). */
+  /** The "everything" choice ("All sports"). */
   all: string;
   choices: FilterChoice[];
+  /** The value the address chose, or null. */
+  current: string | null;
 }
 
-/** The fragment id of a choice; 0 is "everything". */
-export const filterId = (sectionId: string, n: number) => `lf-${sectionId}-${n}`;
+/** The address of this page in the visited language (filter links keep the path). */
+export const baseHref = (ctx: SiteCtx) => hrefIn(ctx, ctx.path);
 
-/** The classes an item carries for the choices it matches (`st-fi st-f2 st-f6`). */
-export const filterClasses = (ns: readonly number[]) =>
-  ["st-fi", ...ns.filter((n) => n >= 1 && n <= FILTER_MAX).map((n) => `st-f${n}`)].join(" ");
+/** The fragment a filter link returns to: the list's own anchor. */
+export const filterAnchor = (sectionId: string) => `f-${sectionId}`;
 
-/** The targets and the chip rows. Draws nothing when no group has a choice. */
-export function FilterBar({ sectionId, groups }: { sectionId: string; groups: FilterGroup[] }) {
-  const shown = groups
-    .map((g) => ({ ...g, choices: g.choices.filter((c) => c.n >= 1 && c.n <= FILTER_MAX) }))
-    .filter((g) => g.choices.length > 0);
-  if (!shown.length) return null;
-  const ns = [0, ...shown.flatMap((g) => g.choices.map((c) => c.n))];
+export function FilterBar({
+  ctx,
+  sectionId,
+  groups,
+  end,
+}: {
+  ctx: SiteCtx;
+  sectionId: string;
+  groups: FilterGroup[];
+  end?: ReactNode;
+}) {
+  const shown = groups.filter((g) => g.choices.length >= 2);
+  if (!shown.length) return end ? <div className="st-filterbar">{end}</div> : null;
+  const base = baseHref(ctx);
+  const anchor = filterAnchor(sectionId);
+  const chip = (g: FilterGroup, value: string | null, label: string, icon?: ReactNode) => {
+    const on = g.current === value;
+    return (
+      <a
+        aria-current={on ? "true" : undefined}
+        className={on ? "chip on" : "chip"}
+        href={filterHref(base, ctx.query, { [g.param]: value }, anchor)}
+        key={value ?? ""}
+        rel="nofollow"
+      >
+        {on ? <Ic name="check" size={14} /> : icon}
+        {label}
+      </a>
+    );
+  };
+  return (
+    <div className="st-filterbar" id={anchor}>
+      {shown.map((g, i) => (
+        <div aria-label={g.label} className="st-filters" key={g.param} role="group">
+          <span aria-hidden="true" className="st-filters-l">
+            {g.label}
+          </span>
+          {chip(g, null, g.all)}
+          {g.choices.map((c) => chip(g, c.value, c.label, c.icon))}
+          {i === shown.length - 1 ? end : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The sport row: the sports these items carry that the registry knows, as words only (the board's chips). */
+export function sportGroup(ctx: SiteCtx, sports: readonly string[], f: LiveFilter): FilterGroup {
+  const w = words(ctx);
+  return {
+    param: "sport",
+    label: w.sport,
+    all: w.allSports,
+    current: f.sport,
+    choices: sports.flatMap((k) => {
+      const name = sportName(ctx, k);
+      return name ? [{ value: k, label: name }] : [];
+    }),
+  };
+}
+
+/** The branch row: the site's branches these items run at, in the branches section's order. */
+export function branchGroup(
+  ctx: SiteCtx,
+  branches: readonly { key: string; label: string }[],
+  f: LiveFilter,
+): FilterGroup {
+  const c = CONTENT[ctx.locale];
+  return {
+    param: "branch",
+    label: c.branch,
+    all: c.allBranches,
+    current: f.branch,
+    choices: branches.map((b) => ({ value: b.key, label: b.label })),
+  };
+}
+
+/** The age row: the bands that split these groups. */
+export function ageGroup(ctx: SiteCtx, bands: readonly number[], f: LiveFilter): FilterGroup {
+  const w = words(ctx);
+  return {
+    param: "age",
+    label: w.age,
+    all: w.anyAge,
+    current: f.age === null ? null : bandParam(f.age),
+    choices: bands.map((i) => {
+      const b = AGE_BANDS[i]!;
+      return {
+        value: bandParam(i),
+        label:
+          b.max === null
+            ? fill(w.agesFrom, { min: b.min })
+            : b.min === 0
+              ? fill(ctx.v2.agesUpTo, { max: b.max })
+              : fill(ctx.v2.ages, { min: b.min, max: b.max }),
+      };
+    }),
+  };
+}
+
+/**
+ * The "no match" state (canvas SiteGenStates "A filtered timetable with no match"): the chosen
+ * filters as selected chips under "Filters" (each one a link that drops it), what is missing in
+ * words, where and on which days the sport does run when the items say so, and one way on:
+ * "Clear filters". It stands in for the filter rows.
+ */
+export function NoMatch({
+  ctx,
+  f,
+  sectionId,
+  branchName,
+  runsAt,
+  days = [],
+}: {
+  ctx: SiteCtx;
+  f: LiveFilter;
+  sectionId: string;
+  branchName: string | null;
+  /** The branches the chosen sport runs at, by name (empty: no line). */
+  runsAt: readonly string[];
+  /** The weekdays it runs on, by number (0 Sunday), in the academy's order. */
+  days?: readonly number[];
+}) {
+  if (!isFiltered(f)) return null;
+  const c = CONTENT[ctx.locale];
+  const w = words(ctx);
+  const sport = f.sport ? sportName(ctx, f.sport) : null;
+  const band = f.age === null ? null : bandParam(f.age);
+  const title =
+    sport && branchName
+      ? fill(c.noSportAt, { sport, branch: branchName })
+      : sport
+        ? fill(c.noSport, { sport })
+        : branchName
+          ? fill(c.nothingAt, { branch: branchName })
+          : c.clearFilters;
+  const and = new Intl.ListFormat(ctx.locale, { type: "conjunction" });
+  const base = baseHref(ctx);
+  const anchor = filterAnchor(sectionId);
+  const chosen: { param: FilterParam; label: string }[] = [
+    ...(sport ? [{ param: "sport" as const, label: sport }] : []),
+    ...(branchName ? [{ param: "branch" as const, label: branchName }] : []),
+    ...(band ? [{ param: "age" as const, label: `${w.age} ${band}` }] : []),
+  ];
+  const dayNames = days.map((d) => weekdayName(d, ctx.locale, "long"));
   return (
     <>
-      {ns.map((n) => (
-        <span className={`st-ft st-ft${n}`} id={filterId(sectionId, n)} key={n} />
-      ))}
-      <div className="st-filterbar">
-        {shown.map((g) => (
-          <div aria-label={g.label} className="st-filters" key={g.label} role="group">
-            <span aria-hidden="true" className="st-filters-l">
-              {g.label}
-            </span>
-            <a className="chip st-fc0" href={`#${filterId(sectionId, 0)}`}>
-              {g.all}
-            </a>
-            {g.choices.map((c) => (
-              <a className={`chip st-fc${c.n}`} href={`#${filterId(sectionId, c.n)}`} key={c.n}>
-                {c.icon}
-                {c.label}
-              </a>
-            ))}
-          </div>
+      <div aria-label={c.filters} className="st-filters st-lchosen" id={anchor} role="group">
+        <span aria-hidden="true" className="st-filters-l">
+          {c.filters}
+        </span>
+        {chosen.map((x) => (
+          <a
+            aria-current="true"
+            className="chip on"
+            href={filterHref(base, ctx.query, { [x.param]: null }, anchor)}
+            key={x.param}
+            rel="nofollow"
+          >
+            <Ic name="check" size={14} />
+            {x.label}
+          </a>
         ))}
+      </div>
+      <div className="ap-empty">
+        <span className="ap-eic">
+          <Ic name="info" />
+        </span>
+        <b className="st-h4">{title}</b>
+        {sport && runsAt.length ? (
+          <p className="st-small st-muted">
+            {dayNames.length
+              ? fill(c.runsAtOn, {
+                  sport,
+                  branches: and.format(runsAt),
+                  days: and.format(dayNames),
+                })
+              : fill(c.runsAt, { sport, branches: and.format(runsAt) })}
+          </p>
+        ) : null}
+        <a className="st-btn st-btn-sm" href={filterHref(base, undefined, {})}>
+          {c.clearFilters}
+        </a>
       </div>
     </>
   );
+}
+
+/** The weekdays these items train on, in the academy's week order (for the "no match" line). */
+export function runDays(ctx: SiteCtx, items: readonly SiteLiveItem[]): number[] {
+  const used = new Set(items.flatMap((i) => (i.slots ?? []).map((x) => x.weekday)));
+  return weekOrder(weekStartOf(ctx.doc)).filter((d) => used.has(d));
 }

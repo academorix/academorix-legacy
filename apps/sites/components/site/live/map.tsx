@@ -7,7 +7,6 @@ import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { sportName } from "../kit";
 import { MapGround } from "../media";
-import { filterClasses } from "./filters";
 import { generatedHref, words } from "./links";
 import { mapPins, type MapPin } from "./model";
 import { SportTag } from "./sport";
@@ -45,7 +44,6 @@ export function StaticMap({
   items,
   pins = mapPins(items),
   current,
-  marks,
   className,
 }: {
   ctx: SiteCtx;
@@ -53,8 +51,6 @@ export function StaticMap({
   pins?: MapPin[];
   /** The place this page is about: its pin is marked. */
   current?: string;
-  /** Filter choices each place matches, by key (a filtered-out place loses its pin too). */
-  marks?: Map<string, number[]>;
   className?: string;
 }) {
   const placed = pins.filter((p) => p.x !== null && p.y !== null);
@@ -74,12 +70,7 @@ export function StaticMap({
       {placed.map((p) => (
         <span
           aria-hidden="true"
-          className={[
-            p.key === current ? "st-pin on" : "st-pin",
-            marks ? filterClasses(marks.get(p.key) ?? []) : null,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          className={p.key === current ? "st-pin on" : "st-pin"}
           key={p.key}
           // rtl-physical: a map never mirrors; east stays on the right in Arabic
           style={{ left: `${p.x}%`, top: `${p.y}%` }}
@@ -96,15 +87,12 @@ export function PlaceRows({
   ctx,
   items,
   pins,
-  marks,
   heading = "h3",
   details = true,
 }: {
   ctx: SiteCtx;
   items: readonly SiteLiveItem[];
   pins: MapPin[];
-  /** Filter choices each place matches, by key. */
-  marks?: Map<string, number[]>;
   heading?: "h2" | "h3";
   /** Link to each place's generated page. */
   details?: boolean;
@@ -120,7 +108,7 @@ export function PlaceRows({
         const address = t(ctx, it.address);
         const sports = sportNames(it.sports, (k) => sportName(ctx, k));
         return (
-          <li className={marks ? filterClasses(marks.get(it.key) ?? []) : undefined} key={it.key}>
+          <li key={it.key}>
             <span className={placed ? "st-pinnum" : "st-pinnum st-none"}>
               {pin?.n}
               {placed ? null : <span className="sr"> ({w.notOnMap})</span>}

@@ -4,21 +4,26 @@ import type {
   SiteLiveItem,
 } from "@academorix/domain";
 
+import { CONTENT } from "@/lib/strings/content";
 import { fill } from "@/lib/strings/frame";
 import { liveItems, OUTBOUND_REL, timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { hrefIn, isOutbound, PlacesOpen, SecHead, Section, Unavailable } from "../kit";
-import { contactPage, pageHref, previewOf, words } from "../live/links";
-import { upcomingTrials, wallNow } from "../live/model";
+import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
+import { branchesOf, contactPage, pageHref, previewOf, words } from "../live/links";
+import { isFiltered, matches, readFilter, upcomingTrials, wallNow } from "../live/model";
+import { branchName } from "../live/programme-card";
+import { inSiteOrder, sportsOf } from "../live/sport";
 
 /*
  * Trial dates (canvas SiteSectionsLive, SiteHome, SiteBranch): each session still to come with its
  * date, time and the academy's place words; "Places open" and a Book button while it can be
  * booked (the academy's booking link: the trial flow it set), "Not open" otherwise. Never a count
- * of places. On the home page, when another page lists them all, three dates and a link there.
- * None to come: the "no dates" line with the way to contact the academy.
+ * of places. On the home page, when another page lists them all, three dates and a link there;
+ * elsewhere sport and branch filters (query parameters, each row only when it splits the list)
+ * with the "no match" state. None to come: the "no dates" line with the way to contact the academy.
  */
 
 const PREVIEW = 3;
@@ -33,17 +38,24 @@ export function TrialRow({
   ctx,
   item,
   booking,
+  detail,
 }: {
   ctx: SiteCtx;
   item: SiteLiveItem;
   booking: SiteLinkValue | null | undefined;
+  /** Words after the time instead of the place (a branch's own page: the ages). */
+  detail?: string;
 }) {
   const w = words(ctx);
   const label = t(ctx, item.label);
   const start = item.startsAt!;
   const end = item.endsAt ?? start;
-  const time = `${timeText(start.slice(11, 16), ctx.locale)}–${timeText(end.slice(11, 16), ctx.locale)}`;
-  const place = t(ctx, item.place);
+  const time = fill(CONTENT[ctx.locale].timeRange, {
+    start: timeText(start.slice(11, 16), ctx.locale),
+    end: timeText(end.slice(11, 16), ctx.locale),
+  });
+  // The academy's place words, else the branch's public name.
+  const place = detail ?? (t(ctx, item.place) || branchName(ctx, item.branch));
   const date = dayOf(start, ctx.locale, { weekday: "short", day: "numeric", month: "short" });
   const href = booking ? hrefIn(ctx, booking.href) : null;
   const out = href ? isOutbound(href) : false;
@@ -96,8 +108,17 @@ export function TrialsSection({
   const w = words(ctx);
   const items = liveItems(ctx.live, s.id);
   const now = wallNow(ctx.now, ctx.live?.timeZone ?? "UTC");
-  const coming = items ? upcomingTrials(items, now.wall) : [];
+  const upcoming = items ? upcomingTrials(items, now.wall) : [];
   const all = previewOf(ctx, "trials");
+  // The full list filters by sport and branch (query parameters read on the server).
+  const sports = all ? [] : inSiteOrder(ctx, sportsOf(upcoming));
+  const branches = all ? [] : branchesOf(ctx, upcoming);
+  const f = readFilter(all ? undefined : ctx.query, {
+    sports: new Set(sports),
+    branches: new Set(branches.map((b) => b.key)),
+  });
+  const coming = upcoming.filter((i) => matches(i, f));
+  const sportOnly = upcoming.filter((i) => matches(i, { ...f, branch: null }));
   const shown = all ? coming.slice(0, PREVIEW) : coming;
   const contact = contactPage(ctx);
   return (
@@ -115,8 +136,24 @@ export function TrialsSection({
         first={first}
         title={s.title}
       />
+      {all || (!coming.length && isFiltered(f)) ? null : (
+        <FilterBar
+          ctx={ctx}
+          groups={[sportGroup(ctx, sports, f), branchGroup(ctx, branches, f)]}
+          sectionId={s.id}
+        />
+      )}
       {items === null ? (
         <Unavailable ctx={ctx} />
+      ) : !shown.length && isFiltered(f) ? (
+        <NoMatch
+          branchName={branches.find((b) => b.key === f.branch)?.label ?? null}
+          ctx={ctx}
+          days={runDays(ctx, sportOnly)}
+          f={f}
+          runsAt={branchesOf(ctx, sportOnly).map((b) => b.label)}
+          sectionId={s.id}
+        />
       ) : !shown.length ? (
         <div className="st-unavail">
           <Ic name="calendar" size={18} />

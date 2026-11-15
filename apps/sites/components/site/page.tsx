@@ -16,9 +16,11 @@ import { FRAME } from "@/lib/strings/frame";
 import { V2_LABELS } from "@/lib/v2-labels";
 import { coursesLd, faqLd, liveItems, pageAt, placesLd, tx } from "@/lib/v2-view";
 
-import type { SiteCtx, Surface } from "./ctx";
+import type { SiteCtx, SiteQuery, Surface } from "./ctx";
 import { Announcement, SiteFooter, SiteHeader, SkipLink } from "./frame";
 import { SiteSection } from "./sections";
+import { takedownId } from "./sections/gallery";
+import { showsSportTiles, tilesId } from "./sections/programmes";
 
 /*
  * One page of a revamped academy site (sites revamp, 14 Nov 2026; replaces the Stage 1 V2Page with
@@ -38,6 +40,8 @@ export function AcademyPage(props: {
   now: Date;
   ld: object[];
   preview?: boolean;
+  /** The visited address's query (the live sections' filters, the gallery's page). */
+  query?: SiteQuery;
 }) {
   const { found, locale, fallback } = props;
   const doc = found.v2;
@@ -54,11 +58,12 @@ export function AcademyPage(props: {
     frame: FRAME[locale],
     live: props.live,
     now: props.now,
-    academy: { name: found.academy.name, logo: props.logo },
+    academy: { name: found.academy.name, logo: props.logo, brand: found.academy.brandColor },
     path: page.path,
     preview: props.preview,
+    query: props.query,
   };
-  ctx.surfaces = planSurfaces(page.sections, (s) => leavesPage(ctx, s));
+  ctx.surfaces = planSurfaces(withBands(ctx, page.sections), (s) => leavesPage(ctx, s));
   const origin = siteOrigin(found.primaryHost);
   const org = { id: organizationId(origin), name: found.academy.name, url: `${origin}/` };
   const tt = (v: Parameters<typeof tx>[0]) => tx(v, locale, fallback);
@@ -128,10 +133,27 @@ function ownGround(s: PublicSiteSection): Ground | null {
 function leavesPage(ctx: SiteCtx, s: PublicSiteSection): boolean {
   const tt = (v: SiteText | null | undefined) => tx(v, ctx.locale, ctx.fallback);
   if (s.kind === "numbers") return !s.items.some((i) => tt(i.value) || tt(i.label));
+  if (s.kind === "gallery") return !(s.items ?? []).length;
+  if (s.kind === "quotes") return !(s.items ?? []).some((i) => tt(i.quote));
   const items = liveItems(ctx.live, s.id);
-  if (s.kind === "branches") return items !== null && items.length === 0;
+  if (s.kind === "branches" || s.kind === "coaches") return items !== null && items.length === 0;
   if (s.kind === "programmes") return items !== null && items.length === 0 && ctx.path === "/";
   return false;
+}
+
+/**
+ * The page's sections with the bands some of them draw beside themselves, so the surface plan
+ * alternates the page as seen: the sport tiles before a multi-sport home preview, the take-down
+ * band after a gallery (sections/programmes.tsx, sections/gallery.tsx read their ground back).
+ */
+function withBands(ctx: SiteCtx, sections: readonly PublicSiteSection[]): PublicSiteSection[] {
+  return sections.flatMap((s): PublicSiteSection[] => {
+    if (s.kind === "programmes" && showsSportTiles(ctx, s))
+      return [{ ...s, id: tilesId(s.id), kind: "programmes" } as PublicSiteSection, s];
+    if (s.kind === "gallery" && (s.items ?? []).length)
+      return [s, { id: takedownId(s.id), kind: "text", body: {} } as PublicSiteSection];
+    return [s];
+  });
 }
 
 export function planSurfaces(
@@ -204,6 +226,7 @@ export function generatedCtx(o: {
   languages: SiteLocale[];
   live: SiteLiveData | null;
   now: Date;
+  query?: SiteQuery;
 }): SiteCtx {
   return {
     doc: o.found.v2,
@@ -216,7 +239,12 @@ export function generatedCtx(o: {
     frame: FRAME[o.locale],
     live: o.live,
     now: o.now,
-    academy: { name: o.found.academy.name, logo: httpsUrl(o.found.academy.logoUrl) },
+    academy: {
+      name: o.found.academy.name,
+      logo: httpsUrl(o.found.academy.logoUrl),
+      brand: o.found.academy.brandColor,
+    },
     path: o.path,
+    query: o.query,
   };
 }

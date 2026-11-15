@@ -160,6 +160,7 @@ const ELITE_DOC = {
           title: t("Why families choose us", "لماذا تختارنا العائلات", "Почему выбирают нас"),
           items: [
             {
+              icon: "coach",
               title: t("Qualified coaches", "مدربون مؤهلون", "Квалифицированные тренеры"),
               body: t(
                 "Every coach holds a current licence, first aid and a background check.",
@@ -168,6 +169,7 @@ const ELITE_DOC = {
               ),
             },
             {
+              icon: "programme-team",
               title: t("Small groups", "مجموعات صغيرة", "Небольшие группы"),
               body: t(
                 "Ten players per coach at most, so every child gets attention.",
@@ -176,6 +178,7 @@ const ELITE_DOC = {
               ),
             },
             {
+              icon: "report",
               title: t("Progress you can see", "تقدّم واضح", "Видимый прогресс"),
               body: t(
                 "Families follow attendance and progress in the Academorix app.",
@@ -1040,6 +1043,26 @@ const PROGRAMMES = [
     ),
   ),
 ];
+/**
+ * Each group's sport and branch (content contract §1: registry keys and the public key of the
+ * branch in the branches section), for the sport and branch filters, the sport tags, the week's
+ * sport colours, the home sport tiles and the programme page's "same group at another branch".
+ */
+const GROUP_PLACE = {
+  p1: ["football", "b1"],
+  p2: ["football", "b1"],
+  p3: ["football", "b1"],
+  p4: ["swimming", "b2"],
+  p5: ["tennis", "b3"],
+  p6: ["karate", "b1"],
+  p7: ["football", "b1"],
+  p8: ["tennis", "b3"],
+  p9: ["swimming", "b2"],
+};
+for (const p of PROGRAMMES) {
+  const [sport, branch] = GROUP_PLACE[p.key];
+  Object.assign(p, { sports: [sport], branch });
+}
 const ELITE_DATA = {
   timeZone: "Asia/Dubai",
   sections: [
@@ -1059,6 +1082,10 @@ const ELITE_DATA = {
       items: [
         {
           key: "t1",
+          sports: ["football"],
+          branch: "b1",
+          minAge: 7,
+          maxAge: 12,
           label: t(
             "Football trial, ages 7 to 12",
             "تجربة كرة القدم، 7 إلى 12 سنة",
@@ -1073,6 +1100,10 @@ const ELITE_DATA = {
         },
         {
           key: "t2",
+          sports: ["swimming"],
+          branch: "b2",
+          minAge: 5,
+          maxAge: 14,
           label: t("Swimming assessment", "تقييم السباحة", "Оценка по плаванию"),
           description: null,
           place: t("Jumeirah pool", "مسبح جميرا", "Бассейн Джумейра"),
@@ -1083,6 +1114,10 @@ const ELITE_DATA = {
         },
         {
           key: "t3",
+          sports: ["tennis"],
+          branch: "b3",
+          minAge: 8,
+          maxAge: 16,
           label: t("Tennis taster", "تجربة التنس", "Пробное по теннису"),
           description: null,
           place: t("Mirdif courts", "ملاعب مردف", "Корты Мирдиф"),

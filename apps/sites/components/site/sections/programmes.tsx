@@ -1,25 +1,47 @@
-import type { PublicProgrammesSection } from "@academorix/domain";
+import type { PublicProgrammesSection, SiteLiveItem } from "@academorix/domain";
 
-import { liveItems } from "@/lib/v2-view";
+import { CONTENT } from "@/lib/strings/content";
+import { fill } from "@/lib/strings/frame";
+import { agesLine, liveItems } from "@/lib/v2-view";
 
 import type { SiteCtx } from "../ctx";
 import { Ic } from "../icons";
-import { SecHead, Section, Unavailable } from "../kit";
-import { FilterBar, filterClasses, type FilterGroup } from "../live/filters";
-import { contactPage, pageHref, previewOf, words } from "../live/links";
-import { ageChoices, inBand } from "../live/model";
+import { SecHead, Section, sportName, Unavailable } from "../kit";
+import { ageGroup, branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
+import { branchesOf, contactPage, pageHref, previewOf, words } from "../live/links";
+import { AGE_BANDS, ageChoices, matches, readFilter } from "../live/model";
 import { ProgrammeCard } from "../live/programme-card";
+import { SportGlyph, sportKind, inSiteOrder, sportsOf } from "../live/sport";
 
 /*
- * Programmes (canvas SiteProgrammes, SiteSectionsLive, SiteHome, SiteListStates): the groups the
- * academy chose, as cards, with an age filter when it splits the list. On the home page,
- * when another page lists them all, a preview of three groups with places and a link there. No
- * groups: the home page leaves the section out, any other page says new groups are coming. No
- * live data: the one "not available" line. Grouping by sport waits for the sport of each group in
- * the live data (a backend gap); the API keeps the floor of six.
+ * Programmes (canvas SiteProgrammes, SiteSectionsLive, SiteHome, SiteListStates, SiteGenStates):
+ * the groups the academy chose, as cards with their sport tag, ages, days and branch.
+ *
+ *   - Full list: sport, age and branch filters (query parameters read on the server, each row
+ *     only when it splits the list), the count ("9 programmes in 4 sports"), the groups by sport
+ *     under a sport head when there are two sports or more, and the "no match" state with
+ *     "Clear filters" when the filters leave nothing.
+ *   - Home preview (another page lists them all): the sport tiles first when the groups cover
+ *     three sports or more (the multi-sport home; each tile links to that page filtered by its
+ *     sport), then three groups with places and a link to the full list.
+ *
+ * No groups: the home page leaves the section out, any other page says new groups are coming. No
+ * live data: the one "not available" line. The API keeps the floor of six.
  */
 
 const PREVIEW = 3;
+
+/** Sport tiles show on the home preview of a multi-sport academy (the template's three sports). */
+export const TILES_FROM = 3;
+
+/** Whether this section draws the sport tiles before its preview (page.tsx plans their ground). */
+export function showsSportTiles(ctx: SiteCtx, s: Pick<PublicProgrammesSection, "id">): boolean {
+  const items = liveItems(ctx.live, s.id);
+  return !!items?.length && !!previewOf(ctx, "programmes") && sportsOf(items).length >= TILES_FROM;
+}
+
+/** The id the page's surface plan gives the sport tiles (they sit just before the section). */
+export const tilesId = (sectionId: string) => `${sectionId}~sports`;
 
 export function ProgrammesSection({
   s,
@@ -84,55 +106,218 @@ export function ProgrammesSection({
       ...items.filter((i) => i.availability === "full"),
     ].slice(0, PREVIEW);
     return (
-      <Section ctx={ctx} s={s}>
-        {head}
-        <div className="st-grid st-c3">
-          {shown.map((it) => (
-            <ProgrammeCard ctx={ctx} item={it} key={it.key} register={s.register} />
-          ))}
-        </div>
-      </Section>
+      <>
+        {showsSportTiles(ctx, s) ? (
+          <SportTiles allHref={pageHref(ctx, all)} ctx={ctx} items={items} sectionId={s.id} />
+        ) : null}
+        <Section ctx={ctx} s={s}>
+          {head}
+          <div className="st-grid st-c3">
+            {shown.map((it) => (
+              <ProgrammeCard ctx={ctx} item={it} key={it.key} register={s.register} />
+            ))}
+          </div>
+        </Section>
+      </>
     );
   }
 
-  // The age filter (bands that split the list; at most four, under FILTER_MAX). Days are the
-  // timetable's (its day links); sport and branch wait for the live data (backend gaps).
-  const ages = ageChoices(items);
-  const groups: FilterGroup[] = [
-    {
-      label: w.age,
-      all: w.anyAge,
-      choices: ages.map((b, i) => ({
-        n: i + 1,
-        label:
-          b.max === null
-            ? w.agesFrom.replace("{min}", String(b.min))
-            : b.min === 0
-              ? ctx.v2.agesUpTo.replace("{max}", String(b.max))
-              : ctx.v2.ages.replace("{min}", String(b.min)).replace("{max}", String(b.max)),
-      })),
-    },
-  ];
-  const filtered = ages.length > 0;
-  const marks = (it: (typeof items)[number]) =>
-    filterClasses(ages.flatMap((b, i) => (inBand(it, b) ? [i + 1] : [])));
+  // The full list: filters from the address, each row only when it splits the list.
+  const sports = inSiteOrder(ctx, sportsOf(items));
+  const branches = branchesOf(ctx, items);
+  const f = readFilter(ctx.query, {
+    sports: new Set(sports),
+    branches: new Set(branches.map((b) => b.key)),
+  });
+  const bands = ageChoices(items).map((b) => AGE_BANDS.indexOf(b));
+  const shown = items.filter((i) => matches(i, f));
+  // Where the chosen sport does run, whatever the branch (the "no match" line).
+  const sportOnly = items.filter((i) => matches(i, { ...f, branch: null }));
+  const c = CONTENT[ctx.locale];
+  const count = (n: number) => (n === 1 ? c.programmeOne : fill(c.programmes, { count: n }));
+  const shownSports = sportsOf(shown);
+  const countLine =
+    shownSports.length >= 2
+      ? fill(c.programmesIn, {
+          programmes: count(shown.length),
+          sports: fill(c.sportsCount, { count: shownSports.length }),
+        })
+      : count(shown.length);
   return (
     <Section ctx={ctx} s={s}>
       {head}
-      <div className={filtered ? "st-fl" : undefined}>
-        {filtered ? <FilterBar groups={groups} sectionId={s.id} /> : null}
-        <div className={filtered ? "st-grid st-c3 st-lgrid" : "st-grid st-c3"}>
-          {items.map((it) => (
-            <ProgrammeCard
-              className={filtered ? marks(it) : undefined}
-              ctx={ctx}
-              item={it}
-              key={it.key}
-              register={s.register}
-            />
-          ))}
+      {shown.length ? (
+        <FilterBar
+          ctx={ctx}
+          groups={[
+            sportGroup(ctx, sports, f),
+            ageGroup(ctx, bands, f),
+            branchGroup(ctx, branches, f),
+          ]}
+          sectionId={s.id}
+        />
+      ) : null}
+      {shown.length ? (
+        <>
+          <p className="st-count st-lcount">{countLine}</p>
+          <SportGroups ctx={ctx} first={first} items={shown} register={s.register} />
+        </>
+      ) : (
+        <NoMatch
+          branchName={branches.find((b) => b.key === f.branch)?.label ?? null}
+          ctx={ctx}
+          days={runDays(ctx, sportOnly)}
+          f={f}
+          runsAt={branchesOf(ctx, sportOnly).map((b) => b.label)}
+          sectionId={s.id}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** The groups under a head per sport (two sports or more), else one grid. */
+function SportGroups({
+  ctx,
+  items,
+  first,
+  register,
+}: {
+  ctx: SiteCtx;
+  items: readonly SiteLiveItem[];
+  first: boolean;
+  register: PublicProgrammesSection["register"];
+}) {
+  const sports = sportsOf(items);
+  const grid = (list: readonly SiteLiveItem[]) => (
+    <div className="st-grid st-c3">
+      {list.map((it) => (
+        <ProgrammeCard
+          ctx={ctx}
+          heading={sports.length >= 2 && !first ? "h4" : "h3"}
+          item={it}
+          key={it.key}
+          register={register}
+        />
+      ))}
+    </div>
+  );
+  if (sports.length < 2) return grid(items);
+  const c = CONTENT[ctx.locale];
+  const H = first ? "h2" : "h3";
+  const groups = sports.map((k) => ({
+    key: k,
+    list: items.filter((i) => (i.sports ?? []).find((x) => sportName(ctx, x)) === k),
+  }));
+  const rest = items.filter((i) => !(i.sports ?? []).some((x) => sportName(ctx, x)));
+  return (
+    <>
+      {groups
+        .filter((g) => g.list.length)
+        .map((g) => {
+          const kind = sportKind(g.key);
+          return (
+            <section aria-labelledby={`g-${g.key}`} className="st-lgroup" key={g.key}>
+              <div className="st-group-h">
+                <span className={kind ? `st-sport-ic p-${kind}` : "st-sport-ic"}>
+                  <SportGlyph size={16} sportKey={g.key} />
+                </span>
+                <H className="st-h3" id={`g-${g.key}`}>
+                  {sportName(ctx, g.key)}
+                </H>
+                <span className="st-count">
+                  {g.list.length === 1
+                    ? c.programmeOne
+                    : fill(c.programmes, { count: g.list.length })}
+                </span>
+              </div>
+              {grid(g.list)}
+            </section>
+          );
+        })}
+      {rest.length ? grid(rest) : null}
+    </>
+  );
+}
+
+/**
+ * The sport tiles of the multi-sport home (canvas SiteHome "Choose a sport"): one tile per sport
+ * with its pictogram in the kind's colour, the ages its groups cover, its branch (or how many),
+ * and how many groups; each links to the programmes page filtered by that sport. Its own band,
+ * just before the preview, on the ground the page's surface plan gives it.
+ */
+function SportTiles({
+  ctx,
+  items,
+  sectionId,
+  allHref,
+}: {
+  ctx: SiteCtx;
+  items: readonly SiteLiveItem[];
+  sectionId: string;
+  allHref: string;
+}) {
+  const c = CONTENT[ctx.locale];
+  const raised = ctx.surfaces?.get(tilesId(sectionId)) === "raised";
+  const tiles = sportsOf(items).map((k) => {
+    const list = items.filter((i) => (i.sports ?? []).includes(k));
+    const lows = list.map((i) => i.minAge).filter((n): n is number => typeof n === "number");
+    const highs = list.map((i) => i.maxAge).filter((n): n is number => typeof n === "number");
+    const ages =
+      lows.length === list.length && highs.length === list.length
+        ? agesLine(Math.min(...lows), Math.max(...highs), {
+            ages: ctx.v2.ages,
+            agesTo: "",
+            agesUpTo: ctx.v2.agesUpTo,
+          })
+        : "";
+    const where = branchesOf(ctx, list);
+    const place =
+      where.length === 1
+        ? where[0]!.label
+        : where.length > 1
+          ? fill(c.branchesCount, { count: where.length })
+          : "";
+    return { k, n: list.length, line: [ages, place].filter(Boolean).join(" · ") };
+  });
+  const cols = tiles.length === 4 || tiles.length >= 7 ? "st-c4" : "st-c3";
+  return (
+    <section
+      aria-labelledby={`${sectionId}-sports-h`}
+      className={raised ? "st-sec st-sec-alt" : "st-sec"}
+    >
+      <div className="st-wrap">
+        <div className="st-sec-h">
+          <span className="st-eyebrow">{c.sportsEyebrow}</span>
+          <h2 className="st-h2" id={`${sectionId}-sports-h`}>
+            {c.chooseSport}
+          </h2>
+        </div>
+        <div className={`st-grid ${cols}`}>
+          {tiles.map((x) => {
+            const kind = sportKind(x.k);
+            return (
+              <a
+                className="st-sport"
+                href={`${allHref}?sport=${encodeURIComponent(x.k)}`}
+                key={x.k}
+              >
+                <span className={kind ? `st-sport-ic p-${kind}` : "st-sport-ic"}>
+                  <SportGlyph size={16} sportKey={x.k} />
+                </span>
+                <span className="col g4">
+                  <span className="st-h3">{sportName(ctx, x.k)}</span>
+                  {x.line ? <span className="st-small st-muted">{x.line}</span> : null}
+                </span>
+                <span className="st-link">
+                  {x.n === 1 ? c.programmeOne : fill(c.programmes, { count: x.n })}
+                  <Ic name="arrow" size={16} />
+                </span>
+              </a>
+            );
+          })}
         </div>
       </div>
-    </Section>
+    </section>
   );
 }

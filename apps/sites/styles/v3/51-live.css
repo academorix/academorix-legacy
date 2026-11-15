@@ -5,50 +5,10 @@
    need beside them. Markup: components/site/sections/{programmes,schedule,trials,fees,branches}.tsx,
    components/site/live/, components/site/generated/{branch,programme}.tsx. */
 
-/* Filters are plain links to a fragment of the section (components/site/live/filters.tsx): while
-   `#lf-<section>-<n>` is the target, the items of that section without `st-f<n>` hide and chip n
-   is selected (tint and the slanted mark, never the hover look). No fragment: everything shows and
-   the "any" chips are selected. One rule per index up to FILTER_MAX (live/model.ts). */
-.ax .st-ft {
-  display: block;
+/* Filters are plain links read on the server (components/site/live/filters.tsx, `?sport=`):
+   the chosen chip is the kit's `chip on` with its tick, so no rule is needed here. */
+.ax .st-filterbar[id] {
   scroll-margin-block-start: 24px;
-}
-.ax .st-fl > .st-filterbar {
-  margin-block-end: 24px;
-}
-.ax .st-fl:has(.st-ft1:target) .st-fi:not(.st-f1),
-.ax .st-fl:has(.st-ft2:target) .st-fi:not(.st-f2),
-.ax .st-fl:has(.st-ft3:target) .st-fi:not(.st-f3),
-.ax .st-fl:has(.st-ft4:target) .st-fi:not(.st-f4),
-.ax .st-fl:has(.st-ft5:target) .st-fi:not(.st-f5),
-.ax .st-fl:has(.st-ft6:target) .st-fi:not(.st-f6),
-.ax .st-fl:has(.st-ft7:target) .st-fi:not(.st-f7),
-.ax .st-fl:has(.st-ft8:target) .st-fi:not(.st-f8) {
-  display: none;
-}
-.ax .st-fl .chip::before {
-  content: "";
-  display: var(--st-fon, none);
-  width: 5px;
-  height: 11px;
-  background: var(--link);
-  transform: skewX(var(--lean));
-  flex: none;
-}
-.ax .st-fl:not(:has(.st-ft:target)) .st-fc0,
-.ax .st-fl:has(.st-ft0:target) .st-fc0,
-.ax .st-fl:has(.st-ft1:target) .st-fc1,
-.ax .st-fl:has(.st-ft2:target) .st-fc2,
-.ax .st-fl:has(.st-ft3:target) .st-fc3,
-.ax .st-fl:has(.st-ft4:target) .st-fc4,
-.ax .st-fl:has(.st-ft5:target) .st-fc5,
-.ax .st-fl:has(.st-ft6:target) .st-fc6,
-.ax .st-fl:has(.st-ft7:target) .st-fc7,
-.ax .st-fl:has(.st-ft8:target) .st-fc8 {
-  --st-fon: block;
-  background: var(--default);
-  border-color: var(--default);
-  font-weight: 600;
 }
 
 /* The week: one column per day on a desktop, the day list on a phone (with the day links). A

@@ -51,3 +51,25 @@ export function SportTag({ ctx, sportKey }: { ctx: SiteCtx; sportKey: string }) 
     </span>
   );
 }
+
+/** The sports these items carry that the registry knows, each once, in first-seen order. */
+export const sportsOf = (items: readonly { sports?: string[] }[]): string[] =>
+  [...new Set(items.flatMap((i) => i.sports ?? []))].filter(known);
+
+/**
+ * These sports in the academy's own order: as they first appear across the site's live data
+ * (trials, programmes, then the rest, in the data's order), so every filter row and list on the
+ * site names the sports in the same order.
+ */
+export function inSiteOrder(ctx: Pick<SiteCtx, "live">, sports: readonly string[]): string[] {
+  const order = sportsOf((ctx.live?.sections ?? []).flatMap((s) => s.items));
+  const at = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
+  return [...sports].sort((a, b) => at(a) - at(b));
+}
+
+/** The kind class of an item's first known sport (`p-team`), for its stripe or block. */
+export function sportClass(sports: readonly string[] | undefined): string | null {
+  const k = (sports ?? []).find(known);
+  const kind = k ? sportKind(k) : null;
+  return kind ? `p-${kind}` : null;
+}

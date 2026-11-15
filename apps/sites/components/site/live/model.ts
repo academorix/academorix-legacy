@@ -6,13 +6,7 @@ import type { SiteLiveItem, SiteWeekStart } from "@academorix/domain";
  * type-only imports, so scripts/site-live.test.mjs loads this file directly.
  */
 
-// --- filters (plain in-page links, no script, no cookie) ---------------------------------------
-
-/**
- * The most choices one section's filters offer: the stylesheet (styles/v3/51-live.css) has a rule
- * for each index from 1 to this, so a choice past it would show nothing.
- */
-export const FILTER_MAX = 8;
+// --- filters (plain links read on the server, no script, no cookie) ------------------------------
 
 /** The age bands of the programmes filter (the canvas: 4 to 7, 8 to 11, 12 to 16, older). */
 export const AGE_BANDS: readonly { min: number; max: number | null }[] = [
@@ -36,9 +30,9 @@ export function inBand(item: Pick<SiteLiveItem, "minAge" | "maxAge">, band: Band
  * leaves something out. Otherwise none (the row is not drawn: a one-sport academy has no sport
  * filter).
  */
-export function splitting<T>(values: readonly T[], count: number, matches: (v: T) => number): T[] {
-  const used = values.filter((v) => matches(v) > 0);
-  return used.length >= 2 && used.some((v) => matches(v) < count) ? used : [];
+export function splitting<T>(values: readonly T[], count: number, countOf: (v: T) => number): T[] {
+  const used = values.filter((v) => countOf(v) > 0);
+  return used.length >= 2 && used.some((v) => countOf(v) < count) ? used : [];
 }
 
 /** The age bands that split these groups. */
@@ -165,4 +159,95 @@ export function mapPins(items: readonly Pick<SiteLiveItem, "key" | "location">[]
         }
       : { key: i.key, n: idx + 1, x: null, y: null },
   );
+}
+
+// --- filters from the address's query -----------------------------------------------------------
+
+/*
+ * The live sections' filters, read on the server from the address's query (canvas SiteProgrammes,
+ * SiteTimetable, SiteGenStates "A filtered timetable with no match": `/timetable?sport=tennis`).
+ * Plain links, no script, no cookie: a choice is a link to the same page with one parameter
+ * changed, so the address can be shared and Back undoes it. Every value is checked: a sport the
+ * registry knows, a branch key of the site's own branches, an age band of the list; anything else
+ * is ignored (the filter reads as "all").
+ *
+ *   sport    a registry sport key                 ?sport=football
+ *   branch   a branch's public key on this site   ?branch=b1
+ *   age      an age band: "4-7", "8-11", "17+"    ?age=8-11
+ *   photos   the gallery's page, from 2           ?photos=2
+ */
+
+/** A page's query parameters, name to first value (`SiteQuery` in ../ctx.ts). */
+export type LiveQuery = Readonly<Record<string, string>>;
+
+export interface LiveFilter {
+  sport: string | null;
+  branch: string | null;
+  /** Index into AGE_BANDS, or null. */
+  age: number | null;
+}
+
+/** A filter's parameter names, in the order an address writes them. */
+export const FILTER_PARAMS = ["sport", "branch", "age"] as const;
+export type FilterParam = (typeof FILTER_PARAMS)[number];
+
+const BRANCH_KEY = /^[A-Za-z0-9_-]{1,40}$/;
+
+/** An age band as the address writes it. */
+export const bandParam = (i: number): string => {
+  const b = AGE_BANDS[i]!;
+  return b.max === null ? `${b.min}+` : `${b.min}-${b.max}`;
+};
+
+/**
+ * The filter the address asks for, each value checked against what this page can offer: `sports`
+ * (registry keys the items carry) and `branches` (the site's branch keys).
+ */
+export function readFilter(
+  query: LiveQuery | undefined,
+  o: { sports: ReadonlySet<string>; branches: ReadonlySet<string> },
+): LiveFilter {
+  const q = query ?? {};
+  const sport = q.sport && o.sports.has(q.sport) ? q.sport : null;
+  const branch =
+    q.branch && BRANCH_KEY.test(q.branch) && o.branches.has(q.branch) ? q.branch : null;
+  const i = q.age ? AGE_BANDS.findIndex((_, n) => bandParam(n) === q.age) : -1;
+  return { sport, branch, age: i >= 0 ? i : null };
+}
+
+/** Whether an item matches the filter (an item without the value never matches a chosen one). */
+export function matches(item: SiteLiveItem, f: LiveFilter): boolean {
+  if (f.sport && !(item.sports ?? []).includes(f.sport)) return false;
+  if (f.branch && item.branch !== f.branch) return false;
+  if (f.age !== null && !inBand(item, AGE_BANDS[f.age]!)) return false;
+  return true;
+}
+
+export const isFiltered = (f: LiveFilter): boolean =>
+  f.sport !== null || f.branch !== null || f.age !== null;
+
+/**
+ * This page's address (`base`, its href in the visited language) with one filter set (or cleared
+ * with null), the other filters kept and the gallery's page dropped: `/timetable?sport=tennis`.
+ * `anchor` brings the visitor back to the section they filtered.
+ */
+export function filterHref(
+  base: string,
+  query: LiveQuery | undefined,
+  change: Partial<Record<FilterParam, string | null>>,
+  anchor?: string,
+): string {
+  const q = new URLSearchParams();
+  for (const k of FILTER_PARAMS) {
+    const v = k in change ? change[k] : query?.[k];
+    if (v) q.set(k, v);
+  }
+  const s = q.toString();
+  return `${base}${s ? `?${s}` : ""}${anchor ? `#${anchor}` : ""}`;
+}
+
+/** The gallery's page from the query: 1 when absent or out of range. */
+export function pageOf(query: LiveQuery | undefined, pages: number): number {
+  const n = Number(query?.photos ?? "1");
+  return Number.isInteger(n) && n >= 1 && n <= pages ? n : 1;
 }

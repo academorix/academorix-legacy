@@ -4,7 +4,9 @@ import { timeText } from "@/lib/v2-view";
 
 import { t, type SiteCtx } from "../ctx";
 import { generatedHref, generatedIndex, words } from "./links";
-import { agesOf } from "./programme-card";
+import { sportName } from "../kit";
+import { agesOf, branchName } from "./programme-card";
+import { sportClass } from "./sport";
 import { dayRows, wallNow, weekAround } from "./model";
 
 /*
@@ -12,8 +14,10 @@ import { dayRows, wallNow, weekAround } from "./model";
  * around today, one column per day with its groups in time order, Rest on a day with nothing.
  * One markup for both widths: on a desktop the days stand side by side as the week grid; on a
  * phone they stack as the day list, with a row of day links (the day picker) to jump to a day.
- * Each day is a heading with a list, so a screen reader walks the week day by day. A group links
- * to its generated programme page when it has one; times are the academy's wall clock.
+ * Each day is a heading with a list, so a screen reader walks the week day by day. A block carries
+ * its sport's kind colour (`p-team` …, from the registry; the accent stays the academy's) and says
+ * the sport and the branch. A group links to its generated programme page when it has one; times
+ * are the academy's wall clock.
  */
 
 const dayDate = (iso: string, locale: SiteCtx["locale"], o: Intl.DateTimeFormatOptions) =>
@@ -93,24 +97,30 @@ export function WeekGrid({
                 <ul className="st-week-c">
                   {rows.map((r) => {
                     const prog = programmes.get(r.item.key);
-                    const ages = prog ? agesOf(ctx, prog) : "";
+                    // "Football · Downtown Sports Park": the sport (registry) and the branch;
+                    // the group's ages when neither is known.
+                    const sport = (r.item.sports ?? []).map((k) => sportName(ctx, k)).find(Boolean);
+                    const sub =
+                      [sport, branchName(ctx, r.item.branch)].filter(Boolean).join(" · ") ||
+                      (prog ? agesOf(ctx, prog) : "");
+                    const cls = ["st-slot", sportClass(r.item.sports)].filter(Boolean).join(" ");
                     const body = (
                       <>
                         <span className="st-tnum">
                           {timeText(r.start, ctx.locale)}–{timeText(r.end, ctx.locale)}
                         </span>
                         <b>{label(r.item)}</b>
-                        {ages ? <span className="st-muted">{ages}</span> : null}
+                        {sub ? <span className="st-muted">{sub}</span> : null}
                       </>
                     );
                     return (
                       <li key={`${r.item.key}-${r.start}`}>
                         {prog ? (
-                          <a className="st-slot" href={generatedHref(ctx, "programme", r.item.key)}>
+                          <a className={cls} href={generatedHref(ctx, "programme", r.item.key)}>
                             {body}
                           </a>
                         ) : (
-                          <span className="st-slot">{body}</span>
+                          <span className={cls}>{body}</span>
                         )}
                       </li>
                     );
@@ -126,3 +136,11 @@ export function WeekGrid({
     </>
   );
 }
+
+/** How many sessions these groups hold in a week (each weekly time once). */
+export const weekSessions = (items: readonly SiteLiveItem[]) =>
+  items.reduce((n, i) => n + (i.slots ?? []).length, 0);
+
+/** "Saturday 14 November", the first day of the week in the visited language. */
+export const weekStartText = (ctx: SiteCtx, week: { date: string }[]) =>
+  dayDate(week[0]!.date, ctx.locale, { weekday: "long", day: "numeric", month: "long" });

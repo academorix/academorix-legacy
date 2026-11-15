@@ -6,11 +6,13 @@ import { ContactLink, contactPath } from "../authored/links";
 import { Body, FallbackLine, shownIn, W } from "../authored/words";
 import { t, type SiteCtx } from "../ctx";
 import { Section } from "../kit";
+import { SiteImg } from "../media";
 
 /*
  * A text section (canvas SiteSectionsText "Text", SiteAbout "Our story", SiteLegal). With a title
  * the heading sits beside the words (title at the start, prose at the end); without one the prose
- * stands alone. A blank line in the body starts a paragraph; lines starting "- " make a list.
+ * stands alone; with a picture the words and their heading sit beside it, on the side the academy
+ * chose. A blank line in the body starts a paragraph; lines starting "- " make a list.
  *
  * A page of text only, two sections or more, is a document (a policy, terms): the first section
  * opens it with the page's title and a side contents list made from the sections' titles, and each
@@ -28,6 +30,35 @@ export function TextSection({
   if (isDocument(ctx)) return <DocumentPart ctx={ctx} first={first} s={s} />;
 
   const titled = !!t(ctx, s.title);
+  if (s.image) {
+    // Text with a picture (canvas SiteSectionsText "Text, with an image"): the words with their
+    // heading beside the picture, on the side the academy chose (the board's default: the end;
+    // start = left in English, and the sides mirror in Arabic). The frame is a fixed 4:3 (the
+    // picture is cropped around its focus), so the words never float beside a tall picture.
+    const H = first ? "h1" : "h2";
+    const picture = (
+      <div className="st-ph">
+        <SiteImg alt={t(ctx, s.image.alt)} img={s.image} sizes="(max-width: 767px) 100vw, 50vw" />
+      </div>
+    );
+    return (
+      <Section ctx={ctx} s={s}>
+        <FallbackLine ctx={ctx} s={s} />
+        <div className="st-split st-timg">
+          {s.imageSide === "start" ? picture : null}
+          <div className="st-prose">
+            {titled ? (
+              <H className="st-h2">
+                <W ctx={ctx} v={s.title} />
+              </H>
+            ) : null}
+            <Body ctx={ctx} v={s.body} />
+          </div>
+          {s.imageSide === "start" ? null : picture}
+        </div>
+      </Section>
+    );
+  }
   const prose = (
     <div className="st-prose">
       <Body ctx={ctx} v={s.body} />

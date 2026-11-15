@@ -25,6 +25,7 @@ import { privacyFor, type Privacy } from "./privacy";
 import { academyInReach, addDays } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import { triageTimesShared } from "./shows";
+import type { World } from "./world";
 
 /*
  * SAFEGUARDING domain on sample data: counts and times only. The fixture holds no case, no
@@ -140,6 +141,12 @@ export const ACADEMY_SAFEGUARDING: Record<AcademyKey, AcademySafeguarding> = {
 };
 
 /** Whether an academy names a safeguarding lead (a public fact: the register shows it). */
+/** What the demo kept of "Contact the academy's lead" for one overdue triage. */
+const contactOf = (world: World, state: FixtureState, triageId: string) => {
+  const c = state.leadContacts[triageId];
+  return c ? { at: c.at, by: world.officialRef(c.by) } : undefined;
+};
+
 export const hasNamedLead = (academy: AcademyKey) => ACADEMY_SAFEGUARDING[academy].lead !== "none";
 
 /** Academies without a lead that the sample world does not name, per office. */
@@ -222,7 +229,7 @@ function withoutLead(caller: Caller, a: AcademyKey, state: FixtureState): Academ
   };
 }
 
-function view(
+export function view(
   caller: Caller,
   leaves: readonly LeafSlot[],
   scope: string | null,
@@ -301,6 +308,7 @@ function view(
           raisedAt: world.at(o.raisedAt),
           dueAt: world.at(o.dueAt),
           hoursOver: o.hoursOver,
+          leadContact: lead ? contactOf(world, state, `tri_${a.key}`) : undefined,
         };
       }),
     byOffice: offices.map((o) => ({

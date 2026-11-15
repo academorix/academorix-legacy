@@ -249,8 +249,17 @@ cells), `incidents` (per 1,000 athletes, areas, a month behind), `safeguarding` 
 areas, a month behind, `BandedCount`). A hidden cell carries no value, no bin, no change and no
 visible part. A gap id outside reach answers `not_found`.
 
-Exchange with an authority's own GIS (GeoJSON, CSV, WMS / WFS links, imports of boundary layers) is
-on the canvas and not in this contract yet.
+The rules page (board CcGisRules, `/standards/maps`, reached from the map's layers and Settings,
+Boundaries):
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getGisRules()` | `GET /oversight/map/rules` | A, B, C (rules, never data) | `map` section | no | the eleven layers with drawn-as, source, level A / B / C, audience, refresh and what may leave (`yes`, `no`, `aggregate_only`, `authority_only`; `visibleToYou` is the server's answer for this role), the eight aggregation steps with the authority's own floor and base (`limits`) and the grid, lags and fixed numbers, a worked example (seven cells of one area, cut by the very rule it explains: under the floor, hidden by secondary suppression, no hexagon), what is never on a map, the exchange (out formats, the official's sample WMS and WFS links with a placeholder key, a suppressed GeoJSON feature, what comes in) and the Assistant's rules on map pages |
+
+Tile style URLs are not in the contract: the app keeps them in `src/lib/map-config.ts`, and the
+page says where the tiles come from today from that file. Exchange itself (making a link,
+revoking it, an export) is on the canvas and not in this contract yet: the page lists the formats
+and shows sample links only.
 
 ### ENTITIES (`VITE_OVERSIGHT_DATA_ENTITIES`)
 
@@ -261,6 +270,7 @@ drawer can be shared and closed with Back.
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `getEntity({ kind, id })` | `GET /oversight/entities/:kind/:id` | A, B, C | by kind: the section in the table below | no | a summary of one thing with its own can-flags and the things it relates to |
+| `remindRequirement({ requirementId })` | `POST /oversight/entities/requirements/:requirementId/remind` | B | `can.planLicences` or `can.reviewEvidence`, `academies` section | yes | reminds the academy of a requirement that is its to do, once a day for each. Recorded in the state, audited; nothing is sent in the demo. `failed_precondition` `not_open` (the requirement needs nothing from the academy) or `already_reminded`; `not_found` outside reach |
 
 Kinds today: `academy` (licence, band, score and the seven pillars, staff verified, open findings,
 cases and requests, incidents in 12 months as a `BandedCount`, last and next inspection, branches),
@@ -268,8 +278,19 @@ cases and requests, incidents in 12 months as a `BandedCount`, last and next ins
 its academies), `alert`, `inspection` (every visit of the calendar, with its number, checklist and
 whether the academy is told), `case` (where it stands, its last three entries, the steps the ladder
 allows next, `can.issueStep`), `request` (a named record request: where it stands and its
-can-flags; the record itself is never in a drawer). Kinds to come with their domains: `finding`,
-`incident` (counts only, never a child).
+can-flags; the record itself is never in a drawer), `requirement` (board CcEntityDrawersP1: one
+standard of the pack in force for one academy, and for one branch where the standard is asked per
+branch). A requirement's id is `<academy id>~<standard key>`, with `~<branch id>` after it for a
+branch; the academy page (`requirements.open[].id`) and the standard page
+(`meeting.notMetAcademies[].requirementId`) send it, and the app opens
+`?drawer=requirement:<id>`. It answers the status (the academy page's own), `asked` and `due`
+while it is the academy's to do (`corrective.becomesOn` is that date: still open, it becomes a
+minor finding with a corrective action), the standard with its source, renewal and verifiers, the
+points it costs its pillar now (`effect`, `null` before the academy is scored), the scorecard's
+measure as `evidence` (adults, teams or branches, never children), and for the four standards
+that rest on an adult's credential the adults it waits on (staff of the academy with a picture
+the server chose, the credential's status and only the last four characters of a reference).
+Kinds to come with their domains: `finding`, `incident` (counts only, never a child).
 
 Who may open a kind. The server checks the section first, then reach, then the kind's own rules:
 
@@ -281,6 +302,7 @@ Who may open a kind. The server checks the section first, then reach, then the k
 | `inspection` | `inspections` | the academy's main area, or the area of the branch visited, is in reach |
 | `case` | `cases` | the case's area is in reach (as `listCases`) |
 | `request` | `requests` | the academy is in reach (as `listRequests`) |
+| `requirement` | `academies` | the academy's main area is in reach (the same rule as `academy`) |
 
 - **Without the section, or outside reach, the answer is `not_found`, never `permission_denied`**,
   with exactly the same message as an id that does not exist: a drawer address can be shared, so
@@ -317,6 +339,7 @@ answers `not_found`, the same as an unknown id. Athletes are a `Count`, never a 
 | `getScorecard({ academyId })` | `GET /oversight/academies/:academyId/scorecard` | B, C | `academies` section | no | score, band, the pack in force, score by month with the month a pack came into force, the move since last month; seven pillars with points and weight; per pillar its standards and a "why this number" block. A provisional academy answers `provisional { daysOfData, scoreOn, linkedOn, pillars[] }` and `pillars: null`. A failed gate answers `failedGate` and its pillar first |
 | `getCompare({ academyIds })` | `GET /oversight/academies/compare?ids=…` | C | `academies` section | no | 1 to 4 academies in the order asked, each once (`invalid_argument` for none or more); per academy the band and score, its seven pillars as points of weight (`pillars` is `null` until scored), the licence with its conditions, staff fully verified with a `Rate` (`tooFew` under the authority's base), sessions within ratio as a `Rate` on a count of sessions with whether an alert is open, incidents signed off in time as a `Rate`, open findings and overdue corrective actions, the last and next visit (an unannounced visit still to come only for those who plan visits), family feedback answers against the 20 needed; a pillar with too few family answers is not scored and `spread` says how the other pillars' points make the score; `sportStandards` for the sports that have their own (pool checks, apparatus checks) with met, not met or not applicable per academy. `not_found` for any academy outside reach, with the same message as an unknown id |
 | `getScoreGuide({ academyId? })` | `GET /oversight/academies/score-guide` | C | `academies` section | no | how the scorecard works (boards CcScoreMap, P1, P2) on one academy's numbers (default: the first scored academy in reach): the pack (version, date, 28 standards, 6 gates), the seven pillars with weight, standards, gates and the academy's points (`null` when not scored), the six gate standards and an academy whose band is set by a failed gate, the four bands with their academies in reach, the computation worked step by step, six months of snapshots with the pack change marked, what is verified and self-declared, when the academy, the authority and the public see the score, and two hard cases. `not_found` for an academy outside reach |
+| `searchAcademies({ q, limit? })` | `GET /oversight/academies/search` | A, B | `academies` section | no | the top bar's "Find an academy or licence" (board CcRail, Command K): academies by name (any language), place or licence number (dashes and case ignored), inside reach, best first (licence number, names that start with the words, then the rest), with the field that matched. 1 to 80 characters, `limit` 1 to 20 (default 8). Academies only: no child, guardian or staff member is searched, so none can be in a result. `invalid_argument` for an empty or long search; `permission_denied` for a role without the section |
 | `listAcademyStaff({ academyId })` | `GET /oversight/academies/:academyId/staff` | B (adults only) | `academies` section | no | the staff the academy named for the coach register: name, role, branch, four credentials each with status, date and the last four characters of a reference, coach register status; a summary (total, fully verified, expiring, not verified, coaches, on the register, in grace, share verified as a `Rate`) |
 
 Details the server must honour:
@@ -570,6 +593,10 @@ Aggregated and suppressed figures, exactly as on the screens. There is no unsupp
 | `recordReportExport({ reportId, format })` | `POST /oversight/reports/:reportId/exports` | C | `can.exportReports` | yes | records who exported what, when and in which format, and answers the line. `not_found` for an unknown report, `invalid_argument` for a format the report is not made in, `permission_denied` for a report that is another role's. Also the call of every screen's Export (ids `export_register`, `export_overview`, `export_national`, `export_compare`, `export_corrective`, `export_safeguarding`, `export_rulebook`, `export_roles`, `export_approvals`: CSV only, no catalogue card, not counted in `counts.reports`); every export also writes a line of the audit log (`kind: export`, `exported_report` with the export's id and format, and what the file holds: small cells cut, no figures about children, or counts and times only). The file is the app's: a sample made from what the screen shows, never from the server |
 | `listReportExports()` | `GET /oversight/reports/exports` | B | `reports` section | no | the record of exports, newest first, with what suppression did to each file (`underFloor`, `hidden`; `null` when the report holds no figures about children), the month's count and how long the record is kept |
 | `setReportStarred({ reportId, starred })` | `PUT /oversight/reports/:reportId/star` | B | `reports` section | yes | a star is the official's own; nobody else sees it |
+| `getReport({ reportId })` | `GET /oversight/reports/:reportId` | C | `reports` section | no | one report of the catalogue as data (every report but the minister's, which has `getMinisterReport`), cut to the caller's reach before anything is counted: the card's group, period, `figures[]` (a headline value as a `ReportCell`) and `sections[]` (columns, rows with one `ReportCell` each, a total row marked, an optional note), `suppression` (`underFloor`, `hidden`; `null` when the report holds no figures about children), `namedRecordBehindRequest` (the report counts adults and the named record is asked for through a request), `triageTimes` (`shared`, `not_shared` or `null`), `formats`, `canExport`, `canSchedule`, who it was worked out for, and the footer facts as flags. A `ReportCell` is `number`, `percent`, `count`, `rate`, `safety`, `minutes`, `days`, `date`, `office`, `academy`, `sport`, `age`, `word` or `none`: counts of children are `count` / `rate` already suppressed by the server (floor, secondary suppression, rate base), safety is `safety` (banded below an office), and no cell holds a name. Labels are catalogue keys (`OVERSIGHT_TEXT_KEYS.reportLabel`, `reportWord`). `not_found` for an unknown report or the minister's, `permission_denied` for the safeguarding lead's report for anyone else |
+| `getReportScheduleOptions()` | `GET /oversight/reports/schedule/options` | B | `can.exportReports` | no | what the "Schedule a report" sheet offers: the reports the caller may schedule (the safeguarding lead's only for the safeguarding lead), the officials who may open reports (the recipients), the language editions of the authority, its time zone and the most recipients one schedule may have |
+| `scheduleReport({ reportId, schedule, recipientIds, format, editions })` | `POST /oversight/reports/schedules` | B | `can.exportReports` | yes | schedules a report: `schedule` is every week on a weekday (1 Monday to 7 Sunday) or every month on a day from 1 to 28, at a time of the authority's day. Answers the `ScheduledReport` line: recipients, who scheduled it, the first send worked out by the server and `lastSend: null`. Sent as a link that needs sign-in, so every recipient must be able to open the report (`invalid_argument` with `recipientIds` otherwise). `invalid_argument` names the refused fields (`reportId`, `schedule`, `recipientIds`, `format`, `editions`); the same schedule as one that exists is `failed_precondition` with reason `already_scheduled`; `not_found` for an unknown report; `permission_denied` for a role without `exportReports` or for another role's report. Written to the fixture state, so a replay of the key answers the first line and the demo's reset clears every schedule |
+| `removeReportSchedule({ scheduleId })` | `DELETE /oversight/reports/schedules/:scheduleId` | B | `can.exportReports` | yes | removes a schedule, a sample one or one made in the demo; the sends already made stay in the record. `not_found` for an id that is not scheduled |
 
 - A scheduled report: `schedule` (`month` with `dayOfMonth`, or `week` with `weekday`, and a time
   on the authority's clock), recipients (officials), format, language editions, `nextSend`,
@@ -970,7 +997,7 @@ starts and whether incident counts need it.
 | Inspectors and the Assistant | the demo gives the inspector role the Assistant, so that an answer cut to one office can be shown; whether inspectors have it is the authority's roles matrix |
 | Safeguarding by office and by academy | **the count events at triage and at referral (ids, severity, on time; no case id), which need the DPO sign-off of open decision I**, and each academy's "lead named" and training coverage from its requirements. The demo names twelve academies; the rest exist as counts |
 | "Ask for a lead" | a requirement added to the academy's Requirements page with its due date and who asked. The demo keeps who asked and when; nothing reaches an academy. "Ask all" is not in the contract |
-| Reports catalogue, schedules | report definitions, saved views, the scheduler and its retry, sends as links that need sign-in. The demo's catalogue and three schedules are fixed; no report but the minister's has a body |
+| Reports catalogue, schedules | report definitions, saved views, the scheduler and its retry, sends as links that need sign-in. The demo's catalogue and its three sample schedules are fixed; every report has a body on the sample world (figures worked out for the caller's reach, some of them the fixture's own such as waits, coaches by level and emergency alerts); a schedule made in the demo is kept in the fixture state and nothing is ever sent; a print is the browser's, a CSV is made on the device from what the screen shows, and no spreadsheet is made |
 | Exports | the export job (PDF, CSV, XLSX with the screen's suppression) and its audit entry. The demo records the line and makes no file |
 | Named record requests | the requests store; the academy's side (share, ask a question, refuse, withdraw) in its console or portal; the secure view of the record served from the academy's own region with a watermark drawn server-side; expiry by clock; the three logs of each opening; identity shown only inside that view |
 | **A request approved in the demo is shared at once** | a demo shortcut, not the contract: the demo has no academy console, so `approveRequest` answers the request already `shared` by the academy's owner, with a record to read. The backend answers `awaiting_academy` and the academy decides. The shared record of a request made in the demo is a fixed sample of its kind |
@@ -1293,6 +1320,21 @@ score of the new swimming academy on 14 Dec). They are not recomputed from the s
 have their own scorecards; the guide's "Part 2" indicators (athletes, new this term, girls, still
 training) are not sent, because they are counts of children and the screen only says they stay out
 of the score.
+
+### Search, requirement drawer and map rules (boards CcRail, CcEntityDrawersP1, CcGisRules)
+
+- The top bar's search (`searchAcademies`) runs over the sample world's academies the caller can
+  reach; the app asks after 200 ms of no typing and from two characters. Command K or Ctrl K opens
+  it from any page, Escape closes it; nothing typed is kept or sent anywhere else. A result opens
+  the academy's drawer; the rail's pages are listed beside the results.
+- A requirement's `asked` date is five days before the demo's today for one the academy owes, and
+  `due` is 14 days after it; for one in review `asked` is the sent date of its detail. The backend
+  must send the real dates of the request it made. The demo's reminder (`remindRequirement`) is kept in
+  `requirementReminders` of the fixture state and cleared by "Reset demo data"; the backend sends
+  the academy's email and notification and records it in the audit log.
+- The map rules' figures are the product's, the floor and base the profile's. The worked example's
+  cells are invented figures written for the explanation. The links are samples with a
+  `SAMPLE-KEY` placeholder: no key is created, copied from a server or revocable in the demo.
 
 ## 6. Later milestones
 

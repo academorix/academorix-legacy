@@ -117,7 +117,16 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
   invented address, and the call centre has no telephony: its open call is always open. A committee
   member opens an appeal without the cases section; no inbox leads them there yet.
 - Sign-in has no digit code: the only code field is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what an SSO or sign-in code will use.
-- Not built: scheduling a report, the search box of the rail ("Find an academy or licence", Command K on board CcRail), the academy page's Inspections and Cases tabs (the lists are the pages of those sections), and Alert rules' editing (the Alert rules button opens a read-only sheet of the rules).
+- Reports: every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`) drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing is ever sent, and the demo's reset clears every one.
+- Not built: the academy page's Inspections and Cases tabs (the lists are the pages of those sections), and Alert rules' editing (the Alert rules button opens a read-only sheet of the rules).
+- The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or
+  Ctrl K, Escape closes) searches academies by name, place or licence number from the register (read only,
+  inside reach) and lists the rail's pages. It finds no person, and what is typed is not kept. A requirement
+  opens as a drawer (`?drawer=requirement:<id>`, from the academy's requirements and from the standard page,
+  at most three deep); its reminder is a recorded demo write. The map rules page (`/standards/maps`, from the
+  map's layers and Settings, Boundaries) is the server's rules as a reference: its exchange links are samples
+  with a placeholder key, and the tiles still come from the public style service named in
+  `src/lib/map-config.ts`.
 - Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
 - The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
   there is no camera (a photo is the file name of a place, checked by the fixture for a person),
@@ -142,4 +151,5 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 | Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `askAssistant`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
 | Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
 | The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
+| Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |
 | Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |

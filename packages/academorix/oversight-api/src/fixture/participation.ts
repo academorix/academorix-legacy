@@ -320,7 +320,7 @@ export function participationFixture(rt: FixtureRuntime): ParticipationApi {
 }
 
 /** The swimming pathway (board CcPathway): counts at each stage, the coaches and the nominations. */
-function pathway(caller: Caller): PathwayView {
+export function pathway(caller: Caller): PathwayView {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
   const refs = world.def.refs;

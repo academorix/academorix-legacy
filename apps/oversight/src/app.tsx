@@ -109,6 +109,9 @@ const ReportsScreen = lazy(async () => ({
 const MinisterReportScreen = lazy(async () => ({
   default: (await import("./screens/minister-report")).MinisterReportScreen,
 }));
+const ReportScreen = lazy(async () => ({
+  default: (await import("./screens/report-view")).ReportScreen,
+}));
 const AuditorScreen = lazy(async () => ({
   default: (await import("./screens/auditor")).AuditorScreen,
 }));
@@ -195,6 +198,9 @@ const PortalHomeScreen = lazy(async () => ({
 }));
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
+}));
+const GisRulesScreen = lazy(async () => ({
+  default: (await import("./screens/gis-rules")).GisRulesScreen,
 }));
 const ScoreGuideScreen = lazy(async () => ({
   default: (await import("./screens/score-guide")).ScoreGuideScreen,
@@ -497,6 +503,11 @@ const router = createBrowserRouter([
                 ),
               },
               {
+                // Board CcGisRules: the rules a map obeys, reached from the map's layers and Settings.
+                path: "/standards/maps",
+                element: <Section section="map">{(s) => <GisRulesScreen session={s} />}</Section>,
+              },
+              {
                 path: "/standards/score",
                 element: (
                   <Section section="academies">{(s) => <ScoreGuideScreen session={s} />}</Section>
@@ -618,6 +629,10 @@ const router = createBrowserRouter([
                 element: (
                   <Section section="reports">{(s) => <MinisterReportScreen session={s} />}</Section>
                 ),
+              },
+              {
+                path: "/reports/:reportId",
+                element: <Section section="reports">{(s) => <ReportScreen session={s} />}</Section>,
               },
               {
                 path: "/requests",

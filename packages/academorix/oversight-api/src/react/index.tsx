@@ -1,6 +1,8 @@
 export {
   useAcademies,
   useAcademy,
+  useAddAcademy,
+  useAddAcademyOptions,
   useCompare,
   useAcademyStaff,
   useRegisterSummary,
@@ -157,6 +159,7 @@ export {
   useRequests,
   useRequestView,
 } from "./requests";
+export { useContactSafeguardingLead } from "./lead-contact";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
 export { useFirstRun, useRemindWaitingAcademies } from "./setup";
@@ -196,6 +199,12 @@ export {
   useSaveSignInPolicy,
   useSignInSettings,
 } from "./settings";
+export {
+  useAddApprovalChain,
+  useAddConnection,
+  useApprovalChains,
+  useCustomConnections,
+} from "./customadmin";
 export { useCompareStandardPacks } from "./standardcompare";
 export {
   useApprovePackPublication,

@@ -14,3 +14,17 @@ export const useReportExports = () => useOversightRead("reports", "listReportExp
 export const useRecordReportExport = () => useOversightWrite("recordReportExport", ["reports"]);
 
 export const useSetReportStarred = () => useOversightWrite("setReportStarred", ["reports"]);
+
+/** One report as data, cut to the caller's reach (every report but the minister's). */
+export const useReport = (reportId: string) =>
+  useOversightRead("reports", "getReport", { reportId });
+
+/** What the "Schedule a report" sheet offers; asked only while the sheet is open. */
+export const useReportScheduleOptions = (enabled = true) =>
+  useOversightRead("reports", "getReportScheduleOptions", undefined, { enabled });
+
+/** Schedules a report. The catalogue's scheduled list and its counts follow. */
+export const useScheduleReport = () => useOversightWrite("scheduleReport", ["reports"]);
+
+/** Removes a schedule. The scheduled list and its counts follow. */
+export const useRemoveReportSchedule = () => useOversightWrite("removeReportSchedule", ["reports"]);

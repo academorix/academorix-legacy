@@ -5,6 +5,8 @@ import type { AcademySideApi } from "./academy-side";
 import type { AppealsApi } from "./appeals";
 import type { AlertRulesApi } from "./alertrules";
 import type { AlertsApi } from "./alerts";
+import type { CustomChainsApi } from "./customchains";
+import type { CustomConnectionsApi } from "./customconnections";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
 import type { CallsApi } from "./calls";
@@ -15,6 +17,7 @@ import type { FieldApi } from "./field";
 import type { GisRulesApi } from "./gis-rules";
 import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
+import type { LeadContactApi } from "./lead-contact";
 import type { MapApi } from "./map";
 import type { NationalApi } from "./national";
 import type { OnboardingApi } from "./onboarding";
@@ -79,6 +82,7 @@ export interface OversightCalls
     CasesApi,
     AppealsApi,
     SafeguardingApi,
+    LeadContactApi,
     ParticipationApi,
     CallsApi,
     ReportsApi,
@@ -94,6 +98,8 @@ export interface OversightCalls
     StandardCompareApi,
     EvidenceApi,
     AlertsApi,
+    CustomChainsApi,
+    CustomConnectionsApi,
     AlertRulesApi,
     AcademyRecordApi,
     NationalApi,
@@ -131,6 +137,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listAcademies: "academies",
   getRegisterSummary: "academies",
   getAcademy: "academies",
+  getAddAcademyOptions: "academies",
+  addAcademy: "academies",
   getScorecard: "academies",
   listAcademyStaff: "academies",
   listInspections: "inspections",
@@ -177,6 +185,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getSafeguarding: "safeguarding",
   getReferralHandoff: "safeguarding",
   requestSafeguardingLead: "safeguarding",
+  contactSafeguardingLead: "safeguarding",
   listReports: "reports",
   getReport: "reports",
   getReportScheduleOptions: "reports",
@@ -211,6 +220,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   remindOfficial: "access",
   removeOfficial: "access",
   getApprovals: "access",
+  listApprovalChains: "access",
+  addApprovalChain: "access",
   delegateApprovals: "access",
   listAuditEntries: "audit",
   getAuditOptions: "audit",
@@ -228,6 +239,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   discardBrandDraft: "settings",
   checkBrandAddress: "settings",
   getConnections: "settings",
+  listCustomConnections: "settings",
+  addConnection: "settings",
   getConnection: "settings",
   retryConnection: "settings",
   askToConnect: "settings",
@@ -317,6 +330,7 @@ export const OVERSIGHT_WRITES = [
   "signOut",
   "saveLicencePlan",
   "planInspection",
+  "addAcademy",
   "sendRouteToPhone",
   "startVisit",
   "answerChecklistItem",
@@ -338,6 +352,7 @@ export const OVERSIGHT_WRITES = [
   "logUnlicensedOperator",
   "logSafetyCall",
   "requestSafeguardingLead",
+  "contactSafeguardingLead",
   "recordReportExport",
   "scheduleReport",
   "removeReportSchedule",
@@ -354,6 +369,8 @@ export const OVERSIGHT_WRITES = [
   "remindOfficial",
   "removeOfficial",
   "delegateApprovals",
+  "addApprovalChain",
+  "addConnection",
   "recordAuditExport",
   "setAuditAccessEnd",
   "addAuditNote",

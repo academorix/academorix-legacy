@@ -3,10 +3,11 @@ import { ApiError, type ApiErrorCode } from "../core/errors";
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import { freshAdminState, type AdminState } from "./admin-state";
-import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
+import { DEFAULT_OFFICIAL, type LeafSlot, type OfficialKey } from "./base";
 import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
 import { freshCallsState, type CallsState } from "./calls-data";
+import type { StoredAddedAcademy } from "./academies-added";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
@@ -59,12 +60,16 @@ export interface FixtureState {
   caseSteps: Record<string, StoredCaseStep[]>;
   /** Cases opened in the demo, oldest first (cases domain). They join the sample world's cases. */
   openedCases: StoredOpenedCase[];
+  /** Academies added to the register in the demo, oldest first (academies domain). */
+  addedAcademies: StoredAddedAcademy[];
   /** What was done about appeals in the demo, by the serial of the case (appeals domain). */
   appeals: StoredAppeals;
   /** Complaints, unlicensed operators and safety calls the call centre logged (calls domain). */
   calls: CallsState;
   /** Academies asked to name a safeguarding lead, by academy key: who asked and on which day. */
   safeguardingLeadAsks: Record<string, { by: string; on: string }>;
+  /** Overdue triages whose academy's lead the safeguarding lead contacted, by triage id. */
+  leadContacts: Record<string, { by: OfficialKey; at: string }>;
   /** Each official's own stars on reports, by official id then report id. */
   reportStars: Record<string, Record<string, boolean>>;
   /** Exports recorded in the demo, oldest first. */
@@ -142,9 +147,11 @@ const freshState = (authorityId?: string): FixtureState => ({
   plannedInspections: [],
   caseSteps: {},
   openedCases: [],
+  addedAcademies: [],
   appeals: {},
   calls: freshCallsState(),
   safeguardingLeadAsks: {},
+  leadContacts: {},
   reportStars: {},
   reportExports: [],
   reportSchedules: [],

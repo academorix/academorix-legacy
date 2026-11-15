@@ -64,3 +64,15 @@ export const useAddAcademyOptions = (enabled = true) =>
  */
 export const useAddAcademy = () =>
   useOversightWrite("addAcademy", ["academies", "entities", "audit"]);
+
+/** One academy's visits, newest first (the page's Inspections tab). Off while none is chosen. */
+export const useAcademyInspections = (academyId: string | null) =>
+  useOversightRead(
+    "academies",
+    "getAcademyInspections",
+    { academyId: academyId ?? "" },
+    { enabled: academyId !== null },
+  );
+
+/** Adds a note for the authority's officials to the academy's activity; the page and the audit log show it. */
+export const useAddAcademyNote = () => useOversightWrite("addAcademyNote", ["academies", "audit"]);

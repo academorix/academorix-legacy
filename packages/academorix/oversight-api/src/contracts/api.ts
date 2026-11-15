@@ -16,6 +16,7 @@ import type { EntitiesApi } from "./entities";
 import type { FieldApi } from "./field";
 import type { GisRulesApi } from "./gis-rules";
 import type { EvidenceApi } from "./evidence";
+import type { CoverageDrawApi } from "./coverage-draw";
 import type { InspectionsApi } from "./inspections";
 import type { LeadContactApi } from "./lead-contact";
 import type { LocationAskApi } from "./location-ask";
@@ -76,6 +77,7 @@ export interface OversightCalls
     OverviewApi,
     MapApi,
     LocationAskApi,
+    CoverageDrawApi,
     EntitiesApi,
     AcademiesApi,
     InspectionsApi,
@@ -133,6 +135,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getCoverageArea: "map",
   saveLicencePlan: "map",
   askForLocation: "map",
+  getDrawnArea: "map",
   getEntity: "entities",
   remindRequirement: "entities",
   searchAcademies: "academies",
@@ -142,6 +145,8 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getAcademy: "academies",
   getAddAcademyOptions: "academies",
   addAcademy: "academies",
+  getAcademyInspections: "academies",
+  addAcademyNote: "academies",
   getScorecard: "academies",
   listAcademyStaff: "academies",
   listInspections: "inspections",
@@ -335,6 +340,7 @@ export const OVERSIGHT_WRITES = [
   "askForLocation",
   "planInspection",
   "addAcademy",
+  "addAcademyNote",
   "sendRouteToPhone",
   "startVisit",
   "answerChecklistItem",

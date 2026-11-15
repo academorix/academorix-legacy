@@ -21,6 +21,7 @@ import type {
   TextRef,
 } from "./common";
 import type { PillarScore } from "./entities";
+import type { InspectionRow } from "./inspections";
 import type { SafetyCount } from "./overview";
 
 /*
@@ -168,6 +169,21 @@ export interface AddAcademyInput extends Idempotent {
   reportsThrough: ReportsThrough;
 }
 
+/** One academy's visits, newest first, as far as the caller may know of them. */
+export interface AcademyInspections {
+  academy: AcademyRef;
+  items: readonly InspectionRow[];
+  /** Whether the caller may plan a visit here (`can.planInspections`, and the academy has a licence). */
+  canPlan: boolean;
+}
+
+/** A note for the officials of the authority, kept on the academy's record. */
+export interface AddAcademyNoteInput extends Idempotent {
+  academyId: string;
+  /** 3 to 500 characters. Never a child's name, a reference to a child or a number that identifies a person. */
+  note: string;
+}
+
 /** An academy added to the register as an applicant: licence pending, no score, no figures yet. */
 export interface AddedAcademy {
   row: RegisterRow;
@@ -266,7 +282,8 @@ export type AcademyActivityKind =
   | "licence_renewed"
   | "report_late"
   | "application_received"
-  | "linked";
+  | "linked"
+  | "official_note";
 
 /** A system event on the academy's record. Notes of officials are not part of this contract yet. */
 export interface AcademyActivity {
@@ -277,6 +294,8 @@ export interface AcademyActivity {
   by?: OfficialRef;
   /** The drawer the entry opens, when there is one. */
   opens?: { kind: "inspection" | "case"; id: string };
+  /** For `official_note`: the note as the official wrote it. Only officials ever read it. */
+  note?: string;
 }
 
 export interface AcademyStaffSummary {
@@ -352,7 +371,7 @@ export interface AcademyPage {
   counts: { inspections: number; openFindings: number; cases: number | null };
   /** Newest first. */
   activity: readonly AcademyActivity[];
-  can: { planInspection: boolean; requestRecords: boolean; openCase: boolean };
+  can: { planInspection: boolean; requestRecords: boolean; openCase: boolean; addNote: boolean };
   /**
    * True for an academy added to the register in the demo: only its head, licence and activity
    * exist until the academy links and sends documents. Its scorecard, people, facilities and
@@ -560,6 +579,15 @@ export interface AcademiesApi {
   getRegisterSummary(query?: { scope?: string }): Promise<RegisterSummary>;
   /** One academy's page. Outside reach: `not_found`. */
   getAcademy(query: { academyId: string }): Promise<AcademyPage>;
+  /** One academy's visits (the page's Inspections tab). Outside reach: `not_found`. */
+  getAcademyInspections(query: { academyId: string }): Promise<AcademyInspections>;
+  /**
+   * Adds a note for the authority's officials to the academy's activity. The academy never sees
+   * it. `not_found` outside reach; `invalid_argument` with field `note` for a note of the wrong
+   * length or one the server recognises as holding a person (a reference to a child, a number
+   * that identifies someone, an email address). Answers the activity entry. Audited.
+   */
+  addAcademyNote(input: AddAcademyNoteInput): Promise<AcademyActivity>;
   /** What the "Add an academy" sheet needs. Needs `can.planLicences`. */
   getAddAcademyOptions(): Promise<AddAcademyOptions>;
   /**

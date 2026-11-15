@@ -791,6 +791,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "alert_dismissed",
     "case_opened",
     "academy_added",
+    "academy_note_added",
     "opened_shared_record",
     "also_in_other_logs",
     "opened_case",

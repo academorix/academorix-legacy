@@ -1281,7 +1281,12 @@ for (const adapter of ADAPTERS) {
         });
         expect(page.scoreHistory.map((m) => m.score)).toEqual([79, 81, 82, 84, 87, 86]);
         expect(page.counts).toEqual({ inspections: 6, openFindings: 0, cases: 0 });
-        expect(page.can).toEqual({ planInspection: true, requestRecords: true, openCase: true });
+        expect(page.can).toEqual({
+          planInspection: true,
+          requestRecords: true,
+          openCase: true,
+          addNote: true,
+        });
         // The paused academy carries its measure and the case it comes from.
         const paused = rows.find((r) => r.licence.status === "paused")!;
         const pausedPage = await t.api.getAcademy({ academyId: paused.academy.id });
@@ -1300,6 +1305,7 @@ for (const adapter of ADAPTERS) {
           planInspection: false,
           requestRecords: false,
           openCase: false,
+          addNote: true,
         });
       });
 

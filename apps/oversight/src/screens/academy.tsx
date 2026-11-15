@@ -1,24 +1,29 @@
 import type { AcademyActivity, AcademyPage, OversightSession } from "@academorix/oversight-api";
-import { useAcademy } from "@academorix/oversight-api/react";
+import { isApiError } from "@academorix/oversight-api";
+import { useAcademy, useAddAcademyNote } from "@academorix/oversight-api/react";
 import {
   Briefcase,
   ChartColumn,
   CircleExclamation,
   Clock,
+  Ellipsis,
   FileText,
   Link as LinkIcon,
   ListCheck,
   Paperclip,
+  Pencil,
   ShieldCheck,
 } from "@gravity-ui/icons";
 import { Timeline } from "@heroui-pro/react/timeline";
-import { Button, Tabs } from "@heroui/react";
-import { lazy, Suspense, type ComponentType, type SVGProps } from "react";
+import { Button, Dropdown, FieldError, Input, Label, Tabs, TextField } from "@heroui/react";
+import { lazy, Suspense, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { PublicRegisterLink } from "@/components/public-register-link";
 
 import { CredentialChip, PremisesChip, RequirementChip } from "@/components/academy-kit";
+import { CaseOpenSheet } from "@/components/case-open-sheet";
+import { MenuButton } from "@/components/menu-button";
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -47,6 +52,7 @@ import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
+import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -64,9 +70,24 @@ const FacilitiesTab = lazy(async () => ({
   default: (await import("./academy-licence")).FacilitiesTab,
 }));
 const SharedTab = lazy(async () => ({ default: (await import("./academy-shared")).SharedTab }));
+const InspectionsTab = lazy(async () => ({
+  default: (await import("./academy-visits")).InspectionsTab,
+}));
+const CasesTab = lazy(async () => ({ default: (await import("./academy-visits")).CasesTab }));
 
-const TABS = ["overview", "scorecard", "licence", "people", "facilities", "shared"] as const;
+const TABS = [
+  "overview",
+  "scorecard",
+  "licence",
+  "people",
+  "facilities",
+  "inspections",
+  "cases",
+  "shared",
+] as const;
 type Tab = (typeof TABS)[number];
+/** What an academy added in the demo has: its head, licence and activity, and the two lists. */
+const ADDED_TABS: readonly Tab[] = ["overview", "inspections", "cases"];
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -74,10 +95,12 @@ function Head({
   page,
   session,
   onPlan,
+  onOpenCase,
 }: {
   page: AcademyPage;
   session: OversightSession;
   onPlan: () => void;
+  onOpenCase: () => void;
 }) {
   const { t, td, text } = useI18n();
   const { list } = useFmt();
@@ -89,6 +112,34 @@ function Head({
       <SubPageHeader
         actions={
           <>
+            <MenuButton
+              label={t("oversight.academy.moreFor")}
+              renderTrigger={(open) => (
+                <Button
+                  aria-label={t("oversight.academy.moreFor")}
+                  size="sm"
+                  variant="ghost"
+                  onPress={open}
+                >
+                  <Ellipsis aria-hidden className="size-4" />
+                  {t("oversight.academy.more")}
+                </Button>
+              )}
+              onAction={(key) => {
+                if (key === "open-case") onOpenCase();
+                else if (key === "compare")
+                  void navigate(`/academies/compare?ids=${encodeURIComponent(page.academy.id)}`);
+              }}
+            >
+              {page.can.openCase ? (
+                <Dropdown.Item id="open-case" textValue={t("oversight.openCase.action")}>
+                  <Label>{t("oversight.openCase.action")}</Label>
+                </Dropdown.Item>
+              ) : null}
+              <Dropdown.Item id="compare" textValue={t("oversight.compare.rowAction")}>
+                <Label>{t("oversight.compare.rowAction")}</Label>
+              </Dropdown.Item>
+            </MenuButton>
             {page.can.requestRecords ? (
               <Button
                 size="sm"
@@ -167,7 +218,72 @@ const ACTIVITY: Record<AcademyActivity["kind"], Icon> = {
   report_late: Clock,
   application_received: FileText,
   linked: LinkIcon,
+  official_note: Pencil,
 };
+
+/**
+ * "Add a note for officials" (board CcAcademy, under Activity): one field, and under it who sees
+ * it. The server keeps the note on the academy's record for the authority's officials only and
+ * refuses what it can recognise as a person; the academy never sees it.
+ */
+function NoteBox({ page, session }: { page: AcademyPage; session: OversightSession }) {
+  const { t } = useI18n();
+  const add = useAddAcademyNote();
+  const [note, setNote] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const authority = session.authority.shortName;
+  if (!page.can.addNote) return null;
+  const submit = () => {
+    setInvalid(false);
+    add.mutate(
+      { academyId: page.academy.id, note },
+      {
+        onSuccess: () => {
+          setNote("");
+          notify.success(t("oversight.academy.note.added"));
+        },
+        onError: (error) => {
+          if (isApiError(error, "invalid_argument")) setInvalid(true);
+          else notify.error(t("oversight.academy.note.error.generic"));
+        },
+      },
+    );
+  };
+  return (
+    <form
+      noValidate
+      className="space-y-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <TextField
+        fullWidth
+        isInvalid={invalid}
+        maxLength={500}
+        value={note}
+        onChange={(value) => {
+          setNote(value);
+          if (invalid) setInvalid(false);
+        }}
+      >
+        <Label className="sr-only">{t("oversight.academy.note.label", { authority })}</Label>
+        <div className="flex items-start gap-2">
+          <Input
+            className="min-w-0 flex-1 text-base sm:text-sm"
+            placeholder={t("oversight.academy.note.placeholder", { authority })}
+          />
+          <Button isPending={add.isPending} size="sm" type="submit" variant="secondary">
+            {t("oversight.academy.note.add")}
+          </Button>
+        </div>
+        {invalid ? <FieldError>{t("oversight.academy.note.error.note")}</FieldError> : null}
+      </TextField>
+      <p className="text-xs text-muted">{t("oversight.academy.note.hint", { authority })}</p>
+    </form>
+  );
+}
 
 function Activity({ items }: { items: readonly AcademyActivity[] }) {
   const { t, td, text } = useI18n();
@@ -205,6 +321,7 @@ function Activity({ items }: { items: readonly AcademyActivity[] }) {
                 <p className="font-medium">
                   {item.opens ? <EntityLink entity={item.opens}>{words}</EntityLink> : words}
                 </p>
+                {item.note ? <p className="whitespace-pre-wrap">{item.note}</p> : null}
                 <p className="text-xs text-muted">
                   {date(item.at)} <span dir="ltr">{time(item.at)}</span>
                   {item.by ? ` · ${t("oversight.activity.by", { name: text(item.by.name) })}` : ""}
@@ -218,7 +335,15 @@ function Activity({ items }: { items: readonly AcademyActivity[] }) {
   );
 }
 
-function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => void }) {
+function Overview({
+  page,
+  session,
+  onTab,
+}: {
+  page: AcademyPage;
+  session: OversightSession;
+  onTab: (tab: Tab) => void;
+}) {
   const { t, td, text } = useI18n();
   const { n, date, list } = useFmt();
   const names = useNames();
@@ -519,7 +644,10 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
       </Panel>
 
       <Panel className="xl:col-span-2" title={t("oversight.academy.activity")}>
-        <Activity items={page.activity} />
+        <div className="space-y-4">
+          <NoteBox page={page} session={session} />
+          <Activity items={page.activity} />
+        </div>
       </Panel>
     </div>
   );
@@ -527,13 +655,14 @@ function Overview({ page, onTab }: { page: AcademyPage; onTab: (tab: Tab) => voi
 
 export function AcademyScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
+  const { n } = useFmt();
   const navigate = useNavigate();
   const params = useParams();
   const academyId = params.academyId ?? "";
-  const tab: Tab = TABS.find((x) => x === params.tab) ?? "overview";
   const page = useAcademy(academyId || null);
   const routeSheet = useRouteSheet();
   const planning = routeSheet.sheet?.name === "plan-inspection";
+  const opening = routeSheet.sheet?.name === "open-case";
   const go = (next: Tab) =>
     void navigate(`/academies/${academyId}${next === "overview" ? "" : `/${next}`}`);
 
@@ -548,20 +677,33 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
     return <Loading rows={8} />;
   }
   const data = page.data;
+  // An academy added in the demo has only its head and two lists; a role without the cases
+  // section has no Cases tab (the server sends `null` for its count).
+  const shown = TABS.filter(
+    (x) =>
+      (!data.addedHere || ADDED_TABS.includes(x)) && (x !== "cases" || data.counts.cases !== null),
+  );
+  const tab: Tab = shown.find((x) => x === params.tab) ?? "overview";
+  const count = (x: Tab) =>
+    x === "inspections" ? data.counts.inspections : x === "cases" ? data.counts.cases : null;
 
   return (
     <PageShell variant="list">
       <Head
         page={data}
         session={session}
+        onOpenCase={() => routeSheet.open("open-case", academyId)}
         onPlan={() => routeSheet.open("plan-inspection", academyId)}
       />
       <Tabs selectedKey={tab} onSelectionChange={(key) => go(key as Tab)}>
         <Tabs.ListContainer className="max-w-full overflow-x-auto">
           <Tabs.List aria-label={t("oversight.academy.tabs")}>
-            {TABS.map((x) => (
+            {shown.map((x) => (
               <Tabs.Tab key={x} id={x}>
                 {t(`oversight.academy.tab.${x}`)}
+                {count(x) !== null ? (
+                  <span className="ms-1 text-muted tabular-nums">{n(count(x) ?? 0)}</span>
+                ) : null}
                 <Tabs.Indicator />
               </Tabs.Tab>
             ))}
@@ -570,7 +712,18 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
         <Tabs.Panel className="px-0 pt-4" id={tab}>
           <Suspense fallback={<Loading rows={6} />}>
             {tab === "overview" ? (
-              <Overview page={data} onTab={go} />
+              <>
+                {data.addedHere ? (
+                  <div className="mb-4">
+                    <Notice kind="info" role="note" title={t("oversight.addAcademy.limited")} />
+                  </div>
+                ) : null}
+                <Overview page={data} session={session} onTab={go} />
+              </>
+            ) : tab === "inspections" ? (
+              <InspectionsTab page={data} session={session} />
+            ) : tab === "cases" ? (
+              <CasesTab page={data} />
             ) : tab === "scorecard" ? (
               <ScorecardTab academyId={academyId} />
             ) : tab === "licence" ? (
@@ -587,6 +740,9 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
       </Tabs>
       {planning && data.can.planInspection ? (
         <PlanInspectionSheet academyId={academyId} onClose={routeSheet.close} />
+      ) : null}
+      {opening && data.can.openCase ? (
+        <CaseOpenSheet academyId={academyId} session={session} onClose={routeSheet.close} />
       ) : null}
     </PageShell>
   );

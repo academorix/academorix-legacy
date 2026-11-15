@@ -8,6 +8,7 @@ import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
 import { freshCallsState, type CallsState } from "./calls-data";
 import type { StoredAddedAcademy } from "./academies-added";
+import type { StoredAcademyNote } from "./academy-notes";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
@@ -62,6 +63,8 @@ export interface FixtureState {
   openedCases: StoredOpenedCase[];
   /** Academies added to the register in the demo, oldest first (academies domain). */
   addedAcademies: StoredAddedAcademy[];
+  /** Notes for officials on an academy's activity, oldest first (academies domain). */
+  academyNotes: StoredAcademyNote[];
   /** What was done about appeals in the demo, by the serial of the case (appeals domain). */
   appeals: StoredAppeals;
   /** Complaints, unlicensed operators and safety calls the call centre logged (calls domain). */
@@ -150,6 +153,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   caseSteps: {},
   openedCases: [],
   addedAcademies: [],
+  academyNotes: [],
   appeals: {},
   calls: freshCallsState(),
   safeguardingLeadAsks: {},

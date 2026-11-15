@@ -526,7 +526,7 @@ function openOptions(caller: Caller, academyId: string | undefined, state: Fixtu
 
 export function casesFixture(rt: FixtureRuntime): CasesApi {
   return {
-    listCases: ({ scope, step, ownerId, cursor, limit = 25 } = {}) =>
+    listCases: ({ scope, step, ownerId, academyId, cursor, limit = 25 } = {}) =>
       rt.read("listCases", () => {
         const caller = rt.caller("cases");
         const leaves = rt.leavesFor(caller, scope);
@@ -546,7 +546,8 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
             return c.ladder === step;
           })
           .map((c) => row(caller, c))
-          .filter((r) => !ownerId || r.owner.id === ownerId);
+          .filter((r) => !ownerId || r.owner.id === ownerId)
+          .filter((r) => !academyId || r.academy.id === academyId);
         const start = cursor ? Number(cursor) : 0;
         if (!Number.isInteger(start) || start < 0 || start > named.length)
           throw new ApiError("invalid_argument", "Unknown cursor.");
@@ -566,7 +567,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           nextCursor: start + limit < named.length ? String(start + limit) : undefined,
           // Every case of the view counts; the sample world can name only some of them. A filter
           // by owner counts the named ones only.
-          total: ownerId ? named.length : Math.max(named.length, counted),
+          total: ownerId || academyId ? named.length : Math.max(named.length, counted),
           summary: casesSummary(rt.state, leaves),
           canIssueSteps: caller.official.can.issueCaseSteps,
         };

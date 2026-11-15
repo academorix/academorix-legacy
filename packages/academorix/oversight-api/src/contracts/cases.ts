@@ -93,6 +93,8 @@ export interface CasesQuery extends PageQuery {
    */
   step?: CaseStep;
   ownerId?: string;
+  /** Only this academy's cases (the academy page's Cases tab). Outside reach: an empty list. */
+  academyId?: string;
 }
 
 export interface CasesSummary {

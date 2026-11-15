@@ -4,6 +4,7 @@ import type {
   AddAcademyInput,
   AcademyActivity,
   AcademyBranch,
+  AddAcademyNoteInput,
   AcademyLicence,
   AcademyPage,
   AcademyStaffMember,
@@ -64,6 +65,14 @@ import {
   withAdded,
   type StoredAddedAcademy,
 } from "./academies-added";
+import {
+  holdsAPerson,
+  NOTE_LENGTH,
+  nextNoteInstant,
+  noteActivity,
+  notesOf,
+  type StoredAcademyNote,
+} from "./academy-notes";
 import { recordAudit } from "./admin-state";
 import { requirementsWithEvidence } from "./evidence-data";
 import {
@@ -82,8 +91,9 @@ import { appealPending } from "./appeals-data";
 import { licenceAfterAppeal, openCasesOf } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
-import { inspectionNumber, visibleInspections } from "./inspections";
+import { inspectionNumber, inspectionRow, visibleInspections } from "./inspections";
 import {
+  allInspections,
   checklistOf,
   inspectionLeaf,
   lastInspectionOf,
@@ -353,7 +363,7 @@ export function staffSummary(a: WorldAcademy, members: readonly AcademyStaffMemb
 
 function activityOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyActivity[] {
   const { world } = caller;
-  const out: (Omit<AcademyActivity, "id" | "at"> & { at: string })[] = [];
+  const out: (Omit<AcademyActivity, "id" | "at"> & { at: string; id?: string })[] = [];
   if (a.licence.status === "applicant")
     out.push({
       kind: "application_received",
@@ -441,11 +451,21 @@ function activityOf(caller: Caller, a: WorldAcademy, state: FixtureState): Acade
         });
   if (LINKED_ON[a.key])
     out.push({ kind: "linked", at: `${LINKED_ON[a.key]}T10:00:00`, params: {} });
+  // What officials noted on the academy in the demo is part of its activity.
+  for (const n of notesOf(state, a.id))
+    out.push({
+      id: n.id,
+      kind: "official_note",
+      at: n.at,
+      params: {},
+      by: world.officialRef(n.by),
+      note: n.text,
+    });
   return out
     .filter((e) => e.at <= `${LOCAL_TODAY}T23:59:59`)
     .sort((x, y) => y.at.localeCompare(x.at))
     .slice(0, 8)
-    .map((e, n) => ({ ...e, id: `act_${a.key}_${n + 1}`, at: world.at(e.at) }));
+    .map((e, n) => ({ ...e, id: e.id ?? `act_${a.key}_${n + 1}`, at: world.at(e.at) }));
 }
 
 function historyOf(a: WorldAcademy) {
@@ -586,6 +606,7 @@ function page(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage
       planInspection: official.can.planInspections && scored,
       requestRecords: official.can.requestRecords && scored,
       openCase: official.can.issueCaseSteps && scored,
+      addNote: true,
     },
   };
 }
@@ -1013,8 +1034,63 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
       rt.read("getAcademy", () => {
         const caller = rt.caller("academies");
         const added = addedById(caller, rt.state, academyId);
-        if (added) return addedPage(caller, added);
+        if (added) return addedPage(caller, added, rt.state);
         return page(caller, academyInReach(caller, academyId), rt.state);
+      }),
+
+    getAcademyInspections: ({ academyId }) =>
+      rt.read("getAcademyInspections", () => {
+        const caller = rt.caller("academies");
+        const added = addedById(caller, rt.state, academyId);
+        if (added)
+          return { academy: { id: added.id, name: added.name }, items: [], canPlan: false };
+        const a = academyInReach(caller, academyId);
+        const all = allInspections(rt.state);
+        const items = visibleInspections(caller, LEAVES, rt.state)
+          .filter((i) => i.academy === a.key)
+          .map((i) => inspectionRow(caller.world, i, all))
+          .sort((x, y) => y.date.localeCompare(x.date) || y.time.localeCompare(x.time));
+        return {
+          academy: { id: a.id, name: a.name },
+          items,
+          canPlan: caller.official.can.planInspections && a.licence.status !== "applicant",
+        };
+      }),
+
+    addAcademyNote: (input: AddAcademyNoteInput) =>
+      rt.write("addAcademyNote", input.idempotencyKey, () => {
+        const caller = rt.caller("academies");
+        const { world, official } = caller;
+        const added = addedById(caller, rt.state, input.academyId);
+        const a = added ?? academyInReach(caller, input.academyId);
+        const text = (input.note ?? "").replace(/\r\n/g, "\n").trim();
+        if (text.length < NOTE_LENGTH.min || text.length > NOTE_LENGTH.max)
+          throw new ApiError("invalid_argument", "Some fields need another look.", [
+            { field: "note", message: "Write 3 to 500 characters." },
+          ]);
+        // The server refuses what it can recognise as a person: it never keeps it.
+        if (holdsAPerson(text))
+          throw new ApiError("invalid_argument", "A note never holds a person.", [
+            {
+              field: "note",
+              message: "A note never holds a child or a number that identifies someone.",
+            },
+          ]);
+        const stored: StoredAcademyNote = {
+          id: `note_${(rt.state.academyNotes ?? []).length + 1}`,
+          academy: a.id,
+          by: official.key,
+          at: nextNoteInstant(rt.state),
+          text,
+        };
+        rt.state.academyNotes = [...(rt.state.academyNotes ?? []), stored];
+        recordAudit(rt, caller, LOCAL_NOW, {
+          kind: "decision",
+          what: { key: "academy_note_added" },
+          academy: added ? undefined : (a.key as AcademyKey),
+          reference: a.licence.number,
+        });
+        return noteActivity(world, stored);
       }),
 
     getAddAcademyOptions: () =>

@@ -1,7 +1,9 @@
 export {
   useAcademies,
   useAcademy,
+  useAcademyInspections,
   useAddAcademy,
+  useAddAcademyNote,
   useAddAcademyOptions,
   useCompare,
   useAcademyStaff,
@@ -160,6 +162,7 @@ export {
   useRequestView,
 } from "./requests";
 export { useContactSafeguardingLead } from "./lead-contact";
+export { useDrawnArea } from "./coverage-draw";
 export { useAskForLocation } from "./location-ask";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";

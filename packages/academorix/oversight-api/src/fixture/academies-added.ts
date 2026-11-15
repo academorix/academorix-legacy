@@ -12,6 +12,7 @@ import {
 } from "./base";
 import { privacyFor } from "./privacy";
 import { academyInitials } from "./reach";
+import { noteActivity, notesOf } from "./academy-notes";
 import type { Caller, FixtureState } from "./runtime";
 import type { World, WorldAcademy } from "./world";
 
@@ -159,7 +160,7 @@ export function withAdded(
   };
 }
 
-export function addedPage(caller: Caller, a: WorldAcademy): AcademyPage {
+export function addedPage(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage {
   const { world, official } = caller;
   return {
     academy: { id: a.id, name: a.name },
@@ -202,6 +203,9 @@ export function addedPage(caller: Caller, a: WorldAcademy): AcademyPage {
       cases: official.can.sections.includes("cases") ? 0 : null,
     },
     activity: [
+      ...notesOf(state, a.id)
+        .map((n) => noteActivity(world, n))
+        .reverse(),
       {
         id: `act_${a.id}_1`,
         kind: "application_received",
@@ -209,7 +213,7 @@ export function addedPage(caller: Caller, a: WorldAcademy): AcademyPage {
         params: { number: a.licence.number },
       },
     ],
-    can: { planInspection: false, requestRecords: false, openCase: false },
+    can: { planInspection: false, requestRecords: false, openCase: false, addNote: true },
     addedHere: true,
   };
 }

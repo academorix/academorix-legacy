@@ -117,6 +117,32 @@ describe("policies", () => {
         ),
       ),
     ).toBe("marketing_policy_invalid");
+    // A link that is not https, mailto, tel or a page of the site is never stored, even as a draft;
+    // headings, bold, lists and good links are saved, and an unclosed bold waits for the publish.
+    const withText = (p: string) => ({
+      ...d.draft!.content,
+      sections: [
+        {
+          ...d.draft!.content.sections[0]!,
+          paragraphs: { en: [p], ar: [p], ru: [p] },
+        },
+        ...d.draft!.content.sections.slice(1),
+      ],
+    });
+    const save = (p: string) =>
+      marketing.saveSitePolicy(
+        { idempotencyKey: idem(), kind: "privacy", content: withText(p) },
+        { authData: A.owner },
+      );
+    expect(await code(save("Click [here](javascript:alert(1))"))).toBe("marketing_policy_invalid");
+    expect(await code(save("Click [here](http://academy.example)"))).toBe(
+      "marketing_policy_invalid",
+    );
+    await save(
+      "### Your rights\n- ask\n- delete\nWrite to [us](mailto:hello@academy.example), see [refunds](/refunds), **always**.",
+    );
+    await save("An unfinished **bold");
+    expect(await code(publish(A, "privacy"))).toBe("marketing_policy_invalid");
     await marketing.saveSitePolicy(
       { idempotencyKey: idem(), kind: "privacy", content: d.draft!.content },
       { authData: A.owner },

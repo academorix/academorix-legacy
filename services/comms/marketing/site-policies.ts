@@ -618,9 +618,16 @@ export const saveSitePolicy = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveSitePolicy", key: req.idempotencyKey },
         async () => {
-          // A draft may be unfinished; only structure that can never be shown is refused here.
-          const bad = policyProblems(content, []).find(
+          // A draft may be unfinished; only structure that can never be shown is refused here (and a
+          // link that is not https, mailto, tel or a page of the site: it is never stored).
+          const bad = [
+            ...policyProblems(content, []),
+            ...policyProblems(content, ["en", "ar", "ru"]).filter(
+              (p) => p.problem === "link_unsafe",
+            ),
+          ].find(
             (p) =>
+              p.problem === "link_unsafe" ||
               p.problem === "section_id_invalid" ||
               p.problem === "section_id_duplicate" ||
               p.problem === "sections_many",

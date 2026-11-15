@@ -804,8 +804,8 @@ export function familyCopy(
     trial?: SiteTrialTerms | null;
   },
 ): { title: string; lines: string[] } {
-  const w = (key: string, vars: Record<string, string> = {}): string | null => {
-    const t = words[`email.${key}`];
+  const w = (name: string, vars: Record<string, string> = {}): string | null => {
+    const t = words[`email.${name}`];
     return t ? fillIn(t, vars) : null;
   };
   const keep = (...xs: (string | null)[]): string[] => xs.filter((x): x is string => !!x);

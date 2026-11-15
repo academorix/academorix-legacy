@@ -1,4 +1,174 @@
 /* Styles of the "roles" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
+  /* ── jobTour, phoneCard: the zoomed phone in a pale card, cut by the card's bottom edge ───────── */
+  .ro-phonecard {
+    padding: 32px 24px 0;
+    border-radius: 14px;
+    background: color-mix(in oklch, var(--surface) 55%, var(--surface-secondary));
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 7%, transparent);
+    overflow: hidden;
+  }
+
+  /* ── sportTiles: the sport family's stripe on the reading-start edge (a stripe only) ─────────── */
+  .ld-feat.ro-sport {
+    flex: 1;
+    width: 100%;
+    gap: 6px;
+    padding-block: 20px;
+    padding-inline: 28px 20px;
+    overflow: hidden;
+    color: var(--foreground);
+  }
+  .ld-feat.ro-sport::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 8px;
+    background: var(--ro-tint, var(--mark));
+  }
+
+  /* ── roleVisibility: who sees it ─────────────────────────────────────────────────────────────── */
+  .ro-vis {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    overflow: hidden;
+  }
+  .ro-vr {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .ro-vr:last-child {
+    border-bottom: 0;
+  }
+  .ro-vr b {
+    display: block;
+    font: 600 16px/1.3 var(--font-sans);
+  }
+  .ro-vr small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .ro-face {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 40px;
+  }
+  .ro-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+  .ro-vf {
+    position: absolute;
+    bottom: -3px;
+    inset-inline-end: -3px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .ro-vf svg {
+    width: 12px;
+    height: 12px;
+  }
+  .ro-no {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+  }
+  .ro-no svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ── roleChecklist: groups between hairlines, points in three columns ────────────────────────── */
+  .ro-cg {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 32px;
+    border-top: 1px solid var(--separator);
+  }
+  .ro-cg:last-child {
+    border-bottom: 1px solid var(--separator);
+  }
+  .ro-cg h3 {
+    max-width: 14ch;
+    font: 500 22px/1.25 var(--font-sans);
+    color: var(--muted);
+  }
+  .ro-cl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 32px;
+  }
+  .ro-cl li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+  .ro-cl li > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--mark);
+  }
+
+  @media (max-width: 1099px) {
+    .ro-cl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .ro-phonecard {
+      padding: 24px 16px 0;
+    }
+    .ro-vr {
+      grid-template-columns: 40px minmax(0, 1fr);
+      padding: 14px 16px;
+    }
+    .ro-vr > :last-child {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .ro-cg {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding-block: 24px;
+    }
+    .ro-cg h3 {
+      max-width: none;
+    }
+    .ro-cl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+  }
 }

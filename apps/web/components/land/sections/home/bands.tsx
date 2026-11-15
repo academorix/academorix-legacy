@@ -209,11 +209,14 @@ export function RtlDemo({ section, site }: SectionProps<RtlDemoSection>) {
 
 /**
  * `trustLogos` — academies and clubs that use Academorix. Only a logo with an image and
- * `permissionConfirmed` renders; with none, the section renders nothing at all.
+ * `permissionConfirmed` renders; with none, the section renders nothing at all. Owner decision
+ * (15 Nov): no customer logo strip at launch, so the section stays in the document, hidden.
  */
+const LOGO_STRIP_AT_LAUNCH: boolean = false;
+
 export function TrustLogos({ section }: SectionProps<TrustLogosSection>) {
   const logos = (section.logos ?? []).filter((l) => l.permissionConfirmed && l.logo?.asset);
-  if (!logos.length) return null;
+  if (!LOGO_STRIP_AT_LAUNCH || !logos.length) return null;
   const id = section.anchor ?? section._key;
   return (
     <Section head={false} id={id} tight>

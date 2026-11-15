@@ -8,7 +8,8 @@
  * - `/solutions/front-desk`, `/solutions/medical-staff`: new role pages.
  *
  * Shots are captured from the canvas v22 boards (`scripts/land-shot.mjs`: LandSolutions,
- * LandPersonasRich, LandRoleCoach, LandRoleFamilies, LandRoleFrontDesk, LandRoleMedical) into
+ * LandPersonasRich, LandRoleCoach, LandRoleFamilies, LandRoleFrontDesk, LandRoleMedical, and canvas
+ * v28 LandRoleAthletes for the athletes page) into
  * `public/shots/roles/`; on the medical page every medical line (diagnosis, treatment, medication,
  * immunisations, clinical notes, emergency contacts) is blurred in them. Numbers in words come from
  * code through `{tokens}` (`{trialDays}`), filled by the components.
@@ -122,6 +123,10 @@ const SHOTS = {
   "persona-coach": { frame: "phone", width: 756, height: 1638, theme: "light" },
   "persona-family": { frame: "phone", width: 756, height: 1638, theme: "light" },
   "persona-athlete": { frame: "phone", width: 756, height: 1638, theme: "light" },
+  "athlete-card": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "athlete-goals": { frame: "phone", width: 843, height: 1818, theme: "dark" },
+  "athlete-week": { frame: "phone", width: 843, height: 1821, theme: "dark" },
+  "athlete-record": { frame: "phone", width: 843, height: 1821, theme: "dark" },
 } satisfies Record<string, Pick<ProductShot, "frame" | "width" | "height" | "theme" | "url">>;
 
 /** A captured shot of this area: its frame and size from `SHOTS`, the words from the document. */
@@ -1587,7 +1592,7 @@ const ATHLETES: SolutionDoc = {
       body: "Your own card, rated from real assessments. Goals you set with your coach. A streak for every session you turn up to. Your academy turns athlete accounts on.",
       ctas: [
         { label: "See the sport cards", href: "/sports", variant: "secondary" },
-        { label: "What athletes do in the app", href: "#jobs", variant: "tertiary" },
+        { label: "What athletes do in the app", href: "#on-your-phone", variant: "tertiary" },
       ],
       pictogram: "athlete",
       cardLabel: "For athletes",
@@ -1606,6 +1611,7 @@ const ATHLETES: SolutionDoc = {
     {
       _type: "painOutcome",
       _key: "pain",
+      anchor: "your-day",
       eyebrow: "What changes",
       title: "Feedback you can actually see",
       titleMark: "see",
@@ -1619,33 +1625,48 @@ const ATHLETES: SolutionDoc = {
         },
         {
           pain: "Goals are something the coach says once at the start of term.",
-          outcome: "Goals you can see, with progress from your attendance and assessments.",
+          outcome:
+            "Goals you can see, with progress that fills in from your attendance and assessments.",
         },
         {
-          pain: "Nobody notices you've come to every session for a month.",
-          outcome: "Your streak and badges show it, and your coach sees it too.",
+          pain: "Nobody notices you have come to every session for a month.",
+          outcome: "Your attendance shows week by week, and your coach sees it too.",
+        },
+        {
+          pain: "You find out about a match in a group chat, if you find out at all.",
+          outcome:
+            "Matches, call-ups and meeting points sit in your calendar, and you reply in one tap.",
+        },
+        {
+          pain: "A certificate ends up in a drawer and a belt is forgotten by the next term.",
+          outcome: "Awards, certificates and gradings stay on your record.",
         },
       ],
     },
     {
-      _type: "jobs",
+      _type: "jobTour",
       _key: "jobs",
-      anchor: "jobs",
+      anchor: "on-your-phone",
       tone: "muted",
-      eyebrow: "Your top three jobs",
+      eyebrow: "Your top jobs",
       title: "What athletes do in the app",
+      counter: "Job {n} of {total}",
+      phoneCard: true,
       items: [
         {
           title: "Check your card",
           body: "Your overall rating and each attribute, with what changed since the last assessment and a note from your coach.",
           bullets: [
             "Attributes from your own sport",
-            "Rated by your coach, never by other players",
+            "Rated by your coach and from real tests, never by other players",
+            "Test and wearable suggestions wait for your coach to approve them",
             "Last term's card stays as it was",
           ],
-          mockup: "progressCard",
-          mockupLabel:
-            "Athlete app progress card with an overall rating, four attributes with changes and a coach's note",
+          shot: shot(
+            "athlete-card",
+            "The athlete app card: Gold tier, overall 77 against the U14 age group, six ratings and a note from the coach.",
+            "Your card, the change since last time and your coach's note.",
+          ),
         },
         {
           title: "Set goals and hit them",
@@ -1653,29 +1674,278 @@ const ATHLETES: SolutionDoc = {
           bullets: [
             "Personal goals and coach goals side by side",
             "Progress bars that move as you train",
+            "Nudges that only praise",
             "Guardians can see goals for younger athletes",
           ],
-          mockup: "goals",
-          mockupLabel: "Athlete app goals screen with three goals and progress bars",
+          shot: shot(
+            "athlete-goals",
+            "The athlete app goals screen: three goals with progress bars, one filled in from attendance, one set with the coach and one of the athlete's own.",
+            "Three goals: one from attendance, one from your coach, one of your own.",
+          ),
         },
         {
-          title: "Keep your streak",
-          body: "Every session you attend adds to your streak. Badges mark the milestones, like your first five sessions or a full month.",
+          title: "Know your week, and answer for yourself",
+          body: "Training, matches and results in one calendar. Reply in one tap when your guardian allows it, and your coach sees it on the register.",
           bullets: [
-            "Streaks count sessions attended, not app opens",
-            "Missed a session for illness? Your coach can excuse it",
-            "No public leaderboards for children",
+            "Match call-ups with the away venue and meeting point",
+            "A reminder before every session",
+            "Your week in your phone's calendar",
+            "Arabic right to left, English and Russian",
           ],
-          mockup: "streaks",
-          mockupLabel:
-            "Athlete app streak screen: nine sessions in a row, five weeks of attendance and three badges",
+          shot: shot(
+            "athlete-week",
+            "The athlete app week: Thursday training marked going, Saturday's away friendly with a call-up, a meeting point and Going and Can't make it buttons.",
+            "Say going or can't make it. The coach sees it on the register.",
+          ),
+        },
+        {
+          title: "Keep what you earn",
+          body: "Awards, certificates and gradings stay on your record, so a belt or a certificate is never lost in a drawer.",
+          bullets: [
+            "Awards and certificates your academy issues",
+            "Gradings and promotions: belts and stripes",
+            "Pathways with levels and reviews",
+            "Medals, badges and a trophy shelf",
+          ],
+          bulletStatus: [{ text: "Medals, badges and a trophy shelf", status: "coming" }],
+          shot: shot(
+            "athlete-record",
+            "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf marked as coming.",
+            "Your record: an award, a certificate and a grading.",
+          ),
+        },
+      ],
+    },
+    {
+      _type: "sportTiles",
+      _key: "sports",
+      eyebrow: "Made for your sport",
+      title: "A card that speaks your sport",
+      titleMark: "sport",
+      lede: "Football gets a rating card, swimming a lane card with times, karate a belt card. Whatever you play, the words and the attributes are yours.",
+      items: [
+        {
+          name: "Football",
+          line: "Rating cards, squads and matches",
+          href: "/sports/football",
+          tint: "team",
+        },
+        {
+          name: "Swimming",
+          line: "Lane cards, sets and galas",
+          href: "/sports/swimming",
+          tint: "aquatic",
+        },
+        {
+          name: "Tennis",
+          line: "Ladders, courts and lessons",
+          href: "/sports/tennis",
+          tint: "individual",
+        },
+        {
+          name: "Basketball",
+          line: "Stat lines, rosters and games",
+          href: "/sports/basketball",
+          tint: "team",
+        },
+        {
+          name: "Karate",
+          line: "Belts, stripes and gradings",
+          href: "/sports/karate",
+          tint: "combat",
+        },
+        {
+          name: "Volleyball",
+          line: "Rating cards, matches on court",
+          href: "/sports/volleyball",
+          tint: "team",
+        },
+        {
+          name: "Handball",
+          line: "Rating cards, squads and matches",
+          href: "/sports/handball",
+          tint: "team",
+        },
+        {
+          name: "Padel",
+          line: "Rating cards, matches on court",
+          href: "/sports/padel",
+          tint: "individual",
+        },
+        {
+          name: "Athletics",
+          line: "Best-time boards and events",
+          href: "/sports/athletics",
+          tint: "individual",
+        },
+        {
+          name: "Gymnastics",
+          line: "Levels and apparatus",
+          href: "/sports/gymnastics",
+          tint: "youth",
+        },
+        {
+          name: "Any other sport",
+          line: "The universal profile, from day one",
+          href: "/sports",
+          tint: "community",
+        },
+      ],
+    },
+    {
+      _type: "roleVisibility",
+      _key: "privacy",
+      tone: "night",
+      eyebrow: "Yours to see",
+      title: "Seen by the people who help you",
+      titleMark: "help",
+      lede: "Your card is for you, your guardians and your coaches. Nobody else, and nobody is ever ranked.",
+      points: [
+        {
+          title: "Children are never ranked",
+          body: "No public leaderboards and no league tables of players.",
+        },
+        {
+          title: "A guardian stays in the loop",
+          body: "Under-13s are added and managed by a guardian, who sees what the athlete sees.",
+        },
+        {
+          title: "The Assistant is for adults",
+          body: "Adult athletes can use it once they agree. Under-18 athletes never see it.",
+        },
+        {
+          title: "Wearable data needs a yes",
+          body: "Footbar data for football reaches the card only with guardian consent, and only after your coach approves it.",
+        },
+      ],
+      link: { label: "How Academorix protects children", href: "/safety" },
+      rows: [
+        {
+          who: "You",
+          body: "Your card, goals, notes and record.",
+          chip: "Full view",
+          level: "full",
+          avatar: "/shots/roles/avatars/zayd.svg",
+        },
+        {
+          who: "Your guardians",
+          body: "Everything you see, so they can help. For under-13s they run the account.",
+          chip: "Same view",
+          level: "shared",
+          avatar: "/shots/roles/avatars/fatima.svg",
+        },
+        {
+          who: "Your coaches",
+          body: "The card and goals of athletes in their own squads, and only those.",
+          chip: "Their squads",
+          level: "limited",
+          photo: "img-038",
+        },
+        {
+          who: "Other players",
+          body: "Never. Cards are not shown to other athletes, and nobody is ranked.",
+          chip: "No view",
+          level: "none",
+        },
+      ],
+      caption:
+        "Official photos with the verified mark are for staff. Athletes and families keep a drawn avatar.",
+    },
+    {
+      _type: "roleChecklist",
+      _key: "checklist",
+      anchor: "what-you-use",
+      eyebrow: "Everything for athletes",
+      title: "What you get with an athlete account",
+      lede: "Each feature lives on its own page. This is how an athlete sees them, with what comes next marked.",
+      groups: [
+        {
+          title: "Your card",
+          items: [
+            { text: "One card layout for your sport" },
+            { text: "Tiers and a holo finish as you grow" },
+            { text: "Flip the card for the detail" },
+            { text: "Overall rating against your age group" },
+            { text: "Share your card as an image" },
+            { text: "Last term's card stays as it was" },
+          ],
+        },
+        {
+          title: "Assessments and goals",
+          items: [
+            { text: "Test grids with norms and personal bests" },
+            { text: "A coach's note on every assessment" },
+            { text: "Goals you set and goals you agree with your coach" },
+            { text: "Attendance and assessment goals that fill in by themselves" },
+            { text: "Nudges that only praise" },
+            { text: "Suggestions from tests and wearables, approved by your coach first" },
+            { text: "Self and peer assessment", status: "coming" },
+          ],
+        },
+        {
+          title: "Your week",
+          items: [
+            { text: "Training, matches and results in one calendar" },
+            { text: "Calendar feeds for your phone" },
+            { text: "Match call-ups with the away venue and meeting point" },
+            { text: "Reply going or can't make it, when your guardian allows" },
+            { text: "Reminders before every session" },
+            { text: "English, Arabic (right to left) and Russian" },
+          ],
+        },
+        {
+          title: "Recognition",
+          items: [
+            { text: "Awards and certificates on your record" },
+            { text: "Gradings and promotions: belts and stripes" },
+            { text: "Pathways with levels and reviews" },
+            { text: "Football wearables with guardian consent (Footbar)" },
+            { text: "Medals, badges and a trophy shelf", status: "coming" },
+            { text: "A public certificate check", status: "coming" },
+            { text: "Video review of your matches", status: "coming" },
+            { text: "Media day portraits", status: "coming" },
+          ],
+        },
+        {
+          title: "Privacy and accounts",
+          items: [
+            { text: "Your card is seen by you, your guardians and your coaches" },
+            { text: "Children are never ranked: no leaderboards" },
+            { text: "Under-13s are managed by a guardian" },
+            { text: "The Assistant is for adult athletes who agree to it" },
+            {
+              text: "Medical details open only to the people who need them, and every look is logged",
+            },
+            { text: "Export your data or delete your account" },
+          ],
+        },
+      ],
+    },
+    {
+      _type: "solutionSteps",
+      _key: "steps",
+      tone: "muted",
+      eyebrow: "Getting started",
+      title: "Three steps to your card",
+      items: [
+        {
+          title: "Your academy turns it on",
+          body: "Athlete accounts are an academy choice. Ask yours, or send them this page.",
+        },
+        {
+          title: "A guardian sets you up, or you accept your invite",
+          body: "Under-13s are added by a guardian. Older athletes get an invite.",
+        },
+        {
+          title: "Open the app, see your card",
+          body: "Your card, your goals and your week are waiting. Reply to the next session.",
         },
       ],
     },
     {
       _type: "faq",
       _key: "faq",
-      anchor: "faq",
+      anchor: "questions",
       eyebrow: "Athlete questions",
       title: "Asked in the changing room",
       structuredData: true,
@@ -1696,14 +1966,26 @@ const ATHLETES: SolutionDoc = {
           q: "What if I disagree with a score?",
           a: "Talk to your coach. Scores are their judgement from the session, and they can add a note explaining it.",
         },
+        {
+          q: "Can I use the Assistant?",
+          a: "Only if you are 18 or over and you agree to it. Athletes under 18 never see the Assistant.",
+        },
+        {
+          q: "What does it cost me?",
+          a: "Nothing. Athlete accounts are free for athletes; your academy chooses whether to turn them on.",
+        },
       ],
     },
     {
       _type: "cta",
       _key: "cta",
+      tone: "night",
       title: "Want a card of your own?",
       body: "Ask your academy to turn on athlete accounts, or send them this page.",
-      primary: { label: "Book a demo", href: "/demo" },
+      primary: {
+        label: "Send this page to your academy",
+        href: "mailto:?subject=Athlete%20accounts%20on%20Academorix&body=https%3A%2F%2Facademorix.com%2Fsolutions%2Fathletes",
+      },
       secondary: { label: "See the sports", href: "/sports" },
     },
   ],

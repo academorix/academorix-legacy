@@ -1,28 +1,19 @@
 /**
  * Section components of the "coach-studio" area: section `_type` → component. The registry
  * (`../registry.tsx`) spreads this map; a type listed here replaces the earlier component.
+ * The page's questions, season row and closing band use the generic `faq`, `featureRow` and `cta`.
  */
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
-import { StudioDrills } from "./drills";
-import { StudioHero } from "./hero";
-import { StudioLine } from "./line";
-import { StudioLive } from "./live";
-import { StudioSandbox } from "./sandbox";
-import { StudioSeason } from "./season";
-import { StudioShowcase } from "./showcase";
-import { StudioSurfaces } from "./surfaces";
-import { StudioWeek } from "./week";
+import { StudioLayersHero } from "./hero";
+import { StudioLayerRow } from "./row";
+import { StudioRules } from "./rules";
+import { StudioScrollStates } from "./states";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
-  studioShowcase: StudioShowcase,
-  studioHero: StudioHero,
-  studioSurfaces: StudioSurfaces,
-  studioWeek: StudioWeek,
-  studioLive: StudioLive,
-  studioDrills: StudioDrills,
-  studioLine: StudioLine,
-  studioSandbox: StudioSandbox,
-  studioSeason: StudioSeason,
+  studioLayersHero: StudioLayersHero,
+  studioScrollStates: StudioScrollStates,
+  studioRules: StudioRules,
+  studioLayerRow: StudioLayerRow,
 } as Record<string, ComponentType<SectionProps<never>>>;

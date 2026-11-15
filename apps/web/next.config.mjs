@@ -38,6 +38,28 @@ const nextConfig = {
       { source: "/solutions/parents", destination: "/solutions/families", permanent: true },
       { source: "/ar/solutions/parents", destination: "/ar/solutions/families", permanent: true },
       { source: "/ru/solutions/parents", destination: "/ru/solutions/families", permanent: true },
+      // 2026-11-15 (CONTENT-MAP.md): the Enterprise page replaces the academy-groups solution page.
+      ...["", "/ar", "/ru"].map((l) => ({
+        source: `${l}/solutions/academy-groups`,
+        destination: `${l}/enterprise`,
+        permanent: true,
+      })),
+      // 2026-11-15 (CONTENT-MAP.md): the capability pages replace the long features page and the
+      // earlier product tours; Oversight is its own product page.
+      ...[
+        ["/features", "/product"],
+        ["/product/money", "/product/payments"],
+        ["/product/families", "/product/messaging"],
+        ["/product/safety", "/safety"],
+        ["/product/ai", "/ai"],
+        ["/solutions/sports-authorities", "/oversight"],
+      ].flatMap(([from, to]) =>
+        ["", "/ar", "/ru"].map((l) => ({
+          source: `${l}${from}`,
+          destination: `${l}${to}`,
+          permanent: true,
+        })),
+      ),
       // The two family-communication articles lost "parent" from their slugs the same day.
       ...[
         [
@@ -53,6 +75,23 @@ const nextConfig = {
           permanent: true,
         })),
       ),
+      // 2026-11-15 (owner, PAGE-TYPES section 6, "no thin pages"): case studies and webinars are
+      // withdrawn until real content exists (their documents stay in the content model), and the
+      // landing's own help index is replaced by the Help Centre (apps/docs, HELP_CENTRE_URL in
+      // lib/marketing/content/collections.ts), in the visitor's language. `:path*` also matches
+      // the hub itself.
+      ...["", "/ar", "/ru"].flatMap((l) => [
+        ...["case-studies", "webinars"].map((hub) => ({
+          source: `${l}/resources/${hub}/:path*`,
+          destination: `${l}/resources`,
+          permanent: true,
+        })),
+        {
+          source: `${l}/resources/help/:path*`,
+          destination: `https://help.academorix.com/${l ? l.slice(1) : "en"}`,
+          permanent: true,
+        },
+      ]),
     ];
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.

@@ -1,14 +1,21 @@
 /**
  * Documents of the "library" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
- * No board was drawn for these pages: they are restyled with the kit in the spirit of the others,
- * and do what they did before.
+ * No board was drawn for these pages yet (the resources designs come in a later canvas drop): they
+ * keep the kit's look and do what they did before, with the 15 Nov clean-up (PAGE-TYPES section
+ * 6, "no thin pages"; rules in `../../collections.ts`):
  *
- * - `/resources` (`page.resources`, was in `docs/pages.ts`): the hero now has a photo of the cast;
- *   the hub cards gain a heading; new are "New in the library" (`libraryLatest`, the three newest
- *   documents, hidden while the library is empty) and a closing band.
- * - `/resources/<hub>` (the seven `resource` documents of `docs/resources.ts`): the same hero and
- *   `libraryList`, each hub now closing with a band (the help center's points to Contact).
+ * - `/resources` (`page.resources`) is the one hub. A type with fewer than six published items has
+ *   no index page: its items are a shelf here (`libraryShelf`, anchored `#<hub>`) and its index
+ *   address redirects to that shelf. A type with six or more keeps its index; its shelf shows the
+ *   newest three and links there. "Just published" (`libraryLatest`) left the hub: the shelves
+ *   list every item it showed. The hero's "Help center" button left too (a button cannot say it
+ *   opens a new tab); the Help Centre stays a card of "Everything in one place".
+ * - `/resources/<hub>` (the seven `resource` documents of `docs/resources.ts`) stay in the content
+ *   model with their closing band. Those not served as a page carry `noIndex` (out of the sitemap,
+ *   `/llms.txt` and the facts page): a type below six items, case studies and webinars (withdrawn
+ *   until real content exists; their addresses redirect to `/resources`) and the help center (the
+ *   Help Centre app replaces it; its addresses redirect there).
  * - `/legal` (`page.legal`, was in `docs/pages.ts`): the same hero and cards, the cards gain a
  *   heading. The legal documents themselves are unchanged (`docs/legal.ts`, drawn by the core `prose` section).
  *
@@ -18,9 +25,31 @@
 import { TRIAL_DAYS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../../site";
-import type { AnyDoc, CtaSection, PageDoc, ResourceDoc } from "../../schema";
+import { COLLECTIONS, collectionOfHub, hubHref, hubMode, itemsOf } from "../../collections";
+import { LOCAL_LIBRARY } from "../../library";
+import type {
+  AnyDoc,
+  CtaSection,
+  LibraryCollection,
+  LibraryDoc,
+  PageDoc,
+  ResourceDoc,
+  ShelfCollection,
+} from "../../schema";
 import { LEGAL } from "../legal";
 import { RESOURCES, RESOURCE_ICONS } from "../resources";
+
+/** How many items a collection has in the snapshot (the seed), in English. */
+const countOf = (collection: LibraryCollection): number =>
+  itemsOf(collection, LOCAL_LIBRARY[COLLECTIONS[collection].type].en as readonly LibraryDoc[])
+    .length;
+
+/** Where a collection is listed: its own index, its shelf on the hub, or the Help Centre. */
+const listed = (collection: LibraryCollection): string => hubHref(collection, countOf(collection));
+
+/** The earlier hub document of a collection (its title and summary are the shelf's words). */
+const hubDoc = (collection: LibraryCollection): ResourceDoc =>
+  RESOURCES.find((r) => r.slug === COLLECTIONS[collection].hub)!;
 
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
@@ -46,11 +75,52 @@ const HELP_CTA: CtaSection = {
   secondary: { label: "Contact us", href: "/contact" },
 };
 
-/** The seven hubs: the earlier documents, each now closing with a band. */
-const HUBS: ResourceDoc[] = RESOURCES.map((r) => ({
-  ...r,
-  sections: [...r.sections, r.slug === "help" ? HELP_CTA : HUB_CTA],
-}));
+/**
+ * The seven hubs: the earlier documents, each now closing with a band. Only a type with an index
+ * of its own is served as a page; the others stay in the content model with `noIndex`.
+ */
+const HUBS: ResourceDoc[] = RESOURCES.map((r) => {
+  const collection = collectionOfHub(r.slug);
+  const served = collection ? hubMode(collection, countOf(collection)) === "index" : true;
+  return {
+    ...r,
+    seo: served ? r.seo : { ...r.seo, noIndex: true },
+    sections: [...r.sections, r.slug === "help" ? HELP_CTA : HUB_CTA],
+  };
+});
+
+/** One type of the library on the hub: the earlier hub's title and summary over its items. */
+const shelf = (
+  collection: ShelfCollection,
+  tone: "default" | "muted",
+  allLabel?: string,
+): PageDoc["sections"][number] => {
+  const hub = hubDoc(collection);
+  return {
+    _type: "libraryShelf",
+    _key: `shelf-${collection}`,
+    anchor: COLLECTIONS[collection].hub,
+    tone,
+    title: hub.title,
+    lede: hub.summary,
+    collection,
+    ...(allLabel ? { allLabel } : {}),
+  };
+};
+
+/**
+ * The hub's directory: the four types, the Help Centre (an outside link to the Help Centre app,
+ * named as in the menus and the footer) and the status page.
+ */
+const DIRECTORY = (["guides", "blog", "templates", "changelog", "help"] as const).map((c) => {
+  const hub = hubDoc(c);
+  return {
+    title: c === "help" ? "Help centre" : hub.title,
+    body: hub.summary,
+    href: listed(c),
+    icon: RESOURCE_ICONS[hub.slug],
+  };
+});
 
 const RESOURCES_HUB: PageDoc = {
   _type: "page",
@@ -72,10 +142,7 @@ const RESOURCES_HUB: PageDoc = {
       body: "Playbooks and templates for running an academy, help for every persona, and a public record of what shipped.",
       visual: "none",
       photo: { photo: "img-035" },
-      ctas: [
-        { label: "Help center", href: "/resources/help", variant: "secondary" },
-        { label: "Changelog", href: "/resources/changelog", variant: "tertiary" },
-      ],
+      ctas: [{ label: "Changelog", href: listed("changelog"), variant: "secondary" }],
     },
     {
       _type: "linkGrid",
@@ -84,14 +151,10 @@ const RESOURCES_HUB: PageDoc = {
       eyebrow: "The library",
       title: "Everything in one place",
       titleMark: "one place",
-      columns: 4,
+      // Six cards: two rows of three.
+      columns: 3,
       items: [
-        ...RESOURCES.map((r) => ({
-          title: r.title,
-          body: r.summary,
-          href: `/resources/${r.slug}`,
-          icon: RESOURCE_ICONS[r.slug],
-        })),
+        ...DIRECTORY,
         {
           title: "System status",
           body: "Live uptime and incident history for the app and the console.",
@@ -100,18 +163,11 @@ const RESOURCES_HUB: PageDoc = {
         },
       ],
     },
-    {
-      _type: "libraryLatest",
-      _key: "latest",
-      anchor: "latest",
-      tone: "muted",
-      eyebrow: "New in the library",
-      title: "Just published",
-      titleMark: "published",
-      collections: ["blog", "guides", "templates", "help"],
-      limit: 3,
-      link: { label: "What shipped lately", href: "/resources/changelog" },
-    },
+    // PAGE-TYPES section 6: playbooks first, then articles, templates and what's new.
+    shelf("guides", "muted"),
+    shelf("blog", "default"),
+    shelf("templates", "muted"),
+    shelf("changelog", "default", "What shipped lately"),
     {
       _type: "cta",
       _key: "cta",

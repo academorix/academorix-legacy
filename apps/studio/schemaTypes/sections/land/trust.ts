@@ -9,6 +9,7 @@
  * words may carry `{cloudRegion}`, filled from that registry.
  */
 import {
+  bool,
   ctaList,
   defineSection,
   iconField,
@@ -18,6 +19,7 @@ import {
   strList,
   text,
   typed,
+  typedList,
 } from "../../helpers";
 
 const PLACE_KINDS = [
@@ -153,4 +155,253 @@ export const residencyMapField = obj(
   { description: "2026-11 design: the residency map and its list." },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [trustHero, trustAccess];
+const FLAGS = [
+  { title: "United Arab Emirates", value: "AE" },
+  { title: "Saudi Arabia", value: "SA" },
+  { title: "United States", value: "US" },
+  { title: "European Union", value: "EU" },
+];
+
+export const subProcessorTable = defineSection(
+  "subProcessorTable",
+  "Sub-processors (table grouped by purpose)",
+  [
+    strList("columns", {
+      required: true,
+      max: 4,
+      description: "The four column heads: purpose, data, location, provider.",
+    }),
+    objList(
+      "groups",
+      "subProcessorGroup",
+      [
+        str("label", { required: true, description: 'e.g. "Core infrastructure".' }),
+        objList(
+          "rows",
+          "subProcessorRow",
+          [
+            str("purpose", { required: true }),
+            str("data", { required: true }),
+            str("location", { required: true }),
+            str("country", { list: FLAGS, description: "The flag beside the location." }),
+            str("provider", { required: true }),
+          ],
+          { required: true, preview: { select: { title: "provider", subtitle: "purpose" } } },
+        ),
+      ],
+      { required: true, preview: { select: { title: "label" } } },
+    ),
+    text("note", { rows: 2 }),
+  ],
+  { requireTitle: true },
+);
+
+export const trustSays = defineSection("trustSays", "Statements strip (display type)", [
+  objList(
+    "items",
+    "trustSay",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      typed("link", "linkRef"),
+    ],
+    { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
+  ),
+]);
+
+export const trustRow = defineSection(
+  "trustRow",
+  "Words beside a screen (security, residency)",
+  [
+    strList("checks"),
+    typed("link", "linkRef"),
+    bool("flip", { description: "The screen on the start side." }),
+    typed("shot", "productShot", { required: true }),
+    str("captionLead", { description: "The caption's bold first words." }),
+    typed("aside", "productShot", { description: "A second, small screen under the words." }),
+  ],
+  { requireTitle: true },
+);
+
+export const trustWalls = defineSection(
+  "trustWalls",
+  "Tenant isolation (two checks drawing)",
+  [
+    strList("checks"),
+    obj(
+      "flow",
+      [
+        str("requestLabel", { required: true, description: '"A request".' }),
+        str("request", { required: true }),
+        objList(
+          "steps",
+          "trustWallStep",
+          [
+            str("title", { required: true }),
+            text("body", { required: true, rows: 2 }),
+            iconField(),
+          ],
+          { required: true, max: 2, preview: { select: { title: "title" } } },
+        ),
+        objList(
+          "outcomes",
+          "trustWallOutcome",
+          [
+            str("title", { required: true }),
+            str("body", { required: true }),
+            str("kind", {
+              required: true,
+              radio: true,
+              list: [
+                { title: "Its own rows", value: "own" },
+                { title: "No rows", value: "none" },
+              ],
+            }),
+          ],
+          { required: true, max: 2, preview: { select: { title: "title", subtitle: "kind" } } },
+        ),
+      ],
+      { required: true },
+    ),
+    str("captionLead"),
+    text("caption", { rows: 2 }),
+  ],
+  { requireTitle: true },
+);
+
+export const trustSteps = defineSection(
+  "trustSteps",
+  "Numbered steps (cards) with rules",
+  [
+    bool("split", { description: "The lede beside the title on wide screens." }),
+    objList(
+      "items",
+      "trustStep",
+      [str("title", { required: true }), text("body", { required: true, rows: 2 })],
+      { required: true, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+    obj("rules", [str("title", { required: true }), strList("items", { required: true })]),
+  ],
+  { requireTitle: true },
+);
+
+export const trustCards = defineSection(
+  "trustCards",
+  "Cards with an icon (disclosure, tools)",
+  [
+    str("layout", {
+      radio: true,
+      list: [
+        { title: "Head beside the cards", value: "side" },
+        { title: "Cards under the head", value: "below" },
+      ],
+    }),
+    typedList("links", "linkRef"),
+    objList(
+      "items",
+      "trustCard",
+      [iconField(), str("title", { required: true }), text("body", { required: true, rows: 2 })],
+      {
+        required: true,
+        preview: { select: { title: "title", subtitle: "body" } },
+      },
+    ),
+    text("note", { rows: 2 }),
+  ],
+  { requireTitle: true },
+);
+
+export const trustRoadmap = defineSection(
+  "trustRoadmap",
+  "Today, next, then (columns)",
+  [
+    objList(
+      "items",
+      "trustRoadmapItem",
+      [
+        str("chip", { required: true, description: '"Today", "Next", "Then".' }),
+        str("tone", {
+          radio: true,
+          list: [
+            { title: "Holds today", value: "ok" },
+            { title: "Coming", value: "next" },
+          ],
+        }),
+        str("title", { required: true }),
+        strList("points", { required: true }),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "chip" } } },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const trustProviders = defineSection(
+  "trustProviders",
+  "Providers by name (tiles or ledger)",
+  [
+    typedList("links", "linkRef"),
+    strList("tiles", { description: "Providers' names, as tiles." }),
+    objList(
+      "rows",
+      "trustProviderRow",
+      [
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        strList("providers", { required: true }),
+        str("where", { required: true }),
+        str("whereNote"),
+      ],
+      { preview: { select: { title: "title", subtitle: "where" } } },
+    ),
+    text("note", { rows: 2 }),
+  ],
+  { requireTitle: true },
+);
+
+export const regionCells = defineSection(
+  "regionCells",
+  "Data regions (cells)",
+  [
+    objList(
+      "cells",
+      "regionCell",
+      [
+        str("key", {
+          required: true,
+          description: "A data region of the registry (uae, ksa) takes live or coming from code.",
+          regex: { pattern: /^[a-z][a-z0-9-]*$/, name: "id" },
+        }),
+        str("name", { required: true }),
+        str("chip", { required: true }),
+        str("status", {
+          radio: true,
+          list: [
+            { title: "Live", value: "live" },
+            { title: "Coming", value: "coming" },
+          ],
+          description: "Only for a region the registry does not list.",
+        }),
+        str("flag", { list: FLAGS }),
+        text("body", { required: true, rows: 2 }),
+        strList("points", { required: true }),
+      ],
+      { required: true, preview: { select: { title: "name", subtitle: "chip" } } },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  trustHero,
+  trustAccess,
+  subProcessorTable,
+  trustSays,
+  trustRow,
+  trustWalls,
+  trustSteps,
+  trustCards,
+  trustRoadmap,
+  trustProviders,
+  regionCells,
+];

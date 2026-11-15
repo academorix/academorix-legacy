@@ -1,0 +1,647 @@
+/**
+ * The sections of `/security` and `/trust/data-residency` (boards LandSecurityPage and
+ * LandDataResidency), and the trust centre's grouped provider table (board LandSecurity). Server
+ * components; nothing here is interactive beyond links.
+ *
+ * Every section carries its anchor (`tr-anchor`: room for the header and the product bar when it
+ * is the target of a link) and a hairline above it when it follows another of these sections, as
+ * the boards draw them.
+ */
+import { ArrowDown, Check, Clock } from "@gravity-ui/icons";
+import { dataRegion } from "@academorix/domain";
+import { cn } from "@heroui/styles";
+import type { ReactNode } from "react";
+
+import type {
+  ProductShot,
+  RegionCellsSection,
+  SubProcessorTableSection,
+  Tone,
+  TrustCardsSection,
+  TrustProvidersSection,
+  TrustRoadmapSection,
+  TrustRowSection,
+  TrustSaysSection,
+  TrustStepsSection,
+  TrustWallsSection,
+} from "@/lib/marketing/content";
+
+import { Icon } from "../../brand/icon";
+import { Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
+import { Shot } from "../../kit/shot";
+import type { SectionProps } from "../types";
+import { Flag, isFlagCode } from "./flag";
+
+const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "dark ld-band" };
+
+/** One section of these pages: anchor, tone, the hairline between sections and the 1200 wrap. */
+function Sec({
+  id,
+  tone,
+  tight,
+  labelled = true,
+  className,
+  children,
+}: {
+  id: string;
+  tone?: Tone;
+  tight?: boolean;
+  labelled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={labelled ? `${id}-heading` : undefined}
+      className={cn(
+        "ld-sec tr-sec tr-anchor",
+        tight && "tight",
+        TONE[tone ?? "default"],
+        className,
+      )}
+      id={id}
+    >
+      <div className="ld-wrap">{children}</div>
+    </section>
+  );
+}
+
+/** Eyebrow, title and lede, stacked. */
+function Words({
+  id,
+  eyebrow,
+  title,
+  mark,
+  lede,
+}: {
+  id: string;
+  eyebrow?: string;
+  title?: string;
+  mark?: string;
+  lede?: string;
+}) {
+  return (
+    <>
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+      {title ? (
+        <Title id={`${id}-heading`} mark={mark}>
+          {title}
+        </Title>
+      ) : null}
+      {lede ? <p className="ld-lead text-muted">{lede}</p> : null}
+    </>
+  );
+}
+
+/** The title on the start side, the lede on the end side, lined up at the bottom. */
+function SplitHead({
+  id,
+  eyebrow,
+  title,
+  mark,
+  lede,
+}: {
+  id: string;
+  eyebrow?: string;
+  title?: string;
+  mark?: string;
+  lede?: string;
+}) {
+  return (
+    <div className="mb-10 grid items-end gap-x-(--ld-col-gap) gap-y-4 max-md:mb-8 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="flex min-w-0 flex-col items-start gap-4">
+        <Words eyebrow={eyebrow} id={id} mark={mark} title={title} />
+      </div>
+      {lede ? <p className="ld-lead text-muted">{lede}</p> : null}
+    </div>
+  );
+}
+
+/** A provider's name as a tile. Its logo comes later (see the hand-over notes). */
+function Tile({ children }: { children: string }) {
+  return <span className="tr-tile">{children}</span>;
+}
+
+/** A caption with a bold start. */
+function Caption({ lead, text }: { lead?: string; text?: string }) {
+  if (!lead && !text) return null;
+  return (
+    <Cap>
+      {/* one run of text: the caption is a flex row (its slanted bar first), so the bold start
+          and the rest share a span and wrap as one line */}
+      <span>
+        {lead ? <b className="font-semibold text-foreground">{lead}</b> : null}
+        {lead && text ? " " : null}
+        {text}
+      </span>
+    </Cap>
+  );
+}
+
+/* ------------------------------------------------------------------- grouped provider table */
+
+/** `subProcessorTable` — the providers, grouped by purpose (cards on a phone). */
+export function SubProcessorTable({ section }: SectionProps<SubProcessorTableSection>) {
+  const id = section.anchor ?? section._key;
+  const where = (r: SubProcessorTableSection["groups"][number]["rows"][number]) => {
+    const code = r.country?.toUpperCase();
+    return (
+      <span className="inline-flex items-center gap-2">
+        {isFlagCode(code) ? <Flag code={code} /> : null}
+        {r.location}
+      </span>
+    );
+  };
+  const [purpose, data, location] = section.columns;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">
+        <Words
+          eyebrow={section.eyebrow}
+          id={id}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+      </div>
+      <div className="overflow-hidden rounded-(--radius-lg) bg-surface shadow-(--surface-shadow) max-md:hidden">
+        <table className="tr-gtab">
+          <colgroup>
+            <col className="w-[32%]" />
+            <col className="w-[34%]" />
+            <col className="w-[17%]" />
+            <col />
+          </colgroup>
+          <thead>
+            <tr>
+              {section.columns.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {section.groups.map((g) => (
+            <tbody key={g.label}>
+              <tr className="tr-grp">
+                <th colSpan={4} scope="rowgroup">
+                  {g.label}
+                </th>
+              </tr>
+              {g.rows.map((r) => (
+                <tr key={`${r.purpose}-${r.provider}`}>
+                  <th className="font-normal" scope="row">
+                    {r.purpose}
+                  </th>
+                  <td className="text-muted">{r.data}</td>
+                  <td>{where(r)}</td>
+                  <td>
+                    <Tile>{r.provider}</Tile>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <div className="flex flex-col gap-6 md:hidden">
+        {section.groups.map((g) => (
+          <div key={g.label} className="flex flex-col gap-2">
+            <h3 className="ld-label text-muted">{g.label}</h3>
+            <ul className="flex flex-col gap-2">
+              {g.rows.map((r) => (
+                <li
+                  key={`${r.purpose}-${r.provider}`}
+                  className="flex flex-col items-start gap-2 rounded-(--radius-lg) bg-surface p-4 shadow-(--surface-shadow)"
+                >
+                  <Tile>{r.provider}</Tile>
+                  <span className="ld-small">
+                    <span className="sr-only">{purpose}: </span>
+                    {r.purpose}
+                  </span>
+                  <span className="ld-fine text-muted">
+                    <span className="sr-only">{data}: </span>
+                    {r.data}
+                  </span>
+                  <span className="ld-fine">
+                    <span className="sr-only">{location}: </span>
+                    {where(r)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {section.note ? <p className="ld-fine mt-4 text-muted">{section.note}</p> : null}
+    </Sec>
+  );
+}
+
+/* ---------------------------------------------------------------------------------- says */
+
+/** `trustSays` — three statements in display type, each with a line under it. */
+export function TrustSays({ section }: SectionProps<TrustSaysSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Sec id={id} labelled={false} tight tone={section.tone}>
+      <ul className="tr-says">
+        {section.items.map((it) => (
+          <li key={it.title}>
+            <p className="tr-say-t">{it.title}</p>
+            <p className="ld-small text-muted">
+              {it.body}
+              {it.link ? (
+                <>
+                  {" "}
+                  <More className="inline-flex" href={it.link.href}>
+                    {it.link.label}
+                  </More>
+                </>
+              ) : null}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Sec>
+  );
+}
+
+/* ----------------------------------------------------------------------------------- rows */
+
+function RowShot({ shot, lead, wide }: { shot: ProductShot; lead?: string; wide?: boolean }) {
+  return (
+    <figure className="flex min-w-0 flex-col gap-3">
+      <Shot
+        caption={false}
+        className="w-full"
+        shot={shot}
+        sizes={wide ? "(max-width: 899px) 92vw, 663px" : "(max-width: 899px) 92vw, 480px"}
+      />
+      <Caption lead={lead} text={shot.caption} />
+    </figure>
+  );
+}
+
+/** `trustRow` — words beside a screen, and an optional small screen under the words. */
+export function TrustRow({ section, site }: SectionProps<TrustRowSection>) {
+  const id = section.anchor ?? section._key;
+  const words = site.settings.land.status;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className={cn("tr-row", section.flip && "flip")}>
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          {section.checks?.length ? <Checks items={section.checks} /> : null}
+          {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          {section.aside ? (
+            <div className="mt-2 w-full">
+              <Shot
+                className="w-full"
+                shot={section.aside}
+                sizes="(max-width: 899px) 92vw, 480px"
+                words={words}
+              />
+            </div>
+          ) : null}
+        </div>
+        <RowShot lead={section.captionLead} shot={section.shot} wide />
+      </div>
+    </Sec>
+  );
+}
+
+/* ---------------------------------------------------------------------------------- walls */
+
+/** `trustWalls` — a request passes two checks and reaches its own academy's rows only. */
+export function TrustWalls({ section }: SectionProps<TrustWallsSection>) {
+  const id = section.anchor ?? section._key;
+  const { flow } = section;
+  const arrow = (
+    <span aria-hidden="true" className="tr-w-ar">
+      <ArrowDown />
+    </span>
+  );
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="tr-row">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          {section.checks?.length ? <Checks items={section.checks} /> : null}
+        </div>
+        <figure className="flex min-w-0 flex-col gap-3">
+          <div className="tr-walls">
+            <p className="tr-w-in">
+              <span className="text-muted">{flow.requestLabel}</span>
+              <span className="font-semibold">{flow.request}</span>
+            </p>
+            <ol className="flex flex-col gap-2">
+              {flow.steps.map((s, i) => (
+                <li key={s.title} className="flex flex-col gap-2">
+                  {arrow}
+                  <div className="tr-w-l">
+                    <span aria-hidden="true" className="tr-w-n">
+                      {i + 1}
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <b className="font-semibold">{s.title}</b>
+                      <span className="ld-fine text-muted">{s.body}</span>
+                    </span>
+                    <span className="flex text-mark [&_svg]:size-[22px]">
+                      {s.icon ? <Icon name={s.icon} /> : null}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {arrow}
+            <ul className="tr-w-out">
+              {flow.outcomes.map((o) => (
+                <li key={o.title} className={cn("tr-w-o", o.kind === "own" ? "own" : "none")}>
+                  <b className="font-semibold">{o.title}</b>
+                  <span className="ld-fine text-muted">{o.body}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Caption lead={section.captionLead} text={section.caption} />
+        </figure>
+      </div>
+    </Sec>
+  );
+}
+
+/* ---------------------------------------------------------------------------------- steps */
+
+/** `trustSteps` — numbered cards, and the rules under them. */
+export function TrustSteps({ section }: SectionProps<TrustStepsSection>) {
+  const id = section.anchor ?? section._key;
+  const head = {
+    eyebrow: section.eyebrow,
+    id,
+    lede: section.lede,
+    mark: section.titleMark,
+    title: section.title,
+  };
+  return (
+    <Sec id={id} tone={section.tone}>
+      {section.split ? (
+        <SplitHead {...head} />
+      ) : (
+        <div className="mb-10 flex max-w-[640px] flex-col items-start gap-4 max-md:mb-8">
+          <Words {...head} />
+        </div>
+      )}
+      <ol className="tr-g4">
+        {section.items.map((it, i) => (
+          <li key={it.title} className="tr-step">
+            <span aria-hidden="true" className="tr-n">
+              {i + 1}
+            </span>
+            <h3 className="ld-h4">{it.title}</h3>
+            <p className="ld-small text-muted">{it.body}</p>
+          </li>
+        ))}
+      </ol>
+      {section.rules ? (
+        <div className="tr-rules">
+          <h3 className="ld-h4 text-muted">{section.rules.title}</h3>
+          <ul>
+            {section.rules.items.map((r) => (
+              <li key={r}>
+                <Check aria-hidden="true" />
+                <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </Sec>
+  );
+}
+
+/* ---------------------------------------------------------------------------------- cards */
+
+function Card({ it }: { it: TrustCardsSection["items"][number] }) {
+  return (
+    <li className="ld-feat">
+      {it.icon ? <Picto icon={it.icon} size="sm" /> : null}
+      <h3 className="ld-h4">{it.title}</h3>
+      <p className="ld-small text-muted">{it.body}</p>
+    </li>
+  );
+}
+
+/** `trustCards` — cards with an icon, beside the head or under it. */
+export function TrustCards({ section }: SectionProps<TrustCardsSection>) {
+  const id = section.anchor ?? section._key;
+  const links = section.links?.length ? (
+    <div className="flex flex-wrap gap-x-5 gap-y-2">
+      {section.links.map((l) => (
+        <More key={l.href} href={l.href}>
+          {l.label}
+        </More>
+      ))}
+    </div>
+  ) : null;
+  const note = section.note ? <Cap className="mt-6">{section.note}</Cap> : null;
+  if (section.layout === "below")
+    return (
+      <Sec id={id} tone={section.tone}>
+        <SplitHead
+          eyebrow={section.eyebrow}
+          id={id}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+        <ul className="tr-g4">
+          {section.items.map((it) => (
+            <Card key={it.title} it={it} />
+          ))}
+        </ul>
+        {links ? <div className="mt-6">{links}</div> : null}
+        {note}
+      </Sec>
+    );
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="tr-split">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          {links}
+        </div>
+        <div className="min-w-0">
+          <ul className="tr-g2">
+            {section.items.map((it) => (
+              <Card key={it.title} it={it} />
+            ))}
+          </ul>
+          {note}
+        </div>
+      </div>
+    </Sec>
+  );
+}
+
+/* -------------------------------------------------------------------------------- roadmap */
+
+/** `trustRoadmap` — what holds today, and what comes next and then. */
+export function TrustRoadmap({ section }: SectionProps<TrustRoadmapSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <SplitHead
+        eyebrow={section.eyebrow}
+        id={id}
+        lede={section.lede}
+        mark={section.titleMark}
+        title={section.title}
+      />
+      <ul className="tr-g3">
+        {section.items.map((it) => (
+          <li key={it.title} className="tr-step">
+            {it.tone === "ok" ? (
+              <Status className="justify-self-start" kind="ok">
+                {it.chip}
+              </Status>
+            ) : (
+              <span className="ld-st justify-self-start">
+                <Clock aria-hidden="true" />
+                {it.chip}
+              </span>
+            )}
+            <h3 className="ld-h4">{it.title}</h3>
+            <Checks items={it.points} />
+          </li>
+        ))}
+      </ul>
+    </Sec>
+  );
+}
+
+/* ------------------------------------------------------------------------------ providers */
+
+/** `trustProviders` — the providers by name, as tiles or as a ledger of what each receives. */
+export function TrustProviders({ section }: SectionProps<TrustProvidersSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Sec id={id} tone={section.tone}>
+      <div className="tr-split">
+        <div className="flex min-w-0 flex-col items-start gap-5">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          {section.links?.length ? (
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {section.links.map((l) => (
+                <More key={l.href} href={l.href}>
+                  {l.label}
+                </More>
+              ))}
+            </div>
+          ) : null}
+          {section.rows?.length && section.note ? <Cap>{section.note}</Cap> : null}
+        </div>
+        <div className="min-w-0">
+          {section.tiles?.length ? (
+            <ul className="flex flex-wrap gap-2.5">
+              {section.tiles.map((t) => (
+                <li key={t}>
+                  <Tile>{t}</Tile>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {section.rows?.length ? (
+            <ul className="tr-ledger">
+              {section.rows.map((r) => (
+                <li key={r.title}>
+                  <div className="flex min-w-0 flex-col items-start gap-2">
+                    <h3 className="ld-h4">{r.title}</h3>
+                    <p className="ld-small text-muted">{r.body}</p>
+                    <span className="mt-1 flex flex-wrap gap-2">
+                      {r.providers.map((p) => (
+                        <Tile key={p}>{p}</Tile>
+                      ))}
+                    </span>
+                  </div>
+                  <p className="flex flex-col gap-1">
+                    <b className="ld-small font-semibold">{r.where}</b>
+                    {r.whereNote ? <span className="ld-fine text-muted">{r.whereNote}</span> : null}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!section.rows?.length && section.note ? (
+            <Cap className="mt-4">{section.note}</Cap>
+          ) : null}
+        </div>
+      </div>
+    </Sec>
+  );
+}
+
+/* -------------------------------------------------------------------------------- regions */
+
+/** `regionCells` — one card per data region; live or coming from the registry where it lists it. */
+export function RegionCells({ section }: SectionProps<RegionCellsSection>) {
+  const id = section.anchor ?? section._key;
+  const cells = section.cells.flatMap((c) => {
+    const region = dataRegion(c.key);
+    if (region?.status === "planned") return [];
+    const live = region ? region.status === "live" : c.status === "live";
+    const code = (region?.country ?? c.flag)?.toUpperCase();
+    return [{ ...c, live, code: isFlagCode(code) ? code : undefined }];
+  });
+  return (
+    <Sec id={id} tone={section.tone}>
+      <SplitHead
+        eyebrow={section.eyebrow}
+        id={id}
+        lede={section.lede}
+        mark={section.titleMark}
+        title={section.title}
+      />
+      <ul className="tr-g3">
+        {cells.map((c) => (
+          <li key={c.key} className="ld-feat">
+            <span className="flex w-full items-start justify-between gap-3">
+              <Picto icon="database" size="sm" />
+              <Status kind={c.live ? "ok" : "coming"}>{c.chip}</Status>
+            </span>
+            <h3 className="ld-h4 flex items-center gap-2">
+              {c.code ? <Flag code={c.code} /> : null}
+              {c.name}
+            </h3>
+            <p className="ld-small text-muted">{c.body}</p>
+            <Checks items={c.points} />
+          </li>
+        ))}
+      </ul>
+    </Sec>
+  );
+}

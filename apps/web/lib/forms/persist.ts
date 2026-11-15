@@ -4,9 +4,9 @@
  * retries the email until the team inbox has it — so a visitor's request is never lost.
  *
  * CRM hand-off (`handOffLead`): only while the landing's own switch `CRM_HANDOFF` is `on` (default
- * off), a demo or DPA lead the landing DID email goes to the same endpoint after the response,
- * marked `emailed: true`, with the edge proof, so the backend can pass it to the Twenty CRM (flag
- * `marketing.crm.twenty`, off by default). It is never emailed or acknowledged twice. Turn it on
+ * off), a demo, DPA or Enterprise lead the landing DID email goes to the same endpoint after the
+ * response, marked `emailed: true`, with the edge proof, so the backend can pass it to the Twenty
+ * CRM (flag `marketing.crm.twenty`, off by default). It is never emailed or acknowledged twice. Turn it on
  * only for an environment whose API runs in the UAE (after the AWS cutover): until then the
  * hand-off would send every lead to the API's current region for nothing.
  *
@@ -16,6 +16,7 @@
  */
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
+import { ENTERPRISE_ACADEMIES, ENTERPRISE_ROLES } from "@academorix/forms/schemas";
 
 import type { Locale } from "../i18n/locale";
 import { HONEYPOT, type FormKind, type FormValues } from "./schemas";
@@ -28,6 +29,46 @@ export function leadFields(values: Record<string, unknown>): { name: string; val
       name,
       value: (Array.isArray(v) ? v.join(", ") : String(v)).slice(0, 2000),
     }));
+}
+
+/** The lead kinds the backend takes (`services/comms/marketing` `LeadKind`, less the AI waitlist). */
+export type BackendLeadKind = "demo" | "dpa" | "beta";
+
+const label = (xs: readonly { id: string; label: string }[], id: unknown) =>
+  xs.find((x) => x.id === id)?.label ?? String(id ?? "");
+
+/**
+ * What the backend receives for a form: its lead kind and the values to send as fields.
+ *
+ * The backend has no Enterprise lead kind (`LeadKind = "demo" | "waitlist" | "dpa" | "beta"`), so
+ * an Enterprise enquiry goes as a `demo` lead in the demo lead's own fields: `form` marks it
+ * ("Enterprise enquiry", for the team inbox when the backend emails it), `academy` carries the
+ * organization, `role` the role and `size` the number of academies (both in words, the CRM's job
+ * title and lead detail), `plan` is `enterprise` (the CRM names the opportunity "… enterprise
+ * plan"). The free-text `message` travels exactly as a demo's does: in the fields, so the
+ * backend's fallback email to the team has it, and never into the CRM (its allow-list,
+ * `CRM_LEAD_FIELDS`, has no message). Pure.
+ */
+export function backendLead<K extends FormKind>(
+  kind: K,
+  values: FormValues<K>,
+): { kind: BackendLeadKind; values: Record<string, unknown> } {
+  if (kind !== "enterprise") return { kind: kind as BackendLeadKind, values };
+  const v = values as FormValues<"enterprise">;
+  return {
+    kind: "demo",
+    values: {
+      form: "Enterprise enquiry",
+      name: v.name,
+      email: v.email,
+      academy: v.organization,
+      role: label(ENTERPRISE_ROLES, v.role),
+      size: label(ENTERPRISE_ACADEMIES, v.academies),
+      plan: "enterprise",
+      message: v.message,
+      consent: v.consent,
+    },
+  };
 }
 
 export async function persistLead<K extends FormKind>(
@@ -52,6 +93,7 @@ export async function persistLead<K extends FormKind>(
     if (!emailed) console.error(`[forms] ${kind} ${ref}: no API origin to keep the submission`);
     return false;
   }
+  const lead = backendLead(kind, values);
   try {
     const res = await fetch(`${mode.baseURL}/public/marketing/website-leads`, {
       method: "POST",
@@ -70,11 +112,11 @@ export async function persistLead<K extends FormKind>(
           : {}),
       },
       body: JSON.stringify({
-        kind,
+        kind: lead.kind,
         ref: id,
         email: values.email,
         locale,
-        fields: leadFields(values as Record<string, unknown>),
+        fields: leadFields(lead.values),
         ...(emailed ? { emailed: true } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
@@ -93,8 +135,11 @@ export async function persistLead<K extends FormKind>(
   }
 }
 
-/** The forms whose leads may go to the CRM: sales requests only (never the beta sign-up). */
-export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa"];
+/**
+ * The forms whose leads may go to the CRM: sales requests only (never the beta sign-up). An
+ * Enterprise enquiry goes as a demo lead (`backendLead`).
+ */
+export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa", "enterprise"];
 
 /** The landing's switch for the CRM hand-off (`CRM_HANDOFF=on`); off when unset. */
 export const crmHandoffOn = (env: Record<string, string | undefined> = process.env): boolean =>
@@ -103,7 +148,7 @@ export const crmHandoffOn = (env: Record<string, string | undefined> = process.e
 /**
  * After a lead was emailed: hand it to the backend for the CRM (best effort, after the response;
  * never throws, never delays or fails the visitor's submission). Nothing is sent unless
- * `CRM_HANDOFF` is on and the form is a demo or DPA request.
+ * `CRM_HANDOFF` is on and the form is a demo, DPA or Enterprise request.
  */
 export async function handOffLead<K extends FormKind>(
   kind: K,

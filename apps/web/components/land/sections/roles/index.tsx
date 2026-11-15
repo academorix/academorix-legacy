@@ -8,12 +8,15 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { RoleChecklist } from "./checklist";
 import { SolutionHero } from "./hero";
 import { JobTour, Jobs } from "./jobs";
 import { PainOutcome } from "./pain";
 import { Procurement, SolutionIntegrations } from "./procurement";
 import { RoleRules } from "./rules";
+import { SportTiles } from "./sport-tiles";
 import { SolutionSteps } from "./steps";
+import { RoleVisibility } from "./visibility";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   solutionHero: SolutionHero,
@@ -24,4 +27,7 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   procurement: Procurement,
   solutionIntegrations: SolutionIntegrations,
   roleRules: RoleRules,
+  sportTiles: SportTiles,
+  roleVisibility: RoleVisibility,
+  roleChecklist: RoleChecklist,
 } as Record<string, ComponentType<SectionProps<never>>>;

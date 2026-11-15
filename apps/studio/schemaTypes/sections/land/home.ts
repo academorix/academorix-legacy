@@ -206,9 +206,124 @@ export const personaCards = defineSection(
   },
 );
 
+/** `CapabilityIcon`: the glyph of a capability card or group. */
+const CAPABILITY_ICONS = [
+  "calendar",
+  "desk",
+  "personPlus",
+  "shield",
+  "badge",
+  "card",
+  "file",
+  "comment",
+  "globe",
+  "megaphone",
+  "chart",
+  "star",
+  "display",
+  "phone",
+  "ai",
+  "pin",
+  "organization",
+  "plug",
+  "tag",
+  "upload",
+  "lock",
+  "grid",
+  "eye",
+].map((value) => ({ title: value, value }));
+
+/** `CapabilityStatus`: the chip beside a capability. */
+const CAPABILITY_STATUSES = [
+  { title: "Coming", value: "coming" },
+  { title: "Add-on", value: "addOn" },
+  { title: "Beta", value: "beta" },
+];
+
+const capabilityItems = (name: string) =>
+  objList(
+    name,
+    "capabilityItem",
+    [
+      str("text", { required: true }),
+      str("status", {
+        list: CAPABILITY_STATUSES,
+        description: "Leave empty for a shipped capability.",
+      }),
+      str("plan", {
+        description: 'The plan it is sold from ("Pro+"), as the price book names it.',
+      }),
+    ],
+    { required: true, preview: { select: { title: "text", subtitle: "status" } } },
+  );
+
+export const homeCapabilities = defineSection(
+  "homeCapabilities",
+  "All capabilities (home)",
+  [
+    str("stripLabel", { required: true, description: 'The strip\'s name: "Capability groups".' }),
+    objList(
+      "groups",
+      "capabilityGroup",
+      [
+        str("anchor", { required: true }),
+        str("title", { required: true }),
+        str("line", { required: true }),
+        str("icon", { required: true, list: CAPABILITY_ICONS }),
+        objList(
+          "cards",
+          "capabilityCard",
+          [
+            str("title", { required: true }),
+            str("icon", { required: true, list: CAPABILITY_ICONS }),
+            text("pain", { required: true, rows: 2 }),
+            capabilityItems("items"),
+            str("href", { required: true, description: "The capability's one home page." }),
+            str("linkLabel", { required: true }),
+          ],
+          { required: true, preview: { select: { title: "title", subtitle: "href" } } },
+        ),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "line" } } },
+    ),
+    obj(
+      "second",
+      [
+        str("anchor", { required: true }),
+        str("stripTitle", { required: true }),
+        str("stripLine", { required: true }),
+        str("icon", { required: true, list: CAPABILITY_ICONS }),
+        str("eyebrow", { required: true }),
+        str("status", { list: CAPABILITY_STATUSES }),
+        str("title", { required: true }),
+        str("titleMark"),
+        text("lede", { required: true, rows: 2 }),
+        typed("cta", "linkRef", { required: true }),
+        typed("link", "linkRef"),
+        capabilityItems("items"),
+      ],
+      { description: "The second product's dark band (Oversight), also the strip's last entry." },
+    ),
+    obj(
+      "labels",
+      [
+        str("coming", { required: true }),
+        str("addOn", { required: true }),
+        str("beta", { required: true }),
+      ],
+      { required: true, description: "The chips' words." },
+    ),
+  ],
+  {
+    description:
+      "Home: every capability grouped, a strip of the groups, and the second product's band.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   homePricing,
   homeApps,
   playerCardHolo,
   personaCards,
+  homeCapabilities,
 ];

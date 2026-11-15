@@ -212,8 +212,105 @@ export interface PersonaCardsSection extends SectionBase {
   officialPhoto?: string;
 }
 
+/* ------------------------------------------------------------------------ all capabilities */
+
+/** The glyph of a capability card or group (drawn from `@gravity-ui/icons`; `ai` is the AI mark). */
+export type CapabilityIcon =
+  | "calendar"
+  | "desk"
+  | "personPlus"
+  | "shield"
+  | "badge"
+  | "card"
+  | "file"
+  | "comment"
+  | "globe"
+  | "megaphone"
+  | "chart"
+  | "star"
+  | "display"
+  | "phone"
+  | "ai"
+  | "pin"
+  | "organization"
+  | "plug"
+  | "tag"
+  | "upload"
+  | "lock"
+  | "grid"
+  | "eye";
+
+/** The chip beside a capability: not shipped yet, sold as an add-on, or in beta. */
+export type CapabilityStatus = "coming" | "addOn" | "beta";
+
+/** One line of a capability card. */
+export interface CapabilityItem {
+  text: string;
+  status?: CapabilityStatus;
+  /** The plan it is sold from ("Pro+"), from the price book's plan names. */
+  plan?: string;
+}
+
+/** One capability: its home page, the pain it answers and what it holds. */
+export interface CapabilityCard {
+  title: string;
+  icon: CapabilityIcon;
+  /** The pain, in the academy's words. */
+  pain: string;
+  items: CapabilityItem[];
+  /** The capability's one home page (CONTENT-MAP). */
+  href: string;
+  /** "Explore Schedule and attendance". */
+  linkLabel: string;
+}
+
+/** A group of capabilities under its own head ("Run the day"). */
+export interface CapabilityGroup {
+  /** The group's in-page anchor (the strip links to it). */
+  anchor: string;
+  title: string;
+  /** "From the timetable to the front door." */
+  line: string;
+  icon: CapabilityIcon;
+  cards: CapabilityCard[];
+}
+
+/**
+ * `homeCapabilities` — every capability, grouped (board LandHomeCapabilities): the head, a strip
+ * of the groups (links to their anchors, the one in view marked), each group's head and cards,
+ * and the dark band of the second product (Oversight) with its own list.
+ */
+export interface HomeCapabilitiesSection extends SectionBase {
+  _type: "homeCapabilities";
+  /** The strip's accessible name: "Capability groups". */
+  stripLabel: string;
+  groups: CapabilityGroup[];
+  /** The second product's band (Oversight); also the strip's last entry. */
+  second?: {
+    anchor: string;
+    /** The strip's entry: "Oversight" / "A second product". */
+    stripTitle: string;
+    stripLine: string;
+    icon: CapabilityIcon;
+    eyebrow: string;
+    /** The chip beside the eyebrow. */
+    status?: CapabilityStatus;
+    title: string;
+    titleMark?: string;
+    lede: string;
+    /** "Request a briefing". */
+    cta: LinkRef;
+    /** "About Oversight". */
+    link?: LinkRef;
+    items: CapabilityItem[];
+  };
+  /** The chips' words. */
+  labels: { coming: string; addOn: string; beta: string };
+}
+
 export type LandHomeSection =
   | HomePricingSection
   | HomeAppsSection
   | PlayerCardHoloSection
-  | PersonaCardsSection;
+  | PersonaCardsSection
+  | HomeCapabilitiesSection;

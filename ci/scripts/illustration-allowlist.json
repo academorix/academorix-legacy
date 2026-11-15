@@ -46,7 +46,7 @@
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",
   "apps/web/components/land/sections/ai/scenes.tsx": "a world map of where data is stored and processed (data: Natural Earth land, no borders)",
-  "apps/web/components/land/sections/coach-studio/pitch.tsx": "Coach Studio showcase pitch: a diagram of the mechanism (the board playing a drill in steps, a shape moving the players), ground from the sport registry's pitch geometry",
+  "apps/web/components/land/sections/coach-studio/layers-art.tsx": "Coach Studio layer stack: a diagram of the mechanism (the board built from its seven real layers, each plane's drawing and the leader lines naming them)",
   "apps/web/components/land/sections/trust/map-drawing.tsx": "the residency map: a diagram of where academy data is stored and processed (dotted land, arcs from data), allowed by the standard",
   "apps/web/components/marketing/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/web/components/marketing/ai/engine-illustration.tsx": "a diagram of a mechanism (the Engine), allowed by the standard",
@@ -60,5 +60,6 @@
   "apps/web/components/site/spot-illustration.tsx": "renderer of the brand illustration set",
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
-  "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library"
+  "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
+  "apps/web/components/land/sections/integrations/provider-mark.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in marks.ts"
 }

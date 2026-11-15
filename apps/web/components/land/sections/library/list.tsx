@@ -16,8 +16,8 @@ import {
   type IconKey,
   type LibraryDoc,
   type LibraryListSection,
-  type PostDoc,
 } from "@/lib/marketing/content";
+import { itemsOf } from "@/lib/marketing/content/collections";
 
 import { More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -38,9 +38,8 @@ export async function loadCollection(
   collection: LibraryListSection["collection"],
   locale: Locale,
 ): Promise<LibraryDoc[]> {
-  const def = COLLECTIONS[collection];
-  const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
-  return def.kind ? docs.filter((d) => (d as PostDoc).kind === def.kind) : docs;
+  const docs = (await getLibrary(COLLECTIONS[collection].type, locale)) as LibraryDoc[];
+  return itemsOf(collection, docs);
 }
 
 function Help({

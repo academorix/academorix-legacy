@@ -9,7 +9,7 @@
  * coming, and its flag come from the data-region registry in `@academorix/domain`
  * (`data-regions.ts`). A place's words may carry `{cloudRegion}`, filled from that registry.
  */
-import type { Cta, SectionBase } from "../core";
+import type { Cta, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ProductShot } from "../land";
 
@@ -108,4 +108,154 @@ export interface TrustResidencyMap {
   link?: { label: string; href: string };
 }
 
-export type LandTrustSection = TrustHeroSection | TrustAccessSection;
+/* ------------------------------------------------- trust centre, security and data residency */
+
+/** One provider row of `subProcessorTable`. */
+export interface SubProcessorRow {
+  purpose: string;
+  data: string;
+  /** Where it is processed, as words ("UAE · me-central-1", "Global network"). */
+  location: string;
+  /** ISO code of the flag beside `location` (`AE`, `US`, `EU`, `SA`); none for a global network. */
+  country?: string;
+  /** The provider's name, drawn as its tile. */
+  provider: string;
+}
+
+/**
+ * `subProcessorTable` — the trust centre's provider table, grouped by purpose ("Core
+ * infrastructure", "AI", …): purpose, data, location with its flag, and the provider's tile.
+ */
+export interface SubProcessorTableSection extends SectionBase {
+  _type: "subProcessorTable";
+  /** The four column heads: purpose, data, location, provider. */
+  columns: string[];
+  groups: { label: string; rows: SubProcessorRow[] }[];
+  note?: string;
+}
+
+/** `trustSays` — a strip of short statements in display type, each with a line under it. */
+export interface TrustSaysSection extends SectionBase {
+  _type: "trustSays";
+  items: { title: string; body: string; link?: LinkRef }[];
+}
+
+/**
+ * `trustRow` — words beside a screen (security and data residency): eyebrow, title, lede,
+ * checks and a link on one side; on the other a shot with its caption. `aside` is a second, small
+ * screen under the words.
+ */
+export interface TrustRowSection extends SectionBase {
+  _type: "trustRow";
+  checks?: string[];
+  link?: LinkRef;
+  /** The shot on the start side. */
+  flip?: boolean;
+  shot: ProductShot;
+  /** The caption's bold first words ("Backups"); the rest is `shot.caption`. */
+  captionLead?: string;
+  aside?: ProductShot;
+}
+
+/**
+ * `trustWalls` — tenant isolation: the words and checks beside the drawing of a request passing
+ * two checks (the application, then the database) and landing on its own academy's rows only.
+ */
+export interface TrustWallsSection extends SectionBase {
+  _type: "trustWalls";
+  checks?: string[];
+  flow: {
+    /** "A request" and what it asks ("Open the U12 Girls register"). */
+    requestLabel: string;
+    request: string;
+    steps: { title: string; body: string; icon?: IconKey }[];
+    /** The two outcomes: its own academy's rows, and another academy's (none). */
+    outcomes: { title: string; body: string; kind: "own" | "none" }[];
+  };
+  /** The line under the drawing, a bold start and the rest. */
+  captionLead?: string;
+  caption?: string;
+}
+
+/**
+ * `trustSteps` — numbered steps as cards (incident response, how an AI question travels), with an
+ * optional row of rules under them. `split`: the lede sits beside the title on wide screens.
+ */
+export interface TrustStepsSection extends SectionBase {
+  _type: "trustSteps";
+  split?: boolean;
+  items: { title: string; body: string }[];
+  rules?: { title: string; items: string[] };
+}
+
+/**
+ * `trustCards` — cards with an icon (responsible disclosure, the data tools). `layout: "side"`
+ * puts the head beside the cards (with its links); `"below"` puts the cards under a split head.
+ */
+export interface TrustCardsSection extends SectionBase {
+  _type: "trustCards";
+  layout?: "side" | "below";
+  links?: LinkRef[];
+  items: { icon?: IconKey; title: string; body: string }[];
+  note?: string;
+}
+
+/** `trustRoadmap` — what holds today and what comes next, as columns under a status chip. */
+export interface TrustRoadmapSection extends SectionBase {
+  _type: "trustRoadmap";
+  items: { chip: string; tone?: "ok" | "next"; title: string; points: string[] }[];
+}
+
+/** One row of `trustProviders`' ledger: what a provider receives and where. */
+export interface TrustProviderRow {
+  title: string;
+  body: string;
+  providers: string[];
+  where: string;
+  whereNote?: string;
+}
+
+/**
+ * `trustProviders` — the providers by name: the head (with its links) beside either plain name
+ * tiles (`tiles`) or a ledger of what each receives and where (`rows`).
+ */
+export interface TrustProvidersSection extends SectionBase {
+  _type: "trustProviders";
+  links?: LinkRef[];
+  tiles?: string[];
+  rows?: TrustProviderRow[];
+  note?: string;
+}
+
+/**
+ * `regionCells` — one card per data region. A cell whose `key` is a data region of the registry
+ * (`uae`, `ksa`) takes live or coming from the registry; a planned one is left out.
+ */
+export interface RegionCellsSection extends SectionBase {
+  _type: "regionCells";
+  cells: {
+    key: string;
+    name: string;
+    /** The chip's word ("Live", "Coming"). */
+    chip: string;
+    /** For a cell the registry does not list. */
+    status?: "live" | "coming";
+    /** ISO code of the flag (`AE`, `SA`, `EU`); a registry region gives its own. */
+    flag?: string;
+    body: string;
+    points: string[];
+  }[];
+}
+
+export type LandTrustSection =
+  | TrustHeroSection
+  | TrustAccessSection
+  | SubProcessorTableSection
+  | TrustSaysSection
+  | TrustRowSection
+  | TrustWallsSection
+  | TrustStepsSection
+  | TrustCardsSection
+  | TrustRoadmapSection
+  | TrustProvidersSection
+  | RegionCellsSection;

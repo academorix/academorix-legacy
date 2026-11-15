@@ -8,6 +8,8 @@ import {
   demoSchema,
   DPA_EMPTY,
   dpaSchema,
+  ENTERPRISE_EMPTY,
+  enterpriseSchema,
   pickupPersonForm,
   toPickupDraft,
   WAITLIST_EMPTY,
@@ -234,6 +236,39 @@ describe("landing schemas (shared with the route handlers)", () => {
     };
     expect(demoSchema.safeParse(valid).success).toBe(true);
     expect(demoSchema.safeParse({ ...valid, role: "ceo" }).success).toBe(false);
+  });
+
+  it("enterprise: role and academies are closed lists; the message is optional", () => {
+    const e = zodIssuesToFieldErrors(enterpriseSchema.safeParse(ENTERPRISE_EMPTY).error!.issues);
+    expect(e).toEqual({
+      name: "Enter your full name.",
+      email: "Enter a work email, like name@academy.com.",
+      organization: "Enter your organization's name.",
+      role: "Choose your role.",
+      academies: "Choose how many academies.",
+      consent: "We need your permission to contact you about this request.",
+    });
+    const valid = {
+      name: "  Reem Haddad ",
+      email: "reem@group.example",
+      organization: "Gulf Sports Group",
+      role: "operations",
+      academies: "2-5",
+      consent: true,
+    };
+    const ok = enterpriseSchema.parse(valid);
+    expect(ok.name).toBe("Reem Haddad");
+    expect(ok.message).toBeUndefined();
+    for (const academies of ["branches", "2-5", "gt5", "authority"])
+      expect(enterpriseSchema.safeParse({ ...valid, academies }).success).toBe(true);
+    for (const role of ["owner", "operations", "finance", "official", "it"])
+      expect(enterpriseSchema.safeParse({ ...valid, role }).success).toBe(true);
+    expect(enterpriseSchema.safeParse({ ...valid, role: "coach" }).success).toBe(false);
+    expect(enterpriseSchema.safeParse({ ...valid, academies: "lt50" }).success).toBe(false);
+    const long = zodIssuesToFieldErrors(
+      enterpriseSchema.safeParse({ ...valid, message: "x".repeat(2001) }).error!.issues,
+    );
+    expect(long).toEqual({ message: "Keep it under 2,000 characters." });
   });
 
   it("dpa", () => {

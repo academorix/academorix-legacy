@@ -3,7 +3,8 @@ import { z } from "zod";
 import { defineForm } from "../core/define-form";
 
 /*
- * Landing forms (apps/web): waitlist (/ai), book-a-demo (/demo) and DPA request (/trust).
+ * Landing forms (apps/web): waitlist (/ai), mobile beta (/download), book-a-demo (/demo),
+ * Enterprise enquiry (/enterprise) and DPA request (/trust).
  * One schema per form, used by the client form AND the route handler that receives it, so
  * the browser and the server agree on every rule and message. Outputs are trimmed.
  *
@@ -223,6 +224,80 @@ export const demoForm = defineForm<
     {
       name: "consent",
       label: "Academorix may contact me about this demo. No newsletters unless I ask.",
+      kind: "switch",
+      required: true,
+    },
+  ],
+});
+
+// --- Enterprise enquiry (/enterprise) ----------------------------------------------------
+
+/** The Enterprise contact form's roles (ids match the CMS section `entContact.form.roles`). */
+export const ENTERPRISE_ROLES = [
+  { id: "owner", label: "Owner or director" },
+  { id: "operations", label: "Operations or academy manager" },
+  { id: "finance", label: "Finance" },
+  { id: "official", label: "Federation or authority official" },
+  { id: "it", label: "IT or data protection" },
+] as const;
+
+/** How many academies (ids match the CMS section `entContact.form.academyOptions`). */
+export const ENTERPRISE_ACADEMIES = [
+  { id: "branches", label: "One academy, several branches" },
+  { id: "2-5", label: "2 to 5 academies" },
+  { id: "gt5", label: "More than 5 academies" },
+  { id: "authority", label: "A federation or authority" },
+] as const;
+
+export const enterpriseSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name."),
+  email: workEmail,
+  organization: z.string().trim().min(2, "Enter your organization's name."),
+  role: z.enum(ids(ENTERPRISE_ROLES), { error: "Choose your role." }),
+  academies: z.enum(ids(ENTERPRISE_ACADEMIES), { error: "Choose how many academies." }),
+  message: z.string().trim().max(2000, "Keep it under 2,000 characters.").optional(),
+  consent: z.literal(true, {
+    error: "We need your permission to contact you about this request.",
+  }),
+});
+export type EnterpriseInput = z.input<typeof enterpriseSchema>;
+export type EnterpriseRequest = z.output<typeof enterpriseSchema>;
+
+export const ENTERPRISE_EMPTY = {
+  name: "",
+  email: "",
+  organization: "",
+  role: null,
+  academies: null,
+  message: "",
+  consent: false,
+};
+
+export const enterpriseForm = defineForm({
+  id: "landing.enterprise",
+  schema: enterpriseSchema,
+  fields: [
+    { name: "name", label: "Full name", kind: "text", required: true, autoComplete: "name" },
+    { name: "email", label: "Work email", kind: "email", required: true, autoComplete: "email" },
+    {
+      name: "organization",
+      label: "Organization",
+      kind: "text",
+      required: true,
+      autoComplete: "organization",
+    },
+    { name: "role", label: "Your role", kind: "select", required: true, options: ENTERPRISE_ROLES },
+    {
+      name: "academies",
+      label: "Academies",
+      kind: "select",
+      required: true,
+      options: ENTERPRISE_ACADEMIES,
+    },
+    { name: "message", label: "Message (optional)", kind: "textarea" },
+    {
+      name: "consent",
+      label: "Academorix may contact me about this request. No newsletters unless I ask.",
       kind: "switch",
       required: true,
     },

@@ -417,7 +417,8 @@ export function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
                   ) : null}
                 </span>
                 <span className="ld-small text-muted">
-                  {it.body} {section.note}
+                  {it.body}
+                  {section.note ? ` ${section.note}` : null}
                 </span>
               </span>
             </li>

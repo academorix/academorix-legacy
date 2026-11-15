@@ -1,0 +1,198 @@
+/**
+ * New section types of the "oversight" area of the 2026-11 redesign: the Academorix Oversight page
+ * (`/oversight`, boards LandOversightP1–P3 and LandOversightPhoneP1–P4), a dark page for sports
+ * authorities and federations, in beta by invitation. Each is `{ _type, _key, ...fields }`
+ * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/oversight.ts` and
+ * drawn by `apps/web/components/land/sections/oversight/`.
+ *
+ * Every word is here. The authority in the pictures is invented (the National Youth Sport
+ * Authority) and every figure in them is sample data; no real authority, emblem, flag or seal.
+ * `anchor` is the section's in-page id, as the product bar lists it for the page.
+ */
+import type { Cta, SectionBase } from "../core";
+import type { ProductShot, ShipStatus } from "../land";
+
+/** The page's own small icon set (UI icons from @gravity-ui, mapped in the area's components). */
+export type OvsIconKey =
+  | "grid"
+  | "layers"
+  | "checklist"
+  | "folder"
+  | "search"
+  | "building"
+  | "persons"
+  | "shield"
+  | "lock";
+
+/** The small label over a title: a slanted mark, the strong words, then muted words. */
+export interface OvsLabel {
+  /** The strong words, e.g. "Know". */
+  lead: string;
+  /** Muted words after a middle dot, e.g. "Beta, by invitation". */
+  rest?: string;
+}
+
+/** A boxed statement: a small kicker ("Today", "The worry"), a display line and a sentence. */
+export interface OvsStatement {
+  kicker: string;
+  title: string;
+  body: string;
+}
+
+/**
+ * `ovsHero` — the national picture: label, the page title with its last words in the mark
+ * colour, a sentence, "Request a briefing" (lime) and a quiet action, the strip of Oversight's
+ * parts with this one lit, who it is for, and the command centre cut by the section's edge.
+ */
+export interface OvsHeroSection extends SectionBase {
+  _type: "ovsHero";
+  label: OvsLabel;
+  title: string;
+  body: string;
+  ctas: Cta[];
+  /** Accessible name of the phone's sticky bar that repeats the lime action. */
+  stickyLabel: string;
+  /** Accessible name of the parts strip, e.g. "Parts of Oversight". */
+  partsLabel: string;
+  /** The parts of Oversight; the `current` one is lit and its label shown beside the strip. */
+  parts: { label: string; icon: OvsIconKey; current?: boolean }[];
+  /** Words added to the current part's accessible name, e.g. "this page". */
+  currentLabel: string;
+  /** Accessible name of the audience list. */
+  audienceLabel: string;
+  audience: { icon: OvsIconKey; title: string; text: string }[];
+  /** The command centre on wide screens. */
+  shot: ProductShot;
+  /** The same screen as the phone board crops it. */
+  phoneShot?: ProductShot;
+}
+
+/** `ovsPain` — the note under the hero picture, a title and three "Today" statements. */
+export interface OvsPainSection extends SectionBase {
+  _type: "ovsPain";
+  /** One line about the sample data, with the slanted bar of a caption. */
+  note?: string;
+  title: string;
+  items: OvsStatement[];
+}
+
+/** One card of an `ovsCards` row: a part of a screen in its tray, then words. */
+export interface OvsCard {
+  /** In-page id of this card (a product bar topic that points inside a row). */
+  anchor?: string;
+  title: string;
+  body: string;
+  shot: ProductShot;
+}
+
+/** `ovsCards` — label and title beside a sentence, then three framed crops with words. */
+export interface OvsCardsSection extends SectionBase {
+  _type: "ovsCards";
+  label: OvsLabel;
+  title: string;
+  cards: OvsCard[];
+}
+
+/** `ovsPrivacy` — privacy by levels: the worry, the promise and its rules beside the screen, then what is never shown. */
+export interface OvsPrivacySection extends SectionBase {
+  _type: "ovsPrivacy";
+  label: OvsLabel;
+  worry: OvsStatement;
+  title: string;
+  checks: string[];
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  never: {
+    title: string;
+    /** Beside the title, e.g. "Set by Academorix, not by a setting". */
+    note: string;
+    items: string[];
+    footnote?: string;
+  };
+}
+
+/** `ovsBuilt` — what is in the beta: three checklists, then more chips and the sign-in and map providers. */
+export interface OvsBuiltSection extends SectionBase {
+  _type: "ovsBuilt";
+  label: OvsLabel;
+  title: string;
+  note?: string;
+  columns: { icon: OvsIconKey; title: string; items: string[] }[];
+  also: { label: string; items: string[] };
+  /** Providers by name only, as the product's code lists them. */
+  providers: { label: string; items: string[] };
+}
+
+/** `ovsCase` — a sample story: the academy's screens beside a dated timeline. */
+export interface OvsCaseSection extends SectionBase {
+  _type: "ovsCase";
+  label: OvsLabel;
+  title: string;
+  shot: ProductShot;
+  phoneShot?: ProductShot;
+  /** The sample academy in one line, e.g. "Elite Sports Academy · 3 branches · 412 athletes". */
+  meta: string;
+  caseTitle: string;
+  body: string;
+  timeline: { when: string; text: string }[];
+}
+
+/** `ovsStart` — from a briefing to a pilot: four steps, pricing in short, and the questions. */
+export interface OvsStartSection extends SectionBase {
+  _type: "ovsStart";
+  label: OvsLabel;
+  title: string;
+  steps: { number: string; status: Exclude<ShipStatus, "shipped">; title: string; body: string }[];
+  askedTitle: string;
+  plan: {
+    title: string;
+    status?: Exclude<ShipStatus, "shipped">;
+    rows: { term: string; value: string }[];
+  };
+  faq: { q: string; a: string }[];
+}
+
+/** A choice the briefing form sends by its id. */
+export interface OvsOption {
+  id: string;
+  label: string;
+}
+
+/** `ovsBriefing` — "Request a briefing": who reads it, the next steps and the form. */
+export interface OvsBriefingSection extends SectionBase {
+  _type: "ovsBriefing";
+  label: OvsLabel;
+  title: string;
+  steps: string[];
+  form: {
+    namePlaceholder: string;
+    emailPlaceholder: string;
+    organization: string;
+    organizationPlaceholder: string;
+    role: string;
+    rolePlaceholder: string;
+    roles: OvsOption[];
+    scope: string;
+    scopeOptions: OvsOption[];
+    message: string;
+    optional: string;
+    messagePlaceholder: string;
+    consent: string;
+    submit: string;
+    note: string;
+    successTitle: string;
+    /** `{email}` is the visitor's address. */
+    successBody: string;
+    errors: { organization: string; role: string; scope: string; consent: string };
+  };
+}
+
+export type LandOversightSection =
+  | OvsHeroSection
+  | OvsPainSection
+  | OvsCardsSection
+  | OvsPrivacySection
+  | OvsBuiltSection
+  | OvsCaseSection
+  | OvsStartSection
+  | OvsBriefingSection;

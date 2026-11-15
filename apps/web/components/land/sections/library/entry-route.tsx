@@ -6,7 +6,10 @@
  * pending" notice where the English document stands in, the template download (or the note that
  * the file is on its way), the webinar's register / recording link, the case study's results,
  * "More in <hub>" and Article JSON-LD for posts and help articles. The locale comes from the
- * route's `[locale]` segment.
+ * route's `[locale]` segment. Case studies, webinars and help articles have no page here any more
+ * (`detail: false` in `collections.ts`; next.config.mjs redirects their addresses); their branches
+ * below stay for when a collection returns. "Back to" leads to the type's own index, or to its
+ * shelf on `/resources` while it has fewer than six items.
  */
 import { ArrowLeft, CircleInfo, Person } from "@gravity-ui/icons";
 import { buttonVariants, cn } from "@heroui/styles";
@@ -29,6 +32,7 @@ import {
   type LibraryDoc,
   type PostDoc,
 } from "@/lib/marketing/content";
+import { hubHref as listHref, itemsOf } from "@/lib/marketing/content/collections";
 import { fill } from "@/lib/marketing/copy";
 import { libraryLocales, pathMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
@@ -54,12 +58,13 @@ async function load(hub: string, slug: string, locale: Locale) {
   return { collection, doc: doc as LibraryDoc };
 }
 
-async function others(collection: LibraryCollection, doc: LibraryDoc, locale: Locale) {
-  const def = COLLECTIONS[collection];
-  const all = (await getLibrary(def.type, locale)) as LibraryDoc[];
-  return all
-    .filter((d) => d.slug !== doc.slug && (!def.kind || (d as PostDoc).kind === def.kind))
-    .slice(0, 3);
+/** The collection's items: how many (its index or its shelf on the hub) and three others. */
+async function siblings(collection: LibraryCollection, doc: LibraryDoc, locale: Locale) {
+  const all = itemsOf(
+    collection,
+    (await getLibrary(COLLECTIONS[collection].type, locale)) as LibraryDoc[],
+  );
+  return { count: all.length, more: all.filter((d) => d.slug !== doc.slug).slice(0, 3) };
 }
 
 /** What a template or a webinar lets you do: download, register, watch; or the note why not yet. */
@@ -106,15 +111,17 @@ function EntryActions({ doc, labels }: { doc: LibraryDoc; labels: LibraryLabels 
 
 export function libraryEntryRoute() {
   return {
+    /** Documents with a page of their own: not the changelog, a withdrawn collection or help. */
     async generateStaticParams({ params }: { params: { locale: string } }) {
       const locale = isLocale(params?.locale) ? params.locale : DEFAULT_LOCALE;
       const out: { slug: string; entry: string }[] = [];
-      for (const def of Object.values(COLLECTIONS)) {
+      for (const [collection, def] of Object.entries(COLLECTIONS) as [
+        LibraryCollection,
+        (typeof COLLECTIONS)[LibraryCollection],
+      ][]) {
         if (!def.detail) continue;
         const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
-        for (const d of docs)
-          if (!def.kind || (d as PostDoc).kind === def.kind)
-            out.push({ slug: def.hub, entry: d.slug });
+        for (const d of itemsOf(collection, docs)) out.push({ slug: def.hub, entry: d.slug });
       }
       return out;
     },
@@ -138,14 +145,15 @@ export function libraryEntryRoute() {
       const found = await load(slug, entry, locale);
       if (!found) notFound();
       const { doc, collection } = found;
-      const [settings, hub, more] = await Promise.all([
+      const [settings, hub, { count, more }] = await Promise.all([
         getSiteSettings(locale),
         getPage("resource", COLLECTIONS[collection].hub, locale),
-        others(collection, doc, locale),
+        siblings(collection, doc, locale),
       ]);
       const labels = settings.labels.library;
       const hubTitle = hub?.title ?? COLLECTIONS[collection].hub;
-      const hubHref = localePath(`/resources/${COLLECTIONS[collection].hub}`, locale);
+      // Its own index from six items, else its shelf on /resources (PAGE-TYPES section 6).
+      const hubHref = localePath(listHref(collection, count), locale);
       const tag = cardTag(doc, labels);
       // The hub's closing band (its words live in the hub's document) closes the entry too.
       const hubCta = hub?.sections.find((s): s is CtaSection => s._type === "cta");

@@ -1,0 +1,862 @@
+/**
+ * Documents of the "integrations" area in the 2026-11 redesign (part of the local snapshot, the
+ * seed of the Sanity dataset): the directory `/integrations` (board LandIntegrations, canvas
+ * v21-3) and one page per provider at `/integrations/<slug>` (board LandIntegrationDetail, drawn
+ * for QuickBooks). Both pages are new: no earlier document had these slugs.
+ *
+ * Which providers exist, their category and status come from the product's catalogue
+ * (`components/land/sections/integrations/catalogue.ts` over `INTEGRATIONS` in
+ * `@academorix/domain`): one detail document is made per catalogue entry. Prices, plan names and
+ * allowances come from the price book (`ADD_ONS`, `ACADEMY_PLANS`, `TRIAL_DAYS`). What each
+ * connection does, sees and leaves behind repeats the console's own Connectors copy
+ * (`console.settings.connectors.*` in `@academorix/i18n`), the words the product shows the
+ * academy. QuickBooks carries the board's full page; Xero and Odoo share its accounting words
+ * with their own name (the country an accounting provider processes data in is named only where
+ * the board names it).
+ */
+import {
+  ACADEMY_PLANS,
+  ADD_ONS,
+  TRIAL_DAYS,
+  formatMoney,
+  type AcademyPlanId,
+} from "@academorix/domain";
+
+import {
+  INTEGRATION_DIRECTORY,
+  INTEGRATION_DOC_PREFIX,
+  integrationBySlug,
+  integrationNeighbours,
+  integrationsAlike,
+  integrationsIn,
+  type IntegrationCategory,
+  type IntegrationEntry,
+} from "../../../../../components/land/sections/integrations/catalogue";
+import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import type {
+  AnyDoc,
+  IntegrationBodySection,
+  IntegrationHeroSection,
+  IntegrationsCloseSection,
+  IntegrationsWordsSection,
+  PageDoc,
+  ProductShot,
+  Section,
+} from "../../schema";
+
+/* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
+
+const PLAN = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
+const andList = (names: string[], word = "and"): string =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
+const count = (n: number) => new Intl.NumberFormat("en").format(n);
+const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
+
+const FREE = "Free · every plan";
+const INCLUDED = "Included";
+const TRIAL = `Start ${TRIAL_DAYS}-day free trial`;
+const FINE = "The trial needs no card. No VAT is charged on Academorix prices.";
+
+/**
+ * A card's price line. An add-on on sale shows its plan or its lowest price per unit; one that
+ * is not on sale yet charges nothing today, so the card reads as the board draws it.
+ */
+function priceLine(e: IntegrationEntry): string {
+  if (e.price.kind === "free") return FREE;
+  if (e.price.kind === "included") return INCLUDED;
+  const def = ADD_ONS[e.price.addOn];
+  if (def.launchState !== "live") return FREE;
+  if (def.kind === "feature" && def.minimumPlan) return `API from ${PLAN(def.minimumPlan)}`;
+  const units = Object.values(def.perPlan)
+    .map((on) => ("perUnit" in on && on.perUnit ? on.perUnit.AED : null))
+    .filter((v): v is number => v !== null);
+  return units.length ? `From ${aed(Math.min(...units))} per athlete a month` : FREE;
+}
+
+/** The developer API: the first plan that includes it and its monthly requests there. */
+function apiTerms(): string {
+  const def = ADD_ONS.developer_api;
+  const plan = def.minimumPlan;
+  if (!plan) return "";
+  const on = def.perPlan[plan];
+  const qty = on.kind === "included" && on.quantity ? on.quantity : null;
+  return qty
+    ? `Included from ${PLAN(plan)}, with ${count(qty)} requests a month.`
+    : `Included from ${PLAN(plan)}.`;
+}
+
+/* ─── Shared words ──────────────────────────────────────────────────────────────────────── */
+
+const CATEGORY: Record<IntegrationCategory, { name: string; lede: string }> = {
+  payments: {
+    name: "Payments",
+    lede: "Get paid by card, with the money going straight to your academy.",
+  },
+  messaging: {
+    name: "Messaging",
+    lede: "Reach families where they read: texts, WhatsApp and email.",
+  },
+  accounting: {
+    name: "Accounting",
+    lede: "Keep your books in step with every invoice and payment.",
+  },
+  calendar: { name: "Calendar", lede: "Sessions in the calendars people already open." },
+  wearables: { name: "Wearables", lede: "Measured data, with a guardian's yes first." },
+  ads: { name: "Ads and social", lede: "Find new families, and see which ad worked." },
+  signin: {
+    name: "Sign-in and support",
+    lede: "Sign in your way, and get help without leaving the console.",
+  },
+  automation: {
+    name: "Automation and developers",
+    lede: "Send events to your own tools and read your own data.",
+  },
+};
+
+/** One line per provider, as its card says it (board LandIntegrations). */
+const BLURB: Record<string, string> = {
+  stripe: "Take card payments from families and get paid out to your bank.",
+  unifonic: "Send texts under your own sender name through your Unifonic account.",
+  twilio: "Send texts through your own Twilio account, billed by Twilio.",
+  whatsapp: "Message families on your own WhatsApp account, billed by Meta.",
+  resend: "Email delivery for invoices, reminders and messages from your address.",
+  quickbooks: "Post invoices and payments to your QuickBooks books as they happen.",
+  xero: "Post invoices and payments to your Xero books as they happen.",
+  odoo: "Post invoices and payments to your Odoo books as they happen.",
+  "google-calendar": "Sessions in the calendar staff and families already open. Outlook follows.",
+  footbar: "Bring measured session data into athlete records, with a guardian's yes.",
+  meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
+  tiktok: "Reach families on TikTok from the same ads app.",
+  "uae-pass": "Let adults sign in with their UAE PASS.",
+  intercom: "Chat with the Academorix team from inside the console.",
+  zapier: "Connect Academorix to the other apps you use, through signed webhooks.",
+  "webhooks-api": "Signed events with retries and a delivery log, and an API from Business.",
+};
+
+const blurb = (e: IntegrationEntry) =>
+  e.slug === "webhooks-api" && ADD_ONS.developer_api.minimumPlan
+    ? `Signed events with retries and a delivery log, and an API from ${PLAN(ADD_ONS.developer_api.minimumPlan)}.`
+    : (BLURB[e.slug] ?? "");
+
+const WORDS: IntegrationsWordsSection = {
+  _type: "integrationsWords",
+  _key: "words",
+  categories: (Object.keys(CATEGORY) as IntegrationCategory[]).map((key) => ({
+    key,
+    ...CATEGORY[key],
+  })),
+  entries: INTEGRATION_DIRECTORY.map((e) => ({
+    slug: e.slug,
+    blurb: blurb(e),
+    price: priceLine(e),
+  })),
+  live: "Live",
+  coming: "Coming",
+  by: "By Academorix",
+  cardLabel: "{name}, {status}",
+};
+
+const DIRECTORY_CLOSE: IntegrationsCloseSection = {
+  _type: "integrationsClose",
+  _key: "close",
+  eyebrow: "Integrations",
+  title: "Your tools, connected.",
+  titleMark: "connected.",
+  body: "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.",
+  primary: { label: TRIAL, href: START_TRIAL_HREF },
+  secondary: { label: "Book a demo", href: DEMO_HREF },
+  fine: FINE,
+};
+
+/* ─── /integrations ─────────────────────────────────────────────────────────────────────── */
+
+const comingNames = INTEGRATION_DIRECTORY.filter(
+  (e) => e.status === "coming" && e.category !== "ads",
+).map((e) => e.name);
+
+const connectorShot: ProductShot = {
+  frame: "window",
+  src: "/shots/integrations/connector-footbar.webp",
+  width: 1600,
+  height: 726,
+  alt: "A connector's own page: what it can see and change, who connected it, and what stops and what stays if it is disconnected",
+  caption:
+    "A connector's own page in the console: what it can see, who connected it, and what happens on disconnect.",
+};
+
+const directory: PageDoc = {
+  _type: "page",
+  _id: "page.integrations",
+  slug: "integrations",
+  path: "/integrations",
+  title: "Integrations",
+  seo: {
+    title: "Integrations: Stripe, WhatsApp, accounting and more",
+    description:
+      "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.",
+  },
+  sections: [
+    WORDS,
+    {
+      _type: "integrationsHero",
+      _key: "hero",
+      anchor: "overview",
+      eyebrow: "Integrations",
+      summary: "{count} connections, one directory",
+      title: "Does it work with Stripe, WhatsApp, our calendar?",
+      titleMark: "our calendar?",
+      body: "Yes, and each connection says what it does with your data. Connect your own accounts from the console, free on every plan, and see what is live today and what is coming next.",
+      primary: { label: TRIAL, href: START_TRIAL_HREF },
+      secondary: { label: "How Apps works", href: "/product/apps" },
+      mosaicLabel: "Providers an academy can connect, by category",
+      liveKey: "Live today: {count}",
+      comingKey: "Coming: {count}",
+      worksWith: "Works with, not endorsed by",
+      pointsLabel: "How connections work",
+      points: [
+        {
+          icon: "tag",
+          title: "Free and never metered",
+          body: "Connecting your own Stripe, Unifonic, Twilio, WhatsApp or Footbar account costs nothing.",
+        },
+        {
+          icon: "shield",
+          title: "Told before, logged after",
+          body: "What it reads, what it changes and where it runs, in plain words.",
+        },
+        {
+          icon: "key",
+          title: "Yours to switch off",
+          body: "Disconnect any time. The screen says what stops and what stays.",
+        },
+      ],
+    },
+    {
+      _type: "integrationsDirectory",
+      _key: "directory",
+      anchor: "directory",
+      filterLabel: "Filter integrations",
+      viewTitle: "View",
+      searchLabel: "Search integrations",
+      allCategories: "All categories",
+      categoryLabel: "Category",
+      statusLabel: "Status",
+      allStatus: "All {count}",
+      liveStatus: "Live {count}",
+      comingStatus: "Coming {count}",
+      categoriesLabel: "Categories",
+      note: "Every connection here is built and kept up by Academorix.",
+      help: {
+        title: "Build your own",
+        body: "Webhooks and the developer API are live. Send events to any tool, or read your own data.",
+        link: { label: "Developer tools", href: "/integrations/webhooks-api" },
+      },
+      empty: {
+        title: "No integration matches",
+        body: "Try another name, or show every category.",
+        reset: "Show all integrations",
+      },
+      resultCount: "{count} integrations shown",
+    },
+    {
+      _type: "integrationsControls",
+      _key: "controls",
+      anchor: "controls",
+      eyebrow: "The same controls everywhere",
+      title: "Every connection is yours to read and switch off",
+      titleMark: "yours to read and switch off",
+      checks: [
+        "Connecting is free on every plan and never metered. Your provider bills you for its own service.",
+        "Each connection lists what it can read, what it can change, and where it is processed.",
+        "The audit log records who connected it and when.",
+        "Disconnecting shows what stops and what stays, before you confirm.",
+        "Apps that process data outside the UAE need an owner's yes first, and name their country.",
+        "Children's details, medical notes, safeguarding cases and messages are never sent to an accounting or advertising connection.",
+      ],
+      shot: connectorShot,
+    },
+    {
+      _type: "integrationsReach",
+      _key: "reach",
+      anchor: "not-listed",
+      eyebrow: "Not in the list",
+      title: "A tool we do not list? You can still reach it",
+      titleMark: "You can still reach it",
+      items: [
+        {
+          icon: "bolt",
+          title: "Zapier and webhooks",
+          body: "Signed events on invoices, registrations and attendance go to Zapier or your own endpoint, with retries and a delivery log.",
+          statusOf: "zapier",
+        },
+        {
+          icon: "code",
+          title: "The developer API",
+          body: `Keys, a requests meter and private apps your academy builds. ${apiTerms()}`,
+          statusOf: "webhooks-api",
+        },
+        {
+          icon: "checklist",
+          title: "Tell us which tool",
+          body: `${andList(comingNames)} are on the way because academies asked. Write to hello@academorix.com with the tool you need.`,
+          link: {
+            label: "Suggest an integration",
+            href: "mailto:hello@academorix.com?subject=Integration%20request",
+          },
+        },
+      ],
+    },
+    {
+      _type: "integrationsNext",
+      _key: "next",
+      title: "Keep exploring the platform",
+      link: { label: "Platform overview", href: "/product" },
+      previousLabel: "Previous",
+      nextLabel: "Next",
+      prev: { title: "Apps and add-ons", body: "Connect the tools you use", href: "/product/apps" },
+      next: {
+        title: "Branding and white label",
+        body: "Your crest, colours, domain",
+        href: "/white-label",
+      },
+    },
+    DIRECTORY_CLOSE,
+  ],
+};
+
+/* ─── /integrations/<slug> ──────────────────────────────────────────────────────────────── */
+
+/** Words a provider page adds to the catalogue's. */
+interface DetailWords {
+  title: string;
+  mark: string;
+  lead: string;
+  paragraphs?: { text: string; muted?: boolean }[];
+  does?: string[];
+  sees?: string[];
+  never?: string[];
+  steps?: { title: string; body: string }[];
+  faq?: { q: string; a: string }[];
+  facts?: { label: string; value: string }[];
+  scene?: IntegrationHeroSection["scene"];
+  sync?: IntegrationBodySection["sync"];
+  shot?: ProductShot;
+}
+
+/** The console's Connectors copy (`console.settings.connectors.*`), by connector. */
+const CONSOLE = {
+  stripe: {
+    does: [
+      "Card, Apple Pay and Google Pay payments on invoices and the shop",
+      "Payouts to your bank account",
+      "Refunds and disputes in the console",
+    ],
+    sees: [
+      "Each payment's amount, currency and reference ids; no payer names or emails are sent",
+      "Your academy's business and bank details, held by Stripe",
+    ],
+    stops: "Card and wallet payments on invoices and the shop, and new payouts to your bank.",
+    keeps:
+      "Invoices, payments already taken, refunds and payout history stay in Academorix. Your Stripe account itself is not deleted.",
+  },
+  sms: {
+    does: ["SMS as a channel for campaigns and reminders", "Your own sender name"],
+    sees: [
+      "The recipient's phone number and the message text",
+      "No other personal details are sent",
+    ],
+    stops: "SMS stops as a channel: campaigns and reminders go by email, push and in-app only.",
+    keeps:
+      "The delivery log and campaign reports stay. Your own provider keys are deleted, never shown.",
+  },
+  whatsapp: {
+    does: ["Reminders and announcements on WhatsApp", "Replies land in your inbox"],
+  },
+  resend: {
+    does: ["Email from your own address", "Delivery and bounce reports"],
+  },
+  calendar: {
+    does: [
+      "Sessions appear in each coach's own calendar",
+      "Coaches' busy times show on the academy agenda",
+    ],
+    sees: [
+      "Writes session time, title and venue to the coach's own calendar",
+      "Reads only free or busy times, never the coach's own events",
+    ],
+    stops:
+      "Sessions stop appearing in coaches' calendars and their busy times leave the academy agenda.",
+    keeps:
+      "Your schedule in Academorix is untouched. Events already written to a coach's calendar stay there until the coach removes them.",
+  },
+  footbar: {
+    does: [
+      "Distance, sprints, speeds and shots per session",
+      "Team load over the weeks",
+      "PlayerCard suggestions a coach approves",
+    ],
+    sees: [
+      "Tracker sessions for football athletes whose guardian recorded consent",
+      "Birth date, height and weight from Footbar are dropped, never kept",
+    ],
+    stops:
+      "New tracker sessions stop syncing and the Footbar sign-in is removed for every athlete.",
+    keeps:
+      "Sessions already imported are kept or deleted as your retention setting says. Guardian consent records stay.",
+  },
+  webhooks: {
+    does: ["Signed events when records change", "Delivery log with replay"],
+    sees: [
+      "Only the events each endpoint subscribes to",
+      "Every delivery is signed so your system can verify it",
+    ],
+    stops: "Events stop going to the endpoints you remove or pause.",
+    keeps: "Academy data is untouched. The delivery log stays until it ages out.",
+  },
+  accounting: {
+    does: ["Invoices and payments posted to your ledger", "Payouts reconciled automatically"],
+  },
+} as const;
+
+const STOPS_Q = "What stops if I disconnect?";
+const KEEPS_Q = "What is kept?";
+const disconnect = (c: { stops: string; keeps: string }) => [
+  { q: STOPS_Q, a: c.stops },
+  { q: KEEPS_Q, a: c.keeps },
+];
+const costs = (name: string) => ({
+  q: "Does it cost anything?",
+  a: `No. Connecting is free on every plan. ${name} bills you for its own service.`,
+});
+
+/** "QuickBooks'", "Xero's". */
+const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+
+/** A country as a sentence names it, and as a fact names it. */
+const COUNTRY_NAME = { "the United States": "United States" } as const;
+
+/** The accounting providers' words (QuickBooks is the board's; the others share them). */
+function accounting(e: IntegrationEntry): DetailWords {
+  const others = integrationsIn("accounting")
+    .filter((o) => o.slug !== e.slug)
+    .map((o) => o.name);
+  const qb = e.slug === "quickbooks";
+  const country: keyof typeof COUNTRY_NAME | null = qb ? "the United States" : null;
+  const shotStatus = e.status === "coming" ? ("coming" as const) : undefined;
+  return {
+    title: `Stop retyping invoices into ${e.name}`,
+    mark: `into ${e.name}`,
+    lead: `Month end should not mean copying invoices into a second system. Connect your ${e.name} account and every invoice, payment and refund reaches your books as it happens, with the branch it belongs to.`,
+    paragraphs: [
+      {
+        text: `Month end should not mean copying invoices into a second system. Connect your own ${e.name} account and Academorix posts each invoice, card payment, refund and credit note to your books as it happens, with the VAT lines and the branch it belongs to.`,
+      },
+      {
+        text: `Your finance team sees on every invoice what reached ${e.name}. Anything that cannot post is flagged with the reason, so the books and the academy agree on the day you close.`,
+        muted: true,
+      },
+    ],
+    sync: qb
+      ? {
+          title: "What syncs",
+          label: `What syncs between Academorix and ${e.name}`,
+          columns: ["In Academorix", `In ${e.name}`, "When"],
+          rows: [
+            {
+              from: "Family invoices",
+              to: "Invoices",
+              when: "Posted within minutes of being issued",
+            },
+            { from: "Card payments", to: "Payments", when: "Matched to their invoice" },
+            {
+              from: "Refunds and credit notes",
+              to: "Credit memos",
+              when: "Posted with the original invoice",
+            },
+            { from: "Payouts on the way", to: "Bank deposits", when: "Reconciled automatically" },
+            {
+              from: "The payer's billing name",
+              to: "Customer",
+              when: "Matched, never a child's name",
+            },
+            { from: "Branches", to: "Locations", when: "Each branch posts to its own location" },
+            {
+              from: "VAT lines",
+              to: "Tax codes",
+              when: "One code per rate and branch, mapped once",
+            },
+          ],
+        }
+      : undefined,
+    does: qb ? undefined : [...CONSOLE.accounting.does],
+    never: [
+      "Athletes' details, medical notes, safeguarding cases or messages",
+      "Bank numbers, and it can never move money",
+      "Anything outside the invoices, payments and branches you mapped",
+    ],
+    shot: qb
+      ? {
+          frame: "window",
+          src: "/shots/integrations/quickbooks-accounts.webp",
+          width: 1600,
+          height: 826,
+          alt: "Mapping Academorix fee types to QuickBooks accounts and tax codes",
+          caption: "Accounts and tax: map each fee type to an account once.",
+          ...(shotStatus ? { status: shotStatus } : {}),
+        }
+      : undefined,
+    steps: [
+      {
+        title: `Open Apps, Accounting and choose ${e.name}`,
+        body: "Finance staff can ask for it. The request waits for an owner.",
+      },
+      {
+        title: "An owner allows apps outside the UAE, once",
+        body: country
+          ? `${e.name} processes data in ${country}, so Academorix asks first and names the country.`
+          : `Academorix asks first and names the country where ${e.name} processes data.`,
+      },
+      {
+        title: `Sign in on ${possessive(e.name)} own page`,
+        body: `You pick the company. Academorix never sees your ${e.name} password.`,
+      },
+      {
+        title: "Map your accounts and tax codes",
+        body: "Training fees, registration fees, discounts and card fees each point to an account of yours, one tax code per rate and branch.",
+      },
+      {
+        title: "Watch the sync log",
+        body: "Anything that cannot post is flagged with the reason, like a missing tax code. Fix it and press Retry.",
+      },
+    ],
+    faq: [
+      {
+        q: "Does it cost anything?",
+        a: `No. Accounting is free to connect on every plan. ${e.name} bills you for itself.`,
+      },
+      {
+        q: "Can I switch to another provider later?",
+        a: "One provider is connected at a time. Switching keeps everything already posted, and new records go to the new provider from the moment it connects.",
+      },
+      {
+        q: "Where does the data go?",
+        a: country
+          ? `Academorix keeps your records in the UAE. ${e.name} processes what it receives in ${country}, which is why an owner allows it first.`
+          : `Academorix keeps your records in the UAE. ${e.name} processes what it receives in its own country, which an owner allows first.`,
+      },
+      {
+        q: "Can it move money?",
+        a: "Never. It posts records to your books and cannot touch a bank account.",
+      },
+    ],
+    facts: [
+      {
+        label: "Connects by",
+        value: `Signing in on ${possessive(e.name)} own page`,
+      },
+      {
+        label: "Data sent",
+        value: "Amounts, dates, VAT lines, the payer's billing name, branch names",
+      },
+      ...(country
+        ? [{ label: "Processed in", value: `${COUNTRY_NAME[country]}, after an owner allows it` }]
+        : []),
+      { label: "Works instead", value: `${andList(others, "or")}, one provider at a time` },
+    ],
+    scene: qb
+      ? {
+          badge: "Posts to your books",
+          shot: {
+            frame: "window",
+            src: "/shots/integrations/quickbooks-sync-log.webp",
+            width: 1600,
+            height: 792,
+            alt: "The QuickBooks sync log: invoices, payments and refunds posted, and one invoice waiting for a tax code",
+            ...(shotStatus ? { status: shotStatus } : {}),
+          },
+          record: {
+            title: "Family invoice",
+            number: "INV-2026-1208",
+            lines: [
+              { label: "Training fees", amount: "AED 285.00" },
+              { label: "Registration", amount: "AED 30.00" },
+            ],
+            totalLabel: "Total",
+            total: "AED 315.00",
+            posted: "Posted as INV-3381",
+            postedWhere: "in QuickBooks, 09:12",
+            label: "A family invoice of AED 315.00 posted to QuickBooks",
+          },
+          log: {
+            title: "Sync log",
+            label: "The QuickBooks sync log: three posted, one waiting for a tax code",
+            rows: [
+              {
+                record: "INV-2026-1208",
+                what: "Invoice · AED 315.00",
+                result: "Posted",
+                tone: "ok",
+              },
+              {
+                record: "PAY-2026-4410",
+                what: "Card payment · AED 578.88",
+                result: "Posted",
+                tone: "ok",
+              },
+              { record: "RF-2026-0044", what: "Refund · AED 225.00", result: "Posted", tone: "ok" },
+              {
+                record: "INV-2026-1220",
+                what: "Invoice · AED 1,078.88",
+                result: "Needs a tax code",
+                tone: "warn",
+              },
+            ],
+          },
+        }
+      : undefined,
+  };
+}
+
+/** Words of the other providers: the card's line, the console's Connectors copy. */
+function detailWords(e: IntegrationEntry): DetailWords {
+  if (e.category === "accounting") return accounting(e);
+  switch (e.slug) {
+    case "stripe":
+      return {
+        title: "Get paid by card, straight to your bank",
+        mark: "straight to your bank",
+        lead: "Connect your own Stripe account and families pay invoices and the shop by card, Apple Pay or Google Pay, with payouts to your bank account.",
+        does: [...CONSOLE.stripe.does],
+        sees: [...CONSOLE.stripe.sees],
+        faq: [costs(e.name), ...disconnect(CONSOLE.stripe)],
+      };
+    case "unifonic":
+      return {
+        title: "Texts under your own sender name",
+        mark: "your own sender name",
+        lead: "Send SMS through Unifonic, on our account or yours: campaigns and reminders go out under your academy's own sender name.",
+        does: [...CONSOLE.sms.does],
+        sees: [...CONSOLE.sms.sees],
+        faq: [costs(e.name), ...disconnect(CONSOLE.sms)],
+      };
+    case "twilio":
+      return {
+        title: "Texts through your own Twilio account",
+        mark: "your own Twilio account",
+        lead: "Send SMS through Twilio, on our account or yours, billed by Twilio for what you send.",
+        does: [...CONSOLE.sms.does],
+        sees: [...CONSOLE.sms.sees],
+        faq: [costs(e.name), ...disconnect(CONSOLE.sms)],
+      };
+    case "whatsapp":
+      return {
+        title: "Message families where they read",
+        mark: "where they read",
+        lead: "Reminders and announcements reach families on WhatsApp, on your own account, billed by Meta.",
+        does: [...CONSOLE.whatsapp.does],
+        faq: [costs(e.name)],
+      };
+    case "resend":
+      return {
+        title: "Email that reaches families",
+        mark: "reaches families",
+        lead: "Invoices, reminders and messages go out by email through Resend, with delivery and bounce reports. It is part of every plan.",
+        does: [...CONSOLE.resend.does],
+      };
+    case "google-calendar":
+      return {
+        title: "Sessions in the calendars people already open",
+        mark: "already open",
+        lead: "Sync sessions with coaches' Google calendars, and see their busy times on the academy agenda. Outlook follows.",
+        does: [...CONSOLE.calendar.does],
+        sees: [...CONSOLE.calendar.sees],
+        faq: [costs("Google"), ...disconnect(CONSOLE.calendar)],
+      };
+    case "footbar":
+      return {
+        title: "Measured sessions, with a guardian's yes",
+        mark: "with a guardian's yes",
+        lead: "Measured session data from Footbar trackers reaches athlete records only after a guardian has said yes.",
+        does: [...CONSOLE.footbar.does],
+        sees: [...CONSOLE.footbar.sees],
+        faq: disconnect(CONSOLE.footbar),
+      };
+    case "meta":
+      return {
+        title: "Find new families on Facebook and Instagram",
+        mark: "Facebook and Instagram",
+        lead: "Facebook and Instagram: audiences, lead forms and results from your console.",
+        never: [
+          "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
+        ],
+      };
+    case "tiktok":
+      return {
+        title: "Reach families on TikTok",
+        mark: "on TikTok",
+        lead: "Reach families on TikTok from the same ads app as Facebook and Instagram.",
+        never: [
+          "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
+        ],
+      };
+    case "uae-pass":
+      return {
+        title: "Sign in with UAE PASS",
+        mark: "UAE PASS",
+        lead: "Let adults sign in with their UAE PASS. A verified identity fills empty name fields in English and Arabic.",
+        never: ["The Emirates ID number is never kept"],
+      };
+    case "intercom":
+      return {
+        title: "Help without leaving the console",
+        mark: "without leaving the console",
+        lead: "Chat with the Academorix team from inside the console.",
+      };
+    case "zapier":
+      return {
+        title: "Connect Academorix to the apps you use",
+        mark: "the apps you use",
+        lead: "Send academy events to Zapier through signed webhooks, and on to the other apps you use.",
+        does: [...CONSOLE.webhooks.does],
+        sees: [...CONSOLE.webhooks.sees],
+        faq: [costs(e.name), ...disconnect(CONSOLE.webhooks)],
+      };
+    case "webhooks-api":
+      return {
+        title: "Your events, your tools",
+        mark: "your tools",
+        lead: `Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. ${apiTerms()}`,
+        does: [...CONSOLE.webhooks.does],
+        sees: [...CONSOLE.webhooks.sees],
+        faq: disconnect(CONSOLE.webhooks),
+      };
+    default:
+      return { title: e.name, mark: e.name, lead: blurb(e) };
+  }
+}
+
+function detailDoc(e: IntegrationEntry): PageDoc {
+  const w = detailWords(e);
+  const cat = CATEGORY[e.category];
+  const catHref = `/integrations#${e.category}`;
+  const allLabel = `All ${cat.name.toLowerCase()} apps`;
+  const status = e.status === "live" ? "Live today" : "Coming. It appears in Apps when it ships";
+  const plans =
+    e.price.kind === "included"
+      ? "Part of every plan"
+      : priceLine(e) === FREE
+        ? "Every plan. Free to connect and never metered"
+        : priceLine(e);
+  const near = integrationNeighbours(e.slug);
+  const sections: Section[] = [
+    WORDS,
+    {
+      _type: "integrationHero",
+      _key: "hero",
+      anchor: "overview",
+      provider: e.slug,
+      back: { label: "All integrations", href: "/integrations" },
+      kicker: `${cat.name} · built by Academorix`,
+      title: w.title,
+      titleMark: w.mark,
+      body: w.lead,
+      chips: [cat.name, e.price.kind === "included" ? INCLUDED : "Every plan"],
+      primary: { label: TRIAL, href: START_TRIAL_HREF },
+      secondary: { label: allLabel, href: catHref },
+      ...(w.scene ? { scene: w.scene } : {}),
+    },
+    {
+      _type: "integrationBody",
+      _key: "body",
+      anchor: "details",
+      title: `${e.name} for Academorix`,
+      paragraphs: w.paragraphs ?? [{ text: blurb(e) }],
+      ...(w.sync ? { sync: w.sync } : {}),
+      ...(w.does ? { does: { title: "What it does", items: w.does } } : {}),
+      ...(w.sees ? { never: { title: "What it can see", items: w.sees } } : {}),
+      ...(w.never && !w.sees
+        ? { never: { title: "What never leaves Academorix", items: w.never } }
+        : {}),
+      ...(w.shot ? { shot: w.shot } : {}),
+      ...(w.steps
+        ? {
+            steps: {
+              title: `Set up in ${["one", "two", "three", "four", "five", "six"][w.steps.length - 1] ?? w.steps.length} steps`,
+              items: w.steps,
+            },
+          }
+        : {}),
+      ...(w.faq?.length ? { faq: { title: "Questions", items: w.faq } } : {}),
+      side: {
+        label: "About this integration",
+        facts: [
+          { label: "Built by", value: "Academorix" },
+          { label: "Category", value: cat.name },
+          { label: "Plans", value: plans },
+          { label: "Status", value: status },
+          ...(w.facts ?? []),
+        ],
+        primary: { label: TRIAL, href: START_TRIAL_HREF },
+        secondary: { label: allLabel, href: catHref },
+      },
+    },
+    {
+      _type: "integrationAlike",
+      _key: "alike",
+      anchor: "alike",
+      title: "You may also like",
+      link: { label: "Browse all integrations", href: "/integrations" },
+      providers: integrationsAlike(e.slug).map((o) => o.slug),
+    },
+    ...(near
+      ? [
+          {
+            _type: "integrationsNext" as const,
+            _key: "next",
+            title:
+              integrationsIn(e.category).length > 2
+                ? `Keep exploring ${cat.name.toLowerCase()} integrations`
+                : "Keep exploring integrations",
+            link: { label: "All integrations", href: "/integrations" },
+            previousLabel: "Previous",
+            nextLabel: "Next",
+            prev: {
+              title: near.prev.name,
+              body: blurb(near.prev),
+              href: `/integrations/${near.prev.slug}`,
+            },
+            next: {
+              title: near.next.name,
+              body: blurb(near.next),
+              href: `/integrations/${near.next.slug}`,
+            },
+          },
+        ]
+      : []),
+    e.category === "accounting"
+      ? {
+          ...DIRECTORY_CLOSE,
+          title: "Books that balance.",
+          titleMark: "balance.",
+          body: `Start the trial and connect Stripe today. ${andList(integrationsIn("accounting").map((o) => o.name))} arrive as accounting apps in Apps.`,
+        }
+      : DIRECTORY_CLOSE,
+  ];
+  return {
+    _type: "page",
+    _id: `page.${INTEGRATION_DOC_PREFIX}${e.slug}`,
+    slug: `${INTEGRATION_DOC_PREFIX}${e.slug}`,
+    path: `/integrations/${e.slug}`,
+    title: e.name,
+    seo: {
+      title: `${e.name} integration: ${w.title}`,
+      description: `${blurb(e)} What it does with your data, ${e.status === "live" ? "how to connect it" : "what is coming"}, and the questions academies ask.`,
+    },
+    sections,
+  };
+}
+
+export const DOCS: AnyDoc[] = [
+  directory,
+  ...INTEGRATION_DIRECTORY.filter((e) => integrationBySlug(e.slug)).map(detailDoc),
+];

@@ -1,322 +1,189 @@
 /**
- * New section types of the "coach-studio" area of the 2026-11 redesign (the Coach Studio page,
- * `/product/coach-studio`, boards LandCoachStudioShowcase and LandCoachStudioP1–P4). Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/coach-studio.ts` and
- * drawn by `apps/web/components/land/sections/coach-studio/`.
+ * New section types of the "coach-studio" area of the 2026-11 redesign: the Coach Studio page,
+ * `/product/coach-studio`, built from boards LandCoachStudioLayersP1–P3 (desktop) and
+ * LandCoachStudioLayersPhoneP1–P3 (phone). Each is `{ _type, _key, ...fields }` extending
+ * `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/coach-studio.ts` and drawn by
+ * `apps/web/components/land/sections/coach-studio/`.
  *
- * Loops: where a board plays a self-running animation, the page shows the board's frames as
- * pictures that cross-fade in turn (CSS opacity only, still under reduced motion), with a pause
- * switch. The first frame is the still; its `alt` describes the whole loop.
+ * The page is one idea: Coach Studio's board is seven real layers (the editor's Layers panel). The
+ * hero pulls them apart and, as the page scrolls, lets them settle into the flat editor; every later
+ * section shows the same stack with one layer lifted, beside what that layer does.
  */
 import type { Cta, SectionBase } from "../core";
-import type { ProductShot, ShipStatus } from "../land";
+import type { ProductShot } from "../land";
 
-/** A short loop of product-shot frames, played in turn. */
-export interface StudioLoop {
-  /** The frames, in order. The first is the still (reduced motion) and carries the loop's alt text. */
-  frames: ProductShot[];
-  /** Seconds each frame shows (4 by default). */
-  seconds?: number;
-  /** One sentence beside the pause switch ("The board plays its three steps, then starts again."). */
-  note?: string;
-}
-
-/** The words of a loop's pause switch. */
-export interface StudioLoopWords {
-  /** Accessible name of the switch and its word while the loop plays, e.g. "Pause". */
-  pauseLabel: string;
-  /** Its word while the loop is paused, e.g. "Play". */
-  playLabel: string;
-}
-
-/** A programme colour: sport colours appear on tags only, never as the accent. */
-export type StudioProgramme =
-  | "team"
-  | "aquatic"
-  | "individual"
-  | "academic"
-  | "combat"
-  | "youth"
-  | "community";
-
-/** A session plan as the boards draw it: the session, its blocks with minutes, the kit to set up. */
-export interface StudioPlan {
-  /** "Thu 19 Nov · 16:30 to 17:45". */
-  date: string;
-  /** The chip beside the date ("Fits the session"). */
-  fit: string;
-  blocks: {
-    /** "16:30 to 16:45" (left out in the compact plan). */
-    time?: string;
-    /** "Warm-up". */
-    label: string;
-    /** "Rondo 5 v 2". */
-    title: string;
-    /** "15 min". */
-    minutes: string;
-  }[];
-  /** "Equipment to set up". */
-  kitLabel?: string;
-  kit?: { count: string; label: string }[];
-}
-
-/** A match on the touchline as the boards draw it: score, event buttons and the log. */
-export interface StudioMatch {
-  /** "Football · match". */
-  tag: string;
-  /** Programme colour of the tag. */
-  programme?: StudioProgramme;
-  /** The live chip ("Live"). */
-  live: string;
-  /** "2nd half · 52:14". */
-  clock?: string;
-  home: string;
-  homeNote?: string;
-  away: string;
-  awayNote?: string;
-  homeScore: string;
-  awayScore: string;
-  /** The word between the scores ("to"). */
-  to: string;
-  /** The event buttons ("Goal, ours" …); the first is drawn as pressed. */
-  events?: string[];
-  log: { minute: string; text: string; note: string }[];
-}
-
-/** `studioHero` — the page's top: words, actions and the board on a tablet, playing its steps. */
-export interface StudioHeroSection extends SectionBase, StudioLoopWords {
-  _type: "studioHero";
-  title: string;
-  body: string;
-  /** The hero's actions; a link that jumps down the page (`#try`) is drawn as a quiet link. */
-  ctas?: Cta[];
-  /** A quiet link beside the actions ("See it by sport"). */
-  link?: { label: string; href: string };
-  loop: StudioLoop;
-}
-
-/** `studioSurfaces` — every sport's surface: words and checks beside the surfaces, which play in turn. */
-export interface StudioSurfacesSection extends SectionBase, StudioLoopWords {
-  _type: "studioSurfaces";
-  checks?: string[];
-  /** Accessible name of the surface picker ("Surface"). */
-  pickerLabel: string;
-  surfaces: {
-    /** Stable id (`pitch`, `court`, …). */
-    key: string;
-    /** "Pitch". */
-    title: string;
-    /** The sports drawn on it ("Football, handball"). */
-    body: string;
-    shot: ProductShot;
-  }[];
-  /** Seconds each surface shows (3 by default). */
-  seconds?: number;
-}
-
-/** One day of the coach's week: a picture, a session plan or a match. */
-export interface StudioWeekCell {
-  /** "Mon". */
-  day: string;
-  /** "Draw". */
-  step: string;
-  title: string;
-  body: string;
-  /** A board (`detail`) or the athlete's app (`phone`, cut by the card). */
-  shot?: ProductShot;
-  plan?: StudioPlan;
-  match?: StudioMatch;
-  /** Columns of 12 the card takes on a wide screen (7 or 5). */
-  span?: number;
-}
-
-/** `studioWeek` — the coach's week as a bento of four days. */
-export interface StudioWeekSection extends SectionBase {
-  _type: "studioWeek";
-  cells: StudioWeekCell[];
-}
-
-/** `studioLive` — words beside a loop in a browser window (two coaches on one board). */
-export interface StudioLiveSection extends SectionBase, StudioLoopWords {
-  _type: "studioLive";
-  title: string;
-  checks?: string[];
-  loop: StudioLoop;
-}
-
-/** Where a drill comes from: the coach's own, the academy's shared set, Academorix's starter set. */
-export type StudioDrillKind = "mine" | "academy" | "starter";
-
-/** `studioDrills` — the drill wall: cards drawn from each drill's own board. */
-export interface StudioDrillsSection extends SectionBase {
-  _type: "studioDrills";
-  /** Words of the source chips. */
-  kinds: Record<StudioDrillKind, string>;
-  items: {
-    title: string;
-    /** "Tactical · 20 min · U10 to U14". */
-    meta: string;
-    /** Sport registry key; its name comes from the sport's page. */
-    sport: string;
-    /** Programme colour of the sport tag (`team`, `aquatic`, `academic`, `combat` …). */
-    programme: StudioProgramme;
-    kind: StudioDrillKind;
-    shot: ProductShot;
-  }[];
-  /** The line under the wall. */
-  note?: string;
-}
-
-/** `studioLine` — one line through the week: four stops from the board to match day. */
-export interface StudioLineSection extends SectionBase {
-  _type: "studioLine";
-  stops: {
-    title: string;
-    body: string;
-    /** What passes on to the next stop ("Kept in the plan"). */
-    hand: string;
-    shot?: ProductShot;
-    plan?: StudioPlan;
-    match?: StudioMatch;
-  }[];
-}
-
-/** `studioSandbox` — a demo board to try on the page: drag players, change the pass, press Play. */
-export interface StudioSandboxSection extends SectionBase {
-  _type: "studioSandbox";
-  title: string;
-  checks?: string[];
-  /** The empty pitch the tokens stand on. */
-  pitch: ProductShot;
-  /** Accessible name of the board ("Demo board"). */
-  boardLabel: string;
-  /** Accessible name of the tool bar ("Demo board tools"). */
-  toolsLabel: string;
-  tools: {
-    move: string;
-    arrow: string;
-    add: string;
-    play: string;
-    stop: string;
-    reset: string;
-  };
-  /** The hint beside a player until it is moved ("Drag me"). */
-  hint: string;
-  /** A player's name: `{n}` is the shirt number ("Number {n}"). */
-  player: string;
-  /** An opponent's name: `{n}` is the letter ("Opponent {n}"). */
-  opponent: string;
-  /** How to move a player without a mouse ("Drag, or use the arrow keys"). */
-  moveHelp: string;
-  /** Name of the handle at the end of the pass ("End of the pass"). */
-  arrowEnd: string;
-  /** The line under the board ("Demo only …"). */
-  note?: string;
-}
-
-/** `studioSeason` — the season plan: the term by week and phase (shown with its status). */
-export interface StudioSeasonSection extends SectionBase {
-  _type: "studioSeason";
-  title: string;
-  body: string;
-  status?: ShipStatus;
-  /** Accessible name of the plan picture. */
-  label: string;
-  /** "U12 Girls · term 1". */
-  team: string;
-  /** "Weeks 9 to 15". */
-  range: string;
-  weeks: { week: string; title: string; phase?: boolean }[];
-  /** "Phase: pressing and transitions, weeks 11 to 14". */
-  phaseNote?: string;
-}
-
-/** What a showcase tile shows (it picks the tile's drawing). */
-export type StudioTileKind =
-  | "formations"
-  | "layers"
+/** The seven layers of a Coach Studio board, bottom to top (each picks its drawing). */
+export type StudioLayerKey =
+  | "surface"
+  | "zones"
+  | "players"
+  | "runs"
   | "setPieces"
-  | "plan"
-  | "surfaces"
   | "comments"
-  | "export"
-  | "shared"
-  | "live";
+  | "ai";
 
-/** The formations tile: shape chips that move the players on the pitch, and the shape cards. */
-export interface StudioFormations {
-  /** Accessible name of the chip group ("Formation on the board"). */
-  label: string;
-  /** The shapes, in order; the first is chosen. `key` is the drawing's id: `332`, `323`, `2321`. */
-  options: { key: string; label: string }[];
-  /** Accessible name of the pitch: `{shape}` is the chosen shape ("The team in a {shape}"). */
-  boardLabel: string;
-  /** Heading of the cards beside the pitch ("9 v 9 shapes"). */
-  listLabel: string;
-  cards: { title: string; source: string; use: string }[];
-}
-
-/** One tile of the showcase grid. */
-export interface StudioShowcaseTile {
-  _key: string;
-  kind: StudioTileKind;
-  /** The small label over the title ("Formations"). */
-  kicker: string;
+/** One layer as the stack names it. Its number ("01") is its place in the list. */
+export interface StudioLayer {
+  key: StudioLayerKey;
+  /** "Pitch surface". */
   title: string;
-  body: string;
-  /** Takes two columns of three on a wide screen. */
-  wide?: boolean;
-  status?: ShipStatus;
-  /** Small tags under the words ("Corner", "Free kick" …). */
-  tags?: string[];
-  /** The tile's picture (a fragment captured from the board; `phone` for the player's app). */
-  shot?: ProductShot;
-  /** The same picture in the dark theme, for a picture drawn in the page's own (light) theme. */
-  shotDark?: ProductShot;
-  formations?: StudioFormations;
+  /** The line under the name ("9-a-side, 73 × 46 m · locked"). */
+  note: string;
+  /** The words painted on the layer's own drawing, in its order ("30.0 × 30.0 m"). */
+  pills?: string[];
 }
 
-/** The hero playback's words: three steps over twelve seconds. */
-export interface StudioPlayback extends StudioLoopWords {
-  /** Accessible name of the playback controls ("Playback of the drill"). */
+/** The words a layer's state takes beside the stack. */
+export interface StudioLayerWords {
+  /** "Lifted": the layer a section is about. */
+  lifted: string;
+  /** "Hidden": a layer switched off (Present mode hides comments and drafts). */
+  hidden: string;
+  /** "Shown": read out on a layer chip that is on (the chip itself shows an eye). */
+  shown: string;
+}
+
+/** A chip as the boards draw it: on (lime tint and its mark), off (muted, struck eye) or plain. */
+export interface StudioChip {
   label: string;
-  /** The step chips, in order ("1 · 0 s", "2 · 4 s", "3 · 8 s"). */
-  steps: string[];
-  /** Accessible name of the scrubber ("Position in the drill"). */
-  scrubLabel: string;
-  /** The length beside the scrubber ("12 s"). */
-  length: string;
-  /** The label beside the selected player on the board ("Maya H. · No. 4"). */
-  pill: string;
+  state?: "on" | "off";
 }
 
 /**
- * `studioShowcase` — Coach Studio at a glance (board LandCoachStudioShowcase): the head, the editor
- * in a browser frame playing a drill's three steps, then a grid of tiles, one per part of the
- * editor. On the Coach Studio page it is the hero (`hero`: the title is the page's h1).
+ * `studioLayersHero` — the page's top: the head, the three scroll states as chips, and the board
+ * pulled apart into its layers, each named on a leader line. As the page scrolls the layers settle
+ * into the flat editor (`editor`); under reduced motion the flat editor stands still with its layer
+ * chips (`flatChips`); on a phone the stack is a still with the layers listed under it.
  */
-export interface StudioShowcaseSection extends SectionBase {
-  _type: "studioShowcase";
+export interface StudioLayersHeroSection extends SectionBase {
+  _type: "studioLayersHero";
   title: string;
-  /** The page's top: the title is the h1. */
-  hero?: boolean;
-  /** Quiet links beside the head ("Try the board", "See it by sport"). */
-  links?: { label: string; href: string }[];
-  /** The editor around the board (the board itself is drawn on top and plays). Its alt describes the playback. */
+  /** The lede on a phone (shorter); the desktop one otherwise. */
+  ledeShort?: string;
+  ctas?: Cta[];
+  /** Names of the three scroll states ("Lift the layers", "Let them settle", "Coach on one board"). */
+  steps: string[];
+  /** Accessible name of the state chips ("Scroll states"). */
+  stepsLabel: string;
+  /** The layers, bottom to top (seven: one per `StudioLayerKey`). */
+  layers: StudioLayer[];
+  words: StudioLayerWords;
+  /** What the stack shows, for people who cannot see it. */
+  stackLabel: string;
+  /** Accessible name of the phone's list of layers ("The layers, top to bottom"). */
+  legendLabel: string;
+  /** The bracketed note beside the stack ("Scroll to settle" and one sentence). */
+  note?: { label: string; body: string };
+  /** The flat editor the layers settle into (a browser shot with an empty board). */
   editor: ProductShot;
-  /** The line under the editor. */
-  caption?: string;
-  playback: StudioPlayback;
-  tiles: StudioShowcaseTile[];
+  /** Reduced motion: the layer chips under the flat editor. */
+  flatChips: StudioChip[];
+  /** Accessible name of those chips ("Layers on the board"). */
+  flatChipsLabel: string;
+}
+
+/** `studioScrollStates` — the three states of the hero side by side, on a rail from 0 to 100%. */
+export interface StudioScrollStatesSection extends SectionBase {
+  _type: "studioScrollStates";
+  title: string;
+  /** The rail's three marks ("0% scrolled", "50%", "100%"). */
+  rail: string[];
+  /** The three states: name, one line, and what the picture shows. */
+  states: { title: string; body: string; label: string }[];
+  /** The flat editor of the third state (the hero's own). */
+  editor: ProductShot;
+}
+
+/** `studioRules` — a statement beside two columns of checks. */
+export interface StudioRulesSection extends SectionBase {
+  _type: "studioRules";
+  title: string;
+  /** The checks, read down the first column then the second. `phone`: kept on a phone too. */
+  items: { text: string; phone?: boolean }[];
+}
+
+/** A staff comment in a card: the person's official photo, name, time and words. */
+export interface StudioMessage {
+  name: string;
+  /** "16:38". */
+  time: string;
+  /** Library id of the person's official photo (staff only). */
+  photo: string;
+  text: string;
+  /** A colleague mentioned at the start ("@Sara Nasser"). */
+  mention?: string;
+}
+
+/**
+ * A piece of the product drawn beside a lifted layer: a row of chips, a card, or the Assistant's
+ * draft card. A card shows whichever parts it has, in this order: head, fields, chips, steps, runs,
+ * messages, progress, body, actions, caption, note.
+ */
+export interface StudioBlock {
+  _key: string;
+  kind: "chips" | "card" | "draft";
+  /** Shown on one width only (the phone boards drop some cards). */
+  only?: "desktop" | "phone";
+  /** The head's icon. */
+  icon?: "zone" | "steps" | "share" | "ai";
+  /** The card's head, or the label over a row of chips. */
+  title?: string;
+  /** Muted words at the end of the head ("Layer 02", "12 s"). */
+  meta?: string;
+  /** A status chip at the end of the head ("Staff only"). */
+  badge?: string;
+  /** Read-only fields ("Width 30.0 m"). */
+  fields?: { label: string; value: string }[];
+  /** What an "on" chip shows: a check, or an eye (a layer that is shown). */
+  chipIcon?: "check" | "eye";
+  chips?: StudioChip[];
+  /** Step chips of a playback ("1 · 0 s"); `step` is the current one (0-based). */
+  steps?: string[];
+  step?: number;
+  /** Numbered runs; `{n}` paints a shirt number ("{6} runs to the near post"). */
+  runs?: string[];
+  messages?: StudioMessage[];
+  /** A progress line ("13 of 19 placed", "Layer 07"). */
+  progress?: { label: string; meta?: string; done: number; total: number };
+  body?: string;
+  /** Drawn buttons of the product (not links); the last one is the main one. */
+  actions?: string[];
+  /** A muted caption at the foot ("AI draft · 1 credit so far"). */
+  cap?: string;
+  /** A small line under the chips ("Each player sees their own instruction in the app."). */
+  note?: string;
+}
+
+/**
+ * `studioLayerRow` — one layer lifted out of the stack beside what it does (boards: Zones, Players
+ * and runs, Set pieces, Comments and sharing, AI drafts, Live on the pitch tablet). The eyebrow
+ * carries the layer's number. `wide`: the head on one line, the stack beside a product shot.
+ */
+export interface StudioLayerRowSection extends SectionBase {
+  _type: "studioLayerRow";
+  title: string;
+  /** The lede on a phone (shorter); the desktop one otherwise. */
+  ledeShort?: string;
+  /** The lifted layer. */
+  layer: StudioLayerKey;
+  /** Layers switched off in this view (drawn faint and dashed, named "Hidden"). */
+  hidden?: StudioLayerKey[];
+  /** The lifted label's line, when it differs from the layer's own note. */
+  liftNote?: string;
+  /** The stack on the end side instead of the start side. */
+  flip?: boolean;
+  layout?: "row" | "wide";
+  /** What the stack shows, for people who cannot see it. */
+  stackLabel: string;
+  blocks?: StudioBlock[];
+  /** A product shot beside the stack (`wide`: the tablet in Present mode). Wide screens only. */
+  shot?: ProductShot;
+  /** A small muted line at the end ("Other sports bring their own restarts …"). */
+  note?: string;
 }
 
 export type LandCoachStudioSection =
-  | StudioShowcaseSection
-  | StudioHeroSection
-  | StudioSurfacesSection
-  | StudioWeekSection
-  | StudioLiveSection
-  | StudioDrillsSection
-  | StudioLineSection
-  | StudioSandboxSection
-  | StudioSeasonSection;
+  | StudioLayersHeroSection
+  | StudioScrollStatesSection
+  | StudioRulesSection
+  | StudioLayerRowSection;

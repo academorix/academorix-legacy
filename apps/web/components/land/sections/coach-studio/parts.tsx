@@ -1,193 +1,273 @@
-import { ArrowsRotateRight, CirclePlus, PaperPlane, Square, Stopwatch } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
-import Image from "next/image";
-import type { ComponentType, ReactNode, SVGProps } from "react";
-
-import type {
-  ProductShot,
-  StudioMatch,
-  StudioPlan,
-  StudioProgramme,
-} from "@/lib/marketing/content";
-import { sanityLoader, urlFor } from "@/lib/sanity/image";
-
-import { Status } from "../../kit/base";
-
 /**
- * Small drawings shared by the Coach Studio sections: a session plan and a match on the touchline,
- * written as words (they are the boards' redrawn product cards, kept as text so they translate and
- * read aloud). Decorative chrome only; every word comes from the content document.
+ * Small parts of the Coach Studio page, drawn as the boards draw them: layer chips, shirt numbers in
+ * a line of words, and the product pieces beside a lifted layer (a row of chips, a card, the
+ * Assistant's draft card). These are pictures of the product in words, not controls: chips and the
+ * card's buttons are plain text with the product's look and never take a press.
  */
+import {
+  ArrowShapeTurnUpRight,
+  Check,
+  CircleCheckFill,
+  Eye,
+  EyeSlash,
+  Layers,
+  Lock,
+  Play,
+  Square,
+} from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
+import type { CSSProperties, ReactNode } from "react";
 
-/** A sport or team tag in its programme colour (sport colours appear on tags only). */
-export function ProgTag({
-  programme = "team",
-  children,
+import type { Locale } from "@/lib/i18n/locale";
+import type { StudioBlock, StudioChip, StudioLayerWords } from "@/lib/marketing/content";
+
+import { AiMark } from "../../brand/ai-mark";
+import { Photo } from "../../kit/photo";
+
+/** A line of words where `{n}` paints a shirt number. */
+export function Shirts({ text }: { text: string }) {
+  const parts = text.split(/\{(\d+)\}/);
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <span key={i} className="csl-shirt">
+            {p}
+          </span>
+        ) : (
+          p
+        ),
+      )}
+    </>
+  );
+}
+
+/** One chip: on (tint and its mark), off (muted, struck eye) or plain. */
+function Chip({
+  chip,
+  icon,
+  words,
+}: {
+  chip: StudioChip;
+  icon: "check" | "eye";
+  words?: StudioLayerWords;
+}) {
+  const on = chip.state === "on";
+  const off = chip.state === "off";
+  const Mark = off ? EyeSlash : on ? (icon === "eye" ? Eye : Check) : null;
+  // A layer chip says "shown" or "hidden" to a screen reader; the eye says it to the eye.
+  const said = icon === "eye" && words ? (on ? words.shown : off ? words.hidden : null) : null;
+  return (
+    <li className={cn("csl-lchip", on && "on", off && "csl-off")}>
+      {Mark ? <Mark aria-hidden="true" /> : null}
+      {chip.label}
+      {said ? <span className="sr-only">: {said}</span> : null}
+    </li>
+  );
+}
+
+/** A row of chips with an optional label over it. */
+export function LayerChips({
+  chips,
+  icon = "check",
+  label,
+  title,
+  words,
   className,
 }: {
-  programme?: StudioProgramme;
-  children: ReactNode;
+  chips: readonly StudioChip[];
+  icon?: "check" | "eye";
+  /** Accessible name of the list when there is no visible title. */
+  label?: string;
+  /** A visible label over the chips. */
+  title?: string;
+  words?: StudioLayerWords;
   className?: string;
 }) {
+  const list = (
+    <ul aria-label={title ? undefined : label} className={cn("csl-chips", !title && className)}>
+      {chips.map((c) => (
+        <Chip key={c.label} chip={c} icon={icon} words={words} />
+      ))}
+    </ul>
+  );
+  if (!title) return list;
   return (
-    <span className={cn("cs-tag", className)} data-programme={programme}>
-      {children}
+    <div className={cn("flex flex-col gap-2", className)}>
+      <p className="ld-label m-0 text-muted">{title}</p>
+      {list}
+    </div>
+  );
+}
+
+const HEAD_ICON = { zone: Square, steps: Layers, share: ArrowShapeTurnUpRight } as const;
+
+/** A staff member's official photo with its verified mark (staff only; never a child). */
+function StaffPhoto({ id, locale }: { id: string; locale: Locale }) {
+  return (
+    <span className="csl-av">
+      <span className="csl-av-img">
+        <Photo alt="" fill id={id} locale={locale} sizes="28px" />
+      </span>
+      <CircleCheckFill aria-hidden="true" className="csl-av-ok" />
     </span>
   );
 }
 
-/**
- * A session plan. `full` (the week's Tuesday card): times, a bar of the blocks by length and the
- * equipment to set up. Otherwise the compact plan of the line's second stop, with the drill's
- * block (the second) picked out.
- */
-export function PlanCard({ plan, full }: { plan: StudioPlan; full?: boolean }) {
-  const total = plan.blocks.reduce((n, b) => n + (Number.parseInt(b.minutes, 10) || 0), 0) || 1;
-  return (
-    <div className={cn("flex flex-col", full ? "gap-3" : "gap-2")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <b className="text-[13px] font-semibold">{plan.date}</b>
-        <Status kind="ok">{plan.fit}</Status>
-      </div>
-      {full ? (
-        <span aria-hidden="true" className="cs-tlbar">
-          {plan.blocks.map((b, i) => (
-            <i
-              key={b.title}
-              className={i === 0 ? "on" : undefined}
-              style={{ flexGrow: (Number.parseInt(b.minutes, 10) || 1) / total }}
-            />
-          ))}
-        </span>
-      ) : null}
-      <ol className="m-0 flex list-none flex-col gap-2 p-0">
-        {plan.blocks.map((b, i) => (
-          <li key={b.title} className={cn("cs-tlrow", full ? "full" : i === 1 && "on")}>
-            {full && b.time ? <span className="text-[13px] text-muted">{b.time}</span> : null}
-            {full ? (
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[12px] text-muted">{b.label}</span>
-                <b className="font-semibold">{b.title}</b>
-              </span>
-            ) : (
-              <>
-                <span className="text-[12px] text-muted">{b.label}</span>
-                <b className="min-w-0 font-semibold">{b.title}</b>
-              </>
-            )}
-            <span className="text-end text-[13px] tabular-nums">{b.minutes}</span>
-          </li>
-        ))}
-      </ol>
-      {full && plan.kit?.length ? (
-        <>
-          {plan.kitLabel ? <p className="ld-label m-0 mt-2 text-muted">{plan.kitLabel}</p> : null}
-          <ul className="cs-kit">
-            {plan.kit.map((k) => (
-              <li key={k.label}>
-                <b>{k.count}</b>
-                {k.label}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-/** The icons of the event buttons, in the order the boards draw them. */
-const EVENT_ICONS: ComponentType<SVGProps<SVGSVGElement>>[] = [
-  CirclePlus,
-  CirclePlus,
-  PaperPlane,
-  ArrowsRotateRight,
-  Square,
-  Stopwatch,
-];
-
-/**
- * A match on the touchline: the tag and live chip, the score, the event buttons (a picture of
- * them, not pressable: the first drawn as pressed) and the log. `compact` is the line's fourth stop.
- */
-export function MatchCard({ match, compact }: { match: StudioMatch; compact?: boolean }) {
-  return (
-    <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <ProgTag programme={match.programme}>{match.tag}</ProgTag>
-        <Status kind="ok">{match.live}</Status>
-        {match.clock ? (
-          <span className="ms-auto text-[13px] text-muted tabular-nums">{match.clock}</span>
-        ) : null}
-      </div>
-      <div className={cn("cs-score", compact && "compact")}>
-        <span className="flex min-w-0 flex-col gap-1">
-          <b className="text-sm font-semibold">{match.home}</b>
-          {!compact && match.homeNote ? (
-            <span className="text-[12px] text-muted">{match.homeNote}</span>
-          ) : null}
-        </span>
-        <span className="flex items-center gap-2.5">
-          <b className="cs-sc">{match.homeScore}</b>
-          <span className="text-muted">{match.to}</span>
-          <b className="cs-sc">{match.awayScore}</b>
-        </span>
-        <span className="flex min-w-0 flex-col gap-1 text-end">
-          <b className="text-sm font-semibold">{match.away}</b>
-          {!compact && match.awayNote ? (
-            <span className="text-[12px] text-muted">{match.awayNote}</span>
-          ) : null}
-        </span>
-      </div>
-      {compact && match.homeNote ? (
-        <span className="text-[12px] text-muted">{match.homeNote}</span>
-      ) : null}
-      {!compact && match.events?.length ? (
-        <ul className="cs-evs">
-          {match.events.map((e, i) => {
-            const I = EVENT_ICONS[i] ?? CirclePlus;
-            return (
-              <li key={e} className={i === 0 ? "on" : undefined}>
-                <I />
-                <span className="truncate">{e}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      <ul className="cs-log">
-        {match.log.map((l) => (
-          <li key={l.minute + l.text}>
-            <b>{l.minute}</b>
-            <span className="min-w-0">{l.text}</span>
-            <span className="text-[12px] text-muted">{l.note}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** A shot's picture: the image uploaded in Sanity, else the one shipped with the site. */
-export function ShotImage({
-  shot,
-  sizes,
-  className,
+/** The parts of a card, in the boards' order. */
+function CardBody({
+  block,
+  locale,
+  words,
 }: {
-  shot: ProductShot;
-  sizes: string;
-  className?: string;
+  block: StudioBlock;
+  locale: Locale;
+  words?: StudioLayerWords;
 }) {
-  const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
+  const Icon = block.icon && block.icon !== "ai" ? HEAD_ICON[block.icon] : null;
+  const head: ReactNode =
+    block.title || block.meta || block.badge ? (
+      <p className="csl-ch">
+        {block.icon === "ai" ? <AiMark className="size-4 text-(--ai-ink)" /> : null}
+        {Icon ? <Icon aria-hidden="true" /> : null}
+        <span className="min-w-0">{block.title}</span>
+        <span className="grow" />
+        {block.meta ? <span className="ld-small text-muted">{block.meta}</span> : null}
+        {block.badge ? (
+          <span className="ld-st">
+            <Lock aria-hidden="true" />
+            {block.badge}
+          </span>
+        ) : null}
+      </p>
+    ) : null;
   return (
-    <Image
-      alt={shot.image?.alt || shot.alt}
-      className={className}
-      height={shot.height}
-      loader={sanity ? sanityLoader : undefined}
-      sizes={sizes}
-      src={sanity ?? shot.src}
-      width={shot.width}
-    />
+    <>
+      {head}
+      {block.fields?.length ? (
+        <dl className="csl-fields">
+          {block.fields.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd className="csl-fld">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {block.chips?.length ? (
+        <LayerChips chips={block.chips} icon={block.chipIcon} words={words} />
+      ) : null}
+      {block.steps?.length ? (
+        <div aria-hidden="true" className="csl-tl">
+          <span className="csl-playb">
+            <Play />
+          </span>
+          <span className="csl-stepchips">
+            {block.steps.map((s, i) => (
+              <span key={s} className={cn("csl-step", i === (block.step ?? 0) && "on")}>
+                {s}
+              </span>
+            ))}
+          </span>
+          <span className="csl-track">
+            <span
+              className="csl-fill"
+              style={{ "--f": ((block.step ?? 0) + 0.5) / block.steps.length } as CSSProperties}
+            />
+          </span>
+        </div>
+      ) : null}
+      {block.runs?.length ? (
+        <ol className="csl-runs">
+          {block.runs.map((r, i) => (
+            <li key={r}>
+              <i aria-hidden="true">{i + 1}</i>
+              <span>
+                <Shirts text={r} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {block.messages?.map((m) => (
+        <div key={m.name + m.time} className="csl-msg">
+          <StaffPhoto id={m.photo} locale={locale} />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <b>
+              {m.name}
+              <small>{m.time}</small>
+            </b>
+            <span>
+              {m.mention ? <span className="csl-men">{m.mention}</span> : null}
+              {m.mention ? " " : null}
+              {m.text}
+            </span>
+          </span>
+        </div>
+      ))}
+      {block.progress ? (
+        <div className="flex flex-col gap-2">
+          <p className="ld-small m-0 flex justify-between gap-3">
+            <span>{block.progress.label}</span>
+            {block.progress.meta ? <span className="text-muted">{block.progress.meta}</span> : null}
+          </p>
+          <span aria-hidden="true" className="csl-prog">
+            <i style={{ "--f": block.progress.done / block.progress.total } as CSSProperties} />
+          </span>
+        </div>
+      ) : null}
+      {block.body ? <p className="m-0">{block.body}</p> : null}
+      {block.actions?.length ? (
+        <p className="m-0 flex flex-wrap gap-2">
+          {block.actions.map((a, i) => (
+            <span
+              key={a}
+              className={cn(
+                "csl-mbtn",
+                i === block.actions!.length - 1 && "csl-mbtn-main",
+                block.kind === "draft" &&
+                  i > 0 &&
+                  i < block.actions!.length - 1 &&
+                  "max-[899px]:hidden",
+              )}
+            >
+              {a}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {block.cap ? <p className="ld-fine m-0 text-muted max-[899px]:hidden">{block.cap}</p> : null}
+      {block.note ? <p className="ld-small m-0 text-muted">{block.note}</p> : null}
+    </>
+  );
+}
+
+const ONLY = { desktop: "max-[899px]:hidden", phone: "min-[900px]:hidden" } as const;
+
+/** One block beside a lifted layer. */
+export function Block({
+  block,
+  locale,
+  words,
+}: {
+  block: StudioBlock;
+  locale: Locale;
+  words?: StudioLayerWords;
+}) {
+  const only = block.only ? ONLY[block.only] : undefined;
+  if (block.kind === "chips")
+    return (
+      <LayerChips
+        chips={block.chips ?? []}
+        className={only}
+        icon={block.chipIcon}
+        title={block.title}
+        words={words}
+      />
+    );
+  return (
+    <div className={cn(block.kind === "draft" ? "csl-draft" : "csl-card", only)}>
+      <CardBody block={block} locale={locale} words={words} />
+    </div>
   );
 }

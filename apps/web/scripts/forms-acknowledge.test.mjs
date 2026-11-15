@@ -71,3 +71,15 @@ test("no address, no acknowledgement", () => {
   assert.equal(buildAcknowledgement("beta", { email: "   " }, "ref00001", "en"), null);
   assert.equal(buildAcknowledgement("beta", { email: 42 }, "ref00001", "en"), null);
 });
+
+test("an Enterprise enquiry is acknowledged with the demo request's copy, under its own key", () => {
+  const ack = buildAcknowledgement(
+    "enterprise",
+    { email: "omar@group.example", organization: "Gulf Sports Group", message: "Hello" },
+    "ref00001",
+    "ar",
+  );
+  assert.deepEqual(ack.props, { kind: "demo", reference: "ref00001", locale: "ar" });
+  assert.equal(ack.idempotencyKey, "ack-enterprise-ref00001");
+  assert.equal(JSON.stringify(ack.props).includes("Gulf Sports Group"), false);
+});

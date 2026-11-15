@@ -40,6 +40,7 @@ export const GEO: Record<string, Geo> = {
   "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [703, 380] },
   "us-subs": { x: 196, y: 336, side: "r" },
   "eu-subs": { x: 629, y: 219, side: "l", phoneSide: "r" },
+  "eu-region": { x: 677, y: 197, side: "r" },
 };
 
 export const FLAG: Record<string, FlagCode> = {
@@ -49,6 +50,7 @@ export const FLAG: Record<string, FlagCode> = {
   "se-ai": "EU",
   "us-subs": "US",
   "eu-subs": "EU",
+  "eu-region": "EU",
 };
 
 /** A place with what code adds to its words. */

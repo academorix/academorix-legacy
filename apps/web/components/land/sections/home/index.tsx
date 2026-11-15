@@ -14,6 +14,7 @@ import {
   SafetyHighlight,
   TrustLogos,
 } from "./bands";
+import { HomeCapabilities } from "./capabilities";
 import { PersonaCards } from "./persona-cards";
 import { PersonaHero } from "./persona-hero";
 import { PlayerCardHolo } from "./player-card-holo";
@@ -39,4 +40,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homePricing: HomePricing,
   playerCardHolo: PlayerCardHolo,
   personaCards: PersonaCards,
+  homeCapabilities: HomeCapabilities,
 } as Record<string, ComponentType<SectionProps<never>>>;

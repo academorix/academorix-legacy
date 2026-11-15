@@ -8,7 +8,8 @@ import { afterEach, test } from "node:test";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-const { crmHandoffOn, CRM_FORMS, handOffLead } = await import("../lib/forms/persist.ts");
+const { backendLead, crmHandoffOn, CRM_FORMS, handOffLead } =
+  await import("../lib/forms/persist.ts");
 
 const saved = { ...process.env };
 const realFetch = globalThis.fetch;
@@ -36,7 +37,7 @@ test("off unless CRM_HANDOFF is on", () => {
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "off" }), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "on" }), true);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: " TRUE " }), true);
-  assert.deepEqual([...CRM_FORMS].sort(), ["demo", "dpa"]);
+  assert.deepEqual([...CRM_FORMS].sort(), ["demo", "dpa", "enterprise"]);
 });
 
 test("nothing is sent while it is off, or for the beta form", async () => {
@@ -70,4 +71,52 @@ test("when on: one POST marked emailed, with the edge proof", async () => {
   assert.equal(JSON.parse(calls[0].init.body).emailed, true);
   assert.equal(calls[0].init.headers["X-Academorix-Edge-Proof"], "x".repeat(40));
   assert.equal(calls[0].init.headers["X-Forwarded-For"], undefined);
+});
+
+const enterprise = {
+  name: "Omar Nasser",
+  email: "omar@group.example",
+  organization: "Gulf Sports Group",
+  role: "official",
+  academies: "authority",
+  message: "Twelve academies under one federation.",
+  consent: true,
+};
+
+test("an Enterprise enquiry goes to the backend as a demo lead, in the demo lead's fields", () => {
+  const lead = backendLead("enterprise", enterprise);
+  assert.equal(lead.kind, "demo");
+  assert.deepEqual(lead.values, {
+    form: "Enterprise enquiry",
+    name: "Omar Nasser",
+    email: "omar@group.example",
+    academy: "Gulf Sports Group",
+    role: "Federation or authority official",
+    size: "A federation or authority",
+    plan: "enterprise",
+    message: "Twelve academies under one federation.",
+    consent: true,
+  });
+  // The other forms pass through unchanged.
+  assert.deepEqual(backendLead("demo", demo), { kind: "demo", values: demo });
+});
+
+test("when on: an Enterprise hand-off posts kind demo with the mapped fields", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => (calls.push({ url, init }), new Response("{}"));
+  process.env.ACADEMORIX_API_URL = "https://api.example.test";
+  process.env.ACADEMORIX_APP_ENV = "staging";
+  process.env.CRM_HANDOFF = "on";
+  process.env.EDGE_WORKER_SHARED_SECRET = "x".repeat(40);
+  await handOffLead("enterprise", enterprise, crypto.randomUUID(), "unknown", "ar");
+  assert.equal(calls.length, 1);
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.kind, "demo");
+  assert.equal(body.emailed, true);
+  assert.equal(body.locale, "ar");
+  assert.equal(body.email, "omar@group.example");
+  const names = body.fields.map((f) => f.name);
+  assert.deepEqual(names, ["form", "name", "email", "academy", "role", "size", "plan", "message"]);
+  assert.equal(names.includes("consent"), false);
+  assert.equal(names.includes("organization"), false);
 });

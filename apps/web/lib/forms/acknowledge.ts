@@ -6,7 +6,7 @@
  * for the form kind in fixed copy (`@academorix/emails` `lead-acknowledged`) and quotes our
  * reference, so no free text is ever echoed back to an address.
  */
-import type { LeadAcknowledgedEmailProps } from "@academorix/emails";
+import type { LeadAcknowledgedEmailProps, LeadAcknowledgedKind } from "@academorix/emails";
 
 import { DEFAULT_LOCALE, isLocale, localeOfPath, type Locale } from "../i18n/locale";
 import type { FormKind } from "./schemas";
@@ -30,6 +30,19 @@ export function pageLocale(header: string | null, referer: string | null): Local
   return DEFAULT_LOCALE;
 }
 
+/**
+ * The template's copy for each form. The Enterprise enquiry has no copy of its own yet (the
+ * template is keyed per kind and translated, en / ar / ru): it uses the demo request's, which
+ * promises the same next steps (we read it, we email to find a time, a call). The backend's
+ * fallback acknowledges it the same way, since it keeps the enquiry as a demo lead (`persist.ts`).
+ */
+const ACK_COPY: Record<FormKind, LeadAcknowledgedKind> = {
+  demo: "demo",
+  dpa: "dpa",
+  beta: "beta",
+  enterprise: "demo",
+};
+
 export interface Acknowledgement {
   to: string;
   template: "lead-acknowledged";
@@ -50,7 +63,7 @@ export function buildAcknowledgement(
   return {
     to,
     template: "lead-acknowledged",
-    props: { kind, reference: ref, locale },
+    props: { kind: ACK_COPY[kind], reference: ref, locale },
     idempotencyKey: `ack-${kind}-${ref}`,
   };
 }

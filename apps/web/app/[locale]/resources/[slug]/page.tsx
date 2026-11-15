@@ -1,6 +1,7 @@
-import { collectionRoute } from "@/components/land/page-route";
+import { libraryHubRoute } from "@/components/land/sections/library/hub-route";
 
-const route = collectionRoute("resource");
+// A type below six items redirects to its shelf on /resources (PAGE-TYPES section 6).
+const route = libraryHubRoute();
 
 export const generateStaticParams = route.generateStaticParams;
 export const generateMetadata = route.generateMetadata;

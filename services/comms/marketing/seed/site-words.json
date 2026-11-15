@@ -5200,22 +5200,6 @@
     "limit": 40
   },
   {
-    "key": "live.free",
-    "en": "Free",
-    "ar": "مجانًا",
-    "ru": "Бесплатно",
-    "where": [
-      "generated/branch",
-      "generated/news",
-      "generated/programme",
-      "live/generated",
-      "live/programme-card",
-      "org/hub",
-      "widget-shell"
-    ],
-    "limit": 40
-  },
-  {
     "key": "live.fullTimetable",
     "en": "Full timetable",
     "ar": "الجدول الكامل",
@@ -5471,6 +5455,22 @@
       "sections/branches",
       "sections/programmes",
       "sections/trials"
+    ],
+    "limit": 40
+  },
+  {
+    "key": "live.priceFree",
+    "en": "Free",
+    "ar": "مجانًا",
+    "ru": "Бесплатно",
+    "where": [
+      "generated/branch",
+      "generated/news",
+      "generated/programme",
+      "live/generated",
+      "live/programme-card",
+      "org/hub",
+      "widget-shell"
     ],
     "limit": 40
   },

@@ -7,7 +7,7 @@
  * and direction B the "Every sport" section (owner, 15 Nov); the rest follows LandHome P1 to P4
  * and LandHomePhone (capability cards as light cropped moments, zoomed role phones with one part
  * lifted out, the day as one thread, the charts), with LandHomeDataBand for where data lives. The
- * player card (LandPlayerCardHolo) is kept as it was. The order of the sections is the order of
+ * player cards are the one player card (PAGE-TYPES 15). The order of the sections is the order of
  * `SECTIONS` below: a composed board can reorder them here without touching a component.
  *
  * Prices, allowances, the trial, the sport and language counts come from code, never typed.
@@ -18,7 +18,7 @@ import {
   ADD_ONS,
   REGISTRY_SPORTS,
   TRIAL_DAYS,
-  formatMoney,
+  currencyExponent,
 } from "@academorix/domain";
 
 import { LOCALES } from "../../../../i18n/locale";
@@ -35,9 +35,10 @@ import type {
   HomePricingSection,
   HomeSafetySection,
   HomeSportsSection,
-  HoloCardData,
   PageDoc,
+  PlayerCardData,
   PlayerCardHoloSection,
+  PlayerCardLabels,
   ProductShot,
   Section,
 } from "../../schema";
@@ -67,7 +68,6 @@ const SHOTS = {
   "day-pickup": { frame: "phone", width: 1008, height: 2178, theme: "light" },
   "day-pickup-code": { frame: "stage", width: 996, height: 579 },
   // every sport (LandHomeHeroB)
-  "sport-fan": { frame: "stage", width: 1600, height: 489 },
   // guardian safety, the charts, right to left, the apps, websites (LandHome)
   "safety-pickup": { frame: "phone", width: 1020, height: 2205, theme: "dark" },
   "safety-code": { frame: "stage", width: 1167, height: 555 },
@@ -104,7 +104,17 @@ const shot = (
   ...(status ? { status } : {}),
 });
 
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
+/** Money from integer minor units with every decimal it is charged in: "AED 29.00" (owner, 15 Nov). */
+const aed = (minor: number) => {
+  const exp = currencyExponent("AED");
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "AED",
+    currencyDisplay: "code",
+    minimumFractionDigits: exp,
+    maximumFractionDigits: exp,
+  }).format(minor / 10 ** exp);
+};
 
 /**
  * Own domain: the owner's decision (15 Nov) makes it a priced add-on on every plan; the price is the
@@ -295,6 +305,7 @@ const DAY: HomeDaySection = {
     alt: "An afternoon at Elite Sports Academy: at 16:58 Hana checks herself in at the Marina kiosk; at 17:02 Coach Omar Haddad marks Maya present for U12 Girls volleyball; at 18:05 Noor Kareem verifies Lina's pickup code at the desk.",
     caption:
       "The busiest hour, handled: the kiosk, the register and the pickup, for every sport you teach.",
+    railLabel: "The busiest hour, step by step",
     console: {
       chip: { time: "17:02", label: "Register" },
       shot: shot(
@@ -376,6 +387,331 @@ const DAY: HomeDaySection = {
   },
 };
 
+/* ----------------------------------------------------------------------- the one player card */
+
+/** The academy on every card's foot: the demo academy (fictional). */
+const DEMO_ACADEMY = "Elite Sports Academy";
+
+/**
+ * The words every player card shares (PAGE-TYPES 15). `{name}`, `{sport}`, `{tier}`, `{figure}`,
+ * `{sub}`, `{chip}` and `{stats}` are filled from the card and the sport registry.
+ */
+const CARD_LABELS: PlayerCardLabels = {
+  turn: "Turn {name}'s card over",
+  bestTimes: "Best times",
+  level: "Level {level}",
+  belt: "{belt} belt",
+  bests: "Personal bests",
+  next: "Next to work on",
+  sessions: "Sessions this season · {done} of {of}",
+  approved: "Approved by {by}",
+  srRating: "{name}'s {sport} card. {tier}, overall {figure}, {sub}. {stats}.",
+  srPlain: "{name}'s {sport} card. {chip}, no tier: {figure}, {sub}. {stats}.",
+  srBack: "On the back: {bests}. Next to work on: {next}. {sessions}. {approved}.",
+};
+
+/**
+ * The cast of the player cards (the Player Card Lab's ten athletes, one per sport; fictional, first
+ * names only). The overall, the tier, the stat names and the time format come from the sport
+ * registry; these are the values a coach entered. A photo is used with the guardian's consent,
+ * otherwise the athlete's own drawn character in the same pose (`/cast`).
+ */
+const CAST = {
+  zayd: {
+    key: "zayd",
+    sport: "football",
+    name: "Zayd",
+    photo: "photo-zayd",
+    character: "char-zayd",
+    sub: "against U10 · midfield",
+    tag: "MID",
+    values: [
+      { key: "pac", value: 75 },
+      { key: "sho", value: 74 },
+      { key: "pas", value: 74 },
+      { key: "dri", value: 80 },
+      { key: "def", value: 75 },
+      { key: "phy", value: 82 },
+    ],
+    group: "U10 Boys · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Sprint, 30 m", value: "5.4 s" },
+        { label: "Keepy-ups", value: "46" },
+        { label: "Passes in one match", value: "31" },
+      ],
+      next: "Tracking runners when we lose the ball.",
+      by: "Omar Haddad · 3 Nov 2026",
+      done: 31,
+      of: 34,
+    },
+  },
+  noura: {
+    key: "noura",
+    sport: "basketball",
+    name: "Noura",
+    photo: "photo-noura",
+    character: "char-noura",
+    sub: "against U14 · guard",
+    tag: "PG",
+    values: [
+      { key: "shooting", value: 70 },
+      { key: "handling", value: 72 },
+      { key: "passing", value: 74 },
+      { key: "defense", value: 66 },
+      { key: "rebounding", value: 64 },
+    ],
+    line: [
+      { key: "pts", value: 9.4 },
+      { key: "reb", value: 4.8 },
+      { key: "ast", value: 3.6 },
+      { key: "fgPct", value: 38 },
+    ],
+    group: "U14 Girls · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Free throws in ten", value: "7" },
+        { label: "Assists in one game", value: "6" },
+        { label: "Lay-ups, left hand", value: "8 of 10" },
+      ],
+      next: "Eyes up on the dribble.",
+      by: "Omar Haddad · 6 Nov 2026",
+      done: 28,
+      of: 32,
+    },
+  },
+  adam: {
+    key: "adam",
+    sport: "tennis",
+    name: "Adam",
+    photo: "photo-adam",
+    sub: "against U12 · right-handed",
+    tag: "RH",
+    values: [
+      { key: "serve", value: 64 },
+      { key: "forehand", value: 62 },
+      { key: "backhand", value: 56 },
+      { key: "volley", value: 58 },
+      { key: "movement", value: 66 },
+    ],
+    group: "U12 Mixed · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Rally, cross-court", value: "24" },
+        { label: "First serves in", value: "7 of 10" },
+        { label: "Backhand to target", value: "5 of 10" },
+      ],
+      next: "A full turn on the backhand.",
+      by: "Sara Nasser · 8 Nov 2026",
+      done: 25,
+      of: 30,
+    },
+  },
+  layla: {
+    key: "layla",
+    sport: "volleyball",
+    name: "Layla",
+    photo: "photo-layla",
+    character: "char-layla",
+    sub: "against U12 · setter",
+    tag: "SET",
+    values: [
+      { key: "serve", value: 84 },
+      { key: "reception", value: 86 },
+      { key: "setting", value: 83 },
+      { key: "attack", value: 89 },
+      { key: "block", value: 85 },
+      { key: "defense", value: 88 },
+    ],
+    group: "U12 Girls · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Serves in, one set", value: "11" },
+        { label: "Sets to target", value: "9 of 10" },
+        { label: "Block touches", value: "6" },
+      ],
+      next: "Calling the play before the serve.",
+      by: "Omar Haddad · 7 Nov 2026",
+      done: 33,
+      of: 34,
+    },
+  },
+  omar: {
+    key: "omar",
+    sport: "handball",
+    name: "Omar",
+    photo: "photo-omar",
+    sub: "against U14 · left back",
+    tag: "LB",
+    values: [
+      { key: "throwing", value: 73 },
+      { key: "passing", value: 70 },
+      { key: "handling", value: 71 },
+      { key: "defending", value: 68 },
+      { key: "speed", value: 74 },
+    ],
+    group: "U14 Boys · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Jump shots on target", value: "6 of 10" },
+        { label: "Passes in one match", value: "24" },
+        { label: "Sprint, 20 m", value: "3.6 s" },
+      ],
+      next: "Planting the back foot before the jump shot.",
+      by: "Hamad Saleh · 12 Nov 2026",
+      done: 27,
+      of: 31,
+    },
+  },
+  sofia: {
+    key: "sofia",
+    sport: "padel",
+    name: "Sofia",
+    photo: "photo-sofia",
+    sub: "against U12 · right side",
+    tag: "RS",
+    values: [
+      { key: "serve", value: 62 },
+      { key: "volley", value: 60 },
+      { key: "bandeja", value: 55 },
+      { key: "walls", value: 57 },
+      { key: "movement", value: 63 },
+    ],
+    group: "U12 Mixed · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Serves in, out of ten", value: "7" },
+        { label: "Bandeja to the back wall", value: "6 of 10" },
+        { label: "Longest rally", value: "19" },
+      ],
+      next: "Letting the ball come off the back wall.",
+      by: "Sara Nasser · 11 Nov 2026",
+      done: 24,
+      of: 29,
+    },
+  },
+  lina: {
+    key: "lina",
+    sport: "swimming",
+    name: "Lina",
+    photo: "photo-lina",
+    character: "char-lina",
+    sub: "50 m freestyle",
+    tag: "FREE",
+    values: [
+      { key: "free50", value: 34.82 },
+      { key: "back50", value: 41.1 },
+      { key: "breast50", value: 46.35 },
+      { key: "fly50", value: 39.9 },
+    ],
+    group: "Swim level 2 · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "50 m freestyle", value: "34.82" },
+        { label: "50 m backstroke", value: "41.10" },
+        { label: "100 m freestyle", value: "1:18.40" },
+      ],
+      next: "Breathing every three strokes on the second length.",
+      by: "Sara Nasser · 4 Nov 2026",
+      done: 29,
+      of: 32,
+    },
+  },
+  idris: {
+    key: "idris",
+    sport: "athletics",
+    name: "Idris",
+    photo: "photo-idris",
+    character: "char-idris",
+    sub: "100 m · sprints",
+    tag: "SPR",
+    values: [
+      { key: "m100", value: 14.2 },
+      { key: "m200", value: 29.6 },
+      { key: "m400", value: 68.4 },
+      { key: "longJump", value: 4.12 },
+    ],
+    group: "U14 Track · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "100 m", value: "14.20" },
+        { label: "200 m", value: "29.60" },
+        { label: "Long jump", value: "4.12 m" },
+      ],
+      next: "Driving the arms out of the blocks.",
+      by: "Sara Nasser · 5 Nov 2026",
+      done: 26,
+      of: 30,
+    },
+  },
+  maya: {
+    key: "maya",
+    sport: "gymnastics",
+    name: "Maya",
+    photo: "photo-maya",
+    character: "char-maya",
+    sub: "Level 4 · artistic",
+    tag: "ART",
+    level: 4,
+    values: [
+      { key: "floor", value: 6 },
+      { key: "vault", value: 5 },
+      { key: "bars", value: 4 },
+      { key: "beam", value: 7 },
+    ],
+    group: "Gymnastics juniors · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Floor skills signed off", value: "6 of 8" },
+        { label: "Beam skills signed off", value: "7 of 8" },
+        { label: "Vault skills signed off", value: "5 of 6" },
+      ],
+      next: "Kip on the low bar without a spot.",
+      by: "Sara Nasser · 10 Nov 2026",
+      done: 30,
+      of: 33,
+    },
+  },
+  hana: {
+    key: "hana",
+    sport: "karate",
+    name: "Hana",
+    photo: "photo-hana",
+    character: "char-hana",
+    sub: "6th kyu",
+    tag: "KYU",
+    figure: "6",
+    belt: "Orange",
+    values: [
+      { key: "kihon", text: "Pass" },
+      { key: "kata", text: "Pass" },
+      { key: "kumite", text: "Next" },
+    ],
+    group: "Juniors dojo · 2026/27",
+    academy: DEMO_ACADEMY,
+    back: {
+      bests: [
+        { label: "Kata signed off", value: "Heian Nidan" },
+        { label: "Kihon", value: "Passed" },
+        { label: "Next grading", value: "14 Dec" },
+      ],
+      next: "Hip turn on the reverse punch.",
+      by: "Sara Nasser · 9 Nov 2026",
+      done: 27,
+      of: 30,
+    },
+  },
+} satisfies Record<string, PlayerCardData>;
+
 /* ------------------------------------------------------------------------------ every sport */
 
 const SPORTS: HomeSportsSection = {
@@ -387,141 +723,19 @@ const SPORTS: HomeSportsSection = {
   titleMark: "score.",
   lede: "Swim times, belts, ratings and levels. Academorix speaks each sport's language, and runs the schedule, the register, safe pickup and family billing the same way for all of them.",
   link: { label: "Explore every sport", href: "/sports" },
-  shot: shot(
-    "sport-fan",
-    "Player cards from five sports at Elite Sports Academy, each on its own surface: Maya's volleyball card, overall 78, Court 1 at 17:00; Zayd's karate orange belt with the next grading on 12 December, Dojo at 17:00; Lina's 50 m freestyle in 31.84, a personal best, Pool lanes 3 to 4 at 17:00; Hana's gymnastics level 4, Sports hall at 16:30; Adam's football card, overall 82, Pitch 2 at 18:00.",
-  ),
+  cards: [
+    { card: CAST.layla, venue: "Court 1 · 17:00" },
+    { card: CAST.hana, venue: "Dojo · 17:00" },
+    { card: CAST.lina, venue: "Pool lanes 3 to 4 · 17:00" },
+    { card: CAST.maya, venue: "Sports hall · 16:30" },
+    { card: CAST.zayd, venue: "Pitch 2 · 18:00" },
+  ],
+  cardLabels: CARD_LABELS,
 };
 
-/* ------------------------------------------------------- the player card (kept as it was) */
+/* ------------------------------------------------------------------------- the player card */
 
-/**
- * The four children of the player card (board LandPlayerCardHolo): first names only, the values a
- * coach entered. The overall, the tier, the stat names and the time format come from the sport
- * registry (`holo/card-model.ts`).
- */
-const HOLO_CARDS: HoloCardData[] = [
-  {
-    key: "zayd",
-    sport: "football",
-    name: "Zayd",
-    photo: "img-003",
-    avatar: "/shots/home/avatars/zayd.svg",
-    group: "U10 Boys",
-    ageGroup: "U10",
-    season: "2026/27",
-    academy: "Elite Sports Academy",
-    chips: ["MID", "Right"],
-    role: "Midfield",
-    values: [
-      { key: "pac", value: 75 },
-      { key: "sho", value: 74 },
-      { key: "pas", value: 74 },
-      { key: "dri", value: 80 },
-      { key: "def", value: 75 },
-      { key: "phy", value: 82 },
-    ],
-    improved: ["pas", "dri"],
-    period: "This season · 1 Sep to 14 Nov",
-    totals: [
-      { value: "31/34", label: "sessions" },
-      { value: "8", label: "matches" },
-      { value: "3", label: "goals" },
-    ],
-    measured: "Measured: top speed 24.1 km/h, 9 Nov",
-    quote: "Passing range is much better this term. Next: tracking runners.",
-    approvedBy: { line: "Approved by Omar Haddad · 3 Nov 2026", photo: "img-038" },
-  },
-  {
-    key: "layla",
-    sport: "volleyball",
-    name: "Layla",
-    avatar: "/shots/home/avatars/layla.svg",
-    group: "U14 Girls",
-    ageGroup: "U14",
-    season: "2026/27",
-    academy: "Elite Sports Academy",
-    chips: ["Outside", "Right"],
-    role: "Outside hitter",
-    values: [
-      { key: "serve", value: 84 },
-      { key: "reception", value: 86 },
-      { key: "setting", value: 83 },
-      { key: "attack", value: 89 },
-      { key: "block", value: 85 },
-      { key: "defense", value: 88 },
-    ],
-    improved: ["attack"],
-    period: "This season · 1 Sep to 14 Nov",
-    totals: [
-      { value: "28/30", label: "sessions" },
-      { value: "9", label: "matches" },
-      { value: "14", label: "aces" },
-    ],
-    measured: "Measured: vertical jump 46 cm, 6 Nov",
-    quote: "Reads the setter early now. Next: a steadier jump serve.",
-    approvedBy: { line: "Approved by Omar Haddad · 7 Nov 2026", photo: "img-038" },
-  },
-  {
-    key: "lina",
-    sport: "swimming",
-    name: "Lina",
-    avatar: "/shots/home/avatars/lina.svg",
-    group: "Swim Level 2",
-    season: "2026/27",
-    academy: "Elite Sports Academy",
-    chips: ["Freestyle"],
-    headline: "50 m freestyle, best",
-    role: "Freestyle",
-    values: [
-      { key: "free50", value: 34.82 },
-      { key: "back50", value: 41.1 },
-      { key: "breast50", value: 46.35 },
-      { key: "fly50", value: 39.9 },
-    ],
-    improved: ["free50", "fly50"],
-    period: "This season · 1 Sep to 14 Nov",
-    totals: [
-      { value: "22/24", label: "sessions" },
-      { value: "2", label: "galas" },
-      { value: "3", label: "bests" },
-    ],
-    measured: "Timed on touchpads: gala, 2 Nov",
-    quote: "Turns are quicker. Next: a steady breathing pattern on backstroke.",
-    approvedBy: { line: "Approved by Sara Nasser · 4 Nov 2026", photo: "img-040" },
-    pickLine: "Swimming · best times",
-  },
-  {
-    key: "maya",
-    sport: "gymnastics",
-    name: "Maya",
-    avatar: "/shots/home/avatars/maya.svg",
-    group: "Gymnastics Juniors",
-    season: "2026/27",
-    academy: "Elite Sports Academy",
-    chips: ["Artistic"],
-    role: "Artistic",
-    level: 4,
-    values: [
-      { key: "floor", value: 6 },
-      { key: "vault", value: 5 },
-      { key: "bars", value: 4 },
-      { key: "beam", value: 7 },
-    ],
-    improved: ["beam"],
-    period: "This season · 1 Sep to 14 Nov",
-    totals: [
-      { value: "26/28", label: "sessions" },
-      { value: "1", label: "competition" },
-      { value: "5", label: "new skills" },
-    ],
-    measured: "Signed off on video, 10 Nov",
-    quote: "Beam is steady and confident. Next: the kip on bars.",
-    approvedBy: { line: "Approved by Sara Nasser · 10 Nov 2026", photo: "img-040" },
-  },
-];
-
-/** The player card (board LandPlayerCardHolo, replacing "Switch sport, watch the card change"). */
+/** "A card worth earning" (board LandPlayerCardHolo, drawn with the one player card). */
 const CARDS: PlayerCardHoloSection = {
   _type: "playerCardHolo",
   _key: "sports",
@@ -541,35 +755,44 @@ const CARDS: PlayerCardHoloSection = {
     { label: "See player development", href: "/product/coaching" },
     { label: "Explore every sport", href: "/sports" },
   ],
-  cards: HOLO_CARDS,
+  // The order the stage plays them: the ten sports.
+  cards: [
+    CAST.zayd,
+    CAST.noura,
+    CAST.adam,
+    CAST.layla,
+    CAST.omar,
+    CAST.sofia,
+    CAST.lina,
+    CAST.idris,
+    CAST.maya,
+    CAST.hana,
+  ],
+  cardLabels: CARD_LABELS,
   labels: {
     showBack: "Show the back",
     showFront: "Show the front",
-    hint: "Point at the card to tilt it. Press it to turn it over.",
-    hintTouch: "Tap the card to turn it over.",
+    hint: "Point at a card to tilt it. Press it to turn it over.",
+    hintTouch: "Drag across a card to tilt it. Tap it to turn it over.",
+    auto: "Play through the sports",
+    autoShort: "Auto",
+    autoOn: "on",
+    autoPaused: "paused",
+    autoOff: "off",
     pickTitle: "Pick a card",
-    pickBody: "Four children, four sports, one card built from each sport's own fields.",
+    pickBody: "Ten athletes, ten sports, one card built from each sport's own fields.",
+    pickCard: "Show {name}'s {sport} card",
+    shelfPrevious: "Earlier cards",
+    shelfNext: "More cards",
     ladderTitle: "How a tier is earned",
     ladderBody:
-      "The overall is the average of the ratings on the card, against the age group. Times and levels have no tier: they move with personal bests and skills signed off.",
+      "The overall is the average of the ratings on the card, against the age group. Times, levels and belts have no tier: they move with personal bests and skills signed off.",
     tierRules: {
       bronze: "Overall under {silver}",
       silver: "Overall {silver} to {silverTop}",
       gold: "Overall {gold} to {goldTop}",
-      elite: "{elite} and over, with foil",
+      elite: "{elite} and over, amber on night",
     },
-    against: "vs {group}",
-    ratingsAgainst: "Ratings, against {group}",
-    personalBests: "Personal bests",
-    bestTimes: "Best times, 50 m",
-    level: "Level {level}",
-    skillsFor: "Skills signed off for level {next}",
-    of: "{passed} of {total}",
-    pb: "PB",
-    srRating:
-      "{name}'s {sport} card. {tier}, overall {overall} against the {group} age group. {stats}.",
-    srTimes: "{name}'s {sport} card. No tier: best times. {stats}.",
-    srLevel: "{name}'s {sport} card. Level {level}. Skills signed off: {stats}.",
   },
 };
 
@@ -906,7 +1129,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    _type: "cta",
+    _type: "homeCta",
     _key: "cta",
     eyebrow: "Set up in a day",
     title: "Bring your whole academy with you",

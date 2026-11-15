@@ -10,7 +10,7 @@
 import CogIcon from "@sanity/icons/Cog";
 import { defineField, defineType, type FieldDefinition } from "sanity";
 
-import { bool, obj, objList, str, text, typed } from "../helpers";
+import { bool, obj, objList, str, strList, text, typed } from "../helpers";
 
 /** A group of required single-line strings. `tokens` documents the `{tokens}` a field carries. */
 function strings(
@@ -743,6 +743,45 @@ export const siteSettings = defineType({
         title: "2026-11 design",
         description: "Status chips, role names, the theme switch and the menus of the redesign.",
         required: true,
+        group: "land",
+      },
+    ),
+    obj(
+      "helpChat",
+      [
+        ...strings(["open", "opening", "title", "close"]),
+        text("intro", { required: true, rows: 2 }),
+        str("try", { required: true, description: "The label over the suggested questions." }),
+        strList("suggestions", {
+          required: true,
+          max: 4,
+          description: "Questions to start with; a press asks it.",
+        }),
+        ...strings([
+          "label",
+          "placeholder",
+          "followUp",
+          "send",
+          "youAsked",
+          "thinking",
+          "aiLabel",
+          "localLabel",
+          "englishSource",
+        ]),
+        ...strings(["error", "limited", "limitedPlaceholder", "off", "offPlaceholder"], {}, [
+          "limited",
+          "off",
+        ]),
+        typed("contact", "linkRef", {
+          required: true,
+          description: "Beside the limit and switched-off notices.",
+        }),
+        text("note", { required: true, rows: 2, description: "Small print under the field." }),
+      ],
+      {
+        title: "Ask Academorix AI (help chat)",
+        description:
+          "The site assistant's launcher and panel (board LandHelpChat). The answers come from the public help endpoint; these are the words around them.",
         group: "land",
       },
     ),

@@ -21,7 +21,7 @@ export interface WlProgramme {
   title: string;
   /** Ages and days, e.g. "Ages 8 to 10 · Mon and Wed". */
   meta: string;
-  /** The academy's own fee as it shows it, e.g. "AED 450". */
+  /** The academy's own fee as it shows it, e.g. "AED 450.00". */
   price: string;
   /** "a month". */
   per: string;

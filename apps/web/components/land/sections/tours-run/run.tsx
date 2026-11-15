@@ -2,9 +2,15 @@
  * What the Pay, Finance, Coaching, app and Messaging boards (canvas-v21-4) draw beyond the
  * capability template: the hero with the product's lockup, chips or store tiles, the split with a
  * chip, a titled problem box, a fine note or a tray of live rows, the card fee by plan, full-width
- * rows under hairlines, and the closing band whose actions keep their own styles. Built on the template's own parts and classes (`../modules/parts`, styles/land/
- * modules.css), so the pages read as one family. Server components; every word comes from the
- * section.
+ * rows under hairlines, and the closing band whose actions keep their own styles. Built on the
+ * template's own parts and classes (`../modules/parts`, styles/land/modules.css), so the pages read
+ * as one family. Server components; every word comes from the section.
+ *
+ * Motion (PAGE-TYPES 8 and 13), through the kit's attributes only: the hero's marker sweeps and its
+ * screen wipes in, then loops one live moment (styles/land/tours-run.css writes each screen's
+ * moment as `.axl .<board class>` rules); chips, store tiles, the tray's rows and the list rise 60
+ * ms apart; the card fees roll; the closing band's speed bars sweep. Every one shows its settled
+ * end state without JavaScript or with reduced motion.
  */
 import { Check, Clock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -28,11 +34,12 @@ import type {
 import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { FamilyLockup } from "../../kit/family";
+import { Roll, WipeBars, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import { SmartLink } from "../../util/smart-link";
 import { ANCHOR_CLASS, CheckList, Guides, Label, MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
-import { RunLockup } from "./lockup";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -154,7 +161,7 @@ function Stores({
 }) {
   if (!stores?.length) return null;
   return (
-    <div className={cn("run-stores", className)}>
+    <div className={cn("run-stores", className)} {...motion("stagger")}>
       {stores.map((s) => (
         <StoreTile key={s.store} settings={settings} store={s} />
       ))}
@@ -170,10 +177,15 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
   const scene = (
     <div
       className={cn("mod-hero-scene", split && "is-split")}
+      {...motion("wipe", "live")}
       style={
-        !split && section.sceneHeight
-          ? ({ "--mod-scene-ratio": `1200 / ${section.sceneHeight}` } as CSSProperties)
-          : undefined
+        {
+          "--wipe-bg": "var(--background)",
+          "--live-dur": "5000ms",
+          ...(!split && section.sceneHeight
+            ? { "--mod-scene-ratio": `1200 / ${section.sceneHeight}` }
+            : {}),
+        } as CSSProperties
       }
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
@@ -184,6 +196,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
           <Pic priority shot={section.phoneShot} sizes="94vw" />
         </div>
       ) : null}
+      <WipeBars />
     </div>
   );
   return (
@@ -193,9 +206,17 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
       id={id}
     >
       <div className={cn("ld-wrap", split && "mod-hero-grid")}>
-        <div className="mod-hero-t">
+        <div className="mod-hero-t" {...motion("mark")}>
           {section.lockup && section.lockupLabel ? (
-            <RunLockup label={section.lockupLabel} lockup={section.lockup} />
+            <span className="run-lockup">
+              <FamilyLockup
+                form="stacked"
+                label={section.lockupLabel}
+                locale={site.locale}
+                product={section.lockup}
+                size={30}
+              />
+            </span>
           ) : section.eyebrow ? (
             split ? (
               <Label note={section.eyebrowNote}>{section.eyebrow}</Label>
@@ -224,7 +245,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
             </Actions>
           ) : null}
           {section.chips?.length ? (
-            <ul className={cn("run-chips", !split && "justify-center")}>
+            <ul className={cn("run-chips", !split && "justify-center")} {...motion("stagger")}>
               {section.chips.map((c) => (
                 <li key={c} className="ld-chip">
                   {c}
@@ -344,7 +365,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
     </div>
   );
   const scene = rows ? (
-    <ul className="run-rows">
+    <ul className="run-rows" {...motion("stagger", "live")}>
       {rows.map((r) => (
         <Row key={r.title} row={r} site={site} />
       ))}
@@ -352,7 +373,14 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
   ) : section.shot ? (
     <div
       className={cn("mod-split-s", bleed ? "is-bleed" : "is-tray")}
-      style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
+      {...motion("wipe", "live")}
+      style={
+        {
+          "--wipe-bg": "var(--surface-secondary)",
+          "--live-dur": "5000ms",
+          ...(section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : {}),
+        } as CSSProperties
+      }
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
         <Pic shot={section.shot} sizes="(max-width: 767px) 100vw, 820px" />
@@ -362,6 +390,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
           <Pic shot={section.phoneShot} sizes="100vw" />
         </div>
       ) : null}
+      <WipeBars />
     </div>
   ) : null;
   return (
@@ -393,10 +422,12 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
     <Band section={section}>
       <Head section={section} />
       <dl className="run-fees">
-        {section.items.map((it) => (
+        {section.items.map((it, i) => (
           <div key={it.label}>
             <dt className="run-fee-k">{it.label}</dt>
-            <dd className="run-fee-v">{it.value}</dd>
+            <dd className="run-fee-v">
+              <Roll delay={i * 60} value={it.value} />
+            </dd>
             <dd className="run-fee-d">{it.body}</dd>
           </div>
         ))}
@@ -412,7 +443,7 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
     <Band section={section}>
       <Head section={section} />
       <Stores className="run-stores-list" settings={site.settings} stores={section.stores} />
-      <ul className="run-list">
+      <ul className="run-list" {...motion("stagger", "live")}>
         {section.items.map((it) => {
           const coming = it.status && it.status !== "shipped";
           return (
@@ -449,7 +480,13 @@ const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "outline" | "gho
 export function RunClosing({ section }: SectionProps<RunClosingSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="mod-cta" id={id}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="mod-cta"
+      id={id}
+      {...motion("wipe", "mark")}
+      style={{ "--wipe-bg": "var(--surface-secondary)" } as CSSProperties}
+    >
       <Bars className="mod-cta-bars max-md:hidden" size="sm" />
       <div className="ld-wrap mod-cta-grid">
         <div className="flex flex-col items-start gap-5">
@@ -481,6 +518,7 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
           {section.fine ? <p className="ld-fine">{section.fine}</p> : null}
         </div>
       </div>
+      <WipeBars />
     </section>
   );
 }

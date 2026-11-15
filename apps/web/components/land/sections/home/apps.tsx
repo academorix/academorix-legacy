@@ -6,6 +6,7 @@ import type { AppShowcaseSection, HomeAppsSection, ProductShot } from "@/lib/mar
 import { More, Picto, Section } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { Lift, PhoneCrop } from "../../kit/frames";
+import { MotionRuntime, Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
@@ -38,12 +39,15 @@ const LIFT_CLASS = ["ha-lift-a", "ha-lift-b", "ha-lift-c"] as const;
  * families, athletes) with its words and the way to its page above the zoomed phone, cut by the
  * card's bottom edge, with one part of the screen lifted out in front at full size; then the other
  * people at the academy as link cards, and the way to the downloads page as the secondary action.
+ * Motion (PAGE-TYPES 13): the phones rise 60 ms apart and the lifted part of each pops once
+ * (styles/land/home.css, `.ha-lift`).
  */
 export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
   const id = section.anchor ?? section._key;
   return (
     <Section headCenter id={id} section={section} tone={section.tone} tight>
-      <ul className="ha-roles">
+      <MotionRuntime />
+      <Stagger as="ul" className="ha-roles">
         {section.roles.map((r, i) => (
           <li key={r.title} className="ha-role">
             <div className="ha-rt">
@@ -66,7 +70,7 @@ export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
             </div>
           </li>
         ))}
-      </ul>
+      </Stagger>
       {section.also?.length ? (
         <>
           {section.alsoTitle ? (

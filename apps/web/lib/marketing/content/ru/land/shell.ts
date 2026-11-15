@@ -262,6 +262,78 @@ export const STRINGS: Record<string, string> = {
   "Shop by Academorix": "Shop от Academorix",
   "Showcase by Academorix": "Showcase от Academorix",
   "by Academorix": "от Academorix",
+  // 15 Nov, evening: one menu anatomy (excerpts), the featured panels, previous / next briefs
+  Pay: "Pay",
+  Studio: "Studio",
+  Sites: "Sites",
+  "Explore Studio": "Открыть Studio",
+  "The whole academy on one screen: who is in, who has paid, what needs you.":
+    "Вся академия на одном экране: кто пришёл, кто заплатил, что требует вашего внимания.",
+  "The register, the session plan and player cards, on the phone at the touchline.":
+    "Журнал посещаемости, план занятия и карточки игроков: в телефоне, у кромки поля.",
+  "Check-in, payments and safe pickup at the busiest hour.":
+    "Регистрация, платежи и безопасная выдача детей в самый загруженный час.",
+  "Medical cards, clearances and return to play, private by design.":
+    "Медицинские карты, допуски и возвращение к игре: закрытые по самой конструкции.",
+  "The timetable, fees, pickup codes and progress in one app.":
+    "Расписание, оплата, коды выдачи и прогресс в одном приложении.",
+  "Your card, your next session, your progress.":
+    "Ваша карточка, следующее занятие и ваш прогресс.",
+  "One sport or many, one timetable, one family account.":
+    "Один вид спорта или несколько: одно расписание, один семейный аккаунт.",
+  "Teams, memberships and registers in one place.":
+    "Команды, членство и журналы посещаемости в одном месте.",
+  "After-school sport with registers, consent and safe pickup.":
+    "Спорт после уроков: журналы, согласия и безопасная выдача детей.",
+  "Levels, lanes and best times, with check-in at the poolside.":
+    "Уровни, дорожки и лучшие результаты, с регистрацией у бассейна.",
+  "Every hall, court and pool on one timetable.": "Каждый зал, корт и бассейн в одном расписании.",
+  "Classes, memberships and check-in at the door.": "Занятия, абонементы и регистрация на входе.",
+  "Every branch side by side, with one roll-up.": "Все филиалы рядом, с единой сводкой.",
+  "Ratings by age group and drills on a pitch board.":
+    "Рейтинги по возрастным группам и упражнения на схеме поля.",
+  "Best times, levels and sets built lane by lane.":
+    "Лучшие результаты, уровни и серии, выстроенные дорожка за дорожкой.",
+  "Ratings and drills on a court board.": "Рейтинги и упражнения на схеме площадки.",
+  "Ratings by age group and plays on a full or half court.":
+    "Рейтинги по возрастным группам и розыгрыши на полной или половине площадки.",
+  "Belts, gradings and technique sequences.": "Пояса, аттестации и последовательности техник.",
+  "Ratings by age group and plays on a court board.":
+    "Рейтинги по возрастным группам и комбинации на схеме площадки.",
+  "Ratings and drills on a padel court board.": "Рейтинги и упражнения на схеме корта для падела.",
+  "Best times and distances, event by event.": "Лучшие результаты и дистанции, вид за видом.",
+  "Levels and skills signed off, apparatus by apparatus.":
+    "Уровни и навыки, подтверждённые снаряд за снарядом.",
+  "A universal card and board for the sport you teach.":
+    "Универсальная карточка и схема для вашего вида спорта.",
+  "Every plan, with its limits and what it includes.":
+    "Каждый тариф с его лимитами и тем, что в него входит.",
+  "Everything extra, priced once and the same everywhere.":
+    "Всё дополнительное: одна цена, одинаковая везде.",
+  "{plan} at {price} a month for {months} months, for the first {places} academies.":
+    "{plan} за {price} в месяц на {months} мес., для первых {places} академий.",
+  "Everything we publish, in one place.": "Всё, что мы публикуем, в одном месте.",
+  "One platform, every role": "Одна платформа для каждой роли",
+  "Every sport keeps its own score": "У каждого вида спорта свой счёт",
+  "Everything we publish": "Всё, что мы публикуем",
+  "Guides, templates and every release, in plain words.":
+    "Руководства, шаблоны и каждый релиз простыми словами.",
+  roles: "По ролям",
+  organisations: "По типу организации",
+  "AI processing": "Обработка ИИ",
+  Chat: "Чат",
+  Medical: "Медицина",
+  Ball: "Мяч",
+  "Not used to train models": "Не используется для обучения моделей",
+  Never: "Никогда",
+  Step: "Шаг",
+  Cases: "Случаи",
+  "/sports/football": "/sports/football",
+  "/sports/swimming": "/sports/swimming",
+  "/sports/tennis": "/sports/tennis",
+  Guides: "Руководства",
+  Assessments: "Оценки",
+  Sidekick: "Sidekick",
 };
 
 export const MARKS: Record<string, string> = {};

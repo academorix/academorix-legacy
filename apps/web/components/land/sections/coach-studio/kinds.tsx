@@ -3,6 +3,7 @@ import { cn } from "@heroui/styles";
 import type { StudioKindsSection } from "@/lib/marketing/content";
 
 import { Eyebrow } from "../../kit/base";
+import { LiveMoment } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 
@@ -50,7 +51,9 @@ export function StudioKinds({ section }: SectionProps<StudioKindsSection>) {
                 <h3 className="m-0">{k.title}</h3>
                 <p className="m-0">{k.body}</p>
               </div>
-              <Shot caption={false} shot={k.shot} sizes="(max-width: 899px) 92vw, 384px" tray />
+              <LiveMoment>
+                <Shot caption={false} shot={k.shot} sizes="(max-width: 899px) 92vw, 384px" tray />
+              </LiveMoment>
             </li>
           ))}
         </ul>

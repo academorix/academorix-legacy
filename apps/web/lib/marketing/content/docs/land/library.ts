@@ -522,6 +522,12 @@ const KIT: LibraryKitSection = {
     updated: "Updated {date}",
     pagesPaper: "{pages}, {paper}",
     downloadFor: "Download for {format}",
+    files: {
+      label: "Download the template",
+      word: "Download for Word",
+      googleDocs: "Google Docs",
+      pdf: "PDF",
+    },
   },
   templates: [
     {

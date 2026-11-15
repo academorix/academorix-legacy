@@ -292,7 +292,7 @@ const FOUNDING: PageDoc = {
           "Someone from the team reads your application.",
           "If there is a place, we email you an invitation with the founding price on it.",
         ],
-        link: { label: "Explore the product", href: "/features" },
+        link: { label: "Explore the product", href: "/product" },
       },
     },
     {

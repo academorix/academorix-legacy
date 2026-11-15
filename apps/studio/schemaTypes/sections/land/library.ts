@@ -281,6 +281,16 @@ export const libraryKit = defineSection(
       str("updated", { required: true, description: "{date}" }),
       str("pagesPaper", { required: true, description: "{pages} and {paper}" }),
       str("downloadFor", { required: true, description: "{format}" }),
+      obj(
+        "files",
+        [
+          str("label", { required: true, description: "The accessible name of the buttons." }),
+          str("word", { required: true, description: '"Download for Word".' }),
+          str("googleDocs", { required: true }),
+          str("pdf", { required: true }),
+        ],
+        { description: "The buttons for a template's files, one per format." },
+      ),
     ]),
     objList("templates", "libraryTemplateExtra", [
       str("slug", { required: true }),

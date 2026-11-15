@@ -18,8 +18,10 @@ const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(webp|png|jpg)$/.test(name)) files.push(p);
+    // _blob holds the pictures inside the live screens (land-live.mjs), not shots
+    if (statSync(p).isDirectory()) {
+      if (name !== "_blob") walk(p);
+    } else if (/\.(webp|png|jpg)$/.test(name)) files.push(p);
   }
 };
 walk(join(WEB, "public", "shots"));

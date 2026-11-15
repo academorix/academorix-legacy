@@ -23,10 +23,10 @@ import {
   ANNUAL_MONTHS_CHARGED,
   PLAN_CATALOGUE,
   TRIAL_DAYS,
-  formatMoney,
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type {
   AnyDoc,
   CtaSection,
@@ -59,7 +59,7 @@ const closing = (eyebrow: string, title: string, body: string): CtaSection => ({
 
 const n = (v: number) => v.toLocaleString("en-US");
 const money = (minor: number) =>
-  formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+  formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const BUSINESS = ACADEMY_PLANS.business;
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
 const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;

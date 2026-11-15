@@ -36,7 +36,7 @@
  *   `aria-label` on the frame.
  * - Words: every word is here. Prices, allowances, plan names and counts come from the price book
  *   (`@academorix/domain`: `ACADEMY_PLANS`, `METERS`, `ADD_ONS`, `TRIAL_DAYS`) through
- *   `formatMoney`; never typed. "Pro and up" is `PRO_AND_UP`.
+ *   `formatPrice` (two decimals); never typed. "Pro and up" is `PRO_AND_UP`.
  * - Siblings: previous / next / brief words come from pages.json (`siblings`, `brief`).
  * - Phone words: where the phone board (…PhoneP1..Pn) shortens a title, lede or body, put its words
  *   in `phoneTitle` / `phoneLede` / `phoneBody`; a figure the phone board leaves out gets
@@ -51,10 +51,10 @@ import {
   ADD_ONS,
   METERS,
   TRIAL_DAYS,
-  formatMoney,
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
@@ -70,7 +70,7 @@ const NEXT = "Next";
 /** "Pro and up": the plan chip on parts sold from Pro. */
 const PRO_AND_UP = `${ACADEMY_PLANS.pro.name} and up`;
 
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** A shot captured from the board (`scripts/land-shot.mjs grab … --frame stage modules/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {
@@ -1887,6 +1887,8 @@ const BRANCHES: PageDoc = {
       tone: "muted",
       title: "Related pages",
       linkLabel: "Open",
+      previousLabel: "Previous pages",
+      nextLabel: "Next pages",
       items: [
         {
           title: "Reports and dashboards",

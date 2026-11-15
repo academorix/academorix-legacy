@@ -24,6 +24,7 @@ import * as flows from "./flows";
 import * as modules from "./modules";
 import * as oversight from "./oversight";
 import * as integrations from "./integrations";
+import * as helpChat from "./help-chat";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,
@@ -49,4 +50,5 @@ export const LAND_PARTS: DictionaryPart[] = [
   modules,
   oversight,
   integrations,
+  helpChat,
 ];

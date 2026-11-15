@@ -15,6 +15,11 @@
  *   mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> --selector "<css>" [--nth n] [--frame phone|tablet|browser|stage] <area>/<name>
  *       the same for any element (a bespoke drawing, or a "Shot*" board that is a bare screen:
  *       --selector .ax --frame phone)
+ *   … grab … --hide "<css>"
+ *       also leaves out the elements matching <css> (a comma list), inside the frame or over it;
+ *       recorded in the manifest, so land-live.mjs hides them in the live markup too.
+ *       A grab always leaves out the lifted cards (.lk-lift) and captions (.fr-cap) the board lays
+ *       over or beside the frame (the site draws its own); the ones inside the grabbed element stay.
  *   mise exec -- node apps/web/scripts/land-shot.mjs view <Board> [--scale 0.5] [--slice 1600] [--out dir]
  *       saves the whole board as PNG slices to look at (default: a temp folder, printed)
  *
@@ -194,7 +199,22 @@ if (cmd === "list") {
     }
     el = page.locator(`[data-land-shot="${meta.i}"]`);
   }
+  const hide = opt("--hide", "");
   await page.addStyleTag({ content: HIDE });
+  // Lifted cards and captions that overlap the frame without being part of it, and --hide.
+  const hidden = await el.evaluate((target, extra) => {
+    let n = 0;
+    const off = (e) => {
+      e.style.setProperty("visibility", "hidden", "important");
+      n++;
+    };
+    for (const e of document.querySelectorAll(".lk-lift, .fr-cap"))
+      if (!target.contains(e) && !e.contains(target)) off(e);
+    if (extra) for (const e of document.querySelectorAll(extra)) off(e);
+    return n;
+  }, hide || null);
+  if (hidden)
+    console.error(`land-shot: ${hidden} lifted card(s), caption(s) or --hide element(s) left out`);
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });
@@ -212,6 +232,7 @@ if (cmd === "list") {
         selector,
         nth: opt("--nth", "0"),
         kind: meta.kind,
+        ...(hide ? { hide } : {}),
       }) + "\n",
     );
   }

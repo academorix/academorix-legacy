@@ -2,9 +2,15 @@
  * The body of a capability page (board LandModuleTemplate): overview figures, point cards, the
  * split with a bleeding scene, statements, plans, the checklist, the sample case, questions and
  * related pages. Server components; every word comes from the section.
+ *
+ * Motion (PAGE-TYPES 8 and 13), here so every page of the template inherits it: a section's head
+ * wipes in behind the speed bars once and its marked word sweeps; card rows rise 60 ms apart
+ * (`Stagger`); plan counts roll; screens wipe in and play their one live moment (`Scene`); a case's
+ * steps lift in turn while its screen plays; related pages sit on the kit's sideways row; every
+ * pressable card sinks 2% (`ld-press`).
  */
 import { cn } from "@heroui/styles";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type {
   ModuleCardsSection,
@@ -23,11 +29,42 @@ import type {
 import { Icon } from "../../brand/icon";
 import { MoreLabel, More, Picto, Status } from "../../kit/base";
 import { Faq } from "../../kit/faq";
+import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
+import { Rail } from "../../kit/rail";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import { ANCHOR_CLASS, CheckList, Figure, Guides, Label, MarkTitle, Pic } from "./parts";
+import {
+  ANCHOR_CLASS,
+  CheckList,
+  Figure,
+  Guides,
+  Label,
+  MarkTitle,
+  momentClass,
+  Scene,
+} from "./parts";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
+
+/** The colour behind a section, the tail of its speed-bar wipe (set per tone in modules.css). */
+const GROUND = "var(--mod-ground, var(--background))";
+
+/** A section's head block: it wipes in behind the speed bars once, and its marked word sweeps. */
+function HeadWipe({
+  as,
+  className,
+  children,
+}: {
+  as?: "header" | "div";
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Wipe also={["mark"]} as={as} bg={GROUND} className={className}>
+      {children}
+    </Wipe>
+  );
+}
 
 /** The frame of a template section: anchor (offset for the header and the product bar), tone, guides. */
 function Band({
@@ -115,7 +152,7 @@ function ModHead({
   const label = section.eyebrow ? <Label>{section.eyebrow}</Label> : null;
   if (layout === "stack")
     return (
-      <header className="mod-head is-stack">
+      <HeadWipe as="header" className="mod-head is-stack">
         {label}
         <H2 section={section} />
         <Lede
@@ -124,10 +161,10 @@ function ModHead({
           text={section.lede}
         />
         {after}
-      </header>
+      </HeadWipe>
     );
   return (
-    <header className="mod-head is-split">
+    <HeadWipe as="header" className="mod-head is-split">
       <div className="flex flex-col gap-4">
         {label}
         <H2 section={section} />
@@ -142,7 +179,7 @@ function ModHead({
           {after}
         </div>
       ) : null}
-    </header>
+    </HeadWipe>
   );
 }
 
@@ -170,6 +207,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
         {section.figures.map((f, i) => (
           <Figure
             key={f.shot.src}
+            delay={Math.min(i, 2) * 80}
             figure={f}
             settings={site.settings}
             sizes={
@@ -193,7 +231,7 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
   return (
     <Band guides={section.guides} section={section}>
       <ModHead section={section} />
-      <div className="mod-cards">
+      <div className="mod-cards" {...motion("stagger")}>
         {section.cards.map((c) => (
           <div key={c.title} className="mod-card">
             <h3 className="ld-h4">{c.title}</h3>
@@ -212,8 +250,12 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
   const bleed = (section.scene ?? "bleed") === "bleed" && !section.card;
   const words = (
     <div className="mod-split-t">
-      {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
-      <H2 section={section} />
+      {section.eyebrow || section.title ? (
+        <HeadWipe className="flex flex-col items-start gap-6">
+          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+          <H2 section={section} />
+        </HeadWipe>
+      ) : null}
       {section.quote ? (
         section.quoteStyle === "quote" ? (
           <blockquote className="mod-quote">{section.quote}</blockquote>
@@ -270,13 +312,13 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       className={cn("mod-split-s", bleed ? "is-bleed" : "is-tray")}
       style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
     >
-      <div className={cn(section.phoneShot && "max-md:hidden")}>
-        <Pic shot={section.shot} sizes="(max-width: 767px) 100vw, 820px" />
-      </div>
+      <Scene
+        className={cn(section.phoneShot && "max-md:hidden")}
+        shot={section.shot}
+        sizes="(max-width: 767px) 100vw, 820px"
+      />
       {section.phoneShot ? (
-        <div className="md:hidden">
-          <Pic shot={section.phoneShot} sizes="100vw" />
-        </div>
+        <Scene className="md:hidden" shot={section.phoneShot} sizes="100vw" />
       ) : null}
     </div>
   ) : null;
@@ -308,7 +350,7 @@ export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
   return (
     <Band className="tight" label={section.items.map((i) => i.title).join(", ")} section={section}>
       {section.note ? <p className="ld-cap mb-8">{section.note}</p> : null}
-      <ul className="mod-says">
+      <ul className="mod-says" {...motion("stagger")}>
         {section.items.map((it) => (
           <li key={it.title}>
             <h2 className="ld-h2">{it.title}</h2>
@@ -327,11 +369,11 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
   return (
     <Band section={section}>
       <ModHead layout="stack" section={section} />
-      <ul className="mod-plans">
+      <ul className="mod-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
           <li key={p.name} className={cn("mod-plan", p.highlight && "is-on")}>
             <span className="ld-fine">{p.name}</span>
-            <b className="mod-plan-n">{p.count}</b>
+            <b className="mod-plan-n">{/\d/.test(p.count) ? <Roll value={p.count} /> : p.count}</b>
             <span className="ld-small">{p.body}</span>
             <span className="ld-fine">{p.price}</span>
           </li>
@@ -350,9 +392,7 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
             {extra.link ? <More href={extra.link.href}>{extra.link.label}</More> : null}
           </div>
           {extra.shot ? (
-            <div className="mod-tray">
-              <Pic shot={extra.shot} sizes="(max-width: 767px) 94vw, 660px" />
-            </div>
+            <Scene className="mod-tray" shot={extra.shot} sizes="(max-width: 767px) 94vw, 660px" />
           ) : null}
         </div>
       ) : null}
@@ -368,7 +408,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
   if (rows)
     return (
       <Band guides={section.guides} section={section}>
-        <header className="mod-head is-stack">
+        <HeadWipe as="header" className="mod-head is-stack">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
           <H2 section={section} />
           <Lede
@@ -376,8 +416,8 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
             phone={(section as PhoneWords).phoneLede}
             text={section.lede}
           />
-        </header>
-        <div className="mod-ck-rows">
+        </HeadWipe>
+        <div className="mod-ck-rows" {...motion("stagger")}>
           {section.groups.map((g) => (
             <div key={g.title} className="mod-ck-row">
               <h3>
@@ -398,7 +438,7 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
   return (
     <Band guides={section.guides} section={section}>
       <div className="mod-ck">
-        <div className="flex flex-col gap-4">
+        <HeadWipe className="flex flex-col gap-4">
           {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
           <H2 section={section} />
           <Lede
@@ -406,8 +446,8 @@ export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistS
             phone={(section as PhoneWords).phoneLede}
             text={section.lede}
           />
-        </div>
-        <div className="mod-ck-cols">
+        </HeadWipe>
+        <div className="mod-ck-cols" {...motion("stagger")}>
           {section.groups.map((g) => (
             <div key={g.title} className="mod-ck-col">
               <h3 className="ld-label">{g.title}</h3>
@@ -426,11 +466,16 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
   const id = section.anchor ?? section._key;
   return (
     <Band guides={section.guides} section={section} wrapClassName="flex flex-col gap-8">
-      <header className="flex max-w-[720px] flex-col gap-4">
+      <HeadWipe as="header" className="flex max-w-[720px] flex-col gap-4">
         {section.eyebrow ? <Label note={section.eyebrowNote}>{section.eyebrow}</Label> : null}
         <H2 section={section} />
-      </header>
-      <article aria-labelledby={`${id}-case`} className="mod-case">
+      </HeadWipe>
+      {/* the card is the live moment: its screen plays while its steps lift in turn */}
+      <article
+        aria-labelledby={`${id}-case`}
+        className={cn("mod-case", momentClass(section.shot.src))}
+        {...(momentClass(section.shot.src) ? motion("live") : {})}
+      >
         <div className="mod-case-t">
           <Status className="self-start" kind="sample">
             {section.sample}
@@ -451,9 +496,12 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
             {section.caseTitle}
           </h3>
           {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
-          <ol className={cn("mod-steps", section.steps.some((s) => s.time) && "is-timed")}>
-            {section.steps.map((s) => (
-              <li key={s.lead}>
+          <ol
+            className={cn("mod-steps", section.steps.some((s) => s.time) && "is-timed")}
+            style={{ "--n": section.steps.length } as CSSProperties}
+          >
+            {section.steps.map((s, i) => (
+              <li key={s.lead} style={{ "--i": i } as CSSProperties}>
                 {s.time ? <span className="mod-step-time">{s.time}</span> : null}
                 <span>
                   <b>{s.lead}</b> {s.text}
@@ -463,7 +511,12 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
           </ol>
         </div>
         <div className="mod-case-s">
-          <Pic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+          <Scene
+            bg="var(--surface-secondary)"
+            live={false}
+            shot={section.shot}
+            sizes="(max-width: 767px) 94vw, 700px"
+          />
         </div>
       </article>
       {section.footnote ? <p className="ld-cap">{section.footnote}</p> : null}
@@ -476,7 +529,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
 export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
   return (
     <Band section={section} wrapClassName="mod-faq">
-      <header className="flex flex-col gap-4">
+      <HeadWipe as="header" className="flex flex-col gap-4">
         {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
         <H2 section={section} />
         <Lede
@@ -484,7 +537,7 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
           phone={(section as PhoneWords).phoneLede}
           text={section.lede}
         />
-      </header>
+      </HeadWipe>
       <Faq group={section._key} items={section.items} />
     </Band>
   );
@@ -494,24 +547,56 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
 
 export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
   const id = section.anchor ?? section._key;
+  const cards = section.items.map((it) => (
+    <SmartLink
+      key={it.href}
+      className={cn("ld-feat mod-link-card", PRESS)}
+      href={it.href}
+      icon={false}
+    >
+      <b className="ld-small font-semibold">{it.title}</b>
+      <span className="ld-fine">{it.body}</span>
+      <MoreLabel className="mt-auto text-sm">{section.linkLabel}</MoreLabel>
+    </SmartLink>
+  ));
+  const sideways = section.previousLabel && section.nextLabel;
   return (
     <Band className="tight" section={section}>
-      {section.title ? (
-        <h2 className="ld-h4 mb-5" id={`${id}-heading`}>
-          {section.title}
-        </h2>
-      ) : null}
-      <ul className="mod-related">
-        {section.items.map((it) => (
-          <li key={it.href}>
-            <SmartLink className="ld-feat mod-link-card" href={it.href} icon={false}>
-              <b className="ld-small font-semibold">{it.title}</b>
-              <span className="ld-fine">{it.body}</span>
-              <MoreLabel className="mt-auto text-sm">{section.linkLabel}</MoreLabel>
-            </SmartLink>
-          </li>
-        ))}
-      </ul>
+      {sideways ? (
+        <Rail
+          className="mod-related-rail"
+          gap={12}
+          head={
+            section.title ? (
+              <h2 className="ld-h4" id={`${id}-heading`}>
+                {section.title}
+              </h2>
+            ) : undefined
+          }
+          itemClassName="mod-related-item"
+          labels={{
+            region: section.title ?? section.linkLabel,
+            previous: section.previousLabel ?? "",
+            next: section.nextLabel ?? "",
+          }}
+          motion="stagger"
+        >
+          {cards}
+        </Rail>
+      ) : (
+        <>
+          {section.title ? (
+            <h2 className="ld-h4 mb-5" id={`${id}-heading`}>
+              {section.title}
+            </h2>
+          ) : null}
+          <ul className="mod-related" {...motion("stagger")}>
+            {cards.map((c) => (
+              <li key={c.key}>{c}</li>
+            ))}
+          </ul>
+        </>
+      )}
     </Band>
   );
 }

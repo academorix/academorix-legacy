@@ -18,9 +18,10 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Status } from "../../kit/base";
-import { Pic } from "../modules/parts";
+import { motion, Roll } from "../../kit/motion";
+import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
-import { Band, Chip, GrowH2, GrowHead, GrowLabel, sectionId, Tile } from "./parts";
+import { Band, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
 /* --------------------------------------------------------------------------------- case */
 
@@ -64,7 +65,7 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           </dl>
         </div>
         <div className="mod-case-s">
-          <Pic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+          <LivePic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
         </div>
       </article>
     </Band>
@@ -77,7 +78,7 @@ export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
   return (
     <Band section={section}>
       <GrowHead section={section} settings={site.settings} />
-      <ol className="tg-flow">
+      <ol className="tg-flow" {...motion("stagger")}>
         {section.items.map((it, i) => (
           <li key={it.title}>
             <span aria-hidden="true" className="tg-flow-n">
@@ -107,7 +108,7 @@ function PriceCell({ cell }: { cell: GrowPriceCell }) {
     >
       <span className="tg-pc-v">
         {cell.kind === "included" ? <Check aria-hidden="true" /> : null}
-        {cell.text}
+        {cell.kind === "price" && /\d/.test(cell.text) ? <Roll value={cell.text} /> : cell.text}
       </span>
       {cell.sub ? <small>{cell.sub}</small> : null}
     </td>
@@ -191,12 +192,12 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
   return (
     <Band section={section}>
       <GrowHead layout="split" section={section} settings={site.settings} />
-      <dl className="tg-plans">
+      <dl className="tg-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
           <div key={p.name}>
             <dt className="tg-plans-n">{p.name}</dt>
             <dd className={cn("tg-plans-v", !p.unit && "is-word")}>
-              {p.value}
+              {/\d/.test(p.value) ? <Roll value={p.value} /> : p.value}
               {p.unit ? <small> {p.unit}</small> : null}
             </dd>
             {p.sub ? <dd className="ld-small text-muted">{p.sub}</dd> : null}
@@ -227,7 +228,7 @@ export function GrowProviders({ section, site }: SectionProps<GrowProvidersSecti
   return (
     <Band section={section}>
       <GrowHead section={section} settings={settings} />
-      <ul className="tg-ww">
+      <ul className="tg-ww" {...motion("stagger")}>
         {section.rows.map((r) => (
           <li key={r.title} className="tg-ww-row">
             <span className="tg-ww-l">
@@ -264,8 +265,31 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
   return (
     <Band section={section}>
       <GrowHead section={section} settings={settings} />
-      {v === "grid" ? (
-        <ul className="tg-grid">
+      {v === "shots" && section.rail ? (
+        <Rail
+          className="tg-rail"
+          gap={16}
+          itemClassName="tg-rail-item"
+          labels={section.rail}
+          motion="stagger"
+        >
+          {section.items.map((it) => (
+            <div key={it.title} className="tg-card">
+              {it.shot ? (
+                <div className="tg-card-s">
+                  <Chip className="tg-corner" settings={settings} status={it.status} />
+                  <LivePic shot={it.shot} sizes="(max-width: 767px) 86vw, 400px" />
+                </div>
+              ) : null}
+              <div className="flex flex-col gap-2.5 tg-card-b">
+                <h3 className="ld-h3 flex flex-wrap items-center gap-2.5">{it.title}</h3>
+                <p className="ld-small text-muted">{it.body}</p>
+              </div>
+            </div>
+          ))}
+        </Rail>
+      ) : v === "grid" ? (
+        <ul className="tg-grid" {...motion("stagger")}>
           {section.items.map((it) => (
             <li key={it.title}>
               <h3 className="tg-grid-t">{it.title}</h3>
@@ -275,13 +299,13 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
           ))}
         </ul>
       ) : (
-        <ul className={cn("tg-cards", `is-${v}`)}>
+        <ul className={cn("tg-cards", `is-${v}`)} {...motion("stagger")}>
           {section.items.map((it) => (
             <li key={it.title} className={cn(v === "shots" ? "tg-card" : "ld-feat tg-feat")}>
               {v === "shots" && it.shot ? (
                 <div className="tg-card-s">
                   <Chip className="tg-corner" settings={settings} status={it.status} />
-                  <Pic shot={it.shot} sizes="(max-width: 767px) 94vw, 400px" />
+                  <LivePic shot={it.shot} sizes="(max-width: 767px) 94vw, 400px" />
                 </div>
               ) : null}
               {v !== "shots" && it.icon ? <Picto icon={it.icon} size="sm" /> : null}

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Play } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
+import type { CSSProperties } from "react";
 
 import type { StudioPresentSection } from "@/lib/marketing/content";
 
@@ -17,6 +18,9 @@ const TONE = { default: "", muted: "alt", night: "dark ld-band" } as const;
  * step control lifted in front of it at full size (PAGE-TYPES section 7: a part of the screen, one
  * element lifted), and the caption under the panel. The control is a picture of the product: its
  * buttons never take a press.
+ *
+ * Motion: one live moment (5 s loop, in view only): the play button is pressed, then the drill's
+ * runs on the board are drawn (`styles/land/coach-studio.css`).
  */
 export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
   const id = section.anchor ?? section._key;
@@ -63,7 +67,11 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
           ) : null}
         </div>
         <figure className="m-0 flex flex-col gap-4">
-          <div className="csl-liveb lk-crop">
+          <div
+            className="csl-liveb lk-crop"
+            data-motion="live"
+            style={{ "--live-dur": "5000ms" } as CSSProperties}
+          >
             <div className="csl-tab">
               <TabletFrame theme={shot.theme}>{screen}</TabletFrame>
             </div>
@@ -71,7 +79,12 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
               <span aria-hidden="true" className="csl-pbtn">
                 <ChevronLeft />
               </span>
-              <span aria-hidden="true" className="csl-pbtn csl-play">
+              <span
+                aria-hidden="true"
+                className="csl-pbtn csl-play"
+                data-live-fx="press"
+                style={{ "--at": "0.5s" } as CSSProperties}
+              >
                 <Play />
               </span>
               <span aria-hidden="true" className="csl-pbtn">

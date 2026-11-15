@@ -1,6 +1,6 @@
 /**
  * A template (`/resources/templates/<slug>`, board LandTemplateDetail): the head (breadcrumb, kind,
- * title, lede, facts, the downloads or the note that the files are on their way) beside its pages
+ * title, lede, facts, the downloads (Word, Google Docs, PDF) or the note that the files are on their way) beside its pages
  * fanned out; every page as it prints; what is inside (the kit's words, else the template's own
  * headings); how to use it; the same job in Academorix with its screen; more templates; the
  * closing band. The template's text stays in its document; the pages are its printed form.
@@ -39,6 +39,36 @@ function gist(blocks: TemplateDoc["body"]): string {
     .join(" · ");
 }
 
+/**
+ * The download buttons, one per file the template has: Word, Google Docs, PDF (board
+ * LandTemplateDetail), else the earlier single file as "Download for {format}". A file in our
+ * storage downloads (`?dl=`); the Google Docs link opens Google's "make a copy".
+ */
+function templateDownloads(
+  doc: TemplateDoc,
+  t: LibraryKitSection["template"],
+): { key: string; href: string; label: string }[] {
+  const f = doc.files;
+  const words = t.files;
+  if (f && words && (f.word || f.googleDocs || f.pdf))
+    return [
+      ...(f.word ? [{ key: "word", href: `${f.word}?dl=`, label: words.word }] : []),
+      ...(f.googleDocs
+        ? [{ key: "google-docs", href: f.googleDocs, label: words.googleDocs }]
+        : []),
+      ...(f.pdf ? [{ key: "pdf", href: `${f.pdf}?dl=`, label: words.pdf }] : []),
+    ];
+  return doc.fileUrl
+    ? [
+        {
+          key: "file",
+          href: `${doc.fileUrl}?dl=`,
+          label: fill(t.downloadFor, { format: doc.format }),
+        },
+      ]
+    : [];
+}
+
 export function TemplatePage({
   doc,
   kit,
@@ -74,6 +104,7 @@ export function TemplatePage({
     })),
   };
   const more = templates.filter((x) => x.slug !== doc.slug);
+  const downloads = templateDownloads(doc, t);
   const site = siteOf(locale, settings);
   const hubBand = hub?.sections.find((s): s is CtaSection => s._type === "cta");
 
@@ -117,16 +148,24 @@ export function TemplatePage({
                   </time>
                 </span>
               </span>
-              {doc.fileUrl ? (
-                <span className="flex flex-wrap gap-2.5">
-                  <Cta
-                    href={`${doc.fileUrl}?dl=`}
-                    size="lg"
-                    track="library.template.download"
-                    variant="outline"
-                  >
-                    {fill(t.downloadFor, { format: doc.format })}
-                  </Cta>
+              {downloads.length ? (
+                <span
+                  aria-label={t.files?.label}
+                  className="flex flex-wrap gap-2.5"
+                  role={downloads.length > 1 ? "group" : undefined}
+                >
+                  {downloads.map((d) => (
+                    <Cta
+                      key={d.key}
+                      href={d.href}
+                      size="lg"
+                      track="library.template.download"
+                      variant="outline"
+                    >
+                      <FileText aria-hidden="true" />
+                      {d.label}
+                    </Cta>
+                  ))}
                 </span>
               ) : (
                 <p
@@ -176,7 +215,7 @@ export function TemplatePage({
           </section>
         ) : null}
 
-        {doc.fileUrl ? null : (
+        {downloads.length ? null : (
           // Until the files are uploaded, the template's own text is the template (the note above
           // says it is below).
           <section aria-label={doc.title} className="ld-sec tight pt-0!" id="text">

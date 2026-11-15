@@ -1800,7 +1800,12 @@ export function LayerArt({
   const b = BOARDS[board];
   const draw = b.layers[layer];
   return (
-    <svg aria-hidden="true" className="csl-art" focusable="false" viewBox={b.viewBox}>
+    <svg
+      aria-hidden="true"
+      className={layer === "runs" ? "csl-art csl-art-runs" : "csl-art"}
+      focusable="false"
+      viewBox={b.viewBox}
+    >
       {lifted && layer !== "surface" && b.ghost ? <g className="csl-ghl">{b.ghost}</g> : null}
       {draw ? draw(pills, uid) : null}
     </svg>

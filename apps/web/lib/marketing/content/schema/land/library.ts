@@ -329,6 +329,11 @@ export interface LibraryKitSection extends SectionBase {
     pagesPaper: string;
     /** Download buttons, `{format}`. */
     downloadFor: string;
+    /**
+     * The buttons for a template's files (`TemplateDoc.files`), in this order: Word ("Download for
+     * Word"), Google Docs, PDF; and the accessible name of the group.
+     */
+    files?: { label: string; word: string; googleDocs: string; pdf: string };
   };
   templates: LibraryTemplateExtra[];
   changelog: {

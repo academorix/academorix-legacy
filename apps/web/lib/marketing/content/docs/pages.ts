@@ -34,9 +34,13 @@ const HOME: PageDoc = {
       titleMark: "One",
       body: "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.",
       ctas: [
-        { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF, variant: "primary" },
-        { label: "Book a demo", href: DEMO_HREF, variant: "secondary" },
-        { label: "Explore the platform", href: "/features", variant: "tertiary" },
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        {
+          label: `Start ${TRIAL_DAYS}-day free trial`,
+          href: START_TRIAL_HREF,
+          variant: "secondary",
+        },
+        { label: "Explore the platform", href: "/product", variant: "tertiary" },
       ],
       personas: [
         {
@@ -302,8 +306,8 @@ const HOME: PageDoc = {
       _key: "cta",
       title: "Bring your whole academy with you",
       body: `Start a ${TRIAL_DAYS}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
-      primary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
-      secondary: { label: "Book a demo", href: DEMO_HREF },
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
     },
   ],
 };

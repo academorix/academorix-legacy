@@ -3,12 +3,17 @@
 /**
  * The hero's sport switch (board LandCoachStudioLayersP1: Football, Basketball, Volleyball …): a
  * radio group of chips; a press shows that sport's stack, already drawn on the server (`panes`), and
- * hides the others. The switch is instant: no entrance or eased motion (owner, 15 Nov: motion comes
- * later, in one pass). Every pane keeps the same box, so nothing moves around it.
+ * hides the others. Every pane keeps the same box, so nothing moves around it.
+ *
+ * Motion (PAGE-TYPES 8): the switch is a live moment. While the page's motion script marks it
+ * `data-live` (it is the part most in view and the tab is visible) it steps to the next sport every
+ * 4 s, so the stage plays through the surfaces one after another (each opens its stack as it
+ * appears); the first press, key or touch from the visitor stops it for good (hover or focus pauses it). Under reduced motion
+ * the script never marks it, so the picked sport simply stays.
  */
 import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export function SportSwitch({
   sports,
@@ -24,6 +29,39 @@ export function SportSwitch({
 }) {
   const [on, setOn] = useState(initial);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
+  const keys = sports.map((s) => s.key).join("|");
+
+  // The live moment: step through the sports while the box is `data-live`; stop when picked.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const order = keys.split("|");
+    let timer = 0;
+    const sync = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      if (picked.current || !el.hasAttribute("data-live")) return;
+      timer = window.setInterval(() => {
+        // Never while the visitor is pointing at it or has the keyboard in it.
+        if (el.matches(":hover, :focus-within")) return;
+        setOn((cur) => order[(order.indexOf(cur) + 1) % order.length] ?? cur);
+      }, 4000);
+    };
+    const watch = new MutationObserver(sync);
+    watch.observe(el, { attributes: true, attributeFilter: ["data-live"] });
+    sync();
+    return () => {
+      watch.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [keys]);
+
+  const pick = (key: string) => {
+    picked.current = true;
+    setOn(key);
+  };
 
   const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
@@ -36,12 +74,12 @@ export function SportSwitch({
     else if (e.key === "End") j = sports.length - 1;
     if (j < 0) return;
     e.preventDefault();
-    setOn(sports[j]!.key);
+    pick(sports[j]!.key);
     refs.current[j]?.focus();
   };
 
   return (
-    <>
+    <div ref={box} className="csl-switch" data-motion="live">
       <div aria-label={label} className="csl-sports" role="radiogroup">
         {sports.map((s, i) => {
           const checked = s.key === on;
@@ -58,7 +96,7 @@ export function SportSwitch({
                 "active:not-aria-checked:bg-surface-tertiary active:scale-(--press-scale) motion-reduce:active:scale-100",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
               )}
-              onClick={() => setOn(s.key)}
+              onClick={() => pick(s.key)}
               onKeyDown={(e) => move(e, i)}
               role="radio"
               tabIndex={checked ? 0 : -1}
@@ -77,6 +115,6 @@ export function SportSwitch({
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }

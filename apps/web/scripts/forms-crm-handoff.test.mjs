@@ -120,3 +120,35 @@ test("when on: an Enterprise hand-off posts kind demo with the mapped fields", a
   assert.equal(names.includes("consent"), false);
   assert.equal(names.includes("organization"), false);
 });
+
+const contact = {
+  name: "Huda Saleh",
+  email: "huda@example.com",
+  topic: "family-help",
+  message: "My son's pickup code did not arrive.",
+};
+
+test("the contact message and the newsletter sign-up never reach the backend or the CRM", async () => {
+  assert.equal(CRM_FORMS.includes("contact"), false);
+  assert.equal(CRM_FORMS.includes("newsletter"), false);
+  assert.equal(backendLead("contact", contact), null);
+  assert.equal(backendLead("newsletter", { email: "a@example.com", list: "letter" }), null);
+  const calls = [];
+  globalThis.fetch = async (...a) => (calls.push(a), new Response("{}"));
+  process.env.ACADEMORIX_API_URL = "https://api.example.test";
+  process.env.ACADEMORIX_APP_ENV = "staging";
+  process.env.CRM_HANDOFF = "on";
+  process.env.EDGE_WORKER_SHARED_SECRET = "x".repeat(40);
+  await handOffLead("contact", contact, crypto.randomUUID(), "unknown", "en");
+  await handOffLead(
+    "newsletter",
+    { email: "a@example.com", list: "releases" },
+    crypto.randomUUID(),
+    "unknown",
+    "en",
+  );
+  const { persistLead } = await import("../lib/forms/persist.ts");
+  // The fallback when the team email fails keeps nothing either.
+  assert.equal(await persistLead("contact", contact, crypto.randomUUID(), "unknown", "en"), false);
+  assert.equal(calls.length, 0);
+});

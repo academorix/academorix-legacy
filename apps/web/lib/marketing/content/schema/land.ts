@@ -127,21 +127,6 @@ export interface ModuleGridSection extends SectionBase {
   }[];
 }
 
-/** `moduleTour` — the platform page: one band per part of the platform. */
-export interface ModuleTourSection extends SectionBase {
-  _type: "moduleTour";
-  /** "01" … "09". */
-  number: string;
-  title: string;
-  status?: ShipStatus;
-  features: { title: string; body: string; status?: ShipStatus }[];
-  who: RoleKey[];
-  shots: ProductShot[];
-  photo?: PhotoRef;
-  flip?: boolean;
-  tourLink?: LinkRef;
-}
-
 /**
  * `productBand` — a band for a product shown before it is on general sale (Academorix Oversight
  * for sports authorities). Its action is never the page's lime action.
@@ -156,8 +141,4 @@ export interface ProductBandSection extends SectionBase, Media {
   link?: LinkRef;
 }
 
-export type LandCoreSection =
-  | FeatureRowSection
-  | ModuleGridSection
-  | ModuleTourSection
-  | ProductBandSection;
+export type LandCoreSection = FeatureRowSection | ModuleGridSection | ProductBandSection;

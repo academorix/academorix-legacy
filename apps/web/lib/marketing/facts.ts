@@ -12,7 +12,7 @@ import {
   pathOf,
   type AnyDoc,
   type FactsSection,
-  type FeatureGridSection,
+  type PlatformGroupSection,
   type PriceTable,
   type PricingPlansSection,
 } from "./content";
@@ -27,18 +27,18 @@ import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
  *   what it is        siteSettings (description, seoDefaults)
  *   at a glance       the home page's facts section
  *   who it is for     the solution documents (roles and organisations)
- *   what it does      the features page's description and feature groups
+ *   what it does      the platform overview's description and its capability cards (/product)
  *   plans and prices  the pricing page's plans section (prices per currency, limits, trial)
  *   countries         the pricing page's regions
  *   languages         the site's locales
  *   company, contact  siteSettings (footer legal notice, contact email)
  */
 export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
-  const [settings, home, features, pricing, solutions, sports, resources, legal, pages] =
+  const [settings, home, platform, pricing, solutions, sports, resources, legal, pages] =
     await Promise.all([
       getSiteSettings(locale),
       getPage("page", "home", locale),
-      getPage("page", "features", locale),
+      getPage("page", "product", locale),
       getPage("page", "pricing", locale),
       getAll("solution", locale),
       getAll("sport", locale),
@@ -67,7 +67,6 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
     });
   const trial = plansSection?.trialBand;
   const glance = home?.sections.find((s): s is FactsSection => s._type === "facts");
-  const featuresPath = features ? pathOf(features) : "/features";
 
   return {
     name: SITE_NAME,
@@ -77,15 +76,16 @@ export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
     description: clean(settings.description),
     glance: (glance?.items ?? []).map((i) => ({ value: clean(i.value), label: clean(i.label) })),
     audiences: solutions.filter(visible).map((d) => docLink(d, d.summary)),
-    featuresSummary: clean(features?.seo.description),
-    featureAreas: (features?.sections ?? [])
-      .filter((s): s is FeatureGridSection => s._type === "featureGrid")
-      .flatMap((s) => {
-        const title = clean(s.eyebrow) || clean(s.title);
-        if (!title) return [];
-        const anchor = s.anchor ?? s._key;
-        return [{ title, summary: clean(s.lede), url: `${url(featuresPath)}#${anchor}` }];
-      }),
+    featuresSummary: clean(platform?.seo.description),
+    featureAreas: (platform?.sections ?? [])
+      .filter((s): s is PlatformGroupSection => s._type === "platformGroup")
+      .flatMap((s) => [...s.cards, ...(s.wide ? [s.wide] : [])])
+      .flatMap((c) => {
+        const title = clean(c.title);
+        if (!title || !c.href) return [];
+        return [{ title, summary: clean(c.body), url: url(c.href) }];
+      })
+      .filter((link, i, all) => all.findIndex((l) => l.title === link.title) === i),
     sports: sports.filter(visible).map((d) => docLink(d, d.summary)),
     plans: (plansSection?.plans ?? []).map((p) => {
       const table = p.monthly ?? p.fromPrice ?? null;

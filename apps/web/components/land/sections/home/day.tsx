@@ -1,10 +1,13 @@
 import { cn } from "@heroui/styles";
+import type { CSSProperties } from "react";
 
 import type { HomeDaySection, HomeTimeChip } from "@/lib/marketing/content";
 
 import { Cap, Eyebrow, Title } from "../../kit/base";
 import { BrowserFrame, Lift, PhoneCrop } from "../../kit/frames";
+import { MotionRuntime, WipeBars, motion } from "../../kit/motion";
 import type { SectionProps } from "../types";
+import { DayScene, type DaySceneStep } from "./day-scene";
 import { DayThread } from "./day-thread";
 import { ShotScreen } from "./shot-parts";
 
@@ -28,12 +31,19 @@ function TimeChip({ chip, className }: { chip: HomeTimeChip; className: string }
 export function HomeDay({ section }: SectionProps<HomeDaySection>) {
   const id = section.anchor ?? section._key;
   const { scene } = section;
+  // The rail's steps, in the order of the hour: 16:58 Kiosk, 17:02 Register, 18:05 Pickup.
+  const steps: DaySceneStep[] = [
+    { key: "kiosk" as const, ...scene.kiosk.chip },
+    { key: "console" as const, ...scene.console.chip },
+    { key: "phone" as const, ...scene.phone.chip },
+  ].sort((a, b) => a.time.localeCompare(b.time));
   return (
     <section
       aria-labelledby={`${id}-heading`}
       className={cn("ld-sec tight", section.tone === "muted" && "alt")}
       id={id}
     >
+      <MotionRuntime />
       <div className="ld-wrap">
         <div className="hd-head">
           <div className="flex flex-col items-start gap-4">
@@ -45,31 +55,49 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </div>
         <figure className="hd-figure">
-          <div aria-label={scene.alt} className="hd-scene" role="img">
-            <div className="hd-con">
-              <TimeChip chip={scene.console.chip} className="hd-time-con" />
-              <BrowserFrame flush="r" theme={scene.console.shot.theme} url={scene.console.shot.url}>
-                <ShotScreen shot={scene.console.shot} sizes="720px" />
-              </BrowserFrame>
+          <DayScene label={scene.railLabel} steps={steps}>
+            <div
+              aria-label={scene.alt}
+              className="hd-scene"
+              role="img"
+              style={
+                {
+                  "--wipe-bg":
+                    section.tone === "muted" ? "var(--surface-secondary)" : "var(--background)",
+                } as CSSProperties
+              }
+              {...motion("wipe")}
+            >
+              <div className="hd-con">
+                <TimeChip chip={scene.console.chip} className="hd-time-con" />
+                <BrowserFrame
+                  flush="r"
+                  theme={scene.console.shot.theme}
+                  url={scene.console.shot.url}
+                >
+                  <ShotScreen preferLive shot={scene.console.shot} sizes="720px" />
+                </BrowserFrame>
+              </div>
+              <div className="hd-kiosk">
+                <TimeChip chip={scene.kiosk.chip} className="hd-time-kiosk" />
+                <BrowserFrame theme={scene.kiosk.shot.theme} tray url={scene.kiosk.shot.url}>
+                  <ShotScreen preferLive shot={scene.kiosk.shot} sizes="280px" />
+                </BrowserFrame>
+              </div>
+              <div className="hd-phone">
+                <TimeChip chip={scene.phone.chip} className="hd-time-phone" />
+                <PhoneCrop show={0.72} theme={scene.phone.shot.theme} width={320}>
+                  <ShotScreen preferLive shot={scene.phone.shot} sizes="320px" />
+                </PhoneCrop>
+              </div>
+              {scene.phone.lift ? (
+                <Lift className="hd-lift">
+                  <ShotScreen preferLive shot={scene.phone.lift} sizes="332px" />
+                </Lift>
+              ) : null}
+              <WipeBars />
             </div>
-            <div className="hd-kiosk">
-              <TimeChip chip={scene.kiosk.chip} className="hd-time-kiosk" />
-              <BrowserFrame theme={scene.kiosk.shot.theme} tray url={scene.kiosk.shot.url}>
-                <ShotScreen shot={scene.kiosk.shot} sizes="280px" />
-              </BrowserFrame>
-            </div>
-            <div className="hd-phone">
-              <TimeChip chip={scene.phone.chip} className="hd-time-phone" />
-              <PhoneCrop show={0.72} theme={scene.phone.shot.theme} width={320}>
-                <ShotScreen shot={scene.phone.shot} sizes="320px" />
-              </PhoneCrop>
-            </div>
-            {scene.phone.lift ? (
-              <Lift className="hd-lift">
-                <ShotScreen shot={scene.phone.lift} sizes="332px" />
-              </Lift>
-            ) : null}
-          </div>
+          </DayScene>
           {scene.caption ? <Cap>{scene.caption}</Cap> : null}
         </figure>
         <DayThread labels={section.labels} open={section.open} stops={section.stops} />

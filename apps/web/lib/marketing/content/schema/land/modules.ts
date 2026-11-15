@@ -33,10 +33,13 @@
  * - `moduleCase`      a sample case: a card with the story (kicker, title, body, steps with an
  *                     optional time) beside a screen, and a sample-data footnote.
  * - `moduleFaq`       questions beside their head (native disclosure, no script).
- * - `moduleRelated`   a row of link cards to related pages.
+ * - `moduleRelated`   a row of link cards to related pages (on the kit's sideways row when it has
+ *                     `previousLabel` and `nextLabel`).
  * - `moduleSiblings`  previous / next cards for the sibling pages, with the group's "see all" link.
  * - `moduleClosing`   the light closing band: label, title, lead, the one lime action, a second
- *                     action and the fine print.
+ *                     action and the fine print (`primary.variant` / `secondary.variant`: the
+ *                     primary is lime unless it says otherwise, the second is the outline button;
+ *                     "tertiary" is the quiet one).
  *
  * Phone words on the body types: `phoneTitle`, `phoneLede` (and `phoneBody` on a split) replace the
  * words below 768 px where the phone board shortens them; a figure's `phoneHide` leaves it out there.
@@ -80,6 +83,11 @@ export interface ModuleFigure {
   title?: string;
   body?: string;
   status?: ShipStatus;
+  /**
+   * The chip's own words, in place of the site's word for the status ("In the family app: Coming").
+   * Leave empty to use the site's word.
+   */
+  statusLabel?: string;
   /** A plan chip beside the title, e.g. "Pro and up". */
   plan?: string;
   shot: ProductShot;
@@ -226,6 +234,12 @@ export interface ModuleRelatedSection extends SectionBase {
   _type: "moduleRelated";
   /** The link words on each card: "Open". */
   linkLabel: string;
+  /**
+   * The row's arrow words ("Previous pages", "Next pages"). With both, the cards sit on the kit's
+   * sideways row (it scrolls where they do not fit); without, they stay a plain grid.
+   */
+  previousLabel?: string;
+  nextLabel?: string;
   items: { title: string; body: string; href: string }[];
 }
 

@@ -7,7 +7,7 @@ import { formatPrice } from "./format";
 import { priceIn } from "./pricing-math";
 import { usePricing } from "./state";
 
-/** A plan's "from" price (or its monthly price) in the visitor's currency: "from AED 3,299 a month". */
+/** A plan's "from" price (or its monthly price) in the visitor's currency: "from AED 3,299.00 a month". */
 export function FromPrice({
   plan,
   regions,

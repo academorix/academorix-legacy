@@ -4,10 +4,11 @@ import type { GrowHeroSection } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
 import { Actions, Cta } from "../../kit/cta";
+import { FamilyLockup } from "../../kit/family";
+import { MotionRuntime, Wipe } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import { MarkTitle, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
-import { GrowLockup } from "./lockup";
 import { Chip, GrowLabel, sectionId, Tile } from "./parts";
 
 /**
@@ -16,6 +17,9 @@ import { Chip, GrowLabel, sectionId, Tile } from "./parts";
  * the words on the reading-start side, the scene beside them bleeding off the far
  * edge, and (Apps) a wide screen under both that the hero's bottom edge cuts. The product bar
  * sits in the top padding, as on the board; the phone gets its own composition of the scene.
+ *
+ * Motion (PAGE-TYPES 8 and 13): the marked word of the h1 sweeps once the line is in, the scene
+ * wipes in behind the speed bars and then plays its one live moment (`styles/land/tours-grow.css`).
  */
 export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
   const id = sectionId(section);
@@ -26,11 +30,19 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
       className={cn("mod-hero is-split tg-hero", section.wide && "has-wide")}
       id={id}
     >
+      <MotionRuntime />
       <div className="ld-wrap tg-hero-grid">
-        <div className="mod-hero-t tg-hero-t">
+        <div className="mod-hero-t tg-hero-t" data-motion="mark">
           {section.lockup ? (
             <span className="tg-hero-lockup">
-              <GrowLockup label={section.lockupLabel ?? section.title} lockup={section.lockup} />
+              <FamilyLockup
+                className="tg-lockup"
+                form="stacked"
+                label={section.lockupLabel ?? section.title}
+                locale={site.locale}
+                product={section.lockup}
+                size={24}
+              />
               <Chip settings={settings} status={section.lockupStatus} />
             </span>
           ) : (
@@ -101,13 +113,17 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
           ) : null}
         </div>
         <div className="tg-hero-scene">
-          <div className={cn(section.phoneShot && "max-md:hidden")}>
+          <Wipe
+            also={["live"]}
+            bg="var(--background)"
+            className={cn(section.phoneShot && "max-md:hidden")}
+          >
             <Pic priority shot={section.shot} sizes="(max-width: 1279px) 60vw, 820px" />
-          </div>
+          </Wipe>
           {section.phoneShot ? (
-            <div className="md:hidden">
+            <Wipe also={["live"]} bg="var(--background)" className="md:hidden">
               <Pic priority shot={section.phoneShot} sizes="94vw" />
-            </div>
+            </Wipe>
           ) : null}
         </div>
       </div>
@@ -115,7 +131,9 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
         <div className="ld-wrap">
           <div className="tg-hero-wide">
             <Chip className="tg-corner" settings={settings} status={section.wideStatus} />
-            <Pic shot={section.wide} sizes="(max-width: 1279px) 94vw, 1200px" />
+            <Wipe also={["live"]} bg="var(--background)" delay={160}>
+              <Pic shot={section.wide} sizes="(max-width: 1279px) 94vw, 1200px" />
+            </Wipe>
           </div>
         </div>
       ) : null}

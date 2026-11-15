@@ -68,15 +68,30 @@ export interface CaseStudyDoc extends LibraryBase<"caseStudy"> {
   publishedAt?: string;
 }
 
-/** `/resources/templates/[slug]` — the template as rich text, plus an optional file. */
+/** The template's files, one per format (URLs; each absent until it exists). */
+export interface TemplateFiles {
+  /** The Word file (`.docx`), resolved from the `files.word` asset in GROQ. */
+  word?: string;
+  /** The Google Docs copy link ("make a copy"), typed in the Studio. */
+  googleDocs?: string;
+  /** The PDF for printing, resolved from the `files.pdf` asset in GROQ. */
+  pdf?: string;
+}
+
+/** `/resources/templates/[slug]` — the template as rich text, plus its files. */
 export interface TemplateDoc extends LibraryBase<"template"> {
   /** e.g. "Planning", "Safeguarding". */
   category: string;
   /** e.g. "Word / Google Docs". */
   format: string;
   updated: string;
-  /** Resolved from the `file` asset in GROQ; absent until a file is uploaded. */
+  /**
+   * The earlier single file, resolved from the `file` asset in GROQ; absent until a file is
+   * uploaded. Still served (one "Download for {format}" button) when `files` has none.
+   */
   fileUrl?: string;
+  /** One file per format: the page draws a button for each one present. */
+  files?: TemplateFiles;
   preview?: SanityImageRef;
 }
 

@@ -11,7 +11,7 @@
  * `@academorix/domain`; a card's overall, tier, stat names and time format come from the sport
  * registry. These fields hold the words around them and the illustrative values a coach entered.
  */
-import type { LinkRef, SectionBase } from "../core";
+import type { CtaSection, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
 import type { ProductShot, ShipStatus } from "../land";
 
@@ -159,6 +159,8 @@ export interface HomeDaySection extends SectionBase {
     /** What the whole scene shows, for assistive technology. */
     alt: string;
     caption?: string;
+    /** The three steps of the scene as a rail the visitor can press: "The busiest hour, step by step". */
+    railLabel: string;
     console: { shot: ProductShot; chip: HomeTimeChip };
     kiosk: { shot: ProductShot; chip: HomeTimeChip };
     phone: { shot: ProductShot; chip: HomeTimeChip; lift?: ProductShot };
@@ -183,11 +185,14 @@ export interface HomeDaySection extends SectionBase {
 /**
  * `homeSports` — every sport (board LandHomeHeroB, as a section): the headline, the sentence and
  * five player cards from five sports fanned over their surfaces, each with where it trains today.
+ * The cards are the one player card (`components/land/kit/player-card.tsx`, PAGE-TYPES 15).
  */
 export interface HomeSportsSection extends SectionBase {
   _type: "homeSports";
-  /** The five cards on their surfaces, with today's venue tags. */
-  shot: ProductShot;
+  /** The five cards, each with today's venue tag under it ("Court 1 · 17:00"). */
+  cards: { card: PlayerCardData; venue: string }[];
+  /** The words every card shares. */
+  cardLabels: PlayerCardLabels;
   /** "Explore every sport". */
   link?: LinkRef;
 }
@@ -306,55 +311,140 @@ export interface HoloCardData {
   pickLine?: string;
 }
 
+/* ------------------------------------------------------------------------ the one player card */
+
 /**
- * `playerCardHolo` — the interactive player card (board LandPlayerCardHolo): the words and points,
- * one large card that tilts toward the pointer and turns over, a radio-card picker of four
- * children in four sports, and the tier ladder from the registry's thresholds.
+ * One value a coach entered on the one player card: a rating (1 to 99), a time in seconds, a
+ * distance in metres, skills passed, or a word for a stat that has no number ("Pass", "Next").
+ */
+export interface PlayerCardValue {
+  /** The stat's key in the sport's card config (`CARD_CONFIGS[sport].stats` or `.line`). */
+  key: string;
+  value?: number;
+  /** Shown instead of a number ("Pass"). */
+  text?: string;
+}
+
+/**
+ * One athlete's player card (the Player Card Lab standard, PAGE-TYPES 15): the card's layout, stat
+ * names, overall, tier and time format come from the sport registry (`sport(key).card`); this holds
+ * the athlete, the coach's values and the words on the card. An athlete is named by first name only;
+ * the cast is fictional.
+ */
+export interface PlayerCardData {
+  /** Stable id ("zayd"). */
+  key: string;
+  /** Sport registry key: football, basketball, swimming, karate… */
+  sport: string;
+  /** First name only. */
+  name: string;
+  /**
+   * The cut-out photo, with the guardian's consent (a file in `/cast`, "photo-zayd"). Without it
+   * the card shows `character`.
+   */
+  photo?: string;
+  /** The athlete's own drawn character, cut out in the same pose ("char-zayd"). */
+  character?: string;
+  /** Under the big figure: "against U10 · midfield", "50 m freestyle", "6th kyu". */
+  sub: string;
+  /** The short tag on the name plate: "MID", "FREE", "KYU". */
+  tag: string;
+  /** The big figure where the registry has none: the kyu of a belt card ("6"). */
+  figure?: string;
+  /** A level card's level (gymnastics). */
+  level?: number;
+  /** A belt card's belt, one of the sport's belt options ("Orange"). */
+  belt?: string;
+  /** The coach's values. */
+  values: PlayerCardValue[];
+  /** A stat line under the ratings (basketball: points, rebounds, assists, field goals). */
+  line?: PlayerCardValue[];
+  /** The foot line: "U10 Boys · 2026/27". */
+  group: string;
+  /** The academy on the foot ("Elite Sports Academy", the demo academy). */
+  academy: string;
+  /** The back: what the family reads. */
+  back: {
+    bests: { label: string; value: string }[];
+    /** What the coach wants next. */
+    next: string;
+    /** Who approved the card, and when: "Omar Haddad · 3 Nov 2026". */
+    by: string;
+    /** Sessions attended this season, and of how many. */
+    done: number;
+    of: number;
+  };
+}
+
+/** The words every player card shares. */
+export interface PlayerCardLabels {
+  /** The card's button: "Turn {name}'s card over". */
+  turn: string;
+  /** The chip of a card of times: "Best times". */
+  bestTimes: string;
+  /** "Level {level}". */
+  level: string;
+  /** "{belt} belt". */
+  belt: string;
+  /** On the back: "Personal bests". */
+  bests: string;
+  /** "Next to work on". */
+  next: string;
+  /** "Sessions this season · {done} of {of}". */
+  sessions: string;
+  /** "Approved by {by}". */
+  approved: string;
+  /**
+   * The sentences a screen reader hears. `{name}`, `{sport}`, `{tier}`, `{figure}`, `{sub}`,
+   * `{chip}`, `{stats}`: "{name}'s {sport} card. {tier}, overall {figure}, {sub}. {stats}."
+   */
+  srRating: string;
+  /** A card with no tier: "{name}'s {sport} card. {chip}, no tier. {stats}." */
+  srPlain: string;
+  /** The back: "On the back: {bests}. Next to work on: {next}. {sessions}. {approved}." */
+  srBack: string;
+}
+
+/**
+ * `playerCardHolo` — "A card worth earning" (board LandPlayerCardHolo, drawn with the one player
+ * card): the words and points, the showcase stage that plays through the ten sports (3.5 s each,
+ * the tier-up wipe between) until the visitor picks a card, the shelf of ten cards to pick from,
+ * and the tier ladder from the registry's thresholds.
  */
 export interface PlayerCardHoloSection extends SectionBase {
   _type: "playerCardHolo";
   points?: string[];
   links?: LinkRef[];
-  cards: HoloCardData[];
+  /** The ten cards, one per sport, in the order the stage plays them. */
+  cards: PlayerCardData[];
+  cardLabels: PlayerCardLabels;
   labels: {
     /** The toggle: "Show the back" / "Show the front". */
     showBack: string;
     showFront: string;
     /** Beside the toggle: "Point at the card to tilt it. Press it to turn it over." */
     hint: string;
-    /** On a touch screen: "Tap the card to turn it over." */
+    /** On a touch screen: "Drag across the card to tilt it. Tap it to turn it over." */
     hintTouch?: string;
+    /** The play control's name: "Play through the sports". */
+    auto: string;
+    /** Its visible word: "Auto". */
+    autoShort: string;
+    /** Its state: on, paused, off. */
+    autoOn: string;
+    autoPaused: string;
+    autoOff: string;
     pickTitle: string;
     pickBody?: string;
+    /** A card on the shelf, as a button: "Show {name}'s {sport} card". */
+    pickCard: string;
+    /** The shelf's arrows: "Earlier cards" / "More cards". */
+    shelfPrevious: string;
+    shelfNext: string;
     ladderTitle: string;
     ladderBody?: string;
     /** Tier rules; `{silver}`, `{gold}`, `{elite}` are the registry's thresholds. */
     tierRules: { bronze: string; silver: string; gold: string; elite: string };
-    /** "vs {group}" beside the overall. */
-    against: string;
-    /** "Ratings, against {group}". */
-    ratingsAgainst: string;
-    /** A card without a tier: "Personal bests". */
-    personalBests: string;
-    /** "Best times, 50 m". */
-    bestTimes: string;
-    /** "Level {level}". */
-    level: string;
-    /** "Skills signed off for level {next}". */
-    skillsFor: string;
-    /** "{passed} of {total}". */
-    of: string;
-    /** "PB" beside a personal best. */
-    pb: string;
-    /**
-     * The sentence a screen reader hears for a rated card:
-     * "{name}'s {sport} card. {tier}, overall {overall} against the {group} age group. {stats}."
-     */
-    srRating: string;
-    /** For a card of times: "{name}'s {sport} card. No tier: best times. {stats}." */
-    srTimes: string;
-    /** For a level card: "{name}'s {sport} card. Level {level}. Skills signed off: {stats}." */
-    srLevel: string;
   };
 }
 
@@ -496,7 +586,16 @@ export interface HomeCapabilitiesSection extends SectionBase {
   labels: { coming: string; addOn: string; beta: string };
 }
 
+/**
+ * `homeCta` — the closing band of the home: `cta` with the speed bars sweeping behind the headline
+ * when it comes into view (PAGE-TYPES 13). Same fields as `cta`.
+ */
+export interface HomeCtaSection extends Omit<CtaSection, "_type"> {
+  _type: "homeCta";
+}
+
 export type LandHomeSection =
+  | HomeCtaSection
   | HomePricingSection
   | HomeAppsSection
   | PlayerCardHoloSection

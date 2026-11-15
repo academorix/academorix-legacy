@@ -25,6 +25,7 @@ import { AiMark } from "../../brand/ai-mark";
 import { Icon } from "../../brand/icon";
 import { Cap, Checks, Eyebrow, More, Picto, Rule, Section, Status, Title } from "../../kit/base";
 import { Lift, PhoneCrop } from "../../kit/frames";
+import { MotionRuntime, Roll, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { ShotScreen } from "./shot-parts";
@@ -122,12 +123,17 @@ export function AcademyCharts({ section, site }: SectionProps<AcademyChartsSecti
           {section.shot ? null : <p className="ld-fine">{section.note}</p>}
         </div>
         {section.shot ? (
-          <Shot
-            shot={{ ...section.shot, caption: section.shot.caption ?? section.note }}
-            sizes="(max-width: 899px) 92vw, 640px"
-            tray={section.shot.frame === "browser"}
-            words={site.settings.land.status}
-          />
+          // PAGE-TYPES 13, "Charts and figures": the bars grow from the baseline, the line draws,
+          // the figures roll, once, when the chart comes into view (styles/land/home.css, `.hc`).
+          <div className="hc" {...motion("rise")}>
+            <MotionRuntime />
+            <Shot
+              shot={{ ...section.shot, caption: section.shot.caption ?? section.note }}
+              sizes="(max-width: 899px) 92vw, 640px"
+              tray={section.shot.frame === "browser"}
+              words={site.settings.land.status}
+            />
+          </div>
         ) : null}
       </div>
     </Section>
@@ -305,7 +311,7 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
           <More href={section.link.href}>{section.link.label}</More>
         </div>
         <figure className="ld-shot hz-figure">
-          <div className="hz-card">
+          <div className="hz-card" {...motion("stagger")}>
             <PhoneCrop show={0.66} theme={shot.theme} width={340}>
               <ShotScreen shot={shot} sizes="340px" />
             </PhoneCrop>
@@ -330,6 +336,7 @@ export function HomeFacts({ section }: SectionProps<HomeFactsSection>) {
   const id = section.anchor ?? section._key;
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec tight" id={id}>
+      <MotionRuntime />
       <div className="ld-wrap flex flex-col gap-8">
         <h2 className="ld-eyebrow" id={`${id}-heading`}>
           {section.eyebrow ?? section.title}
@@ -338,7 +345,9 @@ export function HomeFacts({ section }: SectionProps<HomeFactsSection>) {
           {section.items.map((f) => (
             <div key={f.label} className="ld-stat">
               <dt className="ld-small order-2 text-muted">{f.label}</dt>
-              <dd className="ld-stat-v order-1">{f.value}</dd>
+              <dd className="ld-stat-v order-1">
+                <Roll value={f.value} />
+              </dd>
             </div>
           ))}
         </dl>

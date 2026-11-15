@@ -24,6 +24,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { MoreLabel } from "../../kit/base";
+import { MotionRuntime, motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";
@@ -100,7 +101,7 @@ export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
       tight
     >
       {section.note ? <p className="ld-cap pf-note">{section.note}</p> : null}
-      <ul className="pf-says">
+      <ul className="pf-says" {...motion("stagger")}>
         {section.items.map((s) => (
           <li key={s._key ?? s.title}>
             <b>{s.title}</b>
@@ -116,7 +117,7 @@ export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
 
 function Card({ card, more }: { card: PlatformCard; more: string }) {
   return (
-    <li className="contents">
+    <li className="pf-tli">
       <SmartLink className="ld-feat pf-card" href={card.href} icon={false}>
         <span className="pf-top">
           <Tile icon={card.icon} />
@@ -147,7 +148,7 @@ function Wide({ card, more }: { card: PlatformWideCard; more: string }) {
     </>
   );
   return (
-    <li className="contents">
+    <li className="pf-tli pf-tli-wide">
       {card.href ? (
         <SmartLink className="ld-feat pf-card pf-wide" href={card.href} icon={false}>
           {inner}
@@ -164,7 +165,7 @@ export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
   return (
     <Band id={id}>
       <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
-      <ul className="pf-grid">
+      <ul className="pf-grid" {...motion("stagger")}>
         {section.cards.map((c) => (
           <Card key={c._key ?? c.title} card={c} more={section.moreLabel} />
         ))}
@@ -191,7 +192,7 @@ export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSec
           </h2>
         </header>
       )}
-      <div>
+      <div {...motion("stagger")}>
         {section.groups.map((g) => (
           <div key={g._key ?? g.title} className="pf-checks">
             <h3>{g.title}</h3>

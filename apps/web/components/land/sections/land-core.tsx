@@ -1,7 +1,6 @@
 /**
  * The redesign's generic new sections (`content/schema/land.ts`): words beside a picture
- * (`featureRow`), the platform's parts as cards (`moduleGrid`), one band per part (`moduleTour`)
- * and a band for a product shown before launch (`productBand`). Server components.
+ * (`featureRow`), the platform's parts as cards (`moduleGrid`) and a band for a product shown before launch (`productBand`). Server components.
  */
 import { cn } from "@heroui/styles";
 import Image from "next/image";
@@ -10,7 +9,6 @@ import type {
   FeatureRowSection,
   Media,
   ModuleGridSection,
-  ModuleTourSection,
   ProductBandSection,
   ProductShot,
   RoleKey,
@@ -231,64 +229,6 @@ export function ModuleGrid({ section, site }: SectionProps<ModuleGridSection>) {
   );
 }
 
-/** `moduleTour` — the platform page: one band per part, numbered, with its features and its shots. */
-export function ModuleTour({ section, site }: SectionProps<ModuleTourSection>) {
-  const id = section.anchor ?? section._key;
-  const [first, ...rest] = section.shots;
-  return (
-    <Section head={false} id={id} tone={section.tone}>
-      <div className={cn("ld-frow items-start!", section.flip && "flip")}>
-        <div className="ld-ftext">
-          <div className="flex flex-wrap items-center gap-3">
-            <span aria-hidden="true" className="ld-stat-v text-[40px]! text-mark">
-              {section.number}
-            </span>
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <ShipChip settings={site.settings} status={section.status} />
-          </div>
-          <Title id={`${id}-heading`} mark={section.titleMark} size="h2">
-            {section.title}
-          </Title>
-          {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col">
-            {section.features.map((f) => (
-              <li key={f.title} className="flex flex-col gap-1 border-t border-separator py-4">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="ld-h4">{f.title}</span>
-                  <ShipChip settings={site.settings} status={f.status} />
-                </span>
-                <span className="ld-small text-muted">{f.body}</span>
-              </li>
-            ))}
-          </ul>
-          <WhoChips settings={site.settings} who={section.who} />
-          {section.tourLink ? (
-            <More href={section.tourLink.href}>{section.tourLink.label}</More>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          {first ? (
-            <MediaBlock
-              locale={site.locale}
-              media={{ shot: first, photo: section.photo }}
-              settings={site.settings}
-            />
-          ) : section.photo ? (
-            <Photo locale={site.locale} photo={section.photo} ratio="4 / 3" />
-          ) : null}
-          {rest.length ? (
-            <div className={cn("grid gap-6", rest.length > 1 && "sm:grid-cols-2")}>
-              {rest.map((s) => (
-                <Shot key={s.src} shot={s} sizes="320px" words={site.settings.land.status} />
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
 /**
  * `productBand` — a band for a product shown before it is on general sale. Its action is an
  * outline button: never the page's lime action.
@@ -345,6 +285,5 @@ export function ProductBand({ section, site }: SectionProps<ProductBandSection>)
 export const LAND_PLATFORM = {
   featureRow: FeatureRow,
   moduleGrid: ModuleGrid,
-  moduleTour: ModuleTour,
   productBand: ProductBand,
 };

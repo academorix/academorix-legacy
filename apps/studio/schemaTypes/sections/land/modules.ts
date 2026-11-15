@@ -109,6 +109,10 @@ const figure = objList(
     str("title"),
     text("body", { rows: 2 }),
     status(),
+    str("statusLabel", {
+      description:
+        "The chip's own words in place of the site's word for the status, e.g. \"In the family app: Coming\".",
+    }),
     str("plan", { description: 'A plan chip, e.g. "Pro and up".' }),
     shot("shot", { required: true }),
     bool("phoneHide", { description: "Leave this figure out at phone width." }),
@@ -327,6 +331,11 @@ export const moduleRelated = defineSection(
   "Capability related pages",
   [
     str("linkLabel", req),
+    str("previousLabel", {
+      description:
+        'The row\'s arrow words, e.g. "Previous pages". With both, the cards sit on the sideways row.',
+    }),
+    str("nextLabel", { description: 'E.g. "Next pages".' }),
     objList("items", "moduleRelatedItem", [str("title", req), str("body", req), str("href", req)], {
       required: true,
     }),

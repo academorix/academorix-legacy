@@ -3,7 +3,422 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
-export const STRINGS: Record<string, string> = {};
+export const STRINGS: Record<string, string> = {
+  // Hero and plan picker
+  "A bill you can read first": "فاتورة تقرؤها قبل أن تبدأ",
+  "Per-seat pricing turns every new coach and every busy month into a surprise. Academorix plans differ by size only: move the slider, see the bill, then start 15 days of every Pro feature. Every plan includes the coach, family and athlete apps, guardian safety and an academy website.":
+    "التسعير لكل مقعد يحوّل كل مدرّب جديد وكل شهر مزدحم إلى مفاجأة. خطط Academorix تختلف بالحجم فقط: حرّك المؤشر، شاهد الفاتورة، ثم ابدأ 15 يوما بكل مزايا الخطة الاحترافية. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور، وموقعا إلكترونيا للأكاديمية.",
+  "No card needed": "لا حاجة إلى بطاقة",
+  "No setup fee": "بلا رسوم إعداد",
+  "No VAT charged": "دون ضريبة القيمة المضافة",
+  "The trial": "التجربة",
+  "Plan picker": "اختيار الخطة",
+  "The plan picker: move the slider to your athletes and see the bill.":
+    "اختيار الخطة: حرّك المؤشر إلى عدد رياضييك وشاهد الفاتورة.",
+  "Athletes on your busiest day": "الرياضيون في أكثر أيامك ازدحاما",
+  "{plan} fits": "{plan} تناسبك",
+  "Bill preview": "معاينة الفاتورة",
+  "{billing}, {currency}, no VAT charged": "{billing}، {currency}، دون ضريبة القيمة المضافة",
+  "Athletes, {athletes} of {included}": "الرياضيون: {athletes} من {included}",
+  "Total a month": "الإجمالي في الشهر",
+  "Fits {plan}": "تناسب {plan}",
+  "Enterprise, priced with you": "خطة المؤسسات، بسعر نتفق عليه معك",
+  "Over a limit? You are told, never blocked": "تجاوزت حدا؟ نخبرك ولا نوقفك",
+  "Alerts at 80% and 100%, extra billed at a price shown in advance":
+    "تنبيهات عند 80% و100%، والزيادة بسعر يُعرض مسبقا",
+
+  // Plans
+  "Four plans, sized to your academy": "أربع خطط على مقاس أكاديميتك",
+  "Academy look and e-signatures.": "هوية الأكاديمية والتوقيع الإلكتروني.",
+  "Adds white label, own email sender, payroll for 25 and the developer API.":
+    "تضيف العلامة البيضاء ومرسل بريد خاصا ورواتب لـ25 موظفا وواجهة المطوّرين البرمجية.",
+  "Adds live streaming, premium support, guided onboarding and payroll for 100.":
+    "تضيف البث المباشر والدعم المميز والإعداد بمرافقة فريقنا ورواتب لـ100 موظف.",
+  "15 days free, on Pro": "15 يوما مجانا، على الخطة الاحترافية",
+  "Set up with your own teams and times. After the trial the academy is read-only until you choose a plan.":
+    "تُعدّ بفرقك ومواعيدك أنت. بعد التجربة تصبح الأكاديمية للقراءة فقط إلى أن تختار خطة.",
+  "Card fee": "رسوم البطاقة",
+  "Priority, phone": "أولوية، هاتف",
+  "Named manager": "مدير حساب مخصص",
+  "Apps included": "التطبيقات المشمولة",
+  "{price} a month if billed yearly": "{price} في الشهر مع الفوترة السنوية",
+  "{price} a month if billed monthly": "{price} في الشهر مع الفوترة الشهرية",
+  "12 months minimum, yearly price agreed": "12 شهرا كحد أدنى، والسعر السنوي بالاتفاق",
+  "No VAT charged. Also priced in SAR, QAR, KWD, BHD and OMR, each in its own currency.":
+    "دون ضريبة القيمة المضافة. الأسعار متاحة أيضا بـ SAR وQAR وKWD وBHD وOMR، كل منها بعملته.",
+
+  // Currencies
+  "{code}, {name}": "{code}, {name}",
+  Gulf: "الخليج",
+  Elsewhere: "بقية العالم",
+  "UAE dirhams": "الدرهم الإماراتي",
+  "the UAE": "الإمارات",
+  "Saudi riyals": "الريال السعودي",
+  "Qatari riyals": "الريال القطري",
+  "Kuwaiti dinars": "الدينار الكويتي",
+  "Bahraini dinars": "الدينار البحريني",
+  "Omani rials": "الريال العماني",
+  "US dollar, everywhere else": "الدولار الأمريكي لباقي الدول",
+  "US dollars": "الدولار الأمريكي",
+  "Shown in {currency} because you are visiting from {country}.":
+    "نعرض الأسعار بـ{currency} لأنك تزورنا من {country}.",
+  "You are billed in the currency of the country your academy signs up in.":
+    "تُحاسَب بعملة البلد الذي تسجّل فيه أكاديميتك.",
+
+  // What every plan includes
+  "The whole academy, from the first plan": "الأكاديمية كاملة، من الخطة الأولى",
+  "A bigger plan gives you room to grow. It never unlocks safety or the apps families use.":
+    "الخطة الأكبر تمنحك مساحة للنمو. أما السلامة وتطبيقات العائلات فلا تُقفل خلفها.",
+  "Sessions, replies and a register that works with no signal and syncs later.":
+    "الحصص والردود وسجل حضور يعمل بلا اتصال ويتزامن لاحقا.",
+  "Pickup by code, the medical card for the on-duty coach, and the access log families read.":
+    "الاستلام برمز، والبطاقة الطبية للمدرّب المناوب، وسجل الوصول الذي تطّلع عليه العائلات.",
+  "Coach, family and athlete apps": "تطبيقات المدرّب والعائلة والرياضي",
+  "One app on iPhone and Android, opened on what matters to each person.":
+    "تطبيق واحد على آيفون وأندرويد، يفتح على ما يهم كل شخص.",
+  "Online payments and invoices": "المدفوعات الإلكترونية والفواتير",
+  "Card, Apple Pay and Google Pay, paid straight to your academy's Stripe account.":
+    "بالبطاقة وApple Pay وGoogle Pay، وتصل مباشرة إلى حساب Stripe الخاص بأكاديميتك.",
+  "A card shaped by each sport, and boards for sessions and tactics.":
+    "بطاقة تتشكّل بحسب كل رياضة، ولوحات للحصص والتكتيك.",
+  "Your academy website": "موقع أكاديميتك",
+  "Built from your teams and times, with Powered by Academorix in the footer.":
+    "يُبنى من فرقك ومواعيدك، مع عبارة Powered by Academorix في التذييل.",
+  "Messages and notices": "الرسائل والإشعارات",
+  "A guardian is copied on every thread between staff and an athlete under 18.":
+    "يُضاف ولي الأمر في نسخة من كل محادثة بين الموظفين ورياضي دون 18 سنة.",
+  "Monthly AI credits for answers with their sources and drafts you confirm.":
+    "نقاط ذكاء اصطناعي شهرية لإجابات تُظهر مصادرها ومسودات تؤكدها أنت.",
+  "Also on every plan: your crest and colours in the apps, e-signatures for consents and pickup permissions, memberships and payment plans, and reports.":
+    "وفي كل خطة أيضا: شعارك وألوانك في التطبيقات، والتوقيع الإلكتروني للموافقات وتصاريح الاستلام، والعضويات وخطط الدفع، والتقارير.",
+
+  // Never blocked
+  "Never blocked": "لا إيقاف أبدا",
+  "Grow past a plan without hitting a wall": "تجاوز حدود خطتك دون أن تصطدم بجدار",
+  "Each plan comes with monthly allowances. Go over one and the academy keeps working: you are told at 80% and at 100%, and the extra is billed at a price shown in advance.":
+    "لكل خطة حصص شهرية. وإن تجاوزت إحداها تستمر الأكاديمية في العمل: ننبّهك عند 80% وعند 100%، وتُحاسَب على الزيادة بسعر يُعرض لك مسبقا.",
+  "Athletes are counted on the busiest day, free up to the cap plus 5%":
+    "يُحسب الرياضيون في أكثر الأيام ازدحاما، دون رسوم حتى الحد زائد 5%",
+  "Then AED 3.00, 2.00, 2.00 or 1.25 an athlete a month, by plan":
+    "بعدها AED 3.00 أو 2.00 أو 2.00 أو 1.25 للرياضي في الشهر، حسب الخطة",
+  "The card fee is a share of each family card payment, on top of the card provider's own fee":
+    "رسوم البطاقة نسبة من كل دفعة بطاقة من العائلات، فوق رسوم مزوّد البطاقة نفسه",
+  "Set your own spending cap: only optional use such as AI or video pauses":
+    "حدّد سقف إنفاقك بنفسك: ولا يتوقف سوى الاستخدام الاختياري كالذكاء الاصطناعي والفيديو",
+  "Packs of AI credits, video hours and messages for busy months":
+    "باقات إضافية من نقاط الذكاء الاصطناعي وساعات الفيديو والرسائل للأشهر المزدحمة",
+  "Billing and usage in the console: athletes, AI credits, SMS, storage and WhatsApp against the plan's allowances, with alerts at 80% and 100%.":
+    "الفوترة والاستخدام في لوحة التحكم: الرياضيون ونقاط الذكاء الاصطناعي والرسائل النصية والتخزين وWhatsApp مقابل حصص الخطة، مع تنبيهات عند 80% و100%.",
+  "Every meter against its allowance, with the price above it shown in advance.":
+    "كل عدّاد مقابل حصته، وسعر ما يزيد عليها معروض مسبقا.",
+
+  // Child safety
+  "Child safety": "سلامة الأطفال",
+  "Safety is never counted": "السلامة لا تُحتسب أبدا",
+  "On every plan, safety is never metered and never locked, on any channel, even when an allowance runs out or a payment is late.":
+    "في كل خطة، لا تُقاس السلامة ولا تُقفل، على أي قناة، حتى لو نفدت حصة أو تأخر دفع.",
+  Registers: "سجلات الحضور",
+  "Check-in and out": "تسجيل الوصول والمغادرة",
+  "Emergency alerts": "تنبيهات الطوارئ",
+  "The messages these send, by push, email, SMS or WhatsApp, are never counted against an allowance.":
+    "الرسائل التي ترسلها هذه الميزات، عبر الإشعارات أو البريد أو الرسائل النصية أو WhatsApp، لا تُحتسب أبدا من أي حصة.",
+
+  // Enterprise
+  "Enterprise starts at 2,000 athletes and five academies under one organization, with a named manager and terms agreed with you.":
+    "تبدأ خطة المؤسسات من 2,000 رياضي وخمس أكاديميات تحت مؤسسة واحدة، مع مدير حساب مخصص وشروط نتفق عليها معك.",
+  "Five academies and unlimited branches, more by contract":
+    "خمس أكاديميات وفروع بلا حدود، والمزيد بالتعاقد",
+  "A named manager and a 4-hour response": "مدير حساب مخصص واستجابة خلال 4 ساعات",
+  "Guided onboarding with your data imported": "إعداد بمرافقة فريقنا مع استيراد بياناتك",
+  "A card fee of 0.5% on family payments": "رسوم بطاقة 0.5% على مدفوعات العائلات",
+  "A 12-month minimum term": "مدة دنيا 12 شهرا",
+  "No VAT charged. The yearly price is agreed with you.":
+    "دون ضريبة القيمة المضافة. السعر السنوي نتفق عليه معك.",
+  "Compare every plan": "قارن بين كل الخطط",
+
+  // Add-ons
+  "Add only what you need": "أضف ما تحتاجه فقط",
+  "Extras are add-ons, each priced once in Apps. Higher plans include more of them, so moving up is the better deal once you need several.":
+    "الاختياريات إضافات لكل منها سعر واحد في Apps. والخطط الأعلى تشمل منها أكثر، فيصبح الانتقال إلى خطة أعلى أوفر متى احتجت عدة إضافات.",
+  "Your console and family sign-up page at an address you own.":
+    "لوحة التحكم وصفحة تسجيل العائلات على عنوان تملكه.",
+  "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.":
+    "بلا عبارة Powered by Academorix في موقعك وأدواتك وصفحة الدخول والرسائل. وبخطوطك أنت.",
+  "Your own app in the App Store and Google Play, with your name and icon.":
+    "تطبيقك الخاص في App Store وGoogle Play، باسمك وأيقونتك.",
+  "See every add-on and compare plans": "شاهد كل الإضافات وقارن الخطط",
+  "AED 29.00 a month": "AED 29.00 في الشهر",
+  "A priced add-on on every plan.": "إضافة بسعر محدد في كل خطة.",
+  "Included on": "مشمولة في",
+  "No plan includes it": "لا تشملها أي خطة",
+  Needs: "تتطلب",
+  "Any plan": "أي خطة",
+  "AED 299.00 a month": "AED 299.00 في الشهر",
+  "From Pro: no Powered by Academorix. Included on Business and Enterprise.":
+    "من الخطة الاحترافية: بلا Powered by Academorix. ومشمولة في خطتي الأعمال والمؤسسات.",
+  "Business, Enterprise": "الأعمال، المؤسسات",
+  "Pro or higher": "الاحترافية أو أعلى",
+  "AED 749.00 a month": "AED 749.00 في الشهر",
+  "From Business, billed yearly, plus AED 2,900.00 to set up.":
+    "من خطة الأعمال، بفوترة سنوية، مع AED 2,900.00 للإعداد.",
+  "AED 749.00 a month on Business, 549.00 on Enterprise, billed yearly":
+    "AED 749.00 في الشهر على خطة الأعمال، و549.00 على المؤسسات، بفوترة سنوية",
+  "Set-up": "الإعداد",
+  "AED 2,900.00 once": "AED 2,900.00 مرة واحدة",
+  "Business or higher": "الأعمال أو أعلى",
+
+  // Currencies band
+  "Your currency": "عملتك",
+  "Every plan in every Gulf currency": "كل خطة بكل عملات الخليج",
+  "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency, never converted on the day. Everywhere else pays in US dollars.":
+    "الخطط نفسها في الإمارات والسعودية وقطر والكويت والبحرين وسلطنة عمان، لكل بلد سعره بعملته، دون تحويل في يوم الدفع. وفي باقي الدول يكون الدفع بالدولار الأمريكي.",
+  "{price} yearly": "{price} في السنة",
+  "from {price}": "من {price}",
+  "yearly price agreed": "السعر السنوي بالاتفاق",
+  "Monthly prices; yearly billing charges ten months for twelve":
+    "الأسعار شهرية؛ والفوترة السنوية تحتسب عشرة أشهر عن اثني عشر",
+  "No VAT charged on Academorix plans": "لا نحتسب ضريبة القيمة المضافة على خطط Academorix",
+  "Dinar and rial prices show three decimals, as they are charged":
+    "أسعار الدينار والريال تظهر بثلاث خانات عشرية كما تُحاسَب",
+
+  // Founding offer
+  "Pro at AED 249.00 for your first year": "الخطة الاحترافية بـ AED 249.00 في سنتك الأولى",
+  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of AED 449.00 with 30 days' notice. No VAT charged.":
+    "تنضم أول عشر أكاديميات بدعوة، على الخطة الاحترافية بسعر تأسيسي يثبت 12 شهرا، ثم بسعر القائمة AED 449.00 بإشعار قبل 30 يوما. دون ضريبة القيمة المضافة.",
+  "Locked for 12 months from the day you create your academy":
+    "ثابت لمدة 12 شهرا من يوم إنشاء أكاديميتك",
+  "Monthly billing, with the 15-day free trial first": "فوترة شهرية، تسبقها تجربة مجانية 15 يوما",
+  "Invitations close on 31 December 2026, UAE time":
+    "تُغلق الدعوات في 31 ديسمبر 2026 بتوقيت الإمارات",
+  "Apply to be a founding academy": "قدّم طلبك لتكون أكاديمية مؤسِّسة",
+  "Read the plain terms": "اقرأ الشروط بوضوح",
+  "Founding price": "السعر التأسيسي",
+  "AED 249.00": "AED 249.00",
+  "List price AED 449.00. Locked for 12 months, no VAT charged.":
+    "سعر القائمة AED 449.00. ثابت 12 شهرا، دون ضريبة القيمة المضافة.",
+  Joining: "الانضمام",
+  "By invitation": "بدعوة",
+
+  // Questions
+  "Before you choose": "قبل أن تختار",
+  "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.":
+    "لا تُحتسب ضريبة القيمة المضافة على خطط Academorix. أما ما تدفعه العائلات لك فتظهر فيه الضريبة حيث تنطبق، في التطبيق وعلى كل فاتورة.",
+  "What happens after the free trial?": "ماذا يحدث بعد التجربة المجانية؟",
+  "The trial runs for 15 days on Pro, with no card. We remind you on day 10 and day 14. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
+    "تستمر التجربة 15 يوما على الخطة الاحترافية، دون بطاقة. نذكّرك في اليوم العاشر واليوم الرابع عشر. وإن لم تختر خطة تتحول الأكاديمية إلى القراءة فقط: لا يُحذف شيء، وتبقى ميزات السلامة تعمل.",
+  "What if we pass our plan's athletes?": "ماذا لو تجاوزنا عدد رياضيي خطتنا؟",
+  "The academy keeps working. Athletes are counted on the busiest day of the month, and up to 5% above your plan's athletes is free. Past that, each athlete costs AED 3.00, 2.00, 2.00 or 1.25 a month, by plan. The free trial stops at 200 athletes, so you choose a plan to add more.":
+    "تستمر الأكاديمية في العمل. يُحسب الرياضيون في أكثر أيام الشهر ازدحاما، وما يصل إلى 5% فوق عدد رياضيي خطتك مجاني. وبعد ذلك يكلّف كل رياضي AED 3.00 أو 2.00 أو 2.00 أو 1.25 في الشهر، حسب الخطة. وتتوقف التجربة المجانية عند 200 رياضي، فتختار خطة لإضافة المزيد.",
+  "Is VAT included?": "هل ضريبة القيمة المضافة مشمولة؟",
+  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
+    "لا نحتسب الضريبة: شركة Figentra Technologies FZ-LLC غير مسجّلة في ضريبة القيمة المضافة، ولذلك لا يتضمن أي سعر أو خطة أو إضافة من Academorix ضريبة. وما تدفعه العائلات لأكاديميتك يتبع وضع أكاديميتك الضريبي، ويظهر في التطبيق وعلى كل فاتورة.",
+  "Can we change plan later?": "هل يمكننا تغيير الخطة لاحقا؟",
+  "What is the card fee on family payments?": "ما رسوم البطاقة على مدفوعات العائلات؟",
+  "Which currencies can we pay in?": "بأي عملات يمكننا الدفع؟",
+  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in US dollars (USD). Each currency has its own prices, set in advance and never converted on the day.":
+    "تُحاسَب الأكاديميات بعملتها المحلية في الإمارات (AED) والسعودية (SAR) وقطر (QAR) والكويت (KWD) والبحرين (BHD) وسلطنة عمان (OMR)، وبالدولار الأمريكي (USD) في باقي الدول. لكل عملة أسعارها المحددة مسبقا ولا تُحوَّل في يوم الدفع.",
+  "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.":
+    "أخبرنا برياضاتك وفروعك وحجمك. نجهّز لك أكاديمية تجريبية بها ونريك ما ستدفعه.",
+  "Own domain AED 29.00 a month, on every plan. No VAT on Academorix prices.":
+    "النطاق الخاص AED 29.00 في الشهر، في كل خطة. ولا ضريبة قيمة مضافة على أسعار Academorix.",
+
+  // Add-ons and plans compared
+  "Add-ons and plans compared": "مقارنة الإضافات والخطط",
+  "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. No VAT charged.":
+    "كل إضافة من Academorix بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك. قدّر شهرك وقارن بين كل الخطط. دون ضريبة القيمة المضافة.",
+  Breadcrumb: "مسار التنقل",
+  "Every extra, one honest price": "كل إضافة، بسعر واحد صريح",
+  "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
+    "الرسوم الخفية هي ما يجعل الخطة الرخيصة غالية. خططنا تختلف بالحجم فقط، وكل شيء آخر إضافة بسعر واحد، هو نفسه في هذه الصفحة وفي لوحة التحكم وعلى فاتورتك، والخطط الأعلى تشمل منها أكثر.",
+  "Bought in Apps, in the console": "تُشترى من Apps في لوحة التحكم",
+  "AED, no VAT charged": "AED، دون ضريبة القيمة المضافة",
+  "How add-ons are bought": "كيف تُشترى الإضافات",
+  "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.":
+    "رف Apps في لوحة التحكم: بطاقات الإضافات بمفاتيح تشغيل، والنطاق الخاص والرواتب وتحليل الفيديو مفعّلة، وسطر يعرض سعر الإضافات على الخطة الاحترافية في الشهر.",
+  "Payroll and WPS switched on": "الرواتب وWPS مفعّلة",
+  "AED 59.00 a month, on your next invoice": "AED 59.00 في الشهر، في فاتورتك القادمة",
+  "Emails come from an address at your domain instead of via Academorix.":
+    "تصل الرسائل من عنوان على نطاقك بدل أن تمرّ عبر Academorix.",
+  "Messages to families from your academy's own number.":
+    "رسائل إلى العائلات من رقم أكاديميتك نفسه.",
+  "SMS sender name": "اسم مرسل الرسائل النصية",
+  "Texts show your academy's name instead of a number, through your own provider account.":
+    "تظهر الرسائل باسم أكاديميتك بدل رقم، عبر حساب مزوّد الخدمة الخاص بك.",
+  "Match and training footage turned into numbers your coaches approve.":
+    "مقاطع المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك.",
+  "Payslips and the WPS salary file each month, with bank details masked.":
+    "قسائم الرواتب وملف رواتب WPS كل شهر، مع إخفاء البيانات المصرفية.",
+  "Consents, pickup permissions and forms signed in the family app.":
+    "الموافقات وتصاريح الاستلام والنماذج توقَّع داخل تطبيق العائلة.",
+  "Keys and webhooks to connect your own systems.": "مفاتيح وwebhooks لربط أنظمتك الخاصة.",
+  "Matches streamed to families in the app, with replays.":
+    "بثّ المباريات للعائلات داخل التطبيق، مع الإعادة.",
+  "Trial bookings reported to your ad accounts, for adults who said yes.":
+    "تُرسل حجوزات التجربة إلى حساباتك الإعلانية، للبالغين الذين وافقوا.",
+  "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.":
+    "اطلب فحص خلفية لمدرّب أو موظف من ملفه واحفظ النتيجة مع اعتماداته.",
+  "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
+    "صور لاعبين مرسومة بأسلوب فني ولوازم للبطاقات والمنشورات، تُصنع فقط من صورة وافق ولي الأمر على مشاركتها.",
+  "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
+    "متجر أزياء ومعدات لعائلاتك: منتجات ومقاسات وطلبات، تُدفع داخل التطبيق.",
+  Operations: "العمليات",
+  "Staff tasks and checklists, the duty rota and inventory, in one place for your team.":
+    "مهام الموظفين وقوائم المراجعة وجدول المناوبات والمخزون، في مكان واحد لفريقك.",
+  "Add-ons are bought in Apps, in the console. Prices in UAE dirhams, no VAT charged.":
+    "تُشترى الإضافات من Apps في لوحة التحكم. الأسعار بالدرهم الإماراتي، دون ضريبة القيمة المضافة.",
+  "AED 149.00 a month": "AED 149.00 في الشهر",
+  "AED 149.00 on Starter, 99.00 on Pro": "AED 149.00 على خطة البداية، و99.00 على الاحترافية",
+  "AED 399.00 once": "AED 399.00 مرة واحدة",
+  "Free to connect": "الربط مجاني",
+  "Billed by": "تصدر الفاتورة من",
+  "Your Unifonic or Twilio account": "حسابك في Unifonic أو Twilio",
+  Allowance: "الحصة",
+  "2, 4, 8 or 24 footage hours a month, by plan":
+    "2 أو 4 أو 8 أو 24 ساعة تسجيل في الشهر، حسب الخطة",
+  Then: "ثم",
+  "AED 29.00 an hour, or 10 hours for AED 269.00": "AED 29.00 للساعة، أو 10 ساعات بـ AED 269.00",
+  "AED 79.00 on Starter, 59.00 on Pro, with 5 employees":
+    "AED 79.00 على خطة البداية، و59.00 على الاحترافية، لخمسة موظفين",
+  "AED 9.00 an employee a month": "AED 9.00 للموظف في الشهر",
+  "Business for 25, Enterprise for 100": "الأعمال لـ25 موظفا، والمؤسسات لـ100",
+  "Fair use": "الاستخدام العادل",
+  "100,000 requests on Business, 1,000,000 on Enterprise":
+    "100,000 طلب على الأعمال، و1,000,000 على المؤسسات",
+  "AED 5.00 per 10,000": "AED 5.00 لكل 10,000",
+  "AED 249.00 on Pro, 199.00 on Business": "AED 249.00 على الاحترافية، و199.00 على الأعمال",
+  "AED 199.00 on Pro, 169.00 on Business": "AED 199.00 على الاحترافية، و169.00 على الأعمال",
+  "AED 235.00 a check": "AED 235.00 للفحص الواحد",
+  Billed: "الفوترة",
+  "Per check, no monthly fee": "لكل فحص، بلا رسم شهري",
+  "A guardian's yes for every child": "موافقة ولي الأمر لكل طفل",
+
+  // Best price
+  "Best price": "أفضل سعر",
+  "Stacking never beats moving up": "تكديس الإضافات لا يكلّفك أكثر من خطة أعلى",
+  "On Starter and Pro, your bill never passes what the next plan would cost for the same month. The difference comes off as a best-price adjustment.":
+    "في خطتي البداية والاحترافية، لا تتجاوز فاتورتك أبدا ما ستكلّفه الخطة التالية للشهر نفسه. ويُخصم الفرق كتسوية أفضل سعر.",
+  "An example month on Pro": "شهر نموذجي على الخطة الاحترافية",
+  "Pro plan": "الخطة الاحترافية",
+  "AED 449.00": "AED 449.00",
+  "Own email sender, own WhatsApp number, extra branch and 2 staff logins":
+    "مرسل بريد خاص، ورقم WhatsApp خاص، وفرع إضافي، وحسابا دخول للموظفين",
+  "AED 371.00": "AED 371.00",
+  "Payroll and WPS for 19 employees": "الرواتب وWPS لـ19 موظفا",
+  "AED 185.00": "AED 185.00",
+  "Use above the allowances": "الاستخدام فوق الحصص",
+  "AED 202.40": "AED 202.40",
+  Subtotal: "المجموع الفرعي",
+  "AED 1,207.40": "AED 1,207.40",
+  "Best-price adjustment: Business would bill AED 1,115.40":
+    "تسوية أفضل سعر: ستكون فاتورة خطة الأعمال AED 1,115.40",
+  "-AED 92.00": "-AED 92.00",
+  "You pay": "تدفع",
+  "AED 1,115.40": "AED 1,115.40",
+  "At 85% of the step up, the console shows what Business would include for the difference.":
+    "عند وصولك إلى 85% من كلفة الانتقال، تعرض لوحة التحكم ما ستشمله خطة الأعمال مقابل الفرق.",
+
+  // Estimator
+  "Move the sliders to your size and pick your add-ons. We choose the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.":
+    "حرّك المؤشرات إلى حجمك واختر إضافاتك. نختار أقل الخطط كلفة التي تناسبك، ونحتسب الرياضيين الزائدين حيث يكون ذلك أرخص من الانتقال إلى خطة أعلى.",
+  "Estimate only, before card processing fees. Your quote is confirmed on the demo call.":
+    "تقدير فقط، قبل رسوم معالجة البطاقات. يُؤكَّد عرض السعر في مكالمة العرض التوضيحي.",
+  "More than 5 branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
+    "أكثر من 5 فروع يعني خطة المؤسسات. نحدد سعرها معك بحسب فروعك وبرامجك وخطة الإطلاق.",
+  Fewer: "أقل",
+  "Best fit": "الأنسب",
+  "a month, no VAT charged": "في الشهر، دون ضريبة القيمة المضافة",
+  "{plan} plan, {athletes} of {included} athletes": "خطة {plan}، {athletes} من {included} رياضي",
+  "About {price} an athlete.": "نحو {price} للرياضي.",
+  "Card fee on family payments {fee}.": "رسوم البطاقة على مدفوعات العائلات {fee}.",
+  "{plan} would cost {price} for the same academy.": "ستكلّف {plan} مبلغ {price} للأكاديمية نفسها.",
+  "Add-on prices are set in UAE dirhams, Saudi riyals and US dollars. Choose one of them to add add-ons.":
+    "أسعار الإضافات محددة بالدرهم الإماراتي والريال السعودي والدولار الأمريكي. اختر إحدى هذه العملات لتضيف الإضافات.",
+  own_domain: "own_domain",
+
+  // Comparison table
+  VAT: "ضريبة القيمة المضافة",
+  "None charged": "لا شيء يُحتسب",
+  "A month, no VAT charged": "في الشهر، دون ضريبة القيمة المضافة",
+  Compare: "قارن",
+  "Price, no VAT charged": "السعر، دون ضريبة القيمة المضافة",
+  "A month": "في الشهر",
+  "A month, billed yearly": "في الشهر، بفوترة سنوية",
+  "Minimum term": "المدة الدنيا",
+  "Agreed with you": "بالاتفاق معك",
+  "{count} months": "{count} شهرا",
+  "No VAT charged. Open a group to see its rows.":
+    "دون ضريبة القيمة المضافة. افتح مجموعة لترى صفوفها.",
+  "Branded store app, billed yearly": "تطبيق متجر بعلامتك، بفوترة سنوية",
+  "Never counted": "لا يُحتسب أبدا",
+  "Included for 25": "مشمول لـ25",
+  "Included for 100": "مشمول لـ100",
+  "Needs Pro": "تتطلب الاحترافية",
+  "Needs Business": "تتطلب الأعمال",
+  "Monthly and yearly": "شهري وسنوي",
+  "Athletes, academies, branches, staff": "الرياضيون والأكاديميات والفروع والموظفون",
+  "Allowances each month": "الحصص الشهرية",
+  "AI credits, storage, video, messages": "نقاط الذكاء الاصطناعي والتخزين والفيديو والرسائل",
+  "Schedule, safety, apps, payments, website": "الجدول والسلامة والتطبيقات والمدفوعات والموقع",
+  "Add-ons: included, or their price a month": "الإضافات: مشمولة، أو سعرها في الشهر",
+  "Included, or their price a month": "مشمولة، أو سعرها في الشهر",
+  "Fees and support": "الرسوم والدعم",
+  "Card fee and how we help": "رسوم البطاقة وكيف ندعمك",
+  "Athletes, on the busiest day": "الرياضيون، في أكثر الأيام ازدحاما",
+  "Each athlete above the cap plus 5%": "كل رياضي فوق الحد زائد 5%",
+  "AED 3.00": "AED 3.00",
+  "AED 2.00": "AED 2.00",
+  "AED 1.25": "AED 1.25",
+  "AI credits": "نقاط الذكاء الاصطناعي",
+  "20 GB": "20 GB",
+  "100 GB": "100 GB",
+  "200 GB": "200 GB",
+  "500 GB": "500 GB",
+  "Video analysis, footage hours": "تحليل الفيديو، ساعات التسجيل",
+  "SMS segments": "أجزاء الرسائل النصية",
+  "WhatsApp messages": "رسائل WhatsApp",
+  "Bulk and marketing email": "البريد الجماعي والتسويقي",
+  "Child safety and its messages": "سلامة الأطفال ورسائلها",
+  "Schedule, attendance and the offline register": "الجدول والحضور وسجل الحضور دون اتصال",
+  "Guardian safety, pickup and the family access log":
+    "حماية أولياء الأمور والاستلام وسجل وصول العائلات",
+  "Online payments, invoices and memberships": "المدفوعات الإلكترونية والفواتير والعضويات",
+  "Academy website, look and e-signatures": "موقع الأكاديمية وهويتها والتوقيع الإلكتروني",
+  "AED 29.00": "AED 29.00",
+  "AED 299.00": "AED 299.00",
+  "AED 149.00": "AED 149.00",
+  "AED 99.00": "AED 99.00",
+  "AED 79.00 for 5": "AED 79.00 لـ5 موظفين",
+  "AED 59.00 for 5": "AED 59.00 لـ5 موظفين",
+  "AED 199.00": "AED 199.00",
+  "AED 749.00": "AED 749.00",
+  "AED 549.00": "AED 549.00",
+  "AED 169.00": "AED 169.00",
+  "Background check, each": "فحص الخلفية، للفحص الواحد",
+  "AED 235.00": "AED 235.00",
+  "Price shown at checkout, on every plan": "السعر يظهر عند الدفع، في كل خطة",
+  "AED 79.00": "AED 79.00",
+  "AED 349.00": "AED 349.00",
+  "AED 329.00": "AED 329.00",
+  "AED 15.00": "AED 15.00",
+  "AED 12.00": "AED 12.00",
+  "Premium support, 4-hour response": "دعم مميز، استجابة خلال 4 ساعات",
+  "AED 419.00": "AED 419.00",
+  "Guided onboarding, once": "إعداد بمرافقة فريقنا، مرة واحدة",
+  "AED 1,900.00": "AED 1,900.00",
+  "AED 2,900.00": "AED 2,900.00",
+  "Card fee on family payments": "رسوم البطاقة على مدفوعات العائلات",
+  "Email, 2 working days": "بريد إلكتروني، خلال يومي عمل",
+  "Chat, 1 working day": "محادثة، خلال يوم عمل",
+  "Priority, same day": "أولوية، في اليوم نفسه",
+  "No VAT is charged on Academorix prices. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee.":
+    "لا تُحتسب ضريبة القيمة المضافة على أسعار Academorix. ويُحاسَب الاستخدام الذي يتجاوز الحصة شهريا بالسعر المعروض في لوحة التحكم. ورسوم البطاقة فوق رسوم مزوّد البطاقة نفسه.",
+  "Not sure which plan fits?": "لست متأكدا أي خطة تناسبك؟",
+  "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
+    "أخبرنا برياضاتك وفروعك وحجمك. نجهّز أكاديمية تجريبية ونريك الخطة والإضافات التي ستدفع مقابلها.",
+};
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
-export const MARKS: Record<string, string> = {};
+export const MARKS: Record<string, string> = {
+  "A bill you can read first": "تقرؤها",
+  "Every extra, one honest price": "سعر واحد صريح",
+};

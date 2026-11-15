@@ -7,9 +7,9 @@
  * console's Settings → Connectors reads too. That catalogue lists connectors by capability
  * ("calendar", "accounting", "webhooks"); the website names the providers behind each one, so an
  * entry here points at its catalogue id and only adds the provider's name, its card category and
- * its mark. Four providers live outside that catalogue in the product's code and are named with
- * where they are (`code`): UAE PASS sign-in, the Intercom support chat, and the Meta and TikTok
- * ads connections of the marketing service.
+ * its mark. Providers outside that catalogue are named with where they are (`code`): UAE PASS
+ * sign-in and the Meta and TikTok ads connections of the marketing service, and the support desks
+ * an academy may connect later (Intercom, Zendesk, Freshdesk, Tawk.to: Coming, PAGE-TYPES 5).
  *
  * Status is the catalogue's (`soon` → Coming). Where the product check of 15 Nov
  * (PAGE-TYPES.md section 5, CONTENT-MAP.md) differs from the catalogue's flag, `checked` records
@@ -32,6 +32,7 @@ export const INTEGRATION_CATEGORIES = [
   "wearables",
   "ads",
   "signin",
+  "support",
   "automation",
 ] as const;
 export type IntegrationCategory = (typeof INTEGRATION_CATEGORIES)[number];
@@ -193,17 +194,40 @@ const DEFS: readonly EntryDef[] = [
     price: { kind: "included" },
     ownAccount: false,
   },
+  // Support desks an academy may connect later through Apps (PAGE-TYPES section 5, owner 15 Nov):
+  // always Coming, never Live, and never a processor of Academorix's own (our support chat is the
+  // self-hosted Chatwoot in the UAE). No connector exists in the product's code yet.
   {
     slug: "intercom",
     name: "Intercom",
-    category: "signin",
-    source: {
-      kind: "code",
-      status: "live",
-      where: "services/platform/support (`support.chat.provider`)",
-    },
-    price: { kind: "included" },
-    ownAccount: false,
+    category: "support",
+    source: { kind: "code", status: "coming", where: "not built: an academy's own support desk" },
+    price: { kind: "free" },
+    ownAccount: true,
+  },
+  {
+    slug: "zendesk",
+    name: "Zendesk",
+    category: "support",
+    source: { kind: "code", status: "coming", where: "not built: an academy's own support desk" },
+    price: { kind: "free" },
+    ownAccount: true,
+  },
+  {
+    slug: "freshdesk",
+    name: "Freshdesk",
+    category: "support",
+    source: { kind: "code", status: "coming", where: "not built: an academy's own support desk" },
+    price: { kind: "free" },
+    ownAccount: true,
+  },
+  {
+    slug: "tawk-to",
+    name: "Tawk.to",
+    category: "support",
+    source: { kind: "code", status: "coming", where: "not built: an academy's own support desk" },
+    price: { kind: "free" },
+    ownAccount: true,
   },
   {
     slug: "zapier",

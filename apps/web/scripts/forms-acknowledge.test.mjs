@@ -83,3 +83,24 @@ test("an Enterprise enquiry is acknowledged with the demo request's copy, under 
   assert.equal(ack.idempotencyKey, "ack-enterprise-ref00001");
   assert.equal(JSON.stringify(ack.props).includes("Gulf Sports Group"), false);
 });
+
+test("the contact message and the newsletter sign-up are not acknowledged", () => {
+  assert.equal(
+    buildAcknowledgement(
+      "contact",
+      { name: "Huda", email: "huda@example.com", topic: "sales", message: "Hello" },
+      "ref00001",
+      "en",
+    ),
+    null,
+  );
+  assert.equal(
+    buildAcknowledgement(
+      "newsletter",
+      { email: "a@example.com", list: "letter" },
+      "ref00001",
+      "en",
+    ),
+    null,
+  );
+});

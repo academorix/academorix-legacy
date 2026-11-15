@@ -15,15 +15,16 @@
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
-import { METERS, TRIAL_DAYS, formatMoney } from "@academorix/domain";
+import { METERS, TRIAL_DAYS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type { AnyDoc, PageDoc } from "../../schema";
 
 /** A per-check price from the price book, formatted ("AED 5.00"). */
 const perCheck = (key: "checks.identity" | "checks.background") => {
   const minor = METERS[key].overage?.AED;
-  return minor === undefined ? "" : formatMoney({ amountMinor: minor, currency: "AED" });
+  return minor === undefined ? "" : formatPrice({ amountMinor: minor, currency: "AED" });
 };
 
 const TRUST: PageDoc = {
@@ -52,7 +53,7 @@ const TRUST: PageDoc = {
       chips: [{ text: "Stored in the UAE", flag: true }, { text: "Isolated per academy" }],
       scene: {
         label:
-          "A map of where data lives and who touches it: the academy's records are stored in the UAE; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio, Sentry, PostHog and Intercom help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on",
+          "A map of where data lives and who touches it: the academy's records are stored in the UAE; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on",
         readersLabel: "Who reads it",
         helpersLabel: "Who helps run it",
         readers: [
@@ -92,14 +93,14 @@ const TRUST: PageDoc = {
           {
             flag: "US",
             title: "United States",
-            body: "Email, texts and error reports",
-            providers: ["Resend", "Twilio", "Sentry"],
+            body: "Email and texts",
+            providers: ["Resend", "Twilio"],
           },
           {
             flag: "EU",
             title: "European Union",
-            body: "Analytics, and staff support chat",
-            providers: ["PostHog", "Intercom"],
+            body: "Product analytics, with consent",
+            providers: ["PostHog"],
           },
           {
             flag: "EU",
@@ -267,16 +268,14 @@ const TRUST: PageDoc = {
             short: "US",
             role: "Sub-processors",
             chip: "Sub-processors",
-            where: "Resend, Twilio and Sentry",
+            where: "Resend and Twilio",
             points: [
               "Resend: email delivery. Recipient email address and message",
               "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
-              "Sentry: error reports, with no personal data",
             ],
             listPoints: [
               "Resend: email delivery",
               "Twilio: text messages, when an academy turns them on",
-              "Sentry: error reports with no personal data",
             ],
           },
           {
@@ -286,15 +285,11 @@ const TRUST: PageDoc = {
             short: "EU",
             role: "Sub-processors",
             chip: "Sub-processors",
-            where: "PostHog and Intercom",
+            where: "PostHog",
             points: [
               "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data",
-              "Intercom: support chat for academy staff",
             ],
-            listPoints: [
-              "PostHog: product analytics with consent, opaque ids only",
-              "Intercom: support chat for academy staff",
-            ],
+            listPoints: ["PostHog: product analytics with consent, opaque ids only"],
           },
           {
             key: "ksa",
@@ -514,22 +509,8 @@ const TRUST: PageDoc = {
           ],
         },
         {
-          label: "Support and reliability",
+          label: "Reliability",
           rows: [
-            {
-              purpose: "Support chat for academy staff",
-              data: "Staff user id, role, academy name and plan",
-              location: "European Union",
-              country: "EU",
-              provider: "Intercom",
-            },
-            {
-              purpose: "Crash reports",
-              data: "Technical details, no personal data",
-              location: "United States",
-              country: "US",
-              provider: "Sentry",
-            },
             {
               purpose: "Status page",
               data: "Email address, if you subscribe",
@@ -910,7 +891,7 @@ const SECURITY: PageDoc = {
         "Time-boxed grants you can withdraw at any moment",
         "Each request logged with method, page and outcome",
         "Special-category pages redacted in the activity view",
-        "Intercom receives only a user id, role, academy name, plan and language",
+        "Our support chat runs on our own servers in the UAE and receives only a user id, role, academy name, plan and language",
       ],
       shot: {
         frame: "browser",
@@ -1029,9 +1010,8 @@ const SECURITY: PageDoc = {
         "Resend",
         "Twilio",
         "Unifonic",
-        "Sentry",
         "PostHog",
-        "Intercom",
+        "Expo",
         "Anthropic",
         "Amazon Bedrock",
         "Footbar",
@@ -1246,16 +1226,9 @@ const DATA_RESIDENCY: PageDoc = {
           whereNote: "Own provider free to connect",
         },
         {
-          title: "Error reports",
-          body: "What went wrong, with no personal data attached.",
-          providers: ["Sentry"],
-          where: "United States",
-          whereNote: "No personal data",
-        },
-        {
-          title: "Product analytics and support chat",
-          body: "Opaque ids and usage events with consent; children's personal data never. Support chat for academy staff.",
-          providers: ["PostHog", "Intercom"],
+          title: "Product analytics",
+          body: "Opaque ids and usage events with consent; children's personal data never.",
+          providers: ["PostHog"],
           where: "European Union",
           whereNote: "Consent first",
         },

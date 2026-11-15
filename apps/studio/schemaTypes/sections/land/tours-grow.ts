@@ -313,6 +313,10 @@ export const growCards = defineSection(
       ],
       { required: true, preview: { select: { title: "title" } } },
     ),
+    obj("rail", [str("region", req), str("previous", req), str("next", req)], {
+      description:
+        "The sideways row's words (\"A screen on top\" only): its name and its two arrows' labels.",
+    }),
   ],
   { description: "Cards: a screen on top, a pictogram, a developer box, or a grid of points." },
 );

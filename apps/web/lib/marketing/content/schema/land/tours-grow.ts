@@ -206,6 +206,11 @@ export interface GrowCardsSection extends SectionBase {
   _type: "growCards";
   variant: "shots" | "features" | "dev" | "grid";
   items: GrowCard[];
+  /**
+   * `shots` only: the words of the sideways row (its accessible name and its arrows), as the
+   * kit's `Rail` takes them.
+   */
+  rail?: { region: string; previous: string; next: string };
 }
 
 export interface GrowPlansSection extends SectionBase {

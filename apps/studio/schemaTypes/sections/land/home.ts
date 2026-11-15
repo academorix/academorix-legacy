@@ -173,6 +173,11 @@ export const homeDay = defineSection(
       [
         text("alt", { required: true, rows: 3 }),
         str("caption"),
+        str("railLabel", {
+          required: true,
+          description:
+            'The name of the three steps under the scene: "The busiest hour, step by step".',
+        }),
         obj("console", [typed("shot", "productShot", { required: true }), timeChip("chip")], {
           required: true,
         }),
@@ -224,9 +229,22 @@ export const homeSports = defineSection(
   "homeSports",
   "Every sport (home)",
   [
-    typed("shot", "productShot", {
+    objList(
+      "cards",
+      "homeSportsCard",
+      [
+        obj("card", playerCardFields(), { required: true }),
+        str("venue", { required: true, description: '"Court 1 · 17:00".' }),
+      ],
+      {
+        required: true,
+        description: "Five player cards from five sports, fanned, each with today's venue.",
+        preview: { select: { title: "card.name", subtitle: "venue" } },
+      },
+    ),
+    obj("cardLabels", playerCardLabelFields(), {
       required: true,
-      description: "Five player cards fanned over their surfaces, with today's venues.",
+      description: "The words every player card shares.",
     }),
     typed("link", "linkRef", { description: '"Explore every sport".' }),
   ],
@@ -319,6 +337,89 @@ export const homeDataBand = defineSection(
 );
 
 /**
+ * The one player card (`PlayerCardData`, PAGE-TYPES 15): the athlete, the coach's values and the
+ * words; the layout, stat names, overall and tier come from the sport registry.
+ */
+export function playerCardFields() {
+  return [
+    str("key", { required: true, description: 'Stable id, e.g. "zayd".' }),
+    str("sport", { required: true, description: "Sport registry key (football, swimming…)." }),
+    str("name", { required: true, description: "First name only." }),
+    str("photo", {
+      description: 'The consented cut-out photo in /cast ("photo-zayd"). Empty: the character.',
+    }),
+    str("character", { description: 'The athlete\'s own drawn character in /cast ("char-zayd").' }),
+    str("sub", { required: true, description: '"against U10 · midfield", "50 m freestyle".' }),
+    str("tag", { required: true, description: 'The name plate\'s short tag: "MID".' }),
+    str("figure", {
+      description: "The big figure where the registry has none (a belt card's kyu).",
+    }),
+    num("level", { integer: true, description: "A level card's level." }),
+    str("belt", {
+      description: "A belt card's belt, one of the sport's belt options (\"Orange\").",
+    }),
+    objList(
+      "values",
+      "playerCardValue",
+      [str("key", { required: true }), num("value"), str("text")],
+      {
+        required: true,
+        description:
+          "The coach's values, keyed like the sport's card config; text for a word (Pass).",
+        preview: { select: { title: "key", subtitle: "value" } },
+      },
+    ),
+    objList(
+      "line",
+      "playerCardLineValue",
+      [str("key", { required: true }), num("value"), str("text")],
+      {
+        description: "A stat line under the ratings (basketball).",
+        preview: { select: { title: "key", subtitle: "value" } },
+      },
+    ),
+    str("group", { required: true, description: '"U10 Boys · 2026/27".' }),
+    str("academy", { required: true }),
+    obj(
+      "back",
+      [
+        objList(
+          "bests",
+          "playerCardBest",
+          [str("label", { required: true }), str("value", { required: true })],
+          {
+            required: true,
+            preview: { select: { title: "label", subtitle: "value" } },
+          },
+        ),
+        text("next", { required: true, rows: 2 }),
+        str("by", { required: true, description: '"Omar Haddad · 3 Nov 2026".' }),
+        num("done", { required: true, integer: true }),
+        num("of", { required: true, integer: true }),
+      ],
+      { required: true, description: "The back: what the family reads." },
+    ),
+  ];
+}
+
+/** The words every player card shares (`PlayerCardLabels`). */
+export function playerCardLabelFields() {
+  return [
+    str("turn", { required: true, description: '"Turn {name}\'s card over".' }),
+    str("bestTimes", { required: true }),
+    str("level", { required: true, description: '"Level {level}".' }),
+    str("belt", { required: true, description: '"{belt} belt".' }),
+    str("bests", { required: true }),
+    str("next", { required: true }),
+    str("sessions", { required: true, description: '"Sessions this season · {done} of {of}".' }),
+    str("approved", { required: true, description: '"Approved by {by}".' }),
+    text("srRating", { required: true, rows: 2 }),
+    text("srPlain", { required: true, rows: 2 }),
+    text("srBack", { required: true, rows: 2 }),
+  ];
+}
+
+/**
  * One child's player card (`HoloCardData`): the child, the coach's values and the words on the
  * back. Shared by `playerCardHolo` and the athlete's scene of `personaHero`.
  */
@@ -406,18 +507,57 @@ export const playerCardHolo = defineSection(
   [
     strList("points"),
     typedList("links", "linkRef"),
-    objList("cards", "holoCard", holoCardFields(), {
+    objList("cards", "playerCard", playerCardFields(), {
       required: true,
+      description: "The ten cards, one per sport, in the order the stage plays them.",
       preview: { select: { title: "name", subtitle: "sport" } },
     }),
-    obj("labels", holoLabelFields(), {
+    obj("cardLabels", playerCardLabelFields(), {
       required: true,
-      description: "Words of the card, the toggle, the picker and the ladder.",
+      description: "The words every player card shares.",
     }),
+    obj(
+      "labels",
+      [
+        str("showBack", { required: true }),
+        str("showFront", { required: true }),
+        str("hint", { required: true }),
+        str("hintTouch"),
+        str("auto", {
+          required: true,
+          description: 'The play control\'s name: "Play through the sports".',
+        }),
+        str("autoShort", { required: true, description: 'Its visible word: "Auto".' }),
+        str("autoOn", { required: true }),
+        str("autoPaused", { required: true }),
+        str("autoOff", { required: true }),
+        str("pickTitle", { required: true }),
+        text("pickBody", { rows: 2 }),
+        str("pickCard", { required: true, description: '"Show {name}\'s {sport} card".' }),
+        str("shelfPrevious", { required: true }),
+        str("shelfNext", { required: true }),
+        str("ladderTitle", { required: true }),
+        text("ladderBody", { rows: 2 }),
+        obj(
+          "tierRules",
+          [
+            str("bronze", { required: true }),
+            str("silver", { required: true }),
+            str("gold", { required: true }),
+            str("elite", { required: true }),
+          ],
+          {
+            required: true,
+            description: "{silver}, {gold} and {elite} are the registry's thresholds.",
+          },
+        ),
+      ],
+      { required: true, description: "Words of the stage, the shelf and the ladder." },
+    ),
   ],
   {
     description:
-      "The interactive player card: tilts and turns over, a picker of four children in four sports, and the tier ladder.",
+      "A card worth earning: the showcase plays through the ten sports, a shelf of ten cards to pick from, and the tier ladder.",
   },
 );
 
@@ -570,7 +710,24 @@ export const homeCapabilities = defineSection(
   },
 );
 
+export const homeCta = defineSection(
+  "homeCta",
+  "Closing band (home)",
+  [
+    text("body", { required: true }),
+    typed("primary", "ctaLink", { required: true }),
+    typed("secondary", "ctaLink"),
+    text("fine"),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "Home: the closing band, the same fields as the call to action; the speed bars sweep behind the headline.",
+  },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  homeCta,
   homeHero,
   homeFacts,
   homePlatform,

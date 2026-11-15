@@ -5,14 +5,15 @@
  * and a provider tile. Server components.
  */
 import { cn } from "@heroui/styles";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import type { GrowTile, SectionBase, ShipStatus, SiteSettingsDoc } from "@/lib/marketing/content";
 
 import { Status } from "../../kit/base";
+import { LiveMoment } from "../../kit/motion";
 import { PROVIDER_MARKS } from "../integrations/marks";
 import { ProviderTile } from "../integrations/provider-mark";
-import { ANCHOR_CLASS, MarkTitle } from "../modules/parts";
+import { ANCHOR_CLASS, MarkTitle, Pic } from "../modules/parts";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -181,5 +182,31 @@ export function Tile({
       <span className="tg-tile-n">{tile.name}</span>
       {tile.coming ? <Chip settings={settings} status="coming" /> : null}
     </span>
+  );
+}
+
+/**
+ * A captured screen with its one live moment: the loop (4 to 6 s) plays only while this is the
+ * screen most in view and the tab is visible; `styles/land/tours-grow.css` writes the moment as
+ * `[data-live] .axl .<board class>` rules. The box and the picture inside are the template's `Pic`,
+ * so nothing moves around it.
+ */
+export function LivePic({
+  shot,
+  sizes,
+  priority,
+  duration,
+  className,
+}: {
+  shot: ComponentProps<typeof Pic>["shot"];
+  sizes: string;
+  priority?: boolean;
+  duration?: number;
+  className?: string;
+}) {
+  return (
+    <LiveMoment className={className} duration={duration}>
+      <Pic priority={priority} shot={shot} sizes={sizes} />
+    </LiveMoment>
   );
 }

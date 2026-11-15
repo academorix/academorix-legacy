@@ -3,6 +3,7 @@ import { cn } from "@heroui/styles";
 import type { StudioScrollStatesSection } from "@/lib/marketing/content";
 
 import { Eyebrow } from "../../kit/base";
+import { LiveMoment } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { sportOf } from "./row";
@@ -62,9 +63,9 @@ export function StudioScrollStates({ section, doc }: SectionProps<StudioScrollSt
                     uid={`${id}-${i}`}
                   />
                 ) : (
-                  <div className="csl-flatfr">
+                  <LiveMoment className="csl-flatfr">
                     <Shot caption={false} shot={section.shot} sizes="384px" tray />
-                  </div>
+                  </LiveMoment>
                 )}
                 <figcaption className="flex flex-col gap-2">
                   <span className="csl-sn">

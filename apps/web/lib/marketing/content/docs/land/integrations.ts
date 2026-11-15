@@ -14,13 +14,7 @@
  * with their own name (the country an accounting provider processes data in is named only where
  * the board names it).
  */
-import {
-  ACADEMY_PLANS,
-  ADD_ONS,
-  TRIAL_DAYS,
-  formatMoney,
-  type AcademyPlanId,
-} from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS, type AcademyPlanId } from "@academorix/domain";
 
 import {
   INTEGRATION_DIRECTORY,
@@ -33,6 +27,7 @@ import {
   type IntegrationEntry,
 } from "../../../../../components/land/sections/integrations/catalogue";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -50,7 +45,7 @@ const PLAN = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[], word = "and"): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
 const count = (n: number) => new Intl.NumberFormat("en").format(n);
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: "AED" });
+const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: "AED" });
 
 const FREE = "Free · every plan";
 const INCLUDED = "Included";
@@ -104,8 +99,12 @@ const CATEGORY: Record<IntegrationCategory, { name: string; lede: string }> = {
   wearables: { name: "Wearables", lede: "Measured data, with a guardian's yes first." },
   ads: { name: "Ads and social", lede: "Find new families, and see which ad worked." },
   signin: {
-    name: "Sign-in and support",
-    lede: "Sign in your way, and get help without leaving the console.",
+    name: "Sign-in",
+    lede: "Adults sign in with the identity they already have.",
+  },
+  support: {
+    name: "Support desks",
+    lede: "Answer families from the help desk your team already uses.",
   },
   automation: {
     name: "Automation and developers",
@@ -128,7 +127,10 @@ const BLURB: Record<string, string> = {
   meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
   tiktok: "Reach families on TikTok from the same ads app.",
   "uae-pass": "Let adults sign in with their UAE PASS.",
-  intercom: "Chat with the Academorix team from inside the console.",
+  intercom: "Answer families' questions from your academy's own Intercom inbox.",
+  zendesk: "Turn families' questions into tickets in your academy's own Zendesk.",
+  freshdesk: "Turn families' questions into tickets in your academy's own Freshdesk.",
+  "tawk-to": "Answer website visitors in your academy's own Tawk.to chat.",
   zapier: "Connect Academorix to the other apps you use, through signed webhooks.",
   "webhooks-api": "Signed events with retries and a delivery log, and an API from Business.",
 };
@@ -163,8 +165,9 @@ const DIRECTORY_CLOSE: IntegrationsCloseSection = {
   title: "Your tools, connected.",
   titleMark: "connected.",
   body: "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.",
-  primary: { label: TRIAL, href: START_TRIAL_HREF },
-  secondary: { label: "Book a demo", href: DEMO_HREF },
+  // "Book a demo" leads (the page's one lime action); the trial is the outline button beside it.
+  primary: { label: "Book a demo", href: DEMO_HREF },
+  secondary: { label: TRIAL, href: START_TRIAL_HREF },
   fine: FINE,
 };
 
@@ -217,7 +220,7 @@ const directory: PageDoc = {
         { label: "Accounting", providers: ["quickbooks", "xero", "odoo"] },
         { label: "Calendar", providers: ["google-calendar"] },
         { label: "Ads and social", providers: ["meta", "tiktok"] },
-        { label: "Support", providers: ["intercom"] },
+        { label: "Support desks", providers: ["intercom", "zendesk", "freshdesk", "tawk-to"] },
         { label: "Automation", providers: ["zapier"] },
       ],
       liveKey: "Live today: {count}",
@@ -718,10 +721,13 @@ function detailWords(e: IntegrationEntry): DetailWords {
         never: ["The Emirates ID number is never kept"],
       };
     case "intercom":
+    case "zendesk":
+    case "freshdesk":
+    case "tawk-to":
       return {
-        title: "Help without leaving the console",
-        mark: "without leaving the console",
-        lead: "Chat with the Academorix team from inside the console.",
+        title: `Answer families from your own ${e.name}`,
+        mark: `your own ${e.name}`,
+        lead: blurb(e),
       };
     case "zapier":
       return {
@@ -772,8 +778,9 @@ function detailDoc(e: IntegrationEntry): PageDoc {
       titleMark: w.mark,
       body: w.lead,
       chips: [cat.name, e.price.kind === "included" ? INCLUDED : "Every plan"],
-      primary: { label: TRIAL, href: START_TRIAL_HREF },
-      secondary: { label: allLabel, href: catHref },
+      // "Book a demo" is the page's one lime action; the trial is the outline button beside it.
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: TRIAL, href: START_TRIAL_HREF },
       ...(w.scene ? { scene: w.scene } : {}),
     },
     {

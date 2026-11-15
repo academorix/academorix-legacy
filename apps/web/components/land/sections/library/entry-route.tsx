@@ -77,9 +77,11 @@ async function siblings(collection: LibraryCollection, doc: LibraryDoc, locale: 
 /** What a template or a webinar lets you do: download, register, watch; or the note why not yet. */
 function EntryActions({ doc, labels }: { doc: LibraryDoc; labels: LibraryLabels }) {
   if (doc._type === "template") {
-    return doc.fileUrl ? (
+    // The template page (template.tsx) draws a button per format; this fallback offers one file.
+    const file = doc.files?.word ?? doc.files?.pdf ?? doc.fileUrl;
+    return file ? (
       <Actions>
-        <Cta href={`${doc.fileUrl}?dl=`} size="lg" track="library.template.download">
+        <Cta href={`${file}?dl=`} size="lg" track="library.template.download">
           {labels.download}
         </Cta>
       </Actions>

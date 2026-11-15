@@ -1,10 +1,11 @@
 "use client";
 
-import { formatMoney, money } from "@academorix/domain";
+import { money } from "@academorix/domain";
 
 import type { Locale } from "@/lib/i18n/locale";
 import type { PriceTable } from "@/lib/marketing/content";
 
+import { formatPrice } from "../pricing/format";
 import { useCurrency } from "./currency";
 
 /**
@@ -30,7 +31,7 @@ export function PlanPrice({
   return (
     <span className="ld-price">
       {from ? <span>{from}</span> : null}
-      <b dir="ltr">{formatMoney(price)}</b>
+      <b dir="ltr">{formatPrice(price)}</b>
       <span>{perMonth}</span>
     </span>
   );

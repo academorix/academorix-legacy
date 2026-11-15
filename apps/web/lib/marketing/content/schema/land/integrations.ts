@@ -23,6 +23,7 @@ export type IntegrationCategoryKey =
   | "wearables"
   | "ads"
   | "signin"
+  | "support"
   | "automation";
 
 /**

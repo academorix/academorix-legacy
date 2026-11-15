@@ -728,3 +728,75 @@
     }
   }
 }
+
+/* ══ Motion of the /product overview (PAGE-TYPES 8 and 13) ══════════════════════════════════════
+   The tiles and the cards are list items that hold the link (so the stagger can clip and lift each
+   one: `display: contents` has no box). Outside the layer, after the board's rules. */
+.pf-tli {
+  display: flex;
+  min-width: 0;
+}
+.pf-tli > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pf-tli-wide {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* the platform map draws: each tile's moment plays once as the tile lands. Bars and the level
+     are `data-rise` parts (the kit's rise); the board's run is drawn from its start and the three
+     pieces settle on it. */
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .pf-board > u {
+    clip-path: inset(0 100% 0 0);
+  }
+  :root[data-motion-ready][dir="rtl"] [data-motion~="rise"]:not([data-in]) .pf-board > u {
+    clip-path: inset(0 0 0 100%);
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .pf-board > i {
+    scale: 0;
+  }
+  [data-motion~="rise"][data-in] .pf-board > u {
+    animation: ld-mo-rise-row calc(var(--motion-sweep) * 2) var(--ease-sweep) 320ms backwards;
+  }
+  [dir="rtl"] [data-motion~="rise"][data-in] .pf-board > u {
+    animation-name: ld-mo-rise-row-rtl;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i {
+    animation: pf-dot-in var(--motion-snap) var(--ease-burst) backwards;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(1) {
+    animation-delay: 240ms;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(2) {
+    animation-delay: 420ms;
+  }
+  [data-motion~="rise"][data-in] .pf-board > i:nth-child(3) {
+    animation-delay: 600ms;
+  }
+  /* the day's flow lights its steps one after another */
+  [data-motion~="rise"][data-in] .pf-flow > span > span {
+    animation: pf-step-in var(--motion-sweep) var(--ease-burst) backwards;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(2) > span {
+    animation-delay: 120ms;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(3) > span {
+    animation-delay: 240ms;
+  }
+  [data-motion~="rise"][data-in] .pf-flow > span:nth-child(4) > span {
+    animation-delay: 360ms;
+  }
+}
+@keyframes pf-dot-in {
+  from {
+    scale: 0;
+  }
+}
+@keyframes pf-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}

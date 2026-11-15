@@ -821,7 +821,8 @@
     background: var(--mark);
   }
   .rs-ahead {
-    padding: 48px var(--ld-gutter) 40px;
+    /* the product bar (56px, 48px on a phone) lies over the top of the head */
+    padding: 72px var(--ld-gutter) 40px;
   }
   .rs-ahead .ld-wrap,
   .rs-col {
@@ -1211,7 +1212,7 @@
 
   /* ------------------------------------------------------------------ playbook */
   .rs-phead {
-    padding: 48px var(--ld-gutter) 56px;
+    padding: 72px var(--ld-gutter) 56px;
   }
   .rs-phead-g {
     display: grid;
@@ -1675,7 +1676,7 @@
 
   /* ------------------------------------------------------------------ template */
   .rs-thead {
-    padding: 48px var(--ld-gutter) 64px;
+    padding: 72px var(--ld-gutter) 64px;
   }
   .rs-thead-g {
     display: grid;
@@ -1797,7 +1798,7 @@
 
   /* ------------------------------------------------------------------ changelog */
   .rs-chead {
-    padding: 48px var(--ld-gutter) 56px;
+    padding: 72px var(--ld-gutter) 56px;
   }
   .rs-chead-g {
     display: grid;
@@ -2178,7 +2179,7 @@
     .rs-phead,
     .rs-thead,
     .rs-chead {
-      padding: 28px var(--ld-gutter) 32px;
+      padding: 64px var(--ld-gutter) 32px;
     }
     .rs-abody {
       padding: 32px var(--ld-gutter) 16px;

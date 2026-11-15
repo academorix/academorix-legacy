@@ -18,6 +18,7 @@
 @import "./land.css";
 /* One file per area of the redesign, for what utilities and land.css do not cover. */
 @import "./land/home.css";
+@import "./land/player-card.css";
 @import "./land/integrations.css";
 @import "./land/oversight.css";
 @import "./land/modules.css";
@@ -39,6 +40,9 @@
 @import "./land/apps.css";
 @import "./land/library.css";
 @import "./land/flows.css";
+/* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
+@import "./land/motion.css";
+@import "./land/help-chat.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 

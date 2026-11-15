@@ -15,14 +15,22 @@ export function ShotScreen({
   shot,
   sizes,
   priority,
+  preferLive,
 }: {
   shot: ProductShot;
   /** `next/image` sizes for the picture fallback. */
   sizes: string;
   /** Load eagerly (the hero's screen). */
   priority?: boolean;
+  /**
+   * Draw the live screen even when a picture was uploaded in Sanity. The day's scene sets it: a
+   * picture of the whole board (phone bezel, time tags) inside a frame that draws them again is the
+   * "second phone and second tags" bug, and a live screen can never carry that.
+   */
+  preferLive?: boolean;
 }) {
-  const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
+  const sanity =
+    shot.image?.asset && !(preferLive && liveShotKey(shot.src)) ? urlFor(shot.image).url() : null;
   const alt = shot.image?.alt || shot.alt;
   const live = sanity ? null : liveShotKey(shot.src);
   if (live) return <LiveShot alt={alt} name={live} theme={shot.theme} />;

@@ -20,6 +20,7 @@ import {
 } from "./bands";
 import { HomeCapabilities } from "./capabilities";
 import { HomeDay } from "./day";
+import { HomeCta } from "./home-cta";
 import { HomeHero } from "./hero";
 import { PersonaCards } from "./persona-cards";
 import { HomePlatform } from "./platform";
@@ -31,6 +32,7 @@ import { SportSwitcher } from "./sport-switcher";
 import { HomeSports } from "./sports";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  homeCta: HomeCta,
   homeHero: HomeHero,
   homeFacts: HomeFacts,
   homePlatform: HomePlatform,

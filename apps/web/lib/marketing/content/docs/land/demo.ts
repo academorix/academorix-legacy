@@ -74,7 +74,7 @@ const DEMO: PageDoc = {
           reference: "Reference",
           title: "Thanks, {name}",
           body: "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.",
-          primary: { label: "Explore the product", href: "/features" },
+          primary: { label: "Explore the product", href: "/product" },
           more: {
             label: "Read how academies get set up",
             href: "/solutions/academy-owners#start",

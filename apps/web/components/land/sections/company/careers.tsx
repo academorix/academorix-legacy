@@ -7,7 +7,7 @@
  * introduce yourself. The link to the open roles shows only while careers are visible
  * (`siteSettings.careersVisible`; the /careers route redirects to /about otherwise).
  */
-import { formatMoney, money } from "@academorix/domain";
+import { money } from "@academorix/domain";
 import { Clock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
@@ -20,6 +20,7 @@ import type {
 
 import { Eyebrow, Head, More, Picto, Section, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { formatPrice } from "../pricing/format";
 import type { SectionProps } from "../types";
 import { RolesList } from "./roles-list";
 
@@ -101,8 +102,8 @@ export function CareersRoles({ section, site }: SectionProps<CareersRolesSection
   }
   const salary = (s: SalaryRange) =>
     section.salaryPattern
-      .replace("{min}", formatMoney(money(s.min, s.currency), site.locale))
-      .replace("{max}", formatMoney(money(s.max, s.currency), site.locale));
+      .replace("{min}", formatPrice(money(s.min, s.currency)))
+      .replace("{max}", formatPrice(money(s.max, s.currency)));
   const title = section.title?.replace("{count}", String(roles.length));
   return (
     <Section section={{ ...section, title }} tight flushTop>

@@ -758,3 +758,213 @@
     }
   }
 }
+
+/* YouTube is never a social connection (owner, 15 Nov). The captured Social screen on
+   /product/marketing (board LandModuleMarketingP2, pane 5) still draws a "YouTube, Not connected"
+   row; hide it here until the board is redrawn and the screen is grabbed again. Outside any layer,
+   scoped to the live screen's root. */
+.axl .wf[aria-label^="YouTube"] {
+  display: none;
+}
+
+/* ── the sideways row of Apps' three screens (kit <Rail>): three across on a wide screen, a row
+   that scrolls on a phone. Outside the layer because the kit's item rule is unlayered. ───────── */
+.ld-rail-item.tg-rail-item {
+  flex: 0 0 min(86vw, 360px);
+}
+.tg-rail-item > .tg-card {
+  block-size: 100%;
+}
+@media (min-width: 900px) {
+  .ld-rail-item.tg-rail-item {
+    flex: 1 1 0;
+  }
+}
+
+/* ══ Live moments of the captured screens (PAGE-TYPES 8 and 13) ════════════════════════════════
+   Each screen is the board's own markup (generated, never edited) and plays ONE small moment while
+   it is the screen most in view and the tab is visible: `<LivePic>` / `<Wipe also="live">` set
+   `data-live` on the wrapper, the rules below move one part of the screen by its board class
+   (`.axl .<class>`, never the `.axl` root). Loops are 4 to 6 s (--live-dur); the keyframes are the
+   kit's (styles/land/motion.css); only transform, opacity and clip-path move. Reduced motion, no
+   JavaScript, an off-screen screen: the screen is drawn in its settled state, as captured. */
+@keyframes tg-bar {
+  0% {
+    transform: scaleY(0);
+  }
+  10%,
+  94% {
+    transform: none;
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+@keyframes tg-draw {
+  0% {
+    clip-path: inset(-6px 100% -6px -6px);
+  }
+  18%,
+  94% {
+    clip-path: inset(-6px -6px -6px -6px);
+  }
+  100% {
+    clip-path: inset(-6px 100% -6px -6px);
+  }
+}
+@keyframes tg-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.35;
+  }
+  16% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* a chip or a card pops in once the loop starts (a status turns, a floating card lands) */
+  [data-motion~="live"][data-live]
+    .axl
+    :is(
+      .lh-card,
+      .ap-card .st-ok,
+      .ap-card .st-warn,
+      .ap-stack .st-warn,
+      .mp-split .st-bad,
+      .adap-logo,
+      .rcrep-star,
+      .foc,
+      .mw-case .st-ok,
+      .mw-split .st-ok,
+      .ws-clean,
+      .mw-frames:not(:has(.ws-code)) .ws-day,
+      .su-sec:not(:has(.su-practice)) .st-new,
+      .sx-win:not(:has(.sx-codein, .sx-field)) .sx-door,
+      .sx-win:not(:has(.sx-door, .done, .sx-codein)) .st-ok,
+      .so-card:not(:has(.so-code)) .st-ok,
+      .low,
+      .hx-toast,
+      .su-mini .kpi-v,
+      .su-mini .radio.on
+    ) {
+    animation: ld-mo-live-pop var(--live-dur, 5s) var(--ease-burst) var(--at, 0.5s) infinite
+      backwards;
+  }
+  [data-motion~="live"][data-live] .axl:not(:has(.su-xls-bar, .su-cards)) .done {
+    animation: ld-mo-live-pop var(--live-dur, 5s) var(--ease-burst) var(--at, 0.5s) infinite
+      backwards;
+  }
+  /* a row, a card or a field arrives from the start edge along the lean */
+  [data-motion~="live"][data-live]
+    .axl
+    :is(
+      .ap-inv,
+      .atma-pick,
+      .mfdf-w,
+      .savebar,
+      .dash-stage,
+      .mw-frames .ws-card,
+      .ws-panel .ws-row:last-child,
+      .ws-code,
+      .lc-row,
+      .su-sec:not(:has(.rd-btn)) .su-plain,
+      .su-mini .alink,
+      .su-sec .toast,
+      .su-sec:not(:has(.rd-btn, .su-practice)) .strip,
+      .su-sec .hint,
+      .so-code,
+      .sx-codein,
+      .sx-win:not(:has(.sx-door)) .grid,
+      .sx-pad .input,
+      .sx-win .sx-tbl .hot
+    ) {
+    animation: ld-mo-live-arrive var(--live-dur, 5s) var(--ease-burst) var(--at, 0.6s) infinite
+      backwards;
+  }
+  /* the audience screen's figures, the schedule screen's new chips, the practice screen's number */
+  [data-motion~="live"][data-live] .axl:has(.aula-vc) .kpi-v,
+  [data-motion~="live"][data-live]
+    .axl:not(:has(.wf, .kpi, .foc, .rcrep-star, .su-sec, .atma-step, .cpdp-steps, .mfdf-w))
+    .mp-fr
+    .st-new,
+  [data-motion~="live"][data-live] .axl:not(:has(.hint, .cbx)) .src-pra .num {
+    animation: ld-mo-live-arrive var(--live-dur, 5s) var(--ease-burst) var(--at, 0.6s) infinite
+      backwards;
+  }
+  /* a bar fills from its start edge */
+  [data-motion~="live"][data-live] .axl :is(.mrmr-bar, .su-xls-bar) {
+    --v0: 0;
+    --v1: 1;
+    transform-origin: 0 50%;
+    animation: ld-mo-live-fill var(--live-dur, 5s) var(--ease-burst) var(--at, 0.4s) infinite
+      backwards;
+  }
+  [data-motion~="live"][data-live] .axl:dir(rtl) :is(.mrmr-bar, .su-xls-bar) {
+    transform-origin: 100% 50%;
+  }
+  /* a tick or a toggle springs in */
+  [data-motion~="live"][data-live] .axl :is(.ap-sec .tick, .so-tick, .su-sec .cbx.on) {
+    animation: ld-mo-live-tick var(--live-dur, 5s) var(--ease-burst) var(--at, 0.5s) infinite
+      backwards;
+  }
+  /* a button is pressed */
+  [data-motion~="live"][data-live] .axl :is(.rd-btn, .sx-win .add) {
+    animation: ld-mo-live-press var(--live-dur, 5s) var(--ease-press) var(--at, 1.2s) infinite
+      backwards;
+  }
+  /* a live badge breathes */
+  [data-motion~="live"][data-live] .axl .stage .live {
+    animation: tg-blink var(--live-dur, 5s) var(--ease-burst) infinite;
+  }
+
+  /* charts: bars rise from the baseline 40 ms apart, a line is drawn from its start, the last point lands */
+  [data-motion~="live"][data-live] .axl .chart :is(rect.s1, rect.s2) {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: tg-bar var(--live-dur, 5s) var(--ease-burst) calc(0.2s + var(--bi, 0) * 40ms)
+      infinite backwards;
+  }
+  [data-motion~="live"][data-live] .axl .chart :is(polyline, path.l1, path.l2, path.soma-l3) {
+    animation: tg-draw var(--live-dur, 5s) var(--ease-sweep) 0.2s infinite backwards;
+  }
+  [data-motion~="live"][data-live] .axl .chart circle.s1 {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ld-mo-live-tick var(--live-dur, 5s) var(--ease-burst) 1.2s infinite backwards;
+  }
+  /* Reports' hero: the bars grow from the baseline, the slanted cap on the lean */
+  [data-motion~="live"][data-live] .axl .hx-bars > i {
+    transform-origin: 50% 100%;
+    animation: tg-bar var(--live-dur, 5s) var(--ease-burst) calc(0.2s + var(--bi, 0) * 40ms)
+      infinite backwards;
+  }
+}
+/* the bars' own order: 40 ms apart */
+.axl .chart rect:nth-of-type(2),
+.axl .hx-bars > i:nth-child(2) {
+  --bi: 1;
+}
+.axl .chart rect:nth-of-type(3),
+.axl .hx-bars > i:nth-child(3) {
+  --bi: 2;
+}
+.axl .chart rect:nth-of-type(4),
+.axl .hx-bars > i:nth-child(4) {
+  --bi: 3;
+}
+.axl .chart rect:nth-of-type(5),
+.axl .hx-bars > i:nth-child(5) {
+  --bi: 4;
+}
+.axl .chart rect:nth-of-type(6),
+.axl .hx-bars > i:nth-child(6) {
+  --bi: 5;
+}
+.axl .chart rect:nth-of-type(n + 7),
+.axl .hx-bars > i:nth-child(n + 7) {
+  --bi: 6;
+}

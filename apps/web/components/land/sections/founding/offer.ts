@@ -3,7 +3,7 @@
  * `@academorix/domain`: plan, monthly price per market, lock, cap, closing instant) and the price
  * book (the plan's list price, its limits and allowances). Every number the founding page, the home
  * bar and the pricing callout show is filled into the content's `{tokens}` from here, formatted
- * with the shared money formatter from integer minor units.
+ * with the price formatter from integer minor units (every decimal, "AED 249.00").
  *
  * Places left are not known to the site: there is no public count yet, so `foundingPlacesLeft`
  * answers null and every "{left} places left" clause is left out (never guessed or counted down).
@@ -14,7 +14,6 @@ import {
   ANNUAL_MONTHS_CHARGED,
   FOUNDING_OFFERS,
   TRIAL_DAYS,
-  formatMoney,
   money,
   offerPriceFor,
   priceBookVersionAt,
@@ -24,6 +23,8 @@ import {
 
 import type { Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
+
+import { formatPrice } from "../pricing/format";
 
 /** The offer this page sells. Its key is the founding marker on an application, too. */
 export const OFFER_KEY = "founding_2026" as const;
@@ -55,8 +56,8 @@ export function offerState(
   return "open";
 }
 
-/** A whole-unit price in a currency's minor units, e.g. AED 249. */
-const price = (minor: number, currency: string) => formatMoney(money(minor, currency));
+/** A price from a currency's minor units with every decimal it is charged in, e.g. AED 249.00. */
+const price = (minor: number, currency: string) => formatPrice(money(minor, currency));
 
 /** The monthly founding price in a market (`high` book unless named), or null. */
 function offerMinor(currency: string, book: "high" | "low" = "high"): number | null {
@@ -121,7 +122,7 @@ export function offerText(
 
 /**
  * The founding price split for the offer card's large figure: the currency code and the amount,
- * from the same formatter (`formatMoney`) the rest of the site uses.
+ * from the same two-decimal formatter (`formatPrice`) the price lists use.
  */
 export function offerPriceParts(): { currency: string; amount: string } {
   const formatted = price(offerMinor("AED") ?? 0, "AED");

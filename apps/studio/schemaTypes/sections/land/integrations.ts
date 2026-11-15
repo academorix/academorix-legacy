@@ -26,7 +26,8 @@ const CATEGORIES = [
   { title: "Calendar", value: "calendar" },
   { title: "Wearables", value: "wearables" },
   { title: "Ads and social", value: "ads" },
-  { title: "Sign-in and support", value: "signin" },
+  { title: "Sign-in", value: "signin" },
+  { title: "Support desks", value: "support" },
   { title: "Automation and developers", value: "automation" },
 ];
 

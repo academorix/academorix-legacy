@@ -10,9 +10,10 @@ import type { GrowListSection, GrowSplitSection, GrowWorksSection } from "@/lib/
 
 import { Icon } from "../../brand/icon";
 import { More } from "../../kit/base";
+import { motion } from "../../kit/motion";
 import { CheckList, Figure, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
-import { Band, Chip, GrowH2, GrowLabel, sectionId, Tile } from "./parts";
+import { Band, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
 /* -------------------------------------------------------------------------------- split */
 
@@ -107,14 +108,14 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
       className={cn("tg-split-s", stack ? "is-wide" : bleed ? "mod-split-s is-bleed" : "is-tray")}
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
-        <Pic
+        <LivePic
           shot={section.shot}
           sizes={stack ? "(max-width: 1279px) 94vw, 1200px" : "(max-width: 767px) 100vw, 820px"}
         />
       </div>
       {section.phoneShot ? (
         <div className="md:hidden">
-          <Pic shot={section.phoneShot} sizes="100vw" />
+          <LivePic shot={section.phoneShot} sizes="100vw" />
         </div>
       ) : null}
     </div>
@@ -184,7 +185,7 @@ export function GrowList({ section, site }: SectionProps<GrowListSection>) {
           <GrowH2 section={section} />
           {section.lede ? <p className="mod-p text-muted">{section.lede}</p> : null}
         </div>
-        <ul className="tg-list-tray">
+        <ul className="tg-list-tray" {...motion("stagger")}>
           {section.rows.map((r) => (
             <li key={r.title} className="tg-list-row">
               {r.thumb ? (

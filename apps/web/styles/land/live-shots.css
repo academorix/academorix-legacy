@@ -22,6 +22,48 @@
   border: revert;
   outline: revert;
 }
+:where(.axl [data-axl-h="h1"]) {
+  display: block;
+  font-size: 2em;
+  font-weight: bold;
+  margin-block: 0.67em;
+  margin-inline: 0;
+}
+:where(.axl [data-axl-h="h2"]) {
+  display: block;
+  font-size: 1.5em;
+  font-weight: bold;
+  margin-block: 0.83em;
+  margin-inline: 0;
+}
+:where(.axl [data-axl-h="h3"]) {
+  display: block;
+  font-size: 1.17em;
+  font-weight: bold;
+  margin-block: 1em;
+  margin-inline: 0;
+}
+:where(.axl [data-axl-h="h4"]) {
+  display: block;
+  font-size: 1em;
+  font-weight: bold;
+  margin-block: 1.33em;
+  margin-inline: 0;
+}
+:where(.axl [data-axl-h="h5"]) {
+  display: block;
+  font-size: 0.83em;
+  font-weight: bold;
+  margin-block: 1.67em;
+  margin-inline: 0;
+}
+:where(.axl [data-axl-h="h6"]) {
+  display: block;
+  font-size: 0.67em;
+  font-weight: bold;
+  margin-block: 2.33em;
+  margin-inline: 0;
+}
 .axl .dark,
 .axl .light {
   --amber: inherit;
@@ -208,10 +250,10 @@
 .axl *::after {
   box-sizing: border-box;
 }
-.axl h1,
-.axl h2,
-.axl h3,
-.axl h4,
+.axl div:where([data-axl-h="h1"]),
+.axl div:where([data-axl-h="h2"]),
+.axl div:where([data-axl-h="h3"]),
+.axl div:where([data-axl-h="h4"]),
 .axl p,
 .axl ul,
 .axl ol,
@@ -4698,7 +4740,7 @@
   overflow: hidden;
   min-height: 620px;
 }
-.axl .ma-split h2 {
+.axl .ma-split div:where([data-axl-h="h2"]) {
   margin: 0;
 }
 .axl .ma-case .ma-cp {
@@ -9551,339 +9593,6 @@
   font: 400 12.5px/1.3 var(--font-sans);
   color: var(--muted);
 }
-.axl .hhb-row {
-  position: absolute;
-  inset-inline: 0;
-  top: 494px;
-  height: 440px;
-}
-.axl .hhb-slot {
-  position: absolute;
-  top: 0;
-  width: 236px;
-  transform-origin: 50% 100%;
-}
-.axl .hhb-slot.c {
-  width: 262px;
-}
-.axl .hhb-tag {
-  position: absolute;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--separator),
-    0 4px 10px -6px oklch(0.135 0.006 125 / 0.25);
-  font: 500 13px/1 var(--font-sans);
-  color: var(--foreground);
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.axl .hhb-tag i {
-  display: block;
-  width: 4px;
-  height: 12px;
-  background: var(--pc);
-  transform: skewX(var(--lean));
-}
-.axl .hhb-tag b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.axl .hhb-card {
-  --g1: var(--white);
-  --g2: color-mix(in oklab, var(--chalk) 86%, var(--graphite));
-  --e: color-mix(in oklab, var(--chalk) 58%, var(--graphite));
-  --i: var(--ink);
-  --u: color-mix(in oklab, var(--ink) 66%, var(--chalk));
-  --ln: color-mix(in oklab, var(--ink) 9%, transparent);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 336px;
-  padding: 16px;
-  border-radius: 14px;
-  background: linear-gradient(155deg, var(--g1), var(--g2));
-  color: var(--i);
-  overflow: hidden;
-  text-align: start;
-  box-shadow:
-    inset 0 0 0 2px var(--e),
-    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 2px 4px -1px oklch(0.135 0.006 125 / 0.1),
-    0 18px 36px -12px oklch(0.135 0.006 125 / 0.24),
-    0 48px 80px -32px oklch(0.135 0.006 125 / 0.3);
-}
-.axl .hhb-slot.c .hhb-card {
-  height: 368px;
-  padding: 18px;
-}
-.axl .hhb-card.dk {
-  --g1: var(--night);
-  --g2: color-mix(in oklab, var(--night) 78%, var(--graphite));
-  --e: color-mix(in oklab, var(--chalk) 34%, var(--night));
-  --i: var(--chalk);
-  --u: color-mix(in oklab, var(--chalk) 66%, var(--night));
-  --ln: color-mix(in oklab, var(--chalk) 9%, transparent);
-}
-.axl .hhb-card.gd {
-  --g1: color-mix(in oklab, var(--amber) 30%, var(--white));
-  --g2: color-mix(in oklab, var(--amber) 52%, var(--white));
-  --e: color-mix(in oklab, var(--amber) 46%, var(--amber-900));
-  --u: color-mix(in oklab, var(--amber-900) 80%, var(--ink));
-}
-.axl .hhb-card > * {
-  position: relative;
-  z-index: 1;
-}
-.axl .hhb-card .pat {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  fill: none;
-  stroke: var(--ln);
-  stroke-width: 1.5;
-}
-.axl .hhb-card .shine {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 32%,
-    color-mix(in oklch, var(--white) 16%, transparent) 48%,
-    transparent 62%
-  );
-  pointer-events: none;
-}
-.axl .hhb-ct {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.axl .hhb-sp {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 10px 0 8px;
-  background: var(--pc);
-  color: var(--white);
-  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
-  font: italic 800 14px/1 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.axl .hhb-crest {
-  width: 22px;
-  height: 25px;
-  margin-inline-start: auto;
-}
-.axl .hhb-fig {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.axl .hhb-fig b {
-  font: italic 900 72px/0.82 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.axl .hhb-slot.c .hhb-fig b {
-  font-size: 72px;
-}
-.axl .hhb-fig span {
-  white-space: nowrap;
-}
-.axl .hhb-fig b.wd {
-  font-size: 46px;
-  line-height: 0.86;
-  text-transform: uppercase;
-}
-.axl .hhb-fig span {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 2px;
-  font: 600 12px/1.2 var(--font-sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--u);
-}
-.axl .hhb-fig span em {
-  font-style: normal;
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px var(--e);
-  font: 700 12px/1 var(--font-sans);
-  color: var(--i);
-}
-.axl .hhb-who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-block: 1px solid color-mix(in oklab, var(--e) 55%, transparent);
-}
-.axl .hhb-who img {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--e);
-}
-.axl .hhb-who b {
-  display: block;
-  font: italic 800 22px/1 var(--font-display);
-  text-transform: uppercase;
-}
-.axl .hhb-who small {
-  display: block;
-  margin-top: 3px;
-  font: 500 12px/1.2 var(--font-sans);
-  color: var(--u);
-}
-.axl .hhb-st {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 10px;
-}
-.axl .hhb-st > span {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.axl .hhb-st b {
-  font: italic 800 22px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-.axl .hhb-st small {
-  font: 600 12px/1 var(--font-sans);
-  letter-spacing: 0.06em;
-  color: var(--u);
-}
-.axl .hhb-ft {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  font: 500 12px/1.2 var(--font-endorse);
-  color: var(--u);
-}
-.axl .hhb-ft i {
-  display: block;
-  width: 3px;
-  height: 10px;
-  background: var(--pc);
-  transform: skewX(var(--lean));
-}
-.axl .hhb-belt {
-  display: block;
-  width: 100%;
-  height: 46px;
-  margin-top: -2px;
-}
-.axl .hhb-req {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 2px;
-}
-.axl .hhb-req > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 13px/1.2 var(--font-sans);
-}
-.axl .hhb-req .ic {
-  width: 14px;
-  height: 14px;
-  stroke-width: 3;
-  color: var(--pc);
-}
-.axl .hhb-req .o {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--u);
-}
-.axl .hhb-req small {
-  margin-inline-start: auto;
-  font: 600 12px/1 var(--font-sans);
-  color: var(--u);
-  font-variant-numeric: tabular-nums;
-}
-.axl .hhb-app {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.axl .hhb-app > span {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--e) 22%, transparent);
-}
-.axl .hhb-app small {
-  font: 600 12px/1 var(--font-sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--u);
-}
-.axl .hhb-app b {
-  font: italic 800 22px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-.axl .hhb-pb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  height: 24px;
-  padding: 0 10px 0 8px;
-  border-radius: var(--radius-full);
-  background: var(--ink);
-  color: var(--chalk);
-  font: 600 12px/1 var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.axl .hhb-pb .ic {
-  width: 12px;
-  height: 12px;
-  stroke-width: 3;
-}
-.axl .hhb-spl {
-  display: flex;
-  flex-direction: column;
-}
-.axl .hhb-spl > span {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 0;
-  border-block-end: 1px solid color-mix(in oklab, var(--e) 45%, transparent);
-  font: 500 13px/1.2 var(--font-sans);
-}
-.axl .hhb-spl > span:last-child {
-  border-block-end: 0;
-}
-.axl .hhb-spl b {
-  font: italic 800 20px/1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
 .axl .mc-pg {
   color: var(--foreground);
 }
@@ -10522,6 +10231,339 @@
 }
 .axl .mc-draft .pl-tile img {
   height: 12px;
+}
+.axl .hhb-row {
+  position: absolute;
+  inset-inline: 0;
+  top: 494px;
+  height: 440px;
+}
+.axl .hhb-slot {
+  position: absolute;
+  top: 0;
+  width: 236px;
+  transform-origin: 50% 100%;
+}
+.axl .hhb-slot.c {
+  width: 262px;
+}
+.axl .hhb-tag {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--separator),
+    0 4px 10px -6px oklch(0.135 0.006 125 / 0.25);
+  font: 500 13px/1 var(--font-sans);
+  color: var(--foreground);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.axl .hhb-tag i {
+  display: block;
+  width: 4px;
+  height: 12px;
+  background: var(--pc);
+  transform: skewX(var(--lean));
+}
+.axl .hhb-tag b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.axl .hhb-card {
+  --g1: var(--white);
+  --g2: color-mix(in oklab, var(--chalk) 86%, var(--graphite));
+  --e: color-mix(in oklab, var(--chalk) 58%, var(--graphite));
+  --i: var(--ink);
+  --u: color-mix(in oklab, var(--ink) 66%, var(--chalk));
+  --ln: color-mix(in oklab, var(--ink) 9%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 336px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, var(--g1), var(--g2));
+  color: var(--i);
+  overflow: hidden;
+  text-align: start;
+  box-shadow:
+    inset 0 0 0 2px var(--e),
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 2px 4px -1px oklch(0.135 0.006 125 / 0.1),
+    0 18px 36px -12px oklch(0.135 0.006 125 / 0.24),
+    0 48px 80px -32px oklch(0.135 0.006 125 / 0.3);
+}
+.axl .hhb-slot.c .hhb-card {
+  height: 368px;
+  padding: 18px;
+}
+.axl .hhb-card.dk {
+  --g1: var(--night);
+  --g2: color-mix(in oklab, var(--night) 78%, var(--graphite));
+  --e: color-mix(in oklab, var(--chalk) 34%, var(--night));
+  --i: var(--chalk);
+  --u: color-mix(in oklab, var(--chalk) 66%, var(--night));
+  --ln: color-mix(in oklab, var(--chalk) 9%, transparent);
+}
+.axl .hhb-card.gd {
+  --g1: color-mix(in oklab, var(--amber) 30%, var(--white));
+  --g2: color-mix(in oklab, var(--amber) 52%, var(--white));
+  --e: color-mix(in oklab, var(--amber) 46%, var(--amber-900));
+  --u: color-mix(in oklab, var(--amber-900) 80%, var(--ink));
+}
+.axl .hhb-card > * {
+  position: relative;
+  z-index: 1;
+}
+.axl .hhb-card .pat {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  fill: none;
+  stroke: var(--ln);
+  stroke-width: 1.5;
+}
+.axl .hhb-card .shine {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    color-mix(in oklch, var(--white) 16%, transparent) 48%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+.axl .hhb-ct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.axl .hhb-sp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px 0 8px;
+  background: var(--pc);
+  color: var(--white);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  font: italic 800 14px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.axl .hhb-crest {
+  width: 22px;
+  height: 25px;
+  margin-inline-start: auto;
+}
+.axl .hhb-fig {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.axl .hhb-fig b {
+  font: italic 900 72px/0.82 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.axl .hhb-slot.c .hhb-fig b {
+  font-size: 72px;
+}
+.axl .hhb-fig span {
+  white-space: nowrap;
+}
+.axl .hhb-fig b.wd {
+  font-size: 46px;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+.axl .hhb-fig span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 2px;
+  font: 600 12px/1.2 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--u);
+}
+.axl .hhb-fig span em {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--e);
+  font: 700 12px/1 var(--font-sans);
+  color: var(--i);
+}
+.axl .hhb-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-block: 1px solid color-mix(in oklab, var(--e) 55%, transparent);
+}
+.axl .hhb-who img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--e);
+}
+.axl .hhb-who b {
+  display: block;
+  font: italic 800 22px/1 var(--font-display);
+  text-transform: uppercase;
+}
+.axl .hhb-who small {
+  display: block;
+  margin-top: 3px;
+  font: 500 12px/1.2 var(--font-sans);
+  color: var(--u);
+}
+.axl .hhb-st {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.axl .hhb-st > span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.axl .hhb-st b {
+  font: italic 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.axl .hhb-st small {
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--u);
+}
+.axl .hhb-ft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font: 500 12px/1.2 var(--font-endorse);
+  color: var(--u);
+}
+.axl .hhb-ft i {
+  display: block;
+  width: 3px;
+  height: 10px;
+  background: var(--pc);
+  transform: skewX(var(--lean));
+}
+.axl .hhb-belt {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: -2px;
+}
+.axl .hhb-req {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.axl .hhb-req > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px/1.2 var(--font-sans);
+}
+.axl .hhb-req .ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+  color: var(--pc);
+}
+.axl .hhb-req .o {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--u);
+}
+.axl .hhb-req small {
+  margin-inline-start: auto;
+  font: 600 12px/1 var(--font-sans);
+  color: var(--u);
+  font-variant-numeric: tabular-nums;
+}
+.axl .hhb-app {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.axl .hhb-app > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--e) 22%, transparent);
+}
+.axl .hhb-app small {
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--u);
+}
+.axl .hhb-app b {
+  font: italic 800 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.axl .hhb-pb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--chalk);
+  font: 600 12px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.axl .hhb-pb .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.axl .hhb-spl {
+  display: flex;
+  flex-direction: column;
+}
+.axl .hhb-spl > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-block-end: 1px solid color-mix(in oklab, var(--e) 45%, transparent);
+  font: 500 13px/1.2 var(--font-sans);
+}
+.axl .hhb-spl > span:last-child {
+  border-block-end: 0;
+}
+.axl .hhb-spl b {
+  font: italic 800 20px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 .axl .dash-grid .wf-b {
   flex: 1 0 auto;
@@ -14890,6 +14932,108 @@
 .axl .hl-mk.wd .ic {
   color: var(--danger);
 }
+.axl .lr-hero-fig .lk-lift {
+  background: var(--surface);
+}
+.axl .w4-ph {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.axl .w4-ph > img {
+  display: block;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+.axl .pk-fr {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.axl .pk-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+}
+.axl .pk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
+  font-size: 13px;
+}
+.axl .pk-row b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.axl .pk-row .muted {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.axl .pk-site {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  font-size: 14px;
+}
+.axl .pk-sh {
+  font: italic 800 28px/1.05 var(--font-display);
+  text-transform: uppercase;
+}
+.axl .pk-app {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 20px;
+}
+.axl .pk-h {
+  font: 700 28px/1.1 var(--font-sans);
+}
+.axl .pk-ses {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+  font-size: 19px;
+}
+.axl .pk-ses .muted {
+  font-size: 16px;
+}
+.axl:where(.lvs105, .lvs106, .lvs107) .hx-hero {
+  --ld-display-size: 72px;
+}
+.axl .hx-sess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-secondary);
+}
+.axl .hx-sess b {
+  font-weight: 600;
+}
+.axl .hx-app {
+  padding: 8px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.axl .hx-app .hx-ses {
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
 .axl .sp-pg {
   --sp-tint: color-mix(in oklab, var(--sp-line) 14%, var(--surface));
   --sp-tint-2: color-mix(in oklab, var(--sp-line) 7%, var(--surface));
@@ -15239,7 +15383,7 @@
   gap: 10px;
   box-shadow: 0 24px 48px -20px color-mix(in oklch, var(--ink) 50%, transparent);
 }
-.axl .sp-draft h4 {
+.axl .sp-draft div:where([data-axl-h="h4"]) {
   margin: 0;
   font: 600 14px/1.3 var(--font-sans);
 }
@@ -15440,108 +15584,6 @@
   .mc-hcs
   small {
   letter-spacing: 0.06em;
-}
-.axl .lr-hero-fig .lk-lift {
-  background: var(--surface);
-}
-.axl .w4-ph {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-}
-.axl .w4-ph > img {
-  display: block;
-  border-radius: var(--radius);
-  object-fit: cover;
-}
-.axl .pk-fr {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.axl .pk-pad {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px;
-}
-.axl .pk-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-radius: var(--radius);
-  background: var(--surface-secondary);
-  font-size: 13px;
-}
-.axl .pk-row b {
-  font-weight: 600;
-  white-space: nowrap;
-}
-.axl .pk-row .muted {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.axl .pk-site {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 22px;
-  font-size: 14px;
-}
-.axl .pk-sh {
-  font: italic 800 28px/1.05 var(--font-display);
-  text-transform: uppercase;
-}
-.axl .pk-app {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 8px 20px;
-}
-.axl .pk-h {
-  font: 700 28px/1.1 var(--font-sans);
-}
-.axl .pk-ses {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--surface-shadow);
-  font-size: 19px;
-}
-.axl .pk-ses .muted {
-  font-size: 16px;
-}
-.axl:where(.lvs105, .lvs106, .lvs107) .hx-hero {
-  --ld-display-size: 72px;
-}
-.axl .hx-sess {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface-secondary);
-}
-.axl .hx-sess b {
-  font-weight: 600;
-}
-.axl .hx-app {
-  padding: 8px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.axl .hx-app .hx-ses {
-  padding: 20px;
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 .axl .sp-cardrow {
   display: flex;

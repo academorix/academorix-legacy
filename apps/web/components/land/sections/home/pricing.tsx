@@ -3,7 +3,6 @@ import {
   ACADEMY_PLANS,
   AI_TOKEN_CREDITS_PER_MONTH,
   MOST_POPULAR_PLAN,
-  formatMoney,
   money,
   type AcademyPlanId,
 } from "@academorix/domain";
@@ -14,6 +13,7 @@ import type { HomePricingSection, PricingTeaserSection } from "@/lib/marketing/c
 
 import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
 import { getPlanSummaries } from "../../util/pricing-data";
+import { formatPrice } from "../pricing/format";
 import type { PlanSummary, SectionProps } from "../types";
 import { PlanPrice } from "./plan-price";
 
@@ -69,7 +69,7 @@ function PlanCards({
             ) : (
               <span className="ld-price">
                 {from ? <span>{from}</span> : null}
-                <b dir="ltr">{formatMoney(money(plan.monthlyPriceMinor, "AED"))}</b>
+                <b dir="ltr">{formatPrice(money(plan.monthlyPriceMinor, "AED"))}</b>
                 <span>{labels.perMonth}</span>
               </span>
             )}

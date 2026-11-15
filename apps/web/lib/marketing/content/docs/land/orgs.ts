@@ -19,11 +19,11 @@ import {
   ADD_ONS,
   PLAN_CATALOGUE,
   defaultDataRegion,
-  formatMoney,
   quotableVersionAt,
   quotedMonthlyMinor,
 } from "@academorix/domain";
 
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
@@ -31,7 +31,7 @@ import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
 const n = (v: number) => v.toLocaleString("en-US");
 const money = (minor: number) =>
-  formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+  formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** "2,000 athletes and 5 academies, more as agreed". */
 const CAPACITY = (() => {
@@ -44,7 +44,7 @@ const CAPACITY = (() => {
   return `${parts.join(" and ")}, more as agreed`;
 })();
 
-/** "From AED 3,299 a month, 12 months. No VAT charged", from the price book in force today. */
+/** "From AED 3,299.00 a month, 12 months. No VAT charged", from the price book in force today. */
 const PRICE = (() => {
   const version = quotableVersionAt(new Date(), "high", ACADEMY_PLAN_CURRENCY)?.version;
   const quoted =

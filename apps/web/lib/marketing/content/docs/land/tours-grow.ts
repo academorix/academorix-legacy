@@ -26,13 +26,13 @@ import {
   PLAN_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  formatMoney,
   type AcademyPlanId,
   type AddOnId,
   type AddOnOnPlan,
 } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type {
   AnyDoc,
   Cta,
@@ -52,7 +52,7 @@ const FINE = "The trial needs no card. No VAT on Academorix prices.";
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 const count = (n: number) => n.toLocaleString("en");
@@ -91,7 +91,7 @@ const plansWhere = (id: AddOnId, kind: AddOnOnPlan["kind"]): string[] =>
     (p) => ACADEMY_PLANS[p].name,
   );
 
-/** Own domain, read from the price book: "AED 29 a month on Starter, included on Pro, …". */
+/** Own domain, read from the price book: "AED 29.00 a month on Starter, included on Pro, …". */
 const DOMAIN_PRICE = aed(priceOn("own_domain", "starter"));
 const DOMAIN_LINE = [
   plansWhere("own_domain", "price").length
@@ -1363,6 +1363,11 @@ const APPS: PageDoc = {
       titleMark: "approve it",
       lede: "Buying software for an academy should not mean a new tool for every need. Apps turns every extra into a switch in one place.",
       variant: "shots",
+      rail: {
+        region: "How Apps works, in three screens",
+        previous: "Previous screens",
+        next: "Next screens",
+      },
       items: [
         {
           title: "Find it by what you need to do",
@@ -1471,9 +1476,14 @@ const APPS: PageDoc = {
         },
         {
           icon: "comments",
-          title: "Help and support",
-          body: "Talk to the Academorix team from the console",
-          providers: [{ name: "Intercom" }],
+          title: "Support desks",
+          body: "Answer families from the help desk you already use",
+          providers: [
+            { name: "Intercom", coming: true },
+            { name: "Zendesk", coming: true },
+            { name: "Freshdesk", coming: true },
+            { name: "Tawk.to", coming: true },
+          ],
         },
       ],
       link: { label: "Browse all integrations", href: "/integrations" },

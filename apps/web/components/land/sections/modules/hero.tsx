@@ -4,18 +4,25 @@ import type { CSSProperties } from "react";
 import type { ModuleHeroSection } from "@/lib/marketing/content";
 
 import { Eyebrow } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Cta } from "../../kit/cta";
+import { Land, MotionRuntime, motion, PRESS } from "../../kit/motion";
 import type { SectionProps } from "../types";
-import { Label, MarkTitle, Pic } from "./parts";
+import { Label, MarkTitle, Scene } from "./parts";
 
 /**
  * `moduleHero` — a capability page's own hero. `center`: the words centred over the scene, which
  * is cut by the bottom of the hero (the product bar sits in the top padding). `split`: the words on
  * the reading-start side, the scene beside them. The phone gets its own composition of the scene.
+ *
+ * Motion (PAGE-TYPES 8 and 13): the headline lands along the slant, its marked word sweeps once the
+ * line is in, the buttons rise 60 ms apart and the scene wipes in behind the speed bars, then plays
+ * its one live moment (`styles/land/modules.css`).
  */
 export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
   const id = section.anchor ?? section._key;
   const split = section.layout === "split";
+  // the hero's own ground where the scene starts: the wipe's tail
+  const ground = split ? "var(--mod-hero-ground)" : "var(--mod-hero-ground-end)";
   const scene = (
     <div
       className={cn("mod-hero-scene", split && "is-split")}
@@ -25,13 +32,23 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
           : undefined
       }
     >
-      <div className={cn(section.phoneShot && "max-md:hidden")}>
-        <Pic priority shot={section.shot} sizes="(max-width: 1279px) 94vw, 1200px" />
-      </div>
+      <Scene
+        bg={ground}
+        className={cn(section.phoneShot && "max-md:hidden")}
+        delay={160}
+        priority
+        shot={section.shot}
+        sizes="(max-width: 1279px) 94vw, 1200px"
+      />
       {section.phoneShot ? (
-        <div className="md:hidden">
-          <Pic priority shot={section.phoneShot} sizes="94vw" />
-        </div>
+        <Scene
+          bg={ground}
+          className="md:hidden"
+          delay={160}
+          priority
+          shot={section.phoneShot}
+          sizes="94vw"
+        />
       ) : null}
     </div>
   );
@@ -41,8 +58,9 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
       className={cn("mod-hero", split ? "is-split" : "is-center")}
       id={id}
     >
+      <MotionRuntime />
       <div className={cn("ld-wrap", split && "mod-hero-grid")}>
-        <div className="mod-hero-t">
+        <div className="mod-hero-t" data-motion="mark">
           {split ? (
             section.eyebrow ? (
               <Label note={section.eyebrowNote}>{section.eyebrow}</Label>
@@ -51,14 +69,21 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
             <Eyebrow>{section.eyebrow}</Eyebrow>
           ) : null}
           <h1 className="mod-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+            <Land>
+              <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+            </Land>
           </h1>
           <p className="ld-lead text-muted">{section.body}</p>
           {section.ctas?.length ? (
-            <Actions className={split ? undefined : "justify-center"}>
+            <div
+              className={cn("ld-actions", !split && "justify-center")}
+              {...motion("stagger")}
+              style={{ "--mo-delay": "200ms" } as CSSProperties}
+            >
               {section.ctas.map((c, i) => (
                 <Cta
                   key={c.href + c.label}
+                  className={PRESS}
                   href={c.href}
                   size="lg"
                   variant={
@@ -68,7 +93,7 @@ export function ModuleHero({ section }: SectionProps<ModuleHeroSection>) {
                   {c.label}
                 </Cta>
               ))}
-            </Actions>
+            </div>
           ) : null}
           {section.note ? <p className="ld-fine">{section.note}</p> : null}
         </div>

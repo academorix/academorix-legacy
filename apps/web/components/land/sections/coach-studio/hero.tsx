@@ -4,6 +4,7 @@ import { AiMark } from "../../brand/ai-mark";
 import { Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
+import { MotionRuntime } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { SportSwitch } from "./sport-switch";
 import { settleFlat, Stack, type Pose } from "./stack";
@@ -29,8 +30,9 @@ function EditorBar({ sport }: { sport: StudioSport }) {
  * `studioLayersHero` — the page's top (boards LandCoachStudioLayersP1 and PhoneP1): the Studio
  * lockup with its plan chip, the head, the sport switch, and the picked sport's board pulled apart
  * into its seven layers (desktop: every layer named on a leader line; phone: numbered, with the
- * layers listed under the stage, top to bottom). The stack holds `--p: 0` (apart); the later motion
- * pass settles it into the flat board with the scroll.
+ * layers listed under the stage, top to bottom). The stack rests apart (`--p: 0`); on arrival it
+ * opens from the flat board (`--p` 1 to 0, `styles/land/coach-studio.css`), then the drill's runs are
+ * drawn. The sport switch plays through the sports as a live moment (`./sport-switch`).
  */
 export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHeroSection>) {
   const id = section.anchor ?? section._key;
@@ -40,7 +42,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
       String(sport.layers.findIndex((l) => l.key === key) + 1).padStart(2, "0");
     return (
       <>
-        <div className="csl-hero-desk csl-drive">
+        <div className="csl-hero-desk csl-drive" data-motion="rise">
           <Stack
             board={sport.board}
             label={sport.stackLabel}
@@ -55,7 +57,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
           />
         </div>
         <div className="csl-hero-phone">
-          <div className="csl-drive">
+          <div className="csl-drive" data-motion="rise">
             <Stack
               board={sport.board}
               label={sport.stackLabel}
@@ -88,6 +90,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
 
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec dark ld-band csl-hero">
+      <MotionRuntime />
       <span aria-hidden="true" className="csl-guides" />
       <div className="ld-wrap csl-hero-wrap">
         <header className="csl-hero-head">

@@ -27,11 +27,11 @@ import {
   DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   TRIAL_DAYS,
-  formatMoney,
 } from "@academorix/domain";
 import type { AcademyPlanId } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { formatPrice } from "../../../../../components/land/sections/pricing/format";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
@@ -45,7 +45,7 @@ const PREVIOUS = "Previous";
 const NEXT = "Next";
 const SAMPLE_NOTE = "An invented academy, sample data";
 
-const aed = (minor: number) => formatMoney({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
+const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 
 /** The refund amount above which a second person approves (the academy can change it). */
 const REFUND_LIMIT = aed(DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR);

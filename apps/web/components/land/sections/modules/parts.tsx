@@ -2,6 +2,11 @@
  * Small parts of the capability template (board LandModuleTemplate / LandSectionCraft): the slashed
  * section label, a title with its marked words, the points with their chips, a picture captured
  * from the board, a figure with its caption and the hairline column guides. Server components.
+ *
+ * Motion (PAGE-TYPES 8 and 13), built in here so every page of the template inherits it: a screen
+ * (`Scene`, and so every `Figure`) wipes in behind the speed bars once and, when it is one of the
+ * template's own screens (`/shots/modules/…`), plays its one live moment while it is the screen most
+ * in view (`styles/land/modules.css`, one `.mm-<shot name>` rule set per captured screen).
  */
 import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -19,9 +24,62 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Status } from "../../kit/base";
+import { type MotionToken, Wipe } from "../../kit/motion";
 
 /** The section's anchor id, offset under the sticky header and the product bar. */
 export const ANCHOR_CLASS = "mod-anchor";
+
+/**
+ * The name of a screen's live moment: the picture's file name for a screen of the template's own
+ * pages (`/shots/modules/schedule-hero.webp` -> `schedule-hero`), `null` for a screen of another
+ * area (its own stylesheet writes its moment).
+ */
+export function momentName(src: string): string | null {
+  const m = /^\/shots\/modules\/([a-z0-9-]+)\.(?:webp|png|jpe?g)$/.exec(src);
+  return m ? m[1] : null;
+}
+
+/** The class that scopes a screen's moment rules: `mm-schedule-hero`. */
+export const momentClass = (src: string): string | undefined => {
+  const n = momentName(src);
+  return n ? `mm-${n}` : undefined;
+};
+
+/**
+ * A screen of the template: a captured picture (drawn live) that wipes in behind the speed bars
+ * once and then plays its one live moment while it is the screen most in view. `bg` is the colour
+ * behind the screen (the wipe's tail); by default the band's own (`--mod-ground`). The box and the
+ * picture inside are `Pic`'s, so nothing moves around it.
+ */
+export function Scene({
+  shot,
+  sizes,
+  priority,
+  className,
+  bg = "var(--mod-ground, var(--background))",
+  delay,
+  live = true,
+  fill,
+}: {
+  shot: ProductShot;
+  sizes: string;
+  priority?: boolean;
+  className?: string;
+  bg?: string;
+  /** Start the wipe after this many milliseconds. */
+  delay?: number;
+  /** Take part in the one-live-moment-at-a-time rule (default: a screen of the template's own pages). */
+  live?: boolean;
+  fill?: boolean;
+}) {
+  const mm = momentClass(shot.src);
+  const also: MotionToken[] = live && mm ? ["live"] : [];
+  return (
+    <Wipe also={also} bg={bg} className={cn(className, live && mm)} delay={delay}>
+      <Pic fill={fill} priority={priority} shot={shot} sizes={sizes} />
+    </Wipe>
+  );
+}
 
 /** The small label over a title: a slanted bar, the words, and a muted note behind a dot. */
 export function Label({ children, note }: { children: ReactNode; note?: string }) {
@@ -156,10 +214,13 @@ export function Figure({
   figure,
   settings,
   sizes,
+  delay,
 }: {
   figure: ModuleFigure;
   settings: SiteSettingsDoc;
   sizes: string;
+  /** Start the screen's wipe after this many milliseconds (figures of one row arrive 80 ms apart). */
+  delay?: number;
 }) {
   const st = figure.status && figure.status !== "shipped" ? figure.status : null;
   return (
@@ -171,16 +232,16 @@ export function Figure({
       )}
       id={figure.anchor}
     >
-      <div className="mod-tray">
-        <Pic shot={figure.shot} sizes={sizes} />
-      </div>
+      <Scene className="mod-tray" delay={delay} shot={figure.shot} sizes={sizes} />
       {figure.title || figure.body ? (
         <figcaption>
           {figure.title ? (
             <span className="mod-figure-t">
               <b>{figure.title}</b>
               {figure.plan ? <Status kind="module">{figure.plan}</Status> : null}
-              {st ? <Status kind={st}>{settings.land.status[st]}</Status> : null}
+              {st ? (
+                <Status kind={st}>{figure.statusLabel ?? settings.land.status[st]}</Status>
+              ) : null}
             </span>
           ) : null}
           {figure.body ? <span className="mod-figure-b">{figure.body}</span> : null}

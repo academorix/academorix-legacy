@@ -1,6 +1,6 @@
 /**
- * `_type → component` map for the guardian-safety (/safety), trust-center (/trust) and
- * home safety-teaser sections. Copy comes from the section data; mockups are coded in
+ * `_type → component` map for the earlier safety sections still in use (the ratio guard,
+ * autonomy ladder and data protection), the trust-center (/trust) and the home safety-teaser. Copy comes from the section data; mockups are coded in
  * ./mockups (pure illustration, role="img") and the tracker is a client island.
  */
 import { ArrowRight, CircleCheck, Database, EyeSlash, Lock } from "@gravity-ui/icons";
@@ -8,170 +8,32 @@ import { cn } from "@heroui/styles";
 import Link from "next/link";
 
 import type {
-  AccessLogSection,
   AutonomyLadderSection,
   CertRoadmapSection,
-  ConcernButtonSection,
   DataProtectionSection,
   DataResidencySection,
   DisclosureSection,
   DpaRequestSection,
-  EmergencyBroadcastSection,
-  MedicalCardSection,
-  MessagingRulesSection,
-  PhotoConsentSection,
   RatioGuardSection,
-  SafePickupSection,
   SafetyHighlightSection,
   SafetySection,
-  SafetyTrackerSection,
   SubProcessorsSection,
   TrustPracticesSection,
-  VerifiedCoachesSection,
 } from "@/lib/marketing/content";
 
 import { Badge, Status } from "../badge";
-import { CtaLink } from "../cta-link";
 import { Display, Eyebrow } from "../display";
 import { Icon } from "../icon";
 import { Pictogram } from "../pictogram";
 import { MarkedTitle, SectionShell, cardCls, textLinkCls } from "../sections/shell";
 import type { SectionProps, SectionRenderers } from "../sections/types";
-import { SpeedBar } from "../speed-bar";
-import { SportPattern } from "../sport-pattern";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import { DpaForm } from "./dpa-form";
-import {
-  AccessLogMockup,
-  BroadcastMockup,
-  CoachesMockup,
-  ConcernMockup,
-  MedicalMockup,
-  MessagingMockup,
-  PhotoConsentMockup,
-  PickupMockup,
-  RatioMockup,
-  RecordMockup,
-} from "./mockups";
+import { RatioMockup, RecordMockup } from "./mockups";
 import { MockFrame, PersonTile, Points, Split } from "./parts";
-import { TrackerDemo } from "./tracker";
-
-/* ------------------------------------------------------------------- hero */
-
-function SafetyTracker({ section, site }: SectionProps<SafetyTrackerSection>) {
-  const t = site.settings.labels.safety;
-  const id = section.anchor ?? section._key;
-  return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className="dark relative overflow-hidden bg-background px-4 pt-14 pb-16 text-foreground sm:px-6 md:pt-20 md:pb-24 lg:px-10"
-      id={id}
-    >
-      <SportPattern className="absolute inset-0 size-full text-foreground/[0.06]" kind="grid" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
-        <div className="flex min-w-0 flex-col gap-7">
-          <div className="flex flex-wrap items-center gap-3">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            {section.badge ? <Badge tone="new">{section.badge}</Badge> : null}
-          </div>
-          <div className="flex gap-4 sm:gap-6">
-            <SpeedBar className="w-3 sm:w-5" />
-            <Display as="h1" id={`${id}-heading`} size="xl">
-              <MarkedTitle mark={section.titleMark} title={section.title} />
-            </Display>
-          </div>
-          <p className="type-body-lg max-w-[60ch] text-muted">{section.body}</p>
-          {section.ctas?.length ? (
-            <div className="flex flex-wrap gap-3">
-              {section.ctas.map((c) => (
-                <CtaLink key={c.href} href={c.href} size="lg" variant={c.variant ?? "primary"}>
-                  {c.label}
-                </CtaLink>
-              ))}
-            </div>
-          ) : null}
-          {section.bullets?.length ? (
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              {section.bullets.map((b) => (
-                <li key={b} className="flex items-center gap-1.5">
-                  <CircleCheck aria-hidden className="size-4 text-mark" /> {b}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <div className="flex flex-col items-center gap-2">
-          <TrackerDemo
-            childName={section.childName}
-            label={fill(t.trackerIllustration, {
-              child: section.childName,
-              steps: section.steps
-                .map((s) => fill(t.stepAt, { label: s.label, time: s.time }))
-                .join(", "),
-              toast: section.toast.body,
-            })}
-            sessionLabel={section.sessionLabel}
-            steps={section.steps}
-            toast={section.toast}
-          />
-          <p className="type-caption text-center text-muted">{section.caption}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /* --------------------------------------------------------------- features */
-
-function SafePickup({ section }: SectionProps<SafePickupSection>) {
-  return (
-    <Split
-      aside={<Points items={section.points} />}
-      mockup={<PickupMockup section={section} />}
-      section={section}
-      wideMockup
-    />
-  );
-}
-
-function AccessLog({ section }: SectionProps<AccessLogSection>) {
-  return (
-    <Split
-      aside={
-        <div className="flex flex-col gap-6">
-          <Points items={section.points} />
-          {section.note ? <p className="type-caption text-muted">{section.note}</p> : null}
-        </div>
-      }
-      mockup={<AccessLogMockup section={section} />}
-      reverse
-      section={section}
-      wideMockup
-    />
-  );
-}
-
-function PhotoConsent({ section }: SectionProps<PhotoConsentSection>) {
-  return (
-    <SectionShell section={section}>
-      <div className="flex flex-col gap-10">
-        <PhotoConsentMockup section={section} />
-        <Points className="md:grid md:grid-cols-2 md:gap-8" items={section.points} />
-      </div>
-    </SectionShell>
-  );
-}
-
-function VerifiedCoaches({ section }: SectionProps<VerifiedCoachesSection>) {
-  return (
-    <Split
-      aside={<Points items={section.points} />}
-      mockup={<CoachesMockup section={section} />}
-      section={section}
-    />
-  );
-}
 
 function RatioGuard({ section }: SectionProps<RatioGuardSection>) {
   return (
@@ -182,50 +44,6 @@ function RatioGuard({ section }: SectionProps<RatioGuardSection>) {
       section={section}
       wideMockup
     />
-  );
-}
-
-function MedicalCard({ section }: SectionProps<MedicalCardSection>) {
-  return (
-    <Split
-      aside={<Points items={section.points} />}
-      mockup={<MedicalMockup section={section} />}
-      section={section}
-      wideMockup
-    />
-  );
-}
-
-function ConcernButton({ section }: SectionProps<ConcernButtonSection>) {
-  return (
-    <Split
-      aside={<Points items={section.points} />}
-      mockup={<ConcernMockup section={section} />}
-      reverse
-      section={section}
-      wideMockup
-    />
-  );
-}
-
-function MessagingRules({ section }: SectionProps<MessagingRulesSection>) {
-  return (
-    <Split
-      aside={<Points items={section.rules} />}
-      mockup={<MessagingMockup section={section} />}
-      section={section}
-    />
-  );
-}
-
-function EmergencyBroadcast({ section }: SectionProps<EmergencyBroadcastSection>) {
-  return (
-    <SectionShell section={section}>
-      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:items-center">
-        <BroadcastMockup section={section} />
-        <Points items={section.points} />
-      </div>
-    </SectionShell>
   );
 }
 
@@ -646,16 +464,7 @@ function Disclosure({ section, site }: SectionProps<DisclosureSection>) {
 }
 
 export const SAFETY_SECTIONS: SectionRenderers<SafetySection> = {
-  safetyTracker: SafetyTracker,
-  safePickup: SafePickup,
-  accessLog: AccessLog,
-  photoConsent: PhotoConsent,
-  verifiedCoaches: VerifiedCoaches,
   ratioGuard: RatioGuard,
-  medicalCard: MedicalCard,
-  concernButton: ConcernButton,
-  messagingRules: MessagingRules,
-  emergencyBroadcast: EmergencyBroadcast,
   autonomyLadder: AutonomyLadder,
   dataProtection: DataProtection,
   safetyHighlight: SafetyHighlight,

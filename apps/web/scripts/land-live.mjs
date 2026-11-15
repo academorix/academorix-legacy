@@ -15,7 +15,7 @@
  *
  *   mise exec -- node apps/web/scripts/land-live.mjs build
  *   mise exec -- node apps/web/scripts/land-live.mjs add <Board> <index> <area>/<name>
- *   mise exec -- node apps/web/scripts/land-live.mjs add <Board> --selector "<css>" [--nth n] [--frame kind] <area>/<name>
+ *   mise exec -- node apps/web/scripts/land-live.mjs add <Board> --selector "<css>" [--nth n] [--frame kind] [--hide "<css>"] <area>/<name>
  *       records a manifest line by hand (for a shot grabbed before the manifest existed), with the
  *       same data `grab` writes; LAND_CANVAS names the canvas folder as for land-shot.mjs.
  *
@@ -37,6 +37,12 @@
  *   a narrow phone viewport never restyles a desktop screen.
  * - `.ax.dark` / `.ax .dark` become `.axl:where(.dark, .dark *):not(.light)`: a frame is dark when
  *   it is marked dark or when the site (or the band it sits in) is dark, unless it is marked light.
+ * - Headings are demoted: an h1 … h6 of the board becomes a `div` with the same classes and
+ *   attributes plus `data-axl-h="h<n>"`, so a frame never adds a heading (or a second h1) to the
+ *   page's outline. A rule that names the heading's tag gets `div:where([data-axl-h="h<n>"])` in
+ *   its place (the same specificity as the tag), and the browser's own heading look (size, weight,
+ *   margins) is restated for those divs at zero specificity, so the screen looks the same.
+ * - Elements a grab hid with `--hide` (the manifest's `hide`) are hidden here too.
  * - Keyframes are renamed `axl-<name>`. @font-face is left out: the site serves the same families
  *   (styles/fonts.css). Boards that ask Google Fonts get the site's own @fontsource files instead,
  *   so nothing is requested from outside while the boards are measured.
@@ -105,6 +111,7 @@ if (cmd === "add") {
     selector,
     nth: opt("--nth", "0"),
     kind: opt("--frame", selector ? "stage" : null),
+    ...(opt("--hide", "") ? { hide: opt("--hide", "") } : {}),
   };
   mkdirSync(SRC_DIR, { recursive: true });
   appendFileSync(MANIFEST, JSON.stringify(line) + "\n");
@@ -469,8 +476,48 @@ function planSelector(raw) {
   const testParts = [...pre, [".ax", ...rootTokens].join(""), ...later];
   const testCombs = [...preCombs, pre.length ? (combs[rootIdx] ?? " ") : null, ...laterCombs];
   const test = stripComplex(assemble(testParts, testCombs)).text;
-  return { out, test };
+  // the test runs on the board (real headings); the output matches the demoted copies
+  return { out: out.map(demoteHeadingTags), test };
 }
+
+/* ── headings: the copy has none (see the header) ───────────────────────────────────────── */
+const HEADING_TAG = /^h[1-6]$/i;
+const headingStandIn = (tag) => `div:where([data-axl-h="${tag.toLowerCase()}"])`;
+/** A selector with every `h1` … `h6` type selector (also inside :is / :where / :not / :has) replaced. */
+function demoteHeadingTags(sel) {
+  if (!/(^|[^\w-])h[1-6](?![\w-])/i.test(sel)) return sel;
+  return splitTop(sel)
+    .map((complex) => {
+      const { parts, combs } = parseComplex(complex);
+      const out = parts.map((cmp) =>
+        simpleTokens(cmp)
+          .map((t) => {
+            if (HEADING_TAG.test(t)) return headingStandIn(t);
+            const m = /^(:{1,2}[\w-]+)\((.*)\)$/s.exec(t);
+            if (m && /^:(is|where|not|has|matches|-webkit-any)$/i.test(m[1]))
+              return `${m[1]}(${demoteHeadingTags(m[2])})`;
+            return t;
+          })
+          .join(""),
+      );
+      return joinComplex(out, combs);
+    })
+    .join(",");
+}
+/** The browser's own heading styles, for the demoted copies (zero specificity: every canvas rule wins). */
+const HEADING_UA = [
+  ["h1", "2em", "0.67em"],
+  ["h2", "1.5em", "0.83em"],
+  ["h3", "1.17em", "1em"],
+  ["h4", "1em", "1.33em"],
+  ["h5", "0.83em", "1.67em"],
+  ["h6", "0.67em", "2.33em"],
+]
+  .map(
+    ([h, size, margin]) =>
+      `:where(.${SCOPE} [data-axl-h="${h}"]){display:block;font-size:${size};font-weight:bold;margin-block:${margin};margin-inline:0}`,
+  )
+  .join("\n");
 
 /* ── stylesheets ────────────────────────────────────────────────────────────────────────── */
 /** Properties a `display: contents` ancestor still hands down. */
@@ -739,7 +786,7 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
       index: s.selector ? null : String(s.index),
       tests: testList,
       prefix,
-      hideVisibility: HIDE_VISIBILITY,
+      hideVisibility: s.hide ? `${HIDE_VISIBILITY},${s.hide}` : HIDE_VISIBILITY,
       hideDisplay: HIDE_DISPLAY,
       inherited: [...INHERITED],
     });
@@ -972,6 +1019,14 @@ function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisp
     (inner ?? holder).append(svg);
   }
   if (outer) holder.append(outer);
+  // headings become divs (same classes and attributes): a frame never adds to the page's outline
+  for (const h of holder.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+    const d = document.createElement("div");
+    for (const at of h.attributes) d.setAttribute(at.name, at.value);
+    d.setAttribute("data-axl-h", h.localName);
+    d.append(...h.childNodes);
+    h.replaceWith(d);
+  }
   const rootClass = [...axRoot.classList].filter((c) => !["ax", "dark", "light"].includes(c));
   const rootStyle = {};
   for (const p of keepStyle(axRoot)) {
@@ -1227,6 +1282,7 @@ const reset = `:where(.${SCOPE}){all:initial}
 :where(.${SCOPE} :not(svg,svg *)),:where(.${SCOPE} :not(svg,svg *))::before,:where(.${SCOPE} :not(svg,svg *))::after,:where(.${SCOPE} *)::placeholder,:where(.${SCOPE} *)::marker{all:revert}
 :where(.${SCOPE} svg){vertical-align:baseline}
 :where(.${SCOPE} svg,.${SCOPE} svg *){border:revert;outline:revert}
+${HEADING_UA}
 ${keepRoot.length ? `.${SCOPE} .dark,.${SCOPE} .light{${keepRoot.map((p) => `${p}:inherit`).join(";")}}\n` : ""}`;
 const header = `/* GENERATED by apps/web/scripts/land-live.mjs: do not edit by hand.
    Regenerate (from the repository root, after any land-shot grab):

@@ -48,7 +48,7 @@ import {
 } from "@gravity-ui/icons";
 import { currencyExponent } from "@academorix/domain";
 import { cn } from "@heroui/styles";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, CSSProperties, SVGProps } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 import type {
@@ -62,6 +62,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Status } from "../../kit/base";
+import { Roll } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
@@ -190,6 +191,11 @@ const BOARD_DOTS = [
   { left: "74%", top: "30%", other: true },
 ] as const;
 
+/** A figure that rolls like a scoreboard once the tile is in (words and dashes stay as they are). */
+function Figure({ text = "" }: { text?: string }) {
+  return /\d/.test(text) ? <Roll value={text} /> : text;
+}
+
 /** The drawn moment of a hero tile. */
 export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Locale }) {
   switch (moment.kind) {
@@ -209,12 +215,12 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
       return (
         <>
           <span className="pf-big">
-            {moment.amount ? formatAmount(moment.amount) : moment.value}
+            <Figure text={moment.amount ? formatAmount(moment.amount) : moment.value} />
             {moment.unit ? <small> {moment.unit}</small> : null}
           </span>
           {moment.percent !== undefined ? (
             <span aria-hidden="true" className="pf-bar">
-              <i style={{ inlineSize: `${moment.percent}%` }} />
+              <i data-rise="row" style={{ inlineSize: `${moment.percent}%` }} />
             </span>
           ) : null}
           {moment.chip || moment.note ? (
@@ -244,7 +250,7 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         <>
           <span aria-hidden="true" className="pf-spark">
             {moment.heights.map((h, i) => (
-              <i key={i} style={{ blockSize: `${h}%` }} />
+              <i key={i} data-rise="" style={{ blockSize: `${h}%`, "--i": i } as CSSProperties} />
             ))}
           </span>
           <span className="pf-cap">{moment.note}</span>
@@ -283,7 +289,7 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         <span className="pf-level">
           <b>{moment.title}</b>
           <span aria-hidden="true" className="pf-bar">
-            <i style={{ inlineSize: `${moment.percent}%` }} />
+            <i data-rise="row" style={{ inlineSize: `${moment.percent}%` }} />
           </span>
           <span className="pf-cap">{moment.note}</span>
         </span>
@@ -336,7 +342,9 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
           {moment.kpis.map((k) => (
             <span key={k._key ?? k.label}>
               <small>{k.label}</small>
-              <b>{k.amount ? formatAmount(k.amount) : k.value}</b>
+              <b>
+                <Figure text={k.amount ? formatAmount(k.amount) : k.value} />
+              </b>
             </span>
           ))}
         </span>

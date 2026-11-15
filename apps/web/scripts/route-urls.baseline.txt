@@ -18,8 +18,6 @@
 /ar/download
 /ar/download/opengraph-image
 /ar/families
-/ar/features
-/ar/features/opengraph-image
 /ar/legal
 /ar/legal/cookies
 /ar/legal/cookies/opengraph-image
@@ -78,8 +76,6 @@
 /download
 /download/opengraph-image
 /families
-/features
-/features/opengraph-image
 /legal
 /legal/cookies
 /legal/cookies/opengraph-image
@@ -124,8 +120,6 @@
 /ru/download
 /ru/download/opengraph-image
 /ru/families
-/ru/features
-/ru/features/opengraph-image
 /ru/legal
 /ru/legal/cookies
 /ru/legal/cookies/opengraph-image

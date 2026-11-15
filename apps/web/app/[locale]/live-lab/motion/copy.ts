@@ -1,0 +1,130 @@
+/**
+ * SCRATCH, deleted before release with the rest of /live-lab: the words of the motion demo page,
+ * kept out of the components as on every real page. Sample data from the Landing Motion Lab.
+ */
+export const COPY = {
+  title: "Motion lab",
+  lede: "Every motion primitive of the landing and the sideways row, as pages use them.",
+  dark: "The same on a dark band",
+  wipe: {
+    name: "Speed-bar wipe",
+    group: "U12 Girls volleyball",
+    when: "Tue and Thu · 16:30 to 18:00 · Court 1",
+    coach: "Omar Haddad, head coach",
+    chips: ["11 going", "2 waiting", "No clashes"],
+  },
+  mark: {
+    name: "Marker sweep",
+    lineA: "Know who turns up",
+    lineB: "and who owes what",
+    markB: "owes what",
+    title: "Families know the moment training ends",
+    titleMark: "the moment",
+  },
+  roll: {
+    name: "Scoreboard roll",
+    price: "Starter, a month",
+    time: "50 m freestyle, personal best",
+    timeValue: "34.82",
+    count: "Going to Squad swim",
+    countValue: "11 of 14",
+    countFrom: "10 of 14",
+  },
+  rise: {
+    name: "Rise",
+    label: "Bar chart, billed and collected by month, sample data",
+    billed: "Billed",
+    collected: "Collected",
+    months: ["Aug", "Sep", "Oct", "Nov so far"],
+    bars: [
+      [52, 49],
+      [82, 78],
+      [86, 80],
+      [76, 62],
+    ],
+    budget: "Kit budget used",
+    budgetValue: 64,
+  },
+  runner: {
+    name: "Runner line",
+    title: "Attendance rate",
+    sub: "By week · 12 weeks · sample",
+    label: "Line chart, attendance between 91 and 96 percent over 12 weeks, sample data",
+    values: [91, 92, 93, 92.4, 94, 93.4, 93, 94.6, 94, 95.6, 94.2, 94.2],
+  },
+  live: {
+    name: "Live moment",
+    a: {
+      label:
+        "A register for U12 Girls volleyball. One athlete is marked present and another arrives from the desk.",
+      head: "U12 Girls volleyball, register",
+      marked: "2 of 4 marked",
+      rows: [
+        { name: "Layla R.", from: "Not marked", to: "Present, 16:31" },
+        { name: "Hana K.", note: "Arrived at the desk, 16:33", chip: "Desk check-in" },
+        { name: "Sara M.", note: "Not marked" },
+      ],
+      present: "Present",
+    },
+    b: {
+      label: "Squad swim: Going is pressed and the count moves to 11 of 14.",
+      head: "Squad swim, Mon 17:00",
+      going: "Going",
+      onDuty: "On duty",
+      coach: "Coach Mariam",
+    },
+  },
+  stagger: {
+    name: "Stagger rise",
+    cards: [
+      ["Schedule and attendance", "Timetables, clashes caught, registers on the phone."],
+      ["Registrations and front desk", "Trials, waitlists and check-in at the busiest hour."],
+      ["Player cards and Coach Studio", "A card shaped by each sport, drills drawn once."],
+      ["Safety and medical", "Pickup codes, consent and the on-duty medical card."],
+    ],
+  },
+  press: {
+    name: "Press",
+    primary: "Book a demo",
+    secondary: "Start free trial",
+    card: "Schedule and attendance",
+    cardNote: "A card sinks the same way",
+  },
+  fan: {
+    name: "Fan",
+    cards: [
+      ["Swimming", "Best times"],
+      ["Tennis", "Ratings"],
+      ["Karate", "Belts"],
+      ["Gymnastics", "Levels"],
+      ["Volleyball", "Ratings"],
+    ],
+  },
+  rail: {
+    name: "Rail, cards with sentences",
+    labels: { region: "Capabilities", previous: "Previous cards", next: "Next cards" },
+    cards: [
+      ["Schedule and attendance", "Timetables, clashes caught, registers on the phone."],
+      ["Registrations and front desk", "Trials, waitlists and check-in at the busiest hour."],
+      ["Player cards and Coach Studio", "A card shaped by each sport, drills drawn once."],
+      ["Safety and medical", "Pickup codes, consent and the on-duty medical card."],
+      ["Fees and payments", "Memberships, invoices and family balances."],
+      ["Messages and community", "Guardians copied on every thread with a child."],
+      ["Academy website", "A free site with your timetable and sign-up."],
+      ["Reports and dashboards", "A dashboard per role, numbers that trace back."],
+    ],
+  },
+  pictures: {
+    name: "Rail, pictures (blur and autoplay)",
+    labels: { region: "Sports", previous: "Previous sports", next: "Next sports" },
+    photos: [
+      ["img-009", "Swimming"],
+      ["img-013", "Tennis"],
+      ["img-017", "Karate"],
+      ["img-021", "Gymnastics"],
+      ["img-025", "Athletics"],
+      ["img-029", "Volleyball"],
+      ["img-001", "Football"],
+    ],
+  },
+} as const;

@@ -2,12 +2,11 @@
  * A plan's numbers as words, in the display currency: the plan cards list them and the
  * comparison's limits group tabulates them. One source, so a card and the table never disagree.
  */
-import { formatMoney } from "@academorix/domain";
-
 import type { PricingCurrency, PricingPlan, UiLabels } from "@/lib/marketing/content";
 
 import { fill } from "@/lib/marketing/copy";
 
+import { formatPrice } from "./format";
 import { formatFee, priceIn } from "./pricing-math";
 
 type Labels = UiLabels["pricing"];
@@ -52,7 +51,7 @@ export function limitCell(
       return plan.staffLogins === null ? t.unlimited : String(plan.staffLogins);
     case "overage":
       if (plan.includedAthletes === null) return t.included;
-      return plan.overage ? formatMoney(priceIn(plan.overage, currency)) : t.upgradeInstead;
+      return plan.overage ? formatPrice(priceIn(plan.overage, currency)) : t.upgradeInstead;
     case "paymentFee":
       return plan.paymentFeeBps === null ? t.custom : formatFee(plan.paymentFeeBps);
     case "storage":
@@ -81,7 +80,7 @@ export function limitLine(
     case "overage":
       if (plan.includedAthletes === null) return t.overageIncluded;
       return plan.overage
-        ? fill(t.extraAthlete, { price: formatMoney(priceIn(plan.overage, currency)) })
+        ? fill(t.extraAthlete, { price: formatPrice(priceIn(plan.overage, currency)) })
         : t.noOverage;
     case "paymentFee":
       return plan.paymentFeeBps === null

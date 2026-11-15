@@ -261,6 +261,73 @@ export const STRINGS: Record<string, string> = {
   "Shop by Academorix": "Shop من أكاديموريكس",
   "Showcase by Academorix": "Showcase من أكاديموريكس",
   "by Academorix": "من أكاديموريكس",
+  // 15 Nov, evening: one menu anatomy (excerpts), the featured panels, previous / next briefs
+  Pay: "Pay",
+  Studio: "Studio",
+  Sites: "Sites",
+  "Explore Studio": "استكشف Studio",
+  "The whole academy on one screen: who is in, who has paid, what needs you.":
+    "الأكاديمية كلها على شاشة واحدة: من حضر، ومن دفع، وما الذي يحتاج إليك.",
+  "The register, the session plan and player cards, on the phone at the touchline.":
+    "سجل الحضور وخطة الحصة وبطاقات اللاعبين، على الهاتف عند خط الملعب.",
+  "Check-in, payments and safe pickup at the busiest hour.":
+    "تسجيل الوصول والمدفوعات والاستلام الآمن في أكثر الساعات ازدحاماً.",
+  "Medical cards, clearances and return to play, private by design.":
+    "البطاقات الطبية وشهادات الجاهزية والعودة إلى اللعب، بخصوصية مدمجة في التصميم.",
+  "The timetable, fees, pickup codes and progress in one app.":
+    "الجدول والرسوم ورموز الاستلام والتقدم في تطبيق واحد.",
+  "Your card, your next session, your progress.": "بطاقتك وحصتك القادمة وتقدمك.",
+  "One sport or many, one timetable, one family account.":
+    "رياضة واحدة أو عدة رياضات، جدول واحد وحساب عائلي واحد.",
+  "Teams, memberships and registers in one place.": "الفرق والعضويات وسجلات الحضور في مكان واحد.",
+  "After-school sport with registers, consent and safe pickup.":
+    "رياضة ما بعد المدرسة مع سجلات الحضور والموافقات والاستلام الآمن.",
+  "Levels, lanes and best times, with check-in at the poolside.":
+    "المستويات والمسارات وأفضل الأزمنة، مع تسجيل الوصول عند المسبح.",
+  "Every hall, court and pool on one timetable.": "كل صالة وملعب ومسبح على جدول واحد.",
+  "Classes, memberships and check-in at the door.": "الحصص والعضويات وتسجيل الوصول عند الباب.",
+  "Every branch side by side, with one roll-up.": "كل الفروع جنباً إلى جنب، مع إجمالي واحد.",
+  "Ratings by age group and drills on a pitch board.":
+    "التقييمات حسب الفئة العمرية والتمارين على لوحة الملعب.",
+  "Best times, levels and sets built lane by lane.":
+    "أفضل الأزمنة والمستويات والمجموعات التدريبية مبنية مساراً بمسار.",
+  "Ratings and drills on a court board.": "التقييمات والتمارين على لوحة الملعب.",
+  "Ratings by age group and plays on a full or half court.":
+    "التقييمات حسب الفئة العمرية والخطط على ملعب كامل أو نصف ملعب.",
+  "Belts, gradings and technique sequences.": "الأحزمة والاختبارات وتسلسلات التقنيات.",
+  "Ratings by age group and plays on a court board.":
+    "التقييمات حسب الفئة العمرية والخطط على لوحة الملعب.",
+  "Ratings and drills on a padel court board.": "التقييمات والتمارين على لوحة ملعب البادل.",
+  "Best times and distances, event by event.": "أفضل الأزمنة والمسافات، فعالية بفعالية.",
+  "Levels and skills signed off, apparatus by apparatus.":
+    "المستويات والمهارات المعتمدة، جهازاً بجهاز.",
+  "A universal card and board for the sport you teach.": "بطاقة ولوحة شاملتان للرياضة التي تدرّبها.",
+  "Every plan, with its limits and what it includes.": "كل خطة، مع حدودها وما تتضمنه.",
+  "Everything extra, priced once and the same everywhere.":
+    "كل ما هو إضافي، بسعر واحد وموحّد في كل مكان.",
+  "{plan} at {price} a month for {months} months, for the first {places} academies.":
+    "{plan} بسعر {price} شهرياً لمدة {months} شهراً، لأول {places} أكاديميات.",
+  "Everything we publish, in one place.": "كل ما ننشره، في مكان واحد.",
+  "One platform, every role": "منصة واحدة لكل دور",
+  "Every sport keeps its own score": "لكل رياضة نتيجتها الخاصة",
+  "Everything we publish": "كل ما ننشره",
+  "Guides, templates and every release, in plain words.": "أدلة ونماذج وكل إصدار، بكلمات واضحة.",
+  roles: "الأدوار",
+  organisations: "المؤسسات",
+  "AI processing": "معالجة الذكاء الاصطناعي",
+  Chat: "المحادثة",
+  Medical: "الطبية",
+  Ball: "الكرة",
+  "Not used to train models": "لا تستخدم لتدريب النماذج",
+  Never: "أبداً",
+  Step: "الخطوة",
+  Cases: "الحالات",
+  "/sports/football": "/sports/football",
+  "/sports/swimming": "/sports/swimming",
+  "/sports/tennis": "/sports/tennis",
+  Guides: "الأدلة",
+  Assessments: "التقييمات",
+  Sidekick: "Sidekick",
 };
 
 export const MARKS: Record<string, string> = {};

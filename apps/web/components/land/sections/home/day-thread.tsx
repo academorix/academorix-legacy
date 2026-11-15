@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import type { HomeDaySection } from "@/lib/marketing/content";
 
+import { Rail } from "../../kit/rail";
+
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
@@ -16,7 +18,9 @@ const GHOST =
 /**
  * The day as one thread (board LandHome, "A day at the academy"): six stops on one line, the
  * stops before the open one done, the open one marked; a press on a stop, or previous / next,
- * opens it and its note says what happens there. Everything is readable without motion.
+ * opens it and its note says what happens there. Everything is readable without motion. The
+ * stops are the kit's `Rail`: on a phone the row scrolls sideways with the fade and one nudge
+ * (PAGE-TYPES 14); where all six fit, it is a plain row and the arrows are hidden.
  */
 export function DayThread({
   stops,
@@ -34,12 +38,16 @@ export function DayThread({
   const next = stops[open + 1];
   return (
     <div className="hd-thread">
-      <ol aria-label={labels.list} className="hd-stops">
+      <Rail
+        className="hd-sr"
+        gap={8}
+        labels={{ region: labels.list, previous: labels.previous, next: labels.next }}
+      >
         {stops.map((s, i) => (
-          <li key={s.key} className={cn("hd-stop", i < open && "done", i === open && "open")}>
+          <div key={s.key} className={cn("hd-stop", i < open && "done", i === open && "open")}>
             <button
               aria-current={i === open ? "step" : undefined}
-              className="hd-stop-b"
+              className="hd-stop-b ld-press"
               onClick={() => setOpen(i)}
               type="button"
             >
@@ -50,9 +58,9 @@ export function DayThread({
               <span className="hd-n">{s.title}</span>
               <span className="hd-w">{s.who}</span>
             </button>
-          </li>
+          </div>
         ))}
-      </ol>
+      </Rail>
       <div className="hd-note">
         <div aria-live="polite" className="flex min-w-0 flex-col gap-1.5">
           <span className="ld-label text-muted">

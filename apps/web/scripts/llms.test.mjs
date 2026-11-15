@@ -26,7 +26,7 @@ const FACTS = {
     },
   ],
   featuresSummary: "Scheduling and attendance.",
-  featureAreas: [{ title: "Schedule", url: "https://academorix.com/features#schedule" }],
+  featureAreas: [{ title: "Schedule", url: "https://academorix.com/product#schedule" }],
   sports: [{ title: "Football", url: "https://academorix.com/sports/football" }],
   plans: [
     {
@@ -83,7 +83,7 @@ test("llms.txt: an H1, a quoted summary, then H2 sections of facts and links", (
     L.contact,
   ]);
   assert.ok(txt.includes("- [Coaches](https://academorix.com/solutions/coaches): Less clipboard."));
-  assert.ok(txt.includes("- [Schedule](https://academorix.com/features#schedule)\n"));
+  assert.ok(txt.includes("- [Schedule](https://academorix.com/product#schedule)\n"));
   assert.ok(txt.includes("- United Arab Emirates (AED)"));
   assert.ok(txt.includes("This website is available in English, العربية, Русский."));
   assert.ok(txt.includes("- hello@academorix.com"));

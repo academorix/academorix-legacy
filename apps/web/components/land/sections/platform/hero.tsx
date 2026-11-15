@@ -5,6 +5,10 @@
  * to the capability's home page (a capability still coming is a paler tile, not a link) and
  * draws one small moment of sample data; on a phone the moment gives way to its one-chip summary.
  * Server component.
+ *
+ * Motion (PAGE-TYPES 8 and 13): the display line lands, the actions rise, the tiles of the platform
+ * map rise 60 ms apart and each draws its moment once (bars grow from the baseline, the level and
+ * progress bars fill, the board's run is drawn); `styles/land/platform.css`.
  */
 import { cn } from "@heroui/styles";
 
@@ -13,6 +17,7 @@ import type { PlatformHeroSection, PlatformTile } from "@/lib/marketing/content"
 
 import { Bars } from "../../kit/base";
 import { Actions, Cta, type CtaVariant } from "../../kit/cta";
+import { Land, MotionRuntime, motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, Moment, Pill, Tile } from "./parts";
@@ -51,7 +56,7 @@ function TileCard({ tile, locale }: { tile: PlatformTile; locale: Locale }) {
     </>
   );
   return (
-    <li className="contents">
+    <li className="pf-tli">
       {tile.href ? (
         <SmartLink
           aria-label={tile.title}
@@ -72,6 +77,7 @@ export function PlatformHero({ section, site }: SectionProps<PlatformHeroSection
   const id = section.anchor ?? section._key;
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec pf-sec pf-hero" id={id}>
+      <MotionRuntime />
       <Bars className="abs pf-hero-bars" size="sm" />
       <div className="ld-wrap">
         <div className="pf-hero-head">
@@ -88,28 +94,36 @@ export function PlatformHero({ section, site }: SectionProps<PlatformHeroSection
               </p>
             ) : null}
             <h1 className="ld-display pf-h1" id={`${id}-heading`}>
-              <MarkedTitle mark={section.titleMark} title={section.title} />
+              <Land>
+                <MarkedTitle mark={section.titleMark} title={section.title} />
+              </Land>
             </h1>
           </div>
           <div className="flex min-w-0 flex-col items-start gap-6">
             <p className="pf-lead">{section.body}</p>
             {section.ctas.length ? (
-              <Actions>
-                {section.ctas.map((c, i) => (
-                  <Cta
-                    key={c.href + c.label}
-                    href={c.href}
-                    size="lg"
-                    variant={VARIANT[c.variant ?? (i ? "secondary" : "primary")] ?? "outline"}
-                  >
-                    {c.label}
-                  </Cta>
-                ))}
-              </Actions>
+              <div {...motion("stagger")}>
+                <Actions>
+                  {section.ctas.map((c, i) => (
+                    <Cta
+                      key={c.href + c.label}
+                      href={c.href}
+                      size="lg"
+                      variant={VARIANT[c.variant ?? (i ? "secondary" : "primary")] ?? "outline"}
+                    >
+                      {c.label}
+                    </Cta>
+                  ))}
+                </Actions>
+              </div>
             ) : null}
           </div>
         </div>
-        <ul aria-label={section.tilesLabel} className={cn("pf-tiles")}>
+        <ul
+          aria-label={section.tilesLabel}
+          className={cn("pf-tiles")}
+          {...motion("stagger", "rise")}
+        >
           {section.tiles.map((t) => (
             <TileCard key={t._key ?? t.title} locale={site.locale} tile={t} />
           ))}

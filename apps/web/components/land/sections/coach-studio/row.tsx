@@ -76,7 +76,7 @@ export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerR
   const phone = tall ? { ...PHONE, ...TALL.phone } : PHONE;
 
   const stage = sport ? (
-    <div className="csl-stagecol">
+    <div className="csl-stagecol" data-motion="rise">
       <div className="csl-desk-only">
         <Stack
           board={sport.board}

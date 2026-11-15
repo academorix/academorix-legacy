@@ -47,6 +47,7 @@ import {
   VideoFields,
 } from "./editor-blocks-fields";
 import { DownloadFields } from "./editor-downloads";
+import { FeesOffers } from "./fees-offers";
 import { LiveItems as CoachItems, type PanelLiveSection } from "./live-items";
 import { NewsFields } from "./news-section";
 import { PictogramPicker, type FeaturePictogram } from "./panel-pictogram";
@@ -680,14 +681,18 @@ function LiveFields({
         />
       ) : null}
       {s.kind === "fees" ? (
-        <LangText
-          {...lp}
-          help={t("console.website.live.feesNoteHelp")}
-          label={t("console.website.live.feesNote")}
-          maxLength={SITE_LIMITS.title * 2}
-          value={s.note}
-          onChange={(note) => set({ note })}
-        />
+        <>
+          <LangText
+            {...lp}
+            help={t("console.website.live.feesNoteHelp")}
+            label={t("console.website.live.feesNote")}
+            maxLength={SITE_LIMITS.title * 2}
+            value={s.note}
+            onChange={(note) => set({ note })}
+          />
+          {/* The offers under the plans (canvas EditorSectionFees): chosen by finance staff. */}
+          <FeesOffers {...lp} section={s} onChange={(next) => onChange(next as SiteSectionV2)} />
+        </>
       ) : null}
     </div>
   );

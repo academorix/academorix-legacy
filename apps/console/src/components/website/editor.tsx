@@ -45,7 +45,8 @@ import {
 } from "./editor-extras-schedule";
 import { OpenFormsSettings } from "./editor-blocks-fields";
 import { FormsSettingsDrawer } from "./forms-settings";
-import { AnnouncementForm, FooterForm, HeaderForm, PageForm } from "./frame-forms";
+import { AnnouncementForm, withoutGoneOffer } from "./announcement-form";
+import { FooterForm, HeaderForm, PageForm } from "./frame-forms";
 import { WebsiteHistory } from "./history";
 import { PagesTab, type PageAction, type Selection } from "./pages-tab";
 import { PreviewFrame } from "./preview-frame";
@@ -675,6 +676,9 @@ function EditorBody({
           onChoose={onAddSection}
           onChooseAnnouncement={() => {
             setTab("pages");
+            // The bar is added empty (nothing shows until it has a message), then edited here.
+            if (!doc.announcement)
+              edit((d) => ({ ...d, announcement: { text: {}, link: null } }), "frame:announcement");
             setSelection({ type: "frame", part: "announcement" });
           }}
           onOpenChange={setLibraryOpen}
@@ -878,7 +882,10 @@ function EndPanel({
           locales={doc.locales}
           section={at.section}
           onChange={(next) =>
-            edit((d) => updateSection(d, selection.id, () => next), `section:${selection.id}`)
+            edit(
+              (d) => withoutGoneOffer(updateSection(d, selection.id, () => next)),
+              `section:${selection.id}`,
+            )
           }
         />
       </PanelShell>
@@ -901,10 +908,36 @@ function EndPanel({
 
   const title = t.dynamic(`console.website.frame.${selection.part}`, selection.part);
   return (
-    <PanelShell caption={t("console.website.panel.everyPage")} title={title}>
+    <PanelShell
+      action={
+        selection.part === "announcement" ? (
+          <ActionsMenu
+            actions={[
+              {
+                id: "remove",
+                label: t("console.website.announcement.remove"),
+                tone: "danger",
+              },
+            ]}
+            label={t("console.website.sectionActionsFor", { name: title })}
+            onAction={() => {
+              edit((d) => ({ ...d, announcement: null }), "frame:announcement");
+              onSelect({ type: "frame", part: "header" });
+            }}
+          />
+        ) : undefined
+      }
+      caption={
+        selection.part === "announcement"
+          ? t("console.website.announcement.where")
+          : t("console.website.panel.everyPage")
+      }
+      title={title}
+    >
       {selection.part === "announcement" ? (
         <AnnouncementForm
           {...lp}
+          doc={doc}
           value={doc.announcement}
           onChange={(announcement) => edit((d) => ({ ...d, announcement }), "frame:announcement")}
         />

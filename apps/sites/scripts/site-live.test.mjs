@@ -41,12 +41,14 @@ import {
   hasGeneratedSource,
 } from "../lib/generated-pages.ts";
 import { pageUrl } from "../lib/seo.ts";
-import { CONTENT } from "../lib/strings/content.ts";
-import { LIVE } from "../lib/strings/live.ts";
+import { W } from "./fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+
+const CONTENT = { en: W.en.content, ar: W.ar.content, ru: W.ru.content };
+const LIVE = { en: W.en.live, ar: W.ar.live, ru: W.ru.live };
 
 const item = (key, extra = {}) => ({
   key,

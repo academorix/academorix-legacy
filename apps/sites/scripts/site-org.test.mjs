@@ -10,12 +10,14 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ORG, plural } from "../lib/strings/org.ts";
+import { plural } from "../lib/words.ts";
+import { W } from "./fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
+const ORG = { en: W.en.org, ar: W.ar.org, ru: W.ru.org };
 const flat = (o) =>
   Object.entries(o).flatMap(([k, v]) =>
     typeof v === "string"

@@ -27,9 +27,10 @@ import {
   viewPath,
   wallNow,
 } from "../components/site/booking/model.ts";
-import { BOOKING } from "../lib/strings/booking.ts";
+import { W } from "./fixtures/words.mjs";
 import { tx } from "../lib/v2-view.ts";
 
+const BOOKING = { en: W.en.booking, ar: W.ar.booking, ru: W.ru.booking };
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 

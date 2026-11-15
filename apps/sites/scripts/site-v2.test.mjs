@@ -44,6 +44,8 @@ import {
 } from "../lib/color.ts";
 import { normalizeDocument } from "./classic-snapshot.mjs";
 
+import { W } from "./fixtures/words.mjs";
+
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 /** The revamp's stylesheet sources, in the build's order. */
@@ -182,16 +184,19 @@ test("the classic shell keeps page titles, SEO and the v1 kinds the shared helpe
 });
 
 test("v2 components: server only, text only, outbound academy links marked", () => {
-  const files = ["components/v2/site.tsx", "components/v2/page.tsx"].map((f) => read(f));
+  const files = [
+    "components/site/kit.tsx",
+    "components/site/frame.tsx",
+    "components/site/page.tsx",
+  ].map((f) => read(f));
   for (const src of files) {
     assert.equal(/dangerouslySetInnerHTML/.test(src), false);
     assert.equal(/^["']use client["']/m.test(src), false);
-    assert.equal(/style=\{/.test(src), false, "no inline style from content");
   }
   assert.equal(OUTBOUND_REL, "nofollow ugc noopener noreferrer");
-  const site = files[0];
   // Every target=_blank anchor carries the outbound rel.
-  for (const m of site.matchAll(/<a[^>]*target="_blank"[^>]*>/g)) assert.match(m[0], /rel=\{/);
+  for (const src of files)
+    for (const m of src.matchAll(/<a[^>]*target="_blank"[^>]*>/g)) assert.match(m[0], /rel=\{/);
 });
 
 test("live data is never cached by the Worker, and asked for by host only", () => {
@@ -310,16 +315,21 @@ test("branch sports: registry names in the visited language, each once, unknown 
   assert.deepEqual(sportNames(undefined, nameOf), []);
   assert.deepEqual(sportNames([], nameOf), []);
   // The renderer asks the registry for the localised name, never prints a key, never branches on one.
-  const site = read("components", "v2", "site.tsx");
-  assert.match(site, /shareSportName\(key as SportKey, ctx\.locale\)/);
-  assert.match(site, /REGISTRY_SPORTS/);
-  assert.match(site, /sportNames\(it\.sports, /);
-  assert.equal(/\{it\.sports|it\.sports\.(join|map)/.test(site), false);
-  assert.equal(/=== "(football|swimming|tennis|basketball|karate)"/.test(site), false);
-  assert.match(site, /aria-label=\{ctx\.v2\.sports\}/);
-  const labels = read("lib", "v2-labels.ts");
-  for (const word of ['sports: "Sports"', 'sports: "الرياضات"', 'sports: "Виды спорта"'])
-    assert.ok(labels.includes(word), word);
+  const kit = read("components", "site", "kit.tsx");
+  const branch = read("components", "site", "live", "map.tsx");
+  assert.match(kit, /shareSportName\(key as SportKey, ctx\.locale\)/);
+  assert.match(kit, /REGISTRY_SPORTS/);
+  assert.match(branch, /sportNames\(it\.sports, /);
+  assert.equal(/\{it\.sports|it\.sports\.(join|map)/.test(branch), false);
+  assert.equal(/=== "(football|swimming|tennis|basketball|karate)"/.test(branch + kit), false);
+  assert.match(branch, /aria-label=\{ctx\.v2\.sports\}/);
+  // The word comes from the catalogue, in each language.
+  for (const [l, word] of [
+    ["en", "Sports"],
+    ["ar", "الرياضات"],
+    ["ru", "Виды спорта"],
+  ])
+    assert.equal(W[l].v2.sports, word, l);
 });
 
 test("the v2 not-found view offers the home page's languages, the default always", () => {

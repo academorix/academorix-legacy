@@ -46,7 +46,7 @@ import {
   withEmbedHeaders,
 } from "../lib/embed.ts";
 import { isConsoleOrigin } from "../lib/preview.ts";
-import { WIDGETS } from "../lib/strings/widgets.ts";
+import { W } from "./fixtures/words.mjs";
 import { CONTENT_SECURITY_POLICY, withResponseHeaders } from "../security-headers.mjs";
 import { integrity, outputs, serve, versionOf } from "./build-embed.mjs";
 import { hostPage, hostServer } from "./embed-host.mjs";
@@ -56,6 +56,7 @@ const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const require = createRequire(import.meta.url);
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
+const WIDGETS = { en: W.en.widgets, ar: W.ar.widgets, ru: W.ru.widgets };
 const LOCAL = "http://localhost:3175";
 
 /** A frame as the app renders it: the layout writes the parent origin on <html>. */
@@ -499,7 +500,7 @@ test("the frame route: its own root layout, the published stylesheet, the frame 
 const loader = read("public", "embed", "v1", "loader.js");
 const frame = read("public", "embed", "v1", "frame.js");
 
-test("the loader: plain script, small, no cookies, storage or requests of its own", () => {
+test("the loader: plain script, small, no cookies or storage, one request of its own (its words)", () => {
   assert.doesNotThrow(() => new Script(loader), "parses as a classic script");
   assert.ok(gzipSync(loader).length <= 6_000, `${gzipSync(loader).length} bytes gzipped`);
   const c = code(loader);
@@ -508,7 +509,6 @@ test("the loader: plain script, small, no cookies, storage or requests of its ow
     "localStorage",
     "sessionStorage",
     "indexedDB",
-    "fetch(",
     "XMLHttpRequest",
     "sendBeacon",
     "import(",
@@ -516,6 +516,13 @@ test("the loader: plain script, small, no cookies, storage or requests of its ow
     "new Function",
   ])
     assert.equal(c.includes(word), false, word);
+  // Its one request is the words of its buttons and panel: the site's own, no credentials.
+  assert.equal(c.match(/fetch\(/g)?.length, 1);
+  assert.match(c, /fetch\(ORIGIN \+ "\/embed\/v1\/words"/);
+  assert.match(c, /credentials: "omit"/);
+  assert.match(c, /referrerPolicy: "no-referrer"/);
+  // No word of the loader is written in it: no catalogue of phrases, no language table.
+  assert.equal(/const WORDS\b/.test(c), false);
   // Posts only to the sites origin, never "*".
   assert.equal(/postMessage\([^)]*["']\*["']/.test(c), false);
   assert.match(c, /postMessage\([\s\S]*?ORIGIN,?\s*\)/);
@@ -556,32 +563,28 @@ test("the loader: plain script, small, no cookies, storage or requests of its ow
   assert.match(c, /if \(e\.target === dialog\) shut\(\);/);
 });
 
-test("the loader speaks en, ar and ru with the same keys, for every widget", () => {
-  const start = loader.indexOf("const WORDS = ");
-  const end = loader.indexOf("const CSS");
-  const ctx = createContext({});
-  const words = new Script(
-    `(${loader
-      .slice(start + "const WORDS = ".length, end)
-      .trim()
-      .replace(/;$/, "")})`,
-  ).runInContext(ctx);
-  const shape = (o) =>
-    JSON.stringify(Object.keys(o).sort()) + JSON.stringify(Object.keys(o.open).sort());
-  assert.deepEqual(Object.keys(words).sort(), ["ar", "en", "ru"]);
-  for (const l of ["ar", "ru"]) assert.equal(shape(words[l]), shape(words.en), l);
+test("the loader's words are the site's catalogue: en, ar and ru, the same keys, every widget", () => {
+  const keys = (o, p = "") =>
+    Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [p + k] : keys(v, `${p}${k}.`)));
+  const loaderWords = (l) => W[l].widgets.loader;
+  for (const l of ["ar", "ru"])
+    assert.deepEqual(keys(loaderWords(l)).sort(), keys(loaderWords("en")).sort(), l);
   for (const w of EMBED_WIDGETS)
-    for (const l of ["en", "ar", "ru"]) {
-      assert.ok(words[l].open[w] && words[l].title[w], `${l} ${w}`);
-    }
-  for (const v of Object.values(words.ar).flatMap((x) =>
-    typeof x === "string" ? [x] : Object.values(x),
-  ))
-    assert.match(v, /[؀-ۿ]/, v);
-  for (const v of Object.values(words.ru).flatMap((x) =>
-    typeof x === "string" ? [x] : Object.values(x),
-  ))
-    assert.match(v, /[Ѐ-ӿ]/, v);
+    for (const l of ["en", "ar", "ru"])
+      assert.ok(loaderWords(l).open[w] && loaderWords(l).title[w], `${l} ${w}`);
+  for (const v of Object.values(loaderWords("ar").fail)) assert.match(v, /[؀-ۿ]/, v);
+  for (const v of Object.values(loaderWords("ru").fail)) assert.match(v, /[Ѐ-ӿ]/, v);
+  // The words the loader reads are the ones the panel names.
+  for (const k of ["wrong", "wrongTrial", "downTrial", "stillTrial", "wrongReg", "downReg"])
+    assert.ok(loaderWords("en").fail[k], k);
+  // The route that serves them: this site's own, any page may read them, nothing is stored.
+  const route = code(read("app", "embed", "v1", "words", "route.ts"));
+  assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\) return miss\(\);/);
+  assert.match(route, /"Access-Control-Allow-Origin": "\*"/);
+  assert.match(route, /wordsFor\(found\.words, locale\)\.widgets\.loader/);
+  assert.equal(/Set-Cookie|cookies\(|headers\(\)/.test(route), false);
+  // The catch-all rewrite leaves the route alone.
+  assert.match(read("next.config.mjs"), /api\/revalidate\$\|embed\/v1\/words\$/);
 });
 
 test("the frame script talks to the rendered parent only, and only words and numbers", () => {
@@ -671,14 +674,14 @@ test("the loader is built from its source: latest 1.x, pinned versions with thei
   const kept = outputs(src, { [version]: "old bytes" });
   assert.equal(kept.pinned[version], "old bytes");
   assert.match(kept.manifest, new RegExp(integrity("old bytes").replace(/[+/]/g, "\\$&")));
-  // = WIDGET_LOADER_VERSION in @academorix/domain (Check my site reads `/embed/v<version>/`).
-  assert.match(
-    readFileSync(
-      join(SITES, "..", "..", "packages", "academorix", "domain", "src", "site-widget-keys.ts"),
-      "utf8",
-    ),
-    new RegExp(`WIDGET_LOADER_VERSION = "${version.replaceAll(".", "\\.")}"`),
+  // WIDGET_LOADER_VERSION in @academorix/domain (Check my site reads `/embed/v<version>/`) names a
+  // version that is pinned here; 1.1.0 is the first whose words come from the site's catalogue.
+  const domain = readFileSync(
+    join(SITES, "..", "..", "packages", "academorix", "domain", "src", "site-widget-keys.ts"),
+    "utf8",
   );
+  const named = /WIDGET_LOADER_VERSION = "(\d+\.\d+\.\d+)"/.exec(domain)?.[1];
+  assert.ok(named && manifest.versions[named], `the domain names pinned version ${named}`);
   // A pinned file loads with `crossorigin="anonymous"`: the assets answer it with CORS.
   assert.match(read("public", "_headers"), /^\/embed\/\*\n  Access-Control-Allow-Origin: \*$/m);
 });

@@ -12,8 +12,10 @@ const nextConfig = {
         // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
         { source: "/", destination: "/_" },
         {
-          // `api/revalidate` is the publish purge route (app/api/revalidate), not an academy page.
-          source: "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/|api/revalidate$)[^.]+)",
+          // `api/revalidate` is the publish purge route (app/api/revalidate), `embed/v1/words` the
+          // widgets loader's words (app/embed/v1/words): neither is an academy page.
+          source:
+            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/|api/revalidate$|embed/v1/words$)[^.]+)",
           destination: "/_/:path",
         },
         // The Website editor's preview (plan sites-builder §10): `/~preview/<token>/<path>`, with

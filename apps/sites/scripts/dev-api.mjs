@@ -17,12 +17,61 @@
 //
 //   node apps/sites/scripts/dev-api.mjs [port]   (default 3161)
 //   ACADEMORIX_API_URL=http://127.0.0.1:3161 next dev --port 3160
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);
 
 const t = (en, ar, ru) => ({ en, ...(ar ? { ar } : {}), ...(ru ? { ru } : {}) });
+
+// The platform word catalogue, as the API serves it (`words` of /sites/resolve and /sites/data):
+// every phrase of the seed file (services/comms/marketing/seed/site-words.json, the backend's own
+// first content) per language, the neutral form of a claim-bearing phrase unless the academy's trial
+// is free (`resolveWordsFor` in @academorix/domain does the same; the `.free` keys are never sent).
+const SEED = JSON.parse(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "..",
+      "services",
+      "comms",
+      "marketing",
+      "seed",
+      "site-words.json",
+    ),
+    "utf8",
+  ),
+);
+const SEED_WORDS = Array.isArray(SEED) ? SEED : SEED.words;
+function wordsFor({ free }) {
+  const by = new Map(SEED_WORDS.map((e) => [e.key, e]));
+  const words = { en: {}, ar: {}, ru: {} };
+  for (const e of SEED_WORDS) {
+    if (e.key.endsWith(".free")) continue;
+    const f = free ? by.get(`${e.key}.free`) : undefined;
+    for (const l of ["en", "ar", "ru"]) {
+      const v = f?.[l] ?? e[l];
+      if (typeof v === "string" && v !== "") words[l][e.key] = v;
+    }
+  }
+  return { version: `sample.${free ? "free" : "plain"}`, words };
+}
+/** What each sample academy tells visitors about money (from its records: here, made up). */
+const TERMS = {
+  elite: { trial: { kind: "free" }, vat: { note: "included", rateBps: 500 } },
+  dunes: { trial: { kind: "priced", priceMinor: 5000, currency: "AED" }, vat: { note: "none" } },
+  horizon: { trial: null, vat: null },
+};
+/** The extras `/sites/resolve` and `/sites/data` add: words, money terms, published policies. */
+const extras = (slug) => {
+  const terms = TERMS[slug] ?? { trial: null, vat: null };
+  return { words: wordsFor({ free: terms.trial?.kind === "free" }), terms, policies: {} };
+};
 
 // The sample's pictures (content contract §6): the fictional cast from the design's photo set,
 // resized into ./fixtures/photos/<key>.webp (each under 60 KB, dev only, never deployed). Served
@@ -56,11 +105,14 @@ const ELITE_DOC = {
   design: { preset: "bold", mode: "system" },
   announcement: {
     text: t(
-      "Free trial week for new players, 16 to 22 November",
-      "أسبوع تجربة مجاني للاعبين الجدد، من 16 إلى 22 نوفمبر",
-      "Неделя бесплатных пробных занятий, 16–22 ноября",
+      "Winter camp early bird: register by 30 November",
+      "عرض التسجيل المبكر للمخيم الشتوي: سجّل قبل 30 نوفمبر",
+      "Ранняя запись в зимний лагерь: до 30 ноября",
     ),
-    link: { label: t("Book a trial", "احجز تجربة", "Записаться"), href: "/trial" },
+    link: { label: t("See the offer", "اطّلع على العرض", "Смотреть"), href: "/fees" },
+    startsAt: null,
+    endsAt: "2026-11-30T20:00:00.000Z",
+    offer: "o3",
   },
   header: {
     links: [
@@ -1173,6 +1225,104 @@ const ELITE_DATA = {
           place: null,
           address: null,
           fee: fee(1250000, "annual"),
+        },
+      ],
+      // The offers the academy chose (a sibling rule, a promotion, an early bird, one that ended
+      // recently) and the camp one of them names; terms only, never a code or a family's price.
+      offers: [
+        {
+          key: "o1",
+          label: t("Sibling offer", "عرض الإخوة", "Скидка для братьев и сестёр"),
+          description: null,
+          place: null,
+          address: null,
+          offer: {
+            type: "sibling",
+            state: "live",
+            siblings: { secondChildBps: 1000, thirdPlusBps: 1000 },
+            startsOn: null,
+            endsOn: null,
+            appliesTo: { scope: "all", programmes: [], camps: [] },
+          },
+        },
+        {
+          key: "o2",
+          label: t("Pay by term", "الدفع بالفصل", "Оплата за семестр"),
+          description: null,
+          place: null,
+          address: null,
+          offer: {
+            type: "promotion",
+            state: "live",
+            discount: { kind: "fixed", value: 10000, currency: "AED" },
+            startsOn: null,
+            endsOn: null,
+            appliesTo: { scope: "programmes", programmes: ["p1", "p2"], camps: [] },
+          },
+        },
+        {
+          key: "o3",
+          label: t(
+            "Early bird for the winter camp",
+            "التسجيل المبكر للمخيم الشتوي",
+            "Ранняя запись в зимний лагерь",
+          ),
+          description: null,
+          place: null,
+          address: null,
+          offer: {
+            type: "early_bird",
+            state: "live",
+            discount: { kind: "fixed", value: 6000, currency: "AED" },
+            startsOn: null,
+            endsOn: "2026-11-30",
+            appliesTo: {
+              scope: "camps",
+              programmes: [],
+              camps: [{ key: "k1", listMinor: 60000, afterMinor: 54000, currency: "AED" }],
+            },
+          },
+        },
+        {
+          key: "o4",
+          label: t(
+            "Early bird for the autumn camp",
+            "التسجيل المبكر للمخيم الخريفي",
+            "Ранняя запись в осенний лагерь",
+          ),
+          description: null,
+          place: null,
+          address: null,
+          offer: {
+            type: "early_bird",
+            state: "live",
+            discount: { kind: "fixed", value: 6000, currency: "AED" },
+            startsOn: null,
+            endsOn: "2026-10-31",
+            appliesTo: {
+              scope: "camps",
+              programmes: [],
+              camps: [{ key: "k2", listMinor: 60000, afterMinor: 54000, currency: "AED" }],
+            },
+          },
+        },
+      ],
+      camps: [
+        {
+          key: "k1",
+          label: t("Winter camp", "المخيم الشتوي", "Зимний лагерь"),
+          description: null,
+          place: null,
+          address: null,
+          fee: fee(60000, "annual"),
+        },
+        {
+          key: "k2",
+          label: t("Autumn camp", "المخيم الخريفي", "Осенний лагерь"),
+          description: null,
+          place: null,
+          address: null,
+          fee: fee(60000, "annual"),
         },
       ],
     },
@@ -2300,11 +2450,16 @@ const server = createServer(async (req, res) => {
   }
   const real = await upstream(u, req);
   if (real || u.pathname === "/sites/preview") {
+    // A local API that does not serve the word catalogue yet is given the sample's, so the page
+    // still has its words (the real answer wins whenever it carries them).
+    const slug = (u.searchParams.get("host") ?? "").split(".")[0];
+    const wants = u.pathname === "/sites/resolve" || u.pathname === "/sites/data";
+    const body = real && wants && !real.words ? { ...extras(slug), ...real } : real;
     res.writeHead(real ? 200 : 404, {
       "content-type": "application/json",
       "cache-control": "no-store",
     });
-    res.end(JSON.stringify(real ?? { code: "not_found" }));
+    res.end(JSON.stringify(body ?? { code: "not_found" }));
     return;
   }
   const host = u.searchParams.get("host");
@@ -2318,7 +2473,14 @@ const server = createServer(async (req, res) => {
     await jsonBody(req);
     body = { ok: true };
   } else if (slug === "horizon" && u.pathname === "/sites/resolve") {
-    body = { ...HUB, primaryHost: host, publishedAt: null, moved: false, renderer: "v2" };
+    body = {
+      ...HUB,
+      primaryHost: host,
+      publishedAt: null,
+      moved: false,
+      renderer: "v2",
+      ...extras(slug),
+    };
   } else if (s && u.pathname === "/sites/forms/config") {
     body = sampleFormsConfig(u);
   } else if (s && u.pathname === "/sites/widget-access") {
@@ -2335,9 +2497,10 @@ const server = createServer(async (req, res) => {
       moved: false,
       site: s.doc,
       renderer: "v2",
+      ...extras(slug),
     };
   } else if (s && u.pathname === "/sites/data") {
-    body = s.data;
+    body = { ...s.data, ...extras(slug) };
   }
   res.writeHead(body ? 200 : 404, {
     "content-type": "application/json",

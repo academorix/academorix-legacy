@@ -1301,7 +1301,7 @@
     "key": "forms.bookInstead",
     "en": "Book {day} instead",
     "ar": "احجز يوم {day} بدلًا من ذلك",
-    "ru": "Записаться на эту дату",
+    "ru": "Записаться на {day}",
     "where": ["booking-forms/trial"],
     "limit": 50
   },
@@ -5265,6 +5265,14 @@
   },
   {
     "key": "live.noGroupsBody",
+    "en": "Ask us about next term, or come to a session first.",
+    "ar": "اسألنا عن الفصل القادم، أو احضر حصة أولًا.",
+    "ru": "Спросите нас о следующем семестре или сначала приходите на занятие.",
+    "where": ["sections/programmes"],
+    "limit": 130
+  },
+  {
+    "key": "live.noGroupsBody.free",
     "en": "Ask us about next term, or come to a free session first.",
     "ar": "اسألونا عن الفصل القادم، أو احضروا حصة مجانية أولًا.",
     "ru": "Спросите нас о следующем сезоне или сначала приходите на бесплатное занятие.",
@@ -6058,17 +6066,17 @@
   },
   {
     "key": "org.numberWords.0",
-    "en": "",
-    "ar": "",
-    "ru": "",
+    "en": "0",
+    "ar": "0",
+    "ru": "0",
     "where": ["org/hub"],
     "limit": 40
   },
   {
     "key": "org.numberWords.1",
-    "en": "One",
-    "ar": "واحدة",
-    "ru": "Одна",
+    "en": "1",
+    "ar": "1",
+    "ru": "1",
     "where": ["org/hub"],
     "limit": 40
   },
@@ -6780,7 +6788,7 @@
     "key": "results.versus",
     "en": "{home} v {away}",
     "ar": "{home} ضد {away}",
-    "ru": "{home} — {away}",
+    "ru": "{home} против {away}",
     "where": ["results/parts"],
     "limit": 40
   },

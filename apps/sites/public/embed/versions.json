@@ -1,6 +1,7 @@
 {
-  "latest": "1.0.0",
+  "latest": "1.1.0",
   "versions": {
-    "1.0.0": "sha384-uiaDVhrd+SlEltukC1HP39jYp9BnTynb7XP5CRawRRekvH7WLO4rjythvYzvExZX"
+    "1.0.0": "sha384-uiaDVhrd+SlEltukC1HP39jYp9BnTynb7XP5CRawRRekvH7WLO4rjythvYzvExZX",
+    "1.1.0": "sha384-c06OLCwF+VugS7nW7L4ZoWZyPEr1CA7oxh1WGu5MLtUCCktojZdRSNBvztvXcWYL"
   }
 }

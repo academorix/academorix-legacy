@@ -103,6 +103,25 @@ export interface SiteNewsPost extends SiteNewsPostInput {
   updatedAt: string;
 }
 
+/** A post as the editor reads it over the wire (`GET /marketing/site/v2/news…`). */
+export interface SiteNewsPostWire extends SiteNewsPost {
+  /** What staff see now: a scheduled post whose time has come reads as published. */
+  shownStatus: SiteNewsStatus;
+  /** The last editor's name as identity has it now (never stored); null when unknown. */
+  editedBy: string | null;
+  /** What Publish (or Schedule) still needs, in the site's language; empty = ready. */
+  publishProblems: string[];
+}
+
+/** `GET /marketing/site/v2/news`: the posts, newest change first. */
+export interface SiteNewsListWire {
+  posts: SiteNewsPostWire[];
+  /** The site's language (publish needs the title and the post in it). */
+  defaultLocale: SiteLocale;
+  /** The academy's time zone (scheduled times are chosen in it). */
+  timeZone: string;
+}
+
 export const SITE_NEWS_LIMITS = {
   title: 120,
   /** The post, per language. */
@@ -230,6 +249,82 @@ export function newsReadMinutes(body: string | null | undefined): number {
   return Math.max(1, Math.ceil(words / SITE_NEWS_LIMITS.wordsPerMinute));
 }
 
+// --- the editor's toolbar on the markup ------------------------------------------------------
+
+/** The post's text with the selection after a toolbar step (pure; the editor's field applies it). */
+export interface NewsEdit {
+  text: string;
+  start: number;
+  end: number;
+}
+
+const clampSel = (text: string, start: number, end: number): [number, number] => {
+  const a = Math.max(0, Math.min(start, text.length));
+  const b = Math.max(a, Math.min(end, text.length));
+  return [a, b];
+};
+
+/** Bold: the selection between `**` (unwrapped when it already is); nothing chosen, an empty pair. */
+export function newsBold(text: string, start: number, end: number): NewsEdit {
+  const [a, b] = clampSel(text, start, end);
+  if (text.slice(a - 2, a) === "**" && text.slice(b, b + 2) === "**")
+    return {
+      text: text.slice(0, a - 2) + text.slice(a, b) + text.slice(b + 2),
+      start: a - 2,
+      end: b - 2,
+    };
+  const sel = text.slice(a, b);
+  return { text: `${text.slice(0, a)}**${sel}**${text.slice(b)}`, start: a + 2, end: b + 2 };
+}
+
+/** Heading: the paragraph the cursor is in starts with `## ` (removed when it already does). */
+export function newsHeading(text: string, start: number, end: number): NewsEdit {
+  const [a, b] = clampSel(text, start, end);
+  const lineStart = text.lastIndexOf("\n", a - 1) + 1;
+  if (text.startsWith("## ", lineStart))
+    return {
+      text: text.slice(0, lineStart) + text.slice(lineStart + 3),
+      start: Math.max(lineStart, a - 3),
+      end: Math.max(lineStart, b - 3),
+    };
+  return {
+    text: `${text.slice(0, lineStart)}## ${text.slice(lineStart)}`,
+    start: a + 3,
+    end: b + 3,
+  };
+}
+
+/** Link: the selection (or the address itself) as `[words](href)`; null when `href` is not allowed. */
+export function newsLink(text: string, start: number, end: number, href: string): NewsEdit | null {
+  const h = href.trim();
+  if (!isNewsHref(h)) return null;
+  const [a, b] = clampSel(text, start, end);
+  const words =
+    text
+      .slice(a, b)
+      .replace(/[[\]\n]/g, " ")
+      .trim() || h;
+  const md = `[${words}](${h})`;
+  return { text: text.slice(0, a) + md + text.slice(b), start: a, end: a + md.length };
+}
+
+/** Picture: `![caption](key)` as its own paragraph after the paragraph the cursor is in. */
+export function newsPicture(text: string, at: number, key: string, caption: string): NewsEdit {
+  const [a] = clampSel(text, at, at);
+  const next = text.indexOf("\n\n", a);
+  const cut = next < 0 ? text.length : next;
+  const line = `![${caption
+    .replace(/[[\]\n]/g, " ")
+    .trim()
+    .slice(0, SITE_NEWS_LIMITS.caption)}](${key})`;
+  const before = text.slice(0, cut).replace(/\s+$/, "");
+  const after = text.slice(cut).replace(/^\s+/, "");
+  const head = before ? `${before}\n\n` : "";
+  const out = `${head}${line}${after ? `\n\n${after}` : ""}`;
+  const pos = head.length + line.length;
+  return { text: out, start: pos, end: pos };
+}
+
 /** The address part from a title (latin letters and digits; empty when none). */
 export function newsSlug(title: string | null | undefined): string {
   return (title ?? "")
@@ -283,7 +378,7 @@ export function siteNewsProblems(
       return;
     }
     text(`${where}.alt`, i.alt, 200, false);
-    for (const p of siteImageDeclarationProblems(i)) out.push(`${where}: ${p}`);
+    for (const msg of siteImageDeclarationProblems(i)) out.push(`${where}: ${msg}`);
   };
   if (!p || typeof p !== "object") return ["post: not a post"];
   text("title", p.title, SITE_NEWS_LIMITS.title, true);
@@ -365,6 +460,11 @@ export interface PublicNewsList {
   topics: PublicNewsTopicCount[];
   /** The academy's time zone (dates are drawn in it). */
   timeZone: string;
+  /**
+   * The author of the first post of the first page (the /news page's featured post), shown by
+   * the same rule as on the post; null otherwise.
+   */
+  featuredAuthor: PublicNewsAuthor | null;
 }
 
 /** `GET /sites/news/post?host=&slug=`: the post and up to three others to keep reading. */

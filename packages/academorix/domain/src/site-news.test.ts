@@ -4,7 +4,11 @@ import {
   isSiteNewsTopic,
   isSportTopic,
   newsBodyImageKeys,
+  newsBold,
   newsExcerpt,
+  newsHeading,
+  newsLink,
+  newsPicture,
   newsReadMinutes,
   newsSlug,
   newsTopicCounts,
@@ -150,5 +154,44 @@ describe("what the public sees", () => {
     expect(publicNewsSummary(stored, () => null)!.excerpt.en).toBe(
       "Our winter camp is back for four days.",
     );
+  });
+});
+
+describe("the editor's toolbar on the markup", () => {
+  it("bold wraps the selection and unwraps it again", () => {
+    const on = newsBold("Bring the white gi", 10, 18);
+    expect(on).toEqual({ text: "Bring the **white gi**", start: 12, end: 20 });
+    expect(newsBold(on.text, on.start, on.end)).toEqual({
+      text: "Bring the white gi",
+      start: 10,
+      end: 18,
+    });
+    expect(newsBold("ab", 1, 1)).toEqual({ text: "a****b", start: 3, end: 3 });
+  });
+
+  it("heading toggles the paragraph the cursor is in", () => {
+    const on = newsHeading("First.\n\nWhat it costs", 12, 12);
+    expect(on.text).toBe("First.\n\n## What it costs");
+    expect(newsHeading(on.text, on.start, on.end).text).toBe("First.\n\nWhat it costs");
+    expect(parseNewsBody(on.text)[1]).toEqual({ t: "h", text: "What it costs" });
+  });
+
+  it("link takes allowed addresses only", () => {
+    expect(newsLink("Book a trial", 0, 12, "/trial")!.text).toBe("[Book a trial](/trial)");
+    expect(newsLink("", 0, 0, "https://example.com/camp")!.text).toBe(
+      "[https://example.com/camp](https://example.com/camp)",
+    );
+    expect(newsLink("x", 0, 1, "javascript:alert(1)")).toBeNull();
+  });
+
+  it("a picture becomes its own paragraph after the cursor's", () => {
+    const r = newsPicture("One.\n\nTwo.", 2, "img_abcdefgh12", "Swimmers at the pool");
+    expect(r.text).toBe("One.\n\n![Swimmers at the pool](img_abcdefgh12)\n\nTwo.");
+    expect(parseNewsBody(r.text)[1]).toEqual({
+      t: "img",
+      key: "img_abcdefgh12",
+      caption: "Swimmers at the pool",
+    });
+    expect(newsPicture("", 0, "img_abcdefgh12", "").text).toBe("![](img_abcdefgh12)");
   });
 });

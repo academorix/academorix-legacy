@@ -41,6 +41,7 @@ import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site";
+import { liveNewsImages, newsImageDeclarations } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -653,12 +654,18 @@ export async function serveSiteImage(
   const live = await publishedFor(host);
   if (!live) return NOT_FOUND;
   if (!(await budget(live.tenantId))) return { status: "limited" };
-  if (!live.shown.has(q.key)) return NOT_FOUND;
+  // A live news post's picture (site-news.ts) is served like one of the document, under the
+  // strictest declaration any of them makes.
+  const news = await liveNewsImages(live.tenantId);
+  if (!live.shown.has(q.key) && !news.has(q.key)) return NOT_FOUND;
   const [row] = await withTenant(await getOrm(), { tenantID: live.tenantId }, (em) =>
     rowsByKey(em, [q.key]),
   );
   if (!row || row.purged_at) return NOT_FOUND;
-  const d = strictestDeclaration(declarationOf(row), siteImageDeclarations(live.doc).get(q.key));
+  const d = strictestDeclaration(
+    strictestDeclaration(declarationOf(row), siteImageDeclarations(live.doc).get(q.key)),
+    news.get(q.key),
+  );
   const tagged = d?.people === "athletes" ? d.athletes : [];
   if (tagged.length > SITE_IMAGE_MAX_ATHLETES) return NOT_FOUND;
   const consent = await consentsFor(live.tenantId, tagged);
@@ -778,7 +785,10 @@ export async function removeSiteImages(
   return rows.length;
 }
 
-/** The draft and published documents' pictures, by key, with every declaration they make. */
+/**
+ * The draft and published documents' pictures, by key, with every declaration they make; the
+ * academy's news posts count as documents too (site-news.ts), drafts included.
+ */
 async function documentDeclarations(em: EntityManager): Promise<Map<string, SiteImageDeclaration>> {
   const [row] = await em.execute<
     {
@@ -790,6 +800,8 @@ async function documentDeclarations(em: EntityManager): Promise<Map<string, Site
   for (const d of [row?.draft, row?.published])
     for (const [k, v] of siteImageDeclarations(d ?? null))
       out.set(k, strictestDeclaration(out.get(k), v)!);
+  for (const [k, v] of await newsImageDeclarations(em))
+    out.set(k, strictestDeclaration(out.get(k), v)!);
   return out;
 }
 

@@ -13,7 +13,8 @@
     position: relative;
     display: grid;
     align-items: center;
-    min-height: min(86svh, 820px);
+    /* The whole first screen under the header, at any size. */
+    min-height: calc(100svh - var(--ld-header-h));
     padding-block: clamp(40px, 6vw, 88px);
     overflow: clip;
     background: var(--background);
@@ -22,7 +23,8 @@
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    width: 66%;
+    /* From just inside the text column to the edge: wider screens get more photo, never less. */
+    width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
   }
   /* The photo fades out on its reading-start side, where the bars take over. */
   .aj-hero-photo {
@@ -165,7 +167,7 @@
     inset-block: 0;
     inset-inline-end: 0;
     z-index: 2;
-    width: 66%;
+    width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
     pointer-events: none;
   }
   /* The AI card on the photo: what Academorix AI prepared for this sport. */

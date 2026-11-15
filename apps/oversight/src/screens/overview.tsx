@@ -10,7 +10,7 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
@@ -31,6 +31,7 @@ import {
   useSafetyText,
 } from "@/components/kit";
 import { useAssistantPanel } from "@/lib/assistant";
+import { useAddressValue } from "@/lib/address";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -626,12 +627,18 @@ export function OverviewScreen({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { date } = useFmt();
   const names = useNames();
-  const [period, setPeriod] = useState<OverviewPeriod>("30d");
-  const [scope, setScope] = useState(ALL);
-  const overview = useOverview({ period, ...(scope === ALL ? {} : { scope }) });
   const offices = session.profile.organisation.offices.filter(
     (o) => session.reach.all || session.reach.officeIds.includes(o.id),
   );
+  // The period and the office are in the address (`?period=term&scope=<office id>`): a reload or
+  // a colleague's link opens the same view. A value the address cannot hold falls back.
+  const [periodParam, setPeriodParam] = useAddressValue("period");
+  const [scopeParam, setScopeParam] = useAddressValue("scope");
+  const period = PERIODS.find((p) => p === periodParam) ?? "30d";
+  const scope = offices.find((o) => o.id === scopeParam)?.id ?? ALL;
+  const setPeriod = (next: OverviewPeriod) => setPeriodParam(next === "30d" ? null : next);
+  const setScope = (next: string) => setScopeParam(next === ALL ? null : next);
+  const overview = useOverview({ period, ...(scope === ALL ? {} : { scope }) });
   const data = overview.data;
   return (
     <div className="space-y-5">

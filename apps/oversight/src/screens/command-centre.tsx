@@ -4,7 +4,6 @@ import { ArrowUpRightFromSquare, ListCheck, TriangleExclamation, Xmark } from "@
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
-import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
@@ -25,6 +24,7 @@ import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
+import { useAddressValue } from "@/lib/address";
 import { useDrawers } from "@/lib/drawer";
 import { sameDay, useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -453,7 +453,13 @@ export function CommandCentreScreen({ session }: { session: OversightSession }) 
   const { t } = useI18n();
   const { longDate, time, ago } = useFmt();
   const navigate = useNavigate();
-  const [scope, setScope] = useState(ALL);
+  // The office is in the address (`?scope=<office id>`), as on the Overview.
+  const [scopeParam, setScopeParam] = useAddressValue("scope");
+  const scope =
+    session.profile.organisation.offices.find(
+      (o) => o.id === scopeParam && (session.reach.all || session.reach.officeIds.includes(o.id)),
+    )?.id ?? ALL;
+  const setScope = (next: string) => setScopeParam(next === ALL ? null : next);
   const wall = useWall(scope === ALL ? {} : { scope });
   return (
     <div className="space-y-5">

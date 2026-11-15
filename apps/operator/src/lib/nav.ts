@@ -27,6 +27,7 @@ export type NavIcon =
   | "history"
   | "words"
   | "templates"
+  | "policies"
   | "ai";
 
 export interface NavItem {
@@ -82,8 +83,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     ],
   },
   {
-    // The platform's website words and starter templates (boards OpsWordCatalogue,
-    // OpsStarterTemplates): for operators with the website capability; publishing needs a second one.
+    // The platform's website words, starter templates and policy templates (boards OpsWordCatalogue,
+    // OpsStarterTemplates; the policy templates have no board): for operators with the website capability; publishing needs a second one.
     id: "website",
     labelKey: "ops.section.website",
     items: [
@@ -101,6 +102,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.templates",
         crumbKey: "ops.templates.title",
         icon: "templates",
+        cap: "website_content",
+      },
+      {
+        id: "policies",
+        to: "/website/policies",
+        labelKey: "ops.nav.policies",
+        crumbKey: "ops.policies.title",
+        icon: "policies",
         cap: "website_content",
       },
     ],

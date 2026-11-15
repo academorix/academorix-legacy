@@ -1,0 +1,239 @@
+import { CircleCheck, ClockArrowRotateLeft, FileText, Pencil } from "@gravity-ui/icons";
+import { Button, Chip, toast } from "@heroui/react";
+import { SITE_POLICY_SHOWN_IN, type SitePolicyRecordKind } from "@academorix/domain";
+import { useState } from "react";
+
+import { DetailDrawer } from "@/components/detail-drawer";
+import { PolicyEditorDrawer } from "@/components/website/policy-editor";
+import { LoadFailed, NoWebsiteAccess } from "@/components/website/states";
+import { useI18n } from "@/lib/i18n";
+import { usePoliciesLoad } from "@/lib/policies-data";
+import type { PolicyCard } from "@/lib/policies-view";
+import { moment } from "@/lib/website-dates";
+import { PageHeader } from "@/ui";
+import { Skeleton } from "@heroui/react";
+
+/*
+ * Ops → Website → Policy templates (no board; the shape follows Starter templates and the Website
+ * editor's Policies panel): the starting text for an academy's privacy, refund and terms pages.
+ * One card per kind with its newest version, where it shows on an academy site and its versions;
+ * "New version" opens the text for editing in English, Arabic and Russian. Publishing a version
+ * changes what new academies start from and what an academy is asked to review; it never changes a
+ * page an academy has already published.
+ */
+
+export function PoliciesScreen() {
+  const load = usePoliciesLoad();
+  const { t } = useI18n();
+  const head = (
+    <PageHeader description={t("ops.policies.description")} title={t("ops.policies.title")} />
+  );
+  if (load.status === "loading")
+    return (
+      <div className="space-y-4">
+        {head}
+        <div
+          aria-busy="true"
+          aria-label={t("ops.policies.reading")}
+          className="grid gap-4 lg:grid-cols-3"
+          role="status"
+        >
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-60 w-full rounded-surface" />
+          ))}
+        </div>
+      </div>
+    );
+  if (load.status === "forbidden")
+    return (
+      <div className="space-y-4">
+        {head}
+        <NoWebsiteAccess title={t("ops.policies.noAccessTitle")} />
+      </div>
+    );
+  if (load.status === "error")
+    return (
+      <div className="space-y-4">
+        {head}
+        <LoadFailed error={load.error} title={t("ops.policies.errorTitle")} onRetry={load.retry} />
+      </div>
+    );
+  return <PoliciesReady load={load} />;
+}
+
+function PoliciesReady({
+  load,
+}: {
+  load: Extract<ReturnType<typeof usePoliciesLoad>, { status: "ready" }>;
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState<SitePolicyRecordKind | null>(null);
+  const [versionsOf, setVersionsOf] = useState<PolicyCard | null>(null);
+  const card = load.cards.find((c) => c.kind === editing) ?? null;
+  return (
+    <div className="space-y-4">
+      <PageHeader description={t("ops.policies.description")} title={t("ops.policies.title")} />
+      <ul aria-label={t("ops.policies.title")} className="grid gap-4 lg:grid-cols-3">
+        {load.cards.map((c) => (
+          <li key={c.kind} className="h-full">
+            <PolicyCardView
+              card={c}
+              onEdit={() => setEditing(c.kind)}
+              onVersions={() => setVersionsOf(c)}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">{t("ops.policies.rule")}</p>
+      <PolicyEditorDrawer
+        kind={editing}
+        latest={card?.latest ?? null}
+        noteMax={load.noteMax}
+        onClose={() => setEditing(null)}
+        onPublish={async (content, note) => {
+          const kind = editing!;
+          const version = await load.publish(kind, content, note);
+          toast.success(
+            t("ops.policies.publishedToast", { kind: t(`ops.policies.kind.${kind}`), version }),
+          );
+        }}
+      />
+      <VersionsDrawer card={versionsOf} onClose={() => setVersionsOf(null)} />
+    </div>
+  );
+}
+
+function PolicyCardView({
+  card,
+  onEdit,
+  onVersions,
+}: {
+  card: PolicyCard;
+  onEdit: () => void;
+  onVersions: () => void;
+}) {
+  const { t, locale, format } = useI18n();
+  const latest = card.latest;
+  const name = t(`ops.policies.kind.${card.kind}`);
+  const title = latest ? (latest.content.title[locale as "en"] ?? latest.content.title.en) : null;
+  return (
+    <article
+      aria-label={name}
+      className="flex h-full flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-3 text-base font-semibold">
+          <span
+            aria-hidden
+            className="grid size-8 place-items-center rounded-control border border-separator text-accent-soft-foreground"
+          >
+            <FileText className="size-4" />
+          </span>
+          {name}
+        </h2>
+        {latest ? (
+          <Chip color="success" size="sm" variant="soft">
+            <CircleCheck aria-hidden className="size-3" />
+            <Chip.Label>{t("ops.policies.versionNo", { version: latest.version })}</Chip.Label>
+          </Chip>
+        ) : (
+          <Chip size="sm" variant="secondary">
+            <Chip.Label>{t("ops.policies.noTemplate")}</Chip.Label>
+          </Chip>
+        )}
+      </div>
+      {latest ? (
+        <>
+          <p className="text-sm font-semibold" dir="auto">
+            {title}
+          </p>
+          <p className="text-sm text-muted">
+            {t("ops.policies.sectionCount", { count: latest.content.sections.length })}
+          </p>
+          <p className="text-xs text-muted">
+            {t("ops.policies.publishedBy", {
+              name: latest.publishedBy,
+              at: moment(format, latest.publishedAt, (time) => t("ops.words.today", { time })),
+            })}
+          </p>
+          {latest.note ? (
+            <p className="text-sm text-muted" dir="auto">
+              {`“${latest.note}”`}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-sm text-muted">{t("ops.policies.noTemplateBody")}</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">{t("ops.policies.shownIn")}</span>
+        {SITE_POLICY_SHOWN_IN[card.kind].map((place) => (
+          <Chip key={place} size="sm" variant="secondary">
+            <Chip.Label>{t.dynamic(`ops.policies.place.${place}`, place)}</Chip.Label>
+          </Chip>
+        ))}
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-separator pt-3">
+        <Button
+          isDisabled={card.versions.length === 0}
+          size="sm"
+          variant="ghost"
+          onPress={onVersions}
+        >
+          <ClockArrowRotateLeft aria-hidden className="size-4" />
+          {t("ops.policies.versions")}
+        </Button>
+        <Button size="sm" variant="primary" onPress={onEdit}>
+          <Pencil aria-hidden className="size-4" />
+          {t("ops.policies.newVersion")}
+        </Button>
+      </div>
+    </article>
+  );
+}
+
+function VersionsDrawer({ card, onClose }: { card: PolicyCard | null; onClose: () => void }) {
+  const { t, format } = useI18n();
+  return (
+    <DetailDrawer
+      eyebrow={card ? t(`ops.policies.kind.${card.kind}`) : undefined}
+      isOpen={card !== null}
+      title={t("ops.policies.versions")}
+      onClose={onClose}
+    >
+      {card ? (
+        <ul aria-label={t("ops.policies.versions")} className="flex flex-col gap-1">
+          {card.versions.map((v) => (
+            <li
+              key={v.version}
+              className="flex items-start justify-between gap-3 rounded-control px-2 py-2"
+            >
+              <div className="flex items-start gap-4">
+                <span className="w-8 text-sm font-bold tabular-nums">
+                  {t("ops.policies.versionNo", { version: v.version })}
+                </span>
+                <div className="text-sm">
+                  <p>{v.publishedBy}</p>
+                  <p className="text-xs text-muted">
+                    {moment(format, v.publishedAt, (time) => t("ops.words.today", { time }))}
+                  </p>
+                  {v.note ? (
+                    <p className="mt-1 text-xs text-muted" dir="auto">
+                      {`“${v.note}”`}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              {v.version === card.latest?.version ? (
+                <Chip color="success" size="sm" variant="soft">
+                  <CircleCheck aria-hidden className="size-3" />
+                  <Chip.Label>{t("ops.policies.newest")}</Chip.Label>
+                </Chip>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </DetailDrawer>
+  );
+}

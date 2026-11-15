@@ -12,6 +12,7 @@ import {
   Font,
   House,
   Key,
+  FileText,
   LayoutHeaderCells,
   LayoutSideContentLeft,
   ListCheck,
@@ -67,6 +68,7 @@ const ICONS: Record<NavIcon, Icon> = {
   history: Clock,
   words: Font,
   templates: LayoutHeaderCells,
+  policies: FileText,
   ai: AiMark,
 };
 

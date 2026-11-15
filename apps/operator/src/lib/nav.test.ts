@@ -29,9 +29,11 @@ test("each capability shows exactly its items", () => {
   assert.ok(!config.includes("operators") && !config.includes("tickets"));
   // `billing` gates actions on an academy's page, not a navigation item.
   assert.deepEqual(ids(["billing"]), ids([]));
-  // The website content capability shows Words and Templates, and nothing else.
+  // The website content capability shows Words, Templates and Policy templates, and nothing else.
   const website = ids(["website_content"]);
-  assert.ok(website.includes("words") && website.includes("templates"));
+  assert.ok(
+    website.includes("words") && website.includes("templates") && website.includes("policies"),
+  );
   assert.ok(!website.includes("operators") && !website.includes("invites"));
   assert.ok(!ids(["support", "roster", "platform_config"]).includes("words"));
   assert.equal(
@@ -68,6 +70,7 @@ test("every shipped route is in the model, once", () => {
     "/history",
     "/website/words",
     "/website/templates",
+    "/website/policies",
     "/ai/spend",
     "/ai/feedback",
   ])

@@ -16,6 +16,7 @@ export function DetailDrawer({
   eyebrow,
   children,
   footer,
+  wide = false,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -23,6 +24,8 @@ export function DetailDrawer({
   eyebrow?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** A form with several fields side by side (a policy text): 640 px instead of 440. */
+  wide?: boolean;
 }) {
   const { t } = useI18n();
   const headingId = useId();
@@ -32,7 +35,7 @@ export function DetailDrawer({
       <Drawer.Content className="ltr:justify-end rtl:justify-start" placement="right">
         <Drawer.Dialog
           aria-labelledby={headingId}
-          className="flex h-full w-[440px] max-w-[calc(100vw-2rem)] flex-col"
+          className={`flex h-full max-w-[calc(100vw-2rem)] flex-col ${wide ? "w-[640px]" : "w-[440px]"}`}
         >
           <Drawer.CloseTrigger aria-label={t("ops.drawer.close")} />
           <Drawer.Header>

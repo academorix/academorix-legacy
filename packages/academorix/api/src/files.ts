@@ -61,6 +61,9 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
+  // marketing (sites revamp): a picture on the academy's public website (registered through
+  // `registerSiteImage`; the public site serves it only by the picture rule).
+  "site_image",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

@@ -1,0 +1,232 @@
+/**
+ * The academy website revamp (sites revamp, 15 Nov 2026): the Website editor's news posts, the
+ * Assistant's drafts and scheduled publishing, the booking form settings, publishable widget keys
+ * and saved widgets, the site's pictures, the coaches' own answers, a preview of a document that is
+ * not saved, the Results switches of a team, and an organisation's website hub.
+ *
+ * Served by `marketing` (`/marketing/site/…`), `competition` (`/competition/…/site`) and `tenancy`
+ * (`/organizations/:id/website-hub`). Tenant and scope always come from the session; every write
+ * carries an idempotency key. Views carry the server's decisions (`canManage`, `editable`,
+ * `canEdit`), so no screen recomputes a permission.
+ */
+import type {
+  Iso,
+  OrgHubSaveInput,
+  OrgHubSettingsWire,
+  SavedWidgetKind,
+  SavedWidgetSettings,
+  SavedWidgetsWire,
+  SavedWidgetWire,
+  SiteAssistantDraftListWire,
+  SiteAssistantDraftWire,
+  SiteDocumentV2,
+  SiteFormSettings,
+  SiteImagePeople,
+  SiteLocale,
+  SiteNewsListWire,
+  SiteNewsPostInput,
+  SiteNewsPostWire,
+  SiteScheduleViewWire,
+  WidgetCheckWire,
+  WidgetKeyKind,
+  WidgetKeysWire,
+  WidgetKeyWire,
+  WidgetUsageWire,
+} from "@academorix/domain";
+
+import type { Idempotent } from "./idempotency";
+import type { SitePreviewView } from "./marketing";
+
+// ───────────────────────────── the site's pictures ─────────────────────────────
+
+/** A picture's widths: being checked and made, ready, or failed (the file service's answer). */
+export type SiteImageState = "checking" | "ready" | "failed";
+
+/** A picture registered for the website (`services/comms/marketing/site-images.ts`). */
+export interface SiteImageView {
+  /** `img_…`: what the draft names. */
+  key: string;
+  people: SiteImagePeople;
+  /** The athletes tagged (`ath_…`); editors only, never public. */
+  athletes: readonly string[];
+  width: number | null;
+  height: number | null;
+  state: SiteImageState;
+  removed: "unused" | "withdrawn" | null;
+  /** "Checked at save: N of M" for a picture of athletes; null when none is tagged. */
+  consent: { shown: number; tagged: number } | null;
+}
+
+export interface SiteImageDeclarationInput {
+  people: SiteImagePeople;
+  /** Every athlete in the picture when `people` is "athletes" (at most 40). */
+  athletes?: readonly string[];
+}
+
+// ───────────────────────────── booking forms ─────────────────────────────
+
+export interface SiteFormProgramme {
+  ref: string;
+  label: string;
+  place: string | null;
+  trialDates: number;
+  full: boolean;
+}
+
+export interface SiteFormPerson {
+  userId: string;
+  name: string;
+}
+
+/** `GET /marketing/site/forms` (canvas EditorForms). */
+export interface SiteFormSettingsView {
+  settings: SiteFormSettings;
+  smsReady: boolean;
+  /** The verified text message provider (`unifonic`, `twilio`), or null. */
+  smsProvider: string | null;
+  programmes: readonly SiteFormProgramme[];
+  /** "Enrolment team · 3": the members who work leads. */
+  team: readonly SiteFormPerson[];
+  /** "Add someone": staff who may get the notice. */
+  people: readonly SiteFormPerson[];
+  updatedAt: Iso | null;
+}
+
+// ───────────────────────────── results (competition) ─────────────────────────────
+
+/** One team as the Results section and the team's page see it. */
+export interface TeamSiteView {
+  teamId: string;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  showResults: boolean;
+  /** Always true for an under-9 team (it cannot be turned off). */
+  hideScores: boolean;
+  underNine: boolean;
+  competition: string | null;
+  format: string | null;
+  matches: number;
+  editable: boolean;
+  updatedAt: Iso | null;
+  /** The coach who enters the score (head coach first); null when none. */
+  coach: { userId: string; name: string } | null;
+}
+
+// ───────────────────────────── coaches ─────────────────────────────
+
+/** A chosen coach's own answer to "Show me on the academy website" (the editor's chips). */
+export interface SiteCoachAnswer {
+  ref: string;
+  /** true "Shown", false "Said no", null "Asked, waiting". */
+  shows: boolean | null;
+  answeredAt: Iso | null;
+}
+
+export interface WebsiteApi {
+  // news posts (canvas SiteNewsMore, `site-news.ts`)
+  listSiteNews(): Promise<SiteNewsListWire>;
+  siteNewsPost(id: string): Promise<SiteNewsPostWire>;
+  createSiteNews(input: Idempotent & { post: SiteNewsPostInput }): Promise<SiteNewsPostWire>;
+  saveSiteNews(
+    input: Idempotent & { id: string; version: number; post: SiteNewsPostInput },
+  ): Promise<SiteNewsPostWire>;
+  /** Publish now, or at `at` (a schedule within a year). */
+  publishSiteNews(
+    input: Idempotent & { id: string; version: number; at: string | null },
+  ): Promise<SiteNewsPostWire>;
+  unpublishSiteNews(input: Idempotent & { id: string; version: number }): Promise<SiteNewsPostWire>;
+  deleteSiteNews(input: Idempotent & { id: string }): Promise<{ deleted: boolean }>;
+
+  // the Assistant's drafts (canvas EditorAssistant, `site-assistant.ts`)
+  siteAssistantDrafts(): Promise<SiteAssistantDraftListWire>;
+  draftSiteSection(
+    input: Idempotent & { pageId: string; sectionId: string; locale: SiteLocale; ask: string },
+  ): Promise<SiteAssistantDraftWire>;
+  draftSiteTranslation(
+    input: Idempotent & { pageId: string; locale: SiteLocale },
+  ): Promise<SiteAssistantDraftWire>;
+  placeSiteDraft(input: Idempotent & { id: string }): Promise<SiteAssistantDraftWire>;
+  approveSiteDraft(
+    input: Idempotent & { id: string; readerLocale: string | null },
+  ): Promise<SiteAssistantDraftWire>;
+  discardSiteDraft(input: Idempotent & { id: string }): Promise<SiteAssistantDraftWire>;
+
+  // scheduled publishing (canvas EditorSchedule, `site-schedule.ts`)
+  siteSchedule(): Promise<SiteScheduleViewWire>;
+  setSiteSchedule(
+    input: Idempotent & { runAt: string; version: number },
+  ): Promise<SiteScheduleViewWire>;
+  includeInSiteSchedule(input: Idempotent & { version: number }): Promise<SiteScheduleViewWire>;
+  cancelSiteSchedule(input: Idempotent): Promise<SiteScheduleViewWire>;
+  restoreSiteSchedule(input: Idempotent & { id: string }): Promise<SiteScheduleViewWire>;
+
+  // booking form settings (canvas EditorForms, `site-forms.ts`)
+  siteFormSettings(): Promise<SiteFormSettingsView>;
+  /** A PUT of the whole settings: naturally idempotent (the server takes no key). */
+  saveSiteFormSettings(settings: SiteFormSettings): Promise<SiteFormSettingsView>;
+
+  // publishable widget keys, Check my site and usage (canvas EmbedKeys / EmbedUsage)
+  listWidgetKeys(): Promise<WidgetKeysWire>;
+  createWidgetKey(
+    input: Idempotent & { name: string; kind: WidgetKeyKind; sites: readonly string[] },
+  ): Promise<WidgetKeyWire>;
+  /** Add or remove one allowed site. */
+  changeWidgetKeySites(
+    input: Idempotent & { id: string; add: string | null; remove: string | null },
+  ): Promise<WidgetKeyWire>;
+  rotateWidgetKey(input: Idempotent & { id: string; grace: boolean }): Promise<WidgetKeyWire>;
+  /** Needs a fresh second factor (`step_up_required`): retry with the same key after it. */
+  revokeWidgetKey(
+    input: Idempotent & { id: string; reason: string | null },
+  ): Promise<WidgetKeysWire>;
+  dismissWidgetHost(input: Idempotent & { id: string; host: string }): Promise<WidgetKeyWire>;
+  checkWidgetPage(url: string): Promise<WidgetCheckWire>;
+  widgetUsage(days: 7 | 30): Promise<WidgetUsageWire>;
+
+  // saved widgets (canvas EmbedSetup step 6, the Widgets tab, `site-widgets.ts`)
+  listSavedWidgets(): Promise<SavedWidgetsWire>;
+  createSavedWidget(
+    input: Idempotent & { name: string; widget: SavedWidgetKind; settings: SavedWidgetSettings },
+  ): Promise<SavedWidgetWire>;
+  saveSavedWidget(
+    input: Idempotent & {
+      id: string;
+      name: string;
+      widget: SavedWidgetKind;
+      settings: SavedWidgetSettings;
+    },
+  ): Promise<SavedWidgetWire>;
+  deleteSavedWidget(input: Idempotent & { id: string }): Promise<{ deleted: boolean }>;
+
+  // the site's pictures (content contract §2, `site-images.ts`)
+  listSiteImages(): Promise<{ images: readonly SiteImageView[] }>;
+  /** Register an uploaded `site_image` file (the caller's own upload) for the website. */
+  registerSiteImage(
+    input: Idempotent & SiteImageDeclarationInput & { fileId: string },
+  ): Promise<SiteImageView>;
+  updateSiteImage(
+    input: Idempotent & SiteImageDeclarationInput & { key: string },
+  ): Promise<SiteImageView>;
+  /** A 5-minute link to one width of a picture, for the editor's own thumbnails. */
+  siteImagePreviewUrl(key: string, width: number): Promise<{ url: string; expiresAt: Iso }>;
+
+  // the chosen coaches' own answers (the CoachConsent chips)
+  siteCoachAnswers(refs: readonly string[]): Promise<{ answers: readonly SiteCoachAnswer[] }>;
+
+  /** A frame handle for a document that is NOT saved (Start's template preview; 5 minutes). */
+  mintSitePreviewDocument(token: string, document: SiteDocumentV2): Promise<SitePreviewView>;
+
+  // results: a team's two website switches (decision 06-E, canvas EditorResults)
+  siteResultTeams(): Promise<{ teams: readonly TeamSiteView[] }>;
+  teamSite(teamId: string): Promise<TeamSiteView>;
+  saveTeamSite(
+    input: Idempotent & { teamId: string; showResults: boolean; hideScores: boolean },
+  ): Promise<TeamSiteView>;
+
+  // an organisation's website hub (board SiteOrgHub)
+  orgSiteHub(organizationId: string): Promise<OrgHubSettingsWire>;
+  saveOrgSiteHub(
+    input: Idempotent & OrgHubSaveInput & { organizationId: string },
+  ): Promise<OrgHubSettingsWire>;
+}

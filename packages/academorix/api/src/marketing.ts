@@ -526,11 +526,19 @@ export interface SiteEditorV2View {
   /** The caller may choose fee plans and show fees (commerce decides). */
   canShowFees: boolean;
   canEdit: boolean;
+  /** The template the draft was started from (the Design tab's template card); null = none. */
+  template: string | null;
+  /** Who saved the draft since it last went live (EditorHistory); `you` marks the caller. */
+  editedBy: readonly { name: string | null; you: boolean }[];
+  /** For an editor who can't publish the brand: up to three names who can ("Ask Khalid …"). */
+  brandPublishers: readonly string[];
 }
 
 export interface SaveSiteV2Input extends Idempotent {
   version: number;
   draft: SiteDocumentV2;
+  /** Start only: the template the draft is made from (kept until another Start). */
+  template?: string | null;
 }
 
 /** How each half of a Publish went. The only half state possible is brand new, site old. */
@@ -601,6 +609,17 @@ export interface SitePreviewView {
 
 /** The kinds of record a published website can name (`GET /marketing/site/references`). */
 export type SiteReferenceKind = "team" | "plan" | "trial" | "branch";
+
+/** `GET /marketing/site/references`: the ids, and per id its public label and the pages showing it. */
+export interface SiteReferences {
+  ids: string[];
+  refs: readonly {
+    id: string;
+    /** The label the website gives the record (site's first language); null when none. */
+    label: string | null;
+    pages: readonly { id: string; path: string; title: string }[];
+  }[];
+}
 
 // ───────────────────────────── referrals (row 15.25) ─────────────────────────────
 
@@ -764,7 +783,7 @@ export interface MarketingApi {
    * PUBLISHED website names, limited to those the caller may read (each owner decides). Empty
    * while `sites.builder` is off. Drives the "Shown on the website" chips.
    */
-  siteReferences(kind: SiteReferenceKind): Promise<{ ids: string[] }>;
+  siteReferences(kind: SiteReferenceKind): Promise<SiteReferences>;
   // SMS provider (notifications)
   smsProvider(): Promise<SmsProviderView>;
   updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;

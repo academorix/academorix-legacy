@@ -51,6 +51,7 @@ import { WebsiteHistory } from "./history";
 import { PagesTab, type PageAction, type Selection } from "./pages-tab";
 import { PreviewFrame } from "./preview-frame";
 import { useGoingBack } from "./going-back";
+import { PoliciesDrawer } from "./policies-drawer";
 import { PublishDialog } from "./publish-dialog";
 import { PublishResultNotice } from "./publish-result";
 import { SectionForm } from "./section-forms";
@@ -58,6 +59,7 @@ import { SectionLibrary } from "./section-library";
 import { ActionsMenu, type SectionAction } from "./section-list";
 import { SettingsDrawer } from "./settings-drawer";
 import type { WebsiteEditorSlots } from "./slot-types";
+import { WordsDrawer } from "./words-drawer";
 import { WebsiteStart } from "./start";
 import { StandingChip, TopBar } from "./top-bar";
 import { useSharedWebsiteDraft } from "./use-shared-website-draft";
@@ -211,6 +213,8 @@ function EditorBody({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [formsOpen, setFormsOpen] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
   const openForms = useCallback(() => setFormsOpen(true), []);
   const preview = useSitePreview(!!siteOrigin);
   const RowMarker = useRowMarker(slots.SectionMarker);
@@ -696,6 +700,8 @@ function EditorBody({
             onPreviewSelect(id);
           }}
           onOpenChange={setSettingsOpen}
+          onOpenPolicies={() => setPoliciesOpen(true)}
+          onOpenWords={() => setWordsOpen(true)}
           onBeforeRevert={draft.pauseSaves}
           onReverted={onReverted}
         />
@@ -726,6 +732,18 @@ function EditorBody({
           open={historyOpen}
           onClose={() => setHistoryOpen(false)}
           onRestored={onReverted}
+        />
+        <WordsDrawer
+          academyName={academyName}
+          isOpen={wordsOpen}
+          lang={lang}
+          onOpenChange={setWordsOpen}
+        />
+        <PoliciesDrawer
+          {...lp}
+          isOpen={policiesOpen}
+          siteHost={siteHost}
+          onOpenChange={setPoliciesOpen}
         />
         <FormsSettingsDrawer
           academyName={academyName}

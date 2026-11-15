@@ -54,14 +54,24 @@ import { useOwnDomainLine, usePlaceName } from "./publish-words";
  *                       website domains, and the Own domain add-on line from the price book
  *   App                 which app the site promotes and where (canvas EditorApp, editor-app.tsx)
  *   Generated pages     the switches of the document's `generated` block
+ *   Words and policies  the academy's own words for the fixed list (Words) and its policies, the
+ *                       trial and VAT words (Policies), each in its own drawer
  *   Going back          take the website offline; back to the classic site (both confirmed, both
  *                       with a fresh second factor)
  * One page: which page, its search title and description, sharing image, hide from search.
  */
 
 type Mode = "site" | "page";
-type Jump = "seo" | "languages" | "address" | "app" | "generated" | "back";
-const JUMPS: readonly Jump[] = ["seo", "languages", "address", "app", "generated", "back"];
+type Jump = "seo" | "languages" | "address" | "app" | "generated" | "wording" | "back";
+const JUMPS: readonly Jump[] = [
+  "seo",
+  "languages",
+  "address",
+  "app",
+  "generated",
+  "wording",
+  "back",
+];
 
 export function SettingsDrawer({
   isOpen,
@@ -73,10 +83,15 @@ export function SettingsDrawer({
   onReverted,
   onBeforeRevert,
   onGoToSection,
+  onOpenWords,
+  onOpenPolicies,
   ...lp
 }: LangProps & {
   /** Close the settings and select a section (App: "Open in Pages"). */
   onGoToSection?: (id: string) => void;
+  /** Open the Words and Policies drawers (canvas EditorWords, SitePolicies). */
+  onOpenWords?: () => void;
+  onOpenPolicies?: () => void;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   doc: SiteDocumentV2;
@@ -140,6 +155,8 @@ export function SettingsDrawer({
             view={view}
             onBeforeRevert={onBeforeRevert}
             onGoToSection={onGoToSection}
+            onOpenPolicies={onOpenPolicies}
+            onOpenWords={onOpenWords}
             onReverted={onReverted}
           />
         ) : page ? (
@@ -171,9 +188,13 @@ function WholeSite({
   onReverted,
   onBeforeRevert,
   onGoToSection,
+  onOpenWords,
+  onOpenPolicies,
   ...lp
 }: LangProps & {
   onGoToSection?: (id: string) => void;
+  onOpenWords?: () => void;
+  onOpenPolicies?: () => void;
   doc: SiteDocumentV2;
   view: SiteEditorV2View;
   edit: (f: (d: SiteDocumentV2) => SiteDocumentV2, key?: string) => void;
@@ -276,6 +297,35 @@ function WholeSite({
           "generated",
           t("console.website.settings.generated"),
           <Generated doc={doc} edit={edit} />,
+        )}
+        {part(
+          "wording",
+          t("console.website.settings.wording"),
+          <div className="grid gap-3 rounded-lg border border-separator bg-surface p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid min-w-0 flex-1 gap-0.5">
+                <b className="type-small">{t("console.website.words.title")}</b>
+                <span className="type-caption text-muted">
+                  {t("console.website.settings.wordsHelp")}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" onPress={onOpenWords}>
+                {t("console.website.settings.openPart")}
+              </Button>
+            </div>
+            <hr className="border-separator" />
+            <div className="flex items-start gap-3">
+              <span className="grid min-w-0 flex-1 gap-0.5">
+                <b className="type-small">{t("console.website.policies.title")}</b>
+                <span className="type-caption text-muted">
+                  {t("console.website.settings.policiesHelp")}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" onPress={onOpenPolicies}>
+                {t("console.website.settings.openPart")}
+              </Button>
+            </div>
+          </div>,
         )}
         {part(
           "back",

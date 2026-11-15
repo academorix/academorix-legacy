@@ -11,12 +11,14 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
 import { customDomainRemoved } from "./events";
 import { getOrm } from "./orm";
+import { mailDomainNotice, maskAddress } from "./domain-notices";
 import { planOf } from "./plans";
 
 /*
@@ -36,16 +38,27 @@ import { planOf } from "./plans";
  *
  * Once DNS is verified the hostname is registered with Cloudflare for SaaS (cloudflare.ts), which
  * issues the certificate: Added → DNS verified → Certificate issued → Live. A cron re-checks
- * every domain that isn't live yet every 10 minutes for its first 72 hours. New apex domains
- * (`example.com`) are refused in v1 — they need CNAME flattening at the customer's DNS host.
+ * every domain that isn't live yet every 5 minutes for 14 days, then pauses until the owner presses
+ * "Check now" (which starts another 14 days). New apex domains (`example.com`) are refused in v1 —
+ * they need CNAME flattening at the customer's DNS host.
+ *
+ * A LIVE domain is checked once a day (`domain-health.ts`, boards EditorDomain and EditorHubDomain
+ * "Status afterwards"): DNS records and certificate. A changed record or a failing certificate
+ * "needs attention": the people who manage it are emailed, the domain keeps serving for 7 days
+ * (`grace_until`), and if the problem is still there it goes back to Added and visitors see the
+ * academy's free address. The board's "Send these steps by email" is
+ * `POST /tenancy/domains/:domainId/email-steps` (domain-notices.ts).
  */
 
 export const MAX_DOMAINS = 5;
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 /** Hosts that are ours: an academy can't claim them (figentra.com is not served by us). */
 const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
-/** How long a domain that isn't live yet is re-checked in the background. */
-const RECHECK_HOURS = 72;
+/** How often, and for how long, a domain that isn't live yet is re-checked in the background. */
+export const CHECK_EVERY_MINUTES = 5;
+export const WATCH_DAYS = 14;
+/** How long a live domain that needs attention keeps serving before it goes back to Added. */
+export const GRACE_DAYS = 7;
 
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 /**
@@ -87,6 +100,33 @@ export interface CustomDomainView {
   liveAt: string | null;
   /** Cloudflare's reason when the certificate is stuck; null otherwise. */
   certificateProblem: string | null;
+  /** The name of the member who added it, as it was then ("Added … by Mariam Saleh"). */
+  createdByName: string | null;
+  /** What the last check found at the routing name when it points elsewhere ("parking.registrar.example"). */
+  foundCname: string | null;
+  /** When the certificate ends (ISO), once it is issued. */
+  certificateValidUntil: string | null;
+  /** A hub's main address: the free address forwards to it once it is live. */
+  isMain: boolean;
+  /** Not live yet: how often the background check runs, until when, and whether it is paused. */
+  checkEveryMinutes: number;
+  checkingUntil: string | null;
+  checkingPaused: boolean;
+  /** The daily check of a live domain; null until the first. */
+  health: DomainHealthView | null;
+}
+
+/** The daily check of a live domain (board "Status afterwards"). */
+export interface DomainHealthView {
+  status: "healthy" | "attention";
+  checkedAt: string;
+  /** `found` records, or what is wrong with them. */
+  dns: "found" | "changed" | "missing";
+  /** The value at the routing name when it changed. */
+  foundCname: string | null;
+  certificate: "valid" | "failed";
+  /** The domain keeps serving until then; null when healthy. */
+  opensUntil: string | null;
 }
 
 export interface CustomDomainList {
@@ -114,6 +154,21 @@ export interface DomainRow {
   cf_error: string | null;
   certificate_issued_at: Date | null;
   live_at: Date | null;
+  created_by: string | null;
+  created_by_name: string | null;
+  found_cname: string | null;
+  certificate_valid_until: Date | null;
+  is_main: boolean;
+  health: "healthy" | "attention" | null;
+  health_checked_at: Date | null;
+  health_problem: DomainProblem | "certificate_failed" | null;
+  health_found: string | null;
+  attention_since: Date | null;
+  grace_until: Date | null;
+  live_notified_at: Date | null;
+  attention_notified_at: Date | null;
+  /** The background check runs until then (custom_domain_index). */
+  watch_until: Date | null;
 }
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
@@ -171,7 +226,39 @@ export const domainView = (
   certificateIssuedAt: iso(r.certificate_issued_at),
   liveAt: iso(r.live_at),
   certificateProblem: r.status === "verified" && !r.live_at ? r.cf_error : null,
+  createdByName: r.created_by_name ?? null,
+  foundCname: r.status === "verified" ? null : (r.found_cname ?? null),
+  certificateValidUntil: iso(r.certificate_valid_until ?? null),
+  isMain: r.is_main === true,
+  checkEveryMinutes: CHECK_EVERY_MINUTES,
+  checkingUntil: r.live_at ? null : iso(r.watch_until ?? null),
+  checkingPaused: !r.live_at && !!r.watch_until && new Date(r.watch_until).getTime() <= Date.now(),
+  health: healthOf(r),
 });
+
+/** The daily check as the screens show it; null while the domain is not live or never checked. */
+export function healthOf(
+  r: Pick<
+    DomainRow,
+    "live_at" | "health" | "health_checked_at" | "health_problem" | "health_found" | "grace_until"
+  >,
+): DomainHealthView | null {
+  if (!r.live_at || !r.health || !r.health_checked_at) return null;
+  const certificateFailed = r.health_problem === "certificate_failed";
+  return {
+    status: r.health,
+    checkedAt: new Date(r.health_checked_at).toISOString(),
+    dns:
+      r.health === "healthy" || certificateFailed
+        ? "found"
+        : r.health_found
+          ? "changed"
+          : "missing",
+    foundCname: r.health === "attention" && !certificateFailed ? (r.health_found ?? null) : null,
+    certificate: certificateFailed ? "failed" : "valid",
+    opensUntil: r.health === "attention" ? iso(r.grace_until ?? null) : null,
+  };
+}
 
 /** A hostname as stored, or null when it isn't one an academy may add. */
 export function normaliseHostname(input: string): string | null {
@@ -214,6 +301,35 @@ export const systemResolver: Resolver = {
   ],
 };
 
+/** What a check found: the problem (null = verified) and the value at the routing name when it points elsewhere. */
+export interface DomainInspection {
+  problem: DomainProblem | null;
+  /** The CNAME target found at the routing name ("parking.registrar.example"), when there is one and it is not ours. */
+  foundCname: string | null;
+}
+
+const strip = (n: string) => n.toLowerCase().replace(/\.$/, "");
+
+/** What stops `host` from verifying, and what is found at its routing name: ownership first, then routing. */
+export async function inspectDomain(
+  host: string,
+  token: string,
+  target: string,
+  resolver: Resolver,
+): Promise<DomainInspection> {
+  const txt = await resolver.txt(txtNameOf(host));
+  if (!txt.length) return { problem: "txt_missing", foundCname: null };
+  if (!txt.some((v) => v.trim() === txtValueOf(token)))
+    return { problem: "txt_mismatch", foundCname: null };
+  const cnames = await resolver.cname(host);
+  if (cnames.some((c) => strip(c) === strip(target))) return { problem: null, foundCname: null };
+  // An apex can't hold a CNAME; a flattened record answers the target's own addresses.
+  const [mine, theirs] = await Promise.all([resolver.addresses(host), resolver.addresses(target)]);
+  if (mine.length && mine.every((ip) => theirs.includes(ip)))
+    return { problem: null, foundCname: null };
+  return { problem: "not_routed", foundCname: cnames[0] ? strip(cnames[0]) : null };
+}
+
 /** What stops `host` from verifying (null = verified): ownership first, then routing. */
 export async function checkDomain(
   host: string,
@@ -221,14 +337,7 @@ export async function checkDomain(
   target: string,
   resolver: Resolver,
 ): Promise<DomainProblem | null> {
-  const txt = await resolver.txt(txtNameOf(host));
-  if (!txt.length) return "txt_missing";
-  if (!txt.some((v) => v.trim() === txtValueOf(token))) return "txt_mismatch";
-  const strip = (n: string) => n.toLowerCase().replace(/\.$/, "");
-  if ((await resolver.cname(host)).some((c) => strip(c) === strip(target))) return null;
-  // An apex can't hold a CNAME; a flattened record answers the target's own addresses.
-  const [mine, theirs] = await Promise.all([resolver.addresses(host), resolver.addresses(target)]);
-  return mine.length && mine.every((ip) => theirs.includes(ip)) ? null : "not_routed";
+  return (await inspectDomain(host, token, target, resolver)).problem;
 }
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? null;
@@ -244,7 +353,11 @@ export const targetOf = (purpose: DomainPurpose) =>
   purpose === "console" ? envConfig().customDomainTarget : envConfig().sites.domainTarget;
 
 export const DOMAIN_SELECT = `SELECT id, hostname, purpose, verification_token, status, last_problem, last_checked_at,
-  verified_at, created_at, cf_hostname_id, cf_error, certificate_issued_at, live_at
+  verified_at, created_at, cf_hostname_id, cf_error, certificate_issued_at, live_at,
+  created_by::text AS created_by, created_by_name, found_cname, certificate_valid_until, is_main,
+  health, health_checked_at, health_problem, health_found, attention_since, grace_until,
+  live_notified_at, attention_notified_at,
+  (SELECT i.watch_until FROM custom_domain_index i WHERE i.domain_id = custom_domains.id) AS watch_until
   FROM custom_domains`;
 
 export function domainUuid(id: string): string {
@@ -256,19 +369,24 @@ export function domainUuid(id: string): string {
 }
 
 /** What Cloudflare says about a DNS-verified host; null = unknown (not configured, or failed). */
-interface Certificate {
+export interface Certificate {
   cfHostnameId: string | null;
   issued: boolean | null;
   live: boolean | null;
   error: string | null;
+  validUntil: string | null;
 }
 
-async function certificateOf(row: DomainRow, cf: CustomHostnames | null): Promise<Certificate> {
+export async function certificateOf(
+  row: DomainRow,
+  cf: CustomHostnames | null,
+): Promise<Certificate> {
   const keep = {
     cfHostnameId: row.cf_hostname_id,
     issued: null,
     live: null,
     error: row.cf_error,
+    validUntil: iso(row.certificate_valid_until ?? null),
   };
   if (!cf) return keep;
   try {
@@ -276,7 +394,13 @@ async function certificateOf(row: DomainRow, cf: CustomHostnames | null): Promis
       (row.cf_hostname_id ? await cf.get(row.cf_hostname_id) : null) ??
       (await cf.create(row.hostname));
     const issued = h.sslStatus === "active";
-    return { cfHostnameId: h.id, issued, live: issued && h.status === "active", error: h.error };
+    return {
+      cfHostnameId: h.id,
+      issued,
+      live: issued && h.status === "active",
+      error: h.error,
+      validUntil: h.validUntil ?? iso(row.certificate_valid_until ?? null),
+    };
   } catch (e) {
     warn("tenancy: cloudflare custom hostname not refreshed", {
       error: e instanceof Error ? e.message : "unknown",
@@ -291,7 +415,7 @@ export interface RefreshDeps {
   target: string;
 }
 
-const liveDeps = (): RefreshDeps => ({
+export const liveDeps = (): RefreshDeps => ({
   resolver: systemResolver,
   cloudflare: customHostnames(),
   target: envConfig().customDomainTarget,
@@ -301,11 +425,14 @@ const liveDeps = (): RefreshDeps => ({
  * Check one domain's DNS and, once verified, its Cloudflare certificate; store what was found.
  * Answers the row before and after, or null when the tenant holds no such domain. A unique
  * violation (another workspace verified the host first) propagates as Postgres 23505.
+ * `manual` (the owner pressed Check now / Check again / Try again) starts another 14 days of
+ * background checks.
  */
 export async function refreshDomain(
   tenant: { tenantID: string },
   uuid: string,
   deps: RefreshDeps = liveDeps(),
+  opts: { manual?: boolean } = {},
 ): Promise<{ before: DomainRow; after: DomainRow } | null> {
   const orm = await getOrm();
   const tenantUuid = fromPublicId("tenant", tenant.tenantID);
@@ -316,15 +443,21 @@ export async function refreshDomain(
     ]);
   const [before] = await withTenant(orm, tenant, one);
   if (!before) return null;
-  const problem = await checkDomain(
+  const { problem, foundCname } = await inspectDomain(
     before.hostname,
     before.verification_token,
     before.purpose === "console" ? deps.target : targetOf(before.purpose),
     deps.resolver,
   );
   const status = problem ? "pending" : "verified";
-  const cert = problem
-    ? { cfHostnameId: before.cf_hostname_id, issued: null, live: false, error: before.cf_error }
+  const cert: Certificate = problem
+    ? {
+        cfHostnameId: before.cf_hostname_id,
+        issued: null,
+        live: false,
+        error: before.cf_error,
+        validUntil: iso(before.certificate_valid_until ?? null),
+      }
     : await certificateOf(before, deps.cloudflare);
   const stamp = (flag: boolean | null, at: Date | null) =>
     flag === null ? at : flag ? (at ?? new Date()) : null;
@@ -332,7 +465,10 @@ export async function refreshDomain(
     await em.execute(
       `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
          verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
-         cf_hostname_id = ?, cf_error = ?, certificate_issued_at = ?, live_at = ?
+         cf_hostname_id = ?, cf_error = ?, certificate_issued_at = ?, live_at = ?,
+         found_cname = ?, certificate_valid_until = ?,
+         -- a domain that serves again is no longer waiting on its daily check's problem
+         health = CASE WHEN ? = 'verified' THEN health ELSE NULL END
        WHERE id = ? AND tenant_id = ?::uuid`,
       [
         status,
@@ -342,10 +478,18 @@ export async function refreshDomain(
         cert.error,
         stamp(cert.issued, before.certificate_issued_at),
         stamp(cert.live, before.live_at),
+        foundCname,
+        cert.validUntil,
+        status,
         uuid,
         tenantUuid,
       ],
     );
+    if (opts.manual)
+      await em.execute(
+        `UPDATE custom_domain_index SET watch_until = now() + make_interval(days => ?) WHERE domain_id = ?`,
+        [WATCH_DAYS, uuid],
+      );
     return one(em);
   });
   return { before, after: after! };
@@ -381,8 +525,14 @@ export const MAX_HUB_DOMAINS = 2;
  */
 export async function insertDomain(
   em: EntityManager,
-  a: { tenantID: string; userID: string },
-  input: { hostname: string; purpose: DomainPurpose; hubAccountId?: string | null },
+  a: { tenantID: string; userID: string; displayName?: string | null },
+  input: {
+    hostname: string;
+    purpose: DomainPurpose;
+    hubAccountId?: string | null;
+    /** A hub's main address: the free address forwards to it once it is live. */
+    main?: boolean;
+  },
 ): Promise<DomainRow> {
   const id = uuidv7();
   const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -408,16 +558,18 @@ export async function insertDomain(
   try {
     await em.execute(
       `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
-         status, created_by, hub_account_id)
+         status, created_by, created_by_name, hub_account_id, is_main)
        VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?,
-         'pending', ?, ?::uuid)`,
+         'pending', ?, ?, ?::uuid, ?)`,
       [
         id,
         input.hostname,
         input.purpose,
         randomBytes(16).toString("hex"),
         fromPublicId("user", a.userID),
+        (a.displayName ?? "").trim().slice(0, 120) || null,
         hub,
+        hub !== null && input.main === true,
       ],
     );
   } catch (e) {
@@ -431,8 +583,9 @@ export async function insertDomain(
     throw e;
   }
   await em.execute(
-    `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname) VALUES (?, ?, ?)`,
-    [id, tenantUuid, input.hostname],
+    `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname, watch_until)
+     VALUES (?, ?, ?, now() + make_interval(days => ?))`,
+    [id, tenantUuid, input.hostname, WATCH_DAYS],
   );
   const [r] = await em.execute<DomainRow[]>(
     `${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`,
@@ -538,6 +691,116 @@ export const addCustomDomain = api(
     }),
 );
 
+/** The records of a row as the mail lists them. */
+export const mailRecords = (r: DomainRow, target: string) =>
+  recordsOf(r, target).map(({ type, name, value }) => ({ type, name, value }));
+
+/**
+ * Once, when a domain first goes live: tell the person who added it and the person who pressed
+ * Check ("We email you and Mariam Saleh when it is live"). `live_notified_at` is the once.
+ */
+export async function noticeIfLive(
+  tenant: { tenantID: string },
+  after: DomainRow,
+  target: string,
+  alsoUserId?: string | null,
+): Promise<void> {
+  if (!after.live_at || after.live_notified_at) return;
+  const claimed = await withTenant(await getOrm(), tenant, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE custom_domains SET live_notified_at = now()
+        WHERE id = ? AND tenant_id = ?::uuid AND live_notified_at IS NULL RETURNING id`,
+      [after.id, fromPublicId("tenant", tenant.tenantID)],
+    ),
+  );
+  if (!claimed.length) return;
+  await mailDomainNotice(
+    "live",
+    tenant.tenantID,
+    { hostname: after.hostname, purpose: after.purpose, records: mailRecords(after, target) },
+    {
+      userIds: [
+        after.created_by ? toPublicId("user", after.created_by) : "",
+        alsoUserId ?? "",
+      ].filter(Boolean),
+    },
+    `live:${after.id}`,
+  );
+}
+
+/** Steps mails per academy: the board button is for an IT person, not a mail loop. */
+const STEPS_LIMIT = {
+  bucket: "domain-steps-mail",
+  max: 10,
+  windowMs: 60 * 60_000,
+} as const satisfies RateLimitRule;
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+
+/** `POST /tenancy/domains/:domainId/email-steps` — "Send these steps by email". */
+export const emailDomainSteps = api(
+  { expose: true, auth: true, method: "POST", path: "/tenancy/domains/:domainId/email-steps" },
+  async (req: {
+    domainId: string;
+    idempotencyKey: Header<"Idempotency-Key">;
+    /** Another address (the person who runs the DNS); default: the caller's own. */
+    to?: string;
+  }): Promise<{ sentTo: string }> =>
+    guard(async () => {
+      const a = manager();
+      const uuid = domainUuid(req.domainId);
+      if ((await domainPurposeOf(a, uuid))?.purpose === "hub")
+        throw coded.notFound("tenancy_domain_not_found", "domain not found");
+      return sendSteps(a, uuid, req.to, req.idempotencyKey);
+    }),
+);
+
+/** The steps mail for one of the academy's domain rows (shared with the hub's endpoint). */
+export async function sendSteps(
+  a: AuthData & { tenantID: string },
+  uuid: string,
+  to: string | undefined,
+  idempotencyKey: string,
+): Promise<{ sentTo: string }> {
+  const typed = (to ?? "").trim();
+  if (typed && !EMAIL.test(typed))
+    throw withCode(
+      APIError.invalidArgument("Enter an email address").withDetails({
+        fields: [{ field: "to", message: "invalid" }],
+      }),
+      "tenancy_enter_email_address",
+    );
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, op: `emailDomainSteps:${uuid}`, key: idempotencyKey },
+    async () => {
+      await hit(signupCounters, STEPS_LIMIT, a.tenantID);
+      const [row] = await withTenant(await getOrm(), a, (em) =>
+        em.execute<DomainRow[]>(`${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [
+          uuid,
+          fromPublicId("tenant", a.tenantID),
+        ]),
+      );
+      if (!row) throw coded.notFound("tenancy_domain_not_found", "domain not found");
+      const target =
+        row.purpose === "console" ? envConfig().customDomainTarget : targetOf(row.purpose);
+      const sent = await mailDomainNotice(
+        "steps",
+        a.tenantID,
+        { hostname: row.hostname, purpose: row.purpose, records: mailRecords(row, target) },
+        typed ? { emails: [typed] } : { userIds: [a.userID] },
+        `steps:${idempotencyKey}`,
+      );
+      if (!sent.length)
+        throw withCode(
+          APIError.unavailable("The email could not be sent. Try again."),
+          "tenancy_steps_not_sent",
+        );
+      return { sentTo: maskAddress(sent[0]!) };
+    },
+  );
+}
+
 /** `PUT /tenancy/domains/:domainId/verify` — check the DNS records (and certificate) now. */
 export const verifyCustomDomain = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/domains/:domainId/verify" },
@@ -553,7 +816,7 @@ export const verifyCustomDomain = api(
         throw coded.notFound("tenancy_domain_not_found", "domain not found");
       let result: Awaited<ReturnType<typeof refreshDomain>>;
       try {
-        result = await refreshDomain(a, uuid);
+        result = await refreshDomain(a, uuid, undefined, { manual: true });
       } catch (e) {
         // Another workspace verified this hostname first (custom_domains_verified_host).
         if (String((e as { code?: string }).code) === "23505")
@@ -575,6 +838,7 @@ export const verifyCustomDomain = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+      await noticeIfLive(a, after, targetOf(after.purpose), a.userID);
       return domainView(after);
     }),
 );
@@ -682,8 +946,10 @@ export const customHostTenant = api(
 );
 
 /**
- * Background re-check (cron, every 10 min): each domain added in the last 72 hours that isn't
- * live yet. System runs are not audited per check — the owner's own "Check DNS" is.
+ * Background re-check (cron, every 5 min): each domain that isn't live yet and whose watch window
+ * is open (14 days from the add or from the owner's last "Check now"; then it pauses until the
+ * owner presses it). System runs are not audited per check; the owner's own "Check now" is. A
+ * domain that goes live by itself mails the person who added it, once.
  */
 export const sweepCustomDomains = api(
   { expose: false, method: "POST", path: "/internal/tenancy/custom-domains/sweep" },
@@ -693,8 +959,7 @@ export const sweepCustomDomains = api(
       const due = await withGlobal(orm, (em) =>
         em.execute<{ domain_id: string; tenant_id: string }[]>(
           `SELECT domain_id, tenant_id FROM custom_domain_index
-            WHERE created_at > now() - make_interval(hours => ?) ORDER BY created_at LIMIT 500`,
-          [RECHECK_HOURS],
+            WHERE watch_until > now() ORDER BY created_at LIMIT 500`,
         ),
       );
       const deps = liveDeps();
@@ -709,7 +974,13 @@ export const sweepCustomDomains = api(
             ),
           );
           if (!row || row.live_at) continue;
-          await refreshDomain(tenant, d.domain_id, deps);
+          const result = await refreshDomain(tenant, d.domain_id, deps);
+          if (result)
+            await noticeIfLive(
+              tenant,
+              result.after,
+              result.after.purpose === "console" ? deps.target : targetOf(result.after.purpose),
+            );
           checked++;
         } catch (e) {
           // One stuck domain (or a host another workspace verified) never stops the sweep.

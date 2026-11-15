@@ -157,14 +157,17 @@ export async function hubAccountByHost(hostname: string): Promise<string | null>
   });
 }
 
-/** The hub's live own domain (the first by name), its canonical host; null when none is live. */
+/**
+ * The hub's main own domain, its canonical host, once it is live; null when none is main and live
+ * (then the free address and every other domain serve the hub without forwarding).
+ */
 export async function liveHubHost(accountUuid: string): Promise<string | null> {
   return withGlobal(await getOrm(), async (em) => {
     await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
     const [r] = await em.execute<{ hostname: string }[]>(
       `SELECT hostname FROM custom_domains
         WHERE hub_account_id = ?::uuid AND status = 'verified' AND purpose = 'hub'
-          AND live_at IS NOT NULL
+          AND live_at IS NOT NULL AND is_main
         ORDER BY hostname LIMIT 1`,
       [accountUuid],
     );

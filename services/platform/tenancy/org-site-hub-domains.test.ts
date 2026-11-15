@@ -177,6 +177,10 @@ describe("organisation hub on its own domain", () => {
     await tenancy.startAddOn({ tenantId: a2, addOn: "own_domain", source: "purchase" });
     const d = await add();
     expect(d).toMatchObject({ hostname: host, purpose: "hub", status: "pending", stage: "added" });
+    // The first hub domain is the main address unless the owner says otherwise; who added it is named.
+    expect(d.isMain).toBe(true);
+    expect(d.createdByName).toBeTruthy();
+    expect(d.checkEveryMinutes).toBe(5);
     const list = await tenancy.orgHubDomains({ id: orgId }, { authData: owner.auth });
     expect(list.domains.map((x) => x.hostname)).toEqual([host]);
     expect(list.canManage).toBe(true);
@@ -216,6 +220,38 @@ describe("organisation hub on its own domain", () => {
     const hub = (await tenancy.orgHubForHost({ host })).hub;
     expect(hub?.slug).toBe(slug);
     expect(hub?.academyIds).toEqual([a1, a2]);
+    // "Make it the main address" is switchable; "Send these steps by email" masks the address.
+    const off = await tenancy.setOrgHubDomainMain(
+      { id: orgId, domainId: d.id, idempotencyKey: idem(), main: false },
+      { authData: owner.auth },
+    );
+    expect(off.isMain).toBe(false);
+    const on = await tenancy.setOrgHubDomainMain(
+      { id: orgId, domainId: d.id, idempotencyKey: idem(), main: true },
+      { authData: owner.auth },
+    );
+    expect(on.isMain).toBe(true);
+    const mailed = await tenancy.emailOrgHubDomainSteps(
+      { id: orgId, domainId: d.id, idempotencyKey: idem() },
+      { authData: owner.auth },
+    );
+    expect(mailed.sentTo).toMatch(/^.•••@example\.test$/);
+    expect(
+      await code(
+        tenancy.emailOrgHubDomainSteps(
+          { id: orgId, domainId: d.id, idempotencyKey: idem(), to: "not an address" },
+          { authData: owner.auth },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.setOrgHubDomainMain(
+          { id: orgId, domainId: d.id, idempotencyKey: idem(), main: true },
+          { authData: other.auth },
+        ),
+      ),
+    ).toBe("not_found");
     // An own domain never resolves as an academy's website.
     expect((await tenancy.academyProfile({ siteHost: host })).academy).toBeNull();
     expect(

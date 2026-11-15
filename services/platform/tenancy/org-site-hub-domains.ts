@@ -20,7 +20,9 @@ import {
   domainUuid,
   domainView,
   insertDomain,
+  noticeIfLive,
   refreshDomain,
+  sendSteps,
   targetOf,
   type CustomDomainView,
   type DomainRow,
@@ -41,6 +43,12 @@ import { planOf } from "./plans";
  *   POST   /organizations/:id/website-hub/domains                     add one (owner / admin)
  *   PUT    /organizations/:id/website-hub/domains/:domainId/verify    check its records now
  *   DELETE /organizations/:id/website-hub/domains/:domainId           remove it
+ *   PUT    /organizations/:id/website-hub/domains/:domainId/main      make it (or not) the main address
+ *   POST   /organizations/:id/website-hub/domains/:domainId/email-steps   "Send these steps by email"
+ *
+ * "Make it the main address" (board EditorHubDomain): the free `<slug>` address forwards to the main
+ * domain once it is live; with no main domain both addresses serve the hub. At most one is main
+ * (a partial unique index); the first domain is main unless the owner turns it off.
  *
  * Adding needs a saved hub, a plan (not a trial) and the own-domain add-on on one of the
  * organisation's academies, or a plan that still includes own domains. The caller's organisation
@@ -141,7 +149,14 @@ export const orgHubDomains = api(
 /** `POST /organizations/:id/website-hub/domains` — add a hostname for the hub (pending). */
 export const addOrgHubDomain = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/website-hub/domains" },
-  async (req: Idem & { id: string; hostname: string }): Promise<CustomDomainView> =>
+  async (
+    req: Idem & {
+      id: string;
+      hostname: string;
+      /** Make it the main address (default: yes). */
+      main?: boolean;
+    },
+  ): Promise<CustomDomainView> =>
     guard(async () => {
       const a = caller();
       const { academies } = await hubOrg(a, req.id, true);
@@ -163,7 +178,11 @@ export const addOrgHubDomain = api(
             );
           let addOn = false;
           for (const t of academies) if (!addOn) addOn = await hasAddOn(t.id, "own_domain");
-          const actor = { ...actingIn(a, tenantId), tenantID: tenantId };
+          const actor = {
+            ...actingIn(a, tenantId),
+            tenantID: tenantId,
+            displayName: a.displayName,
+          };
           const row = await withTenant(await getOrm(), actor, async (em) => {
             const state = await planOf(em);
             if (state?.status === "trialing")
@@ -173,10 +192,20 @@ export const addOrgHubDomain = api(
               );
             // The own-domain add-on, or (until every plan prices it) a plan that includes it.
             if (!addOn) assertPlanFeature(state?.plan ?? null, "customDomains");
+            const hubUuid = fromPublicId("account", req.id);
+            const main = req.main !== false;
+            // One main address: a new main replaces the old one (same academy, same transaction).
+            if (main)
+              await em.execute(
+                `UPDATE custom_domains SET is_main = false
+                  WHERE tenant_id = ?::uuid AND purpose = 'hub' AND hub_account_id = ?::uuid`,
+                [fromPublicId("tenant", tenantId), hubUuid],
+              );
             return insertDomain(em, actor, {
               hostname,
               purpose: "hub",
-              hubAccountId: fromPublicId("account", req.id),
+              hubAccountId: hubUuid,
+              main,
             });
           });
           await recordAudit(actor, tenantId, {
@@ -221,7 +250,7 @@ export const verifyOrgHubDomain = api(
       const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
       let result: Awaited<ReturnType<typeof refreshDomain>>;
       try {
-        result = await refreshDomain({ tenantID: tenantId }, uuid);
+        result = await refreshDomain({ tenantID: tenantId }, uuid, undefined, { manual: true });
       } catch (e) {
         if (String((e as { code?: string }).code) === "23505")
           throw coded.failedPrecondition(
@@ -242,7 +271,78 @@ export const verifyOrgHubDomain = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+      await noticeIfLive({ tenantID: tenantId }, after, targetOf("hub"), a.userID);
       return domainView(after, targetOf("hub"));
+    }),
+);
+
+/** `PUT /organizations/:id/website-hub/domains/:domainId/main` — make it, or stop it being, the main address. */
+export const setOrgHubDomainMain = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/organizations/:id/website-hub/domains/:domainId/main",
+  },
+  async (req: Idem & { id: string; domainId: string; main: boolean }): Promise<CustomDomainView> =>
+    guard(async () => {
+      const a = caller();
+      const { academies } = await hubOrg(a, req.id, true);
+      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `setOrgHubDomainMain:${req.id}`, key: req.idempotencyKey },
+        async () => {
+          const actor = { ...actingIn(a, tenantId), tenantID: tenantId };
+          const main = req.main === true;
+          const row = await withTenant(await getOrm(), actor, async (em) => {
+            if (main)
+              await em.execute(
+                `UPDATE custom_domains SET is_main = false
+                  WHERE tenant_id = ?::uuid AND purpose = 'hub' AND hub_account_id = ?::uuid AND id <> ?`,
+                [fromPublicId("tenant", tenantId), fromPublicId("account", req.id), uuid],
+              );
+            await em.execute(
+              `UPDATE custom_domains SET is_main = ? WHERE id = ? AND tenant_id = ?::uuid`,
+              [main, uuid, fromPublicId("tenant", tenantId)],
+            );
+            const [r] = await em.execute<DomainRow[]>(
+              `${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`,
+              [uuid, fromPublicId("tenant", tenantId)],
+            );
+            return r!;
+          });
+          await recordAudit(actor, tenantId, {
+            action: main ? "custom_domain.made_main" : "custom_domain.main_cleared",
+            scopePath: await rootPathOf(tenantId),
+            target: { type: "custom_domain", id: req.domainId, label: row.hostname },
+            idempotencyKey: req.idempotencyKey,
+          });
+          return domainView(row, targetOf("hub"));
+        },
+      );
+    }),
+);
+
+/** `POST /organizations/:id/website-hub/domains/:domainId/email-steps` — "Send these steps by email". */
+export const emailOrgHubDomainSteps = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/website-hub/domains/:domainId/email-steps",
+  },
+  async (req: Idem & { id: string; domainId: string; to?: string }): Promise<{ sentTo: string }> =>
+    guard(async () => {
+      const a = caller();
+      const { academies } = await hubOrg(a, req.id, true);
+      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
+      return sendSteps(
+        { ...actingIn(a, tenantId), tenantID: tenantId },
+        uuid,
+        req.to,
+        req.idempotencyKey,
+      );
     }),
 );
 

@@ -4,8 +4,12 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CustomHostnames } from "./cloudflare";
+import { checkLiveDomain, decideHealth } from "./domain-health";
 import {
   checkDomain,
+  DOMAIN_SELECT,
+  healthOf,
+  inspectDomain,
   isApexHostname,
   normaliseHostname,
   recordsOf,
@@ -310,5 +314,224 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
     await tenancy.setAcademyPlan({ plan: "pro", status: "active" }, C.owner);
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
+  });
+});
+
+describe("custom domains: what the check found, health and the watch window", () => {
+  it("names the value found at a wrong routing name", async () => {
+    const host = "www.horizonsports.example";
+    const target = "horizon.domains.academorix.com";
+    const txt = { [`_academorix.${host}`]: ["academorix-verify=abc"] };
+    expect(
+      await inspectDomain(
+        host,
+        "abc",
+        target,
+        fake({ txt, cname: { [host]: ["Parking.Registrar.example."] } }),
+      ),
+    ).toEqual({ problem: "not_routed", foundCname: "parking.registrar.example" });
+    expect(await inspectDomain(host, "abc", target, fake({ txt }))).toEqual({
+      problem: "not_routed",
+      foundCname: null,
+    });
+    expect(
+      await inspectDomain(host, "abc", target, fake({ txt, cname: { [host]: [target] } })),
+    ).toEqual({ problem: null, foundCname: null });
+  });
+
+  it("decides a day's look: healthy, a first problem with 7 days, still there, past the grace", () => {
+    const now = new Date("2026-11-21T02:00:00Z");
+    const none = { attention_since: null, grace_until: null };
+    expect(decideHealth(none, { problem: null, foundCname: null }, { issued: true }, now)).toEqual({
+      kind: "healthy",
+    });
+    const first = decideHealth(
+      none,
+      { problem: "not_routed", foundCname: "parking.registrar.example" },
+      { issued: true },
+      now,
+    );
+    expect(first).toMatchObject({ kind: "attention_new", problem: "not_routed" });
+    expect((first as { graceUntil: Date }).graceUntil.toISOString()).toBe(
+      "2026-11-28T02:00:00.000Z",
+    );
+    const open = {
+      attention_since: new Date("2026-11-21T02:00:00Z"),
+      grace_until: new Date("2026-11-28T02:00:00Z"),
+    };
+    expect(
+      decideHealth(
+        open,
+        { problem: null, foundCname: null },
+        { issued: false },
+        new Date("2026-11-25T02:00:00Z"),
+      ),
+    ).toMatchObject({ kind: "attention_still", problem: "certificate_failed" });
+    expect(
+      decideHealth(
+        open,
+        { problem: "not_routed", foundCname: null },
+        { issued: true },
+        new Date("2026-11-28T02:00:00Z"),
+      ),
+    ).toMatchObject({ kind: "demote" });
+    // A certificate Cloudflare did not report on is not a failure.
+    expect(decideHealth(none, { problem: null, foundCname: null }, { issued: null }, now)).toEqual({
+      kind: "healthy",
+    });
+  });
+
+  it("shows the daily check as the screens say it", () => {
+    const live = new Date();
+    expect(
+      healthOf({
+        live_at: null,
+        health: "healthy",
+        health_checked_at: live,
+        health_problem: null,
+        health_found: null,
+        grace_until: null,
+      }),
+    ).toBeNull();
+    expect(
+      healthOf({
+        live_at: live,
+        health: "healthy",
+        health_checked_at: live,
+        health_problem: null,
+        health_found: null,
+        grace_until: null,
+      }),
+    ).toMatchObject({ status: "healthy", dns: "found", certificate: "valid", opensUntil: null });
+    expect(
+      healthOf({
+        live_at: live,
+        health: "attention",
+        health_checked_at: live,
+        health_problem: "not_routed",
+        health_found: "parking.registrar.example",
+        grace_until: live,
+      }),
+    ).toMatchObject({
+      status: "attention",
+      dns: "changed",
+      foundCname: "parking.registrar.example",
+    });
+  });
+
+  it("a live domain whose record changed is flagged, then goes back to Added after its grace", async () => {
+    const A = await academy("hl");
+    const host = `${testSlug("hl")}.example.test`;
+    const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, A.owner);
+    expect(d.createdByName).toBeTruthy();
+    expect(d.checkEveryMinutes).toBe(5);
+    expect(d.checkingPaused).toBe(false);
+    expect(d.isMain).toBe(false);
+    const uuid = fromPublicId("customDomain", d.id);
+    const target = "tenants.example.test";
+    const good = fake({
+      txt: { [`_academorix.${host}`]: [d.txtValue] },
+      cname: { [host]: [target] },
+    });
+    const bad = fake({
+      txt: { [`_academorix.${host}`]: [d.txtValue] },
+      cname: { [host]: ["parking.registrar.example"] },
+    });
+    const cf: CustomHostnames = {
+      create: async () => ({
+        id: "cf_h",
+        status: "active",
+        sslStatus: "active",
+        error: null,
+        validUntil: "2027-02-10T00:00:00.000Z",
+      }),
+      get: async (id) => ({
+        id,
+        status: "active",
+        sslStatus: "active",
+        error: null,
+        validUntil: "2027-02-10T00:00:00.000Z",
+      }),
+      remove: async () => {},
+    };
+    const tenant = { tenantID: A.tenantId };
+    const live = await refreshDomain(
+      tenant,
+      uuid,
+      { resolver: good, cloudflare: cf, target },
+      { manual: true },
+    );
+    expect(stageOf(live!.after)).toBe("live");
+    const view = (await tenancy.customDomains(A.owner)).domains.find((x) => x.hostname === host)!;
+    expect(view.certificateValidUntil).toBe("2027-02-10T00:00:00.000Z");
+    expect(view.checkingUntil).toBeNull();
+
+    const t0 = new Date("2026-11-21T02:00:00Z");
+    expect(
+      (await checkLiveDomain(tenant, uuid, { resolver: good, cloudflare: cf, target }, t0))?.kind,
+    ).toBe("healthy");
+    expect(
+      (await checkLiveDomain(tenant, uuid, { resolver: bad, cloudflare: cf, target }, t0))?.kind,
+    ).toBe("attention_new");
+    const flagged = (await tenancy.customDomains(A.owner)).domains.find(
+      (x) => x.hostname === host,
+    )!;
+    expect(flagged.health).toMatchObject({
+      status: "attention",
+      dns: "changed",
+      foundCname: "parking.registrar.example",
+      opensUntil: "2026-11-28T02:00:00.000Z",
+    });
+    expect(
+      (
+        await checkLiveDomain(
+          tenant,
+          uuid,
+          { resolver: bad, cloudflare: cf, target },
+          new Date("2026-11-24T02:00:00Z"),
+        )
+      )?.kind,
+    ).toBe("attention_still");
+    // Fixed within the grace: healthy again, nothing remembered.
+    expect(
+      (
+        await checkLiveDomain(
+          tenant,
+          uuid,
+          { resolver: good, cloudflare: cf, target },
+          new Date("2026-11-25T02:00:00Z"),
+        )
+      )?.kind,
+    ).toBe("healthy");
+    expect(
+      (
+        await checkLiveDomain(
+          tenant,
+          uuid,
+          { resolver: bad, cloudflare: cf, target },
+          new Date("2026-11-26T02:00:00Z"),
+        )
+      )?.kind,
+    ).toBe("attention_new");
+    // Still there past the grace: back to Added, the 14-day watch starts again.
+    expect(
+      (
+        await checkLiveDomain(
+          tenant,
+          uuid,
+          { resolver: bad, cloudflare: cf, target },
+          new Date("2026-12-04T02:00:00Z"),
+        )
+      )?.kind,
+    ).toBe("demote");
+    const demoted = (await tenancy.customDomains(A.owner)).domains.find(
+      (x) => x.hostname === host,
+    )!;
+    expect(demoted).toMatchObject({ stage: "added", status: "pending", health: null });
+    expect(await tenantByCustomHost(host)).toBeNull();
+    const [row] = await withTenant(await getOrm(), tenant, (em) =>
+      em.execute<{ watch_until: Date }[]>(`${DOMAIN_SELECT} WHERE id = ?`, [uuid]),
+    );
+    expect(new Date(row!.watch_until).toISOString()).toBe("2026-12-18T02:00:00.000Z");
   });
 });

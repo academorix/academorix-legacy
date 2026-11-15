@@ -77,12 +77,14 @@ import {
   WIDGET_MODES,
   WIDGET_SECTION,
   widgetPagePath,
+  PINNED_LOADER,
   type ReadyWidget,
   type WidgetDraft,
   type WidgetId,
   type WidgetLang,
   type WidgetLook,
   type WidgetMode,
+  type WidgetVersion,
   type WidgetTheme,
 } from "./widgets-model";
 
@@ -91,9 +93,9 @@ import {
  * EmbedSnippet steps 4 to 6). Everything shown comes from real data: the widgets the sites Worker
  * renders, the published website's own choices, the academy's records through the owning
  * services' console hooks, the site address, and the publishable keys (step 4's allowed sites,
- * step 5's key in the code, step 6's "Check my site": ./widget-keys-api.tsx). What the backend
- * does not have yet (pinned versions, narrowing a widget down) is drawn as its "not set up yet"
- * state, with the reason beside it.
+ * step 5's key in the code and its Latest or Pinned loader, step 6's "Check my site":
+ * ./widget-keys-api.tsx). Narrowing a widget to one branch waits for the branches' public keys
+ * from the API (the radios stay off, with the reason beside them).
  */
 
 type Set = (patch: Partial<WidgetDraft>) => void;
@@ -780,11 +782,13 @@ type CodeTab = "html" | "wordpress" | "shopify";
 
 export function CodeStep({
   draft,
+  set,
   view,
   origin,
   academyName,
 }: {
   draft: WidgetDraft;
+  set: Set;
   view: SiteEditorV2View;
   origin: string | null;
   academyName: string;
@@ -937,13 +941,17 @@ export function CodeStep({
 
       <div className="flex flex-col gap-2">
         <GroupLabel>{w("console.website.widgets.code.version")}</GroupLabel>
-        <ViewSegment<"latest" | "pinned">
+        <ViewSegment<WidgetVersion>
           ariaLabel={w("console.website.widgets.code.version")}
           options={[
             { id: "latest", label: w("console.website.widgets.code.latest") },
-            { id: "pinned", label: w("console.website.widgets.code.pinned"), isDisabled: true },
+            {
+              id: "pinned",
+              label: w("console.website.widgets.code.pinned", { version: PINNED_LOADER.version }),
+            },
           ]}
-          value="latest"
+          value={draft.version ?? "latest"}
+          onChange={(version) => set({ version })}
         />
         <Hint>{w("console.website.widgets.code.versionHint")}</Hint>
       </div>

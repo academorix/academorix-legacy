@@ -221,6 +221,7 @@ function SetupFlow({
         academyName={site.academyName}
         draft={draft}
         origin={site.origin}
+        set={set}
         view={site.view}
       />
     ) : (

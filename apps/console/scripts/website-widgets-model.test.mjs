@@ -4,6 +4,7 @@
  * drawer (`src/components/website/widgets/widgets-model.ts`). Part of `pnpm test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -25,6 +26,7 @@ import {
   stepStates,
   STEPS,
   testPageUrl,
+  PINNED_LOADER,
   WIDGET_IDS,
   widgetPagePath,
 } from "../src/components/website/widgets/widgets-model.ts";
@@ -75,6 +77,31 @@ test("the code: loader on the site address with the key, the element, the fallba
   );
   // Without a key yet: no data-key (the visitor keeps the link on any site).
   assert.doesNotMatch(codeText(snippetParts(input)), /data-key/);
+});
+
+test("a pinned loader: its own path, its integrity hash and crossorigin", () => {
+  const code = codeText(
+    snippetParts({
+      origin: ORIGIN,
+      draft: { ...DEFAULT_DRAFT, version: "pinned" },
+      fallbackHref: `${ORIGIN}/trial`,
+      fallbackText: "Book",
+    }),
+  );
+  assert.match(code, new RegExp(`src="${ORIGIN}/embed/v${PINNED_LOADER.version}/loader.js"`));
+  assert.match(
+    code,
+    /\n {2}integrity="sha384-[A-Za-z0-9+/=]+"\n {2}crossorigin="anonymous"><\/script>/,
+  );
+  assert.equal(draftFrom({ version: "pinned" }).version, "pinned");
+  assert.equal(draftFrom({ version: "2.0" }).version, "latest");
+});
+
+test("the pinned loader is the one the sites build pins (public/embed/versions.json)", () => {
+  const file = new URL("../../sites/public/embed/versions.json", import.meta.url);
+  const pins = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(PINNED_LOADER.version, pins.latest);
+  assert.equal(PINNED_LOADER.integrity, pins.versions[pins.latest]);
 });
 
 test("the key the code carries: the draft's own, else the first live key", () => {

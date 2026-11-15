@@ -80,11 +80,24 @@ export type WidgetLook = "card" | "plain" | "compact";
 export type WidgetMode = "inline" | "button";
 export type WidgetTheme = "auto" | "light" | "dark";
 export type WidgetLang = "auto" | SiteLocale;
+/** The loader the code loads: the latest 1.x (fixes by itself), or the pinned one with its hash. */
+export type WidgetVersion = "latest" | "pinned";
 
 export const WIDGET_LOOKS = ["card", "plain", "compact"] as const satisfies readonly WidgetLook[];
 export const WIDGET_MODES = ["inline", "button"] as const satisfies readonly WidgetMode[];
 export const WIDGET_THEMES = ["auto", "light", "dark"] as const satisfies readonly WidgetTheme[];
 export const WIDGET_LANGS = ["auto", "en", "ar", "ru"] as const satisfies readonly WidgetLang[];
+export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly WidgetVersion[];
+
+/**
+ * The pinned loader the sites Worker serves (apps/sites `public/embed/versions.json`: the latest
+ * pinned version and its sha384). `scripts/website-widgets-model.test.mjs` fails when the sites
+ * build pins a new version and this copy was not updated with it.
+ */
+export const PINNED_LOADER = {
+  version: "1.0.0",
+  integrity: "sha384-uiaDVhrd+SlEltukC1HP39jYp9BnTynb7XP5CRawRRekvH7WLO4rjythvYzvExZX",
+} as const;
 
 /** What the person has chosen so far. */
 export interface WidgetDraft {
@@ -93,6 +106,8 @@ export interface WidgetDraft {
   mode: WidgetMode;
   theme: WidgetTheme;
   lang: WidgetLang;
+  /** Latest 1.x, or the pinned loader with its integrity hash (absent: latest). */
+  version?: WidgetVersion;
   /** The publishable key the code carries (`wk_…`); null = the first working live key. */
   keyId?: string | null;
 }
@@ -103,6 +118,7 @@ export const DEFAULT_DRAFT: WidgetDraft = {
   mode: "inline",
   theme: "auto",
   lang: "auto",
+  version: "latest",
   keyId: null,
 };
 
@@ -120,6 +136,7 @@ export function draftFrom(raw: unknown): WidgetDraft {
     mode: pick(r.mode, WIDGET_MODES, DEFAULT_DRAFT.mode),
     theme: pick(r.theme, WIDGET_THEMES, DEFAULT_DRAFT.theme),
     lang: pick(r.lang, WIDGET_LANGS, DEFAULT_DRAFT.lang),
+    version: pick(r.version, WIDGET_VERSIONS, "latest"),
     keyId: typeof r.keyId === "string" && KEY_ID.test(r.keyId) ? r.keyId : null,
   };
 }
@@ -247,8 +264,14 @@ export function siteLocales(doc: SiteDocumentV2 | null | undefined): SiteLocale[
 
 // --- the code to paste ---------------------------------------------------------------------------
 
-/** The loader's address on the academy's own site (apps/sites `public/embed/v1/loader.js`). */
-export const loaderUrl = (origin: string): string => `${origin}/embed/v1/loader.js`;
+/**
+ * The loader's address on the academy's own site: the latest 1.x (`public/embed/v1/loader.js`) or
+ * the pinned version (`public/embed/v<version>/loader.js`, never changed once written).
+ */
+export const loaderUrl = (origin: string, version: WidgetVersion = "latest"): string =>
+  version === "pinned"
+    ? `${origin}/embed/v${PINNED_LOADER.version}/loader.js`
+    : `${origin}/embed/v1/loader.js`;
 
 /**
  * The fallback link's address: the published page that holds the widget's section (where a
@@ -297,7 +320,18 @@ export function snippetParts(input: {
   const parts: CodePart[] = [
     { kind: "plain", text: "<script async\n  " },
     { kind: "attr", text: "src=" },
-    { kind: "value", text: `"${htmlEscape(loaderUrl(origin))}"` },
+    { kind: "value", text: `"${htmlEscape(loaderUrl(origin, draft.version))}"` },
+    // A pinned loader carries its hash: the browser refuses a file that isn't exactly it.
+    ...(draft.version === "pinned"
+      ? ([
+          { kind: "plain", text: "\n  " },
+          { kind: "attr", text: "integrity=" },
+          { kind: "value", text: `"${PINNED_LOADER.integrity}"` },
+          { kind: "plain", text: "\n  " },
+          { kind: "attr", text: "crossorigin=" },
+          { kind: "value", text: '"anonymous"' },
+        ] as CodePart[])
+      : []),
     ...(key
       ? ([
           { kind: "plain", text: "\n  " },

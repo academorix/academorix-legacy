@@ -1,14 +1,17 @@
-import { Hourglass, Key, Plus } from "@gravity-ui/icons";
+import { ArrowDownToLine, Hourglass, Key, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { PageTabs, useUrlView } from "@/components/dashboard/layout";
+import { PageTabs, useUrlView, ViewSegment } from "@/components/dashboard/layout";
 import { PageHeader } from "@/components/dashboard/ui";
 import { EmptyState, ErrorState, Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { WebsiteStrings } from "../website-strings";
+import { KeysTab } from "./keys-tab";
+import { UsageTab, usageCsv } from "./usage-tab";
+import { useWidgetKeys, useWidgetUsage } from "./widget-keys-api";
 import { hostOf } from "./widgets-model";
 import { useWidgetT } from "./strings";
 import { useWidgetsSite, type WidgetsSite } from "./use-widgets-site";
@@ -19,13 +22,15 @@ import { useWidgetsSite, type WidgetsSite } from "./use-widgets-site";
  * Three tabs: Widgets, Keys, Usage. "Add a widget" opens the set-up drawer at
  * /website/widgets/new (a child route, so a refresh rebuilds page and drawer).
  *
- * What the backend does not have yet is shown as its designed "not set up yet" state, never as
- * made-up rows: saved widgets, publishable keys (and so allowed sites and "seen on" warnings) and
- * usage counts all come with the next release. The code itself works today.
+ * Keys (publishable keys, their allowed sites, "seen on a site not on your list", rotate and
+ * revoke) and Usage (views and requests by site and by widget for 7 or 30 days) are the marketing
+ * service's answers (./widget-keys-api.tsx). The page head carries the tab's own actions: "New
+ * key" on Keys, the period and "Export totals" on Usage.
  */
 
 const TABS = ["widgets", "keys", "usage"] as const;
 type Tab = (typeof TABS)[number];
+const PERIODS = ["7", "30"] as const;
 
 export function WidgetsRoute() {
   return (
@@ -99,8 +104,27 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
   const w = useWidgetT();
   const navigate = useNavigate();
   const [tab] = useUrlView<Tab>("tab", TABS, "widgets");
+  const [period, setPeriod] = useUrlView<(typeof PERIODS)[number]>("days", PERIODS, "30");
+  const days = period === "7" ? 7 : 30;
+  const keys = useWidgetKeys();
+  const usage = useWidgetUsage(days, tab === "usage");
+  const [creating, setCreating] = useState(false);
   const title = w("console.website.widgets.title");
   const published = site.view.published !== null;
+  const k = keys.data;
+  const full = !!k && k.keys.length >= k.limit;
+
+  const exportTotals = () => {
+    if (!usage.data) return;
+    const blob = new Blob([usageCsv(usage.data, w("console.website.widgets.usage.under10"))], {
+      type: "text/csv;charset=utf-8",
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `widget-usage-${usage.data.from}-${usage.data.to}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 
   const actions =
     tab === "widgets" ? (
@@ -109,12 +133,47 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
         {w("console.website.widgets.add")}
       </Button>
     ) : tab === "keys" ? (
-      <DisabledWithReason
-        icon={<Key aria-hidden className="size-4" />}
-        label={w("console.website.widgets.keys.new")}
-        reason={w("console.website.widgets.nextRelease.keys")}
-      />
-    ) : null;
+      !k || !k.canManage || full ? (
+        <DisabledWithReason
+          icon={<Key aria-hidden className="size-4" />}
+          label={w("console.website.widgets.keys.new")}
+          reason={
+            !k
+              ? w("console.website.widgets.loading")
+              : !k.canManage
+                ? w("console.website.widgets.denied")
+                : w("console.website.widgets.keys.fullShort", { limit: k.limit })
+          }
+        />
+      ) : (
+        <Button onPress={() => setCreating(true)}>
+          <Key aria-hidden className="size-4" />
+          {w("console.website.widgets.keys.new")}
+        </Button>
+      )
+    ) : (
+      <span className="flex flex-wrap items-center gap-2">
+        <ViewSegment<(typeof PERIODS)[number]>
+          ariaLabel={w("console.website.widgets.usage.period")}
+          options={[
+            { id: "7", label: w("console.website.widgets.usage.days", { days: 7 }) },
+            { id: "30", label: w("console.website.widgets.usage.days", { days: 30 }) },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
+        <Button
+          aria-label={w("console.website.widgets.usage.exportA11y")}
+          isDisabled={!usage.data}
+          size="sm"
+          variant="ghost"
+          onPress={exportTotals}
+        >
+          <ArrowDownToLine aria-hidden className="size-4" />
+          {w("console.website.widgets.usage.export")}
+        </Button>
+      </span>
+    );
 
   return (
     <div className="space-y-6">
@@ -161,8 +220,17 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
             label: w("console.website.widgets.tab.widgets"),
             content: <WidgetsTab />,
           },
-          { id: "keys", label: w("console.website.widgets.tab.keys"), content: <KeysTab /> },
-          { id: "usage", label: w("console.website.widgets.tab.usage"), content: <UsageTab /> },
+          {
+            id: "keys",
+            label: w("console.website.widgets.tab.keys"),
+            count: k?.keys.length ?? null,
+            content: <KeysTab creating={creating} query={keys} onCreating={setCreating} />,
+          },
+          {
+            id: "usage",
+            label: w("console.website.widgets.tab.usage"),
+            content: <UsageView query={usage} />,
+          },
         ]}
       />
     </div>
@@ -219,43 +287,12 @@ function WidgetsTab() {
   );
 }
 
-/** Publishable keys: the designed "not set up yet" state (EmbedKeys), no rows. */
-function KeysTab() {
-  const w = useWidgetT();
-  return (
-    <section
-      aria-label={w("console.website.widgets.tab.keys")}
-      className="rounded-xl border border-separator bg-surface"
-    >
-      <EmptyState
-        icon={<Key aria-hidden className="size-6" />}
-        title={w("console.website.widgets.keys.empty.title")}
-        why={
-          <span className="grid gap-2">
-            <span>{w("console.website.widgets.keys.empty.why")}</span>
-            <span>{w("console.website.widgets.keys.empty.until")}</span>
-          </span>
-        }
-      />
-    </section>
-  );
-}
-
-/** Usage: the designed "not set up yet" state (EmbedUsage), then the two plugins, both Later. */
-function UsageTab() {
+/** Usage (EmbedUsage), then the two plugins, both Later. */
+function UsageView({ query }: { query: Parameters<typeof UsageTab>[0]["query"] }) {
   const w = useWidgetT();
   return (
     <div className="space-y-4">
-      <section
-        aria-label={w("console.website.widgets.tab.usage")}
-        className="rounded-xl border border-separator bg-surface"
-      >
-        <EmptyState
-          pictogram="report"
-          title={w("console.website.widgets.usage.empty.title")}
-          why={w("console.website.widgets.usage.empty.why")}
-        />
-      </section>
+      <UsageTab query={query} />
       <div className="grid gap-4 md:grid-cols-2">
         <LaterCard
           body={w("console.website.widgets.wordpress.body")}

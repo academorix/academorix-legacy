@@ -9,7 +9,10 @@ import { test } from "node:test";
 
 import {
   codeText,
+  daysUntil,
   draftFrom,
+  draftKey,
+  keyNameFrom,
   DEFAULT_DRAFT,
   fallbackUrl,
   frameMessage,
@@ -52,23 +55,42 @@ test("six steps, with done, current and upcoming", () => {
   assert.deepEqual(stepStates(2), ["done", "done", "current", "upcoming", "upcoming", "upcoming"]);
 });
 
-test("the code: loader on the site address, the element, no key, the fallback link escaped", () => {
-  const parts = snippetParts({
+test("the code: loader on the site address with the key, the element, the fallback link escaped", () => {
+  const input = {
     origin: ORIGIN,
     draft: { widget: "trial", look: "card", mode: "inline", theme: "auto", lang: "auto" },
     fallbackHref: fallbackUrl(ORIGIN, "/trial", "auto", "en"),
     fallbackText: 'Book a free trial at "Elite" <Sports> & Co',
-  });
-  const code = codeText(parts);
+  };
+  const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";
+  const code = codeText(snippetParts({ ...input, key: KEY }));
+  // The board's layout (EmbedSnippet step 5).
   assert.equal(
     code,
-    `<script async src="${ORIGIN}/embed/v1/loader.js"></script>\n\n` +
+    `<script async\n  src="${ORIGIN}/embed/v1/loader.js"\n  data-key="${KEY}"></script>\n` +
       `<academorix-trial theme="auto" lang="auto">\n` +
       `  <a href="${ORIGIN}/trial">\n` +
       `    Book a free trial at &quot;Elite&quot; &lt;Sports&gt; &amp; Co</a>\n` +
       `</academorix-trial>`,
   );
-  assert.doesNotMatch(code, /data-key/);
+  // Without a key yet: no data-key (the visitor keeps the link on any site).
+  assert.doesNotMatch(codeText(snippetParts(input)), /data-key/);
+});
+
+test("the key the code carries: the draft's own, else the first live key", () => {
+  const keys = [
+    { id: "wk_testtesttest", kind: "test", key: "t", status: "test" },
+    { id: "wk_livelivelive", kind: "live", key: "l", status: "working" },
+  ];
+  assert.equal(draftKey(keys, "wk_testtesttest")?.id, "wk_testtesttest");
+  assert.equal(draftKey(keys, null)?.id, "wk_livelivelive");
+  assert.equal(draftKey(keys, "wk_gonegonegone")?.id, "wk_livelivelive");
+  assert.equal(draftKey([], null), null);
+  assert.equal(draftFrom({ keyId: "wk_livelivelive" }).keyId, "wk_livelivelive");
+  assert.equal(draftFrom({ keyId: "nope" }).keyId, null);
+  assert.equal(daysUntil(new Date(Date.now() + 3.2 * 86_400_000).toISOString()), 4);
+  assert.equal(daysUntil(new Date(Date.now() - 1000).toISOString()), 0);
+  assert.equal(keyNameFrom("https://www.elitesports.example"), "www.elitesports.example");
 });
 
 test("the code writes look and mode only when they differ from the loader's defaults", () => {

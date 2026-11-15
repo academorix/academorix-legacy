@@ -1,6 +1,6 @@
 import type { SiteEditorV2View } from "@academorix/api";
 import type { SiteLocale } from "@academorix/domain";
-import { CircleInfo, Display, Smartphone } from "@gravity-ui/icons";
+import { CircleInfo, Display, Smartphone, TriangleExclamation } from "@gravity-ui/icons";
 import { Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import { Suspense, useEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
@@ -11,8 +11,10 @@ import { StatusChip } from "@/components/platform";
 import { useTheme } from "@/lib/theme";
 
 import { useWidgetT, useWordsIn } from "./strings";
+import { useWidgetKeys } from "./widget-keys-api";
 import {
   choiceLabel,
+  draftKey,
   choicesOf,
   frameMessage,
   frameUrl,
@@ -30,11 +32,11 @@ import {
  * plain sample page in a browser frame, in light or dark, in one of the website's languages (the
  * board's bar: Preview, the key chip, Light / Dark, EN / ع / RU).
  *
- * The real widget frame from the sites Worker is used when this console may frame it: the frame
- * posts `ready` only to an origin the Worker allowed (apps/sites lib/embed.ts), so it is shown
- * the moment that message arrives. Until then, and wherever framing is refused (every site until
- * publishable keys exist), the preview is a drawn sample of the widget made from the published
- * website's own choices, marked "Sample".
+ * The real widget frame from the sites Worker is used when this console may frame it: the Worker
+ * opens a frame to this environment's console origin (apps/sites lib/embed.ts `mayFrame`) and the
+ * frame posts `ready` only there, so it is shown the moment that message arrives. Until then, and
+ * wherever framing is refused, the preview is a drawn sample of the widget made from the
+ * published website's own choices, marked "Sample". A test key is marked "Test key".
  */
 
 const FRAME_ID = "console1";
@@ -72,6 +74,8 @@ export function WidgetPreview({
 }) {
   const w = useWidgetT();
   const { resolvedTheme } = useTheme();
+  const keys = useWidgetKeys();
+  const testKey = draftKey(keys.data?.keys, draft.keyId)?.kind === "test";
   const doc = view.published;
   const locales = siteLocales(doc);
   const fallbackLocale: SiteLocale = doc?.defaultLocale ?? "en";
@@ -122,6 +126,13 @@ export function WidgetPreview({
     >
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
         <b className="type-small font-semibold">{w("console.website.widgets.preview.title")}</b>
+        {testKey ? (
+          <StatusChip
+            icon={TriangleExclamation}
+            label={w("console.website.widgets.preview.testKey")}
+            tone="warning"
+          />
+        ) : null}
         {live ? null : (
           <StatusChip
             icon={CircleInfo}

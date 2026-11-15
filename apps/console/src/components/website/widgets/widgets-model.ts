@@ -14,10 +14,11 @@ import type {
  * set-up steps, the code to paste, and the preview frame's address. Pure, with type imports only,
  * so `widgets-model.test.mjs` runs it straight under Node.
  *
- * The code is built from what exists today (the sites Worker's widgets, apps/sites `lib/embed.ts`
- * and `public/embed/v1/loader.js`): the loader on the academy's own site address, one element per
+ * The code is built from what the sites Worker serves (apps/sites `lib/embed.ts` and
+ * `public/embed/v1/loader.js`): the loader on the academy's own site address with the publishable
+ * key (`data-key`, public: the widget opens only on the key's allowed sites), one element per
  * widget with `look`, `theme`, `lang` and `mode`, and a child link to the academy's own page as the
- * fallback. There is no publishable key yet, so no `data-key`, and nothing about allowed sites.
+ * fallback.
  */
 
 /** Every widget the boards list, in the board's order (EmbedSetup step 1). */
@@ -73,6 +74,8 @@ export interface WidgetDraft {
   mode: WidgetMode;
   theme: WidgetTheme;
   lang: WidgetLang;
+  /** The publishable key the code carries (`wk_…`); null = the first working live key. */
+  keyId?: string | null;
 }
 
 export const DEFAULT_DRAFT: WidgetDraft = {
@@ -81,7 +84,10 @@ export const DEFAULT_DRAFT: WidgetDraft = {
   mode: "inline",
   theme: "auto",
   lang: "auto",
+  keyId: null,
 };
+
+const KEY_ID = /^wk_[A-Za-z0-9_-]{12}$/;
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], dflt: T): T =>
   typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : dflt;
@@ -95,8 +101,42 @@ export function draftFrom(raw: unknown): WidgetDraft {
     mode: pick(r.mode, WIDGET_MODES, DEFAULT_DRAFT.mode),
     theme: pick(r.theme, WIDGET_THEMES, DEFAULT_DRAFT.theme),
     lang: pick(r.lang, WIDGET_LANGS, DEFAULT_DRAFT.lang),
+    keyId: typeof r.keyId === "string" && KEY_ID.test(r.keyId) ? r.keyId : null,
   };
 }
+
+// --- keys ----------------------------------------------------------------------------------------
+
+/** The parts of a working key the set-up steps read (`WidgetKeyWire` in @academorix/domain). */
+export interface DraftKey {
+  id: string;
+  kind: "live" | "test";
+  key: string;
+  status: "working" | "unused" | "test";
+}
+
+/**
+ * The key the code carries: the draft's own choice when it still works, else the first working
+ * live key, else the first test key, else null (none yet: step 4 makes one).
+ */
+export function draftKey<K extends DraftKey>(
+  keys: readonly K[] | undefined,
+  keyId: string | null | undefined,
+): K | null {
+  if (!keys?.length) return null;
+  return keys.find((k) => k.id === keyId) ?? keys.find((k) => k.kind === "live") ?? keys[0] ?? null;
+}
+
+/** Whole days from `now` until `at` (at least 0), for "Ends in 4 days". */
+export const daysUntil = (at: string, now = Date.now()): number =>
+  Math.max(0, Math.ceil((Date.parse(at) - now) / 86_400_000));
+
+/** A name for a key made from its first site ("www.elitesports.example" → "www.elitesports.example"). */
+export const keyNameFrom = (site: string): string =>
+  site
+    .replace(/^https?:\/\//, "")
+    .replace(/^\*\./, "")
+    .slice(0, 60);
 
 // --- steps -------------------------------------------------------------------------------------
 
@@ -202,19 +242,29 @@ export function snippetParts(input: {
   draft: WidgetDraft;
   fallbackHref: string;
   fallbackText: string;
+  /** The publishable key (public), or null while there is none. */
+  key?: string | null;
 }): CodePart[] {
-  const { origin, draft, fallbackHref, fallbackText } = input;
+  const { origin, draft, fallbackHref, fallbackText, key } = input;
   const el = `academorix-${draft.widget}`;
   const attrs: [string, string][] = [];
   if (draft.look !== "card") attrs.push(["look", draft.look]);
   attrs.push(["theme", draft.theme]);
   attrs.push(["lang", draft.lang]);
   if (draft.mode !== "inline") attrs.push(["mode", draft.mode]);
+  // The board's layout: the script's attributes on their own lines, the element right under it.
   const parts: CodePart[] = [
-    { kind: "plain", text: "<script async " },
+    { kind: "plain", text: "<script async\n  " },
     { kind: "attr", text: "src=" },
     { kind: "value", text: `"${htmlEscape(loaderUrl(origin))}"` },
-    { kind: "plain", text: `></script>\n\n<${el}` },
+    ...(key
+      ? ([
+          { kind: "plain", text: "\n  " },
+          { kind: "attr", text: "data-key=" },
+          { kind: "value", text: `"${htmlEscape(key)}"` },
+        ] as CodePart[])
+      : []),
+    { kind: "plain", text: `></script>\n<${el}` },
   ];
   for (const [k, v] of attrs)
     parts.push(

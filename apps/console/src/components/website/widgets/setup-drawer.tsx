@@ -47,8 +47,8 @@ import { DEFAULT_DRAFT, draftFrom, STEPS, stepStates, type WidgetDraft } from ".
  *
  * The choices are kept as the person goes, in this browser only, with the console's create-flow
  * draft (`flow-draft.ts`: per academy and person, cleared at sign-out), so closing the drawer
- * keeps them. Nothing is saved on the server: saved widgets come with keys in the next release;
- * the code the person copies works without them.
+ * keeps them. The allowed sites (step 4) are the chosen publishable key's, saved on the server as
+ * they are added; the code (step 5) carries that key.
  */
 
 const FLOW_ID = "website-widget";
@@ -215,7 +215,7 @@ function SetupFlow({
     ) : step === 2 ? (
       <ShowsStep draft={draft} view={site.view} />
     ) : step === 3 ? (
-      <SitesStep />
+      <SitesStep draft={draft} set={set} />
     ) : step === 4 ? (
       <CodeStep
         academyName={site.academyName}
@@ -379,7 +379,7 @@ function StepHead({ step, stepName }: { step: number; stepName: (i: number) => s
             key={STEPS[i]}
             aria-current={s === "current" ? "step" : undefined}
             className={clsx(
-              "flex min-w-0 items-start gap-1 text-xs leading-tight",
+              "type-caption flex min-w-0 items-start gap-1 leading-tight",
               s === "current" ? "font-semibold text-foreground" : "text-muted",
             )}
           >

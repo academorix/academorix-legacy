@@ -6,29 +6,37 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import {
+  normaliseWidgetSite,
   shareSportName,
   sport,
   SITE_GROUP_FLOOR,
   type SiteLocale,
   type SportKey,
+  type WidgetCheckWire,
+  type WidgetSiteProblem,
 } from "@academorix/domain";
 import { CodeBlock } from "@heroui-pro/react/code-block";
 import {
   ArrowUpRightFromSquare,
   CircleCheck,
   CircleInfo,
+  CircleXmark,
   Hourglass,
   Key,
   TriangleExclamation,
+  Xmark,
 } from "@gravity-ui/icons";
 import {
   Button,
   buttonVariants,
+  FieldError,
+  Input,
   Label,
   Radio,
   RadioGroup,
   Skeleton,
   Tabs,
+  TextField,
   Tooltip,
 } from "@heroui/react";
 import { clsx } from "clsx";
@@ -38,19 +46,28 @@ import { Link } from "react-router";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
+import { formatShortDate, formatTime } from "@/components/dashboard/format";
 import { ErrorNote } from "@/components/dashboard/ui";
-import { Notice, StatusChip } from "@/components/platform";
+import { Notice, StatusChip, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
 import { LookMini, ModeMini, WidgetMini } from "./minis";
 import { PictureChoices } from "./picture-choices";
-import { useWidgetT } from "./strings";
+import { useWidgetT, type WidgetKey } from "./strings";
+import {
+  useChangeWidgetKeySites,
+  useCheckWidgetPage,
+  useCreateWidgetKey,
+  useWidgetKeys,
+} from "./widget-keys-api";
 import {
   choiceLabel,
   choicesOf,
   codeText,
+  draftKey,
   fallbackUrl,
+  keyNameFrom,
   isReadyWidget,
   sectionOf,
   snippetParts,
@@ -73,9 +90,10 @@ import {
  * The six steps' bodies of "Add a widget to your site" (canvas EmbedSetup steps 1 to 3,
  * EmbedSnippet steps 4 to 6). Everything shown comes from real data: the widgets the sites Worker
  * renders, the published website's own choices, the academy's records through the owning
- * services' console hooks, and the site address. What the backend does not have yet (publishable
- * keys, allowed sites, checking a page, pinned versions, narrowing a widget down) is drawn as its
- * "not set up yet" state, with the reason beside it.
+ * services' console hooks, the site address, and the publishable keys (step 4's allowed sites,
+ * step 5's key in the code, step 6's "Check my site": ./widget-keys-api.tsx). What the backend
+ * does not have yet (pinned versions, narrowing a widget down) is drawn as its "not set up yet"
+ * state, with the reason beside it.
  */
 
 type Set = (patch: Partial<WidgetDraft>) => void;
@@ -574,34 +592,192 @@ function useRecords(widget: ReadyWidget): {
 
 // --- 4 · Allowed sites -------------------------------------------------------------------------
 
-export function SitesStep() {
+const SITE_PROBLEM: Record<WidgetSiteProblem, WidgetKey> = {
+  empty: "console.website.widgets.sites.problem.empty",
+  address: "console.website.widgets.sites.problem.address",
+  https: "console.website.widgets.sites.https",
+  path: "console.website.widgets.sites.problem.path",
+  host: "console.website.widgets.sites.problem.host",
+  wildcard: "console.website.widgets.sites.problem.wildcard",
+};
+
+/** "Seen today, 10:12", "Seen 12 Nov", "Not seen yet". */
+function seenLine(w: ReturnType<typeof useWidgetT>, iso: string | null): string {
+  if (!iso) return w("console.website.widgets.sites.notSeen");
+  const today = new Date().toDateString() === new Date(iso).toDateString();
+  return today
+    ? w("console.website.widgets.sites.seenToday", { time: formatTime(iso) })
+    : w("console.website.widgets.sites.seenOn", { date: formatShortDate(iso.slice(0, 10)) });
+}
+
+export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
   const w = useWidgetT();
+  const keys = useWidgetKeys();
+  const create = useCreateWidgetKey();
+  const change = useChangeWidgetKeySites();
+  const [value, setValue] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const list = keys.data?.keys;
+  const key = draftKey(list, draft.keyId);
+  const canManage = keys.data?.canManage ?? false;
+  const limit = keys.data?.siteLimit ?? 10;
+
+  const add = () => {
+    const kind = key?.kind ?? "live";
+    const n = normaliseWidgetSite(value, kind);
+    if ("problem" in n) return setProblem(w(SITE_PROBLEM[n.problem]));
+    setProblem(null);
+    const onError = (e: unknown) =>
+      setProblem(e instanceof Error ? e.message : w("console.website.widgets.sites.failed"));
+    if (key) change.mutate({ id: key.id, add: n.site }, { onSuccess: () => setValue(""), onError });
+    // No key yet: the first site makes one, named after it.
+    else
+      create.mutate(
+        { name: keyNameFrom(n.site), kind: "live", sites: [n.site] },
+        {
+          onSuccess: (k) => {
+            setValue("");
+            set({ keyId: k.id });
+          },
+          onError,
+        },
+      );
+  };
+
+  if (keys.isPending)
+    return (
+      <div
+        aria-busy
+        aria-label={w("console.website.widgets.loading")}
+        className="flex flex-col gap-3"
+      >
+        <Skeleton className="h-4 w-3/4 rounded-md" />
+        <Skeleton className="h-28 w-full rounded-lg" />
+      </div>
+    );
+  if (keys.isError) return <ErrorNote error={keys.error} onRetry={() => void keys.refetch()} />;
+
   return (
     <div className="flex flex-col gap-6">
       <Lead>{w("console.website.widgets.sites.lead")}</Lead>
+      {list && list.length > 1 ? (
+        <EnumCombobox
+          description={w("console.website.widgets.sites.keyHint")}
+          label={w("console.website.widgets.sites.key")}
+          options={list.map((k) => ({
+            id: k.id,
+            label: `${k.name} · ${w(`console.website.widgets.keys.kind.${k.kind}`)}`,
+          }))}
+          value={key?.id ?? null}
+          onChange={(id) => set({ keyId: id })}
+        />
+      ) : null}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <GroupLabel>{w("console.website.widgets.sites.label")}</GroupLabel>
+          <span className="type-caption text-muted tabular-nums">
+            {w("console.website.widgets.sites.count", { count: key?.sites.length ?? 0, limit })}
+          </span>
         </div>
-        <NotYet title={w("console.website.widgets.sites.notYet.title")}>
-          <p>{w("console.website.widgets.sites.notYet.body")}</p>
-        </NotYet>
+        {key?.sites.length ? (
+          <ul className="flex flex-col gap-1 rounded-lg bg-surface-secondary p-1.5">
+            {key.sites.map((s) => {
+              const name = s.site.replace(/^https?:\/\//, "");
+              return (
+                <li key={s.site} className="flex items-center gap-3 rounded-md px-2.5 py-2">
+                  <span className="flex min-w-0 grow flex-col gap-0.5">
+                    <bdi className="type-small truncate font-mono" dir="ltr">
+                      {s.site}
+                    </bdi>
+                    <span className="type-caption text-muted">{seenLine(w, s.lastSeenAt)}</span>
+                  </span>
+                  {s.lastSeenAt ? (
+                    <StatusChip
+                      icon={CircleCheck}
+                      label={w("console.website.widgets.sites.working")}
+                      tone="success"
+                    />
+                  ) : (
+                    <StatusChip
+                      icon={Hourglass}
+                      label={w("console.website.widgets.sites.waiting")}
+                      tone="default"
+                    />
+                  )}
+                  {canManage ? (
+                    <Button
+                      isIconOnly
+                      aria-label={w("console.website.widgets.sites.remove", { host: name })}
+                      isPending={change.isPending && change.variables?.remove === s.site}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() =>
+                        change.mutate(
+                          { id: key.id, remove: s.site },
+                          { onError: (e) => notify.apiError(e) },
+                        )
+                      }
+                    >
+                      <Xmark aria-hidden className="size-4" />
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="type-small rounded-lg border border-dashed border-separator px-4 py-3 text-muted">
+            {w(key ? "console.website.widgets.sites.none" : "console.website.widgets.sites.noKey")}
+          </div>
+        )}
       </div>
-      <div className="flex flex-col gap-1.5">
-        <GroupLabel>{w("console.website.widgets.sites.add")}</GroupLabel>
-        <div className="flex items-center gap-2">
-          <StaticField label={w("console.website.widgets.sites.add")}>
-            <span className="type-small text-muted">
-              {w("console.website.widgets.sites.addPlaceholder")}
-            </span>
-          </StaticField>
-          <NotYetButton
-            label={w("console.website.widgets.sites.addButton")}
-            reason={w("console.website.widgets.nextRelease.keys")}
-          />
-        </div>
-        <Hint>{w("console.website.widgets.sites.https")}</Hint>
-      </div>
+      {canManage ? (
+        <form
+          className="flex flex-col gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
+          <TextField
+            className="w-full"
+            isInvalid={!!problem}
+            name="site"
+            value={value}
+            onChange={(v) => {
+              setValue(v);
+              setProblem(null);
+            }}
+          >
+            <Label>{w("console.website.widgets.sites.add")}</Label>
+            <div className="flex items-start gap-2">
+              <Input
+                className="min-w-0 grow font-mono"
+                dir="ltr"
+                inputMode="url"
+                placeholder={w("console.website.widgets.sites.addPlaceholder")}
+              />
+              <Button
+                isDisabled={(key?.sites.length ?? 0) >= limit}
+                isPending={change.isPending || create.isPending}
+                type="submit"
+                variant="secondary"
+              >
+                {w("console.website.widgets.sites.addButton")}
+              </Button>
+            </div>
+            {problem ? (
+              <FieldError className="flex items-start gap-2">
+                <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>{problem}</span>
+              </FieldError>
+            ) : null}
+          </TextField>
+          <Hint>{w("console.website.widgets.sites.wildcard")}</Hint>
+        </form>
+      ) : (
+        <Hint>{w("console.website.widgets.denied")}</Hint>
+      )}
     </div>
   );
 }
@@ -623,6 +799,8 @@ export function CodeStep({
 }) {
   const w = useWidgetT();
   const [tab, setTab] = useState<CodeTab>("html");
+  const keys = useWidgetKeys();
+  const key = draftKey(keys.data?.keys, draft.keyId);
   const doc = view.published;
   const defaultLocale: SiteLocale = doc?.defaultLocale ?? "en";
   const found = sectionOf(doc, WIDGET_SECTION[draft.widget]);
@@ -634,6 +812,7 @@ export function CodeStep({
         fallbackText: w(`console.website.widgets.fallback.${draft.widget}`, {
           academy: academyName,
         }),
+        key: key?.key ?? null,
       })
     : null;
 
@@ -642,12 +821,54 @@ export function CodeStep({
       <div className="flex flex-col gap-1.5">
         <GroupLabel>{w("console.website.widgets.code.key")}</GroupLabel>
         <div className="flex items-center gap-2">
-          <StaticField label={w("console.website.widgets.code.key")}>
-            <span className="type-small text-muted">{w("console.website.widgets.code.noKey")}</span>
-          </StaticField>
-          <StatusChip icon={Key} label={w("console.website.widgets.notSetUp")} tone="default" />
+          {key ? (
+            <div
+              aria-label={w("console.website.widgets.code.key")}
+              className="flex min-h-9 min-w-0 flex-1 items-center rounded-(--field-radius) border border-separator bg-surface-secondary px-3"
+              role="group"
+            >
+              <bdi className="type-small truncate font-mono" dir="ltr" translate="no">
+                {key.key}
+              </bdi>
+            </div>
+          ) : (
+            <StaticField label={w("console.website.widgets.code.key")}>
+              <span className="type-small text-muted">
+                {w("console.website.widgets.code.noKey")}
+              </span>
+            </StaticField>
+          )}
+          {key ? (
+            key.kind === "live" ? (
+              <StatusChip
+                icon={CircleCheck}
+                label={w("console.website.widgets.keys.kind.live")}
+                tone="success"
+              />
+            ) : (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={w("console.website.widgets.keys.kind.test")}
+                tone="warning"
+              />
+            )
+          ) : (
+            <StatusChip icon={Key} label={w("console.website.widgets.notSetUp")} tone="default" />
+          )}
         </div>
-        <Hint>{w("console.website.widgets.code.keyHint")}</Hint>
+        <div className="flex items-start justify-between gap-3">
+          <Hint>
+            {key
+              ? w("console.website.widgets.code.keyPublic", { count: key.sites.length })
+              : w("console.website.widgets.code.keyNone")}
+          </Hint>
+          <Link
+            className="type-caption shrink-0 font-semibold text-link"
+            to="/website/widgets?tab=keys"
+          >
+            {w("console.website.widgets.tab.keys")}
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -681,7 +902,7 @@ export function CodeStep({
                 </CodeBlock.Header>
                 <pre
                   aria-label={w("console.website.widgets.code.label")}
-                  className="m-0 overflow-x-auto rounded-md bg-surface-secondary px-3.5 py-3 font-mono text-xs leading-relaxed whitespace-pre text-foreground"
+                  className="m-0 overflow-x-auto rounded-md bg-surface-secondary px-3.5 py-3 type-caption font-mono leading-relaxed whitespace-pre text-foreground"
                   dir="ltr"
                   tabIndex={0}
                   translate="no"
@@ -781,22 +1002,131 @@ export function TestStep({
           )}
         </span>
       </section>
-      <section className="flex flex-col gap-2">
-        <b className="type-small font-semibold">{w("console.website.widgets.test.check.title")}</b>
-        <p className="type-small text-muted">{w("console.website.widgets.test.check.body")}</p>
-        <div className="flex items-center gap-2">
-          <StaticField label={w("console.website.widgets.test.check.address")}>
-            <span className="type-small text-muted">
-              {w("console.website.widgets.test.check.placeholder")}
-            </span>
-          </StaticField>
-          <NotYetButton
-            label={w("console.website.widgets.test.check.button")}
-            reason={w("console.website.widgets.nextRelease.check")}
-          />
-        </div>
-        <Hint>{w("console.website.widgets.nextRelease.check")}</Hint>
-      </section>
+      <CheckMySite />
     </div>
+  );
+}
+
+/** "Check my site": our server opens the page and looks for the code; results newest first. */
+function CheckMySite() {
+  const w = useWidgetT();
+  const check = useCheckWidgetPage();
+  const add = useChangeWidgetKeySites();
+  const [url, setUrl] = useState("");
+  const [results, setResults] = useState<WidgetCheckWire[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const run = () => {
+    if (!url.trim()) return setError(w("console.website.widgets.test.check.empty"));
+    setError(null);
+    check.mutate(url.trim(), {
+      onSuccess: (r) =>
+        setResults((prev) => [r, ...prev.filter((x) => x.url !== r.url)].slice(0, 6)),
+      onError: (e) =>
+        setError(e instanceof Error ? e.message : w("console.website.widgets.test.check.failed")),
+    });
+  };
+  const chip = (r: WidgetCheckWire) =>
+    r.outcome === "found" ? (
+      <StatusChip
+        icon={CircleCheck}
+        label={w("console.website.widgets.test.check.found", { version: r.version ?? "" })}
+        tone="success"
+      />
+    ) : r.outcome === "not_listed" ? (
+      <StatusChip
+        icon={TriangleExclamation}
+        label={w("console.website.widgets.test.check.notListed")}
+        tone="warning"
+      />
+    ) : r.outcome === "not_found" ? (
+      <StatusChip
+        icon={CircleXmark}
+        label={w("console.website.widgets.test.check.notFound")}
+        tone="danger"
+      />
+    ) : (
+      <StatusChip
+        icon={CircleInfo}
+        label={w("console.website.widgets.test.check.unreachable")}
+        tone="default"
+      />
+    );
+  const line = (r: WidgetCheckWire) =>
+    r.outcome === "found"
+      ? w(`console.website.widgets.test.check.foundLine.${r.kind ?? "live"}`, {
+          time: formatTime(r.checkedAt),
+        })
+      : w(
+          `console.website.widgets.test.check.${r.outcome === "not_listed" ? "notListedLine" : r.outcome === "not_found" ? "notFoundLine" : "unreachableLine"}`,
+        );
+  return (
+    <section className="flex flex-col gap-2">
+      <b className="type-small font-semibold">{w("console.website.widgets.test.check.title")}</b>
+      <p className="type-small text-muted">{w("console.website.widgets.test.check.body")}</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run();
+        }}
+      >
+        <TextField className="w-full" isInvalid={!!error} name="page" value={url} onChange={setUrl}>
+          <Label className="sr-only">{w("console.website.widgets.test.check.address")}</Label>
+          <div className="flex items-start gap-2">
+            <Input
+              className="min-w-0 grow font-mono"
+              dir="ltr"
+              inputMode="url"
+              placeholder={w("console.website.widgets.test.check.placeholder")}
+            />
+            <Button isPending={check.isPending} type="submit" variant="secondary">
+              {w("console.website.widgets.test.check.button")}
+            </Button>
+          </div>
+          {error ? <FieldError>{error}</FieldError> : null}
+        </TextField>
+      </form>
+      {results.length ? (
+        <ul
+          aria-label={w("console.website.widgets.test.check.results")}
+          aria-live="polite"
+          className="flex flex-col gap-1 rounded-lg bg-surface-secondary p-1.5"
+        >
+          {results.map((r) => (
+            <li key={r.url} className="flex flex-col gap-1.5 rounded-md px-3 py-2.5">
+              <span className="flex flex-wrap items-center gap-2">
+                {chip(r)}
+                <bdi className="type-small min-w-0 truncate font-mono" dir="ltr">
+                  {r.url.replace(/^https:\/\//, "")}
+                </bdi>
+              </span>
+              <span className="type-small text-muted">{line(r)}</span>
+              {r.outcome === "not_listed" && r.keyId && r.site ? (
+                <span>
+                  <Button
+                    isPending={add.isPending}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() =>
+                      add.mutate(
+                        { id: r.keyId!, add: r.site! },
+                        {
+                          onSuccess: () =>
+                            setResults((prev) =>
+                              prev.map((x) => (x.url === r.url ? { ...x, outcome: "found" } : x)),
+                            ),
+                          onError: (e) => notify.apiError(e),
+                        },
+                      )
+                    }
+                  >
+                    {w("console.website.widgets.test.check.addSite")}
+                  </Button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }

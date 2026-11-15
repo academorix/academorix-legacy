@@ -1,0 +1,383 @@
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  SITE_FORM_DEFAULTS,
+  type SiteDocumentV2,
+  type SiteFormStepResult,
+} from "@academorix/domain";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { marketing, people, scheduling, tenancy } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import {
+  dayFromNow,
+  opsWorld,
+  weekdayOf,
+  type OpsWorld,
+} from "../../academy/scheduling/test-world";
+import { getOrm } from "./orm";
+import {
+  checkStamp,
+  familyCopy,
+  handleFor,
+  makeStamp,
+  noticeLists,
+  setChallengeVerifierForTests,
+  setSiteFormCodeForTests,
+  workerAuthorised,
+} from "./site-forms";
+import { publicKey } from "./site-v2";
+
+/*
+ * Website forms (plan sites-builder Stage 4 §9): the Worker-only bearer, the signed stamp, the
+ * challenge, the code (wrong, paused, expired), idempotency, the hand-off to people as a website
+ * lead that takes no place, the console settings, and tenant isolation of both new tables.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+interface World extends OpsWorld {
+  host: string;
+  trial: string;
+  salt: string;
+}
+
+async function world(tag: string): Promise<World> {
+  const w = await opsWorld(tag);
+  const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
+  const trial = (
+    await scheduling.createSessions(
+      {
+        idempotencyKey: idem(),
+        teamId: w.u10.id,
+        kind: "trial",
+        title: "Trial",
+        notes: "",
+        startLocal: `${dayFromNow(6)}T17:00`,
+        durationMinutes: 60,
+        resourceIds: [w.resources.pitch1],
+        coachStaffIds: [w.staff.head],
+        recurrence: null,
+        skipBreaks: false,
+        rsvp: {
+          required: false,
+          opensDaysBefore: 7,
+          closesHoursBefore: 2,
+          reminderHoursBefore: 24,
+        },
+        acknowledgeWarnings: true,
+      },
+      { authData: w.owner },
+    )
+  ).eventIds[0]!;
+  void weekdayOf;
+  await scheduling.setSessionBooking(
+    { idempotencyKey: idem(), id: trial, bookable: true, capacity: 10 },
+    { authData: w.owner },
+  );
+  const doc: SiteDocumentV2 = {
+    schema: 2,
+    defaultLocale: "en",
+    locales: ["en", "ar"],
+    design: { preset: "bold", mode: "system" },
+    announcement: null,
+    header: { links: [], button: null },
+    footer: { links: [] },
+    pages: [
+      {
+        id: "home",
+        path: "/",
+        title: { en: "Home" },
+        sections: [
+          { id: "hero", kind: "hero", title: { en: "Hello" }, background: "pattern" },
+          {
+            id: "trials",
+            kind: "trials",
+            items: [{ ref: trial, label: { en: "Free trial" }, place: { en: "Pitch" } }],
+          } as never,
+          {
+            id: "progs",
+            kind: "programmes",
+            items: [{ ref: w.u10.id, label: { en: "Boys football, U10" } }],
+          } as never,
+        ],
+      },
+    ],
+    seo: {},
+  };
+  const v = await marketing.siteEditorV2({ authData: w.owner });
+  await marketing.saveSiteV2(
+    { idempotencyKey: idem(), version: v.version, draft: doc },
+    { authData: w.owner },
+  );
+  const v2 = await marketing.siteEditorV2({ authData: w.owner });
+  await marketing.publishSiteV2(
+    { idempotencyKey: idem(), version: v2.version },
+    { authData: w.owner },
+  );
+  // people learns the academy's root from a member's request (the lead lands there).
+  await people.leadBoard({}, { authData: w.owner }).catch(() => undefined);
+  const salt = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+    const [r] = await em.execute<{ data_salt: string }[]>(
+      `SELECT data_salt FROM site_documents WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", w.tenantId)],
+    );
+    return r!.data_salt;
+  });
+  return { ...w, host: `${academy!.slug}.sites.academorix.test`, trial, salt };
+}
+
+const details = {
+  name: "Fatima Al Zaabi",
+  email: "fatima.alzaabi@family.example",
+  phone: "+971 50 000 0048",
+  childFirstName: null,
+  ageBand: "8-11",
+  message: "Best after 16:00",
+};
+
+async function start(w: World, over: Partial<Parameters<typeof marketing.startSiteForm>[0]> = {}) {
+  const cfg = await marketing.siteFormsConfig({ host: w.host, kind: "trial" });
+  return marketing.startSiteForm({
+    host: w.host,
+    kind: "trial",
+    locale: "en",
+    stamp: cfg.stamp,
+    challenge: "token",
+    idempotencyKey: `k${idem().replace(/[^A-Za-z0-9]/g, "")}`.slice(0, 40),
+    channel: "email",
+    choice: { trial: publicKey(w.salt, w.trial), programme: null, branch: null, sport: "football" },
+    details,
+    ...over,
+  });
+}
+
+let A: World;
+let B: World;
+
+beforeAll(async () => {
+  setSiteFormCodeForTests(() => "481973");
+  setChallengeVerifierForTests(async (t) => t === "token");
+  A = await world("sfa");
+  B = await world("sfb");
+});
+
+afterAll(() => {
+  setSiteFormCodeForTests(null);
+  setChallengeVerifierForTests(null);
+});
+
+describe("site forms: pure rules", () => {
+  it("the Worker's bearer: required once the token is set, constant-time", () => {
+    expect(workerAuthorised(undefined, undefined, true)).toBe(true);
+    expect(workerAuthorised(undefined, undefined, false)).toBe(false);
+    expect(workerAuthorised("x", "y", false)).toBe(false);
+    expect(workerAuthorised("abc", "abc", false)).toBe(true);
+  });
+
+  it("the stamp: signed per host, too fast or too old or forged is stale", () => {
+    const now = Date.now();
+    const s = makeStamp("k", "h", now - 10_000);
+    expect(checkStamp("k", "h", s, now)).toBe("ok");
+    expect(checkStamp("k", "other", s, now)).toBe("stale");
+    expect(checkStamp("j", "h", s, now)).toBe("stale");
+    expect(checkStamp("k", "h", makeStamp("k", "h", now - 1_000), now)).toBe("stale");
+    expect(checkStamp("k", "h", makeStamp("k", "h", now - 3 * 3_600_000), now)).toBe("stale");
+    expect(checkStamp("k", "h", "garbage", now)).toBe("stale");
+  });
+
+  it("the notice lists: the team from leads holders, everyone named and sorted, unknown left out", () => {
+    const l = noticeLists(
+      ["usr_a", "usr_gone"],
+      [
+        { userId: "usr_b", name: "Mariam Saleh" },
+        { userId: "usr_a", name: "Dalia Haddad" },
+      ],
+    );
+    expect(l.team).toEqual([{ userId: "usr_a", name: "Dalia Haddad" }]);
+    expect(l.people.map((p) => p.name)).toEqual(["Dalia Haddad", "Mariam Saleh"]);
+  });
+
+  it("the family's copy: in their language, session words and the reference, never a name", () => {
+    const booked = familyCopy("en", {
+      kind: "trial",
+      outcome: "booked",
+      academy: "Elite Sports Academy",
+      group: "Boys football, U10",
+      place: "Downtown Sports Park",
+      startsAt: "2026-11-23T16:30",
+      reference: "TR-4822",
+    });
+    expect(booked.title).toBe("Your free trial is booked");
+    expect(booked.lines[0]).toContain("Boys football, U10");
+    expect(booked.lines[0]).toContain("Monday");
+    expect(booked.lines[1]).toBe("Reference TR-4822");
+    const ar = familyCopy("ar", {
+      kind: "trial",
+      outcome: "requested",
+      academy: "مدرسة الكثبان للسباحة",
+      group: null,
+      place: null,
+      startsAt: null,
+      reference: "TR-0001",
+    });
+    expect(ar.title).toBe("وصلنا طلب الحصة التجريبية");
+    expect(ar.lines[0]).toContain("مدرسة الكثبان للسباحة");
+    expect(
+      familyCopy("ru", {
+        ...booked,
+        kind: "enquiry",
+        outcome: "requested",
+        academy: "A",
+        group: null,
+        place: null,
+        startsAt: null,
+        reference: "EQ-0001",
+      }).title,
+    ).toBe("Мы получили ваш вопрос");
+  });
+
+  it("the handle is derived per academy and key, 32 url-safe characters", () => {
+    const h = handleFor("k", "ten_a", "key1");
+    expect(h).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(handleFor("k", "ten_b", "key1")).not.toBe(h);
+  });
+});
+
+describe("site forms: the trial flow", () => {
+  it("config: on, email only without a text provider, a stamp", async () => {
+    const cfg = await marketing.siteFormsConfig({ host: A.host, kind: "trial" });
+    expect(cfg.on).toBe(true);
+    expect(cfg.channels).toEqual(["email"]);
+    expect(cfg.stamp).toMatch(/^\d+\./);
+    expect(
+      (await marketing.siteFormsConfig({ host: "nobody.sites.academorix.test", kind: "trial" })).on,
+    ).toBe(false);
+    // No enquiry form without a contact section.
+    expect((await marketing.siteFormsConfig({ host: A.host, kind: "enquiry" })).on).toBe(false);
+  });
+
+  it("refuses a forged stamp, a failed challenge and bad details (no echo)", async () => {
+    expect((await start(A, { stamp: "1.2.3" })).error).toBe("stale");
+    expect((await start(A, { challenge: "nope" })).error).toBe("challenge_failed");
+    const bad = await start(A, { details: { ...details, email: "fatima@family", phone: null } });
+    expect(bad.error).toBe("invalid");
+    expect(bad.fields.map((f) => f.code)).toContain("email_invalid");
+    expect(JSON.stringify(bad)).not.toContain("fatima");
+    // A code by text needs SMS to be ready.
+    expect((await start(A, { channel: "sms" })).error).toBe("invalid");
+  });
+
+  it("wrong codes count down, then pause; the right code sends a request that takes no place", async () => {
+    const s = await start(A);
+    expect(s.ok).toBe(true);
+    expect(s.view?.to).toBe("fa•••@family.example");
+    expect(s.view?.status).toBe("pending");
+    const h = s.handle!;
+    const wrong = await marketing.confirmSiteForm({ host: A.host, handle: h, code: "000000" });
+    expect(wrong.error).toBe("code_wrong");
+    expect(wrong.view?.triesLeft).toBe(2);
+    // Too soon for a new code.
+    expect((await marketing.resendSiteForm({ host: A.host, handle: h })).error).toBe("resend_wait");
+    await marketing.confirmSiteForm({ host: A.host, handle: h, code: "000001" });
+    const paused = await marketing.confirmSiteForm({ host: A.host, handle: h, code: "000002" });
+    expect(paused.error).toBe("paused");
+    expect(
+      (await marketing.confirmSiteForm({ host: A.host, handle: h, code: "481973" })).error,
+    ).toBe("paused");
+
+    const ok = await start(A);
+    const done = await marketing.confirmSiteForm({
+      host: A.host,
+      handle: ok.handle!,
+      code: "481973",
+    });
+    expect(done.ok).toBe(true);
+    expect(done.view?.status).toBe("sent");
+    expect(done.view?.outcome).toBe("requested");
+    expect(done.view?.reference).toMatch(/^TR-\d{4}$/);
+    // Confirming again: the same request, not a second one.
+    const again = await marketing.confirmSiteForm({
+      host: A.host,
+      handle: ok.handle!,
+      code: "481973",
+    });
+    expect(again.view?.duplicate).toBe(true);
+    // The details are gone from marketing once handed over.
+    const left = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ details: unknown }[]>(
+        `SELECT details FROM site_form_requests WHERE tenant_id = ?::uuid AND status = 'sent'`,
+        [fromPublicId("tenant", A.tenantId)],
+      ),
+    );
+    expect(left.every((r) => r.details === null)).toBe(true);
+  });
+
+  it("a double submit of the same form is one request", async () => {
+    const cfg = await marketing.siteFormsConfig({ host: A.host, kind: "trial" });
+    const key = `dbl${Date.now()}`;
+    const one = await start(A, { idempotencyKey: key, stamp: cfg.stamp });
+    const two = await start(A, { idempotencyKey: key, stamp: cfg.stamp });
+    expect(two.handle).toBe(one.handle);
+  });
+
+  it("an unknown trial key is a session that started meanwhile", async () => {
+    const r: SiteFormStepResult = await start(A, {
+      choice: { trial: "zzzzzzzzzzzz", programme: null, branch: null, sport: null },
+    });
+    expect(r.error).toBe("session_started");
+  });
+});
+
+describe("site forms: settings and isolation", () => {
+  it("defaults, a save, and academy B never sees academy A's settings", async () => {
+    const d = await marketing.siteFormSettings({ authData: A.owner });
+    expect(d.settings).toEqual(SITE_FORM_DEFAULTS);
+    expect(d.programmes.map((p) => p.ref)).toContain(A.u10.id);
+    expect(d.smsReady).toBe(false);
+    expect(d.smsProvider).toBeNull();
+    expect(Array.isArray(d.team) && Array.isArray(d.people)).toBe(true);
+    const saved = await marketing.saveSiteFormSettings(
+      { settings: { ...d.settings, trialMode: "auto", keptPlaces: 2, confirmBy: "email" } },
+      { authData: A.owner },
+    );
+    expect(saved.settings.trialMode).toBe("auto");
+    expect((await marketing.siteFormSettings({ authData: B.owner })).settings).toEqual(
+      SITE_FORM_DEFAULTS,
+    );
+    expect(await code(marketing.siteFormSettings({ authData: A.coach }))).toBe("permission_denied");
+  });
+
+  it("academy B's host cannot open academy A's request; RLS is fail-closed", async () => {
+    const s = await start(A);
+    const other = await marketing.confirmSiteForm({
+      host: B.host,
+      handle: s.handle!,
+      code: "481973",
+    });
+    expect(other.error).toBe("expired");
+    expect((await marketing.viewSiteForm({ host: B.host, handle: s.handle! })).error).toBe(
+      "expired",
+    );
+    const orm = await getOrm();
+    for (const table of ["site_form_requests", "site_form_settings"]) {
+      const rows = await withGlobal(orm, (em) =>
+        em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${table}`),
+      );
+      expect(rows[0]!.n, table).toBe(0);
+    }
+    const inB = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM site_form_requests WHERE tenant_id = ?::uuid`,
+        [fromPublicId("tenant", A.tenantId)],
+      ),
+    );
+    expect(inB[0]!.n).toBe(0);
+  });
+});

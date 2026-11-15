@@ -281,6 +281,14 @@
   },
   {
     "key": "content.bookHere",
+    "en": "Book a trial here",
+    "ar": "احجز حصة تجريبية هنا",
+    "ru": "Записаться на пробное занятие здесь",
+    "where": ["generated/branch"],
+    "limit": 80
+  },
+  {
+    "key": "content.bookHere.free",
     "en": "Book a free trial here",
     "ar": "احجز حصة تجريبية مجانية هنا",
     "ru": "Записаться на бесплатное пробное занятие здесь",
@@ -289,6 +297,14 @@
   },
   {
     "key": "content.bookTrial",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное",
+    "where": ["generated/branch", "generated/programme"],
+    "limit": 60
+  },
+  {
+    "key": "content.bookTrial.free",
     "en": "Book a free trial",
     "ar": "احجز حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное занятие",
@@ -419,6 +435,14 @@
   },
   {
     "key": "content.ctaBody",
+    "en": "Choose a date and come to a session.",
+    "ar": "اختر موعدًا وتعال إلى حصة.",
+    "ru": "Выберите дату и приходите на занятие.",
+    "where": ["generated/branch"],
+    "limit": 50
+  },
+  {
+    "key": "content.ctaBody.free",
     "en": "The first session is free.",
     "ar": "الحصة الأولى مجانية.",
     "ru": "Первое занятие бесплатное.",
@@ -595,6 +619,14 @@
   },
   {
     "key": "content.nextTrial",
+    "en": "Next trial",
+    "ar": "الحصة التجريبية القادمة",
+    "ru": "Ближайшее пробное занятие",
+    "where": ["generated/branch"],
+    "limit": 60
+  },
+  {
+    "key": "content.nextTrial.free",
     "en": "Next free trial",
     "ar": "الحصة التجريبية المجانية القادمة",
     "ru": "Ближайшее бесплатное пробное занятие",
@@ -603,6 +635,14 @@
   },
   {
     "key": "content.nextTrials",
+    "en": "Next trials",
+    "ar": "الحصص التجريبية القادمة",
+    "ru": "Ближайшие пробные занятия",
+    "where": ["generated/programme"],
+    "limit": 60
+  },
+  {
+    "key": "content.nextTrials.free",
     "en": "Next free trials",
     "ar": "الحصص التجريبية المجانية القادمة",
     "ru": "Ближайшие бесплатные занятия",
@@ -963,6 +1003,14 @@
   },
   {
     "key": "content.trialsHere",
+    "en": "Next trials here",
+    "ar": "الحصص التجريبية القادمة هنا",
+    "ru": "Ближайшие пробные занятия здесь",
+    "where": ["generated/branch"],
+    "limit": 70
+  },
+  {
+    "key": "content.trialsHere.free",
     "en": "Next free trials here",
     "ar": "الحصص التجريبية المجانية القادمة هنا",
     "ru": "Ближайшие бесплатные пробные занятия здесь",
@@ -1227,6 +1275,14 @@
   },
   {
     "key": "forms.bookAgain",
+    "en": "Book a trial again",
+    "ar": "احجز حصة تجريبية من جديد",
+    "ru": "Записаться на пробное снова",
+    "where": ["booking-forms/trial"],
+    "limit": 60
+  },
+  {
+    "key": "forms.bookAgain.free",
     "en": "Book a free trial again",
     "ar": "احجز حصة تجريبية مجانية من جديد",
     "ru": "Записаться на пробное занятие снова",
@@ -2048,6 +2104,14 @@
   },
   {
     "key": "forms.freeNote",
+    "en": "Your place is confirmed by email, with the details of the session.",
+    "ar": "يصلك تأكيد المكان بالبريد الإلكتروني مع تفاصيل الحصة.",
+    "ru": "Подтверждение места придёт по почте вместе с подробностями занятия.",
+    "where": ["booking-forms/trial"],
+    "limit": 120
+  },
+  {
+    "key": "forms.freeNote.free",
     "en": "The trial is free: nothing is charged, now or at the session.",
     "ar": "الحصة التجريبية مجانية: لا تدفع شيئًا الآن ولا في الحصة.",
     "ru": "Пробное занятие бесплатное: ничего не списывается ни сейчас, ни на занятии.",
@@ -2056,6 +2120,14 @@
   },
   {
     "key": "forms.freeNotePrice",
+    "en": "If your child joins, {group} is {price}, invoiced after you accept a place.",
+    "ar": "إذا انضم طفلك، فرسوم {group} هي {price}، وتصلك الفاتورة بعد قبولك المكان.",
+    "ru": "Если ребёнок присоединится, {group} стоит {price}, счёт придёт после того, как вы примете место.",
+    "where": ["booking-forms/code-form"],
+    "limit": 280
+  },
+  {
+    "key": "forms.freeNotePrice.free",
     "en": "The trial is free: nothing is charged, now or at the session. If your child joins, {group} is {price}, invoiced after you accept a place.",
     "ar": "الحصة التجريبية مجانية: لا تدفع شيئًا الآن ولا في الحصة. إذا انضم طفلك، فرسوم {group} هي {price}، وتصلك الفاتورة بعد قبولك المكان.",
     "ru": "Пробное занятие бесплатное: ничего не списывается ни сейчас, ни на занятии. Если ребёнок присоединится, {group} стоит {price}, счёт придёт после того, как вы примете место.",
@@ -2290,6 +2362,14 @@
   },
   {
     "key": "forms.next3",
+    "en": "Bring sports clothes, trainers and a water bottle.",
+    "ar": "أحضر ملابس رياضية وحذاءً رياضيًا وقارورة ماء.",
+    "ru": "Возьмите спортивную одежду, кроссовки и бутылку воды.",
+    "where": ["booking-forms/trial"],
+    "limit": 130
+  },
+  {
+    "key": "forms.next3.free",
     "en": "Bring sports clothes, trainers and a water bottle. There is nothing to pay.",
     "ar": "أحضر ملابس رياضية وحذاءً رياضيًا وقارورة ماء. لا يوجد ما تدفعه.",
     "ru": "Возьмите спортивную одежду, кроссовки и бутылку воды. Платить ничего не нужно.",
@@ -2337,6 +2417,14 @@
   },
   {
     "key": "forms.noDates",
+    "en": "There are no trial dates for {what} right now. Leave your details and we'll call you when the next one opens.",
+    "ar": "لا توجد مواعيد تجريبية لـ {what} حاليًا. اترك بياناتك وسنتصل بك عندما يُفتح الموعد التالي.",
+    "ru": "Сейчас нет свободных дат пробных занятий: {what}. Оставьте свои данные, и мы позвоним, когда откроется следующая.",
+    "where": ["booking-forms/trial"],
+    "limit": 190
+  },
+  {
+    "key": "forms.noDates.free",
     "en": "There are no free trial dates for {what} right now. Leave your details and we'll call you when the next one opens.",
     "ar": "لا توجد مواعيد تجريبية مجانية لـ {what} حاليًا. اترك بياناتك وسنتصل بك عندما يُفتح الموعد التالي.",
     "ru": "Сейчас нет свободных дат пробных занятий: {what}. Оставьте свои данные, и мы позвоним, когда откроется следующая.",
@@ -2357,6 +2445,14 @@
   },
   {
     "key": "forms.onlyWithDates",
+    "en": "Only groups with trial dates are listed.",
+    "ar": "نعرض فقط المجموعات التي لديها مواعيد تجريبية.",
+    "ru": "Показаны только группы с датами пробных занятий.",
+    "where": ["booking-forms/trial-start"],
+    "limit": 100
+  },
+  {
+    "key": "forms.onlyWithDates.free",
     "en": "Only groups with free trial dates are listed.",
     "ar": "نعرض فقط المجموعات التي لديها مواعيد تجريبية مجانية.",
     "ru": "Показаны только группы со свободными датами пробных занятий.",
@@ -2922,6 +3018,14 @@
   },
   {
     "key": "forms.trialDates",
+    "en": "Trial dates",
+    "ar": "مواعيد الحصص التجريبية",
+    "ru": "Даты пробных занятий",
+    "where": ["booking-forms/register"],
+    "limit": 50
+  },
+  {
+    "key": "forms.trialDates.free",
     "en": "Free trial dates",
     "ar": "مواعيد الحصص التجريبية المجانية",
     "ru": "Даты бесплатных пробных занятий",
@@ -2930,6 +3034,14 @@
   },
   {
     "key": "forms.trialLead",
+    "en": "Three short steps, then a code to confirm your email or phone.",
+    "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدك الإلكتروني أو هاتفك.",
+    "ru": "Три коротких шага, затем код для подтверждения почты или телефона.",
+    "where": ["booking-forms/trial-start"],
+    "limit": 160
+  },
+  {
+    "key": "forms.trialLead.free",
     "en": "Three short steps, then a code to confirm your email or phone. The trial is free.",
     "ar": "ثلاث خطوات قصيرة، ثم رمز لتأكيد بريدك الإلكتروني أو هاتفك. الحصة التجريبية مجانية.",
     "ru": "Три коротких шага, затем код для подтверждения почты или телефона. Пробное занятие бесплатное.",
@@ -2938,6 +3050,14 @@
   },
   {
     "key": "forms.trialTitle",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное занятие",
+    "where": ["booking-forms/trial", "booking-forms/trial-start", "sections/form"],
+    "limit": 70
+  },
+  {
+    "key": "forms.trialTitle.free",
     "en": "Book a free trial",
     "ar": "احجز حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
@@ -2946,6 +3066,14 @@
   },
   {
     "key": "forms.trialsAll",
+    "en": "Trial dates",
+    "ar": "مواعيد الحصص التجريبية",
+    "ru": "Даты пробных занятий",
+    "where": ["booking-forms/trial"],
+    "limit": 50
+  },
+  {
+    "key": "forms.trialsAll.free",
     "en": "Free trial dates",
     "ar": "مواعيد الحصص التجريبية المجانية",
     "ru": "Даты бесплатных пробных занятий",
@@ -2954,6 +3082,14 @@
   },
   {
     "key": "forms.trialsFor",
+    "en": "Trials for {group}",
+    "ar": "حصص تجريبية في {group}",
+    "ru": "Пробные занятия: {group}",
+    "where": ["booking-forms/trial"],
+    "limit": 60
+  },
+  {
+    "key": "forms.trialsFor.free",
     "en": "Free trials for {group}",
     "ar": "حصص تجريبية مجانية في {group}",
     "ru": "Бесплатные пробные занятия: {group}",
@@ -3274,9 +3410,49 @@
   },
   {
     "key": "frame.stickyTitle",
+    "en": "Try a session",
+    "ar": "جرّب حصة",
+    "ru": "Попробуйте занятие",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
+    "key": "frame.stickyTitle.free",
     "en": "First session free",
     "ar": "الحصة الأولى مجانية",
     "ru": "Первое занятие бесплатно",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
+    "key": "frame.themeAppearance",
+    "en": "Appearance",
+    "ar": "المظهر",
+    "ru": "Оформление",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
+    "key": "frame.themeDark",
+    "en": "Dark",
+    "ar": "داكن",
+    "ru": "Тёмная",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
+    "key": "frame.themeLight",
+    "en": "Light",
+    "ar": "فاتح",
+    "ru": "Светлая",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
+    "key": "frame.themeSystem",
+    "en": "System",
+    "ar": "النظام",
+    "ru": "Системная",
     "where": ["frame"],
     "limit": 40
   },
@@ -4386,6 +4562,14 @@
   },
   {
     "key": "kinds.trialStart",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное занятие",
+    "where": ["app/band"],
+    "limit": 70
+  },
+  {
+    "key": "kinds.trialStart.free",
     "en": "Book a free trial",
     "ar": "احجز حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
@@ -5128,6 +5312,142 @@
     "limit": 40
   },
   {
+    "key": "live.offerAppliesAll",
+    "en": "Applies to every group",
+    "ar": "ينطبق على كل المجموعات",
+    "ru": "Действует для всех групп",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offerAppliesOther",
+    "en": "Applies to other purchases",
+    "ar": "ينطبق على مشتريات أخرى",
+    "ru": "Действует на другие покупки",
+    "where": ["sections/fees"],
+    "limit": 50
+  },
+  {
+    "key": "live.offerAppliesTo",
+    "en": "Applies to {names}",
+    "ar": "ينطبق على {names}",
+    "ru": "Действует: {names}",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offerCampPaid",
+    "en": "Registered by {date} and paid {after} instead of {list}.",
+    "ar": "سُجّل قبل {date} ودُفع {after} بدلًا من {list}.",
+    "ru": "Запись до {date}: цена была {after} вместо {list}.",
+    "where": ["sections/fees"],
+    "limit": 90
+  },
+  {
+    "key": "live.offerCampPaidNoDate",
+    "en": "Paid {after} instead of {list}.",
+    "ar": "دُفع {after} بدلًا من {list}.",
+    "ru": "Цена была {after} вместо {list}.",
+    "where": ["sections/fees"],
+    "limit": 60
+  },
+  {
+    "key": "live.offerCampPays",
+    "en": "Register by {date} and pay {after} instead of {list}.",
+    "ar": "سجّل قبل {date} وادفع {after} بدلًا من {list}.",
+    "ru": "Запишитесь до {date} и заплатите {after} вместо {list}.",
+    "where": ["sections/fees"],
+    "limit": 90
+  },
+  {
+    "key": "live.offerCampPaysNoDate",
+    "en": "Pay {after} instead of {list}.",
+    "ar": "ادفع {after} بدلًا من {list}.",
+    "ru": "Заплатите {after} вместо {list}.",
+    "where": ["sections/fees"],
+    "limit": 60
+  },
+  {
+    "key": "live.offerEnded",
+    "en": "Ended {date}",
+    "ar": "انتهى في {date}",
+    "ru": "Закончилось {date}",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offerEnds",
+    "en": "Ends {date}",
+    "ar": "ينتهي في {date}",
+    "ru": "Действует до {date}",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offerSave",
+    "en": "Save {discount}.",
+    "ar": "وفّر {discount}.",
+    "ru": "Экономия: {discount}.",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offerSaveOn",
+    "en": "Save {discount} on {names}.",
+    "ar": "وفّر {discount} على {names}.",
+    "ru": "Экономия {discount}: {names}.",
+    "where": ["sections/fees"],
+    "limit": 50
+  },
+  {
+    "key": "live.offerSecondOnly",
+    "en": "{percent} off the second child.",
+    "ar": "خصم {percent} للطفل الثاني.",
+    "ru": "Скидка {percent} на второго ребёнка.",
+    "where": ["sections/fees"],
+    "limit": 60
+  },
+  {
+    "key": "live.offerSiblings",
+    "en": "{percent} off the second child, and every child after.",
+    "ar": "خصم {percent} للطفل الثاني ولكل طفل بعده.",
+    "ru": "Скидка {percent} на второго ребёнка и каждого следующего.",
+    "where": ["sections/fees"],
+    "limit": 100
+  },
+  {
+    "key": "live.offerSiblingsTiers",
+    "en": "{second} off the second child and {third} off every child after.",
+    "ar": "خصم {second} للطفل الثاني و{third} لكل طفل بعده.",
+    "ru": "Скидка {second} на второго ребёнка и {third} на каждого следующего.",
+    "where": ["sections/fees"],
+    "limit": 110
+  },
+  {
+    "key": "live.offersEyebrow",
+    "en": "Offers",
+    "ar": "العروض",
+    "ru": "Предложения",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offersRecentlyEnded",
+    "en": "Recently ended",
+    "ar": "انتهت مؤخرًا",
+    "ru": "Недавно закончились",
+    "where": ["sections/fees"],
+    "limit": 40
+  },
+  {
+    "key": "live.offersTitle",
+    "en": "Offers this term",
+    "ar": "عروض هذا الفصل",
+    "ru": "Предложения этого семестра",
+    "where": ["sections/fees"],
+    "limit": 50
+  },
+  {
     "key": "live.pickDay",
     "en": "Pick a day",
     "ar": "اختر يومًا",
@@ -5225,6 +5545,22 @@
     "limit": 40
   },
   {
+    "key": "live.vatIncluded",
+    "en": "Prices include VAT at {rate}.",
+    "ar": "الأسعار شاملة ضريبة القيمة المضافة بنسبة {rate}.",
+    "ru": "Цены включают НДС {rate}.",
+    "where": ["sections/fees"],
+    "limit": 80
+  },
+  {
+    "key": "live.vatNone",
+    "en": "No VAT is charged.",
+    "ar": "لا تُحتسب ضريبة قيمة مضافة.",
+    "ru": "НДС не взимается.",
+    "where": ["sections/fees"],
+    "limit": 50
+  },
+  {
     "key": "news.allNews",
     "en": "All news",
     "ar": "كل الأخبار",
@@ -5234,6 +5570,14 @@
   },
   {
     "key": "news.bookTrial",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное",
+    "where": ["generated/news"],
+    "limit": 60
+  },
+  {
+    "key": "news.bookTrial.free",
     "en": "Book a free trial",
     "ar": "احجز حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное занятие",
@@ -5266,6 +5610,14 @@
   },
   {
     "key": "news.ctaBody",
+    "en": "Choose a date and come to a session.",
+    "ar": "اختر موعدًا وتعال إلى حصة.",
+    "ru": "Выберите дату и приходите на занятие.",
+    "where": ["generated/news"],
+    "limit": 50
+  },
+  {
+    "key": "news.ctaBody.free",
     "en": "The first session is free.",
     "ar": "الحصة الأولى مجانية.",
     "ru": "Первое занятие бесплатное.",
@@ -5866,6 +6218,14 @@
   },
   {
     "key": "org.trial",
+    "en": "Book a trial",
+    "ar": "احجز حصة تجريبية",
+    "ru": "Записаться на пробное занятие",
+    "where": ["org/hub"],
+    "limit": 70
+  },
+  {
+    "key": "org.trial.free",
     "en": "Book a free trial",
     "ar": "احجز حصة تجريبية مجانية",
     "ru": "Записаться на бесплатное пробное занятие",
@@ -5874,6 +6234,14 @@
   },
   {
     "key": "org.trialAt",
+    "en": "Book a trial at {name}",
+    "ar": "احجز حصة تجريبية في {name}",
+    "ru": "Записаться на пробное занятие: {name}",
+    "where": ["org/hub"],
+    "limit": 80
+  },
+  {
+    "key": "org.trialAt.free",
     "en": "Book a free trial at {name}",
     "ar": "احجز حصة تجريبية مجانية في {name}",
     "ru": "Записаться на бесплатное пробное занятие: {name}",

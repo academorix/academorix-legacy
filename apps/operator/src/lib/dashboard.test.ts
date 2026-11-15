@@ -70,6 +70,27 @@ test("trials ending within a week come soonest first, ended ones included", () =
   );
 });
 
+test("an academy with open safeguarding cases and no lead is listed first, as a danger", () => {
+  const items = academyAttention(
+    [
+      tenant("quiet"),
+      tenant("sus", { status: "suspended" }),
+      tenant("nolead", { noSafeguardingLead: true }),
+      tenant("unknown", { noSafeguardingLead: null }),
+      tenant("fine", { noSafeguardingLead: false }),
+    ],
+    [],
+    NOW,
+  );
+  assert.deepEqual(
+    items.map((i) => [i.tenantId, i.kind, i.severity]),
+    [
+      ["nolead", "no_safeguarding_lead", "danger"],
+      ["sus", "suspended", "danger"],
+    ],
+  );
+});
+
 test("attention lists one reason per academy, serious first", () => {
   const items = academyAttention(
     [

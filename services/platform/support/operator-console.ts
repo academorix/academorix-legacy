@@ -14,7 +14,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
-import { liveStates, paymentsOf, tenantWire } from "./operator";
+import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
 import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
@@ -163,7 +163,7 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, offer] =
+      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, leadless, offer] =
         await Promise.all([
           settled(
             tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }),
@@ -201,6 +201,7 @@ export const operatorTenant = api(
             ),
           ),
           liveStates([t.id]),
+          leadlessAcademies([t.id]),
           // L13 review (finding 5): the founding offer and whether it prices this academy's market.
           settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
         ]);
@@ -208,7 +209,7 @@ export const operatorTenant = api(
       const state = live.get(t.id) ?? null;
       const sub = subs.subscriptions[0];
       return {
-        tenant: tenantWire(t, state),
+        tenant: tenantWire(t, state, leadless ? leadless.has(t.id) : null),
         subscription: sub ? (({ isDemo: _d, ...s }) => s)(sub) : null,
         payments: payments[0] ?? null,
         owners,

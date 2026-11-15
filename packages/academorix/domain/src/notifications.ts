@@ -643,6 +643,12 @@ export interface NotificationPayloads {
     ai_video_low: { month: string; used: number; limit: number; resetsAt: Iso };
     /** Video Analytics: every video this month is used; new videos wait for the reset or a pack. */
     ai_video_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
+    /**
+     * Safeguarding: a concern was raised (or cases are still open) and the academy has no
+     * safeguarding lead, so nobody can read it. Owners and admins, a count only: never a child's
+     * name, the case or its text (they still cannot read the case).
+     */
+    no_safeguarding_lead: { cases: number; day: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -1525,6 +1531,8 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  // Where the safeguarding lead is named (Settings → Safeguarding opens the pickup and DSL page).
+  "account.no_safeguarding_lead": () => ({ mobile: "/settings", console: "/health/pickup" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({

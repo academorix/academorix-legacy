@@ -31,6 +31,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -1162,15 +1163,19 @@ export const raiseConcern = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+        // With nobody on the rota the concern reaches no reader: the receipt says so (`noLead`),
+        // and the academy's owners and admins are told below, without any detail (no-lead.ts).
         return {
           reference: c.reference,
-          routedTo: rota.length
-            ? rota.map((r) => r.name).join(", ")
-            : "The Designated Safeguarding Lead",
+          routedTo: rota.length ? rota.map((r) => r.name).join(", ") : NO_LEAD_ROUTED_TO,
+          noLead: rota.length === 0,
+          ownerTold: false,
         };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);
+      // After the case committed: nothing about the notice can undo or delay it.
+      if (out.noLead) return { ...out, ownerTold: (await tellOwnersNoLead(a.tenantID)) > 0 };
       return out;
     }),
 );

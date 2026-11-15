@@ -358,6 +358,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-no-lead-reminder",
+    title:
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
+    schedule: "0 7 * * *",
+    service: "care/safety",
+  },
+  {
     name: "safety-retention-sweep",
     title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
     schedule: "every 24h",

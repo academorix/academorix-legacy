@@ -2,7 +2,7 @@ import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
-import { commerce, identity, tenancy } from "~encore/clients";
+import { commerce, identity, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
@@ -61,8 +61,13 @@ export const operatorTenants = api(
         // Customer academies only: demo academies (the App Store review academy) are not counted.
         count: tenants.filter((t) => !t.isDemo).length,
       });
-      const live = await liveStates(tenants.map((t) => t.id));
-      return { tenants: tenants.map((t) => tenantWire(t, live.get(t.id) ?? null)) };
+      const ids = tenants.map((t) => t.id);
+      const [live, leadless] = await Promise.all([liveStates(ids), leadlessAcademies(ids)]);
+      return {
+        tenants: tenants.map((t) =>
+          tenantWire(t, live.get(t.id) ?? null, leadless ? leadless.has(t.id) : null),
+        ),
+      };
     }),
 );
 
@@ -95,7 +100,31 @@ export async function liveStates(ids: readonly string[]): Promise<Map<string, Li
 }
 
 /** One directory entry as the console shows it: counts and the plan's limits, never a person. */
-export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): OperatorTenantWire {
+/**
+ * The academies with open safeguarding cases and nobody on the safeguarding lead rota, from the
+ * care service (ids only, 200 a call); null when it could not say, so the console shows nothing
+ * rather than something false.
+ */
+export async function leadlessAcademies(ids: readonly string[]): Promise<Set<string> | null> {
+  const out = new Set<string>();
+  try {
+    for (let i = 0; i < ids.length; i += 200)
+      for (const id of (await safety.leadlessTenants({ ids: ids.slice(i, i + 200) })).ids)
+        out.add(id);
+    return out;
+  } catch (e) {
+    info("support: safeguarding lead state unavailable", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return null;
+  }
+}
+
+export function tenantWire(
+  t: DirectoryEntry,
+  state: LiveState | null = null,
+  noSafeguardingLead: boolean | null = null,
+): OperatorTenantWire {
   const limits = isAcademyPlanId(t.plan) ? ACADEMY_PLANS[t.plan].limits : null;
   return {
     id: t.id,
@@ -117,6 +146,7 @@ export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): O
       athletes: limits?.athletes ?? null,
       staffLogins: limits?.staffLogins ?? null,
     },
+    noSafeguardingLead,
   };
 }
 

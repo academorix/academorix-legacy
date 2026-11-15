@@ -11118,6 +11118,15 @@ export namespace safety {
     export interface ConcernReceiptWire {
         reference: string
         routedTo: string
+        /**
+         * The academy has nobody on the safeguarding lead rota: no one can read this case yet.
+         */
+        noLead: boolean
+
+        /**
+         * With `noLead`: the academy's owners and admins were told (no detail).
+         */
+        ownerTold: boolean
     }
 
     export interface ConsentCenterWire {
@@ -39321,6 +39330,12 @@ export namespace support {
             athletes: number | null
             staffLogins: number | null
         }
+
+        /**
+         * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+         * null when the care service could not say.
+         */
+        noSafeguardingLead: boolean | null
     }
 
     /**

@@ -812,6 +812,8 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "safeguarding.late_pickup",
   "safeguarding.welfare_check",
   "safeguarding.concern_update",
+  // "No safeguarding lead" (child safety): fixed wording, never an academy's.
+  "account.no_safeguarding_lead",
   // System notices: the email is fixed by the kind, never an academy's wording.
   "account.trial_ended",
   "account.subscription_payment_failed",

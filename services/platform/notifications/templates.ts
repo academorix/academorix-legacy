@@ -316,6 +316,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "announcement",
   },
   {
+    key: "account.no_safeguarding_lead",
+    category: "account",
+    name: "No safeguarding lead",
+    description:
+      "Owners and admins: a concern was raised and the academy has no safeguarding lead, so nobody can read it. Fixed wording, no child or detail, repeated daily until a lead is named (in-app and email only)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
     key: "marketing.promotion",
     category: "marketing",
     name: "Camps & offers",

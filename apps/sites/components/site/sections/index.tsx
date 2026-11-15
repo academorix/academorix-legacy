@@ -11,6 +11,7 @@ import { FaqSection } from "./faq";
 import { FeaturesSection } from "./features";
 import { FeesSection } from "./fees";
 import { GallerySection } from "./gallery";
+import { NewsSection } from "./news";
 import { NumbersSection } from "./numbers";
 import { ProgrammesSection } from "./programmes";
 import { QuotesSection } from "./quotes";
@@ -66,5 +67,7 @@ export function SiteSection({
       return <QuotesSection ctx={ctx} first={first} s={s} />;
     case "coaches":
       return <CoachesSection ctx={ctx} first={first} s={s} />;
+    case "news":
+      return <NewsSection ctx={ctx} first={first} s={s} />;
   }
 }

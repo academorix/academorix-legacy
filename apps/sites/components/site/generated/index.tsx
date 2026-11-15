@@ -9,6 +9,7 @@ import type { PublicSite } from "@/lib/site";
 
 import { appPage } from "./app";
 import { branchPage } from "./branch";
+import { newsPage } from "./news";
 import { orgPage } from "./org";
 import { programmePage } from "./programme";
 import { registerPage } from "./register";
@@ -26,6 +27,7 @@ export const GENERATED: readonly GeneratedPage[] = [
   appPage,
   branchPage,
   programmePage,
+  newsPage,
   orgPage,
 ];
 

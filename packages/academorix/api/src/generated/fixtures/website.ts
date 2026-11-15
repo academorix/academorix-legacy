@@ -483,6 +483,21 @@ export const publicWebsiteProvidersFixture: Res<website.ServiceClient, "publicWe
   cacheControl: "cacheControl",
 };
 
+/** `GET /website/public/redirects` (website.publicWebsiteRedirects) */
+export const publicWebsiteRedirectsFixture: Res<website.ServiceClient, "publicWebsiteRedirects"> = {
+  version: "version",
+  generatedAt: "generatedAt",
+  rules: [
+    {
+      from: "from",
+      to: "to",
+      status: 301,
+      locales: false,
+    },
+  ],
+  cacheControl: "cacheControl",
+};
+
 /** `GET /website/public/status` (website.publicWebsiteStatuses) */
 export const publicWebsiteStatusesFixture: Res<website.ServiceClient, "publicWebsiteStatuses"> = {
   statuses: [
@@ -1304,6 +1319,7 @@ export const websiteFixtures = {
   "website.publicWebsiteCatalogue": { method: "GET", path: "/website/public/catalogue", response: publicWebsiteCatalogueFixture },
   "website.publicWebsitePromotions": { method: "GET", path: "/website/public/promotions", response: publicWebsitePromotionsFixture },
   "website.publicWebsiteProviders": { method: "GET", path: "/website/public/providers", response: publicWebsiteProvidersFixture },
+  "website.publicWebsiteRedirects": { method: "GET", path: "/website/public/redirects", response: publicWebsiteRedirectsFixture },
   "website.publicWebsiteStatuses": { method: "GET", path: "/website/public/status", response: publicWebsiteStatusesFixture },
   "website.rejectWebsiteCatalogueVersion": { method: "POST", path: "/website/operator/catalogue/versions/:version/reject", response: rejectWebsiteCatalogueVersionFixture },
   "website.rejectWebsitePromotion": { method: "POST", path: "/website/operator/promotions/:id/reject", response: rejectWebsitePromotionFixture },

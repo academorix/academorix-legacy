@@ -45826,6 +45826,8 @@ export namespace webhooks {
  * `humanOnly`: an academy API key can never call it.
  */
 export namespace website {
+    export type ActivityType = "page" | "promotion" | "status" | "provider" | "price" | "structure" | "redirect"
+
     /**
      * How an add-on stands on one plan: `kind` is included, price, contract or not_sold.
      */
@@ -45931,6 +45933,25 @@ export namespace website {
 
     export type ChipStatus = "live" | "beta_invite" | "coming"
 
+    export interface ContentAuthor {
+        /**
+         * The content engine's user id (not an Ops operator id).
+         */
+        id: string
+
+        /**
+         * Null when the engine did not say.
+         */
+        name: string | null
+    }
+
+    /**
+     * `page` is the page-builder family: page, sport, solution, resource, legal.
+     */
+    export type ContentDocType = "page" | "sport" | "solution" | "resource" | "legal"
+
+    export type ContentLocale = "en" | "ar" | "ru"
+
     export interface Copy {
         en?: CopyLocale
         ar?: CopyLocale
@@ -45954,6 +45975,8 @@ export namespace website {
         changes: KeyChange[]
     }
 
+    export type FallbackKind = "prices" | "places_left" | "words" | "promotions" | "navigation" | "settings"
+
     export interface FoundingOfferWire {
         key: string
         plan: string
@@ -45976,6 +45999,18 @@ export namespace website {
         placesLeft: number | null
     }
 
+    export interface HeaderLabels {
+        en: string | null
+        ar: string | null
+        ru: string | null
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export type ImportRowState = "ready" | "exists" | "loop" | "invalid" | "repeated_in_file"
+
     export interface KeyChange {
         key: string
         before: any
@@ -45983,6 +46018,11 @@ export namespace website {
     }
 
     export type Locale = "en" | "ar" | "ru"
+
+    /**
+     * One language of a page: live, a draft waiting (or never published), or not written.
+     */
+    export type LocaleStatus = "published" | "draft" | "missing"
 
     export interface LocaleText {
         en?: string
@@ -45997,6 +46037,25 @@ export namespace website {
         billing: string
         prices: AmountsWire | null
     }
+
+    export type PageKind = "landing" | "pricing" | "product" | "trust" | "sport" | "solution" | "enterprise" | "legal" | "resources" | "company" | "other"
+
+    export interface PageLanguages {
+        en: LocaleStatus
+        ar: LocaleStatus
+        ru: LocaleStatus
+    }
+
+    export interface PageLanguagesPaths {
+        en: string
+        ar: string
+        ru: string
+    }
+
+    /**
+     * Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes...
+     */
+    export type PageStatus = "published" | "changes" | "draft" | "missing_language" | "scheduled"
 
     export interface PlaceholderPreview {
         offerKey: string
@@ -46205,6 +46264,21 @@ export namespace website {
         foundingOffers: FoundingOfferWire[]
     }
 
+    export interface PublicFallbackCounted {
+        kind: FallbackKind
+        path: string
+        locale: ContentLocale | null
+        /**
+         * The day (UTC) the count belongs to.
+         */
+        day: string
+
+        /**
+         * What is counted for that kind, path, language and day, this report included.
+         */
+        count: number
+    }
+
     export interface PublicPromotion {
         key: string
         kind: string
@@ -46277,6 +46351,25 @@ export namespace website {
         cacheControl: string
     }
 
+    export interface PublicRedirectHitCounted {
+        from: string
+        counted: boolean
+    }
+
+    export interface PublicRedirects {
+        /**
+         * Bumped with every change (the number of the newest change), so the edge can tell when to reload.
+         */
+        version: string
+
+        generatedAt: string
+        rules: RedirectRule[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
     export interface PublicStatus {
         key: string
         kind: string
@@ -46307,6 +46400,46 @@ export namespace website {
 
         problems: string[]
     }
+
+    export interface RedirectCheck {
+        state: RedirectCheckState
+        /**
+         * Number of hops to the end (1 = direct).
+         */
+        hops: number
+
+        /**
+         * The path where the chain ends.
+         */
+        finalTarget: string | null
+
+        /**
+         * For a chain: point the first redirect straight at the end.
+         */
+        suggestedTo: string | null
+
+        /**
+         * For a loop: the paths round the circle, starting and ending at the same one.
+         */
+        loopPath: string[]
+    }
+
+    export type RedirectCheckState = "clean" | "chain" | "target_not_published" | "loop"
+
+    /**
+     * The document the landing edge reads (`GET /website/public/redirects`).
+     */
+    export interface RedirectRule {
+        from: string
+        to: string
+        status: 301 | 302
+        /**
+         * Also applies under /ar and /ru.
+         */
+        locales: boolean
+    }
+
+    export type SectionChange = "none" | "changed" | "added" | "removed"
 
     export type ShownState = StoredState | "scheduled" | "live"
 
@@ -46364,6 +46497,143 @@ export namespace website {
         }[]
     }
 
+    export interface StructureChange {
+        kind: "moved" | "topic_added" | "topic_removed" | "topic_changed" | "header_changed" | "bar_added"
+        href: string
+        /**
+         * The topic label, the new neighbour or the language, as the kind says.
+         */
+        detail: string | null
+    }
+
+    /**
+     * One edit of the structure draft. `op` says which fields apply.
+     */
+    export interface StructureEdit {
+        op: "set_topics" | "set_header_cta" | "move" | "start_bar" | "copy_bar"
+        /**
+         * The page the edit is about.
+         */
+        href: string
+
+        /**
+         * set_topics: the whole list (English; other languages draw their words from the dictionary).
+         */
+        topics?: StructureTopic[]
+
+        /**
+         * set_header_cta: words per language (a null clears that language) and the target.
+         */
+        labels?: HeaderLabels
+
+        goesTo?: string | null
+        /**
+         * move: the menu key and the page it follows (null = first).
+         */
+        menu?: string
+
+        after?: string | null
+        /**
+         * copy_bar: the page whose bar is copied.
+         */
+        from?: string
+    }
+
+    export interface StructureGroup {
+        key: string
+        label: string
+        /**
+         * A menu with a panel, or a single link with no menu.
+         */
+        kind: "menu" | "single"
+
+        pages: StructurePage[]
+    }
+
+    export interface StructureHeaderCta {
+        /**
+         * The button's words per language (null where the language has none).
+         */
+        labels: HeaderLabels
+
+        /**
+         * Where it goes (the same in every language).
+         */
+        href: string | null
+    }
+
+    export interface StructureLinkCheck {
+        checkedAt: string
+        links: number
+        problems: StructureProblem[]
+        warnings: StructureWarning[]
+    }
+
+    export interface StructurePage {
+        href: string
+        name: string
+        /**
+         * Has a product bar entry.
+         */
+        hasBar: boolean
+
+        topics: StructureTopic[]
+        /**
+         * The neighbours in the menu group's order; null at the ends.
+         */
+        previous: string | null
+
+        next: string | null
+        headerCta: StructureHeaderCta | null
+        /**
+         * Links on the page's own bar and header button that were checked, and how many reach nothing.
+         */
+        links: number
+
+        brokenLinks: number
+    }
+
+    export interface StructureProblem {
+        code: StructureProblemCode
+        /**
+         * Where the link sits: `menu:sports`, `footer`, `bar:/product/schedule`, `cta`...
+         */
+        where: string
+
+        /**
+         * The label of the item that holds it, when it has one.
+         */
+        label: string | null
+
+        href: string
+        blocking: boolean
+    }
+
+    export type StructureProblemCode = "broken_link"
+
+    export interface StructureTopic {
+        label: string
+        /**
+         * The anchor on the same page (`#id` without the hash).
+         */
+        id: string | null
+
+        /**
+         * Another page, instead of an anchor.
+         */
+        href: string | null
+
+        coming: boolean
+    }
+
+    export interface StructureWarning {
+        code: StructureWarningCode
+        href: string
+        name: string
+    }
+
+    export type StructureWarningCode = "no_product_bar"
+
     export interface Targets {
         mode: "all" | "groups" | "paths"
         groups: string[]
@@ -46378,6 +46648,8 @@ export namespace website {
         allowance: string | null
         overage: AmountsWire | null
     }
+
+    export type VersionAction = "published" | "draft_saved" | "restored" | "draft_discarded" | "other"
 
     export interface VersionChecks {
         version: number
@@ -46452,6 +46724,537 @@ export namespace website {
         canApprove: boolean
     }
 
+    export interface WebsiteActivityEntry {
+        id: string
+        at: string
+        type: ActivityType
+        /**
+         * What happened, as the history recorded it: `publish`, `schedule`, `approve`, `set`...
+         */
+        action: string
+
+        /**
+         * The address, key or name it is about (`/pricing`, `founding_announcement`, `/football`).
+         */
+        subject: string
+
+        from: string | null
+        to: string | null
+        /**
+         * Field names only, never words.
+         */
+        fields: string[]
+
+        version: number | null
+        reason: string | null
+        /**
+         * An Ops operator id (the screen names it from the roster); null when the content engine did it.
+         */
+        actorUserId: string | null
+
+        /**
+         * Set for a change made in the content engine.
+         */
+        engineAuthor: ContentAuthor | null
+
+        source: "ops" | "content_engine"
+    }
+
+    export interface WebsiteActivityList {
+        entries: WebsiteActivityEntry[]
+        /**
+         * Every entry in the period, before the filters.
+         */
+        total: number
+
+        /**
+         * Entries after the filters.
+         */
+        matched: number
+
+        next: string | null
+        /**
+         * Content-engine entries are missing (it did not answer): the screen says so.
+         */
+        engineAvailable: boolean
+
+        canEdit: boolean
+    }
+
+    export interface WebsiteChangeSummary {
+        locale: ContentLocale
+        sectionKey: string | null
+        sectionLabel: string | null
+        change: "changed" | "added" | "removed" | "document"
+        /**
+         * Words that differ (0 for a removed section).
+         */
+        words: number
+    }
+
+    export interface WebsiteCheck {
+        /**
+         * `links`, `required`, `languages`, `prices`.
+         */
+        id: "links" | "required" | "languages" | "prices"
+
+        ok: boolean
+        /**
+         * Blocks the publish (a failing `languages` only informs).
+         */
+        blocking: boolean
+
+        /**
+         * Every failure, with the section and the fix.
+         */
+        problems: WebsiteCheckProblem[]
+    }
+
+    export interface WebsiteCheckProblem {
+        locale: ContentLocale | null
+        sectionKey: string | null
+        sectionLabel: string | null
+        /**
+         * Machine code: `broken_link`, `missing_field`, `section_mismatch`, `typed_price`.
+         */
+        code: "broken_link" | "missing_field" | "section_mismatch" | "typed_price"
+
+        /**
+         * The link address or the field name.
+         */
+        subject: string
+    }
+
+    export interface WebsiteContentOverview {
+        source: "sanity" | "fake"
+        engine: {
+            state: "ok" | "unreachable"
+            checkedAt: string
+            /**
+             * The time the counts below were read (older than `checkedAt` when the engine is down).
+             */
+            asOf: string | null
+        }
+        pages: {
+            total: number
+            published: number
+            drafts: number
+            scheduled: number
+            changes: number
+            missingLanguage: number
+            missingByLocale: {
+                ar: number
+                ru: number
+            }
+        } | null
+        structure: {
+            menuGroups: number
+            barTopics: number
+            checkedAt: string | null
+            pagesWithoutBar: string[]
+            problems: number
+            unpublishedChanges: number
+        } | null
+        redirects: {
+            total: number
+            hits7d: number
+            loops: number
+            chains: number
+        }
+        fallbacks: {
+            count: number
+            oldestSince: string | null
+        }
+        recent: WebsiteActivityEntry[]
+        canEdit: boolean
+    }
+
+    export interface WebsiteFallbackItem {
+        id: string
+        kind: FallbackKind
+        /**
+         * The page it was served on.
+         */
+        where: string
+
+        /**
+         * What the visitor saw instead: `code_copy`, `last_known`, `english_only`, `none`.
+         */
+        visitorsSee: "code_copy" | "last_known" | "english_only" | "none"
+
+        /**
+         * The language where it applies (words), or null for every language.
+         */
+        locale: ContentLocale | null
+
+        since: string
+        lastSeen: string
+        /**
+         * Reports in the last 7 days (0 for what Ops found itself).
+         */
+        hits: number
+
+        /**
+         * `reported` by the site, `found` by Ops reading the content.
+         */
+        origin: "reported" | "found"
+    }
+
+    export interface WebsiteFallbackReport {
+        checkedAt: string
+        items: WebsiteFallbackItem[]
+        /**
+         * The oldest `since`, or null when there is nothing.
+         */
+        oldestSince: string | null
+
+        engineAvailable: boolean
+    }
+
+    export interface WebsitePageCounts {
+        all: number
+        /**
+         * Pages with changes waiting.
+         */
+        changes: number
+
+        missingLanguage: number
+        scheduled: number
+        /**
+         * Pages that were never published (a draft only).
+         */
+        drafts: number
+    }
+
+    export interface WebsitePageDetail {
+        page: WebsitePageRow
+        sections: WebsiteSectionRow[]
+        history: WebsitePageVersion[]
+        publish: WebsitePublishPreview
+        /**
+         * Words the page cannot show: the listed languages read English.
+         */
+        visitorsSeeEnglish: ContentLocale[]
+
+        /**
+         * For the preview pane: `<origin><path>` per language.
+         */
+        previewOrigin: string
+
+        previewPaths: PageLanguagesPaths
+        canEdit: boolean
+        source: "sanity" | "fake"
+    }
+
+    export interface WebsitePageRow {
+        /**
+         * `<docType>:<slug>`.
+         */
+        key: string
+
+        docType: ContentDocType
+        slug: string
+        /**
+         * The public address, e.g. `/pricing` (`/` for the home page).
+         */
+        address: string
+
+        title: string
+        kind: PageKind
+        languages: PageLanguages
+        /**
+         * Languages with no document at all (visitors there read English).
+         */
+        missingLocales: ContentLocale[]
+
+        /**
+         * Languages with changes waiting (a draft that differs from, or has no, live copy).
+         */
+        draftLocales: ContentLocale[]
+
+        status: PageStatus
+        /**
+         * An ISO instant when `status` is `scheduled`.
+         */
+        scheduledFor: string | null
+
+        lastEditedAt: string | null
+        lastEditedBy: ContentAuthor | null
+        /**
+         * The words are approved by legal: shown as a note, edited like any other page.
+         */
+        legal: boolean
+
+        /**
+         * Opens the document in the editor (new tab).
+         */
+        editUrl: string
+    }
+
+    export interface WebsitePageVersion {
+        /**
+         * The content engine's transaction id: pass it to restore.
+         */
+        revision: string
+
+        locale: ContentLocale
+        action: VersionAction
+        /**
+         * Top-level fields the change touched (names only).
+         */
+        fields: string[]
+
+        at: string
+        by: ContentAuthor | null
+        /**
+         * A running number over the published versions of this page and language; null for other entries.
+         */
+        version: number | null
+
+        /**
+         * The live copy can be restored as a new draft.
+         */
+        restorable: boolean
+    }
+
+    export interface WebsitePagesList {
+        pages: WebsitePageRow[]
+        /**
+         * After the type, language, status, editor and search filters.
+         */
+        total: number
+
+        /**
+         * Over every page (the tabs).
+         */
+        counts: WebsitePageCounts
+
+        /**
+         * Types present, for the filter.
+         */
+        types: PageKind[]
+
+        /**
+         * Page numbers: `limit` (default 50) and `cursor` (the offset, as a string).
+         */
+        next: string | null
+
+        canEdit: boolean
+        /**
+         * `sanity` live, `fake` the local stand-in (tests, local work, previews).
+         */
+        source: "sanity" | "fake"
+
+        /**
+         * The landing's origin, for the preview.
+         */
+        previewOrigin: string
+    }
+
+    export interface WebsitePublishPreview {
+        docType: ContentDocType
+        slug: string
+        /**
+         * The languages that would go live (those with a draft, narrowed by the request).
+         */
+        locales: ContentLocale[]
+
+        changes: WebsiteChangeSummary[]
+        checks: WebsiteCheck[]
+        /**
+         * False while a blocking check fails or there is nothing to publish.
+         */
+        canPublish: boolean
+
+        /**
+         * Languages that stay as they are.
+         */
+        unchanged: ContentLocale[]
+    }
+
+    export interface WebsitePublishResult {
+        page: WebsitePageRow
+        published: ContentLocale[]
+        /**
+         * What changed, as the preview said.
+         */
+        changes: WebsiteChangeSummary[]
+    }
+
+    export interface WebsiteRedirect {
+        id: string
+        from: string
+        to: string
+        status: 301 | 302
+        kind: "permanent" | "temporary"
+        /**
+         * Also applies under /ar and /ru.
+         */
+        locales: boolean
+
+        hits30d: number
+        /**
+         * An Ops operator id; null = from the site's own configuration.
+         */
+        addedBy: string | null
+
+        addedAt: string
+        updatedAt: string
+        check: RedirectCheck
+    }
+
+    export interface WebsiteRedirectCounts {
+        all: number
+        problems: number
+        permanent: number
+        temporary: number
+        chains: number
+        notPublished: number
+        loops: number
+    }
+
+    export interface WebsiteRedirectImportPreview {
+        rows: WebsiteRedirectImportRow[]
+        ready: number
+        exists: number
+        loops: number
+        invalid: number
+        repeated: number
+        /**
+         * Rows above the limit (500) are not read.
+         */
+        truncated: boolean
+    }
+
+    export interface WebsiteRedirectImportResult {
+        added: number
+        skipped: number
+        loops: number
+        invalid: number
+    }
+
+    export interface WebsiteRedirectImportRow {
+        line: number
+        from: string
+        to: string
+        kind: "permanent" | "temporary"
+        state: ImportRowState
+    }
+
+    export interface WebsiteRedirectLiveCheck {
+        /**
+         * Both paths are acceptable site paths.
+         */
+        valid: boolean
+
+        /**
+         * Plain reasons the paths are not acceptable (codes: `from_invalid`, `to_invalid`, `same`).
+         */
+        invalid: string[]
+
+        /**
+         * The save is blocked: a loop, a repeat of an existing `from`, or an invalid path.
+         */
+        blocked: boolean
+
+        loop: boolean
+        loopPath: string[]
+        chain: boolean
+        hops: number
+        finalTarget: string | null
+        suggestedTo: string | null
+        targetPublished: boolean
+        /**
+         * Another redirect already starts at `from`.
+         */
+        duplicateOf: WebsiteRedirectRef | null
+
+        /**
+         * The redirect that already points at `from`, when `to` would loop back to it.
+         */
+        closesLoopWith: WebsiteRedirectRef | null
+    }
+
+    export interface WebsiteRedirectRef {
+        id: string
+        from: string
+        to: string
+    }
+
+    export interface WebsiteRedirectsList {
+        redirects: WebsiteRedirect[]
+        counts: WebsiteRedirectCounts
+        total: number
+        next: string | null
+        canEdit: boolean
+    }
+
+    export interface WebsiteScheduleResult {
+        page: WebsitePageRow
+        scheduledFor: string | null
+    }
+
+    export interface WebsiteSectionRow {
+        /**
+         * 1-based position.
+         */
+        index: number
+
+        key: string
+        type: string
+        /**
+         * Its own headline when it has one, else the type.
+         */
+        label: string
+
+        languages: PageLanguages
+        /**
+         * What the English draft changes in this section.
+         */
+        change: SectionChange
+
+        /**
+         * Which languages have a draft that touches this section.
+         */
+        draftLocales: ContentLocale[]
+
+        /**
+         * The section's words come from somewhere else: `price_book`, `promotions`, or null.
+         */
+        source: "price_book" | "promotions" | null
+    }
+
+    export interface WebsiteStructure {
+        locale: ContentLocale
+        groups: StructureGroup[]
+        /**
+         * A draft of the navigation exists (waiting to be published).
+         */
+        hasDraft: boolean
+
+        changes: StructureChange[]
+        check: StructureLinkCheck
+        /**
+         * When the navigation was last published, from the content engine, and by whom if known.
+         */
+        publishedAt: string | null
+
+        publishedBy: ContentAuthor | null
+        canEdit: boolean
+        source: "sanity" | "fake"
+    }
+
+    export interface WebsiteStructurePublished {
+        published: ContentLocale[]
+        linksChecked: number
+        changes: StructureChange[]
+        structure: WebsiteStructure
+    }
+
+    export interface WebsiteStructureSaved {
+        structure: WebsiteStructure
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -46462,23 +47265,39 @@ export namespace website {
             this.cancelWebsiteCatalogueSchedule = this.cancelWebsiteCatalogueSchedule.bind(this)
             this.createWebsiteCatalogueVersion = this.createWebsiteCatalogueVersion.bind(this)
             this.createWebsitePromotion = this.createWebsitePromotion.bind(this)
+            this.createWebsiteRedirect = this.createWebsiteRedirect.bind(this)
+            this.deleteWebsiteRedirect = this.deleteWebsiteRedirect.bind(this)
+            this.discardWebsiteStructure = this.discardWebsiteStructure.bind(this)
             this.endWebsitePromotion = this.endWebsitePromotion.bind(this)
             this.importWebsiteCatalogue = this.importWebsiteCatalogue.bind(this)
+            this.importWebsiteRedirects = this.importWebsiteRedirects.bind(this)
             this.pauseWebsitePromotion = this.pauseWebsitePromotion.bind(this)
+            this.previewWebsiteRedirectImport = this.previewWebsiteRedirectImport.bind(this)
             this.publicWebsiteCatalogue = this.publicWebsiteCatalogue.bind(this)
+            this.publicWebsiteFallbackReport = this.publicWebsiteFallbackReport.bind(this)
             this.publicWebsitePromotions = this.publicWebsitePromotions.bind(this)
             this.publicWebsiteProviders = this.publicWebsiteProviders.bind(this)
+            this.publicWebsiteRedirectHit = this.publicWebsiteRedirectHit.bind(this)
+            this.publicWebsiteRedirects = this.publicWebsiteRedirects.bind(this)
             this.publicWebsiteStatuses = this.publicWebsiteStatuses.bind(this)
+            this.publishWebsitePage = this.publishWebsitePage.bind(this)
+            this.publishWebsiteStructure = this.publishWebsiteStructure.bind(this)
             this.rejectWebsiteCatalogueVersion = this.rejectWebsiteCatalogueVersion.bind(this)
             this.rejectWebsitePromotion = this.rejectWebsitePromotion.bind(this)
+            this.restoreWebsitePageVersion = this.restoreWebsitePageVersion.bind(this)
             this.resumeWebsitePromotion = this.resumeWebsitePromotion.bind(this)
+            this.saveWebsiteStructure = this.saveWebsiteStructure.bind(this)
             this.scheduleWebsiteCatalogueVersion = this.scheduleWebsiteCatalogueVersion.bind(this)
+            this.scheduleWebsitePage = this.scheduleWebsitePage.bind(this)
             this.setWebsiteProvider = this.setWebsiteProvider.bind(this)
             this.setWebsiteStatus = this.setWebsiteStatus.bind(this)
             this.submitWebsiteCatalogueVersion = this.submitWebsiteCatalogueVersion.bind(this)
             this.submitWebsitePromotion = this.submitWebsitePromotion.bind(this)
+            this.unscheduleWebsitePage = this.unscheduleWebsitePage.bind(this)
             this.updateWebsiteCatalogueVersion = this.updateWebsiteCatalogueVersion.bind(this)
             this.updateWebsitePromotion = this.updateWebsitePromotion.bind(this)
+            this.updateWebsiteRedirect = this.updateWebsiteRedirect.bind(this)
+            this.websiteActivity = this.websiteActivity.bind(this)
             this.websiteCatalogue = this.websiteCatalogue.bind(this)
             this.websiteCatalogueChecks = this.websiteCatalogueChecks.bind(this)
             this.websiteCatalogueDiff = this.websiteCatalogueDiff.bind(this)
@@ -46486,14 +47305,23 @@ export namespace website {
             this.websiteCatalogueStripeDryRun = this.websiteCatalogueStripeDryRun.bind(this)
             this.websiteCatalogueValidate = this.websiteCatalogueValidate.bind(this)
             this.websiteCatalogueVersion = this.websiteCatalogueVersion.bind(this)
+            this.websiteContentOverview = this.websiteContentOverview.bind(this)
+            this.websiteFallbacks = this.websiteFallbacks.bind(this)
+            this.websitePage = this.websitePage.bind(this)
+            this.websitePagePublishPreview = this.websitePagePublishPreview.bind(this)
+            this.websitePages = this.websitePages.bind(this)
             this.websitePlaceholders = this.websitePlaceholders.bind(this)
             this.websitePromotion = this.websitePromotion.bind(this)
             this.websitePromotionHistory = this.websitePromotionHistory.bind(this)
             this.websitePromotions = this.websitePromotions.bind(this)
             this.websiteProviderHistory = this.websiteProviderHistory.bind(this)
             this.websiteProviders = this.websiteProviders.bind(this)
+            this.websiteRedirectCheck = this.websiteRedirectCheck.bind(this)
+            this.websiteRedirects = this.websiteRedirects.bind(this)
             this.websiteStatusHistory = this.websiteStatusHistory.bind(this)
             this.websiteStatuses = this.websiteStatuses.bind(this)
+            this.websiteStructure = this.websiteStructure.bind(this)
+            this.websiteStructureCheck = this.websiteStructureCheck.bind(this)
         }
 
         public async approveWebsiteCatalogueVersion(version: number, params: {
@@ -46616,6 +47444,68 @@ export namespace website {
             return await resp.json() as PromotionWire
         }
 
+        public async createWebsiteRedirect(params: {
+    idempotencyKey: string
+    from: string
+    to: string
+    kind?: string
+    locales?: boolean
+    reason?: string
+}): Promise<WebsiteRedirect> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:    params.from,
+                kind:    params.kind,
+                locales: params.locales,
+                reason:  params.reason,
+                to:      params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/redirects`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteRedirect
+        }
+
+        public async deleteWebsiteRedirect(id: string, params: {
+    idempotencyKey: string
+    reason?: string
+}): Promise<{
+    removed: boolean
+    from: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                reason: params.reason,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/website/operator/redirects/${encodeURIComponent(id)}`, undefined, {headers, query})
+            return await resp.json() as {
+    removed: boolean
+    from: string
+}
+        }
+
+        public async discardWebsiteStructure(params: Idem): Promise<WebsiteStructureSaved> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/structure/discard`, undefined, {headers})
+            return await resp.json() as WebsiteStructureSaved
+        }
+
         public async endWebsitePromotion(id: string, params: {
     idempotencyKey: string
     reason: string
@@ -46657,6 +47547,27 @@ export namespace website {
             return await resp.json() as VersionWire
         }
 
+        public async importWebsiteRedirects(params: {
+    idempotencyKey: string
+    csv: string
+    reason?: string
+}): Promise<WebsiteRedirectImportResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/redirects/import`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteRedirectImportResult
+        }
+
         public async pauseWebsitePromotion(id: string, params: {
     idempotencyKey: string
     reason: string
@@ -46676,6 +47587,25 @@ export namespace website {
             return await resp.json() as PromotionWire
         }
 
+        public async previewWebsiteRedirectImport(params: {
+    idempotencyKey: string
+    csv: string
+}): Promise<WebsiteRedirectImportPreview> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv: params.csv,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/redirects/import-preview`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteRedirectImportPreview
+        }
+
         public async publicWebsiteCatalogue(): Promise<PublicCatalogue> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/website/public/catalogue`)
@@ -46684,6 +47614,21 @@ export namespace website {
             const rtn = await resp.json() as PublicCatalogue
             rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
             return rtn
+        }
+
+        /**
+         * The landing says it served something from a fallback (the code price book, the last known places left,
+         * English words, ...). Counted per kind, path, language and day. No sign-in, no personal data, rate limited
+         * per visitor; the answer is what is counted.
+         */
+        public async publicWebsiteFallbackReport(params: {
+    kind: string
+    path: string
+    locale?: string
+}): Promise<PublicFallbackCounted> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/public/fallback-report`, JSON.stringify(params))
+            return await resp.json() as PublicFallbackCounted
         }
 
         public async publicWebsitePromotions(params: {
@@ -46724,6 +47669,23 @@ export namespace website {
             return rtn
         }
 
+        /**
+         * The landing edge counts one use of a redirect (no personal data: the path only; an unknown `from` is not counted).
+         */
+        public async publicWebsiteRedirectHit(params: {
+    from: string
+}): Promise<PublicRedirectHitCounted> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/public/redirect-hit`, JSON.stringify(params))
+            return await resp.json() as PublicRedirectHitCounted
+        }
+
+        public async publicWebsiteRedirects(): Promise<PublicRedirects> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/public/redirects`)
+            return await resp.json() as PublicRedirects
+        }
+
         public async publicWebsiteStatuses(): Promise<PublicStatuses> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/website/public/status`)
@@ -46732,6 +47694,46 @@ export namespace website {
             const rtn = await resp.json() as PublicStatuses
             rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
             return rtn
+        }
+
+        public async publishWebsitePage(docType: string, slug: string, params: {
+    idempotencyKey: string
+    locales?: ContentLocale[]
+    reason?: string
+}): Promise<WebsitePublishResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locales: params.locales,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsitePublishResult
+        }
+
+        public async publishWebsiteStructure(params: {
+    idempotencyKey: string
+    reason?: string
+}): Promise<WebsiteStructurePublished> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/structure/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteStructurePublished
         }
 
         public async rejectWebsiteCatalogueVersion(version: number, params: {
@@ -46772,6 +47774,29 @@ export namespace website {
             return await resp.json() as PromotionWire
         }
 
+        public async restoreWebsitePageVersion(docType: string, slug: string, params: {
+    idempotencyKey: string
+    locale: ContentLocale
+    revision: string
+    reason: string
+}): Promise<WebsitePageRow> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:   params.locale,
+                reason:   params.reason,
+                revision: params.revision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsitePageRow
+        }
+
         public async resumeWebsitePromotion(id: string, params: {
     idempotencyKey: string
     reason: string
@@ -46789,6 +47814,25 @@ export namespace website {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/promotions/${encodeURIComponent(id)}/resume`, JSON.stringify(body), {headers})
             return await resp.json() as PromotionWire
+        }
+
+        public async saveWebsiteStructure(params: {
+    idempotencyKey: string
+    edits: StructureEdit[]
+}): Promise<WebsiteStructureSaved> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                edits: params.edits,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/structure`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteStructureSaved
         }
 
         public async scheduleWebsiteCatalogueVersion(version: number, params: {
@@ -46810,6 +47854,29 @@ export namespace website {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/catalogue/versions/${encodeURIComponent(version)}/schedule`, JSON.stringify(body), {headers})
             return await resp.json() as VersionWire
+        }
+
+        public async scheduleWebsitePage(docType: string, slug: string, params: {
+    idempotencyKey: string
+    at: string
+    locales?: ContentLocale[]
+    reason?: string
+}): Promise<WebsiteScheduleResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                at:      params.at,
+                locales: params.locales,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}/schedule`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteScheduleResult
         }
 
         public async setWebsiteProvider(key: string, params: {
@@ -46896,6 +47963,25 @@ export namespace website {
             return await resp.json() as PromotionWire
         }
 
+        public async unscheduleWebsitePage(docType: string, slug: string, params: {
+    idempotencyKey: string
+    reason?: string
+}): Promise<WebsiteScheduleResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}/unschedule`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteScheduleResult
+        }
+
         public async updateWebsiteCatalogueVersion(version: number, params: {
     idempotencyKey: string
     note?: string | null
@@ -46961,6 +48047,74 @@ export namespace website {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/promotions/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as PromotionUpdateResult
+        }
+
+        public async updateWebsiteRedirect(id: string, params: {
+    idempotencyKey: string
+    from?: string
+    to?: string
+    kind?: string
+    locales?: boolean
+    reason?: string
+}): Promise<WebsiteRedirect> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from:    params.from,
+                kind:    params.kind,
+                locales: params.locales,
+                reason:  params.reason,
+                to:      params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/website/operator/redirects/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as WebsiteRedirect
+        }
+
+        public async websiteActivity(params: {
+    /**
+     * page, promotion, status, provider, price, structure, redirect.
+     */
+    type?: string
+
+    /**
+     * An Ops operator id, or part of a content-engine editor's name or id.
+     */
+    actor?: string
+
+    /**
+     * The action: publish, schedule, approve, set, add, remove, draft_saved...
+     */
+    result?: string
+
+    q?: string
+    /**
+     * 24h, 7d (default), 30d or all.
+     */
+    since?: string
+
+    limit?: number
+    cursor?: string
+}): Promise<WebsiteActivityList> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                actor:  params.actor,
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                q:      params.q,
+                result: params.result,
+                since:  params.since,
+                type:   params.type,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/activity`, undefined, {query})
+            return await resp.json() as WebsiteActivityList
         }
 
         public async websiteCatalogue(): Promise<CatalogueOverview> {
@@ -47045,6 +48199,84 @@ export namespace website {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/catalogue/versions/${encodeURIComponent(version)}`)
             return await resp.json() as VersionDetail
+        }
+
+        public async websiteContentOverview(): Promise<WebsiteContentOverview> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/content-overview`)
+            return await resp.json() as WebsiteContentOverview
+        }
+
+        public async websiteFallbacks(): Promise<WebsiteFallbackReport> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/fallbacks`)
+            return await resp.json() as WebsiteFallbackReport
+        }
+
+        public async websitePage(docType: string, slug: string): Promise<WebsitePageDetail> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}`)
+            return await resp.json() as WebsitePageDetail
+        }
+
+        public async websitePagePublishPreview(docType: string, slug: string, params: {
+    locales?: string
+}): Promise<WebsitePublishPreview> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locales: params.locales,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/pages/${encodeURIComponent(docType)}/${encodeURIComponent(slug)}/publish-preview`, undefined, {query})
+            return await resp.json() as WebsitePublishPreview
+        }
+
+        public async websitePages(params: {
+    /**
+     * Title or address contains.
+     */
+    q?: string
+
+    /**
+     * A page kind: landing, product, sport, trust...
+     */
+    type?: string
+
+    /**
+     * en, ar or ru: pages where that language is not live (missing or a draft), or narrowed by `languageStatus`.
+     */
+    language?: string
+
+    languageStatus?: string
+    /**
+     * changes, missing_language, scheduled, draft, published.
+     */
+    status?: string
+
+    /**
+     * Name or id of who edited last.
+     */
+    editedBy?: string
+
+    limit?: number
+    cursor?: string
+}): Promise<WebsitePagesList> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:         params.cursor,
+                editedBy:       params.editedBy,
+                language:       params.language,
+                languageStatus: params.languageStatus,
+                limit:          params.limit === undefined ? undefined : String(params.limit),
+                q:              params.q,
+                status:         params.status,
+                type:           params.type,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/pages`, undefined, {query})
+            return await resp.json() as WebsitePagesList
         }
 
         public async websitePlaceholders(params: {
@@ -47186,6 +48418,49 @@ export namespace website {
 }
         }
 
+        public async websiteRedirectCheck(params: {
+    from: string
+    to: string
+    /**
+     * The redirect being edited (it does not count against itself).
+     */
+    excludeId?: string
+}): Promise<WebsiteRedirectLiveCheck> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                excludeId: params.excludeId,
+                from:      params.from,
+                to:        params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/redirects/check`, undefined, {query})
+            return await resp.json() as WebsiteRedirectLiveCheck
+        }
+
+        public async websiteRedirects(params: {
+    q?: string
+    /**
+     * all (default), problems, permanent, temporary.
+     */
+    filter?: string
+
+    limit?: number
+    cursor?: string
+}): Promise<WebsiteRedirectsList> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                filter: params.filter,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                q:      params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/redirects`, undefined, {query})
+            return await resp.json() as WebsiteRedirectsList
+        }
+
         public async websiteStatusHistory(params: {
     key?: string
 }): Promise<{
@@ -47235,6 +48510,18 @@ export namespace website {
     statuses: StatusWire[]
     canEdit: boolean
 }
+        }
+
+        public async websiteStructure(): Promise<WebsiteStructure> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/structure`)
+            return await resp.json() as WebsiteStructure
+        }
+
+        public async websiteStructureCheck(): Promise<StructureLinkCheck> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/structure/check`)
+            return await resp.json() as StructureLinkCheck
         }
     }
 }

@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * website: hooks for 37 registry endpoint(s). Tenant and scope are never parameters
+ * website: hooks for 38 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -58,6 +58,10 @@ export const usePublicWebsitePromotions = (params: In<"publicWebsitePromotions">
 /** `GET /website/public/providers` (website.publicWebsiteProviders). */
 export const usePublicWebsiteProviders = () =>
   useEndpointQuery(E.publicWebsiteProviders, {}, (api) => api.publicWebsiteProviders());
+
+/** `GET /website/public/redirects` (website.publicWebsiteRedirects). */
+export const usePublicWebsiteRedirects = () =>
+  useEndpointQuery(E.publicWebsiteRedirects, {}, (api) => api.publicWebsiteRedirects());
 
 /** `GET /website/public/status` (website.publicWebsiteStatuses). */
 export const usePublicWebsiteStatuses = () =>

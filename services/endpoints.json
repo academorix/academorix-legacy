@@ -1836,5 +1836,260 @@
     "method": "GET",
     "path": "/website/public/providers",
     "resource": "websitePublic"
+  },
+  "website.websitePages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages",
+    "resource": "websitePages"
+  },
+  "website.websitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages/:docType/:slug",
+    "resource": "websitePages"
+  },
+  "website.websitePagePublishPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/pages/:docType/:slug/publish-preview",
+    "resource": "websitePages"
+  },
+  "website.publishWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/publish",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.restoreWebsitePageVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/restore",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.scheduleWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/schedule",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.unscheduleWebsitePage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/pages/:docType/:slug/unschedule",
+    "resource": "websitePages",
+    "invalidates": [
+      "websitePages",
+      "websiteActivity",
+      "websiteContentOverview",
+      "websiteFallbacks",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteRedirects": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/redirects",
+    "resource": "websiteRedirects"
+  },
+  "website.websiteRedirectCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/redirects/check",
+    "resource": "websiteRedirects"
+  },
+  "website.createWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.updateWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/redirects/:id",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.deleteWebsiteRedirect": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/website/operator/redirects/:id",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.previewWebsiteRedirectImport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects/import-preview",
+    "resource": "websiteRedirects",
+    "invalidates": ["websiteRedirects"],
+    "idempotent": true
+  },
+  "website.importWebsiteRedirects": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/redirects/import",
+    "resource": "websiteRedirects",
+    "invalidates": [
+      "websiteRedirects",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/structure",
+    "resource": "websiteStructure"
+  },
+  "website.websiteStructureCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/structure/check",
+    "resource": "websiteStructure"
+  },
+  "website.saveWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/website/operator/structure",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.publishWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/structure/publish",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.discardWebsiteStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/website/operator/structure/discard",
+    "resource": "websiteStructure",
+    "invalidates": [
+      "websiteStructure",
+      "websiteActivity",
+      "websiteContentOverview",
+      "opsTrail",
+      "websitePublic"
+    ],
+    "idempotent": true
+  },
+  "website.websiteActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/activity",
+    "resource": "websiteActivity"
+  },
+  "website.websiteFallbacks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/fallbacks",
+    "resource": "websiteFallbacks"
+  },
+  "website.websiteContentOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/website/operator/content-overview",
+    "resource": "websiteContentOverview"
+  },
+  "website.publicWebsiteRedirects": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/redirects",
+    "resource": "websitePublic"
   }
 }

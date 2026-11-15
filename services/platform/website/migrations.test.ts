@@ -14,8 +14,11 @@ describe("website migrations", () => {
       [
         "website_catalogue_versions",
         "website_changes",
+        "website_content_counts",
+        "website_page_schedules",
         "website_promotions",
         "website_providers",
+        "website_redirects",
         "website_status_chips",
       ].sort(),
     );

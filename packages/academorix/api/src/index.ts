@@ -58,6 +58,7 @@ export * from "./assistant-turns";
 export * from "./activity";
 export * from "./support";
 export * from "./website";
+export * from "./website-content";
 export * from "./reports";
 export * from "./messaging";
 export * from "./community";

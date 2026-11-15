@@ -485,6 +485,7 @@ export * from "./audit";
 export * from "./support";
 export * from "./ops-console";
 export * from "./website-control";
+export * from "./website-content-hooks";
 
 // --- front desk (reception, visitors, day passes, approvals inbox) -------------------
 export * from "./front-desk";

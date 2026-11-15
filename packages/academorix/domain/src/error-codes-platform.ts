@@ -391,6 +391,12 @@ export const PLATFORM_ERROR_CODES = [
   "website_second_operator_needed",
   "website_status_invalid",
   "website_status_not_built",
+  "website_content_blocked",
+  "website_content_invalid",
+  "website_content_state",
+  "website_content_unavailable",
+  "website_redirect_exists",
+  "website_redirect_invalid",
   // tenancy
   "tenancy_80_characters_at_most",
   "tenancy_academy_can_connect_domains_remove",

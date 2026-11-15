@@ -1963,6 +1963,13 @@ export const endpointSpecs = {
       method: "GET",
       key: ["websitePublic", "publicWebsiteProviders"],
     },
+    /** `GET /website/public/redirects` (website.publicWebsiteRedirects) */
+    publicWebsiteRedirects: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsiteRedirects"],
+    },
     /** `GET /website/public/status` (website.publicWebsiteStatuses) */
     publicWebsiteStatuses: {
       resource: "websitePublic",
@@ -2198,6 +2205,270 @@ export const endpointSpecs = {
       key: ["websiteStatus", "websiteStatuses"],
     },
   },
+  websiteContent: {
+    /** `POST /website/operator/redirects` (website.createWebsiteRedirect) */
+    createWebsiteRedirect: {
+      resource: "websiteRedirects",
+      op: "action",
+      method: "POST",
+      params: ["from", "kind", "locales", "reason", "to"],
+      invalidates: [
+        "websiteRedirects",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `DELETE /website/operator/redirects/:id` (website.deleteWebsiteRedirect) */
+    deleteWebsiteRedirect: {
+      resource: "websiteRedirects",
+      op: "action",
+      method: "DELETE",
+      params: ["id", "reason"],
+      invalidates: [
+        "websiteRedirects",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/structure/discard` (website.discardWebsiteStructure) */
+    discardWebsiteStructure: {
+      resource: "websiteStructure",
+      op: "action",
+      method: "POST",
+      invalidates: [
+        "websiteStructure",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/redirects/import` (website.importWebsiteRedirects) */
+    importWebsiteRedirects: {
+      resource: "websiteRedirects",
+      op: "action",
+      method: "POST",
+      params: ["csv", "reason"],
+      invalidates: [
+        "websiteRedirects",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/redirects/import-preview` (website.previewWebsiteRedirectImport) */
+    previewWebsiteRedirectImport: {
+      resource: "websiteRedirects",
+      op: "action",
+      method: "POST",
+      params: ["csv"],
+      invalidates: ["websiteRedirects"],
+      idempotent: true,
+    },
+    /** `POST /website/operator/pages/:docType/:slug/publish` (website.publishWebsitePage) */
+    publishWebsitePage: {
+      resource: "websitePages",
+      op: "action",
+      method: "POST",
+      params: ["docType", "slug", "locales", "reason"],
+      invalidates: [
+        "websitePages",
+        "websiteActivity",
+        "websiteContentOverview",
+        "websiteFallbacks",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/structure/publish` (website.publishWebsiteStructure) */
+    publishWebsiteStructure: {
+      resource: "websiteStructure",
+      op: "action",
+      method: "POST",
+      params: ["reason"],
+      invalidates: [
+        "websiteStructure",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/pages/:docType/:slug/restore` (website.restoreWebsitePageVersion) */
+    restoreWebsitePageVersion: {
+      resource: "websitePages",
+      op: "action",
+      method: "POST",
+      params: ["docType", "slug", "locale", "reason", "revision"],
+      invalidates: [
+        "websitePages",
+        "websiteActivity",
+        "websiteContentOverview",
+        "websiteFallbacks",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/structure` (website.saveWebsiteStructure) */
+    saveWebsiteStructure: {
+      resource: "websiteStructure",
+      op: "action",
+      method: "PUT",
+      params: ["edits"],
+      invalidates: [
+        "websiteStructure",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/pages/:docType/:slug/schedule` (website.scheduleWebsitePage) */
+    scheduleWebsitePage: {
+      resource: "websitePages",
+      op: "action",
+      method: "POST",
+      params: ["docType", "slug", "at", "locales", "reason"],
+      invalidates: [
+        "websitePages",
+        "websiteActivity",
+        "websiteContentOverview",
+        "websiteFallbacks",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `POST /website/operator/pages/:docType/:slug/unschedule` (website.unscheduleWebsitePage) */
+    unscheduleWebsitePage: {
+      resource: "websitePages",
+      op: "action",
+      method: "POST",
+      params: ["docType", "slug", "reason"],
+      invalidates: [
+        "websitePages",
+        "websiteActivity",
+        "websiteContentOverview",
+        "websiteFallbacks",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /website/operator/redirects/:id` (website.updateWebsiteRedirect) */
+    updateWebsiteRedirect: {
+      resource: "websiteRedirects",
+      op: "action",
+      method: "PUT",
+      params: ["id", "from", "kind", "locales", "reason", "to"],
+      invalidates: [
+        "websiteRedirects",
+        "websiteActivity",
+        "websiteContentOverview",
+        "opsTrail",
+        "websitePublic",
+      ],
+      idempotent: true,
+    },
+    /** `GET /website/operator/activity` (website.websiteActivity) */
+    websiteActivity: {
+      resource: "websiteActivity",
+      op: "list",
+      method: "GET",
+      params: ["actor", "cursor", "limit", "q", "result", "since", "type"],
+      key: ["websiteActivity", "websiteActivity"],
+    },
+    /** `GET /website/operator/content-overview` (website.websiteContentOverview) */
+    websiteContentOverview: {
+      resource: "websiteContentOverview",
+      op: "list",
+      method: "GET",
+      key: ["websiteContentOverview", "websiteContentOverview"],
+    },
+    /** `GET /website/operator/fallbacks` (website.websiteFallbacks) */
+    websiteFallbacks: {
+      resource: "websiteFallbacks",
+      op: "list",
+      method: "GET",
+      key: ["websiteFallbacks", "websiteFallbacks"],
+    },
+    /** `GET /website/operator/pages/:docType/:slug` (website.websitePage) */
+    websitePage: {
+      resource: "websitePages",
+      op: "get",
+      method: "GET",
+      params: ["docType", "slug"],
+      key: ["websitePages", "websitePage"],
+    },
+    /** `GET /website/operator/pages/:docType/:slug/publish-preview` (website.websitePagePublishPreview) */
+    websitePagePublishPreview: {
+      resource: "websitePages",
+      op: "list",
+      method: "GET",
+      params: ["docType", "slug", "locales"],
+      key: ["websitePages", "websitePagePublishPreview"],
+    },
+    /** `GET /website/operator/pages` (website.websitePages) */
+    websitePages: {
+      resource: "websitePages",
+      op: "list",
+      method: "GET",
+      params: [
+        "cursor",
+        "editedBy",
+        "language",
+        "languageStatus",
+        "limit",
+        "q",
+        "status",
+        "type",
+      ],
+      key: ["websitePages", "websitePages"],
+    },
+    /** `GET /website/operator/redirects/check` (website.websiteRedirectCheck) */
+    websiteRedirectCheck: {
+      resource: "websiteRedirects",
+      op: "list",
+      method: "GET",
+      params: ["excludeId", "from", "to"],
+      key: ["websiteRedirects", "websiteRedirectCheck"],
+    },
+    /** `GET /website/operator/redirects` (website.websiteRedirects) */
+    websiteRedirects: {
+      resource: "websiteRedirects",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "filter", "limit", "q"],
+      key: ["websiteRedirects", "websiteRedirects"],
+    },
+    /** `GET /website/operator/structure` (website.websiteStructure) */
+    websiteStructure: {
+      resource: "websiteStructure",
+      op: "list",
+      method: "GET",
+      key: ["websiteStructure", "websiteStructure"],
+    },
+    /** `GET /website/operator/structure/check` (website.websiteStructureCheck) */
+    websiteStructureCheck: {
+      resource: "websiteStructure",
+      op: "list",
+      method: "GET",
+      key: ["websiteStructure", "websiteStructureCheck"],
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -2338,6 +2609,7 @@ export const endpointKeys = {
     publicWebsiteCatalogue: () => endpointKey(endpointSpecs.website.publicWebsiteCatalogue),
     publicWebsitePromotions: (params: object = {}) => endpointKey(endpointSpecs.website.publicWebsitePromotions, params),
     publicWebsiteProviders: () => endpointKey(endpointSpecs.website.publicWebsiteProviders),
+    publicWebsiteRedirects: () => endpointKey(endpointSpecs.website.publicWebsiteRedirects),
     publicWebsiteStatuses: () => endpointKey(endpointSpecs.website.publicWebsiteStatuses),
     websiteCatalogue: () => endpointKey(endpointSpecs.website.websiteCatalogue),
     websiteCatalogueChecks: (params: object = {}) => endpointKey(endpointSpecs.website.websiteCatalogueChecks, params),
@@ -2354,6 +2626,18 @@ export const endpointKeys = {
     websiteProviders: () => endpointKey(endpointSpecs.website.websiteProviders),
     websiteStatusHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteStatusHistory, params),
     websiteStatuses: () => endpointKey(endpointSpecs.website.websiteStatuses),
+  },
+  websiteContent: {
+    websiteActivity: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteActivity, params),
+    websiteContentOverview: () => endpointKey(endpointSpecs.websiteContent.websiteContentOverview),
+    websiteFallbacks: () => endpointKey(endpointSpecs.websiteContent.websiteFallbacks),
+    websitePage: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websitePage, params),
+    websitePagePublishPreview: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websitePagePublishPreview, params),
+    websitePages: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websitePages, params),
+    websiteRedirectCheck: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteRedirectCheck, params),
+    websiteRedirects: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteRedirects, params),
+    websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
+    websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
 } as const;
 
@@ -2394,9 +2678,15 @@ export const resourceRoots = {
   verification: ["verification"],
   walletPasses: ["walletPasses"],
   webhooks: ["webhooks"],
+  websiteActivity: ["websiteActivity"],
   websiteCatalogue: ["websiteCatalogue"],
+  websiteContentOverview: ["websiteContentOverview"],
+  websiteFallbacks: ["websiteFallbacks"],
+  websitePages: ["websitePages"],
   websitePromotions: ["websitePromotions"],
   websiteProviders: ["websiteProviders"],
   websitePublic: ["websitePublic"],
+  websiteRedirects: ["websiteRedirects"],
   websiteStatus: ["websiteStatus"],
+  websiteStructure: ["websiteStructure"],
 } as const;

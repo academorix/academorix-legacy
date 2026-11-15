@@ -880,6 +880,150 @@
               "key": ["websitePublic", "publicWebsiteProviders"]
             }
           ]
+        },
+        "website.publicWebsiteRedirects": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsiteRedirects"]
+            }
+          ]
+        }
+      }
+    },
+    "website-content": {
+      "resources": [
+        "websitePages",
+        "websiteStructure",
+        "websiteRedirects",
+        "websiteActivity",
+        "websiteFallbacks",
+        "websiteContentOverview"
+      ],
+      "endpoints": {
+        "website.websitePages": {
+          "hooks": [
+            {
+              "keepPrevious": true,
+              "key": ["websitePages", "websitePages"]
+            }
+          ]
+        },
+        "website.websitePage": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websitePages", "websitePage"]
+            }
+          ]
+        },
+        "website.websitePagePublishPreview": {
+          "hooks": [
+            {
+              "nullable": true,
+              "key": ["websitePages", "websitePagePublishPreview"]
+            }
+          ]
+        },
+        "website.publishWebsitePage": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.restoreWebsitePageVersion": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.scheduleWebsitePage": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.unscheduleWebsitePage": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteRedirects": {
+          "hooks": [
+            {
+              "keepPrevious": true,
+              "key": ["websiteRedirects", "websiteRedirects"]
+            }
+          ]
+        },
+        "website.websiteRedirectCheck": {
+          "hooks": [
+            {
+              "nullable": true,
+              "keepPrevious": true,
+              "key": ["websiteRedirects", "websiteRedirectCheck"]
+            }
+          ]
+        },
+        "website.createWebsiteRedirect": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.updateWebsiteRedirect": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.deleteWebsiteRedirect": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.previewWebsiteRedirectImport": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.importWebsiteRedirects": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteStructure": {
+          "hooks": [
+            {
+              "key": ["websiteStructure", "websiteStructure"]
+            }
+          ]
+        },
+        "website.websiteStructureCheck": {
+          "hooks": [
+            {
+              "key": ["websiteStructure", "websiteStructureCheck"]
+            }
+          ]
+        },
+        "website.saveWebsiteStructure": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.publishWebsiteStructure": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.discardWebsiteStructure": {
+          "op": "action",
+          "hooks": [{}]
+        },
+        "website.websiteActivity": {
+          "hooks": [
+            {
+              "keepPrevious": true,
+              "key": ["websiteActivity", "websiteActivity"]
+            }
+          ]
+        },
+        "website.websiteFallbacks": {
+          "hooks": [
+            {
+              "key": ["websiteFallbacks", "websiteFallbacks"]
+            }
+          ]
+        },
+        "website.websiteContentOverview": {
+          "hooks": [
+            {
+              "key": ["websiteContentOverview", "websiteContentOverview"]
+            }
+          ]
         }
       }
     },

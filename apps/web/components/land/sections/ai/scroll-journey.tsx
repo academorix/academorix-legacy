@@ -14,7 +14,9 @@
  * the one being shown is visible. Each chapter has an address (`/ai#vision`) and a link in the rail.
  *
  * Reduced motion: the pictures change at once at each step (no in-between, no streams), the words
- * without fading. Without JavaScript the words are a plain article and the stage is empty.
+ * without fading. Short screens and high zoom (where the pinned screen cannot hold a step's words)
+ * get a plain article instead (`ai.css`); the scroll code stands down there. Without JavaScript only
+ * the section's opening words show.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -70,6 +72,10 @@ const UNIT_SVH = 62;
 /** Bars on the stage: fewer on small screens. */
 const COUNT = { small: 220, large: 340 };
 
+/** Whether the journey is a plain article (short screens, high zoom: the pin is not sticky). */
+const isFlat = (pin: Element | null | undefined) =>
+  !pin || getComputedStyle(pin).position !== "sticky";
+
 type Key =
   | { kind: "intro"; text: number; weight: number }
   | { kind: "chapter"; c: number; text: number; weight: number }
@@ -119,6 +125,7 @@ export function ScrollJourney({
   stageText,
   credits,
   photoSrc,
+  rtl,
   railLabel,
   stepLabel,
   chapterLabel,
@@ -131,6 +138,8 @@ export function ScrollJourney({
   stageText: Readonly<Record<string, string>>;
   credits: number[];
   photoSrc: string;
+  /** Right to left: the canvas mirrors, so the world map is drawn mirrored to come out right. */
+  rtl: boolean;
   railLabel: string;
   stepLabel: string;
   chapterLabel: string;
@@ -181,12 +190,12 @@ export function ScrollJourney({
     return keys.map((k) => {
       if (k.kind === "intro") return swarm(n, 3);
       if (k.kind === "chapter") return shapeFormation(shapes[k.c] ?? [], n);
-      const input = { n, photo, figures: { credits } };
+      const input = { n, photo, figures: { credits }, mirror: rtl };
       if (k.kind === "photo") return formationsFor("vision-detect", input)[0]!;
       const list = formationsFor(k.scene, input);
       return list[list.length - 1]!;
     });
-  }, [keys, shapes, credits, bars, photo]);
+  }, [keys, shapes, credits, bars, photo, rtl]);
 
   // Start the Field once the page is idle; follow size, theme, visibility and reduced motion.
   useEffect(() => {
@@ -259,12 +268,20 @@ export function ScrollJourney({
     let raf = 0;
     let lastActive = -1;
     let cinema = false;
+    const pin = el.querySelector<HTMLElement>(".sj-pin");
     const frame = () => {
       raf = 0;
-      const pin = el.querySelector<HTMLElement>(".sj-pin");
-      const header = pin ? parseFloat(getComputedStyle(pin).top) || 0 : 0;
+      const box = el.getBoundingClientRect();
+      // A plain article on short screens (the pin lets go): no pictures to move, no cinema.
+      if (isFlat(pin)) {
+        if (cinema) {
+          cinema = false;
+          delete document.documentElement.dataset.ajCinema;
+        }
+        return;
+      }
       const run = Math.max(1, el.offsetHeight - (pin?.offsetHeight ?? window.innerHeight));
-      const top = el.getBoundingClientRect().top - header;
+      const top = box.top;
       const p = Math.min(1, Math.max(0, -top / run));
       const s = p * total;
       let i = 0;
@@ -286,7 +303,6 @@ export function ScrollJourney({
       const r = rail.current;
       if (r) r.style.setProperty("--sj-p", String(p));
       // Cinema: the header steps away while the journey holds the whole screen.
-      const box = el.getBoundingClientRect();
       const holding = box.top <= 1 && box.bottom >= window.innerHeight - 1;
       if (holding !== cinema) {
         cinema = holding;
@@ -326,8 +342,11 @@ export function ScrollJourney({
         return;
       }
       const target = LEGACY[hash];
-      if (target && !document.getElementById(hash))
-        document.getElementById(target)?.scrollIntoView();
+      const id = target && !document.getElementById(hash) ? target : hash;
+      // On a plain article the chapter's own heading is the address.
+      if (isFlat(track.current?.querySelector(".sj-pin")))
+        document.getElementById(`${id}-title`)?.scrollIntoView();
+      else if (id !== hash) document.getElementById(id)?.scrollIntoView();
     };
     land();
     window.addEventListener("hashchange", land);
@@ -342,6 +361,8 @@ export function ScrollJourney({
     if (!el) return;
     el.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "start" });
     window.history.replaceState(window.history.state, "", `#${id}`);
+    // Move the reading position too, so a screen reader carries on from the chapter's heading.
+    document.getElementById(`${id}-title`)?.focus({ preventScroll: true });
   };
 
   let text = 0;
@@ -384,7 +405,7 @@ export function ScrollJourney({
                   <span aria-hidden="true" className="aj-meta-sep" />
                   {ch.time}
                 </p>
-                <h3 className="ld-h2 sj-chapter-title" id={`${ch.anchor}-title`}>
+                <h3 className="ld-h2 sj-chapter-title" id={`${ch.anchor}-title`} tabIndex={-1}>
                   <Marked mark={ch.titleMark} title={ch.title} />
                 </h3>
                 <p className="sj-lede">{ch.lede}</p>

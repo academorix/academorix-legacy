@@ -121,3 +121,19 @@ test.describe("Arabic", () => {
     await expect(page.locator(".sj-rail-link[data-current]")).toHaveCount(1);
   });
 });
+
+test.describe("a short screen", () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test("reads as a plain article: every block shown, the address lands on its heading", async ({
+    page,
+  }) => {
+    await openLanding(page, "/ai#vision");
+    await expect(page.locator(".sj-pin")).toHaveCSS("position", "static");
+    const blocks = page.locator(".sj-block");
+    await expect(blocks).toHaveCount(1 + 6 + 23);
+    for (const i of [0, 9, 29]) await expect(blocks.nth(i)).toHaveCSS("opacity", "1");
+    await expect(page.locator("#vision-title")).toBeInViewport();
+    await expect(page.locator("html")).not.toHaveAttribute("data-aj-cinema", "");
+  });
+});

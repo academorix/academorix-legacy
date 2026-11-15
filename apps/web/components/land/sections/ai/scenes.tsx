@@ -12,12 +12,12 @@
 import { ArrowRight, CircleCheck, Lock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
 import { AiMark } from "../../brand/ai-mark";
-import { L, TRACKS } from "./formations";
+import { ARCS, L, PLACES, TRACKS, landDots } from "./formations";
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 
@@ -27,6 +27,16 @@ const nth = (i: number) => ({ "--i": i }) as CSSProperties;
 /** A point on the stage, from the reading-start side. */
 const at = (x: number, y: number): CSSProperties => ({ insetInlineStart: pc(x), top: pc(y) });
 /** A box on the stage. */
+/**
+ * A place on the world map: physical, because geography does not mirror in Arabic (the canvas
+ * draws the map pre-mirrored for the same reason, `formations.ts`). `centre` centres it on `x`.
+ */
+const onMap = (x: number, y: number, centre = false): CSSProperties => ({
+  // rtl-physical: a map's west is on the left in every language
+  left: pc(x),
+  top: pc(y),
+  translate: centre ? "-50% 0" : undefined,
+});
 const box = (b: Box): CSSProperties => ({
   insetInlineStart: pc(b.x0),
   top: pc(b.y0),
@@ -742,45 +752,79 @@ function Controls({ scene, t }: SceneProps) {
 
 /* ------------------------------------------------------------------------------ the safety */
 
+/** The middle of the arc to the US, where its words sit. */
+const MID = { x: (PLACES.uae.x + PLACES.us.x) / 2, y: (PLACES.uae.y + PLACES.us.y) / 2 };
+
+const noSubscribe = () => () => {};
+
+/**
+ * The land as a faint dot map of the brand's slanted ticks: one path, built in the browser only
+ * (about 3,000 ticks would weigh down the page's HTML), physical because geography does not mirror.
+ */
+function WorldDots() {
+  const client = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  const d = useMemo(
+    () =>
+      client
+        ? landDots()
+            .map(
+              (p) => `M${(p.x * 1000 - 1.6).toFixed(1)} ${(p.y * 1000 + 0.9).toFixed(1)}l3.2-1.8`,
+            )
+            .join("")
+        : "",
+    [client],
+  );
+  return (
+    <svg preserveAspectRatio="none" viewBox="0 0 1000 1000">
+      <path d={d} />
+    </svg>
+  );
+}
+
 function Safety({ scene, t }: SceneProps) {
   const S = L.safety;
   return (
     <>
+      <On className="aj-map" on={["safety-where"]} scene={scene}>
+        <WorldDots />
+      </On>
       <On
         className="aj-label aj-strong-label"
         on={["safety-where"]}
         scene={scene}
-        style={at(S.store.x0, S.store.y0 - 0.09)}
+        style={onMap(PLACES.uae.x, S.namesY, true)}
       >
         {t("sf-store")}
       </On>
-      <On className="aj-away" on={["safety-where"]} scene={scene} style={box(S.away)}>
-        <strong>{t("sf-away")}</strong>
-        <span className="aj-muted aj-small">{t("sf-exception")}</span>
-      </On>
       <On
         className="aj-label"
         on={["safety-where"]}
         scene={scene}
-        style={at(S.away.x0, S.away.y1 + 0.03)}
-      >
-        {t("sf-training")}
-      </On>
-      <On
-        className="aj-label"
-        on={["safety-where"]}
-        scene={scene}
-        style={at(S.store.x1 + 0.03, S.outY - 0.06)}
+        style={onMap(MID.x, MID.y - ARCS.us.out - 0.05, true)}
       >
         {t("sf-out")}
       </On>
       <On
-        className="aj-label"
+        className="aj-label aj-dim"
         on={["safety-where"]}
         scene={scene}
-        style={at(S.store.x1 + 0.03, S.backY + 0.025)}
+        style={onMap(MID.x, MID.y - ARCS.us.back + 0.012, true)}
       >
         {t("sf-back")}
+      </On>
+      <On
+        className="aj-away"
+        on={["safety-where"]}
+        scene={scene}
+        style={onMap(PLACES.us.x + 0.04, S.namesY - 0.012, true)}
+      >
+        <strong>{t("sf-away")}</strong>
+        <span className="aj-muted aj-small">{t("sf-exception")}</span>
+        <span className="aj-muted aj-small">{t("sf-training")}</span>
       </On>
 
       {["sf-n1", "sf-n2", "sf-n3", "sf-n4", "sf-n5"].map((k, i) => (

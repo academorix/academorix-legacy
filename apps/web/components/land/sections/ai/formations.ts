@@ -55,10 +55,10 @@ export const L = {
     switches: [0.2, 0.31, 0.41, 0.51, 0.61, 0.71, 0.81],
   },
   safety: {
-    store: { x0: 0.07, y0: 0.32, x1: 0.4, y1: 0.7 },
-    away: { x0: 0.68, y0: 0.34, x1: 0.94, y1: 0.68 },
-    outY: 0.43,
-    backY: 0.59,
+    /** The world map: its left edge, top and width (a cell is `w / (columns - 1)` square). */
+    map: { x0: 0.04, y0: 0.3, w: 0.92 },
+    /** Where the names sit under the map: the UAE's, and AI processing's under the US. */
+    namesY: 0.69,
     never: [0.24, 0.36, 0.48, 0.6, 0.72],
     kept: [0.3, 0.44, 0.58, 0.72],
   },
@@ -188,6 +188,116 @@ function bar(y: number, x0: number, length: number, o: Opts = {}): Target[] {
   }));
 }
 
+/* ------------------------------------------------------------------------------- the map */
+
+/**
+ * Land on a 2° grid from 130°W to 150°E and 62°N to 36°S (equirectangular), drawn from Natural
+ * Earth's 1:110m land (public domain) with no borders: only where people's data lives and where the
+ * AI is run matter here, and borders in the region are not ours to draw. Each row is run lengths in
+ * base 36, sea first, then land, then sea …
+ */
+const WORLD = [
+  "0 j 7 3 2 1 9 3 o 6 2 1t",
+  "0 i 8 5 c 1 o 7 2 1s",
+  "0 j 8 7 t 1 5 1 1 3 3 1n 5",
+  "0 n 4 8 s 2 4 4 3 1m 7",
+  "0 p 1 b o 4 4 1v 5",
+  "1 11 n 1 1 3 1 1y 4",
+  "2 x 1 2 p 23 3",
+  "3 u 3 3 o 20 1 1 4",
+  "3 x t p 2 16 7",
+  "3 s 1 1 s b 1 7 5 4 2 16 3 2 3",
+  "3 r v 6 4 2 2 5 2 2 2 4 2 13 4 2 4",
+  "3 q w 5 3 2 2 1 1 f 2 12 5 2 4",
+  "4 o x 4 7 1 3 2 1 b 2 x 3 2 5 1 5",
+  "5 n y 1 2 6 c 17 2 2 2 4 5",
+  "5 m z 9 c 17 5 3 7",
+  "7 i 10 c 2 4 4 17 4 1 a",
+  "9 g z 1u f",
+  "8 9 7 1 y v 1 z f",
+  "9 1 1 6 8 2 v p 1 7 3 v g",
+  "c 5 15 p 1 b 4 q 1 1 e",
+  "d 4 4 1 1 1 1 2 u r 1 a 5 n i",
+  "d 4 3 2 5 1 1 1 r r 2 9 7 7 3 7 1 1 k",
+  "e 8 8 1 q s 1 8 8 5 5 7 7 1 e",
+  "g 7 y s 2 5 a 4 7 7 5 2 e",
+  "k 4 x t 1 3 d 3 8 6 5 2 e",
+  "m 2 5 2 q u 3 1 c 3 9 1 1 3 l",
+  "n 1 3 8 n x c 3 8 1 3 1 m",
+  "o c n w e 1 9 1 b 2 c",
+  "q d l u p 2 6 2 g",
+  "r d t k p 1 1 2 4 3 g",
+  "q e u i r 3 2 5 g",
+  "p g t h s 2 3 7 2 1 b",
+  "p j q g u 2 2 4 1 2 4 2 1 2 5",
+  "p l p e w 2 6 2 5 6 3",
+  "p n n e x 1 f 5 2",
+  "q m o d y 4 1 1 1 1 1 1 5 6 1",
+  "q m o e 15 1 b 1 1",
+  "r k p e 19 3 2 1 4",
+  "r j p f 3 2 13 4 2 2 3",
+  "s i p f 2 3 10 7 2 2 3",
+  "u g p d 3 3 10 d 2",
+  "u g q b 4 3 z f 1",
+  "u f r b 4 3 x i",
+  "u d t b 4 2 x j",
+  "u b w 9 14 j",
+  "u b w 9 15 i",
+  "t c x 7 16 i",
+  "t b y 6 17 i",
+  "t a 10 4 18 4 6 8",
+  "t 8 2q 6",
+];
+const GEO = { lon0: -130, lat0: 62, step: 2, cols: 141 };
+
+/** A place on the map, in stage fractions (left to right, as on any map). */
+function geo(lon: number, lat: number) {
+  const M = L.safety.map;
+  const cell = M.w / (GEO.cols - 1);
+  return {
+    x: M.x0 + ((lon - GEO.lon0) / GEO.step) * cell,
+    y: M.y0 + ((GEO.lat0 - lat) / GEO.step) * cell,
+  };
+}
+
+/** Every land cell's centre, in stage fractions (drawn by the stage as a faint dot map). */
+export function landDots(): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  WORLD.forEach((row, ry) => {
+    let cx = 0;
+    row.split(" ").forEach((run, i) => {
+      const len = parseInt(run, 36);
+      if (i % 2)
+        for (let k = 0; k < len; k++)
+          out.push(geo(GEO.lon0 + (cx + k) * GEO.step, GEO.lat0 - ry * GEO.step));
+      cx += len;
+    });
+  });
+  return out;
+}
+
+/** The places the safety step names: data stored in the UAE; AI processing in the EU or the US. */
+export const PLACES = {
+  uae: geo(54.4, 24.4),
+  eu: geo(8.7, 50.1),
+  us: geo(-77.5, 39),
+};
+
+/** The arcs from the UAE: how high each bows, out (requests) and back (drafts). */
+export const ARCS = { eu: { out: 0.07, back: 0.035 }, us: { out: 0.15, back: 0.1 } };
+
+/** A bowed path from `a` to `b` (lifted by `lift` at its middle), as y for x. */
+export function arc(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  lift: number,
+): PathFn {
+  return (x) => {
+    const t = Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x)));
+    return a.y + (b.y - a.y) * t - lift * 4 * t * (1 - t);
+  };
+}
+
 /** A faint, slowly drifting field: where spare bars wait. */
 function ambient(r: () => number, count: number, o: Opts = {}): Target[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -243,6 +353,11 @@ export interface FormationInput {
   n: number;
   photo?: PhotoGrid | null;
   figures: Figures;
+  /**
+   * Right to left: the stage mirrors the canvas, which suits every picture but the map, so the map
+   * is drawn mirrored here and comes out the right way round.
+   */
+  mirror?: boolean;
 }
 
 /* ----------------------------------------------------------------------------- the scenes */
@@ -487,29 +602,66 @@ const SCENES: Record<AiSceneKey, Make> = {
     return fit(r, n, bars, { a: 0.12 });
   },
 
-  "safety-where": ({ n }, r) => {
-    const S = L.safety;
-    const bars: Target[] = [];
-    // The store: personal data, kept in the UAE.
-    for (let i = 0; i < 12; i++)
-      bars.push(
-        ...lane(
-          r,
-          6,
-          S.store.y0 + 0.02 + i * ((S.store.y1 - S.store.y0 - 0.04) / 11),
-          S.store.x0 + 0.02,
-          S.store.x1 - 0.02,
-          { jitter: 0, t: (i % 3 === 0 ? 1 : 0) as Tone },
-        ),
+  "safety-where": ({ n, mirror }, r) => {
+    // Written as on any map, then flipped for the mirrored canvas (`FormationInput.mirror`). The
+    // land itself is the stage's faint dot map; the bars are what matters on it.
+    const mx = (x: number) => (mirror ? 1 - x : x);
+    const k = n / 340;
+    const { uae } = PLACES;
+    const ring = (c: { x: number; y: number }, count: number, rad: number, o: Partial<Target>) =>
+      Array.from({ length: count }, (_, i): Target => {
+        const ang = (i / count) * Math.PI * 2;
+        return {
+          x: c.x + Math.cos(ang) * rad,
+          y: c.y + Math.sin(ang) * rad * 0.75,
+          w: 0.012,
+          a: 1,
+          t: 0,
+          ...o,
+        };
+      });
+    // The UAE, where personal data is stored: lit, ringed, with a pin down to its name.
+    const centre: Target = { x: uae.x, y: uae.y, w: 0.022, a: 1, t: 0 };
+    const placed: Target[] = [
+      centre,
+      ...ring(uae, 10, 0.02, {}),
+      ...ring(uae, 16, 0.038, { a: 0.55, t: 1, w: 0.01 }),
+      ...column(r, 7, uae.x, uae.y + 0.045, L.safety.namesY - 0.03, { w: 0.012, t: 0, a: 0.9 }),
+      ...ring(PLACES.eu, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
+      ...ring(PLACES.us, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
+    ].map((b): Target => ({ ...b, x: mx(b.x) }));
+    // The one exception, AI processing in the EU or the US: requests out, drafts back. These
+    // streams are laid out on the canvas as it faces; their path reads the map.
+    const streams: Target[] = [];
+    for (const [to, lift, count] of [
+      [PLACES.eu, ARCS.eu, 24],
+      [PLACES.us, ARCS.us, 40],
+    ] as const) {
+      const from = mx(uae.x);
+      const end = mx(to.x);
+      const [x0, x1] = from < end ? [from, end] : [end, from];
+      const outward = Math.sign(end - from);
+      const onMap = (path: PathFn) => (x: number) => path(mx(x));
+      streams.push(
+        ...lane(r, Math.round(count * k), 0, x0, x1, {
+          path: onMap(arc(uae, to, lift.out)),
+          vx: 0.06 * outward,
+          jitter: 0.003,
+          t: 1,
+          w: 0.022,
+          a: 1,
+        }),
+        ...lane(r, Math.round(count * 0.75 * k), 0, x0, x1, {
+          path: onMap(arc(uae, to, lift.back)),
+          vx: -0.05 * outward,
+          jitter: 0.003,
+          t: 2,
+          w: 0.018,
+          a: 0.85,
+        }),
       );
-    // Out for processing, and back: nothing stays there.
-    bars.push(
-      ...lane(r, share(n, 0.08), S.outY, S.store.x1 + 0.02, S.away.x0 - 0.01, { vx: 0.05, t: 1 }),
-    );
-    bars.push(
-      ...lane(r, share(n, 0.08), S.backY, S.store.x1 + 0.02, S.away.x0 - 0.01, { vx: -0.05, t: 1 }),
-    );
-    return fit(r, n, bars, { a: 0.12 });
+    }
+    return fit(r, n, [...placed, ...streams], { a: 0.05 });
   },
 
   "safety-never": ({ n }, r) => {

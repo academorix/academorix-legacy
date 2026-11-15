@@ -516,7 +516,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
         wide={marks.wide}
         padding={
           narrow
-            ? { top: 300, bottom: heat ? 170 : 90, start: 56, end: 56 }
+            ? { top: 300, bottom: heat ? 220 : 90, start: 56, end: 56 }
             : {
                 top: 230,
                 bottom: heat && !tight ? 210 : 64,

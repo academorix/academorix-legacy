@@ -13,7 +13,8 @@ import { getOrm } from "./orm";
  * sibling rule is the academy's own setting: nothing to make, its ref is `sibling`.
  *
  * Dates are relative to today, so a day-old demo still has its early bird running: a discount found
- * by its staff name is updated in place (a fresh idempotency key per end date), never made twice.
+ * by its staff name is updated in place, never made twice. The idempotency key names the end date and
+ * whether the record existed, so a re-run the same day replays and a later day writes the new dates.
  */
 
 type Caller = { authData: AuthData };
@@ -53,7 +54,7 @@ export async function seedOffers(
     const found = products.find((p) => p.kind === "camp" && p.name === c.name);
     const r = await commerce.upsertProduct(
       {
-        idempotencyKey: run.key("camp", c.key, String(c.priceMinor)),
+        idempotencyKey: run.key("camp", c.key, String(c.priceMinor), found?.id ?? "new"),
         ...(found ? { id: found.id } : {}),
         kind: "camp",
         name: c.name,
@@ -85,7 +86,14 @@ export async function seedOffers(
     const found = discounts.find((d) => d.name === o.name);
     const r = await commerce.upsertDiscount(
       {
-        idempotencyKey: run.key("offer", o.key, String(o.value), startsOn ?? "-", endsOn ?? "-"),
+        idempotencyKey: run.key(
+          "offer",
+          o.key,
+          String(o.value),
+          startsOn ?? "-",
+          endsOn ?? "-",
+          found?.id ?? "new",
+        ),
         ...(found ? { id: found.id } : {}),
         name: o.name,
         code: null,

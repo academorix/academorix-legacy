@@ -168,6 +168,22 @@ async function expectWebsites() {
       expect(kinds).toEqual(expect.arrayContaining(["openday", "video", "download", "map"]));
       const dl = camps.sections.find((x) => x.kind === "download") as { file?: { name: string } };
       expect(dl.file?.name).toBe("winter-camp-timetable.pdf");
+      // Wave 3g: the fees section shows the sibling rule, a term offer and an early bird with the
+      // camp's price, and the announcement bar points at the early bird while it runs.
+      const fees = data.sections.find((x) => x.kind === "fees")!;
+      expect(fees.offers?.map((o) => o.offer?.type)).toEqual([
+        "sibling",
+        "promotion",
+        "early_bird",
+      ]);
+      const early = fees.offers!.find((o) => o.offer?.type === "early_bird")!.offer!;
+      expect(early.appliesTo.camps).toEqual([
+        { key: fees.camps![0]!.key, listMinor: 60_000, afterMinor: 54_000, currency: "AED" },
+      ]);
+      const bar = (site.site as { announcement: { offer?: string; text: { en: string } } | null })
+        .announcement;
+      expect(bar?.text.en).toMatch(/^Early bird: winter camp AED 540\.00 until \d+ \w+\.$/);
+      expect(bar?.offer).toBe(fees.offers!.find((o) => o.offer?.type === "early_bird")!.key);
     }
   }
 }

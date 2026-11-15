@@ -26,23 +26,24 @@ import {
   STEPS,
   testPageUrl,
   WIDGET_IDS,
+  widgetPagePath,
 } from "../src/components/website/widgets/widgets-model.ts";
 
 const ORIGIN = "https://elitesports.sites.academorix.com";
 
-test("the eight widgets of the board, five of them ready (the form widgets and results are Coming)", () => {
+test("the eight widgets of the board, every one ready from day 1 (owner, 15 Nov)", () => {
   assert.equal(WIDGET_IDS.length, 8);
   assert.deepEqual(
     WIDGET_IDS.filter((id) => isReadyWidget(id)),
-    ["trial", "timetable", "open-day", "branches", "programmes"],
+    ["trial", "timetable", "open-day", "branches", "programmes", "register", "enquiry", "results"],
   );
-  for (const id of ["register", "enquiry", "results"]) assert.equal(isReadyWidget(id), false);
+  assert.equal(isReadyWidget("nope"), false);
 });
 
 test("a stored draft is read field by field; anything unknown falls back", () => {
   assert.deepEqual(draftFrom(null), DEFAULT_DRAFT);
   assert.deepEqual(
-    draftFrom({ widget: "register", look: "compact", mode: "popup", theme: "dark", lang: "fr" }),
+    draftFrom({ widget: "nope", look: "compact", mode: "popup", theme: "dark", lang: "fr" }),
     { ...DEFAULT_DRAFT, look: "compact", theme: "dark" },
   );
 });
@@ -168,4 +169,22 @@ test("what the published site chose: the first visible section on a visible page
   assert.equal(sectionOf(doc, "branches"), null);
   assert.equal(sectionOf(null, "trials"), null);
   assert.deepEqual(siteLocales(doc), ["ar", "en"]);
+});
+
+test("a widget's fallback page: the form's own page, else its section's page", () => {
+  const doc = {
+    defaultLocale: "en",
+    locales: ["en"],
+    pages: [
+      { path: "/", sections: [{ kind: "programmes", items: [] }] },
+      { path: "/contact", sections: [{ kind: "contact" }] },
+      { path: "/old", hidden: true, sections: [{ kind: "results", items: [] }] },
+    ],
+  };
+  assert.equal(widgetPagePath(doc, "programmes"), "/");
+  assert.equal(widgetPagePath(doc, "enquiry"), "/contact");
+  // The registration page is built in, listed or not.
+  assert.equal(widgetPagePath(doc, "register"), "/register");
+  assert.equal(widgetPagePath(doc, "results"), null);
+  assert.equal(widgetPagePath(null, "register"), null);
 });

@@ -35,11 +35,11 @@ export const WIDGET_IDS = [
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
 /**
- * The widgets the sites Worker renders today (`EMBED_WIDGETS` in apps/sites lib/embed.ts; the
- * element is `academorix-<id>`). The others are Coming: the form widgets need `POST /sites/forms`
- * with the publishable key (EmbedForms), results wait for decision 06-E.
+ * The widgets the sites Worker renders (`EMBED_WIDGETS` in apps/sites lib/embed.ts; the element is
+ * `academorix-<id>`): every widget of the board from day 1, the two form widgets (EmbedForms) and
+ * fixtures and results (decision 06-E) included.
  */
-export const READY_WIDGETS = ["trial", "timetable", "open-day", "branches", "programmes"] as const;
+export const READY_WIDGETS = WIDGET_IDS;
 export type ReadyWidget = (typeof READY_WIDGETS)[number];
 
 export const isReadyWidget = (id: string | null | undefined): id is ReadyWidget =>
@@ -48,13 +48,32 @@ export const isReadyWidget = (id: string | null | undefined): id is ReadyWidget 
 export const isWidgetId = (id: string | null | undefined): id is WidgetId =>
   (WIDGET_IDS as readonly string[]).includes(id ?? "");
 
-/** The live section each ready widget reads (the frame reads the first visible one of its kind). */
-export const WIDGET_SECTION: Record<ReadyWidget, SiteLiveKind> = {
+/** A section a widget reads: a live kind, or the teams of fixtures and results. */
+export type WidgetSectionKind = SiteLiveKind | "results";
+
+/**
+ * The live section each widget reads (the frame reads the first visible one of its kind). The
+ * registration start offers the programmes the site shows; the question form, its branches.
+ */
+export const WIDGET_SECTION: Record<ReadyWidget, WidgetSectionKind> = {
   trial: "trials",
   timetable: "schedule",
   "open-day": "trials",
   branches: "branches",
   programmes: "programmes",
+  results: "results",
+  register: "programmes",
+  enquiry: "branches",
+};
+
+/**
+ * Where a form widget's fallback link goes when the site has the page: the built-in registration
+ * page, and the page with the contact details for a question. Other widgets link to the page of
+ * the section they read.
+ */
+export const WIDGET_PAGE: Partial<Record<ReadyWidget, { path: string } | { kind: "contact" }>> = {
+  register: { path: "/register" },
+  enquiry: { kind: "contact" },
 };
 
 export type WidgetLook = "card" | "plain" | "compact";
@@ -156,7 +175,7 @@ export function stepStates(current: number): ("done" | "current" | "upcoming")[]
 
 // --- the published website's own choices --------------------------------------------------------
 
-type LiveSection = Extract<SiteSectionV2, { kind: SiteLiveKind }>;
+type LiveSection = Extract<SiteSectionV2, { kind: WidgetSectionKind }>;
 
 /**
  * The first visible section of `kind` on a visible page of the published site, with the page it
@@ -164,7 +183,7 @@ type LiveSection = Extract<SiteSectionV2, { kind: SiteLiveKind }>;
  */
 export function sectionOf(
   doc: SiteDocumentV2 | null | undefined,
-  kind: SiteLiveKind,
+  kind: WidgetSectionKind,
 ): { section: LiveSection; path: string } | null {
   if (!doc) return null;
   for (const page of doc.pages) {
@@ -176,8 +195,30 @@ export function sectionOf(
 }
 
 /** The records the published site chose for `kind` (the first visible section's). */
-export const choicesOf = (doc: SiteDocumentV2 | null | undefined, kind: SiteLiveKind) =>
+export const choicesOf = (doc: SiteDocumentV2 | null | undefined, kind: WidgetSectionKind) =>
   (sectionOf(doc, kind)?.section.items ?? []) as readonly SiteChoice[];
+
+/**
+ * The published page a widget's fallback link opens: a form widget's own page when the site has
+ * it (`WIDGET_PAGE`), else the page of the section the widget reads; null: the home page.
+ */
+export function widgetPagePath(
+  doc: SiteDocumentV2 | null | undefined,
+  widget: ReadyWidget,
+): string | null {
+  const own = WIDGET_PAGE[widget];
+  if (doc && own) {
+    const visible = doc.pages.filter((p) => !p.hidden);
+    const page =
+      "path" in own
+        ? visible.find((p) => p.path === own.path)
+        : visible.find((p) => p.sections.some((s) => s.kind === own.kind && !s.hidden));
+    // The registration page is built in (a generated page): it answers even when not listed.
+    if (page) return page.path;
+    if ("path" in own) return own.path;
+  }
+  return sectionOf(doc, WIDGET_SECTION[widget])?.path ?? null;
+}
 
 /** The words of `text` in `lang`, else the site's default language, else "". */
 export const textIn = (

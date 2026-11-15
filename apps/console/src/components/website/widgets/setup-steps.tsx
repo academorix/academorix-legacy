@@ -69,7 +69,6 @@ import {
   fallbackUrl,
   keyNameFrom,
   isReadyWidget,
-  sectionOf,
   snippetParts,
   testPageUrl,
   textIn,
@@ -77,6 +76,7 @@ import {
   WIDGET_LOOKS,
   WIDGET_MODES,
   WIDGET_SECTION,
+  widgetPagePath,
   type ReadyWidget,
   type WidgetDraft,
   type WidgetId,
@@ -173,21 +173,12 @@ export function WidgetStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
           label: w(`console.website.widgets.kind.${id}.name`),
           description: w(`console.website.widgets.kind.${id}.line`),
           preview: <WidgetMini widget={id} />,
-          isDisabled: !isReadyWidget(id),
-          badge: isReadyWidget(id) ? undefined : (
-            <StatusChip
-              icon={Hourglass}
-              label={w("console.website.widgets.coming")}
-              tone="default"
-            />
-          ),
         }))}
         value={draft.widget}
         onChange={(id) => {
           if (isReadyWidget(id)) set({ widget: id });
         }}
       />
-      <Hint>{w("console.website.widgets.step.widget.coming")}</Hint>
     </div>
   );
 }
@@ -577,7 +568,8 @@ function useRecords(widget: ReadyWidget): {
         name: r.team.name,
         branch: r.branchName,
         sport: r.team.sportKey,
-        choosable: r.team.capacity >= SITE_GROUP_FLOOR,
+        // Results list a team by its own website switch, not by its size.
+        choosable: kind === "results" || r.team.capacity >= SITE_GROUP_FLOOR,
       }));
   }, [kind, events.data, structure.data, teams.data, range.now]);
   const q = kind === "trials" ? events : kind === "branches" ? structure : teams;
@@ -803,12 +795,12 @@ export function CodeStep({
   const key = draftKey(keys.data?.keys, draft.keyId);
   const doc = view.published;
   const defaultLocale: SiteLocale = doc?.defaultLocale ?? "en";
-  const found = sectionOf(doc, WIDGET_SECTION[draft.widget]);
+  const page = widgetPagePath(doc, draft.widget);
   const parts = origin
     ? snippetParts({
         origin,
         draft,
-        fallbackHref: fallbackUrl(origin, found?.path ?? null, draft.lang, defaultLocale),
+        fallbackHref: fallbackUrl(origin, page, draft.lang, defaultLocale),
         fallbackText: w(`console.website.widgets.fallback.${draft.widget}`, {
           academy: academyName,
         }),

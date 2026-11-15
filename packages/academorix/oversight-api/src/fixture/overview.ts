@@ -5,6 +5,7 @@ import type {
   OverviewView,
   WallView,
 } from "../contracts/overview";
+import { ALERT_SEEDS, isDismissed, dismissedInDemo, type AlertSeed } from "./alerts-data";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type AcademyKey, type LeafSlot } from "./base";
 import { caseFigures } from "./cases-data";
 import {
@@ -28,69 +29,8 @@ import type { World } from "./world";
  * filter before it is suppressed, as the real aggregates store would do.
  */
 
-interface AlertSeed {
-  id: string;
-  level: AlertSummary["level"];
-  signal: AlertSummary["signal"];
-  academy: AcademyKey | null;
-  /** The area the alert belongs to when it names no academy. */
-  leaf?: LeafSlot;
-  params: (world: World) => AlertSummary["params"];
-  since: string;
-  pinned?: boolean;
-  /** Only the safeguarding role learns which academy. */
-  safeguarding?: boolean;
-  /** Raised from a triage time: it exists only where triage times are shared. */
-  triageTime?: boolean;
-}
-
 /** The alerts the wall and the feeds lead with (the alerts domain holds all 23). */
-export const TOP_ALERTS: readonly AlertSeed[] = [
-  {
-    id: "alr_safeguarding_triage",
-    level: "serious",
-    signal: "safeguarding_alert",
-    academy: "falcons",
-    params: () => ({ count: 1 }),
-    since: "2026-11-14T16:12:00",
-    pinned: true,
-    safeguarding: true,
-    triageTime: true,
-  },
-  {
-    id: "alr_appeal_due",
-    level: "serious",
-    signal: "appeal_decision_due",
-    academy: "karate",
-    params: () => ({ date: "2026-12-06" }),
-    since: "2026-11-06T10:20:00",
-  },
-  {
-    id: "alr_licence_expiring",
-    level: "warning",
-    signal: "licence_expiring",
-    academy: "trail",
-    params: () => ({ days: 12, date: "2026-11-26" }),
-    since: "2026-10-27T02:00:00",
-  },
-  {
-    id: "alr_report_late",
-    level: "warning",
-    signal: "report_late",
-    academy: "volleyball",
-    params: () => ({ days: 9, from: "2026-09-30" }),
-    since: "2026-11-05T02:00:00",
-  },
-  {
-    id: "alr_weather",
-    level: "info",
-    signal: "weather_alert",
-    academy: null,
-    leaf: "a1",
-    params: (world) => ({ count: 2, areaId: world.areaOf.a1.id }),
-    since: "2026-11-14T14:05:00",
-  },
-];
+export const TOP_ALERTS: readonly AlertSeed[] = ALERT_SEEDS.filter((a) => a.top);
 
 /** Where today's two weather alerts were sent from (academy branches, never a person). */
 const EMERGENCIES: readonly { id: string; academy: AcademyKey; branch: number }[] = [
@@ -100,7 +40,9 @@ const EMERGENCIES: readonly { id: string; academy: AcademyKey; branch: number }[
 
 /** The alerts the authority's links can raise: none about a triage time where it is not shared. */
 export const alertSeeds = (state: FixtureState) =>
-  triageTimesShared(state) ? TOP_ALERTS : TOP_ALERTS.filter((a) => !a.triageTime);
+  (triageTimesShared(state) ? TOP_ALERTS : TOP_ALERTS.filter((a) => !a.triageTime)).filter(
+    (a) => !isDismissed(state, a),
+  );
 
 function alertsFor(
   { world, official }: Caller,
@@ -130,6 +72,17 @@ function lateIn(world: World, leaves: readonly LeafSlot[]): WallView["late"] {
   const count = leaves.reduce((n, l) => n + (LATE_BY_LEAF[l] ?? 0), 0);
   const named = world.academies.find((a) => a.figuresFrom && leaves.includes(a.leaf));
   return { count, first: named ? world.academyRef(named.key) : null };
+}
+
+/** The open alerts' counts: the nightly figures less what the demo has dismissed since. */
+export function openAlertCounts(
+  figures: { serious: number; warning: number; info: number },
+  dismissed: { serious: number; warning: number; info: number },
+) {
+  const serious = figures.serious - dismissed.serious;
+  const warning = figures.warning - dismissed.warning;
+  const info = figures.info - dismissed.info;
+  return { open: serious + warning + info, serious, warning, info };
 }
 
 /** Whether a view is as wide as an office or wider: every office it touches is in it whole. */
@@ -211,10 +164,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState):
       }),
     ),
     alerts: {
-      open: f.alerts.serious + f.alerts.warning + f.alerts.info,
-      serious: f.alerts.serious,
-      warning: f.alerts.warning,
-      info: f.alerts.info,
+      ...openAlertCounts(f.alerts, dismissedInDemo(state, leaves)),
       top: alertsFor(caller, leaves, state),
     },
     // Today's visits, and any planned in the demo for today.

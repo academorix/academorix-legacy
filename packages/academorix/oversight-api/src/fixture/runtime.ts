@@ -4,10 +4,13 @@ import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import { freshAdminState, type AdminState } from "./admin-state";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
+import type { StoredAlert } from "./alerts-data";
+import type { StoredAppeals } from "./appeals-data";
 import type { StoredCaseStep } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
 import type { StoredInspection } from "./inspections-data";
+import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
 import type { StoredPortalReport } from "./portal";
 import type { StoredReportExport } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
@@ -51,6 +54,8 @@ export interface FixtureState {
   plannedInspections: StoredInspection[];
   /** Steps issued in the demo, by case serial (cases domain). Appended, never edited. */
   caseSteps: Record<string, StoredCaseStep[]>;
+  /** What was done about appeals in the demo, by the serial of the case (appeals domain). */
+  appeals: StoredAppeals;
   /** Academies asked to name a safeguarding lead, by academy key: who asked and on which day. */
   safeguardingLeadAsks: Record<string, { by: string; on: string }>;
   /** Each official's own stars on reports, by official id then report id. */
@@ -94,6 +99,10 @@ export interface FixtureState {
   evidenceDecisions: Record<string, StoredEvidenceDecision[]>;
   /** Openings of evidence documents made in the demo, oldest first. */
   evidenceOpenings: StoredEvidenceOpening[];
+  /** Alerts acknowledged, assigned or dismissed in the demo, by alert id. */
+  alerts: Record<string, StoredAlert>;
+  /** Beta access, the invitation, the pilot set-up, hosting and the quote (ONBOARDING). */
+  onboarding: OnboardingState;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -104,6 +113,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   licencePlans: {},
   plannedInspections: [],
   caseSteps: {},
+  appeals: {},
   safeguardingLeadAsks: {},
   reportStars: {},
   reportExports: [],
@@ -116,6 +126,7 @@ const freshState = (authorityId?: string): FixtureState => ({
     safeguardingWithoutTriage: false,
     registerBeforeFirstCycle: false,
     brandNotPublished: false,
+    betaGate: false,
   },
   setupReminder: null,
   assistantDraftsSent: {},
@@ -129,6 +140,8 @@ const freshState = (authorityId?: string): FixtureState => ({
   ruleDrafts: {},
   evidenceDecisions: {},
   evidenceOpenings: [],
+  alerts: {},
+  onboarding: freshOnboardingState(),
 });
 
 /** The signed-in official and the world as their authority sees it. */

@@ -20,6 +20,7 @@ import type {
 import type { CaseEntry, CaseRow, IssueCaseStepKind } from "./cases";
 import type { MapAcademyRow } from "./map";
 import type { RequestRow } from "./requests";
+import type { AlertDetail } from "./alerts";
 import type { AlertSignal, SafetyCount } from "./overview";
 
 /*
@@ -139,6 +140,8 @@ export interface PlaceEntity {
 export interface AlertEntity {
   kind: "alert";
   id: string;
+  /** The alert's number as the authority writes it. */
+  number: string;
   level: AlertLevel;
   signal: AlertSignal;
   /** `null` when the alert names no academy, or this official may not know which. */
@@ -148,8 +151,19 @@ export interface AlertEntity {
   since: IsoDateTime;
   restricted: boolean;
   assignedTo: OfficialRef | null;
+  acknowledged: { by: OfficialRef; at: IsoDateTime } | null;
+  /** Set once the alert was dismissed. A dismissed alert still opens for the officials who may. */
+  dismissed: { by: OfficialRef; at: IsoDateTime } | null;
+  /** The rule, figures, history and story of the signal. */
+  detail: AlertDetail;
   related: readonly EntityRef[];
-  can: { acknowledge: boolean; planInspection: boolean; openCase: boolean; dismiss: boolean };
+  can: {
+    acknowledge: boolean;
+    assign: boolean;
+    planInspection: boolean;
+    openCase: boolean;
+    dismiss: boolean;
+  };
 }
 
 export interface InspectionEntity {

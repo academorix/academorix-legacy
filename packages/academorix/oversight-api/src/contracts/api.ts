@@ -1,5 +1,6 @@
 import type { AcademiesApi } from "./academies";
 import type { AccessApi } from "./access";
+import type { AlertsApi } from "./alerts";
 import type { AssistantApi } from "./assistant";
 import type { AuditApi } from "./audit";
 import type { CasesApi } from "./cases";
@@ -8,6 +9,7 @@ import type { FieldApi } from "./field";
 import type { EvidenceApi } from "./evidence";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
+import type { OnboardingApi } from "./onboarding";
 import type { OverviewApi } from "./overview";
 import type { PortalApi } from "./portal";
 import type { RegisterApi } from "./register";
@@ -40,6 +42,8 @@ export const OVERSIGHT_DOMAINS = [
   "settings",
   "standards",
   "evidence",
+  "alerts",
+  "onboarding",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
@@ -66,7 +70,9 @@ export interface OversightCalls
     AuditApi,
     SettingsApi,
     StandardsApi,
-    EvidenceApi {}
+    EvidenceApi,
+    AlertsApi,
+    OnboardingApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -187,6 +193,25 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   openEvidenceDocument: "evidence",
   decideEvidence: "evidence",
   returnEvidenceUnread: "evidence",
+  listAlerts: "alerts",
+  acknowledgeAlert: "alerts",
+  assignAlert: "alerts",
+  dismissAlert: "alerts",
+  getBetaAccess: "onboarding",
+  redeemBetaCode: "onboarding",
+  requestBetaAccess: "onboarding",
+  getBetaInvitation: "onboarding",
+  answerBetaInvitation: "onboarding",
+  getSignInHelp: "onboarding",
+  startEmailSignIn: "onboarding",
+  askForAccess: "onboarding",
+  getPilotSetup: "onboarding",
+  savePilotStep: "onboarding",
+  invitePilotAcademies: "onboarding",
+  getPlan: "onboarding",
+  chooseHosting: "onboarding",
+  acceptQuote: "onboarding",
+  requestBriefing: "onboarding",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */
@@ -242,4 +267,17 @@ export const OVERSIGHT_WRITES = [
   "openEvidenceDocument",
   "decideEvidence",
   "returnEvidenceUnread",
+  "acknowledgeAlert",
+  "assignAlert",
+  "dismissAlert",
+  "redeemBetaCode",
+  "requestBetaAccess",
+  "answerBetaInvitation",
+  "startEmailSignIn",
+  "askForAccess",
+  "savePilotStep",
+  "invitePilotAcademies",
+  "chooseHosting",
+  "acceptQuote",
+  "requestBriefing",
 ] as const satisfies readonly (keyof OversightCalls)[];

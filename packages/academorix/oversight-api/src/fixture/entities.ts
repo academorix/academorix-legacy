@@ -2,7 +2,6 @@ import type { OversightSection } from "../contracts/session";
 import { isApiError } from "../core/errors";
 import type {
   AcademyEntity,
-  AlertEntity,
   EntitiesApi,
   EntityRef,
   EntityView,
@@ -10,6 +9,7 @@ import type {
   PlaceEntity,
 } from "../contracts/entities";
 import { pillarsOf } from "./academies";
+import { alertEntity } from "./alerts";
 import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
 import { caseFigures } from "./cases-data";
@@ -216,41 +216,6 @@ function place(
   };
 }
 
-function alert(caller: Caller, id: string, state: FixtureState): AlertEntity {
-  const { world, official } = caller;
-  // An alert the authority's links cannot raise answers like an unknown id.
-  const seed = alertSeeds(state).find((a) => a.id === id);
-  if (!seed) throw notFound();
-  const leaf = seed.academy ? world.academy(seed.academy).leaf : seed.leaf!;
-  if (!official.leaves.includes(leaf)) throw notFound();
-  const restricted = Boolean(seed.safeguarding) && !official.can.viewSafeguardingByAcademy;
-  // A restricted alert has nothing more to open: the official knows only that it exists.
-  if (restricted) throw notFound();
-  const manage = official.can.manageAlerts;
-  return {
-    kind: "alert",
-    id: seed.id,
-    level: seed.level,
-    signal: seed.signal,
-    academy: seed.academy ? world.academyRef(seed.academy) : null,
-    areaId: world.areaOf[leaf].id,
-    params: seed.params(world),
-    since: world.at(seed.since),
-    restricted: false,
-    assignedTo: null,
-    related: [
-      ...(seed.academy ? [{ kind: "academy" as const, id: world.academy(seed.academy).id }] : []),
-      { kind: "area" as const, id: world.areaOf[leaf].id },
-    ],
-    can: {
-      acknowledge: manage,
-      planInspection: official.can.planInspections && Boolean(seed.academy),
-      openCase: official.can.issueCaseSteps && Boolean(seed.academy),
-      dismiss: manage,
-    },
-  };
-}
-
 function inspection(caller: Caller, id: string, state: FixtureState): InspectionEntity {
   const { world, official } = caller;
   const visit = allInspections(state).find((i) => i.id === id);
@@ -295,7 +260,7 @@ function build(caller: Caller, ref: EntityRef, state: FixtureState): EntityView 
     case "office":
       return place(caller, ref.kind, ref.id, state);
     case "alert":
-      return alert(caller, ref.id, state);
+      return alertEntity(caller, ref.id, state);
     case "inspection":
       return inspection(caller, ref.id, state);
     case "case":

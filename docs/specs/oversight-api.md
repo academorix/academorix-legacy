@@ -722,6 +722,22 @@ fingerprint. Every write is a line of the audit log.
 | `removeBoundaries({ id })` | `DELETE /oversight/settings/boundaries/{id}` | A | `can.manageSettings` | yes | unknown id `not_found` |
 | `getPlanningZones()` | `GET /oversight/settings/boundaries/zones` | A | `map` section, or `can.manageSettings` | no | the imported outlines **inside the caller's reach**, for the map's "Planning zones" layer: id, name, a closed polygon. Places, never a person |
 
+### ALERTS (`VITE_OVERSIGHT_DATA_ALERTS`)
+
+Board CcAlerts. The signals the nightly run and the live counters raise, as a list an official works
+through. "Inspection priority", the page's third tab, is `getRiskList` of INSPECTIONS.
+
+| Call | Proposed route | Level | Who may call | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listAlerts({ tab?, level?, signal?, scope?, assignee?, search?, cursor?, limit? })` | `GET /oversight/alerts` | C | `alerts` section | no | open (default), `mine` or `dismissed`; serious first, pinned first, then newest; `counts { open, serious, mine, dismissed }` for the caller's reach (the tabs and the head), `assignees` (officials with `can.manageAlerts` who share the caller's reach), `signals` present, `workedOutAt`. A safeguarding alert is a row with `restricted`, no academy, no place, nothing to open, for anyone but the safeguarding role; a search never matches its academy. Each row carries its own `can { acknowledge, assign, dismiss }`. `not_found` for a scope outside reach |
+| `acknowledgeAlert({ alertId })` | `POST /oversight/alerts/:alertId/acknowledge` | C | `can.manageAlerts` | yes | marks it seen; it stays open. `not_found` outside reach or restricted; `failed_precondition` `already_dismissed`. Writes an audit line |
+| `assignAlert({ alertId, officialId \| null })` | `POST /oversight/alerts/:alertId/assign` | C | `can.manageAlerts` | yes | `failed_precondition` `assignee_out_of_reach` or `assignee_not_lead` (a safeguarding alert goes only to the safeguarding lead). Writes an audit line |
+| `dismissAlert({ alertId, reason, note, ifReturns })` | `POST /oversight/alerts/:alertId/dismiss` | C | `can.manageAlerts` | yes | `invalid_argument` with the field (`note` under 20 characters, an unknown `reason` or `ifReturns`); the academy never sees a dismissed alert; the audit line names the official and the reason key, never the note. `failed_precondition` `already_dismissed` |
+
+The alert drawer is `getEntity({ kind: "alert" })`: `number`, `assignedTo`, `acknowledged`, `dismissed`, and a `detail`
+with the rule, the figures of the signal (sessions and adults, never children), the sessions' age bands, six weeks of
+history and the story.
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -915,6 +931,18 @@ chosen file is never read or uploaded. Its name and size decide what the check s
 an import draws that many sample hexagonal outlines on the landward side of two areas (62 % and
 38 % of the shapes), which the map shows as "Planning zones" inside the caller's reach. Counting
 figures inside an imported boundary is not built.
+
+Alerts (board CcAlerts): the 23 open alerts are the fixture's list of the board's 4 serious, 13 warning
+and 6 information alerts, split over the three offices as `OFFICE_FIGURES.alerts` says (the office
+split of the first two levels was moved to make the board's two serious alerts in the Sharjah slot add
+up: Abu Dhabi 1, Dubai 1, Northern 2); the board's page 1 names eight of them, the other fifteen and
+their dates are the fixture's, and three earlier dismissed alerts fill the "Dismissed" tab. The board's
+page 1 is not in "serious first, then newest" order itself; the fixture sorts as the board's footer says.
+"Licence measure in force" on the board is the alert the wall calls "Appeal decision due"; the fixture
+keeps one signal and one wording per signal. Only the "sessions below ratio" alert has the board's
+figures, age bands, six-week history and three-step story; every other alert has its rule and one
+story line. An alert dismissed in the demo leaves the wall's and the session's counts. "Alert rules"
+(the board's button) has no call. The call centre sees the list and no action.
 
 ## 6. Later milestones
 

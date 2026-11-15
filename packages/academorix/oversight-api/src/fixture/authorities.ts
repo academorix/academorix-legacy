@@ -1,6 +1,7 @@
 import type { IssueCaseStepKind } from "../contracts/cases";
 import type { LngLat, LocalizedText, PersonPicture, SportKey } from "../contracts/common";
 import type { Authority, JurisdictionProfile } from "../contracts/session";
+import type { PlanBandId } from "../contracts/onboarding";
 import type { ConnectionKind } from "../contracts/settings";
 import type { AcademyKey, ArticleKey, LeafSlot, OfficeSlot, OfficialKey } from "./base";
 import type { RuleKey } from "./standards-data";
@@ -60,7 +61,14 @@ export interface AuthorityDefinition {
     portalReport: string;
     /** Corrective actions after a finding. */
     corrective: string;
+    /** Appeals against a step of a case, and the committee's decisions on them. */
+    appeal: string;
+    appealDecision: string;
+    /** Alerts the nightly run raises. */
+    alert: string;
   };
+  /** Where an appeal committee sits (an office and a room, invented). */
+  appealHearingPlace: LocalizedText;
   /** The start of an academy owner's mobile number on an inspector's device (invented). */
   ownerPhonePrefix: string;
   /** The legal bases a named record request can cite, in the authority's own words. */
@@ -128,6 +136,37 @@ export interface AuthorityDefinition {
   };
   /** The address line of the letterhead on reports and letters. */
   letterheadAddress: string;
+  /**
+   * ONBOARDING (boards CcSignIn, CcBetaAccess, CcBetaRequest, CcPilotSetup, CcPilotInvite,
+   * CcPricing): the words, hosts, money and sample code of how this authority comes in.
+   */
+  onboarding: {
+    /** The national identity scheme owners and officials confirm themselves with. */
+    idScheme: LocalizedText;
+    beta: {
+      hosts: { beta: string; demo: string };
+      /** The sample invitation code, and how it is shown with its middle hidden. */
+      code: string;
+      codeMask: string;
+      validTo: string;
+      /** The sample address that signs in to a directory account in no Oversight group. */
+      noRoleEmail: string;
+    };
+    /** What the establishment pack is modelled on, in the authority's own words. */
+    modelledOn: LocalizedText;
+    /** The hosting cell and the provider's region (the data stays in the authority's region). */
+    cell: LocalizedText;
+    providerRegion: string;
+    /** Who each plan band is for, in the authority's words. */
+    bandWho: Record<PlanBandId, LocalizedText>;
+    /** Yearly fee of each band, set-up, dedicated cell (minor units of the profile's currency). */
+    fees: {
+      bands: Record<PlanBandId, number>;
+      setup: number;
+      dedicated: number;
+      vatPercent: number;
+    };
+  };
   /**
    * How each named adult above is drawn, by their name in English: an approved official photo
    * or their own drawn character. The files are the app's `public/people/`. A name that is not
@@ -200,6 +239,20 @@ const NYSA: AuthorityDefinition = {
     calendars: ["gregory", "islamic-umalqura"],
     timeZone: "Asia/Dubai",
     fineCurrency: "AED",
+    // Pack v3, Art. 21: 30 days for a measure, 14 for a warning or a fine reference (owner
+    // decision of 15 Nov 2026: a fine is appealed within 14 days); decided within 30 days.
+    appealWindowDays: { warning: 14, fine: 14, measure: 30 },
+    appealDecisionDays: 30,
+    enforcement: {
+      measureMaxMonths: { pause: 6, suspension: 6, ban: 24 },
+      fineSchedule: {
+        minMinor: 300_000,
+        maxMinor: 2_000_000,
+        repeatMultiplier: 2,
+        repeatWithinMonths: 12,
+        capMinor: 15_000_000,
+      },
+    },
     dataRegion: {
       key: "uae",
       label: { en: "United Arab Emirates", ar: "الإمارات العربية المتحدة" },
@@ -290,6 +343,13 @@ const NYSA: AuthorityDefinition = {
     complaint: "CMP",
     portalReport: "QR",
     corrective: "CA",
+    alert: "AL",
+    appeal: "AP",
+    appealDecision: "AD",
+  },
+  appealHearingPlace: {
+    en: "NYSA Abu Dhabi office, room 3",
+    ar: "مكتب الهيئة في أبوظبي، القاعة 3",
   },
   ownerPhonePrefix: "+971 50 000 00",
   recordBases: [
@@ -581,6 +641,37 @@ const NYSA: AuthorityDefinition = {
     otherNameColumn: "DISTRICT_AR",
   },
   letterheadAddress: "Dubai, United Arab Emirates",
+  onboarding: {
+    idScheme: { en: "UAE PASS", ar: "الهوية الرقمية" },
+    beta: {
+      hosts: { beta: "oversight.academorix.com", demo: "demo.oversight.academorix.com" },
+      code: "NYSA-DEMO-7Q4K-41K",
+      codeMask: "NYSA-DEMO-•••• 41K",
+      validTo: "2026-11-30",
+      noRoleEmail: "k.darwish@nysa.example",
+    },
+    modelledOn: {
+      en: "an emirate sports establishment permit",
+      ar: "تصريح المنشآت الرياضية في إحدى الإمارات",
+    },
+    cell: { en: "UAE cell", ar: "خلية الإمارات" },
+    providerRegion: "me-central-1",
+    bandWho: {
+      b250: {
+        en: "Councils, school groups, a federation",
+        ar: "المجالس ومجموعات المدارس والاتحادات",
+      },
+      b1000: { en: "An emirate or a national federation", ar: "إمارة أو اتحاد وطني" },
+      b5000: { en: "A national authority", ar: "هيئة وطنية" },
+      b20000: { en: "A ministry with several councils", ar: "وزارة تضم عدة مجالس" },
+    },
+    fees: {
+      bands: { b250: 18_000_000, b1000: 42_000_000, b5000: 96_000_000, b20000: 180_000_000 },
+      setup: 12_000_000,
+      dedicated: 24_000_000,
+      vatPercent: 5,
+    },
+  },
   // Each person exactly as the design boards draw them: the portrait of the cast where they have
   // one, their own drawn character where a board draws one, and nothing for everybody else (the
   // app then shows their initials). No picture is ever shared by two people.
@@ -753,6 +844,18 @@ const CRYSO: AuthorityDefinition = {
     calendars: ["gregory"],
     timeZone: "Europe/Lisbon",
     fineCurrency: "EUR",
+    appealWindowDays: { warning: 14, fine: 14, measure: 30 },
+    appealDecisionDays: 30,
+    enforcement: {
+      measureMaxMonths: { pause: 3, suspension: 3, ban: 12 },
+      fineSchedule: {
+        minMinor: 80_000,
+        maxMinor: 500_000,
+        repeatMultiplier: 2,
+        repeatWithinMonths: 12,
+        capMinor: 4_000_000,
+      },
+    },
     dataRegion: { key: "eu", label: { en: "European Union" } },
     map: { centre: [-8.7, 39.4], zoom: 6.1 },
     sports: "all",
@@ -847,7 +950,11 @@ const CRYSO: AuthorityDefinition = {
     complaint: "CP",
     portalReport: "QR",
     corrective: "AC",
+    alert: "AV",
+    appeal: "RV",
+    appealDecision: "RD",
   },
+  appealHearingPlace: { en: "CRYSO Sarmora office, room 2" },
   ownerPhonePrefix: "+351 910 000 0",
   recordBases: [
     { id: "records", label: { en: "Youth sport provider code, version 3 · § 15 Records" } },
@@ -1076,6 +1183,31 @@ const CRYSO: AuthorityDefinition = {
     nameColumn: "DISTRICT",
   },
   letterheadAddress: "Marvessa, Coastal Region",
+  onboarding: {
+    idScheme: { en: "CoastID" },
+    beta: {
+      hosts: { beta: "oversight.academorix.com", demo: "demo.oversight.academorix.com" },
+      code: "CRYSO-DEMO-3M8P-17M",
+      codeMask: "CRYSO-DEMO-•••• 17M",
+      validTo: "2026-11-30",
+      noRoleEmail: "k.dahl@cryso.example",
+    },
+    modelledOn: { en: "a regional sport provider registration" },
+    cell: { en: "EU cell" },
+    providerRegion: "eu-south-2",
+    bandWho: {
+      b250: { en: "Municipal councils and school groups" },
+      b1000: { en: "A coastal region or a national federation" },
+      b5000: { en: "A national authority" },
+      b20000: { en: "A ministry with several regional bodies" },
+    },
+    fees: {
+      bands: { b250: 4_500_000, b1000: 10_500_000, b5000: 24_000_000, b20000: 45_000_000 },
+      setup: 3_000_000,
+      dedicated: 6_000_000,
+      vatPercent: 23,
+    },
+  },
   // The design boards draw no person of this authority: nobody has a picture, and nobody
   // borrows another person's.
   pictures: {},

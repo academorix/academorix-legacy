@@ -39,7 +39,8 @@ export type AlertSignal =
   | "credential_expired"
   | "safeguarding_alert"
   | "evidence_overdue"
-  | "complaint_logged";
+  | "complaint_logged"
+  | "unlicensed_operator";
 
 export interface AlertSummary {
   id: string;

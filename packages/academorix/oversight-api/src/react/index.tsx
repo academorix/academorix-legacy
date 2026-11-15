@@ -5,6 +5,7 @@ export {
   useRegisterSummary,
   useScorecard,
 } from "./academies";
+export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export { useCase, useCases, useIssueCaseStep } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
@@ -48,6 +49,23 @@ export {
   useMapAreaAcademies,
   useSaveLicencePlan,
 } from "./map";
+export {
+  useAcceptQuote,
+  useAnswerBetaInvitation,
+  useAskForAccess,
+  useBetaAccess,
+  useBetaInvitation,
+  useChooseHosting,
+  useInvitePilotAcademies,
+  usePilotSetup,
+  usePlan,
+  useRedeemBetaCode,
+  useRequestBetaAccess,
+  useRequestBriefing,
+  useSavePilotStep,
+  useSignInHelp,
+  useStartEmailSignIn,
+} from "./onboarding";
 export { useOverview, useWall } from "./overview";
 export { usePortalHome, usePortalReportForm, useSubmitPortalReport } from "./portal";
 export { useRegisterContext, useRegisterEntry, useRegisterSearch } from "./register";

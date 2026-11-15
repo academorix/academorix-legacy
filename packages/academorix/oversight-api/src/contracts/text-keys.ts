@@ -562,6 +562,9 @@ export const OVERSIGHT_TEXT_KEYS = {
   ],
   /** Every `TextRef` of the AUDIT domain: a line, its detail, a changed field (`oversight.audit.text.<key>`). */
   auditText: [
+    "alert_acknowledged",
+    "alert_assigned",
+    "alert_dismissed",
     "opened_shared_record",
     "also_in_other_logs",
     "opened_case",
@@ -637,6 +640,33 @@ export const OVERSIGHT_TEXT_KEYS = {
     "saved_sign_in_policy",
     "ends_with_licence",
     "applicant_not_issued",
+  ],
+  /** `AlertDetail.rule` (`oversight.alerts.rule.<key>`): one per signal. */
+  alertRule: [
+    "sessions_below_ratio",
+    "appeal_decision_due",
+    "licence_expiring",
+    "licence_lapsed",
+    "report_late",
+    "weather_alert",
+    "corrective_overdue",
+    "credential_expired",
+    "safeguarding_alert",
+    "evidence_overdue",
+    "complaint_logged",
+    "unlicensed_operator",
+  ],
+  /** `AlertDetail.figures[].key` (`oversight.alerts.figure.<key>`) and their hints. */
+  alertFigure: ["sessions_run", "below_ratio", "tolerance", "range_of_days", "pct_of_sessions"],
+  /** `AlertDetail.story[].text` (`oversight.alerts.story.<key>`). */
+  alertStory: [
+    "raised",
+    "raised_sessions",
+    "acknowledged",
+    "assigned",
+    "dismissed",
+    "inspection_planned",
+    "warning_issued",
   ],
 } as const satisfies Record<string, readonly string[]>;
 

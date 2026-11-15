@@ -1,4 +1,4 @@
-import { workspaceSlugProblem } from "@academorix/domain";
+import { WORKSPACE_SLUG_MIN, workspaceSlugProblem } from "@academorix/domain";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 
 import { envConfig } from "../../lib/env-config";
@@ -19,6 +19,23 @@ import { getOrm } from "./orm";
 export type SiteHost = { slug: string } | { hostname: string };
 
 /**
+ * Whether a host label may be an academy's slug. Sign-up asks for at least `WORKSPACE_SLUG_MIN`
+ * letters, but an academy made before that rule keeps its host (the demo academy Ace has three):
+ * a short label is read as a slug too, and the lookup finds a tenant only if one has it. Reserved
+ * words ("api", "www" …) and anything malformed are still refused.
+ */
+function isSlugLabel(slug: string): boolean {
+  const problem = workspaceSlugProblem(slug);
+  if (problem === null) return true;
+  return (
+    problem === "invalid" &&
+    slug.length >= 3 &&
+    slug.length < WORKSPACE_SLUG_MIN &&
+    /^[a-z][a-z0-9]*$/.test(slug)
+  );
+}
+
+/**
  * Parse a request host (port and trailing dot dropped, lowercased). `<slug>.<apex>` is a slug
  * host; so is `<slug>.<former apex>` (an apex the sites used to live under: the academy is still
  * found, and the site redirects to its primary host). Exported for tests.
@@ -32,7 +49,7 @@ export function parseSiteHost(
   for (const a of [apex, ...formerApexes]) {
     if (!a || !host.endsWith(`.${a}`)) continue;
     const slug = host.slice(0, -a.length - 1);
-    return !slug.includes(".") && !workspaceSlugProblem(slug) ? { slug } : null;
+    return !slug.includes(".") && isSlugLabel(slug) ? { slug } : null;
   }
   const hostname = normaliseHostname(host);
   return hostname ? { hostname } : null;

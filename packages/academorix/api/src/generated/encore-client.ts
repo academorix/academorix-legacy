@@ -44467,6 +44467,11 @@ export namespace tenancy {
          * The demo world loaded through the services (first run of Elite only).
          */
         world: DemoWorldResult | null
+
+        /**
+         * Each academy's website step (lib/seed/site-seed.ts).
+         */
+        websites: seed.WebsiteSeedResult[]
     }
 
     export interface SeedWorldRequest {
@@ -50955,6 +50960,19 @@ export namespace pricing {
         carryoverMax?: number
         credits?: number
         validityDays?: number
+    }
+}
+
+export namespace seed {
+    export interface WebsiteSeedResult {
+        slug: string
+        /**
+         * What happened to the live site on this run.
+         */
+        site: "published" | "unchanged" | "failed" | "skipped"
+
+        done: string[]
+        failures: string[]
     }
 }
 

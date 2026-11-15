@@ -38,6 +38,10 @@ import { DEMO_ACCOUNTS, type DemoAccount } from "./demo-accounts";
  *                    staff, seasons, teams, ~40 athletes with guardians and memberships,
  *                    the schedule around today
  *     ten_ace        Ace Tennis Club — academy → team only (no branches), "Squad" labels
+ *   acc_dunes        "Dunes Leisure" owns one academy:
+ *     ten_dunes      Dunes Swim and Tennis, Abu Dhabi — Arabic first; academy → organization →
+ *                    branch (Saadiyat) → four groups; its records and website come from the
+ *                    website step (./site-seed.ts), like Ace's
  *
  * The seed loads it through the owning services' endpoints, so every read model is built by
  * the same events production uses. The ids here (`usr_sara`, `scp_downtown`, `tea_u10` …) are
@@ -58,6 +62,12 @@ export interface DemoTenantMembership {
 
 export interface DemoTenancy {
   accounts: Account[];
+  /**
+   * People of the other academies and the website's extra coaches (not Elite's `users`): the
+   * dev seed creates their logins with the rest; the website step (./site-seed.ts) gives the
+   * coaches their staff records, grants and photos. Fictional, emails at `.example`.
+   */
+  people: User[];
   /** Every tenant, Elite first. */
   tenants: Tenant[];
   /** tenantId → the tenant's scope tree. */
@@ -1319,7 +1329,10 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
   };
 }
 
-/** Account → tenants → scope trees: Elite (the full demo) and Ace Tennis Club (tenancy only). */
+/**
+ * Account → tenants → scope trees: Elite (the full demo), Ace Tennis Club and Dunes Swim and
+ * Tennis (tenancy here; their records and websites from the website step).
+ */
 function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy {
   const ace: Tenant = {
     id: "ten_ace",
@@ -1350,12 +1363,82 @@ function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy 
   ];
   const grant = (role: Role, scopePath: string): Grant => ({ role, scopePath, expiresAt: null });
 
+  // Dunes Swim and Tennis (the local sample's second academy, now a tenant of its own): Arabic
+  // first, swimming and tennis on one branch in Abu Dhabi, its own account and owner.
+  const dunes: Tenant = {
+    id: "ten_dunes",
+    accountId: "acc_dunes",
+    slug: "dunes",
+    name: "Dunes Swim and Tennis",
+    businessType: "multi_sport",
+    logoUrl: null,
+    brandColor: "#1D4E89",
+    reportingCurrency: "AED",
+    dataRegion: "uae",
+    sports: [
+      { sportKey: "swimming", enabled: true },
+      { sportKey: "tennis", enabled: true },
+    ],
+  };
+  const dunesNode = (
+    id: string,
+    type: ScopeNode["type"],
+    name: string,
+    path: string,
+    parentId: string | null,
+  ): ScopeNode => ({ id, tenantId: dunes.id, type, name, path, parentId, status: "active" });
+  const dunesScopes: ScopeNode[] = [
+    dunesNode("scp_dunes", "academy", "Dunes Swim and Tennis", "dunes", null),
+    dunesNode("scp_dunes_ad", "organization", "Dunes Abu Dhabi", "dunes.abudhabi", "scp_dunes"),
+    dunesNode(
+      "scp_dunes_saadiyat",
+      "branch",
+      "Saadiyat",
+      "dunes.abudhabi.saadiyat",
+      "scp_dunes_ad",
+    ),
+    ...(
+      [
+        ["scp_dunes_swim_learn", "Learn to swim", "learn_swim"],
+        ["scp_dunes_swim_stroke", "Stroke school", "stroke_school"],
+        ["scp_dunes_tennis_junior", "Junior tennis", "junior_tennis"],
+        ["scp_dunes_tennis_teen", "Teen tennis", "teen_tennis"],
+      ] as const
+    ).map(([id, name, label]) =>
+      dunesNode(id, "team", name, `dunes.abudhabi.saadiyat.${label}`, "scp_dunes_saadiyat"),
+    ),
+  ];
+  const person = (
+    id: Id<"user">,
+    firstName: string,
+    lastName: string,
+    email: string,
+    phone: string,
+  ) => ({ id, firstName, lastName, email, phone, avatarUrl: null, locale: "en" }) satisfies User;
+  const people: User[] = [
+    // Elite's website coaches beyond the demo world's three (karate, swimming, early years).
+    person("usr_yusuf_k", "Yusuf", "Al Amiri", "yusuf.alamiri@elite.example", "+971 4 555 0111"),
+    person("usr_priya", "Priya", "Nair", "priya.nair@elite.example", "+971 4 555 0112"),
+    person("usr_tariq", "Tariq", "Fawzi", "tariq.fawzi@elite.example", "+971 4 555 0113"),
+    // Ace Tennis Club's head coach.
+    person("usr_faisal", "Faisal", "Al Hammadi", "faisal@ace-tennis.example", "+971 4 555 0121"),
+    // Dunes: the owner and two coaches.
+    person("usr_mariam_d", "Mariam", "Al Shamsi", "mariam@dunes-swim.example", "+971 2 555 0130"),
+    person("usr_hana", "Hana", "Al Marzouqi", "hana@dunes-swim.example", "+971 2 555 0131"),
+    person("usr_maya_f", "Maya", "Farah", "maya@dunes-swim.example", "+971 2 555 0132"),
+  ];
+
   return {
-    accounts: [{ id: "acc_elite_group", name: "Elite Group", tenantIds: [elite.id, ace.id] }],
-    tenants: [elite, ace],
+    accounts: [
+      { id: "acc_elite_group", name: "Elite Group", tenantIds: [elite.id, ace.id] },
+      { id: "acc_dunes", name: "Dunes Leisure", tenantIds: [dunes.id] },
+    ],
+    tenants: [elite, ace, dunes],
+    people,
     trees: new Map([
       [elite.id, eliteScopes],
       [ace.id, aceScopes],
+      [dunes.id, dunesScopes],
     ]),
     scopeConfigs: new Map<string, TenantScopeConfig>([
       [elite.id, { enabled: ACADEMORIX_SCOPE_PRESETS.chain.enabled }],
@@ -1366,6 +1449,7 @@ function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy 
           labels: { team: { label: "Squad", pluralLabel: "Squads" } },
         },
       ],
+      [dunes.id, { enabled: ACADEMORIX_SCOPE_PRESETS.chain.enabled }],
     ]),
     memberships: [
       // The account owner runs both academies.
@@ -1384,10 +1468,18 @@ function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy 
         personas: ["coach"],
         grants: [grant("coach", "ace.mini"), grant("head_coach", "ace.performance")],
       },
+      // Dunes' owner (its coaches get their grants from the website step, with their teams).
+      {
+        userId: "usr_mariam_d",
+        tenantId: dunes.id,
+        personas: [],
+        grants: [grant("owner", "dunes")],
+      },
     ],
     flags: new Map([
       [elite.id, { multiBranch: true, aiPreview: true, onlinePayments: true }],
       [ace.id, { multiBranch: false, aiPreview: false, onlinePayments: false }],
+      [dunes.id, { multiBranch: false, aiPreview: false, onlinePayments: false }],
     ]),
   };
 }

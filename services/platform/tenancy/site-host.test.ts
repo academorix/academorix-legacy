@@ -19,6 +19,12 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("Falcons.sites.academorix.test:443", apex)).toEqual({ slug: "falcons" });
     expect(parseSiteHost("a.b.sites.academorix.test", apex)).toBeNull();
     expect(parseSiteHost("www.sites.academorix.test", apex)).toBeNull(); // reserved
+    // A slug made before the four-letter minimum (the demo academy Ace) keeps its host; two
+    // letters, a reserved word and a malformed label never do.
+    expect(parseSiteHost("ace.sites.academorix.test", apex)).toEqual({ slug: "ace" });
+    expect(parseSiteHost("ab.sites.academorix.test", apex)).toBeNull();
+    expect(parseSiteHost("api.sites.academorix.test", apex)).toBeNull();
+    expect(parseSiteHost("a-b.sites.academorix.test", apex)).toBeNull();
   });
 
   it("treats other hosts as custom domains, never our own", () => {

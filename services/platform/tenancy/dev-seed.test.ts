@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iam, people, scheduling, tenancy } from "~encore/clients";
+import { iam, marketing, people, scheduling, tenancy } from "~encore/clients";
 
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 
@@ -10,9 +10,9 @@ import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 describe("dev seed", () => {
-  it("loads Elite + Ace with memberships and grants, and is re-runnable", async () => {
+  it("loads Elite, Ace and Dunes with memberships, grants and websites, and is re-runnable", async () => {
     const first = await tenancy.seed({});
-    expect(first.tenants.map((t) => t.slug).sort()).toEqual(["ace", "elite"]);
+    expect(first.tenants.map((t) => t.slug).sort()).toEqual(["ace", "dunes", "elite"]);
     expect(first.users.map((u) => u.email)).toContain("reem@elite.academy");
     expect(first.grants).toBeGreaterThan(5);
     const elite = first.tenants.find((t) => t.slug === "elite")!;
@@ -55,8 +55,18 @@ describe("dev seed", () => {
 
     // Every step ran: both academies are marked finished, so a re-run leaves them alone.
     for (const row of rows) expect(row.flags?.[DEMO_SEEDED_FLAG]).toBe(true);
+    // Every academy's website is live from the backend (lib/seed/site-seed.ts).
+    expect(first.websites.map((x) => [x.slug, x.site, x.failures])).toEqual(
+      ["elite", "ace", "dunes"].map((slug) => [slug, "published", []]),
+    );
+    await expectWebsites();
+
     const again = await tenancy.seed({});
     expect(again.tenants.every((t) => !t.created)).toBe(true);
+    // A second run changes nothing: the websites are left as they are.
+    expect(again.websites.map((x) => [x.slug, x.site, x.failures])).toEqual(
+      ["elite", "ace", "dunes"].map((slug) => [slug, "unchanged", []]),
+    );
     expect(again.users.map((u) => u.userId).sort()).toEqual(
       first.users.map((u) => u.userId).sort(),
     );
@@ -91,7 +101,7 @@ describe("dev seed", () => {
     expect(await eliteCounts(elite.tenantId)).toEqual(counts);
     const marked = await withGlobal(orm, (em) => em.find(TenantRow, { id: { $in: ids } }));
     for (const row of marked) expect(row.flags?.[DEMO_SEEDED_FLAG]).toBe(true);
-  }, 360_000); // the demo world goes through the services: allow for a loaded machine
+  }, 600_000); // the demo world and three websites go through the services: allow for a loaded machine
 
   it("treats a write an earlier run already made as done", () => {
     expect(alreadyDone({ code: "already_exists", message: "x" })).toBe(true);
@@ -101,6 +111,66 @@ describe("dev seed", () => {
     expect(alreadyDone({ code: "internal", message: "an internal error occurred" })).toBe(false);
   });
 });
+
+/** Each demo academy's public site, as the sites Worker reads it from its host. */
+async function expectWebsites() {
+  const host = (slug: string) => `${slug}.sites.academorix.test`;
+  for (const [slug, locale, pages] of [
+    [
+      "elite",
+      "en",
+      [
+        "/",
+        "/programmes",
+        "/timetable",
+        "/camps",
+        "/coaches",
+        "/about",
+        "/contact",
+        "/branches",
+        "/privacy",
+        "/terms",
+        "/news",
+        "/results",
+      ],
+    ],
+    ["ace", "en", ["/", "/programmes", "/contact", "/privacy", "/terms"]],
+    [
+      "dunes",
+      "ar",
+      ["/", "/programmes", "/timetable", "/coaches", "/about", "/contact", "/privacy", "/terms"],
+    ],
+  ] as const) {
+    const site = await marketing.resolveSite({ host: host(slug), accept: "v2" });
+    expect(site.renderer).toBe("v2");
+    expect(site.academy.slug).toBe(slug);
+    expect(site.academy.defaultLocale).toBe(locale);
+    expect(site.site.pages.map((p) => p.path)).toEqual(expect.arrayContaining([...pages]));
+    const data = await marketing.siteData({ host: host(slug) });
+    const live = (kind: string) =>
+      data.sections.filter((x) => x.kind === kind).flatMap((x) => x.items);
+    expect(live("programmes").length, `${slug} programmes`).toBeGreaterThan(0);
+    expect(live("trials").length, `${slug} trials`).toBeGreaterThan(0);
+    expect(live("fees").length, `${slug} fees`).toBeGreaterThan(0);
+    // Coaches show with their approved official photo (their own yes recorded).
+    const coaches = live("coaches");
+    expect(coaches.length, `${slug} coaches`).toBeGreaterThan(1);
+    expect(coaches.every((c) => c.photo !== null && c.photo !== undefined)).toBe(true);
+    // The timetable comes from the weekly series.
+    expect(live("schedule").some((x) => (x.slots ?? []).length > 0)).toBe(true);
+    // The app the site promotes: Elite's own store app (the add-on), the others the Academorix app.
+    const app = (site.site as { app?: { which: string; academy: string | null } }).app;
+    expect(app?.which, `${slug} app`).toBe(slug === "elite" ? "own" : "academorix");
+    if (slug === "elite") {
+      // The wave 3f blocks on the camps page; the timetable PDF is a clean, public download.
+      const camps = site.site.pages.find((p) => p.path === "/camps")!;
+      const kinds = camps.sections.map((x) => x.kind);
+      expect(kinds).toEqual(expect.arrayContaining(["openday", "video", "download", "map"]));
+      const dl = camps.sections.find((x) => x.kind === "download") as { file?: { name: string } };
+      expect(dl.file?.name).toBe("winter-camp-timetable.pdf");
+    }
+  }
+}
 
 /** Elite's records a resume must not duplicate. */
 async function eliteCounts(tenantId: string) {

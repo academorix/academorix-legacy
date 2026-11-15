@@ -188,7 +188,7 @@ describe.skipIf(!process.env.SEED_COVERAGE)("demo world coverage", () => {
     const r = await tenancy.runDemoSeed({ mode: "reset" });
     report(r);
     expect(r.purge?.services).toBeGreaterThan(20);
-    expect(r.tenants.map((t) => t.slug).sort()).toEqual(["ace", "elite"]);
+    expect(r.tenants.map((t) => t.slug).sort()).toEqual(["ace", "dunes", "elite"]);
     expect(r.tenants.every((t) => t.created)).toBe(true);
     expect(r.steps.filter((s) => !s.ok)).toEqual([]);
     expect(r.coverage.unreadable).toEqual([]);

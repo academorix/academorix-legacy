@@ -8,6 +8,7 @@ import { iam, identity } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../lib/seed/demo-accounts";
 import { buildDemoWorld, type DemoWorld } from "../../lib/seed/demo-world";
+import type { WebsiteSeedResult } from "../../lib/seed/site-seed";
 import {
   openDevSeedAllowed,
   reviewSeedAllowed,
@@ -25,6 +26,7 @@ import {
   type DemoWorldPart,
   type DemoWorldResult,
 } from "./dev-seed-world";
+import { seedDemoWebsite } from "./dev-seed-website";
 import { publishScope } from "./tree";
 import { coded } from "../../lib/errors";
 
@@ -49,6 +51,11 @@ import { coded } from "../../lib/errors";
  * with a magic link / `POST /dev/sign-in`); in staging identity's own `DemoAccountPassword`
  * secret, so the value never leaves identity. Other demo-world people (generated guardians at
  * example.com) are passwordless.
+ *
+ * Each demo academy then gets its website from the backend (./dev-seed-website.ts): its website
+ * groups, coaches with approved photos, pictures, news, a test widget key and the published site,
+ * through the owners' endpoints. It runs on every seed (it changes nothing when all is there), so
+ * a database seeded before the websites existed gets them on the next run.
  *
  * Every tenant the seed creates carries the flag `demoWorld: true` — with its slug, the marker
  * `POST /ops/reset-demo` uses to find what it may wipe.
@@ -92,6 +99,8 @@ export interface SeedResult {
   passwordAccounts: number;
   /** The demo world loaded through the services (first run of Elite only). */
   world: DemoWorldResult | null;
+  /** Each academy's website step (lib/seed/site-seed.ts). */
+  websites: WebsiteSeedResult[];
 }
 
 export const seed = api(
@@ -148,6 +157,8 @@ export interface SeedDemoTenancyOptions {
    * Omitted = everything in one call.
    */
   part?: DemoWorldPart;
+  /** The academies' websites (lib/seed/site-seed.ts); on unless false. Never for the review academy. */
+  websites?: boolean;
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -165,13 +176,21 @@ export async function seedDemoTenancy(
   );
   const later = opts.part !== undefined && opts.part !== "foundation";
   const orm = await getOrm();
-  const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
+  const out: SeedResult = {
+    tenants: [],
+    users: [],
+    grants: 0,
+    passwordAccounts: 0,
+    world: null,
+    websites: [],
+  };
   const emails = new Map<string, string>();
 
   // 1. Users (one per demo-world user; demo accounts carry the sign-in emails).
   const userIds = new Map<string, string>();
   const known = new Map((opts.users ?? []).map((u) => [u.email, u.userId]));
-  for (const u of world.users) {
+  // The other academies' people and the website's extra coaches log in like the rest.
+  for (const u of [...world.users, ...world.tenancy.people]) {
     const demo = world.demoAccounts.find((d) => d.name === `${u.firstName} ${u.lastName}`);
     const email = (demo?.email ?? u.email).toLowerCase();
     const knownId = known.get(email);
@@ -195,6 +214,13 @@ export async function seedDemoTenancy(
     emails.set(u.id, email);
     out.users.push({ email, userId: r.userId });
   }
+  // The academies whose website step runs once the loop is done (their records first).
+  const sites: {
+    slug: string;
+    tenantId: string;
+    rootPath: string;
+    scopeIds: Map<string, string>;
+  }[] = [];
   for (const seedTenant of world.tenancy.tenants) {
     if (opts.slugs && !opts.slugs.includes(seedTenant.slug)) continue;
     const tree = world.tenancy.trees.get(seedTenant.id) ?? [];
@@ -285,6 +311,7 @@ export async function seedDemoTenancy(
       for (const n of createdNodes) await publishScope(tenantId, n, "created");
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
+    sites.push({ slug: seedTenant.slug, tenantId, rootPath: root.path, scopeIds });
     if (!created && !resume) continue;
     if (resume && !later)
       info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
@@ -387,6 +414,20 @@ export async function seedDemoTenancy(
       if (!opts.review) await markSeeded(tenantId);
     }
   }
+  // 4. The websites, after every academy's records (the step reads them through the services).
+  const lastSlice = !opts.part || opts.part === LAST_WORLD_PART;
+  if (!opts.review && opts.websites !== false && lastSlice)
+    for (const site of sites)
+      out.websites.push(
+        await seedDemoWebsite({ ...site, userIds, world }).catch(
+          (e: unknown): WebsiteSeedResult => ({
+            slug: site.slug,
+            site: "failed",
+            done: [],
+            failures: [e instanceof Error ? e.message : String(e)],
+          }),
+        ),
+      );
   return out;
 }
 

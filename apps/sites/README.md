@@ -48,6 +48,72 @@ on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Autho
 the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
+## The demo academies' sites, locally, from the backend
+
+The demo academies' websites come from our own backend (owner, 15 Nov), never from static files
+or Sanity. The dev seed loads them through the services, like an academy would: the website step
+(`services/platform/tenancy/dev-seed-website.ts`, content and records in
+`services/lib/seed/site-world.ts` and `site-content-*.ts`, pictures in
+`services/lib/seed/assets/site/`) adds each academy's website groups, coaches with approved
+official photos and their own "show me" yes, weekly timetable, trial dates, pictures with their
+people declared, news posts and a test widget key, then saves and publishes the site with the
+editor's own save and publish.
+
+| Academy | Slug | Site | Languages |
+| --- | --- | --- | --- |
+| Elite Sports Academy | `elite` | Bold, green; every page the boards show (home, programmes, a programme, branches, a branch, coaches, about, camps, news with posts, results, trial, register, terms, privacy) | en, ar, ru |
+| Ace Tennis Club | `ace` | Night, purple | en, ar |
+| Dunes Swim and Tennis | `dunes` | Clean, deep blue, Arabic first | ar, en |
+
+Run the seed (it is idempotent: a second run changes nothing; a database seeded before the
+websites existed gets them on the next run):
+
+```bash
+cd services && encore run --browser=never                      # API on http://localhost:4000
+ACADEMORIX_API_URL=http://localhost:4000 pnpm --filter @academorix/backend seed:dev
+# or only the academies, people and websites (no other areas):
+curl -s -X POST http://localhost:4000/dev/seed -H 'content-type: application/json' -d '{}'
+```
+
+(`ace` has three letters, under sign-up's four-letter minimum; the resolver still reads it as a slug
+host, `services/platform/tenancy/site-host.ts`.)
+
+The local API serves a site on its slug host under the local apex, `<slug>.sites.academorix.test`
+(`envConfig().sites.apex`), so `GET /sites/resolve?host=elite.sites.academorix.test&accept=v2`
+answers Elite's published site. Two ways to open the sites:
+
+- **`http://elite.localhost:3160`, `http://dunes.localhost:3160`, `http://ace.localhost:3160`**:
+  start the stand-in with the local API behind it. It maps `<slug>.localhost` to
+  `<slug>.sites.academorix.test` and passes `/sites/resolve`, `/sites/data`, `/sites/image` and
+  the preview on to Encore: what the backend published wins; the sample answers only when the
+  backend has nothing (or is down).
+
+  ```bash
+  DEV_API_UPSTREAM=http://127.0.0.1:4000 node apps/sites/scripts/dev-api.mjs 3161
+  cd apps/sites && ACADEMORIX_API_URL=http://127.0.0.1:3161 ACADEMORIX_APP_ENV=development \
+    SITES_WIDGETS=on SITES_EMBED_FRAMING=dev pnpm exec next dev --port 3160
+  ```
+
+- **Straight to Encore**, no stand-in: point the site at the API and use the slug hosts of the
+  local apex (map them to 127.0.0.1 in `/etc/hosts`):
+
+  ```bash
+  # /etc/hosts: 127.0.0.1 elite.sites.academorix.test dunes.sites.academorix.test ace.sites.academorix.test
+  cd apps/sites && ACADEMORIX_API_URL=http://127.0.0.1:4000 ACADEMORIX_APP_ENV=development \
+    pnpm exec next dev --port 3160
+  # http://elite.sites.academorix.test:3160, http://dunes.sites.academorix.test:3160, http://ace.sites.academorix.test:3160
+  ```
+
+  `<slug>.localhost` straight to Encore needs the local resolver to take `localhost` as a local
+  slug apex (`services/lib/env-config.ts` `SITES.local`, read by
+  `services/platform/tenancy/site-host.ts`): not wired yet; use the stand-in or the
+  `.sites.academorix.test` hosts until then.
+
+`scripts/dev-api.mjs` stays the offline stand-in (no Encore): its sample is a copy of the same
+sites for working on the pages without a backend. The widget test key the seed makes is a `test`
+key for `http://localhost:3160` and the staging site (`https://<slug>.sites.academorix.online`);
+find it in the console under Website, Widgets.
+
 ## Hosts and cookies (ADR-0021 §4)
 
 Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):

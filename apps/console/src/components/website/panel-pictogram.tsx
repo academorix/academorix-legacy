@@ -1,4 +1,4 @@
-import type { PictogramName } from "@academorix/brand/pictograms";
+import { SITE_PICTOGRAMS, type SitePictogram } from "@academorix/domain";
 
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Pictogram } from "@/components/dashboard/pictogram";
@@ -11,32 +11,11 @@ import { useT } from "@/lib/i18n";
  * its picture and name, searchable.
  */
 
-export const FEATURE_PICTOGRAMS = [
-  "programme-team",
-  "programme-individual",
-  "programme-aquatic",
-  "programme-combat",
-  "programme-elite",
-  "programme-youth",
-  "programme-community",
-  "programme-academic",
-  "coach",
-  "athlete",
-  "guardian",
-  "session",
-  "class",
-  "schedule",
-  "attendance",
-  "venue",
-  "report",
-  "exam",
-  "message",
-  "payment",
-  "invoice",
-  "next",
-] as const satisfies readonly PictogramName[];
-
-export type FeaturePictogram = (typeof FEATURE_PICTOGRAMS)[number];
+/** The domain's site pictograms without the sports' own marks (those belong to the registry). */
+export type FeaturePictogram = Exclude<SitePictogram, `sport-${string}`>;
+export const FEATURE_PICTOGRAMS: readonly FeaturePictogram[] = SITE_PICTOGRAMS.filter(
+  (p): p is FeaturePictogram => !p.startsWith("sport-"),
+);
 
 const isFeaturePictogram = (v: unknown): v is FeaturePictogram =>
   (FEATURE_PICTOGRAMS as readonly unknown[]).includes(v);

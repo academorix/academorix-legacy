@@ -38,7 +38,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
 const CANVAS =
   process.env.LAND_CANVAS ??
-  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-1/project";
+  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project";
 const require = createRequire(join(REPO, "tests/e2e/package.json"));
 const { chromium } = require("@playwright/test");
 // sharp comes with Next (its image optimiser), not as a dependency of this app.

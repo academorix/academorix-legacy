@@ -1,18 +1,10 @@
 # `components/land` — the 2026-11 landing design
 
 > **Capturing screens (15 Nov).** Run `land-shot.mjs` only against the lasting canvas folders
-> (`LAND_CANVAS=/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-<n>/project`), never against a
+> (`LAND_CANVAS=/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project`), never against a
 > copy in a temporary folder: every `grab` records its board so the screen is rebuilt as live HTML
 > (`scripts/land-live.mjs build`, `kit/live-shot.tsx`), and a board that no longer exists cannot be rebuilt.
 
-
-> **STOP if your area is "ai"** (owner decision, 14 Nov 2026): the `/ai` page is built by a
-> dedicated session on its own branch. If you were asked to build, review or fix the area "ai" (the
-> `/ai` route, `components/land/sections/ai`, `docs/land/ai.ts`, `schema/land/ai.ts`, the studio
-> `land/ai.ts`, `styles/land/ai.css`, `app/[locale]/ai`, `components/marketing/ai`), change nothing
-> and finish at once, reporting "handed to the AI journey session" (a reviewer answers PASS with
-> that note). Every other area: never edit those paths. `/product/ai` (the short tour) is not
-> affected.
 
 > **If your area's files already hold work** (an earlier run was interrupted): read them first and
 > continue from there; do not start over or re-capture shots that exist. Then read the rule sections
@@ -268,7 +260,7 @@ designed: `/Users/akouta/Projects/figentra/academorix-landing-design/CONTENT-MAP
 address, the feature-to-page table, redirects, menus, footer) and `PAGE-TYPES.md` beside it (no
 shared hero: every page's hero shows its own subject; a product bar under the header on product,
 sport, role and organisation pages; which pages share a template; resources without thin pages;
-the Help Centre is the separate docs app at help.academorix.com). The canvas is version 28, at
-`/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-1/project` (the shot tool's
+the Help Centre is the separate docs app at help.academorix.com). The canvas is version 43, at
+`/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project` (the shot tool's
 default). Boards for many pages are still being drawn: build a page's visuals only from a board
 that exists; never invent a hero, a product bar or a page from the documents alone.

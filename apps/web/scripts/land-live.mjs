@@ -67,7 +67,7 @@ import { gzipSync } from "node:zlib";
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
 const DEFAULT_CANVAS =
-  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-1/project";
+  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v21-4/project";
 const SRC_DIR = join(WEB, "scripts", "land-shots-src");
 const MANIFEST = join(SRC_DIR, "manifest.jsonl");
 const OUT_MODULES = join(WEB, "lib", "marketing", "live-shots");

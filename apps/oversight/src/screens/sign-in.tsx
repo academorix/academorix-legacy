@@ -1,27 +1,109 @@
-import type { SignInContext } from "@academorix/oversight-api";
-import { useStartSignIn } from "@academorix/oversight-api/react";
-import { ArrowRightToSquare, ShieldCheck } from "@gravity-ui/icons";
-import { Alert, Button } from "@heroui/react";
+import { isApiError, type EmailSignInResult, type SignInContext } from "@academorix/oversight-api";
+import {
+  useAskForAccess,
+  useSignInHelp,
+  useStartEmailSignIn,
+  useStartSignIn,
+} from "@academorix/oversight-api/react";
+import { ArrowRightToSquare, CircleCheck, Key, ShieldCheck } from "@gravity-ui/icons";
+import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import { useMemo, useState } from "react";
 
 import { BetaStrip } from "@/components/beta-strip";
+import { PersonAvatar } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
+import { ActionLink } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 
 /*
  * The authority's own sign-in (design canvas, board CcSignIn): two panels. The brand panel says
- * whose Oversight this is; the form panel has one button per sign-in method of the authority's
- * profile. Oversight has no passwords: the official signs in on the authority's own page and
- * comes back. In this beta the button signs the sample official in.
+ * whose Oversight this is, with the authority's own map drawn from its areas; the form panel has
+ * one button per sign-in method of the authority's profile, and below it the way in for a
+ * reviewer invited from outside: a work address and a passkey. An address at the authority's own
+ * domain is sent to the authority's account instead. Oversight has no passwords: the official
+ * signs in on the authority's own page and comes back. In this beta the buttons sign the sample
+ * official in, and the address decides which one (the fixture stands in for the directory).
+ *
+ * The page's other states are the board's: an account the directory knows that no Oversight
+ * group holds ("You don't have a role here yet"), and a directory answer that arrived too late
+ * ("We couldn't sign you in", with the reference to give the help desk).
  */
+
+type Panel =
+  | { kind: "start" }
+  | {
+      kind: "noRole";
+      account: string;
+      administrators: Extract<EmailSignInResult, { outcome: "no_role" }>["administrators"];
+    }
+  | { kind: "failed"; reference: string | null };
+
+/** The authority's areas as dots with their names: the brand panel's own picture of its country. */
+function AreaDots({ context }: { context: SignInContext }) {
+  const { text } = useI18n();
+  const dots = useMemo(() => {
+    const areas = context.profile.areas;
+    const level = Math.max(...areas.map((a) => a.level));
+    const shown = areas.filter((a) => a.level === level).slice(0, 10);
+    const lngs = shown.map((a) => a.centre[0]);
+    const lats = shown.map((a) => a.centre[1]);
+    const [w, e] = [Math.min(...lngs), Math.max(...lngs)];
+    const [south, north] = [Math.min(...lats), Math.max(...lats)];
+    // A degree of longitude is shorter away from the equator: keep the picture's proportions.
+    const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
+    const spanX = Math.max((e - w) * k, 0.01);
+    const spanY = Math.max(north - south, 0.01);
+    const scale = Math.min(140 / spanX, 80 / spanY);
+    return shown.map((a) => ({
+      id: a.id,
+      name: text(a.name),
+      x: 110 + (a.centre[0] - (w + e) / 2) * k * scale,
+      y: 60 - (a.centre[1] - (south + north) / 2) * scale,
+    }));
+  }, [context.profile.areas, text]);
+  return (
+    <div aria-hidden className="w-full max-w-xs opacity-80" dir="ltr">
+      <svg className="h-auto w-full" viewBox="0 0 220 120">
+        {dots.map((d) => (
+          <g key={d.id}>
+            <circle cx={d.x} cy={d.y} fill="currentColor" r={2.5} />
+            <text
+              fill="currentColor"
+              fontSize={7}
+              textAnchor={d.x > 150 ? "end" : "start"}
+              x={d.x + (d.x > 150 ? -5 : 5)}
+              y={d.y + 2.5}
+            >
+              {d.name}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export function SignInScreen({ context }: { context: SignInContext }) {
-  const { t, text } = useI18n();
+  const { t, text, td } = useI18n();
   const start = useStartSignIn();
+  const startEmail = useStartEmailSignIn();
+  const askForAccess = useAskForAccess();
+  const help = useSignInHelp();
   const { authority, profile } = context;
   const product = t("oversight.shell.product", { authority: authority.shortName });
+  const [email, setEmail] = useState("");
+  const [panel, setPanel] = useState<Panel>({ kind: "start" });
+  const [emailError, setEmailError] = useState<"email" | "directory" | "passkey" | null>(null);
+  const [asked, setAsked] = useState(false);
 
-  const signIn = (method: string) =>
+  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+  const ownDomain = Boolean(domain) && (help.data?.domains ?? []).includes(domain);
+
+  const signIn = (method: string) => {
+    setPanel({ kind: "start" });
     start.mutate(
       { method },
       {
@@ -29,31 +111,66 @@ export function SignInScreen({ context }: { context: SignInContext }) {
           // A real server sends the official to the authority's sign-in page.
           if (redirectUrl) window.location.assign(redirectUrl);
         },
+        onError: () => setPanel({ kind: "failed", reference: null }),
       },
     );
+  };
+
+  const withAddress = (method: "directory" | "passkey") => {
+    setEmailError(null);
+    startEmail.mutate(
+      { email, method },
+      {
+        onSuccess: (result) => {
+          if (result.outcome === "no_role") {
+            setAsked(false);
+            setPanel({
+              kind: "noRole",
+              account: result.account,
+              administrators: result.administrators,
+            });
+          } else if (result.outcome === "expired")
+            setPanel({ kind: "failed", reference: result.reference });
+        },
+        onError: (error) => {
+          if (isApiError(error, "invalid_argument"))
+            setEmailError(error.reason === "not_directory" ? "directory" : "email");
+          else if (isApiError(error, "not_found")) setEmailError("passkey");
+          else setPanel({ kind: "failed", reference: null });
+        },
+      },
+    );
+  };
+
+  const header = (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className="inline-grid size-12 shrink-0 place-items-center rounded-control bg-accent-foreground text-base font-semibold tracking-wide text-accent"
+      >
+        {authority.brand.markInitials}
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="font-semibold">{authority.shortName}</p>
+        <p className="text-sm opacity-90">{text(authority.name)}</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
       {context.environment === "beta" ? <BetaStrip /> : null}
       <div className="grid flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <aside className="flex flex-col justify-between gap-10 bg-accent p-8 text-accent-foreground sm:p-12">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="inline-grid size-12 shrink-0 place-items-center rounded-control bg-accent-foreground text-base font-semibold tracking-wide text-accent"
-            >
-              {authority.brand.markInitials}
-            </span>
-            <div className="min-w-0 leading-tight">
-              <p className="font-semibold">{authority.shortName}</p>
-              <p className="text-sm opacity-90">{text(authority.name)}</p>
+          {header}
+          <div className="space-y-6">
+            <AreaDots context={context} />
+            <div className="max-w-md space-y-4">
+              <p className="type-page-title text-4xl">{product}</p>
+              <p className="text-lg opacity-90">
+                {t("oversight.signIn.pitch", { authority: authority.shortName })}
+              </p>
             </div>
-          </div>
-          <div className="max-w-md space-y-4">
-            <p className="type-page-title text-4xl">{product}</p>
-            <p className="text-lg opacity-90">
-              {t("oversight.signIn.pitch", { authority: authority.shortName })}
-            </p>
           </div>
           <p className="text-sm opacity-90" dir="ltr">
             {authority.hosts.officials}
@@ -66,47 +183,224 @@ export function SignInScreen({ context }: { context: SignInContext }) {
             <LanguageMenu />
           </div>
           <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 py-8">
-            <div className="space-y-2">
-              <h1 className="type-page-title">{t("oversight.signIn.title", { product })}</h1>
-              <p className="text-muted">
-                {t("oversight.signIn.who", { authority: authority.shortName })}
-              </p>
-            </div>
-
-            {start.isError ? (
-              <Alert status="danger">
-                <Alert.Indicator />
-                <Alert.Content>
-                  <Alert.Title>{t("oversight.signIn.failed.title")}</Alert.Title>
-                  <Alert.Description>{t("oversight.signIn.failed.body")}</Alert.Description>
-                </Alert.Content>
-              </Alert>
-            ) : null}
-
-            <div className="space-y-3">
-              {profile.signInMethods.map((method, i) => (
+            {panel.kind === "noRole" ? (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <h1 className="type-page-title">{t("oversight.signIn.noRole.title")}</h1>
+                  <p className="text-muted">
+                    {t("oversight.signIn.noRole.body", {
+                      authority: authority.shortName,
+                      account: panel.account,
+                    })}
+                  </p>
+                </div>
+                <section aria-labelledby="sign-in-admins" className="space-y-2">
+                  <h2 className="text-sm font-semibold" id="sign-in-admins">
+                    {t("oversight.signIn.noRole.ask")}
+                  </h2>
+                  <ul className="space-y-2">
+                    {panel.administrators.map((a) => (
+                      <li key={a.id} className="flex items-center gap-2.5">
+                        <PersonAvatar person={a} size="sm" />
+                        <p className="min-w-0 text-sm leading-tight">
+                          <span className="block font-medium">{text(a.name)}</span>
+                          <span className="block text-muted">
+                            {td(`oversight.role.${a.role}`, a.role)}
+                          </span>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                {asked ? (
+                  <Notice kind="success" title={t("oversight.signIn.noRole.asked")} />
+                ) : (
+                  <Button
+                    fullWidth
+                    isPending={askForAccess.isPending}
+                    size="lg"
+                    variant="primary"
+                    onPress={() =>
+                      askForAccess.mutate(
+                        { email: panel.account },
+                        {
+                          onSuccess: () => setAsked(true),
+                          onError: () => notify.error(t("oversight.signIn.failed.body")),
+                        },
+                      )
+                    }
+                  >
+                    <CircleCheck aria-hidden className="size-4" />
+                    {t("oversight.signIn.noRole.request")}
+                  </Button>
+                )}
+                <p className="text-sm text-muted">{t("oversight.signIn.noRole.what")}</p>
                 <Button
-                  key={method.key}
                   fullWidth
-                  isPending={start.isPending}
                   size="lg"
-                  variant={i === 0 ? "primary" : "secondary"}
-                  onPress={() => signIn(method.key)}
+                  variant="tertiary"
+                  onPress={() => {
+                    setPanel({ kind: "start" });
+                    setEmail("");
+                  }}
                 >
-                  <ArrowRightToSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-                  {t("oversight.signIn.continueWith", { method: text(method.label) })}
+                  {t("oversight.signIn.noRole.other")}
                 </Button>
-              ))}
-              <p className="text-sm text-muted">
-                {t("oversight.signIn.how", { authority: authority.shortName })}
-              </p>
-            </div>
+              </div>
+            ) : panel.kind === "failed" ? (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <h1 className="type-page-title">{t("oversight.signIn.failed.title")}</h1>
+                  <p className="text-muted">
+                    {panel.reference
+                      ? t("oversight.signIn.failed.expired", { authority: authority.shortName })
+                      : t("oversight.signIn.failed.body")}
+                  </p>
+                  {panel.reference ? (
+                    <p className="text-sm text-muted">{t("oversight.signIn.failed.why")}</p>
+                  ) : null}
+                </div>
+                {panel.reference ? (
+                  <div className="space-y-1 rounded-surface bg-surface-secondary p-3">
+                    <p className="text-xs text-muted">{t("oversight.signIn.failed.reference")}</p>
+                    <p className="font-mono text-sm" dir="ltr">
+                      {panel.reference}
+                    </p>
+                    <p className="pt-1 text-xs text-muted">
+                      {t("oversight.signIn.failed.helpdesk", { authority: authority.shortName })}
+                    </p>
+                  </div>
+                ) : null}
+                <Button
+                  fullWidth
+                  size="lg"
+                  variant="primary"
+                  onPress={() => setPanel({ kind: "start" })}
+                >
+                  {t("oversight.signIn.failed.retry")}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <h1 className="type-page-title">{t("oversight.signIn.title", { product })}</h1>
+                  <p className="text-muted">
+                    {t("oversight.signIn.who", { authority: authority.shortName })}
+                  </p>
+                </div>
 
-            <p className="flex items-start gap-2 text-sm text-muted">
-              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t("oversight.signIn.recorded")}
-            </p>
-            <Notice kind="info" title={t("oversight.signIn.betaNote")} />
+                <div className={ownDomain ? "hidden" : "space-y-3"}>
+                  {profile.signInMethods.map((method, i) => (
+                    <Button
+                      key={method.key}
+                      fullWidth
+                      isPending={start.isPending}
+                      size="lg"
+                      variant={i === 0 ? "primary" : "secondary"}
+                      onPress={() => signIn(method.key)}
+                    >
+                      <ArrowRightToSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+                      {t("oversight.signIn.continueWith", { method: text(method.label) })}
+                    </Button>
+                  ))}
+                  <p className="text-sm text-muted">
+                    {t("oversight.signIn.how", { authority: authority.shortName })}
+                  </p>
+                </div>
+
+                <section aria-labelledby="sign-in-outside" className="space-y-3">
+                  <h2 className="text-sm font-semibold" id="sign-in-outside">
+                    {ownDomain
+                      ? t("oversight.signIn.own.title", { authority: authority.shortName })
+                      : t("oversight.signIn.outside.title", { authority: authority.shortName })}
+                  </h2>
+                  <TextField
+                    className="w-full"
+                    isInvalid={emailError !== null}
+                    type="email"
+                    value={email}
+                    onChange={(v) => {
+                      setEmail(v);
+                      setEmailError(null);
+                    }}
+                  >
+                    <Label>{t("oversight.signIn.email.label")}</Label>
+                    <Input
+                      className="text-base sm:text-sm"
+                      dir="ltr"
+                      placeholder={t("oversight.signIn.email.placeholder")}
+                    />
+                    {ownDomain ? (
+                      <Description>
+                        {t("oversight.signIn.own.body", {
+                          domain,
+                          authority: authority.shortName,
+                        })}
+                      </Description>
+                    ) : null}
+                    <FieldError>
+                      {emailError
+                        ? t(`oversight.signIn.error.${emailError}`, {
+                            authority: authority.shortName,
+                          })
+                        : ""}
+                    </FieldError>
+                  </TextField>
+                  {ownDomain ? (
+                    <div className="space-y-2">
+                      <Button
+                        fullWidth
+                        isPending={startEmail.isPending}
+                        size="lg"
+                        variant="primary"
+                        onPress={() => withAddress("directory")}
+                      >
+                        <ArrowRightToSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+                        {t("oversight.signIn.continueWith", {
+                          method: profile.signInMethods[0]
+                            ? text(profile.signInMethods[0].label)
+                            : "",
+                        })}
+                      </Button>
+                      <Button fullWidth size="lg" variant="tertiary" onPress={() => setEmail("")}>
+                        {t("oversight.signIn.own.other")}
+                      </Button>
+                      <p className="text-xs text-muted">
+                        {t("oversight.signIn.own.admin", { authority: authority.shortName })}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Button
+                        fullWidth
+                        isDisabled={email.trim() === ""}
+                        isPending={startEmail.isPending}
+                        size="lg"
+                        variant="secondary"
+                        onPress={() => withAddress("passkey")}
+                      >
+                        <Key aria-hidden className="size-4" />
+                        {t("oversight.signIn.passkey")}
+                      </Button>
+                      <p className="text-sm text-muted">
+                        {t("oversight.signIn.passkey.help", { authority: authority.shortName })}
+                      </p>
+                    </div>
+                  )}
+                  {help.data ? (
+                    <ActionLink href="/portal">
+                      {t("oversight.signIn.owners", { scheme: text(help.data.ownerIdScheme) })}
+                    </ActionLink>
+                  ) : null}
+                </section>
+
+                <p className="flex items-start gap-2 text-sm text-muted">
+                  <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {t("oversight.signIn.recorded")}
+                </p>
+                <Notice kind="info" title={t("oversight.signIn.betaNote")} />
+              </>
+            )}
           </div>
           <PoweredBy className="justify-center" />
         </main>

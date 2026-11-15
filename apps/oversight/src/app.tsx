@@ -1,6 +1,7 @@
 import type { OversightSession } from "@academorix/oversight-api";
 import {
   OversightApiProvider,
+  useBetaAccess,
   useSession,
   useSignInContext,
 } from "@academorix/oversight-api/react";
@@ -117,6 +118,15 @@ const RequestViewScreen = lazy(async () => ({
 const AssistantScreen = lazy(async () => ({
   default: (await import("./screens/assistant")).AssistantScreen,
 }));
+const BetaAccessScreen = lazy(async () => ({
+  default: (await import("./screens/beta")).BetaAccessScreen,
+}));
+const BetaRequestScreen = lazy(async () => ({
+  default: (await import("./screens/beta")).BetaRequestScreen,
+}));
+const BetaInvitationScreen = lazy(async () => ({
+  default: (await import("./screens/beta")).BetaInvitationScreen,
+}));
 const PublicRegisterScreen = lazy(async () => ({
   default: (await import("./screens/public-register")).PublicRegisterScreen,
 }));
@@ -185,6 +195,7 @@ function Splash({ children }: { children: ReactNode }) {
 function Gate() {
   const context = useSignInContext();
   const session = useSession();
+  const beta = useBetaAccess();
   const { preferMode } = useMode();
   // Officials' screens open dark unless the person chose a mode on this browser.
   useEffect(() => preferMode("dark"), [preferMode]);
@@ -204,6 +215,13 @@ function Gate() {
       <Splash>
         <Loading rows={4} />
       </Splash>
+    );
+  // The beta gate is a demo flag: while it is locked the demo asks for its invitation code first.
+  if (!session.data && beta.data?.gate === "locked")
+    return (
+      <Suspense fallback={<Loading rows={4} />}>
+        <BetaAccessScreen />
+      </Suspense>
     );
   if (!session.data) return <SignInScreen context={context.data} />;
   return <Outlet context={session.data} />;
@@ -256,6 +274,30 @@ const router = createBrowserRouter([
   {
     element: <Links />,
     children: [
+      {
+        path: "/beta",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <BetaAccessScreen />
+          </Suspense>
+        ),
+      },
+      {
+        path: "/beta/request",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <BetaRequestScreen />
+          </Suspense>
+        ),
+      },
+      {
+        path: "/beta/invitation",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <BetaInvitationScreen />
+          </Suspense>
+        ),
+      },
       {
         element: <PublicLayout kind="register" />,
         children: [

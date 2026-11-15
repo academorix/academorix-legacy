@@ -144,6 +144,8 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const query = useCase(caseId || null);
   const routeSheet = useRouteSheet();
   const issuing = routeSheet.sheet?.name === "issue-step";
+  // A step was just issued: the sheet stays for its last step even when no further step is open.
+  const [issued, setIssued] = useState(false);
   const [stepsOnly, setStepsOnly] = useState(false);
 
   if (query.data === undefined) {
@@ -239,8 +241,16 @@ export function CaseScreen({ session }: { session: OversightSession }) {
         <Side view={view} />
       </div>
 
-      {issuing && view.can.issueStep && view.nextSteps.length ? (
-        <IssueStepSheet session={session} view={view} onClose={routeSheet.close} />
+      {issuing && (issued || (view.can.issueStep && view.nextSteps.length)) ? (
+        <IssueStepSheet
+          session={session}
+          view={view}
+          onClose={() => {
+            setIssued(false);
+            routeSheet.close();
+          }}
+          onIssued={() => setIssued(true)}
+        />
       ) : null}
     </div>
   );

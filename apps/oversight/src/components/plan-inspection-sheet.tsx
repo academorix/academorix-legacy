@@ -13,6 +13,7 @@ import { ChoiceCards, ClockField, DayField } from "@/components/fields";
 import { BandChip, LicenceChip, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { SuccessState } from "@/components/success-state";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -36,12 +37,13 @@ const FORM_ID = "oversight-plan-inspection";
 function Form({
   options,
   plan,
-  onClose,
+  onDone,
   onDirty,
 }: {
   options: InspectionPlanOptions;
   plan: ReturnType<typeof usePlanInspection>;
-  onClose: () => void;
+  /** The visit is planned: the sheet shows its last step, with this sentence as the heading. */
+  onDone: (sentence: string) => void;
   /** Tells the sheet whether closing now would lose something the official entered. */
   onDirty: (dirty: boolean) => void;
 }) {
@@ -90,14 +92,13 @@ function Form({
       },
       {
         onSuccess: (result) => {
-          notify.success(
+          onDone(
             t("oversight.plan.done", {
               academy: text(options.academy.name),
               date: date(result.inspection.date),
               time: result.inspection.time,
             }),
           );
-          onClose();
         },
         onError: (error) => {
           if (isApiError(error, "invalid_argument") && error.details.length) {
@@ -329,6 +330,8 @@ export function PlanInspectionSheet({
   const { t, text } = useI18n();
   const [picked, setPicked] = useState<string | null>(null);
   const [formDirty, setFormDirty] = useState(false);
+  // The last step: what was planned, as a sentence. Nothing is left to lose once it shows.
+  const [done, setDone] = useState<string | null>(null);
   const academyId = preset ?? picked;
   const academies = useAcademies({ limit: 100 });
   const options = useInspectionPlanOptions(academyId);
@@ -338,49 +341,61 @@ export function PlanInspectionSheet({
 
   return (
     <OverlaySheet
-      dirty={formDirty || picked !== null}
+      dirty={done === null && (formDirty || picked !== null)}
       footer={
-        <>
-          <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
-          <Button
-            form={FORM_ID}
-            isDisabled={!options.data}
-            isPending={plan.isPending}
-            size="sm"
-            type="submit"
-            variant="primary"
-          >
-            {t("oversight.plan.action")}
+        done !== null ? (
+          <Button size="sm" variant="primary" onPress={onClose}>
+            {t("oversight.success.finish")}
           </Button>
-        </>
+        ) : (
+          <>
+            <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
+            <Button
+              form={FORM_ID}
+              isDisabled={!options.data}
+              isPending={plan.isPending}
+              size="sm"
+              type="submit"
+              variant="primary"
+            >
+              {t("oversight.plan.action")}
+            </Button>
+          </>
+        )
       }
       kicker={options.data ? text(options.data.academy.name) : undefined}
       title={t("oversight.plan.title")}
       onClose={onClose}
     >
-      {preset ? null : (
-        <Picker
-          isRequired
-          label={t("oversight.drawer.academy.label")}
-          options={choices.map((a) => ({ id: a.academy.id, label: text(a.academy.name) }))}
-          value={picked}
-          onChange={setPicked}
-        />
-      )}
-      {academyId === null ? (
-        <p className="text-sm text-muted">{t("oversight.plan.chooseAcademy")}</p>
-      ) : options.data ? (
-        <Form
-          key={options.data.academy.id}
-          options={options.data}
-          plan={plan}
-          onClose={onClose}
-          onDirty={setFormDirty}
-        />
-      ) : options.isError ? (
-        <LoadError onRetry={() => void options.refetch()} />
+      {done !== null ? (
+        <SuccessState next={t("oversight.plan.doneNext")} title={done} onFinish={onClose} />
       ) : (
-        <Loading rows={6} />
+        <>
+          {preset ? null : (
+            <Picker
+              isRequired
+              label={t("oversight.drawer.academy.label")}
+              options={choices.map((a) => ({ id: a.academy.id, label: text(a.academy.name) }))}
+              value={picked}
+              onChange={setPicked}
+            />
+          )}
+          {academyId === null ? (
+            <p className="text-sm text-muted">{t("oversight.plan.chooseAcademy")}</p>
+          ) : options.data ? (
+            <Form
+              key={options.data.academy.id}
+              options={options.data}
+              plan={plan}
+              onDirty={setFormDirty}
+              onDone={setDone}
+            />
+          ) : options.isError ? (
+            <LoadError onRetry={() => void options.refetch()} />
+          ) : (
+            <Loading rows={6} />
+          )}
+        </>
       )}
     </OverlaySheet>
   );

@@ -27,12 +27,12 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
 
 import { DataTable } from "@/components/data-table";
 import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { Ltr } from "@/components/public-layout";
+import { SuccessState } from "@/components/success-state";
 import { useFmt } from "@/lib/format";
 import { useI18n, type AppKey } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -126,7 +126,6 @@ function Done({
 }) {
   const { t, td } = useI18n();
   const { n, date, time } = useFmt();
-  const navigate = useNavigate();
   const sees = receipt.authoritySees;
   type Row = { id: string; label: string } & PortalReceipt["authoritySees"]["totals"];
   const rows: Row[] = [
@@ -145,42 +144,39 @@ function Done({
     },
   ];
   return (
-    <div className="space-y-5">
-      <Notice kind="success" role="status" title={t("oversight.portal.report.done.title")}>
-        {t("oversight.portal.report.done.body", {
-          authority,
-          period,
-          date: date(receipt.receivedAt),
-          time: time(receipt.receivedAt),
-          name: receipt.signedBy,
-        })}
-      </Notice>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Panel title={t("oversight.portal.report.done.next.title")}>
-          <Facts>
-            <Fact label={t("oversight.portal.report.done.reference")}>
-              <Ltr className="font-medium">{receipt.reference}</Ltr>
-            </Fact>
-          </Facts>
-          <p className="mt-3 text-sm">
+    <SuccessState
+      links={[{ label: t("oversight.portal.report.done.home"), href: "/portal" }]}
+      next={
+        <>
+          <p>
+            {t("oversight.portal.report.done.body", {
+              authority,
+              period,
+              date: date(receipt.receivedAt),
+              time: time(receipt.receivedAt),
+              name: receipt.signedBy,
+            })}
+          </p>
+          <p>
             {t("oversight.portal.report.done.next.body", {
               authority,
               days: receipt.checkedWithinWorkingDays,
             })}
           </p>
-          <h3 className="mt-4 text-sm font-semibold">
-            {t("oversight.portal.report.done.fix.title")}
-          </h3>
-          <p className="text-sm text-muted">
+        </>
+      }
+      title={t("oversight.portal.report.done.title")}
+    >
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Panel title={t("oversight.portal.report.done.fix.title")}>
+          <Facts>
+            <Fact label={t("oversight.portal.report.done.reference")}>
+              <Ltr className="font-medium">{receipt.reference}</Ltr>
+            </Fact>
+          </Facts>
+          <p className="mt-3 text-sm text-muted">
             {t("oversight.portal.report.done.fix.body", { authority })}
           </p>
-          <Button
-            className="mt-4 min-h-11"
-            variant="primary"
-            onPress={() => void navigate("/portal")}
-          >
-            {t("oversight.portal.report.done.home")}
-          </Button>
         </Panel>
         <Panel title={t("oversight.portal.report.done.sees.title", { authority })}>
           <DataTable
@@ -224,7 +220,7 @@ function Done({
           </p>
         </Panel>
       </div>
-    </div>
+    </SuccessState>
   );
 }
 
@@ -283,8 +279,8 @@ function Report({ form }: { form: PortalReportForm }) {
       },
       {
         onSuccess: (answer) => {
+          // The last step says it once: no toast beside the success state.
           setReceipt(answer);
-          notify.success(t("oversight.portal.report.done.toast"));
           window.scrollTo(0, 0);
         },
         onError: (error) => {

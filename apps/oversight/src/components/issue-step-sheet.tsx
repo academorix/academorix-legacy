@@ -14,6 +14,7 @@ import { ChoiceCards, CountedText, DayField } from "@/components/fields";
 import { InitialsTile } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { SuccessState } from "@/components/success-state";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -54,10 +55,13 @@ function minorDigits(currency: string) {
 export function IssueStepSheet({
   view,
   session,
+  onIssued,
   onClose,
 }: {
   view: CaseView;
   session: OversightSession;
+  /** The step is issued: the sheet stays for its last step even when nothing more can be issued. */
+  onIssued: () => void;
   onClose: () => void;
 }) {
   const { t, td, text } = useI18n();
@@ -68,6 +72,8 @@ export function IssueStepSheet({
 
   const onlyStep = view.nextSteps.length === 1 ? view.nextSteps[0]! : null;
   const [kind, setKind] = useState<IssueCaseStepKind | null>(onlyStep);
+  // The last step: what was issued, as a sentence.
+  const [done, setDone] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [period, setPeriod] = useState<(typeof PERIODS)[number] | null>(null);
   const [fineReference, setFineReference] = useState("");
@@ -121,8 +127,9 @@ export function IssueStepSheet({
       },
       {
         onSuccess: () => {
-          notify.success(t("oversight.issue.done", { step: kind ? stepWord(kind) : "" }));
-          onClose();
+          // The last step shows in the sheet; the page keeps the sheet up while it does.
+          setDone(t("oversight.issue.done", { step: kind ? stepWord(kind) : "" }));
+          onIssued();
         },
         onError: (error) => {
           if (isApiError(error, "invalid_argument") && error.details.length)
@@ -139,28 +146,35 @@ export function IssueStepSheet({
   return (
     <OverlaySheet
       dirty={
-        kind !== onlyStep ||
-        reason !== "" ||
-        period !== null ||
-        fineReference !== "" ||
-        !Number.isNaN(fineAmount) ||
-        measureKind !== null ||
-        measureUntil !== "" ||
-        approverId !== null
+        done === null &&
+        (kind !== onlyStep ||
+          reason !== "" ||
+          period !== null ||
+          fineReference !== "" ||
+          !Number.isNaN(fineAmount) ||
+          measureKind !== null ||
+          measureUntil !== "" ||
+          approverId !== null)
       }
       footer={
-        <>
-          <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
-          <Button
-            form={FORM_ID}
-            isPending={issue.isPending}
-            size="sm"
-            type="submit"
-            variant="primary"
-          >
-            {t("oversight.issue.submit")}
+        done !== null ? (
+          <Button size="sm" variant="primary" onPress={onClose}>
+            {t("oversight.success.finish")}
           </Button>
-        </>
+        ) : (
+          <>
+            <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
+            <Button
+              form={FORM_ID}
+              isPending={issue.isPending}
+              size="sm"
+              type="submit"
+              variant="primary"
+            >
+              {t("oversight.issue.submit")}
+            </Button>
+          </>
+        )
       }
       kicker={
         <>
@@ -170,210 +184,214 @@ export function IssueStepSheet({
       title={t("oversight.issue.action")}
       onClose={onClose}
     >
-      <form
-        noValidate
-        className="space-y-5"
-        id={FORM_ID}
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        {refusal && !approverRefusal ? (
-          <Notice
-            kind="danger"
-            role="alert"
-            title={td(`oversight.issue.error.${refusal}`, t("oversight.issue.error.generic"))}
-          />
-        ) : null}
-
-        <div className="space-y-2">
-          <ChoiceCards
-            label={t("oversight.issue.kind.label")}
-            options={view.nextSteps.map((k) => ({
-              id: k,
-              label: stepWord(k),
-              description: t(`oversight.issue.kindHint.${k}`),
-            }))}
-            value={kind}
-            onChange={(k) => {
-              setKind(k);
-              setRefusal(null);
-            }}
-          />
-          {fieldError("kind") ? (
-            <p className="text-sm text-danger" role="alert">
-              {fieldError("kind")}
-            </p>
+      {done !== null ? (
+        <SuccessState next={t("oversight.issue.doneNext")} title={done} onFinish={onClose} />
+      ) : (
+        <form
+          noValidate
+          className="space-y-5"
+          id={FORM_ID}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          {refusal && !approverRefusal ? (
+            <Notice
+              kind="danger"
+              role="alert"
+              title={td(`oversight.issue.error.${refusal}`, t("oversight.issue.error.generic"))}
+            />
           ) : null}
-        </div>
 
-        <CountedText
-          counter={t("oversight.issue.counter", { count: n(reason.length), max: n(REASON_MAX) })}
-          description={t("oversight.issue.reasonNote")}
-          errorMessage={fieldError("reason")}
-          label={t("oversight.issue.reason")}
-          max={REASON_MAX}
-          value={reason}
-          onChange={setReason}
-        />
-
-        {corrective ? (
           <div className="space-y-2">
             <ChoiceCards
-              columns={3}
-              label={t("oversight.issue.period")}
-              options={PERIODS.map((p) => ({
-                id: p,
-                label: t("oversight.issue.days", { days: Number(p) }),
+              label={t("oversight.issue.kind.label")}
+              options={view.nextSteps.map((k) => ({
+                id: k,
+                label: stepWord(k),
+                description: t(`oversight.issue.kindHint.${k}`),
               }))}
-              value={period}
-              onChange={setPeriod}
+              value={kind}
+              onChange={(k) => {
+                setKind(k);
+                setRefusal(null);
+              }}
             />
+            {fieldError("kind") ? (
+              <p className="text-sm text-danger" role="alert">
+                {fieldError("kind")}
+              </p>
+            ) : null}
+          </div>
+
+          <CountedText
+            counter={t("oversight.issue.counter", { count: n(reason.length), max: n(REASON_MAX) })}
+            description={t("oversight.issue.reasonNote")}
+            errorMessage={fieldError("reason")}
+            label={t("oversight.issue.reason")}
+            max={REASON_MAX}
+            value={reason}
+            onChange={setReason}
+          />
+
+          {corrective ? (
+            <div className="space-y-2">
+              <ChoiceCards
+                columns={3}
+                label={t("oversight.issue.period")}
+                options={PERIODS.map((p) => ({
+                  id: p,
+                  label: t("oversight.issue.days", { days: Number(p) }),
+                }))}
+                value={period}
+                onChange={setPeriod}
+              />
+              <p className="text-xs text-muted">
+                {correctBy
+                  ? t("oversight.issue.ends", { date: longDate(correctBy) })
+                  : t("oversight.issue.periodDefault")}
+              </p>
+              {fieldError("correctivePeriodDays") ? (
+                <p className="text-sm text-danger" role="alert">
+                  {fieldError("correctivePeriodDays")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {kind === "fine_reference" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                fullWidth
+                isRequired
+                isInvalid={Boolean(fieldError("fineReference.reference"))}
+                value={fineReference}
+                onChange={setFineReference}
+              >
+                <Label>{t("oversight.issue.fineReference")}</Label>
+                <Input className="text-base sm:text-sm" dir="ltr" />
+                {fieldError("fineReference.reference") ? (
+                  <FieldError>{fieldError("fineReference.reference")}</FieldError>
+                ) : null}
+              </TextField>
+              <NumberField
+                fullWidth
+                isRequired
+                isInvalid={Boolean(fieldError("fineReference.amountMinor"))}
+                minValue={0}
+                value={fineAmount}
+                onChange={setFineAmount}
+              >
+                <Label>{t("oversight.issue.fineAmount", { currency })}</Label>
+                <NumberField.Group>
+                  <NumberField.Input className="w-full text-base sm:text-sm" />
+                </NumberField.Group>
+                {fieldError("fineReference.amountMinor") ? (
+                  <FieldError>{fieldError("fineReference.amountMinor")}</FieldError>
+                ) : null}
+              </NumberField>
+              <p className="text-xs text-muted sm:col-span-2">{t("oversight.issue.fineNote")}</p>
+            </div>
+          ) : null}
+
+          {kind === "measure" ? (
+            <div className="space-y-3">
+              <ChoiceCards
+                label={t("oversight.issue.measure")}
+                options={[
+                  {
+                    id: "pause_new_members",
+                    label: t("oversight.licence.status.paused"),
+                    description: t("oversight.issue.measureHint.pause_new_members"),
+                  },
+                  {
+                    id: "suspension",
+                    label: t("oversight.licence.status.suspended"),
+                    description: t("oversight.issue.measureHint.suspension"),
+                  },
+                ]}
+                value={measureKind}
+                onChange={setMeasureKind}
+              />
+              {fieldError("measure.kind") ? (
+                <p className="text-sm text-danger" role="alert">
+                  {fieldError("measure.kind")}
+                </p>
+              ) : null}
+              <DayField
+                isRequired
+                errorMessage={fieldError("measure.until")}
+                label={t("oversight.issue.measureUntil")}
+                onChange={setMeasureUntil}
+              />
+            </div>
+          ) : null}
+
+          <section className="space-y-2 rounded-lg border border-separator p-3 text-sm">
+            <h3 className="text-xs font-semibold text-muted">{t("oversight.issue.preview")}</h3>
+            <div className="flex items-center gap-2.5">
+              <InitialsTile initials={session.authority.brand.markInitials} tone="brand" />
+              <p className="font-semibold">
+                {t("oversight.issue.previewFrom", {
+                  step: kind ? stepWord(kind) : t("oversight.issue.previewStep"),
+                  authority: text(session.authority.name),
+                })}
+              </p>
+            </div>
+            <p className="whitespace-pre-wrap">
+              {reason.trim() ? (
+                reason
+              ) : (
+                <span className="text-muted">{t("oversight.issue.previewEmpty")}</span>
+              )}
+            </p>
             <p className="text-xs text-muted">
-              {correctBy
-                ? t("oversight.issue.ends", { date: longDate(correctBy) })
-                : t("oversight.issue.periodDefault")}
+              {[
+                correctBy ? t("oversight.case.correctBy", { date: longDate(correctBy) }) : "",
+                kind === "measure" && measureKind && measureUntil
+                  ? words.measure({ kind: measureKind, until: measureUntil })
+                  : "",
+                words.standard(view.standard.key),
+                view.legal.references[0] ? text(view.legal.references[0]) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
-            {fieldError("correctivePeriodDays") ? (
-              <p className="text-sm text-danger" role="alert">
-                {fieldError("correctivePeriodDays")}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {kind === "fine_reference" ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <TextField
-              fullWidth
-              isRequired
-              isInvalid={Boolean(fieldError("fineReference.reference"))}
-              value={fineReference}
-              onChange={setFineReference}
-            >
-              <Label>{t("oversight.issue.fineReference")}</Label>
-              <Input className="text-base sm:text-sm" dir="ltr" />
-              {fieldError("fineReference.reference") ? (
-                <FieldError>{fieldError("fineReference.reference")}</FieldError>
-              ) : null}
-            </TextField>
-            <NumberField
-              fullWidth
-              isRequired
-              isInvalid={Boolean(fieldError("fineReference.amountMinor"))}
-              minValue={0}
-              value={fineAmount}
-              onChange={setFineAmount}
-            >
-              <Label>{t("oversight.issue.fineAmount", { currency })}</Label>
-              <NumberField.Group>
-                <NumberField.Input className="w-full text-base sm:text-sm" />
-              </NumberField.Group>
-              {fieldError("fineReference.amountMinor") ? (
-                <FieldError>{fieldError("fineReference.amountMinor")}</FieldError>
-              ) : null}
-            </NumberField>
-            <p className="text-xs text-muted sm:col-span-2">{t("oversight.issue.fineNote")}</p>
-          </div>
-        ) : null}
-
-        {kind === "measure" ? (
-          <div className="space-y-3">
-            <ChoiceCards
-              label={t("oversight.issue.measure")}
-              options={[
-                {
-                  id: "pause_new_members",
-                  label: t("oversight.licence.status.paused"),
-                  description: t("oversight.issue.measureHint.pause_new_members"),
-                },
-                {
-                  id: "suspension",
-                  label: t("oversight.licence.status.suspended"),
-                  description: t("oversight.issue.measureHint.suspension"),
-                },
-              ]}
-              value={measureKind}
-              onChange={setMeasureKind}
-            />
-            {fieldError("measure.kind") ? (
-              <p className="text-sm text-danger" role="alert">
-                {fieldError("measure.kind")}
-              </p>
-            ) : null}
-            <DayField
-              isRequired
-              errorMessage={fieldError("measure.until")}
-              label={t("oversight.issue.measureUntil")}
-              onChange={setMeasureUntil}
-            />
-          </div>
-        ) : null}
-
-        <section className="space-y-2 rounded-lg border border-separator p-3 text-sm">
-          <h3 className="text-xs font-semibold text-muted">{t("oversight.issue.preview")}</h3>
-          <div className="flex items-center gap-2.5">
-            <InitialsTile initials={session.authority.brand.markInitials} tone="brand" />
-            <p className="font-semibold">
-              {t("oversight.issue.previewFrom", {
-                step: kind ? stepWord(kind) : t("oversight.issue.previewStep"),
-                authority: text(session.authority.name),
-              })}
+            <p className="text-xs text-muted">
+              <Ltr>{view.id}</Ltr> · {t("oversight.issue.previewNote")}
             </p>
-          </div>
-          <p className="whitespace-pre-wrap">
-            {reason.trim() ? (
-              reason
-            ) : (
-              <span className="text-muted">{t("oversight.issue.previewEmpty")}</span>
-            )}
-          </p>
-          <p className="text-xs text-muted">
-            {[
-              correctBy ? t("oversight.case.correctBy", { date: longDate(correctBy) }) : "",
-              kind === "measure" && measureKind && measureUntil
-                ? words.measure({ kind: measureKind, until: measureUntil })
-                : "",
-              words.standard(view.standard.key),
-              view.legal.references[0] ? text(view.legal.references[0]) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          <p className="text-xs text-muted">
-            <Ltr>{view.id}</Ltr> · {t("oversight.issue.previewNote")}
-          </p>
-        </section>
+          </section>
 
-        <Picker
-          description={
-            needsApprover
-              ? t("oversight.issue.approverNeeded")
-              : t("oversight.issue.approverOptional")
-          }
-          errorMessage={
-            approverRefusal
-              ? td(`oversight.issue.error.${refusal}`, t("oversight.issue.error.generic"))
-              : undefined
-          }
-          isInvalid={approverRefusal}
-          isRequired={needsApprover}
-          label={t("oversight.issue.approver")}
-          options={[
-            {
-              id: session.official.id,
-              label: t("oversight.issue.you", { name: text(session.official.name) }),
-            },
-            ...view.approvers.map((o) => ({ id: o.id, label: text(o.name) })),
-          ]}
-          value={approverId}
-          onChange={(id) => {
-            setApproverId(id);
-            if (approverRefusal) setRefusal(null);
-          }}
-        />
-      </form>
+          <Picker
+            description={
+              needsApprover
+                ? t("oversight.issue.approverNeeded")
+                : t("oversight.issue.approverOptional")
+            }
+            errorMessage={
+              approverRefusal
+                ? td(`oversight.issue.error.${refusal}`, t("oversight.issue.error.generic"))
+                : undefined
+            }
+            isInvalid={approverRefusal}
+            isRequired={needsApprover}
+            label={t("oversight.issue.approver")}
+            options={[
+              {
+                id: session.official.id,
+                label: t("oversight.issue.you", { name: text(session.official.name) }),
+              },
+              ...view.approvers.map((o) => ({ id: o.id, label: text(o.name) })),
+            ]}
+            value={approverId}
+            onChange={(id) => {
+              setApproverId(id);
+              if (approverRefusal) setRefusal(null);
+            }}
+          />
+        </form>
+      )}
     </OverlaySheet>
   );
 }

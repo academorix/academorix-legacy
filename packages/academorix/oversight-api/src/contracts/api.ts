@@ -23,6 +23,7 @@ import type { RegisterApi } from "./register";
 import type { ReportsApi } from "./reports";
 import type { RequestsApi } from "./requests";
 import type { SafeguardingApi } from "./safeguarding";
+import type { ScoreGuideApi } from "./score-guide";
 import type { OversightDemoApi, SessionApi } from "./session";
 import type { SettingsApi } from "./settings";
 import type { SetupApi } from "./setup";
@@ -88,6 +89,7 @@ export interface OversightCalls
     AlertsApi,
     AcademyRecordApi,
     NationalApi,
+    ScoreGuideApi,
     CompareApi,
     OnboardingApi,
     AcademySideApi {}
@@ -236,6 +238,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   assignAlert: "alerts",
   dismissAlert: "alerts",
   getCompare: "academies",
+  getScoreGuide: "academies",
   getAcademyDocuments: "academy_record",
   openAcademyDocument: "academy_record",
   checkLicenceRegistry: "academy_record",

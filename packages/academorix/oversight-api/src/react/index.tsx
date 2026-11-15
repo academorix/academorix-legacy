@@ -4,6 +4,7 @@ export {
   useCompare,
   useAcademyStaff,
   useRegisterSummary,
+  useScoreGuide,
   useScorecard,
 } from "./academies";
 export {

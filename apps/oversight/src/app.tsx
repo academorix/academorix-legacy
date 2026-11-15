@@ -145,6 +145,42 @@ const BetaRequestScreen = lazy(async () => ({
 const BetaInvitationScreen = lazy(async () => ({
   default: (await import("./screens/beta")).BetaInvitationScreen,
 }));
+const AcademySideLayout = lazy(async () => ({
+  default: (await import("./components/academy-side-kit")).AcademySideLayout,
+}));
+const AcademySideHomeScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
+}));
+const AcademySideRequirementsScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-requirements")).AcademySideRequirementsScreen,
+}));
+const AcademySideShareScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-share")).AcademySideShareScreen,
+}));
+const AcademySideLinksScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-share")).AcademySideLinksScreen,
+}));
+const AcademySideVisitsScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-visits")).AcademySideVisitsScreen,
+}));
+const AcademySideFindingsScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-findings")).AcademySideFindingsScreen,
+}));
+const AcademySideFindingScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-findings")).AcademySideFindingScreen,
+}));
+const AcademySideRequestsScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-requests")).AcademySideRequestsScreen,
+}));
+const AcademySideRequestScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-requests")).AcademySideRequestScreen,
+}));
+const AcademySideBadgeScreen = lazy(async () => ({
+  default: (await import("./screens/academy-side-requests")).AcademySideBadgeScreen,
+}));
+const PortalApiScreen = lazy(async () => ({
+  default: (await import("./screens/portal-api")).PortalApiScreen,
+}));
 const PublicRegisterScreen = lazy(async () => ({
   default: (await import("./screens/public-register")).PublicRegisterScreen,
 }));
@@ -156,6 +192,9 @@ const PortalHomeScreen = lazy(async () => ({
 }));
 const PortalReportScreen = lazy(async () => ({
   default: (await import("./screens/portal-report")).PortalReportScreen,
+}));
+const ScoreGuideScreen = lazy(async () => ({
+  default: (await import("./screens/score-guide")).ScoreGuideScreen,
 }));
 const NationalScreen = lazy(async () => ({
   default: (await import("./screens/national")).NationalScreen,
@@ -336,6 +375,27 @@ const router = createBrowserRouter([
         ),
       },
       {
+        // The academy's side of the demo (sample pages of the academy's own console).
+        path: "/academy-side",
+        element: (
+          <Suspense fallback={<Loading rows={6} />}>
+            <AcademySideLayout />
+          </Suspense>
+        ),
+        children: [
+          { index: true, element: <AcademySideHomeScreen /> },
+          { path: "requirements", element: <AcademySideRequirementsScreen /> },
+          { path: "share", element: <AcademySideShareScreen /> },
+          { path: "links", element: <AcademySideLinksScreen /> },
+          { path: "visits", element: <AcademySideVisitsScreen /> },
+          { path: "findings", element: <AcademySideFindingsScreen /> },
+          { path: "findings/:findingId", element: <AcademySideFindingScreen /> },
+          { path: "requests", element: <AcademySideRequestsScreen /> },
+          { path: "requests/:requestId", element: <AcademySideRequestScreen /> },
+          { path: "badge", element: <AcademySideBadgeScreen /> },
+        ],
+      },
+      {
         element: <PublicLayout kind="register" />,
         children: [
           { path: "/register", element: <PublicRegisterScreen /> },
@@ -347,6 +407,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/portal", element: <PortalHomeScreen /> },
           { path: "/portal/report", element: <PortalReportScreen /> },
+          { path: "/portal/api", element: <PortalApiScreen /> },
         ],
       },
       {
@@ -429,6 +490,12 @@ const router = createBrowserRouter([
                 path: "/standards",
                 element: (
                   <Section section="standards">{(s) => <StandardsScreen session={s} />}</Section>
+                ),
+              },
+              {
+                path: "/standards/score",
+                element: (
+                  <Section section="academies">{(s) => <ScoreGuideScreen session={s} />}</Section>
                 ),
               },
               {

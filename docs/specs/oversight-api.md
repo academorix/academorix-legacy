@@ -278,6 +278,7 @@ answers `not_found`, the same as an unknown id. Athletes are a `Count`, never a 
 | `getAcademy({ academyId })` | `GET /oversight/academies/:academyId` | A, B, C | `academies` section | no | identity and areas; licence with conditions, a measure in force, who issued it and the history of renewals; requirements (approved, needs the academy, in review, not yet; the open ones with their standard); staff summary and the staff whose credential needs something; branches with premises approval, athletes (`Count`), last and next visit; six months of scores; pillars; last and next inspection; tab counts; a timeline of system events; `can { planInspection, requestRecords, openCase }` |
 | `getScorecard({ academyId })` | `GET /oversight/academies/:academyId/scorecard` | B, C | `academies` section | no | score, band, the pack in force, score by month with the month a pack came into force, the move since last month; seven pillars with points and weight; per pillar its standards and a "why this number" block. A provisional academy answers `provisional { daysOfData, scoreOn, linkedOn, pillars[] }` and `pillars: null`. A failed gate answers `failedGate` and its pillar first |
 | `getCompare({ academyIds })` | `GET /oversight/academies/compare?ids=…` | C | `academies` section | no | 1 to 4 academies in the order asked, each once (`invalid_argument` for none or more); per academy the band and score, its seven pillars as points of weight (`pillars` is `null` until scored), the licence with its conditions, staff fully verified with a `Rate` (`tooFew` under the authority's base), sessions within ratio as a `Rate` on a count of sessions with whether an alert is open, incidents signed off in time as a `Rate`, open findings and overdue corrective actions, the last and next visit (an unannounced visit still to come only for those who plan visits), family feedback answers against the 20 needed; a pillar with too few family answers is not scored and `spread` says how the other pillars' points make the score; `sportStandards` for the sports that have their own (pool checks, apparatus checks) with met, not met or not applicable per academy. `not_found` for any academy outside reach, with the same message as an unknown id |
+| `getScoreGuide({ academyId? })` | `GET /oversight/academies/score-guide` | C | `academies` section | no | how the scorecard works (boards CcScoreMap, P1, P2) on one academy's numbers (default: the first scored academy in reach): the pack (version, date, 28 standards, 6 gates), the seven pillars with weight, standards, gates and the academy's points (`null` when not scored), the six gate standards and an academy whose band is set by a failed gate, the four bands with their academies in reach, the computation worked step by step, six months of snapshots with the pack change marked, what is verified and self-declared, when the academy, the authority and the public see the score, and two hard cases. `not_found` for an academy outside reach |
 | `listAcademyStaff({ academyId })` | `GET /oversight/academies/:academyId/staff` | B (adults only) | `academies` section | no | the staff the academy named for the coach register: name, role, branch, four credentials each with status, date and the last four characters of a reference, coach register status; a summary (total, fully verified, expiring, not verified, coaches, on the register, in grace, share verified as a `Rate`) |
 
 Details the server must honour:
@@ -1228,6 +1229,16 @@ for each of two offices); the panel lists the leaders by name and each office's 
 call). Opening an office's academy list does not yet write a line in that office's audit log. The
 Arabic board (CcNationalAr, a different jurisdiction at 20,412 academies) is the register in Arabic
 and is not a separate sample authority.
+
+Score guide (boards CcScoreMap*): the worked examples are the boards' own numbers sent as examples:
+first aid 13 of 14 (92.9%, floor 85, target 100, weight 4, 2.1 points), the people pillar's 17.1,
+the total 85.9 shown as 86, the pillar with too few family answers (12 of 20: 49 of 90 makes 54),
+the failed gate over a score of 74 (insurance lapsed on 1 Nov), the nine self-declared items worth
+5 points, and the publication dates (review window 1 to 14 Jan, register from 15 Jan, the first
+score of the new swimming academy on 14 Dec). They are not recomputed from the sample academies, which
+have their own scorecards; the guide's "Part 2" indicators (athletes, new this term, girls, still
+training) are not sent, because they are counts of children and the screen only says they stay out
+of the score.
 
 ## 6. Later milestones
 

@@ -26,6 +26,7 @@ export * from "./register";
 export * from "./reports";
 export * from "./requests";
 export * from "./safeguarding";
+export * from "./score-guide";
 export * from "./session";
 export * from "./settings";
 export * from "./setup";

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/pressable";
 import type { ScorecardPillar, ScorecardStandard, ScorecardView } from "@academorix/oversight-api";
 import { useScorecard } from "@academorix/oversight-api/react";
 import { CircleDashed, CircleInfo, Clock } from "@gravity-ui/icons";
@@ -390,10 +391,18 @@ function Card({ card }: { card: ScorecardView }) {
 }
 
 export function ScorecardTab({ academyId }: { academyId: string }) {
+  const { t } = useI18n();
   const card = useScorecard(academyId);
   return (
     <QueryState query={card} rows={8}>
-      {(data) => <Card card={data} />}
+      {(data) => (
+        <div className="space-y-3">
+          <ActionLink href={`/standards/score?academy=${encodeURIComponent(academyId)}`}>
+            {t("oversight.scoreGuide.link")}
+          </ActionLink>
+          <Card card={data} />
+        </div>
+      )}
     </QueryState>
   );
 }

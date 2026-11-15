@@ -49,3 +49,7 @@ export const useCompare = (academyIds: readonly string[]) =>
     { academyIds },
     { enabled: academyIds.length > 0, keepPrevious: true },
   );
+
+/** How the scorecard works, on one academy's numbers. */
+export const useScoreGuide = (academyId?: string) =>
+  useOversightRead("academies", "getScoreGuide", academyId ? { academyId } : {});

@@ -25,6 +25,7 @@ import { reportsFixture } from "./reports";
 import { requestsFixture } from "./requests";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
 import { safeguardingFixture } from "./safeguarding";
+import { scoreGuideFixture } from "./score-guide";
 import { demoFixture, sessionFixture } from "./session";
 import { settingsFixture } from "./settings";
 import { setupFixture } from "./setup";
@@ -68,6 +69,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academyRecordFixture(rt),
     ...compareFixture(rt),
     ...nationalFixture(rt),
+    ...scoreGuideFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
     demo: demoFixture(rt),

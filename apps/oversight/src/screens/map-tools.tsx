@@ -9,6 +9,7 @@ import { useRecordReportExport } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
+import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
@@ -29,8 +30,6 @@ import { notify } from "@/lib/notify";
  * sheets. Every list that picks a value is the Picker; both sheets open over the scrim.
  */
 
-const ALL = "all";
-
 /** The office that covers an area, by walking up the area's parents. */
 export function officeOf(session: OversightSession, areaId: string): string | null {
   const byId = new Map(session.profile.areas.map((a) => [a.id, a]));
@@ -42,7 +41,8 @@ export function officeOf(session: OversightSession, areaId: string): string | nu
 }
 
 /**
- * The filter chips: office, area, sport, band and licence state, the register's own filters
+ * The one Filters control (a count, removable chips, Clear all): office, area, sport, band and
+ * licence state, the register's own filters
  * (one `scope` holds the office or the area, as it does there).
  */
 export function MapFilters({
@@ -72,86 +72,67 @@ export function MapFilters({
         .filter((id) => officeId === null || officeOf(session, id) === officeId),
     [reach, officeId, session],
   );
-  const filtered = Boolean(view.scope || view.sport || view.band || view.status);
+  const all = t("oversight.map.filter.all");
+  const filters: ResourceFilter[] = [
+    ...(offices.length > 1
+      ? [
+          {
+            id: "office",
+            label: t("oversight.scope.label"),
+            allLabel: all,
+            options: offices.map((o) => ({ id: o.id, label: text(o.name) })),
+            value: officeId ?? ALL,
+            onChange: (id: string) => onChange({ scope: id === ALL ? null : id }),
+          },
+        ]
+      : []),
+    {
+      id: "area",
+      label: t("oversight.heat.col.area"),
+      allLabel: all,
+      options: areas.map((id) => ({ id, label: names.area(id) })),
+      value: areaId ?? ALL,
+      // Clearing the area falls back to the office that covers it.
+      onChange: (id) => onChange({ scope: id === ALL ? officeId : id }),
+    },
+    {
+      id: "sport",
+      label: t("oversight.map.filter.sport"),
+      allLabel: all,
+      options: MAP_SPORTS.map((s) => ({ id: s, label: td(`oversight.sport.${s}`, s) })),
+      value: view.sport ?? ALL,
+      onChange: (id) => onChange({ sport: id === ALL ? null : (id as SportKey) }),
+    },
+    {
+      id: "band",
+      label: t("oversight.register.col.band"),
+      allLabel: all,
+      options: MAP_BANDS.map((b) => ({ id: b, label: band(b) })),
+      value: view.band ?? ALL,
+      onChange: (id) => onChange({ band: id === ALL ? null : (id as Band) }),
+    },
+    {
+      id: "status",
+      label: t("oversight.map.pinsBy.licence"),
+      allLabel: all,
+      options: MAP_STATUSES.map((s) => ({
+        id: s,
+        label:
+          s === "any_licensed"
+            ? t("oversight.map.status.anyLicensed")
+            : s === "paused_or_suspended"
+              ? t("oversight.register.figure.paused_or_suspended")
+              : td(`oversight.licence.status.${s}`, s),
+      })),
+      value: view.status ?? ALL,
+      onChange: (id) => onChange({ status: id === ALL ? null : (id as RegisterLicenceFilter) }),
+    },
+  ];
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {offices.length > 1 ? (
-        <Picker
-          chip
-          className="w-36"
-          label={t("oversight.scope.label")}
-          options={[
-            { id: ALL, label: t("oversight.map.filter.all") },
-            ...offices.map((o) => ({ id: o.id, label: text(o.name) })),
-          ]}
-          value={officeId ?? ALL}
-          onChange={(id) => onChange({ scope: id === null || id === ALL ? null : id })}
-        />
-      ) : null}
-      <Picker
-        chip
-        className="w-36"
-        label={t("oversight.heat.col.area")}
-        options={[
-          { id: ALL, label: t("oversight.map.filter.all") },
-          ...areas.map((id) => ({ id, label: names.area(id) })),
-        ]}
-        value={areaId ?? ALL}
-        onChange={(id) => onChange({ scope: id === null || id === ALL ? officeId : id })}
-      />
-      <Picker
-        chip
-        className="w-36"
-        label={t("oversight.map.filter.sport")}
-        options={[
-          { id: ALL, label: t("oversight.map.filter.all") },
-          ...MAP_SPORTS.map((s) => ({ id: s, label: td(`oversight.sport.${s}`, s) })),
-        ]}
-        value={view.sport ?? ALL}
-        onChange={(id) => onChange({ sport: id === null || id === ALL ? null : (id as SportKey) })}
-      />
-      <Picker
-        chip
-        className="w-36"
-        label={t("oversight.register.col.band")}
-        options={[
-          { id: ALL, label: t("oversight.map.filter.all") },
-          ...MAP_BANDS.map((b) => ({ id: b, label: band(b) })),
-        ]}
-        value={view.band ?? ALL}
-        onChange={(id) => onChange({ band: id === null || id === ALL ? null : (id as Band) })}
-      />
-      <Picker
-        chip
-        className="w-52"
-        label={t("oversight.map.pinsBy.licence")}
-        options={[
-          { id: ALL, label: t("oversight.map.filter.all") },
-          ...MAP_STATUSES.map((s) => ({
-            id: s,
-            label:
-              s === "any_licensed"
-                ? t("oversight.map.status.anyLicensed")
-                : s === "paused_or_suspended"
-                  ? t("oversight.register.figure.paused_or_suspended")
-                  : td(`oversight.licence.status.${s}`, s),
-          })),
-        ]}
-        value={view.status ?? ALL}
-        onChange={(id) =>
-          onChange({ status: id === null || id === ALL ? null : (id as RegisterLicenceFilter) })
-        }
-      />
-      {filtered ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          onPress={() => onChange({ scope: null, sport: null, band: null, status: null })}
-        >
-          {t("oversight.coverage.clear")}
-        </Button>
-      ) : null}
-    </div>
+    <Filters
+      filters={filters}
+      onClearAll={() => onChange({ scope: null, sport: null, band: null, status: null })}
+    />
   );
 }
 

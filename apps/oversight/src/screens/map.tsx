@@ -17,7 +17,6 @@ import {
   Layers3Diagonal,
   ListCheck,
   ListUl,
-  Sliders,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
@@ -170,7 +169,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
   const [listOpen, setListOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
   // On a narrow screen one panel at a time opens as a sheet over the scrim.
-  const [sheet, setSheet] = useState<"layers" | "list" | "legend" | "filters" | null>(null);
+  const [sheet, setSheet] = useState<"layers" | "list" | "legend" | null>(null);
   const [dialog, setDialog] = useState<"export" | "import" | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [focus, setFocus] = useState<{ key: string; at: readonly [number, number] } | null>(null);
@@ -588,10 +587,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
             <>
               {search}
               <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="secondary" onPress={() => setSheet("filters")}>
-                  <Sliders aria-hidden className="size-4" />
-                  {t("oversight.map.filters")}
-                </Button>
+                {filterRow}
                 <Button size="sm" variant="secondary" onPress={() => setSheet("layers")}>
                   <Layers3Diagonal aria-hidden className="size-4" />
                   {t("oversight.map.layers")}
@@ -604,6 +600,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
                   {t("oversight.map.legend.title")}
                 </Button>
               </div>
+              {view.scope || view.sport || view.band || view.status ? counts : null}
             </>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -677,24 +674,11 @@ export function MapScreen({ session }: { session: OversightSession }) {
               ? t("oversight.map.layers")
               : sheet === "list"
                 ? t("oversight.map.inView")
-                : sheet === "filters"
-                  ? t("oversight.map.filters")
-                  : t("oversight.map.legend.title")
+                : t("oversight.map.legend.title")
           }
           onClose={() => setSheet(null)}
         >
-          {sheet === "layers" ? (
-            layers
-          ) : sheet === "list" ? (
-            inView
-          ) : sheet === "filters" ? (
-            <div className="space-y-3">
-              {filterRow}
-              {counts}
-            </div>
-          ) : (
-            legend
-          )}
+          {sheet === "layers" ? layers : sheet === "list" ? inView : legend}
         </OverlaySheet>
       ) : null}
       {dialog === "export" ? (

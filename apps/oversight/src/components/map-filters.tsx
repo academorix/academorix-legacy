@@ -1,4 +1,4 @@
-import type { OversightSession, SportKey } from "@academorix/oversight-api";
+import { SPORT_KEYS, type OversightSession, type SportKey } from "@academorix/oversight-api";
 
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
@@ -7,19 +7,8 @@ import { useI18n } from "@/lib/i18n";
 
 export const ALL = "all";
 
-export const SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "karate",
-  "tennis",
-  "gymnastics",
-  "basketball",
-  "athletics",
-  "volleyball",
-  "padel",
-  "handball",
-  "other",
-];
+/** The sports a filter offers: the domain registry's, through the contract package. */
+export const SPORTS: readonly SportKey[] = SPORT_KEYS;
 
 export function useOffices(session: OversightSession) {
   return session.profile.organisation.offices.filter(

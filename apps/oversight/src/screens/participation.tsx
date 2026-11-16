@@ -1,13 +1,15 @@
-import type {
-  AgeBand,
-  Count,
-  OversightSession,
-  ParticipationFilterKey,
-  ParticipationFilters,
-  ParticipationPeriod,
-  ParticipationView,
-  RetentionRow,
-  SportKey,
+import {
+  GENERIC_SPORT,
+  SPORT_KEYS,
+  type AgeBand,
+  type Count,
+  type OversightSession,
+  type ParticipationFilterKey,
+  type ParticipationFilters,
+  type ParticipationPeriod,
+  type ParticipationView,
+  type RetentionRow,
+  type SportKey,
 } from "@academorix/oversight-api";
 import {
   useParticipation,
@@ -50,19 +52,7 @@ import { PathwayPanel } from "@/screens/pathway";
  */
 
 const PERIODS: readonly ParticipationPeriod[] = ["30d", "term", "year"];
-const SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "karate",
-  "tennis",
-  "gymnastics",
-  "basketball",
-  "athletics",
-  "volleyball",
-  "padel",
-  "handball",
-  "other",
-];
+const SPORTS: readonly SportKey[] = SPORT_KEYS;
 const AGES: readonly AgeBand[] = ["u8", "8_11", "12_15", "16_17"];
 const THROUGH = ["academorix", "portal", "import"] as const;
 const REPORTS = [
@@ -196,8 +186,8 @@ function SportAgeTable({ view }: { view: ParticipationView }) {
   const table = view.bySportAge;
   const rows: TableRow[] = [
     ...table.rows.map((r) => ({
-      id: r.sport ?? "other",
-      label: t(`oversight.sport.${r.sport ?? "other"}`),
+      id: r.sport ?? GENERIC_SPORT,
+      label: t(`oversight.sport.${r.sport ?? GENERIC_SPORT}`),
       cells: r.cells,
       total: r.total,
     })),

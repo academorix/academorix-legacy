@@ -1,4 +1,5 @@
 import type { AgeBand, Rate, SportKey } from "../contracts/common";
+import { GENERIC_SPORT } from "../sports";
 import type {
   ParticipationApi,
   ParticipationFilterKey,
@@ -105,7 +106,7 @@ function tableOf(
       else secondary += 1;
     }
   const rows: SportAgeRow[] = named.map(({ s }, r) => ({
-    sport: s === "other" ? null : (s as SportKey),
+    sport: s === GENERIC_SPORT ? null : (s as SportKey),
     cells: counted[r]!,
     total: p.count(sumOf(raw[r]!)),
   }));

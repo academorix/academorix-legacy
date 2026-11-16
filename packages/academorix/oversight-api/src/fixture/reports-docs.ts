@@ -1,4 +1,5 @@
 import type { Count, Rate, SportKey } from "../contracts/common";
+import { GENERIC_SPORT } from "../sports";
 import type {
   ReportCell,
   ReportColumn,
@@ -816,7 +817,7 @@ function retentionBody(c: Ctx): Body {
           return {
             id: "sport_rest",
             cells: [
-              { kind: "sport", sport: "other" } as ReportCell,
+              { kind: "sport", sport: GENERIC_SPORT } as ReportCell,
               count(p.count(n)),
               count(p.count(part)),
               rate(p.rate(part, n)),

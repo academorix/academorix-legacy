@@ -6,6 +6,8 @@
  * A screen prints what arrives and never works out "Fewer than 6" itself.
  */
 
+import type { SportKey as DomainSportKey } from "@academorix/domain";
+
 /** `2026-11-14` */
 export type IsoDate = string;
 /** `2026-11-14T16:40:00+04:00` */
@@ -128,19 +130,15 @@ export interface Office {
   areaIds: readonly string[];
 }
 
-/** Sport keys of the `@academorix/domain` sport registry; wording comes from there or the catalogue. */
-export type SportKey =
-  | "football"
-  | "swimming"
-  | "tennis"
-  | "basketball"
-  | "karate"
-  | "volleyball"
-  | "handball"
-  | "padel"
-  | "athletics"
-  | "gymnastics"
-  | "other";
+/**
+ * A sport key: exactly the keys of the `@academorix/domain` sport registry (`SPORTS`), the last
+ * of which, `generic`, stands for every sport without a registry entry of its own. The type is the
+ * domain's own, so it cannot drift; `SPORT_KEYS` (`../sports.ts`) is its list at run time and a
+ * test holds the two together. Wording comes from the catalogue (`oversight.sport.<key>`, fifteen
+ * languages) with the registry's name as the fallback; the sport's own words (`terminology`) are
+ * the domain's and never copied here.
+ */
+export type SportKey = DomainSportKey;
 
 export type AgeBand = "u8" | "8_11" | "12_15" | "16_17";
 

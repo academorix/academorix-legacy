@@ -52,7 +52,7 @@ const SPORTS: Record<SportKey, { academies: number; athletes: number }> = {
   volleyball: { academies: 7, athletes: 610 },
   padel: { academies: 8, athletes: 420 },
   handball: { academies: 5, athletes: 380 },
-  other: { academies: 5, athletes: 770 },
+  generic: { academies: 5, athletes: 770 },
 };
 const ALL_ACADEMIES = 214;
 const ALL_ATHLETES = 18460;

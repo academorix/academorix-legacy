@@ -79,7 +79,7 @@ describe.each(AUTHORITIES)("adding an academy (%s)", (authorityId) => {
     for (const area of options.areas)
       expect(session.profile.areas.map((a) => a.id)).toContain(area.areaId);
     expect(options.sports).toContain("athletics");
-    expect(options.sports).not.toContain("other");
+    expect(options.sports).not.toContain("generic");
     expect(options.routes).toEqual(["academorix", "portal", "import"]);
     expect(options.nameLength).toEqual({ min: 3, max: 80 });
     expect(options.nextApplicationNumber).toMatch(/^[A-Z]+-2026-0208$/);

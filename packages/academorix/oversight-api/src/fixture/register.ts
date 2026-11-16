@@ -1,4 +1,5 @@
 import type { InspectionKind, SportKey } from "../contracts/common";
+import { GENERIC_SPORT } from "../sports";
 import type {
   PublicInspectionResult,
   PublicRegisterCard,
@@ -91,7 +92,7 @@ const BY_SPORT: Record<SportKey, number> = {
   padel: 7,
   athletics: 8,
   gymnastics: 17,
-  other: 3,
+  generic: 3,
 };
 
 const slugOf = (a: WorldAcademy) =>
@@ -295,7 +296,7 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
             ? ({ shown: true } as const)
             : ({ shown: false, from: STANDARDS_RESULTS_FROM } as const),
           academies: figuresOf(LEAVES).academies,
-          sports: (Object.keys(BY_SPORT) as SportKey[]).filter((s) => s !== "other"),
+          sports: (Object.keys(BY_SPORT) as SportKey[]).filter((s) => s !== GENERIC_SPORT),
           updatedAt: world.workedOutAt,
           environment: "beta" as const,
         };

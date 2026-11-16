@@ -10,6 +10,10 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 3. **Privacy is the server's.** Counts of children are `Count`, rates `Rate`, per-academy safety
    counts `BandedCount`. The fixture suppresses with `privacyFor(profile)` after cutting to reach.
    No response of level A to C may carry a field that could hold a child's identity.
+3a. **Sports are the domain registry's.** `SportKey` is `@academorix/domain`'s type (`generic`, not
+   "other", is the fallback) and `SPORT_KEYS` / `NAMED_SPORT_KEYS` (`src/sports.ts`) are the only lists:
+   no screen, filter or fixture writes its own, and nothing branches on a sport's name. `sports.test.ts`
+   holds the list to `SPORTS` and the catalogue's `oversight.sport.*` names to the list.
 4. **No jurisdiction's word outside `src/fixture/authorities.ts`.** No country, kind of area,
    national identity scheme, currency or emergency number in a contract type, a hook or another
    fixture file: they come from the authority's `JurisdictionProfile`. A contract test scans for them.

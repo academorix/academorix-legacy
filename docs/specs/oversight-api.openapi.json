@@ -2252,7 +2252,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -2395,7 +2395,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -2572,7 +2572,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -3411,7 +3411,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -8381,7 +8381,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -8507,7 +8507,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -10840,7 +10840,7 @@
         "padel",
         "athletics",
         "gymnastics",
-        "other"
+        "generic"
        ]
       }
      },
@@ -24581,7 +24581,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "band": {
@@ -29985,10 +29985,10 @@
    "AlertDismissReason": {
     "type": "string",
     "enum": [
-     "other",
      "handled_in_case",
      "figures_wrong",
-     "not_a_risk"
+     "not_a_risk",
+     "other"
     ],
     "description": "Why an alert was dismissed. A reason is always written too."
    },
@@ -30098,10 +30098,10 @@
          "reason": {
           "type": "string",
           "enum": [
-           "other",
            "handled_in_case",
            "figures_wrong",
-           "not_a_risk"
+           "not_a_risk",
+           "other"
           ]
          }
         },
@@ -31771,8 +31771,8 @@
    "ApplicantContactRole": {
     "type": "string",
     "enum": [
-     "other",
      "owner",
+     "other",
      "manager",
      "coach",
      "director"
@@ -33489,7 +33489,7 @@
            "padel",
            "athletics",
            "gymnastics",
-           "other"
+           "generic"
           ]
          },
          {
@@ -39367,8 +39367,8 @@
    "ComplaintTopic": {
     "type": "string",
     "enum": [
-     "other",
      "facilities",
+     "other",
      "fees_refunds",
      "coaching",
      "communication",
@@ -45319,7 +45319,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "scope": {
@@ -47842,7 +47842,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "reportsThrough": {
@@ -48797,7 +48797,7 @@
               "padel",
               "athletics",
               "gymnastics",
-              "other"
+              "generic"
              ]
             },
             {
@@ -50604,7 +50604,7 @@
             "padel",
             "athletics",
             "gymnastics",
-            "other"
+            "generic"
            ]
           },
           {
@@ -51712,7 +51712,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "scope": {
@@ -51869,7 +51869,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "scope": {
@@ -58050,7 +58050,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      },
      "areaId": {
@@ -66468,7 +66468,7 @@
          "padel",
          "athletics",
          "gymnastics",
-         "other"
+         "generic"
         ]
        },
        {
@@ -66508,9 +66508,8 @@
      "padel",
      "athletics",
      "gymnastics",
-     "other"
-    ],
-    "description": "Sport keys of the `@academorix/domain` sport registry; wording comes from there or the catalogue."
+     "generic"
+    ]
    },
    "StaffRoleKey": {
     "type": "string",
@@ -66977,7 +66976,7 @@
        "padel",
        "athletics",
        "gymnastics",
-       "other"
+       "generic"
       ]
      }
     },

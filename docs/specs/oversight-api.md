@@ -138,6 +138,12 @@ scheme, currency or emergency number; each authority brings them in `Jurisdictio
 `getSignInContext` (public) and in the session. Screens read wording and structure from it, the way
 the academy product reads sport wording from `sport(key)`.
 
+Sports are the domain registry's, not Oversight's own: `SportKey` is the `@academorix/domain` type (ten
+sports and `generic`, the registry's fallback, which Oversight words as "Other sports"), `SPORT_KEYS` is
+its list (`src/sports.ts`, held to `SPORTS` by `sports.test.ts`) and no screen or fixture writes a list of
+its own. Names come from the catalogue (`oversight.sport.<key>`, fifteen languages) with the registry's
+name as the fallback; a sport's own words (`terminology`) are the domain's and are never copied.
+
 | Field | Meaning |
 | --- | --- |
 | `country` | ISO 3166-1 alpha-2 |

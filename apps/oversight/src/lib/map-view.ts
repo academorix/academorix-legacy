@@ -1,9 +1,10 @@
-import type {
-  Band,
-  CoverageMinutes,
-  HeatMetric,
-  RegisterLicenceFilter,
-  SportKey,
+import {
+  SPORT_KEYS,
+  type Band,
+  type CoverageMinutes,
+  type HeatMetric,
+  type RegisterLicenceFilter,
+  type SportKey,
 } from "@academorix/oversight-api";
 
 /*
@@ -45,19 +46,7 @@ export const DEFAULT_LAYERS: readonly SwitchLayer[] = ["academies", "branches", 
 export const DEFAULT_COVERAGE_SPORT: SportKey = "swimming";
 export const DEFAULT_MINUTES: CoverageMinutes = 20;
 
-export const MAP_SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "karate",
-  "tennis",
-  "gymnastics",
-  "basketball",
-  "athletics",
-  "volleyball",
-  "padel",
-  "handball",
-  "other",
-];
+export const MAP_SPORTS: readonly SportKey[] = SPORT_KEYS;
 export const MAP_BANDS: readonly Band[] = ["meets", "improving", "below", "provisional", "none"];
 export const MAP_STATUSES: readonly RegisterLicenceFilter[] = [
   "any_licensed",

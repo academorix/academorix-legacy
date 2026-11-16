@@ -1,4 +1,5 @@
 import type { AcademyPage, RegisterRow, RegisterSummary } from "../contracts/academies";
+import { NAMED_SPORT_KEYS } from "../sports";
 import type { AcademyEntity } from "../contracts/entities";
 import type { ReportsThrough, SportKey } from "../contracts/common";
 import { PACK, REQUIREMENTS_TOTAL } from "./academies-data";
@@ -48,19 +49,8 @@ type Stored = Pick<FixtureState, "addedAcademies">;
 /** The first application serial the demo gives: the sample world's own go up to 0207. */
 export const FIRST_ADDED_SERIAL = 208;
 
-/** The sports an academy can be added with (the sport registry, without "other"). */
-export const ADD_SPORTS: readonly SportKey[] = [
-  "football",
-  "swimming",
-  "tennis",
-  "basketball",
-  "karate",
-  "volleyball",
-  "handball",
-  "padel",
-  "athletics",
-  "gymnastics",
-];
+/** The sports an academy can be added with: the registry's own, without `generic`. */
+export const ADD_SPORTS: readonly SportKey[] = NAMED_SPORT_KEYS;
 
 export const ADD_ROUTES: readonly ReportsThrough[] = ["academorix", "portal", "import"];
 export const ADD_NAME_LENGTH = { min: 3, max: 80 } as const;

@@ -306,7 +306,7 @@ function Nominations({ view }: { view: PathwayView }) {
 export function PathwayPanel({ session }: { session: OversightSession }) {
   const { t, text } = useI18n();
   const { date, pct } = useFmt();
-  const query = usePathway("swimming");
+  const query = usePathway();
   void session;
   return (
     <QueryState query={query} rows={10}>

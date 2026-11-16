@@ -13,7 +13,7 @@ import { figureParts } from "./figures";
 
 export const AGE_BANDS: readonly AgeBand[] = ["u8", "8_11", "12_15", "16_17"];
 
-/** The sports of the table, in the board's order; `other` is "other sports". */
+/** The sports of the table, in the board's order; `generic` is "other sports". */
 export const PARTICIPATION_SPORTS = [
   "football",
   "swimming",
@@ -25,17 +25,17 @@ export const PARTICIPATION_SPORTS = [
   "volleyball",
   "padel",
   "handball",
-  "other",
+  "generic",
 ] as const satisfies readonly SportKey[];
 export type ParticipationSport = (typeof PARTICIPATION_SPORTS)[number];
 
 /** How the "every other sport" total of an office splits (the board's national numbers). */
-const REST_SPLIT: Record<"athletics" | "volleyball" | "padel" | "handball" | "other", number> = {
+const REST_SPLIT: Record<"athletics" | "volleyball" | "padel" | "handball" | "generic", number> = {
   athletics: 640,
   volleyball: 611,
   padel: 421,
   handball: 378,
-  other: 770,
+  generic: 770,
 };
 
 /** Girls' share of each sport nationally (board CcParticipation); they add up to 7,199 girls. */
@@ -50,7 +50,7 @@ export const GIRLS_SHARE: Record<ParticipationSport, number> = {
   volleyball: 0.45,
   padel: 0.38,
   handball: 0.18,
-  other: 0.44,
+  generic: 0.44,
 };
 
 /** How each sport spreads over the four age bands before it is fitted to an area's margins. */
@@ -65,7 +65,7 @@ const AGE_PROFILE: Record<ParticipationSport, readonly number[]> = {
   volleyball: [0.1, 0.36, 0.42, 0.12],
   padel: [0.05, 0.3, 0.45, 0.2],
   handball: [0.06, 0.3, 0.44, 0.2],
-  other: [0.2, 0.36, 0.32, 0.12],
+  generic: [0.2, 0.36, 0.32, 0.12],
 };
 
 /**
@@ -126,7 +126,7 @@ export const RETENTION: Record<LeafSlot, { joined: number; after6: number; after
 };
 
 /**
- * The small place's table is the board's own: football, swimming, karate, handball and other
+ * The small place's table is the board's own: football, swimming, karate, handball and the rest
  * sports by age band. The two cells that cannot be shown beside the handball cell under the
  * floor are marked as the board marks them (raw values are the fixture's; they add up to the
  * board's totals).
@@ -139,7 +139,7 @@ export const UAQ_TABLE: readonly {
   { sport: "swimming", cells: [31, 46, 33, 10] },
   { sport: "karate", cells: [13, 27, 21, 9] },
   { sport: "handball", cells: [3, 14, 15, 6] },
-  { sport: "other", cells: [12, 22, 20, 8] },
+  { sport: "generic", cells: [12, 22, 20, 8] },
 ];
 /** The cells the board hides with the handball cell (row, column): all four are marked hidden. */
 export const UAQ_HIDDEN: readonly (readonly [number, number])[] = [
@@ -213,7 +213,7 @@ function sportCounts(f: ReturnType<typeof figureParts>[number]["figures"]): numb
     REST_SPLIT.volleyball,
     REST_SPLIT.padel,
     REST_SPLIT.handball,
-    REST_SPLIT.other,
+    REST_SPLIT.generic,
   ]);
   return [
     f.sports.football,

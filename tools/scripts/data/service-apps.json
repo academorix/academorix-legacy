@@ -1,0 +1,8 @@
+{
+  "$comment": [
+    "Input of tools/scripts/action-catalogue.mjs (platform foundations, F1): which ADR 0047 app a",
+    "service belongs to. A service that is not listed is core (app: null). The add-on manifests of",
+    "F4 are the source of these keys; this table only joins a service name to one."
+  ],
+  "services": {}
+}

@@ -69,6 +69,7 @@ export * from "./ai-top-ups";
 export * from "./ai-credits";
 export * from "./ai-hints";
 export * from "./ai-permissions";
+export * from "./risk";
 export * from "./organization-billing";
 export * from "./pricing-catalogue";
 export * from "./resident-pricing";

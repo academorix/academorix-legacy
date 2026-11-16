@@ -173,12 +173,12 @@ export function PagesTab({
               className="type-caption flex flex-wrap items-center gap-x-2 text-muted"
               role="status"
             >
-              {t.dynamic("console.website.filter.showing", "Sections shown: {shown} of {total}", {
+              {t("console.website.filter.showing", {
                 shown: narrowed.sections.length,
                 total: page.sections.length,
               })}
               <Button size="sm" variant="ghost" onPress={onClearFilters}>
-                {t.dynamic("console.website.filter.clear", "Clear filter")}
+                {t("console.website.filter.clear")}
               </Button>
             </p>
           ) : null}

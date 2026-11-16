@@ -197,7 +197,7 @@ function Resizer({
       aria-valuemax={max}
       aria-valuemin={min}
       aria-valuenow={value}
-      aria-valuetext={t.dynamic("console.website.resize.value", "{width} pixels wide", {
+      aria-valuetext={t("console.website.resize.value", {
         width: value,
       })}
       className={clsx(

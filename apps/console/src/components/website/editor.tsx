@@ -670,19 +670,13 @@ function EditorBody({
   // The secondary sidebar: the pages and sections (the list twin of the canvas), then Design and
   // Brand. Its head carries the counts (W2: no counts in a page header).
   const sectionTotal = doc.pages.reduce((n, p) => n + p.sections.length, 0);
-  const startCount = t.dynamic(
-    "console.website.start.count",
-    "{pages, plural, one {# page} other {# pages}} · {sections, plural, one {# section} other {# sections}}",
-    { pages: doc.pages.length, sections: sectionTotal },
-  );
+  const startCount = t("console.website.start.count", {
+    pages: doc.pages.length,
+    sections: sectionTotal,
+  });
   const startPanel = (headed: boolean) => (
     <>
-      {headed ? (
-        <PanelHead
-          count={startCount}
-          title={t.dynamic("console.website.start.head", "Pages and sections")}
-        />
-      ) : null}
+      {headed ? <PanelHead count={startCount} title={t("console.website.start.head")} /> : null}
       <div className={clsx("flex min-h-0 flex-1 flex-col", paused && "opacity-50")} inert={paused}>
         <EditorTabs
           ariaLabel={t("console.website.panel.start")}
@@ -750,7 +744,7 @@ function EditorBody({
     <EditorTabs
       ariaLabel={t("console.website.panel.end")}
       tabs={[
-        { id: "details", label: t.dynamic("console.website.aside.details", "Details") },
+        { id: "details", label: t("console.website.aside.details") },
         {
           id: "assistant",
           label: (
@@ -848,7 +842,7 @@ function EditorBody({
                 label={t("console.website.panel.start")}
                 max={startMax}
                 open={shown.start}
-                resizeLabel={t.dynamic("console.website.resize.start", "Resize the pages panel")}
+                resizeLabel={t("console.website.resize.start")}
                 side="start"
                 width={startP.width}
                 onWidth={startP.setWidth}
@@ -862,7 +856,7 @@ function EditorBody({
                 label={t("console.website.panel.end")}
                 max={endMax}
                 open={shown.end}
-                resizeLabel={t.dynamic("console.website.resize.end", "Resize the settings panel")}
+                resizeLabel={t("console.website.resize.end")}
                 side="end"
                 width={endP.width}
                 onWidth={endP.setWidth}
@@ -886,7 +880,7 @@ function EditorBody({
                 hideCancel
                 plain
                 subtitle={startCount}
-                title={t.dynamic("console.website.start.head", "Pages and sections")}
+                title={t("console.website.start.head")}
               >
                 <div className="flex min-h-0 flex-1 flex-col">{startPanel(false)}</div>
               </EditorDrawer>

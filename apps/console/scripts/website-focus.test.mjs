@@ -149,7 +149,7 @@ test("W4: one 48 px toolbar with the toggles at both ends, one lime primary, pan
 
 test("W2 and W3: no page header; the place is a breadcrumb and the views are one segmented control", () => {
   const top = read("top-bar.tsx");
-  assert.match(top, /aria-label=\{t\.dynamic\("console\.website\.crumb\.label"/);
+  assert.match(top, /aria-label=\{t\("console\.website\.crumb\.label"\)/);
   assert.match(top, /aria-current="page"/, "the page is the last part of the breadcrumb");
   assert.match(top, /<h1 className="sr-only">/, "the only heading is for screen readers");
   assert.doesNotMatch(top, /type-caption[^"]*text-muted">\{academyName\}/, "no subtitle line");

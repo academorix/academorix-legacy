@@ -115,7 +115,7 @@ export function TopBar({
   // The place, said once: "Website › Home". The academy's name is the crest's name and the
   // dialog's label; there is no title and no subtitle line (W2).
   const crumb = (
-    <nav aria-label={t.dynamic("console.website.crumb.label", "You are here")} className="min-w-0">
+    <nav aria-label={t("console.website.crumb.label")} className="min-w-0">
       <h1 className="sr-only">{t("console.website.title")}</h1>
       <ol className="flex min-w-0 items-center gap-1.5">
         {Crest && !compact ? (

@@ -92,14 +92,14 @@ export function EditorToolbar({
   const website = surface === "website";
   const current = pages.find((p) => p.id === pageId) ?? pages[0] ?? null;
   const startLabel = startShown
-    ? t.dynamic("console.website.toolbar.startHide", "Hide pages and sections")
-    : t.dynamic("console.website.toolbar.startShow", "Show pages and sections");
+    ? t("console.website.toolbar.startHide")
+    : t("console.website.toolbar.startShow");
   const endLabel = endShown
-    ? t.dynamic("console.website.toolbar.endHide", "Hide settings")
-    : t.dynamic("console.website.toolbar.endShow", "Show settings");
+    ? t("console.website.toolbar.endHide")
+    : t("console.website.toolbar.endShow");
   return (
     <div
-      aria-label={t.dynamic("console.website.toolbar.label", "Editor toolbar")}
+      aria-label={t("console.website.toolbar.label")}
       className="@container flex h-12 shrink-0 items-center gap-2 border-b border-separator bg-surface px-2"
       data-testid="website-toolbar"
       role="toolbar"
@@ -119,7 +119,7 @@ export function EditorToolbar({
       {website && current ? (
         <Dropdown>
           <Button
-            aria-label={t.dynamic("console.website.toolbar.page", "Page: {page}", {
+            aria-label={t("console.website.toolbar.page", {
               page: pageName(current),
             })}
             className="min-w-0 max-w-[240px] shrink justify-start gap-2"
@@ -136,7 +136,7 @@ export function EditorToolbar({
           </Button>
           <Dropdown.Popover className="max-h-80 min-w-[240px]" offset={8} placement="bottom start">
             <Dropdown.Menu
-              aria-label={t.dynamic("console.website.toolbar.pages", "Pages")}
+              aria-label={t("console.website.toolbar.pages")}
               selectedKeys={new Set([current.id])}
               selectionMode="single"
               onAction={(key) => onPickPage(String(key))}
@@ -223,19 +223,15 @@ function FilterMenu({
   const t = useT();
   const count = filters.size;
   const words: Record<SectionFilter, string> = {
-    hidden: t.dynamic("console.website.filter.hidden", "Hidden sections"),
-    live: t.dynamic("console.website.filter.live", "Sections from your academy"),
-    ai: t.dynamic("console.website.filter.ai", "AI drafts"),
+    hidden: t("console.website.filter.hidden"),
+    live: t("console.website.filter.live"),
+    ai: t("console.website.filter.ai"),
   };
-  const name = t.dynamic("console.website.toolbar.filter", "Filter");
+  const name = t("console.website.toolbar.filter");
   return (
     <Dropdown>
       <Button
-        aria-label={
-          count
-            ? t.dynamic("console.website.toolbar.filterCount", "Filter, {count} on", { count })
-            : name
-        }
+        aria-label={count ? t("console.website.toolbar.filterCount", { count }) : name}
         className="shrink-0"
         size="sm"
         variant="secondary"
@@ -250,7 +246,7 @@ function FilterMenu({
       </Button>
       <Dropdown.Popover className="min-w-[240px]" offset={8} placement="bottom end">
         <Dropdown.Menu
-          aria-label={t.dynamic("console.website.filter.title", "Show only")}
+          aria-label={t("console.website.filter.title")}
           selectedKeys={new Set<string>(filters)}
           selectionMode="multiple"
           onSelectionChange={(keys) => {
@@ -276,7 +272,7 @@ function MoreMenu({
   items: readonly { id: string; label: string; onAction: () => void }[];
 }) {
   const t = useT();
-  const label = t.dynamic("console.website.toolbar.more", "More");
+  const label = t("console.website.toolbar.more");
   return (
     <Dropdown>
       <Button isIconOnly aria-label={label} size="sm" variant="ghost">

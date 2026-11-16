@@ -24,7 +24,9 @@ export async function onTenantErasure(
     await getOrm(),
     msg,
     {
-      globalTables: { known_tenants: "tenant_id" },
+      // site_connect_requests: global by design (a plugin has no academy yet) but holds tenant_id and
+      // the approving member after a yes; the academy's rows go with it.
+      globalTables: { known_tenants: "tenant_id", site_connect_requests: "tenant_id" },
     },
   );
 }

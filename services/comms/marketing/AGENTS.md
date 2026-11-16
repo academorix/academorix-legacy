@@ -9,8 +9,11 @@
   athletes directly; minors are excluded there.
 - Personalisation is closed over `PERSONALISATION_FIELDS` (`@academorix/domain`). Never add a
   child's name, date of birth or any medical / safeguarding detail as a field.
-- No address, number, IP address or message body per recipient is stored here; results are
-  counts and statuses.
+- Campaigns and sends store no address, number, IP address or message body per recipient;
+  results are counts and statuses. The ONE exception is the website forms: `site_form_requests`
+  keeps the family's email or phone, the child's first name and the message until the code is
+  confirmed (then handed to people and cleared; an unconfirmed request is deleted after 24 h), and
+  `site_quote_asks` keeps a guardian's own words (PII rows below).
 - Website leads reach the Twenty CRM only through `crm-twenty.ts`: demo and DPA requests only
   (`CRM_KINDS`), with a UUID reference, carrying the landing's edge proof (`leadPolicy` in
   website-leads.ts; `edgeClient().trusted`), behind the global flag `marketing.crm.twenty` (read
@@ -64,3 +67,7 @@
 | Starter template colour, import and export file | `site_template_versions.colour` (migration 31, GLOBAL), the file in the operator's browser | public | platform content only: the file holds the structure, names and words, never an academy, a use row or an operator; the same checks run on import as on a screen; every export and import is in the operator trail with the key |
 | Website PDF added / removed lines (sites revamp wave 3j): who registered a download, when, and who took it off the website | `site_downloads.created_by` / `created_at` / `removed_at` / `removed_by` (migration 33, RLS ENABLE + FORCE) | pii | user ids only; the name is read from identity when the editor shows "Added 15 Nov 2026 by …" / "Removed … by …"; shown to website editors (`site.content.edit`); the file is deleted 30 days after nothing uses it |
 | Social post checks: whether a post link of a site still answers (`ok` / `gone`, when checked, since when gone) | `site_post_checks` (migration 33, RLS ENABLE + FORCE) | public | a public post link and a state, nothing about a person; written by the daily check (`site-post-checks.ts`, one guarded GET per link, `gone` only after 404 / 410); read to show "This post is no longer available" on the card and in the editor |
+| Native readers (name 2 to 80, date read) and the recording operator (id, display name as then) | `site_language_reads` (migration 35; global by design: platform content, no tenant column, no RLS) | pii | written only by operators with the `website_content` roster capability; the audit trail and the operator log hold the language code only, never a name; the reader's name never reaches the public site (it shows "read" and the date); an erased operator account's names become "Erased account" (`site-ops-erasure.ts`, `account-erased`); the reader is an outside adult and is removed on request (Ops "Clear") |
+| Operator names on a words change (author, sender, decider, chosen approver, as then) and on starter template versions (author, publisher: text only) | `site_word_versions`, `site_template_versions` (global by design) | pii (an operator's name) | operators with `website_content`; the ids stay and the names are replaced with "Erased account" when the account is erased (words history; template versions keep company authorship text and no id) |
+| Demo verification marks (academy and staff refs, a day) for the local and staging demo only | `site_demo_marks` (migration 37, RLS ENABLE + FORCE) | internal | no personal data; non-production only (`setSiteDemoMarks` refuses production); production reads the verification service through `services/lib/site-marks-source.ts` (no source registered yet, so no mark shows) |
+| The academy's own store app listing (store names, ids, review state) | `site_branded_apps` (migration 27, RLS ENABLE + FORCE) | public | no personal data; used only while the `branded_app` add-on runs (`site-app.ts`); the core's `tenant_add_ons` is the entitlement record, not this table |

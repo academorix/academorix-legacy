@@ -38,6 +38,7 @@
 | `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
 | `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
 | `trial_candidates.video_consent` (granted, guardian / trialist, who recorded it, when, text version) | PII (a decision)              | `leads.manage` staff and the team's coaches see the state; `leads.manage` / `registrations.review` record it (video.trialDay) after showing consent text B10 (`docs/policies/ai-consent-texts.md`), and a grant must name its current version (`trial-video-v1`, else failed_precondition); a refusal publishes `trial-video-consent-changed` and video-analysis deletes the trialist's clips and stats |
+| The website lead (parent name, email, phone; the child's first name only when typed; the session asked for) | `leads` (source `website`, `crm/website-lead.ts`) | PII | made only after the family confirmed the code, by the internal call marketing makes with the tenant it resolved from the host (never client input); never an account, guardian, athlete or child record, no marketing consent; staff with `leads.manage` / `registrations.review`; unconverted website leads are purged after 12 months |
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.

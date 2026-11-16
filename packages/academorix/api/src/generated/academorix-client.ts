@@ -537,6 +537,7 @@ export const CONTRACT_METHODS = {
   domainConnectOffer: { part: "AcademyAdminApi", service: "tenancy", endpoint: "GET /tenancy/domains/:domainId/connect", encore: ["tenancy.domainConnectOffer"], idempotent: false, resource: null, sensitive: false },
   downloadUrl: { part: "FilesApi", service: "files", endpoint: "GET /files/:fileId/download", encore: ["files.downloadUrl"], idempotent: false, resource: null, sensitive: false },
   draftStudioSession: { part: "StudioApi", service: "studio", endpoint: "POST /studio/ai/session-draft", encore: ["studio.draftStudioSession"], idempotent: true, resource: null, sensitive: false },
+  draftVenueFromText: { part: "FacilitiesApi", service: "facilities", endpoint: "POST /facilities/venues/:venueId/draft-from-text", encore: ["facilities.draftVenueFromText"], idempotent: true, resource: null, sensitive: false },
   dropGoal: { part: "GoalsApi", service: "development", endpoint: "PUT /development/goals/:goalId/drop", encore: ["development.dropGoal"], idempotent: true, resource: "goals", sensitive: false },
   editActivityComment: { part: "ActivityApi", service: "activity", endpoint: "PATCH /activity/comments/:id", encore: ["activity.editComment"], idempotent: true, resource: null, sensitive: false },
   editMessage: { part: "MessagingApi", service: "messaging", endpoint: "PATCH /messages/:messageId", encore: ["messaging.editMessage"], idempotent: true, resource: null, sensitive: false },

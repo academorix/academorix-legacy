@@ -419,6 +419,7 @@ export function createFixtureClient(
     domainConnectOffer: (...args) => run("domainConnectOffer", args),
     downloadUrl: (...args) => run("downloadUrl", args),
     draftStudioSession: (...args) => run("draftStudioSession", args),
+    draftVenueFromText: (...args) => run("draftVenueFromText", args),
     dropGoal: (...args) => run("dropGoal", args),
     editActivityComment: (...args) => run("editActivityComment", args),
     editMessage: (...args) => run("editMessage", args),

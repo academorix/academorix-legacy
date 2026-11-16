@@ -109,6 +109,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "documents_unknown_status",
   // facilities
   "facilities_academy_bills",
+  "facilities_ai_draft_unusable",
   "facilities_already_exists_here",
   "facilities_block_not_found",
   "facilities_booking_clash_cancel_them",
@@ -118,6 +119,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_confirm_to_book_anyway",
   "facilities_currency_must_be_3_letter",
   "facilities_customer_kind_is_internal_member_external",
+  "facilities_describe_venue_in_1_2000_characters",
   "facilities_date_is_yyyy_mm_dd",
   "facilities_facility_needs_name",
   "facilities_facility_not_found",

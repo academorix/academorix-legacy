@@ -833,6 +833,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /facilities/venues/:venueId/versions/:version/restore",
     impl: (c) => (i) => wire(c.enc.facilities.restoreVenueVersion(i.venueId, i.version, w(i))),
   },
+  draftVenueFromText: {
+    service: "facilities",
+    endpoint: "POST /facilities/venues/:venueId/draft-from-text",
+    impl: (c) => (i) => wire(c.enc.facilities.draftVenueFromText(i.venueId, w(i))),
+  },
   facilityDay: {
     service: "facilities",
     endpoint: "GET /facilities/day",

@@ -357,6 +357,32 @@ export interface VenueLiveShape {
   updatedAt: Iso;
 }
 
+/** One size or position the description did not state: the editor marks it "Check this" (E5). */
+export interface VenueDraftGuess {
+  /** A space id of the draft, or "plot" (the plot's size). */
+  spaceId: string;
+  /** width | depth | size | position | level | count | kind */
+  field: string;
+  reason: string;
+}
+
+export interface VenueDraftCheck {
+  topic: string;
+  level: "pass" | "warn" | "fail" | "info";
+  spaceId: string | null;
+  message: string;
+}
+
+/** The Assistant's draft of a venue from a description. Never saved by the call: the editor applies it when the person says so. */
+export interface VenueDraft {
+  model: VenueModel;
+  guessed: VenueDraftGuess[];
+  checks: VenueDraftCheck[];
+  /** The first answer needed the one repair round. */
+  repaired: boolean;
+  aiGenerated: boolean;
+}
+
 export interface FacilitiesApi {
   // venue shape (Venue in 3D)
   venues(): Promise<{ venues: VenueSummary[] }>;
@@ -371,6 +397,18 @@ export interface FacilitiesApi {
   restoreVenueVersion(
     input: Idempotent & { venueId: Id<"resource">; version: number },
   ): Promise<VenueShape>;
+  /**
+   * The Assistant drafts a venue from a description (E5; `facilities.manage` at the venue; needs the academy's AI on).
+   * Nothing is saved: the editor shows the draft and applies it to its in-memory model on "Use this draft".
+   */
+  draftVenueFromText(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      /** 1 to 2000 characters. */
+      text: string;
+      plotHint?: { width: number; depth: number };
+    },
+  ): Promise<VenueDraft>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   // console

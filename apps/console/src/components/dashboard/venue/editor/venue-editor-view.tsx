@@ -61,6 +61,7 @@ import { MetreField } from "./fields";
 import { plainName, useKindLabel } from "./kind-label";
 import { placeKind } from "./place";
 import type { CalibrationPoints, EditorMode, EditorTool, Selection, Underlay } from "./types";
+import { useVenueDescribe } from "./use-venue-describe";
 import { useVenueEditor, type VenueEditor } from "./use-venue-editor";
 
 /*
@@ -392,6 +393,18 @@ function EditorShell({
       }
     },
     [model.spaces, openAside],
+  );
+
+  // "Describe it" (E5): the Assistant's draft waits here until "Use this draft" (one undoable step)
+  const describe = useVenueDescribe(
+    editor.summary?.venueId,
+    model,
+    editor.commit,
+    () => {
+      setSelection(null);
+      setLevel(0);
+    },
+    editor.undo,
   );
 
   // Escape clears the choice (W7); undo and redo from the keyboard
@@ -767,6 +780,7 @@ function EditorShell({
             calibrating={calibrating}
             checks={checks}
             commit={editor.commit}
+            describe={describe}
             model={model}
             plotOrigin={plotOrigin}
             plotWidth={plotWidth}

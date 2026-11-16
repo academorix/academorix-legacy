@@ -8,18 +8,21 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Chip, Tabs } from "@heroui/react";
 
+import { AiMark } from "@/components/platform/ai-mark";
 import { useT } from "@/lib/i18n";
 
+import { DescribePanel } from "./describe-panel";
 import { PropertiesPanel } from "./properties-panel";
 import type { CalibrationPoints, Selection, Underlay } from "./types";
 import { UnderlayPanel } from "./underlay-panel";
+import type { VenueDescribe } from "./use-venue-describe";
 
 /*
  * The aside (W5): Properties of the selection, the venue's Checks live, and the tracing Underlay. Details of a
  * chosen shape open here and never in a dialog (W7).
  */
 
-export type AsideTab = "properties" | "checks" | "underlay";
+export type AsideTab = "properties" | "checks" | "underlay" | "describe";
 
 const ICON = {
   pass: CircleCheckFill,
@@ -53,6 +56,7 @@ export function EditorAside(p: {
   onCalibrating(on: boolean): void;
   points: CalibrationPoints;
   onApplyScale(realMetres: number): void;
+  describe: VenueDescribe;
 }) {
   const t = useT();
   const c = tally(p.checks);
@@ -62,13 +66,22 @@ export function EditorAside(p: {
       selectedKey={p.tab}
       onSelectionChange={(k) => p.onTab(k as AsideTab)}
     >
-      <Tabs.List aria-label={t("console.venueEditor.aside")} className="h-12 shrink-0 px-2">
+      <Tabs.List
+        aria-label={t("console.venueEditor.aside")}
+        className="h-12 shrink-0 overflow-x-auto px-2"
+      >
         <Tabs.Tab id="properties">{t("console.venueEditor.tab.properties")}</Tabs.Tab>
         <Tabs.Tab id="checks">
           {t("console.venueEditor.tab.checks")}
           {c.fail ? <span className="ms-1 tabular-nums text-danger">{c.fail}</span> : null}
         </Tabs.Tab>
         <Tabs.Tab id="underlay">{t("console.venueEditor.tab.underlay")}</Tabs.Tab>
+        <Tabs.Tab id="describe">
+          <span className="inline-flex items-center gap-1.5">
+            <AiMark size={16} />
+            {t("console.venueEditor.describe.tab")}
+          </span>
+        </Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="properties">
         <PropertiesPanel
@@ -95,6 +108,9 @@ export function EditorAside(p: {
           onCalibrating={p.onCalibrating}
           onChange={p.onUnderlay}
         />
+      </Tabs.Panel>
+      <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="describe">
+        <DescribePanel describe={p.describe} model={p.model} onSelect={p.onSelect} />
       </Tabs.Panel>
     </Tabs>
   );

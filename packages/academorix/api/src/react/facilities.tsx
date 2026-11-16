@@ -217,3 +217,15 @@ export const useVenueVersions = (venueId: Id<"resource"> | null) => {
 export const useSaveVenueDraft = () => useFacilityWrite("saveVenueDraft");
 export const usePublishVenue = () => useFacilityWrite("publishVenue");
 export const useRestoreVenueVersion = () => useFacilityWrite("restoreVenueVersion");
+/** The Assistant drafts a venue from a description (E5). Saves nothing: the editor applies the draft itself. */
+export const useDraftVenueFromText = () => {
+  const api = useApi();
+  return useMutation({
+    // A draft changes nothing on the server (it is metered once per key), so no query is refetched.
+    mutationFn: (input: WithoutKey<Arg<"draftVenueFromText">>) =>
+      api.draftVenueFromText({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+  });
+};

@@ -100,6 +100,8 @@ export const ROUTE_FITS = {
   publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
   restoreVenueVersion:
     fits<Fits<Out<"restoreVenueVersion">, Wire<"facilities", "restoreVenueVersion">>>(true),
+  draftVenueFromText:
+    fits<Fits<Out<"draftVenueFromText">, Wire<"facilities", "draftVenueFromText">>>(true),
   facilityDay: fits<Fits<Out<"facilityDay">, Wire<"facilities", "facilityDay">>>(true),
   facilityUtilisation:
     fits<Fits<Out<"facilityUtilisation">, Wire<"facilities", "facilityUtilisation">>>(true),

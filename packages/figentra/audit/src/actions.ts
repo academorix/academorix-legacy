@@ -1296,6 +1296,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
+  "venue.draft_suggested": a(
+    "Venue plan draft suggested by the Assistant",
+    "facilities",
+    "venue",
+    "view",
+  ),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),

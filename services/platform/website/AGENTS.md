@@ -38,8 +38,9 @@ The owner signs in to Ops only. Rules the design rests on:
   amounts or notes. A trail failure is logged, never thrown.
 - Public endpoints: `limit.ts` / `limit-rule.ts` (per visitor, 429 with `Retry-After`; the two POST beacons are
   tighter and only count: fixed path/kind/locale shapes, at most 300 paths per day, rows purged after 90 days by
-  the cron `website-content-counts-retention`). The landing's edge proof is not required on them yet
-  (`BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`): the counters are indicative until it is.
+  the cron `website-content-counts-retention`). Both need the landing's edge proof
+  (`x-academorix-edge-proof` = `EdgeWorkerSharedSecret`, `BEACON_NEEDS_EDGE_PROOF` on in `limit-rule.ts`); without it
+  they answer `website_not_found` and count nothing.
 - Crons live in `jobs.ts` (and are listed in `platform/support/cron-catalogue.ts`).
 - Secret: `SanityOpsToken` (Editor token for the content engine), read only through `readAppSecret`; unset =
   the bridge answers `website_content_unavailable` (503). Value set by the owner, never in a file.

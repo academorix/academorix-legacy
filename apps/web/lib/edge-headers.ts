@@ -12,3 +12,14 @@ export async function edgeForwardHeaders(): Promise<Record<string, string>> {
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   return ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : {};
 }
+
+/**
+ * Only the proof (no visitor address), for a call that has no visitor: a render's counting beacon
+ * (`POST /website/public/fallback-report`). The website service answers a beacon without it as if
+ * it did not exist, so an unset binding means the count is simply not recorded. Server only: the
+ * value is a Worker binding and never reaches the browser.
+ */
+export function edgeProofHeader(): Record<string, string> {
+  const proof = process.env.EDGE_WORKER_SHARED_SECRET;
+  return proof ? { "X-Academorix-Edge-Proof": proof } : {};
+}

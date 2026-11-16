@@ -519,12 +519,13 @@ export function FoundingApplyForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* the page's one lime action is the hero's "Apply": the form's own is the outline */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)]"
-          data-volt=""
+          className="relative h-12 rounded-(--radius) px-5 text-base"
           isPending={pending}
           size="lg"
           type="submit"
+          variant="outline"
         >
           {/* Loading: the spinner in place of the words, the button's size unchanged. */}
           <span className={cn(pending && "invisible")}>{form.submit}</span>

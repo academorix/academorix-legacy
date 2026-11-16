@@ -72,9 +72,10 @@ Public (no sign-in, rate limited): GET `/website/public/redirects` (the document
 The two POSTs are counted per path and day with no personal data. They accept only short, fixed shapes
 (`from`/`path` at most 200 characters of `[a-z0-9/_-.~%]`, `kind` from a closed list, `locale` en/ar/ru), keep at
 most 300 paths per kind and day (the rest count under `/other`), and the rows are purged after 90 days
-(cron `website-content-counts-retention`). The landing's edge proof (`x-academorix-edge-proof`) is not required
-on them yet (`BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, off): the counters are indicative until the landing
-sends it on both POSTs and the constant is turned on. They are not in `services/endpoints.json` (the hooks
+(cron `website-content-counts-retention`). Both POSTs need the landing's edge proof (header `x-academorix-edge-proof` = the secret `EdgeWorkerSharedSecret`,
+checked constant-time like marketing's website-leads; `BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, on): a call
+without it answers `not_found` (`website_not_found`) and counts nothing, so only our own landing writes counters
+(apps/web sends it on `fallback-report`; the Worker needs the `EDGE_WORKER_SHARED_SECRET` binding). They are not in `services/endpoints.json` (the hooks
 registry): every registry write must carry an idempotency key (`hooks-generator.mjs`), a counting beacon does
 not, and no screen calls them (the landing edge uses plain `fetch`).
 

@@ -24,9 +24,14 @@ export async function limited(rule: RateLimitRule): Promise<void> {
   await limitedAt(publicLimits, rule, ip);
 }
 
-/** `limited`, for a beacon that writes: also refuses a caller without the edge proof once required. */
+/**
+ * `limited`, for a beacon that writes: refuses a caller without the edge proof (`website_not_found`).
+ * Under `encore test` a call carries no headers at all (`skipIp`), so the proof is not asked there:
+ * the refusal itself is covered by `limit-rule.test.ts`.
+ */
 export async function limitedBeacon(rule: RateLimitRule): Promise<void> {
-  const refusal = beaconRefusal(caller().trusted);
+  const { ip, trusted } = caller();
+  const refusal = beaconRefusal(trusted || skipIp(ip));
   if (refusal) throw coded.notFound("website_not_found", refusal);
   await limited(rule);
 }

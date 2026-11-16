@@ -644,8 +644,10 @@
     inset-inline-start: -56px;
     width: 340px;
   }
+  /* hangs above the screen's title row: its bottom stays above the "Live" chip (the screen is scaled
+     to the stage, so the chip sits 16 to 30 px below the stage's top), in English and in Arabic */
   .hh-lift-top {
-    top: -34px;
+    top: -52px;
     inset-inline-start: 432px;
     width: 366px;
   }
@@ -1221,6 +1223,25 @@
 }
 .axl .hhc-big {
   clip-path: inset(-6px -12px -2px -12px);
+}
+/* On a phone the 1040 px screen is cut by the column's right edge on purpose (one panel shows); its
+   title line must not be: the sentence beside the title drops below it and wraps inside the first
+   panel's width instead of running out of the column. Unlayered, like the generated rules. */
+@media (max-width: 767px) {
+  .hh-stage .axl .hhc-ttl {
+    flex-wrap: wrap;
+    max-width: 320px;
+    gap: 6px 14px;
+  }
+  .hh-stage .axl .hhc-ttl span {
+    line-height: 1.3;
+  }
+  /* the day's console (640 px in a 350 px column) wraps its title line the same way */
+  .hd-con .axl .hha-ttl {
+    flex-wrap: wrap;
+    max-width: 330px;
+    gap: 4px 14px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion~="live"][data-live] .hh-lift {

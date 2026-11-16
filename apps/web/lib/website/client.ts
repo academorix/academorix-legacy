@@ -4,8 +4,9 @@
  *
  * It reaches the backend the way the help chat does (`app/api/help/route.ts`): the API origin from
  * `ACADEMORIX_API_URL` through `resolveApiMode`. A render has no visitor, so no forwarded address
- * (and no edge proof) is sent: the backend counts the Worker, and Next's data cache (60 s) keeps
- * the calls to a handful a minute. Reading `headers()` here would make every page dynamic.
+ * is sent (the reads carry no proof either; the one counting POST does, `edgeProofHeader`): the
+ * backend counts the Worker, and Next's data cache (60 s) keeps the calls to a handful a minute.
+ * Reading `headers()` here would make every page dynamic.
  *
  * Every read answers `{ status: "ok", data }`, or says why it did not:
  *   - `unconfigured`: no API origin in this environment (local fixtures, tests). Nothing failed, so
@@ -29,6 +30,7 @@ import type {
 import { resolveApiMode } from "@academorix/api/http";
 import { cache } from "react";
 
+import { edgeProofHeader } from "@/lib/edge-headers";
 import { sanityDisabled } from "@/lib/sanity/env";
 
 /** How long Next keeps a public read (the backend says the same: `max-age=60`). */
@@ -105,7 +107,10 @@ export async function reportFallback(
   try {
     await fetch(`${target.origin}/website/public/fallback-report`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      // A redirect must never carry the proof to another host. The backend accepts this beacon only
+      // with our Worker's proof (the same EDGE_WORKER_SHARED_SECRET binding the forms use).
+      redirect: "manual",
+      headers: { "content-type": "application/json", ...edgeProofHeader() },
       body: JSON.stringify({ kind, path, ...(locale ? { locale } : {}) }),
       cache: "no-store",
       signal: AbortSignal.timeout(REPORT_TIMEOUT_MS),

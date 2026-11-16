@@ -359,11 +359,12 @@ export function EnterpriseForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
+        {/* the page's one lime action is the hero's "Talk to us": the form's own is the outline */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
-          data-volt=""
+          className="relative h-12 rounded-(--radius) px-5 text-base active:scale-[0.98] motion-reduce:active:scale-100"
           isPending={pending}
           type="submit"
+          variant="outline"
         >
           <span className={cn(pending && "invisible")}>{copy.submit}</span>
           {pending ? (

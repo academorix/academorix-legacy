@@ -80,13 +80,13 @@ book (it still says "soon"). When the build lane marks them live in the price bo
 
 Ops > Website > **Fallbacks** lists what the public site served from a fallback in the last 7 days (the code price
 book, the last known places left, English words on a page with no Arabic or Russian) plus pages Ops can see are
-missing a language. Counts carry no visitor data and are kept 90 days. They are indicative until the landing
-sends its edge proof on the two counting calls (see below).
+missing a language. Counts carry no visitor data and are kept 90 days. The two counting calls are accepted only
+with the landing's edge proof; if the Worker's `EDGE_WORKER_SHARED_SECRET` binding is unset the counts stay empty.
 
 ## 8. Open items for others
 
-- Landing (`apps/web`): send the header `x-academorix-edge-proof` (value of `EdgeWorkerSharedSecret`) on
-  `POST /website/public/redirect-hit` and `POST /website/public/fallback-report`; then turn on
-  `BEACON_NEEDS_EDGE_PROOF` in `services/platform/website/limit-rule.ts`.
+- Landing (`apps/web`): done in code. `fallback-report` sends `x-academorix-edge-proof`; the Worker needs the
+  `EDGE_WORKER_SHARED_SECRET` binding (same value as `EdgeWorkerSharedSecret`). The landing does not yet send
+  `redirect-hit` (the redirect reader is not in apps/web); when it does it must send the same header.
 - Provider locations for Stripe and Cloudflare are not known yet: fill them in Ops > Website > **Providers**
   (they stay in the "owner gaps" report until then).

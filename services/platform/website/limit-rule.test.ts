@@ -1,7 +1,12 @@
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 
-import { RATE_LIMITED, retryAfterOf, type RateLimitKey } from "../../lib/rate-limit";
+import {
+  RATE_LIMITED,
+  edgeClientFrom,
+  retryAfterOf,
+  type RateLimitKey,
+} from "../../lib/rate-limit";
 import {
   BEACON_NEEDS_EDGE_PROOF,
   BEACON_RULE,
@@ -59,12 +64,28 @@ describe("public endpoint limits", () => {
     expect(new Set(buckets).size).toBe(buckets.length);
   });
 
-  it("the edge proof is not required yet (the landing does not send it); once required, no proof = refused", () => {
-    expect(BEACON_NEEDS_EDGE_PROOF).toBe(false);
-    expect(beaconRefusal(false)).toBeNull();
+  it("the beacons need the edge proof: no proof = refused, proof = accepted", () => {
+    expect(BEACON_NEEDS_EDGE_PROOF).toBe(true);
+    expect(beaconRefusal(false)).toContain("Academorix website");
     expect(beaconRefusal(true)).toBeNull();
-    expect(beaconRefusal(false, true)).toContain("Academorix website");
+    // the rule can still be relaxed explicitly (local tooling), and is a no-op when trusted
+    expect(beaconRefusal(false, false)).toBeNull();
     expect(beaconRefusal(true, true)).toBeNull();
+  });
+
+  it("a beacon is proven only by the shared secret (constant-time, 32+ characters, never a placeholder)", () => {
+    const secret = "s".repeat(40);
+    const headers = { "x-academorix-edge-proof": secret, "cf-connecting-ip": "203.0.113.9" };
+    expect(edgeClientFrom(headers, secret).trusted).toBe(true);
+    expect(
+      edgeClientFrom({ ...headers, "x-academorix-edge-proof": "x".repeat(40) }, secret).trusted,
+    ).toBe(false);
+    expect(edgeClientFrom({ "cf-connecting-ip": "203.0.113.9" }, secret).trusted).toBe(false);
+    // unset or placeholder secret on the server: nothing is proven
+    expect(edgeClientFrom(headers, undefined).trusted).toBe(false);
+    expect(
+      edgeClientFrom({ ...headers, "x-academorix-edge-proof": "changeme" }, "changeme").trusted,
+    ).toBe(false);
   });
 
   it("counter rows are kept for a bounded time", () => {

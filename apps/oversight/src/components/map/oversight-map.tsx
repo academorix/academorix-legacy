@@ -669,6 +669,13 @@ function clash(a: Shape, b: Shape, gap: number): boolean {
   );
 }
 
+/**
+ * How far a ring or a pin may be moved from its true place (px). Past it the mark stays where it
+ * is, touching its neighbour, and the NAME gives way instead: a mark is never hidden and never
+ * drawn somewhere it is not.
+ */
+const MAX_MOVE = 28;
+
 /** The nearest offset (within `reach` pixels) at which `me` touches none of `others`; none if it already touches nothing or nothing is free. */
 function freeSpot(me: Shape, others: readonly Shape[], reach: number): [number, number] | null {
   const touches = (dx: number, dy: number) =>
@@ -704,7 +711,7 @@ export function spreadMarks(root: HTMLElement) {
   const placed: Shape[] = [];
   for (const r of rings) {
     const me: Shape = { box: boxOf(r.part), round: true };
-    const by = freeSpot(me, placed, 160);
+    const by = freeSpot(me, placed, MAX_MOVE);
     move(r.el, by);
     placed.push(by ? { ...me, box: shiftBox(me.box, by[0], by[1]) } : me);
   }
@@ -748,7 +755,7 @@ export function spreadMarks(root: HTMLElement) {
   const marks: Shape[] = [];
   for (const el of pins) {
     const me: Shape = { box: boxOf(el), round: false };
-    const by = freeSpot(me, [...placed, ...shown, ...marks], 120);
+    const by = freeSpot(me, [...placed, ...shown, ...marks], MAX_MOVE);
     move(el, by);
     marks.push(by ? { ...me, box: shiftBox(me.box, by[0], by[1]) } : me);
   }

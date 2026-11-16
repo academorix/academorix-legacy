@@ -8,6 +8,8 @@ import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
 import { academyViewers, signInAsAcademy } from "./academy-side";
 import { requireOpenGate } from "./onboarding";
+import { simulateKeyRequest } from "./api-keys";
+import { opsOf } from "./ops-state";
 import { figuresOf } from "./figures";
 import { openAlertCounts } from "./overview";
 import { inReach } from "./reach";
@@ -172,6 +174,16 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         }
         if (revokeCurrentSession) session.endedAt = now;
       }),
+    setCallProvider: ({ status, idempotencyKey }) =>
+      rt.write("demo.setCallProvider", idempotencyKey, () => {
+        if (!["up", "degraded", "down"].includes(status))
+          throw new ApiError("invalid_argument", "Up, degraded or down.");
+        opsOf(rt).callProvider = status;
+      }),
+    simulateApiKeyRequest: ({ secret, scope, idempotencyKey }) =>
+      rt.write("demo.simulateApiKeyRequest", idempotencyKey, () =>
+        simulateKeyRequest(rt, secret, scope),
+      ),
     resetDemoData: ({ idempotencyKey }) =>
       rt.write("demo.resetDemoData", idempotencyKey, () => rt.reset()),
   };

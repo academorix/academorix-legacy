@@ -1,15 +1,19 @@
 import type {
+  AgentAvailability,
   CallsApi,
   CallAcademy,
+  CallDeskState,
   CallScript,
+  CallSession,
   Complaint,
   ComplaintRow,
 } from "../contracts/calls";
-import { CALLER_RELATIONS, COMPLAINT_TOPICS } from "../contracts/calls";
+import { CALL_OUTCOMES, CALLER_RELATIONS, COMPLAINT_TOPICS } from "../contracts/calls";
 import type { PublicRegisterEntry } from "../contracts/register";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
-import { LOCAL_NOW, LOCAL_TODAY } from "./base";
+import { LOCAL_NOW, LOCAL_TODAY, OFFICES } from "./base";
+import { opsOf, type OpsState, type StoredCallSession } from "./ops-state";
 import {
   holdsContact,
   isPhone,
@@ -28,9 +32,140 @@ import type { Caller, FixtureRuntime } from "./runtime";
  * typed. A safety call and an unlicensed operator each raise one serious alert.
  */
 
-const DESK_SECONDS_SINCE_START = 240;
-const CALL_STARTED = "2026-11-14T16:36:00";
 const REPLY_DAYS = 2;
+
+/*
+ * The call script (the fixture's stand-in for the telephony provider). From the moment the desk is
+ * first read, three inbound calls arrive in every cycle of six minutes, at fixed offsets, each
+ * ringing for forty seconds (then missed unless answered). Everything is worked out from the clock
+ * (`rt.now()`), so a test moves it and a screen polling `getCallDesk` sees the same thing a real
+ * provider's events would produce.
+ */
+const CYCLE_S = 360;
+const OFFSETS_S = [8, 140, 260] as const;
+const RING_S = 40;
+const WRAP_S = 45;
+const FIRST_SERIAL = 7;
+const SERIAL_AT = /^CALL-2026-(\d{4})$/;
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** When the nth scripted call starts (clock ms). */
+const startOf = (epoch: number, n: number) =>
+  epoch + (Math.floor(n / OFFSETS_S.length) * CYCLE_S + OFFSETS_S[n % OFFSETS_S.length]!) * 1000;
+
+const callIdOf = (n: number) => `CALL-2026-${String(FIRST_SERIAL + n).padStart(4, "0")}`;
+
+/** How many scripted calls have started by `now`. */
+function startedBy(epoch: number, now: number): number {
+  const cycles = Math.floor((now - epoch) / (CYCLE_S * 1000));
+  let n = Math.max(0, cycles) * OFFSETS_S.length;
+  while (startOf(epoch, n) <= now) n += 1;
+  return n;
+}
+
+/** The call script's clock: started when the desk is first read, kept with the demo. */
+const epochOf = (rt: FixtureRuntime): number => {
+  const ops = opsOf(rt);
+  ops.callClockStart ??= rt.now();
+  return ops.callClockStart;
+};
+
+/** One scripted call as the desk shows it at `now`. */
+function sessionAt(
+  rt: FixtureRuntime,
+  caller: Caller,
+  epoch: number,
+  n: number,
+  now: number,
+): CallSession {
+  const { world } = caller;
+  const ops: OpsState = opsOf(rt);
+  const callId = callIdOf(n);
+  const started = startOf(epoch, n);
+  const stored: StoredCallSession | undefined = ops.callSessions[callId];
+  const base = {
+    callId,
+    startedAt: iso(started),
+    callerMasked: maskPhone(`${world.def.ownerPhonePrefix}${String(10 + ((n * 37) % 90))}`),
+    queue: { officeId: world.officeOf[OFFICES[n % OFFICES.length]!].id },
+    elapsedSeconds: Math.max(0, Math.floor((now - started) / 1000)),
+    logged: {
+      complaints: stored?.complaints.length ?? 0,
+      unlicensed: stored?.unlicensed ?? 0,
+      safety: stored?.safety ?? 0,
+    },
+  };
+  if (!stored || stored.answeredAt === null) {
+    const left = Math.ceil((started + RING_S * 1000 - now) / 1000);
+    return left > 0
+      ? { ...base, state: "ringing", ringSecondsLeft: left }
+      : { ...base, state: "missed", elapsedSeconds: RING_S };
+  }
+  const agent = stored.answeredBy ? world.officialRef(stored.answeredBy) : undefined;
+  const answered = { ...base, answeredAt: iso(stored.answeredAt), ...(agent ? { agent } : {}) };
+  if (stored.endedAt === null) return { ...answered, state: "open" };
+  const wrapLeft = Math.ceil((stored.endedAt + WRAP_S * 1000 - now) / 1000);
+  const ended = {
+    ...answered,
+    endedAt: iso(stored.endedAt),
+    elapsedSeconds: Math.floor((stored.endedAt - started) / 1000),
+    ...(stored.outcome ? { outcome: stored.outcome } : {}),
+  };
+  return wrapLeft > 0
+    ? { ...ended, state: "wrapping", wrapSecondsLeft: wrapLeft }
+    : { ...ended, state: "ended" };
+}
+
+/** The desk at `now`: the queue, the agent's own call, the recent ones and the provider. */
+function deskOf(rt: FixtureRuntime, caller: Caller): CallDeskState {
+  const { world, official } = caller;
+  const ops = opsOf(rt);
+  const now = rt.now();
+  const epoch = epochOf(rt);
+  const total = startedBy(epoch, now);
+  const provider = ops.callProvider;
+  const all: CallSession[] = [];
+  for (let n = Math.max(0, total - 12); n < total; n += 1)
+    all.push(sessionAt(rt, caller, epoch, n, now));
+  const mine = all.find(
+    (c) =>
+      (c.state === "open" || c.state === "wrapping") &&
+      c.agent?.id === world.officialRef(official.key).id,
+  );
+  const availability: AgentAvailability = mine
+    ? "busy"
+    : (ops.agentAvailability[official.id] ?? "available");
+  // A provider that is down delivers nothing new: the queue is empty until it is back.
+  const queue = provider === "down" ? [] : all.filter((c) => c.state === "ringing");
+  const recent = all
+    .filter((c) => c.state === "ended" || c.state === "missed")
+    .reverse()
+    .slice(0, 5);
+  return {
+    provider: { status: provider, checkedAt: iso(now) },
+    agent: { official: world.officialRef(official.key), availability },
+    queue,
+    session: mine ?? null,
+    recent,
+    retryAfterSeconds: provider === "down" ? 15 : queue.length || mine ? 2 : 5,
+  };
+}
+
+/** The agent's own call that a log may link to: open or wrapping, theirs, else the right refusal. */
+function linkedCall(rt: FixtureRuntime, caller: Caller, callId: string): StoredCallSession {
+  const known = SERIAL_AT.exec(String(callId ?? ""));
+  const n = known ? Number(known[1]) - FIRST_SERIAL : -1;
+  const epoch = epochOf(rt);
+  if (n < 0 || n >= startedBy(epoch, rt.now())) throw notFound();
+  const stored = opsOf(rt).callSessions[callId];
+  // Another agent's call is the same answer as one that does not exist.
+  if (stored && stored.answeredBy !== caller.official.key) throw notFound();
+  const state = sessionAt(rt, caller, epoch, n, rt.now()).state;
+  if (!stored || (state !== "open" && state !== "wrapping"))
+    throw new ApiError("failed_precondition", "This call is not open.", [], "call_not_open");
+  return stored;
+}
 
 const fail = (field: string, message: string): ApiError =>
   new ApiError("invalid_argument", "Some fields need another look.", [{ field, message }]);
@@ -92,8 +227,13 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
         const { world, official } = caller;
         const mine = (list: readonly { by: string }[]) =>
           list.filter((x) => x.by === official.key).length;
+        const desk = deskOf(rt, caller);
         return {
-          call: { startedAt: world.at(CALL_STARTED), elapsedSeconds: DESK_SECONDS_SINCE_START },
+          ...desk,
+          // Deprecated: the old always-open call, now the answered call or "none" (0 elapsed).
+          call: desk.session
+            ? { startedAt: desk.session.startedAt, elapsedSeconds: desk.session.elapsedSeconds }
+            : { startedAt: iso(rt.now()), elapsedSeconds: 0 },
           operator: world.officialRef(official.key),
           relations: CALLER_RELATIONS,
           topics: COMPLAINT_TOPICS,
@@ -106,6 +246,94 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
           },
           can: { log: official.can.logCalls },
         };
+      }),
+
+    answerCall: ({ callId, idempotencyKey }) =>
+      rt.write("answerCall", idempotencyKey, () => {
+        const caller = rt.caller("calls");
+        const { official } = caller;
+        if (!official.can.logCalls)
+          throw new ApiError("permission_denied", "Your role cannot take a call.");
+        const ops = opsOf(rt);
+        const known = SERIAL_AT.exec(String(callId ?? ""));
+        const n = known ? Number(known[1]) - FIRST_SERIAL : -1;
+        const epoch = epochOf(rt);
+        const now = rt.now();
+        if (n < 0 || n >= startedBy(epoch, now)) throw notFound();
+        const before = sessionAt(rt, caller, epoch, n, now);
+        // The same agent answering again answers the call as it is (a double press).
+        if (ops.callSessions[callId]?.answeredBy === official.key) return before;
+        if (before.state !== "ringing")
+          throw new ApiError(
+            "failed_precondition",
+            "This call is no longer ringing.",
+            [],
+            "call_not_ringing",
+          );
+        if (ops.callProvider === "down")
+          throw new ApiError(
+            "failed_precondition",
+            "The phone system is down.",
+            [],
+            "provider_down",
+          );
+        const desk = deskOf(rt, caller);
+        if (desk.session)
+          throw new ApiError("failed_precondition", "You are already on a call.", [], "agent_busy");
+        if (desk.agent.availability !== "available")
+          throw new ApiError(
+            "failed_precondition",
+            "You are not taking calls.",
+            [],
+            "agent_unavailable",
+          );
+        ops.callSessions[callId] = {
+          callId,
+          index: n,
+          answeredAt: now,
+          answeredBy: official.key,
+          endedAt: null,
+          outcome: null,
+          complaints: [],
+          unlicensed: 0,
+          safety: 0,
+        };
+        return sessionAt(rt, caller, epoch, n, now);
+      }),
+
+    endCall: ({ callId, outcome, idempotencyKey }) =>
+      rt.write("endCall", idempotencyKey, () => {
+        const caller = rt.caller("calls");
+        if (!caller.official.can.logCalls)
+          throw new ApiError("permission_denied", "Your role cannot take a call.");
+        if (!CALL_OUTCOMES.includes(outcome))
+          throw fail("outcome", "Choose what became of the call.");
+        const known = SERIAL_AT.exec(String(callId ?? ""));
+        const n = known ? Number(known[1]) - FIRST_SERIAL : -1;
+        const epoch = epochOf(rt);
+        const now = rt.now();
+        if (n < 0 || n >= startedBy(epoch, now)) throw notFound();
+        const stored = opsOf(rt).callSessions[callId];
+        if (stored && stored.answeredBy !== caller.official.key) throw notFound();
+        if (!stored)
+          throw new ApiError("failed_precondition", "This call is not open.", [], "call_not_open");
+        // Ending a call that is over answers it unchanged.
+        if (stored.endedAt === null) {
+          stored.endedAt = now;
+          stored.outcome = outcome;
+        }
+        return sessionAt(rt, caller, epoch, n, now);
+      }),
+
+    setAgentAvailability: ({ availability, idempotencyKey }) =>
+      rt.write("setAgentAvailability", idempotencyKey, () => {
+        const caller = rt.caller("calls");
+        if (!caller.official.can.logCalls)
+          throw new ApiError("permission_denied", "Your role cannot take a call.");
+        if (!["available", "away", "offline"].includes(availability))
+          throw fail("availability", "Available, away or offline.");
+        opsOf(rt).agentAvailability[caller.official.id] = availability;
+        return deskOf(rt, caller);
       }),
 
     lookupCallAcademy: ({ query }) =>
@@ -173,6 +401,8 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
           throw new ApiError("permission_denied", "Your role cannot log a call.");
         const academy = world.academies.find((a) => a.id === input.academyId);
         if (!academy || academy.licence.status === "applicant") throw notFound();
+        // The call it is logged on: checked before anything is kept.
+        const call = input.callId !== undefined ? linkedCall(rt, caller, input.callId) : null;
         const problems: ApiFieldError[] = [];
         const text = (input.text ?? "").trim();
         refuseAPerson("text", text);
@@ -199,10 +429,13 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
           closed: false,
           callback: input.callbackNumber ? maskPhone(input.callbackNumber) : null,
           academyTold: input.academyMayBeTold ? addDays(LOCAL_TODAY, REPLY_DAYS) : null,
+          ...(call ? { callId: call.callId } : {}),
         };
         rt.state.calls = { ...rt.state.calls, complaints: [stored, ...rt.state.calls.complaints] };
+        call?.complaints.push(stored.id);
         return {
           ...complaintRow(caller, stored),
+          ...(call ? { callId: call.callId } : {}),
           academy: { id: academy.id, name: academy.name },
           relation: stored.relation,
           callback: stored.callback ? { masked: stored.callback } : null,
@@ -213,9 +446,11 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
 
     logUnlicensedOperator: (input) =>
       rt.write("logUnlicensedOperator", input.idempotencyKey, () => {
-        const { world, official } = rt.caller("calls");
+        const caller = rt.caller("calls");
+        const { world, official } = caller;
         if (!official.can.logCalls)
           throw new ApiError("permission_denied", "Your role cannot log a call.");
+        const call = input.callId !== undefined ? linkedCall(rt, caller, input.callId) : null;
         const text = (input.description ?? "").trim();
         refuseAPerson("description", text);
         if (text.length < 20 || text.length > 500)
@@ -229,9 +464,12 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
           at: LOCAL_NOW,
           by: official.key,
           callback: input.callbackNumber ? maskPhone(input.callbackNumber) : null,
+          ...(call ? { callId: call.callId } : {}),
         };
         rt.state.calls = { ...rt.state.calls, unlicensed: [entry, ...rt.state.calls.unlicensed] };
+        if (call) call.unlicensed += 1;
         return {
+          ...(call ? { callId: call.callId } : {}),
           id: entry.id,
           at: world.at(entry.at),
           by: world.officialRef(official.key),
@@ -242,9 +480,11 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
 
     logSafetyCall: (input) =>
       rt.write("logSafetyCall", input.idempotencyKey, () => {
-        const { world, official } = rt.caller("calls");
+        const caller = rt.caller("calls");
+        const { world, official } = caller;
         if (!official.can.logCalls)
           throw new ApiError("permission_denied", "Your role cannot log a call.");
+        const call = input.callId !== undefined ? linkedCall(rt, caller, input.callId) : null;
         if (input.handling !== "transferred" && input.handling !== "self")
           throw fail("handling", "Transferred, or called by yourself.");
         const academy = input.academyId
@@ -257,9 +497,12 @@ export function callsFixture(rt: FixtureRuntime): CallsApi {
           by: official.key,
           academy: academy?.key ?? null,
           handling: input.handling,
+          ...(call ? { callId: call.callId } : {}),
         };
         rt.state.calls = { ...rt.state.calls, safety: [entry, ...rt.state.calls.safety] };
+        if (call) call.safety += 1;
         return {
+          ...(call ? { callId: call.callId } : {}),
           id: entry.id,
           at: world.at(entry.at),
           handling: entry.handling,

@@ -5,6 +5,11 @@ import type { AcademySideApi } from "./academy-side";
 import type { AppealsApi } from "./appeals";
 import type { AlertRulesApi } from "./alertrules";
 import type { AlertsApi } from "./alerts";
+import type { ApiKeysApi } from "./api-keys";
+import type { ApplicationsApi } from "./applications";
+import type { BoundaryImportApi } from "./boundary-import";
+import type { DirectoryApi } from "./directory";
+import type { LiveApi } from "./live";
 import type { CustomChainsApi } from "./customchains";
 import type { DeliveriesApi } from "./deliveries";
 import type { CustomConnectionsApi } from "./customconnections";
@@ -139,6 +144,11 @@ export interface OversightCallSet
     AlertsApi,
     CustomChainsApi,
     CustomConnectionsApi,
+    ApiKeysApi,
+    ApplicationsApi,
+    BoundaryImportApi,
+    DirectoryApi,
+    LiveApi,
     AlertRulesApi,
     AcademyRecordApi,
     NationalApi,
@@ -250,6 +260,9 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   logComplaint: "calls",
   logUnlicensedOperator: "calls",
   logSafetyCall: "calls",
+  answerCall: "calls",
+  endCall: "calls",
+  setAgentAvailability: "calls",
   getParticipation: "participation",
   getPathway: "participation",
   getSafeguarding: "safeguarding",
@@ -444,6 +457,9 @@ export const OVERSIGHT_WRITES = [
   "logComplaint",
   "logUnlicensedOperator",
   "logSafetyCall",
+  "answerCall",
+  "endCall",
+  "setAgentAvailability",
   "requestSafeguardingLead",
   "contactSafeguardingLead",
   "recordReportExport",

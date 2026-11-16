@@ -310,3 +310,36 @@ export {
   useStandardPack,
   useStandardPacks,
 } from "./standards";
+export { useAnswerCall, useEndCall, useSetAgentAvailability } from "./calls";
+export { useApiKeys, useCreateApiKey, useRevokeApiKey, useRotateApiKey } from "./api-keys";
+export {
+  useDirectoryConnection,
+  useProvisioningStatus,
+  useRunProvisioningSync,
+  useSaveDirectoryConnection,
+} from "./directory";
+export { useTestConnection } from "./customadmin";
+export {
+  useApplyBoundaryImport,
+  useBoundaryImport,
+  useDiscardBoundaryImport,
+  useStartBoundaryImport,
+} from "./boundary-import";
+export {
+  useApplication,
+  useApplications,
+  useDecideApplication,
+  useRequestMoreInformation,
+  useStartRegistration,
+} from "./applications";
+export { useFileAppealAsAcademy, usePortalAppeal, usePortalCases } from "./portal";
+export { useAssistantRun, useStartAssistantRun, useStopAssistantRun } from "./assistant";
+export {
+  changeFeedDelayMs,
+  changeFeedStep,
+  surfaceIsStale,
+  useChanges,
+  useLiveStatus,
+  worstConnection,
+  type ChangeFeedStep,
+} from "./live";

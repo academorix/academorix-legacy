@@ -424,3 +424,36 @@ export function medianOf(leaves: readonly LeafSlot[]): number {
 export function officeFigures(office: OfficeSlot): OfficeFigures {
   return OFFICE_FIGURES[office];
 }
+
+/**
+ * Runs a call with the academies approved in the demo counted like the sample world's own: each
+ * adds one academy, one licensed academy and one provisional one (it has no score yet) to its
+ * smallest area, its office and the map's clusters. The tables above are the sample world's and are
+ * module-wide, so the numbers are raised for the length of the call and put back after it, and the
+ * answer is copied before they are (a nested object of the tables must not change under it). With
+ * nothing approved this only calls `run`.
+ */
+export function withApprovedFigures<T>(approved: readonly LeafSlot[], run: () => T): T {
+  if (!approved.length) return run();
+  const raise = (by: 1 | -1) => {
+    for (const leaf of approved) {
+      const office = OFFICE_FIGURES[LEAF_OFFICE[leaf]];
+      const part = LEAF_FIGURES[leaf];
+      const cluster = LEAF_CLUSTERS[leaf];
+      for (const f of [office, part]) {
+        f.academies += by;
+        f.licensed += by;
+        f.provisional += by;
+      }
+      cluster.academies += by;
+      cluster.bands.provisional += by;
+    }
+  };
+  raise(1);
+  try {
+    const out = run();
+    return out === undefined ? out : (JSON.parse(JSON.stringify(out)) as T);
+  } finally {
+    raise(-1);
+  }
+}

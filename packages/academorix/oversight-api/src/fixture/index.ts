@@ -5,6 +5,11 @@ import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
 import { alertRulesFixture } from "./alertrules";
 import { alertsFixture } from "./alerts";
+import { apiKeysFixture } from "./api-keys";
+import { applicationsFixture } from "./applications";
+import { boundaryImportFixture } from "./boundary-import";
+import { directoryFixture } from "./directory";
+import { liveFixture } from "./live";
 import { customChainsFixture } from "./customchains";
 import { deliveriesFixture } from "./deliveries";
 import { customConnectionsFixture } from "./customconnections";
@@ -91,6 +96,11 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...alertsFixture(rt),
     ...customChainsFixture(rt),
     ...customConnectionsFixture(rt),
+    ...apiKeysFixture(rt),
+    ...applicationsFixture(rt),
+    ...boundaryImportFixture(rt),
+    ...directoryFixture(rt),
+    ...liveFixture(rt),
     ...alertRulesFixture(rt),
     ...academyRecordFixture(rt),
     ...compareFixture(rt),

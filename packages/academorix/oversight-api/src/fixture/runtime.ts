@@ -24,7 +24,7 @@ import { DEFAULT_OFFICIAL, type LeafSlot, type OfficialKey } from "./base";
 import type { StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
 import { freshCallsState, type CallsState } from "./calls-data";
-import type { StoredAddedAcademy } from "./academies-added";
+import { approvedLeaves, type StoredAddedAcademy } from "./academies-added";
 import type { StoredAcademyNote } from "./academy-notes";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
@@ -35,6 +35,8 @@ import { freshAcademySideState, type AcademySideState } from "./academy-side-dat
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
 import type { StoredPortalReport } from "./portal";
 import { freshFilesState, type FilesState } from "./files-data";
+import { withApprovedFigures } from "./figures";
+import { freshOpsState, recordWrite, type OpsState } from "./ops-state";
 import type { StoredReportExport, StoredReportSchedule } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
@@ -186,6 +188,12 @@ export interface FixtureState {
   academySide: AcademySideState;
   /** Uploads, files, export jobs and deliveries (FILES, EXPORTS, sends): `fixture/files-data.ts`. */
   files: FilesState;
+  /**
+   * The call desk's clock and sessions, API keys, the directory connection, connection states,
+   * boundary imports, applications, the academy's appeals, the Assistant's runs and the change
+   * feed: `fixture/ops-state.ts` (read it through `opsOf`).
+   */
+  ops: OpsState;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -244,6 +252,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   onboarding: freshOnboardingState(),
   academySide: freshAcademySideState(),
   files: freshFilesState(),
+  ops: freshOpsState(),
 });
 
 /** The signed-in official and the world as their authority sees it. */
@@ -529,6 +538,8 @@ export class FixtureRuntime {
     if (this.replays.has(replayKey)) return clone(this.replays.get(replayKey) as T);
     const result = this.inCall(method, apply);
     this.replays.set(replayKey, result);
+    // The change feed's own record of the write (the method only).
+    if (!method.startsWith("demo.")) recordWrite(this, method);
     // A person acted: the idle lifetime starts again (a read never does, so polling cannot keep
     // a session open).
     if (!method.startsWith("demo.")) touchSession(this);
@@ -543,7 +554,8 @@ export class FixtureRuntime {
     const before = this.method;
     this.method = method;
     try {
-      return run();
+      // Academies approved in the demo are counted like the sample world's own, for this call.
+      return withApprovedFigures(approvedLeaves(this.state, this.world()), run);
     } finally {
       this.method = before;
     }

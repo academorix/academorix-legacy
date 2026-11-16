@@ -37,6 +37,10 @@ export interface StoredAddedAcademy {
   /** The day it was added. */
   on: string;
   by: OfficialKey;
+  /** Set when the application was approved (`decideApplication`): the academy is then licensed. */
+  approved?: { on: string; licenceNumber: string; validTo: string };
+  /** Set when the application was declined: the applicant leaves the register's list. */
+  declinedOn?: string;
 }
 
 type Stored = Pick<FixtureState, "addedAcademies">;
@@ -63,6 +67,10 @@ export const ADD_NAME_LENGTH = { min: 3, max: 80 } as const;
 
 export const addedOf = (state: Stored): readonly StoredAddedAcademy[] => state.addedAcademies ?? [];
 
+/** The academies added that are still on the register: a declined application leaves it. */
+export const addedLive = (state: Stored): readonly StoredAddedAcademy[] =>
+  addedOf(state).filter((a) => !a.declinedOn);
+
 export const addedIdOf = (a: StoredAddedAcademy) => `aca_new_${a.serial.replace("-", "_")}`;
 
 export const addedNumberOf = (world: World, a: StoredAddedAcademy) =>
@@ -81,7 +89,7 @@ export const isAdded = (a: { id: string }) => a.id.startsWith("aca_new_");
 
 /** The academies added in the demo inside these areas, as the register's list handles them. */
 export function addedIn(world: World, state: Stored, leaves: readonly LeafSlot[]): WorldAcademy[] {
-  return addedOf(state)
+  return addedLive(state)
     .filter((a) => {
       const leaf = leafOfArea(world, a.areaId);
       return leaf !== undefined && leaves.includes(leaf);
@@ -104,10 +112,30 @@ export function worldAcademy(world: World, a: StoredAddedAcademy): WorldAcademy 
     athletes: null,
     branches: [],
     reportsThrough: a.reportsThrough,
-    licence: { number: addedNumberOf(world, a), status: "applicant", date: a.on },
-    band: "none",
+    licence: a.approved
+      ? {
+          number: a.approved.licenceNumber,
+          status: "licensed",
+          date: a.approved.on,
+          validTo: a.approved.validTo,
+        }
+      : { number: addedNumberOf(world, a), status: "applicant", date: a.on },
+    // An approved academy has no score yet: it reads as provisional, like any new one.
+    band: a.approved ? "provisional" : "none",
     score: null,
   };
+}
+
+/**
+ * The smallest areas of the academies approved in the demo, one entry each: the fixture's
+ * figures (overview, map, national) count them like any other academy while a call runs
+ * (`withApprovedFigures`).
+ */
+export function approvedLeaves(state: Stored, world: World): LeafSlot[] {
+  return addedLive(state)
+    .filter((a) => a.approved)
+    .map((a) => leafOfArea(world, a.areaId))
+    .filter((l): l is LeafSlot => l !== undefined);
 }
 
 /** The added academy with this id inside the caller's reach, or `null`. */
@@ -127,7 +155,7 @@ export function addedRegisterRow(caller: Caller, a: WorldAcademy): RegisterRow {
     sports: a.sports,
     athletes: null,
     licence: a.licence,
-    band: "none",
+    band: a.band,
     score: null,
     gateFailed: false,
     lastInspection: null,
@@ -137,7 +165,7 @@ export function addedRegisterRow(caller: Caller, a: WorldAcademy): RegisterRow {
     reportsThrough: a.reportsThrough,
     selfDeclared: false,
     canOpen: true,
-    canPlanInspection: false,
+    canPlanInspection: caller.official.can.planInspections && a.licence.status !== "applicant",
   };
 }
 
@@ -146,16 +174,19 @@ export function withAdded(
   summary: RegisterSummary,
   added: readonly WorldAcademy[],
 ): RegisterSummary {
-  if (!added.length) return summary;
+  // An approved academy is counted with the others by the fixture's figures (`approvedLeaves`),
+  // so only the applicants are added here.
+  const open = added.filter((a) => a.licence.status === "applicant");
+  if (!open.length) return summary;
   const through = { ...summary.reportsThrough };
-  for (const a of added) through[a.reportsThrough] += 1;
+  for (const a of open) through[a.reportsThrough] += 1;
   return {
     ...summary,
-    total: summary.total + added.length,
-    applicants: summary.applicants + added.length,
+    total: summary.total + open.length,
+    applicants: summary.applicants + open.length,
     reportsThrough: through,
     figures: summary.figures.map((f) =>
-      f.key === "all" || f.key === "applicants" ? { ...f, count: f.count + added.length } : f,
+      f.key === "all" || f.key === "applicants" ? { ...f, count: f.count + open.length } : f,
     ),
   };
 }
@@ -173,7 +204,7 @@ export function addedPage(caller: Caller, a: WorldAcademy, state: FixtureState):
     athletes: null,
     reportsThrough: a.reportsThrough,
     selfDeclared: false,
-    band: "none",
+    band: a.band,
     score: null,
     gateFailed: false,
     scoreHistory: [],
@@ -233,7 +264,7 @@ export function addedEntity(caller: Caller, a: WorldAcademy): AcademyEntity {
     reportsThrough: a.reportsThrough,
     selfDeclared: false,
     licence: a.licence,
-    band: "none",
+    band: a.band,
     score: null,
     pillars: null,
     staff: null,

@@ -20,9 +20,12 @@ export interface StoredComplaint {
   callback: string | null;
   /** The day the academy is told by, when the caller agreed; `null` when they did not. */
   academyTold: string | null;
+  /** The call it was logged on (`CALL-2026-0007`), when it was logged on one. */
+  callId?: string;
 }
 
 export interface StoredUnlicensed {
+  callId?: string;
   id: string;
   at: string;
   by: OfficialKey;
@@ -30,6 +33,7 @@ export interface StoredUnlicensed {
 }
 
 export interface StoredSafetyCall {
+  callId?: string;
   id: string;
   at: string;
   by: OfficialKey;

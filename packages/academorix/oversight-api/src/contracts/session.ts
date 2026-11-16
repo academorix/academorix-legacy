@@ -413,6 +413,22 @@ export interface OversightDemoApi {
     emailedCode: string;
     invitations: { open: string; outside: string; expired: string; used: string };
   }>;
+  /**
+   * The telephony provider's health on the call desk (`up`, `degraded`, `down`). A provider that is
+   * down delivers no new calls and refuses `answerCall` (`provider_down`). A production authority has
+   * no such call: the server sees the provider.
+   */
+  setCallProvider(input: { status: "up" | "degraded" | "down" } & Idempotent): Promise<void>;
+  /**
+   * What a vendor's request with an API key meets: the import API's own answer (`accepted` marks the
+   * key used; `key_revoked`, `key_expired`, `unknown_key`, `wrong_scope`). The secret is the one
+   * `createApiKey` answered. Demo only: the real import API is a separate door.
+   */
+  simulateApiKeyRequest(
+    input: { secret: string; scope: "import_reports" | "map_exchange" } & Idempotent,
+  ): Promise<{
+    outcome: "accepted" | "key_revoked" | "key_expired" | "unknown_key" | "wrong_scope";
+  }>;
   /** Forgets every demo write (approvals, plans, steps) and signs out. */
   resetDemoData(input: Idempotent): Promise<void>;
 }

@@ -5,6 +5,14 @@
  * scoped to the editor frame, to the drawers that open over it (portalled, hence the :has() on the
  * floating sheet whose header carries data-editor-drawer) and to its dialogs (data-editor-modal).
  */
+:root {
+  /* The board's corner roles (ui.md "Radius roles"): mark 2, control 4, surface 6. Screens write
+     rounded-(--r-control) and the like, never an arbitrary pixel radius. */
+  --r-mark: 2px;
+  --r-control: 4px;
+  --r-surface: 6px;
+}
+
 :is(
   [data-testid="website-editor"],
   [data-overlay-floating]:has([data-editor-drawer]),

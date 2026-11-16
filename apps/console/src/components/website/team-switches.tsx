@@ -13,6 +13,7 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import "./editor-theme.css";
 import { useStagedTheme } from "./samples";
 
 /*
@@ -46,6 +47,7 @@ export function TeamSwitchesTable({
       <p className="type-small text-muted">{t("console.website.teams.help")}</p>
       <SummaryTable<SiteTeamRowView>
         caption={t("console.website.teams.caption")}
+        headClassName="text-[11px] font-semibold tracking-[0.06em] uppercase"
         columns={[
           {
             id: "team",
@@ -150,7 +152,7 @@ function TeamCell({ row }: { row: SiteTeamRowView }) {
           <StatusChip icon={Clock} label={t("console.website.teams.changed")} tone="warning" />
         ) : null}
       </span>
-      <span className="text-xs text-muted">{sub}</span>
+      <span className="type-caption text-muted">{sub}</span>
     </span>
   );
 }
@@ -210,7 +212,7 @@ function CoachCell({
   const t = useT();
   const off = !row.next.onSite;
   if (!row.coach)
-    return <span className="text-xs text-muted">{t("console.website.teams.noCoach")}</span>;
+    return <span className="type-caption text-muted">{t("console.website.teams.noCoach")}</span>;
   const yes = row.coach.answer === "yes";
   // The coach's own answer decides whether the switch can be on; staff only choose to show or hide.
   const may = canEdit && row.editable && !busy && yes && !off;
@@ -242,12 +244,12 @@ function CoachCell({
         <span className="grid min-w-0 gap-0.5">
           <span className="text-[13px] leading-tight font-semibold">{row.coach.name}</span>
           {off ? (
-            <span className="flex items-center gap-1 text-xs text-muted">
+            <span className="flex items-center gap-1 type-caption text-muted">
               <Lock aria-hidden className="size-3" />
               {t("console.website.teams.teamHidden")}
             </span>
           ) : yes ? (
-            <span className="flex items-center gap-1 text-xs text-muted">
+            <span className="flex items-center gap-1 type-caption text-muted">
               <CircleCheck aria-hidden className="size-3 text-success" />
               {row.coach.answeredAt
                 ? t("console.website.teams.saidYes", {
@@ -281,10 +283,13 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
       aria-label={t("console.website.teams.publicHeading")}
       className="grid content-start gap-2"
     >
-      <h2 className="text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal">
+      <h2 className="type-caption font-semibold! tracking-[0.06em] text-muted uppercase rtl:tracking-normal">
         {t("console.website.teams.publicHeading")}
       </h2>
-      <div className="overflow-hidden rounded-[6px] shadow-[0_0_0_1px_var(--separator)]" dir="ltr">
+      <div
+        className="overflow-hidden rounded-(--r-surface) shadow-[0_0_0_1px_var(--separator)]"
+        dir="ltr"
+      >
         <div className="flex items-center gap-3 bg-surface-secondary px-3 py-2.5">
           <span aria-hidden className="flex gap-1.5">
             <span className="size-2.5 rounded-full bg-default" />
@@ -304,7 +309,7 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
               <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-mark" />
               {t("console.website.teams.publicEyebrow")}
             </span>
-            <h3 className="font-display text-2xl leading-none font-black uppercase italic">
+            <h3 className="font-display text-[24px] leading-none font-black uppercase italic">
               {t("console.website.teams.publicTitle")}
             </h3>
           </div>
@@ -317,14 +322,14 @@ export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: 
             return (
               <div
                 key={r.teamId}
-                className="grid gap-1.5 rounded-[4px] border border-separator p-3"
+                className="grid gap-1.5 rounded-(--r-control) border border-separator p-3"
               >
                 <b className="text-[13px] leading-tight">{r.name}</b>
-                <span className="text-xs text-muted">
+                <span className="type-caption text-muted">
                   {[ages, r.branchName].filter(Boolean).join(" · ")}
                 </span>
                 {coach ? (
-                  <span className="flex items-center gap-2 text-xs">
+                  <span className="flex items-center gap-2 type-caption">
                     <StaffAvatar
                       decorative
                       avatar={null}

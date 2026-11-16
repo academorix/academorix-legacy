@@ -6,7 +6,7 @@ import {
 } from "@academorix/api/react";
 import type { SiteTeamStageInput } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
-import { ArrowLeft, ArrowUpRightFromSquare } from "@gravity-ui/icons";
+import { ArrowLeft, Eye } from "@gravity-ui/icons";
 import { Button, Skeleton } from "@heroui/react";
 import { useNavigate } from "react-router";
 
@@ -60,8 +60,8 @@ function TeamsWebsitePage() {
               <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               {t("console.website.teams.back")}
             </Button>
-            <Button size="sm" variant="secondary" onPress={() => void navigate("/website")}>
-              <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+            <Button size="sm" variant="outline" onPress={() => void navigate("/website")}>
+              <Eye aria-hidden className="size-4" />
               {t("console.website.teams.preview")}
             </Button>
           </>

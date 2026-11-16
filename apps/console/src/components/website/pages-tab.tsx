@@ -36,7 +36,7 @@ export type PageAction = "rename" | "up" | "down" | "hide" | "show" | "remove";
 /** A page row's button: name at the start, address at the end (written out, never merged with the
  *  section rows' column layout, whose `justify-center` would win over `justify-between`). */
 const PAGE_PRESS =
-  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-[4px] px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-(--r-control) px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function PagesTab({
   doc,
@@ -117,7 +117,7 @@ export function PagesTab({
         <section aria-labelledby="website-sections" className="flex flex-col gap-1">
           <SubHead
             action={
-              <span className="text-xs font-medium text-muted">
+              <span className="type-caption font-medium! text-muted">
                 {t("console.website.sectionsCount", {
                   count: page.sections.length,
                   max: SITE_LIMITS.sectionsPerPage,
@@ -175,7 +175,7 @@ function SubHead({ id, title, action }: { id: string; title: string; action: Rea
   return (
     <div className="flex min-h-7 items-center justify-between gap-2">
       <h2
-        className="text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal"
+        className="type-caption font-semibold! tracking-[0.06em] text-muted uppercase rtl:tracking-normal"
         id={id}
       >
         {title}

@@ -391,7 +391,10 @@ function IconButton({
         isIconOnly
         aria-label={label}
         aria-pressed={on}
-        className={clsx("rounded-[4px]", on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]")}
+        className={clsx(
+          "rounded-(--r-control)",
+          on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]",
+        )}
         size="sm"
         variant="ghost"
         onPress={onPress}
@@ -438,7 +441,7 @@ function StepHead({ step, stepName }: { step: number; stepName: (i: number) => s
             key={STEPS[i]}
             aria-current={s === "current" ? "step" : undefined}
             className={clsx(
-              "flex min-w-0 items-start gap-1 text-xs leading-tight",
+              "flex min-w-0 items-start gap-1 type-caption ",
               s === "current" ? "font-semibold! text-foreground" : "text-muted",
             )}
           >

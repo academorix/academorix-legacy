@@ -264,7 +264,7 @@ export function ConfirmItsYou({
                 {w("console.website.widgets.confirm.title")}
               </Modal.Heading>
               {user ? (
-                <span className="truncate text-xs text-muted">
+                <span className="truncate type-caption text-muted">
                   {`${user.firstName} ${user.lastName}`.trim()}
                   {user.email ? (
                     <>
@@ -277,7 +277,7 @@ export function ConfirmItsYou({
             </span>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5 rounded-[4px] bg-surface-secondary p-3">
+            <div className="flex flex-col gap-1.5 rounded-(--r-control) bg-surface-secondary p-3">
               <b className="type-small font-semibold!">{what}</b>
               <span className="type-small text-muted">{detail}</span>
             </div>

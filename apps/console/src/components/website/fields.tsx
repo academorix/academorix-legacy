@@ -493,7 +493,7 @@ export function FieldGroup({
   return (
     <section
       aria-label={title}
-      className="grid gap-4 rounded-[6px] border border-separator bg-surface p-3"
+      className="grid gap-4 rounded-(--r-surface) border border-separator bg-surface p-3"
     >
       <div className="flex min-h-8 items-center gap-2">
         <h4 className="type-small min-w-0 flex-1 font-semibold!">{title}</h4>

@@ -805,7 +805,7 @@ function TemplateStep({
               const need = c.needs;
               return (
                 <Radio key={id} className="mt-0! min-w-0" isDisabled={!offered} value={id}>
-                  <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-[4px] bg-field-background p-3 shadow-[inset_0_0_0_1px_var(--field-border)] transition-[background-color,box-shadow,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)] data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
+                  <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-(--r-control) bg-field-background p-3 shadow-[inset_0_0_0_1px_var(--field-border)] transition-[background-color,box-shadow,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)] data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
                     <TemplateMini template={c.layout} />
                     <span className="flex min-w-0 items-start gap-2">
                       <Radio.Control className="mt-0.5">
@@ -822,7 +822,7 @@ function TemplateStep({
                             />
                           ) : null}
                         </span>
-                        <span className="text-xs leading-snug text-muted">
+                        <span className="type-caption text-muted">
                           {offered || !need
                             ? words(c.description)
                             : t.dynamic(`console.website.start.needs.${need.what}`, "", {

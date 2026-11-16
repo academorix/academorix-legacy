@@ -15,6 +15,7 @@ import {
   Clock,
   Flask,
   Key,
+  Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import {
@@ -151,7 +152,7 @@ export function KeysTab({
             </p>
             {data.canManage ? (
               <Button className="mt-2" variant="secondary" onPress={() => onCreating(true)}>
-                <Key aria-hidden className="size-4" />
+                <Plus aria-hidden className="size-4" />
                 {w("console.website.widgets.keys.new")}
               </Button>
             ) : null}
@@ -367,7 +368,7 @@ function KeysTable({
     );
   // Wider: the board's table, a key's "seen on" note as a full-width row right under it.
   const th =
-    "px-4 py-3 text-start text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal rtl:normal-case";
+    "px-4 py-3 text-start type-caption font-semibold! tracking-[0.06em] text-muted uppercase rtl:tracking-normal rtl:normal-case";
   return (
     <div className="overflow-x-auto">
       <table className="type-small w-full min-w-[880px]">
@@ -536,7 +537,7 @@ function OldKeys({
       className="overflow-hidden rounded-xl border border-separator bg-surface"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
-        <h2 className="text-sm leading-snug font-semibold" id="widget-old-keys">
+        <h2 className="type-small font-semibold!" id="widget-old-keys">
           {w("console.website.widgets.old.title")}
         </h2>
         <span className="type-caption text-muted">

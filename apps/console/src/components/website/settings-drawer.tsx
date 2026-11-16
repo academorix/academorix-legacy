@@ -140,7 +140,7 @@ export function SettingsDrawer({
               value={mode}
               onChange={setMode}
             />
-            <span className="ms-auto text-xs font-medium text-muted">
+            <span className="ms-auto type-caption font-medium! text-muted">
               {t("console.website.settings.savedAsYouGo")}
             </span>
           </div>
@@ -235,7 +235,7 @@ function WholeSite({
       className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-3"
       data-jump={j}
     >
-      <h3 className="text-sm leading-snug font-semibold" id={`${base}-${j}`}>
+      <h3 className="type-small font-semibold!" id={`${base}-${j}`}>
         {title}
       </h3>
       {children}
@@ -253,7 +253,7 @@ function WholeSite({
             <Button
               key={j}
               aria-current={current === j ? "true" : undefined}
-              className="h-auto min-h-8 justify-start rounded-[4px] px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
+              className="h-auto min-h-8 justify-start rounded-(--r-control) px-2.5 py-1 text-start text-[13.5px] leading-snug font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
               data-current={current === j}
               size="sm"
               variant="ghost"

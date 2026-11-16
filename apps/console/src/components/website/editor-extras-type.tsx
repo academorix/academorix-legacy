@@ -49,7 +49,7 @@ export function TypePairingPicker({
   return (
     <section aria-labelledby="website-type-title" className="grid gap-3">
       <div className="grid gap-0.5">
-        <h3 className="text-sm leading-snug font-semibold" id="website-type-title">
+        <h3 className="type-small font-semibold!" id="website-type-title">
           {t("console.website.type.title")}
         </h3>
         <p className="type-caption text-muted">{t("console.website.type.where")}</p>

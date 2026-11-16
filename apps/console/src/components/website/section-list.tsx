@@ -53,12 +53,12 @@ export type { SectionAction };
 
 /** A row's look, shared by the sections, the fixed frame rows and the pages list. */
 export const ROW =
-  "group/row relative flex min-w-0 items-center gap-1.5 rounded-[4px] p-1 transition-colors duration-150 hover:bg-surface-secondary active:bg-surface-tertiary";
+  "group/row relative flex min-w-0 items-center gap-1.5 rounded-(--r-control) p-1 transition-colors duration-150 hover:bg-surface-secondary active:bg-surface-tertiary";
 /** The selected row: the tint and its mark (never the hover look). */
 export const ROW_ON = "bg-default hover:bg-default";
 /** The pressable middle of a row (its name), with the focus ring. */
 export const ROW_PRESS =
-  "flex min-h-8 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-[4px] px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-8 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-(--r-control) px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The selected row's mark: the board (EditorMain `w7-row.on`) draws the tint alone, so none. */
 export function RowMark() {
@@ -227,9 +227,11 @@ export function SectionList({
 /** The kind in bold and the first heading under it, muted (cut short, never wrapped). */
 function RowText({ kind, heading, dim }: { kind: string; heading: string; dim?: boolean }) {
   return (
-    <span className={clsx("flex min-w-0 flex-1 flex-col gap-0.5", dim && "opacity-60")}>
-      <span className="truncate text-[13.5px] leading-tight font-semibold">{kind}</span>
-      {heading ? <span className="truncate text-xs leading-snug text-muted">{heading}</span> : null}
+    <span className={clsx("flex w-full min-w-0 flex-1 flex-col gap-0.5", dim && "opacity-60")}>
+      <span className="max-w-full truncate text-[13.5px] leading-tight font-semibold">{kind}</span>
+      {heading ? (
+        <span className="max-w-full truncate type-caption text-muted">{heading}</span>
+      ) : null}
     </span>
   );
 }
@@ -262,7 +264,7 @@ export function FrameRow({
       >
         <span className="w-full truncate text-[13.5px] leading-tight font-semibold">{label}</span>
         {summary ? (
-          <span className="w-full truncate text-xs leading-snug text-muted">{summary}</span>
+          <span className="w-full truncate type-caption text-muted">{summary}</span>
         ) : null}
       </button>
     </li>
@@ -320,7 +322,7 @@ function SectionRow({
         <button
           ref={sortable.setActivatorNodeRef}
           aria-label={t("console.website.dragSection", { name })}
-          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-[4px] text-muted outline-none transition-colors duration-150 hover:bg-surface-tertiary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:cursor-grabbing"
+          className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-(--r-control) text-muted outline-none transition-colors duration-150 hover:bg-surface-tertiary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:cursor-grabbing"
           type="button"
           {...sortable.attributes}
           {...sortable.listeners}

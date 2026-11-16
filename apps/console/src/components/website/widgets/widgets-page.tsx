@@ -1,5 +1,5 @@
 import { useSavedWidgets, useWidgetKeys, useWidgetUsage } from "@academorix/api/react";
-import { ArrowDownToLine, Hourglass, Key, Plus } from "@gravity-ui/icons";
+import { ArrowDownToLine, Hourglass, Plus } from "@gravity-ui/icons";
 import { Button, Skeleton, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -138,7 +138,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
     ) : tab === "keys" ? (
       !k || !k.canManage || full ? (
         <DisabledWithReason
-          icon={<Key aria-hidden className="size-4" />}
+          icon={<Plus aria-hidden className="size-4" />}
           label={w("console.website.widgets.keys.new")}
           reason={
             !k
@@ -150,7 +150,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
         />
       ) : (
         <Button onPress={() => setCreating(true)}>
-          <Key aria-hidden className="size-4" />
+          <Plus aria-hidden className="size-4" />
           {w("console.website.widgets.keys.new")}
         </Button>
       )

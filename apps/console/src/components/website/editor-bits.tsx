@@ -68,7 +68,7 @@ export function EditorTabs<T extends string>({
           {tabs.map((tab) => (
             <Tabs.Tab
               key={tab.id}
-              className="h-10 w-auto rounded-none px-0 text-sm font-medium data-[selected=true]:font-semibold"
+              className="h-10 w-auto rounded-none px-0 type-small font-medium! data-[selected=true]:font-semibold"
               id={tab.id}
             >
               {tab.label}
@@ -178,7 +178,7 @@ export function EditorStepStrip({
             key={n}
             aria-current={state(i) === "current" ? "step" : undefined}
             className={clsx(
-              "flex min-w-0 items-start gap-1 text-xs leading-tight",
+              "flex min-w-0 items-start gap-1 type-caption ",
               state(i) === "current" ? "font-semibold text-foreground" : "text-muted",
             )}
           >
@@ -227,7 +227,7 @@ export function EditorSegment<T extends string>({
     <Segment
       aria-label={ariaLabel}
       className={clsx(
-        "max-w-full gap-0.5 rounded-[4px]! bg-field-background! p-0.5! shadow-[inset_0_0_0_1px_var(--field-border)]",
+        "max-w-full gap-0.5 rounded-(--r-control)! bg-field-background! p-0.5! shadow-[inset_0_0_0_1px_var(--field-border)]",
         className,
       )}
       selectedKey={value}
@@ -239,9 +239,9 @@ export function EditorSegment<T extends string>({
           key={o.id}
           aria-label={o.textValue}
           className={clsx(
-            "h-7! gap-1.5 rounded-[2px]! px-2.5! text-[13px]! font-medium whitespace-nowrap",
+            "h-7! gap-1.5 rounded-(--r-mark)! px-2.5! text-[13px]! font-medium whitespace-nowrap",
             "data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-            "[&_[data-slot=segment-indicator]]:rounded-[2px] [&_[data-slot=segment-indicator]]:bg-accent-soft [&_[data-slot=segment-indicator]]:shadow-[inset_0_-2px_0_var(--mark)]",
+            "[&_[data-slot=segment-indicator]]:rounded-(--r-mark) [&_[data-slot=segment-indicator]]:bg-accent-soft [&_[data-slot=segment-indicator]]:shadow-[inset_0_-2px_0_var(--mark)]",
           )}
           id={o.id}
           isDisabled={o.isDisabled}
@@ -366,7 +366,7 @@ export function EditorDrawer({
           <Button
             isIconOnly
             aria-label={backLabel ?? t("console.website.drawer.back")}
-            className="size-7 min-w-7 shrink-0 rounded-[4px] -ms-1"
+            className="size-7 min-w-7 shrink-0 rounded-(--r-control) -ms-1"
             size="sm"
             variant="ghost"
             onPress={() => (onBack ? onBack() : layer.requestClose())}
@@ -376,7 +376,7 @@ export function EditorDrawer({
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {plain ? null : (
-            <span className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="flex items-center gap-1.5 type-caption text-muted">
               {crumb ?? t("console.website.words.crumb")}
               {trail && !crumb ? (
                 <>
@@ -398,7 +398,7 @@ export function EditorDrawer({
             </Sheet.Heading>
             {badge}
           </span>
-          {subtitle ? <span className="text-xs text-muted">{subtitle}</span> : null}
+          {subtitle ? <span className="type-caption text-muted">{subtitle}</span> : null}
         </div>
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div>
@@ -406,7 +406,7 @@ export function EditorDrawer({
         <Button
           isIconOnly
           aria-label={t("console.drawer.close")}
-          className="size-7 min-w-7 shrink-0 rounded-[4px] -me-1"
+          className="size-7 min-w-7 shrink-0 rounded-(--r-control) -me-1"
           size="sm"
           variant="ghost"
           onPress={() => layer.requestClose()}

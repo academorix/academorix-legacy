@@ -73,7 +73,7 @@ export function ChoiceCards<T extends string>({
             className={clsx(
               "group flex w-full cursor-pointer flex-col transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60",
               board
-                ? "gap-1.5 rounded-[4px] bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)]"
+                ? "gap-1.5 rounded-(--r-control) bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)]"
                 : "gap-2 rounded-lg border border-separator p-2 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
             )}
           >
@@ -82,23 +82,21 @@ export function ChoiceCards<T extends string>({
               className={clsx(
                 "block w-full overflow-hidden",
                 board
-                  ? "h-12 rounded-[4px] bg-background p-1.5 shadow-[inset_0_0_0_1px_var(--separator)] [&>*]:aspect-auto! [&>*]:h-full [&>*]:rounded-[2px]"
+                  ? "h-12 rounded-(--r-control) bg-background p-1.5 shadow-[inset_0_0_0_1px_var(--separator)] [&>*]:aspect-auto! [&>*]:h-full [&>*]:rounded-(--r-mark)"
                   : "rounded-md border border-separator",
               )}
             >
               {o.preview}
             </span>
-            <span
-              className={clsx("flex min-w-0 gap-1.5", board ? "items-start" : "items-center gap-2")}
-            >
-              <Radio.Control className={board ? "mt-px shrink-0" : undefined}>
+            <span className={clsx("min-w-0", board ? "block" : "flex items-center gap-2")}>
+              <Radio.Control
+                className={board ? "me-1.5 -mt-0.5 inline-grid align-middle" : undefined}
+              >
                 <Radio.Indicator />
               </Radio.Control>
               <span
                 className={
-                  board
-                    ? "text-[13px] leading-snug font-semibold!"
-                    : "truncate type-caption font-medium"
+                  board ? "type-caption font-semibold!" : "truncate type-caption font-medium"
                 }
               >
                 {o.label}

@@ -872,7 +872,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
   return (
     <section aria-labelledby="trial-prices" className="grid gap-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm leading-snug font-semibold" id="trial-prices">
+        <h3 className="type-small font-semibold!" id="trial-prices">
           {t("console.website.policies.trial.title")}
         </h3>
         <span className="type-caption text-muted">{t("console.website.policies.trial.hint")}</span>
@@ -1031,7 +1031,7 @@ function TrialPreviews({
   ];
   return (
     <section aria-labelledby="trial-previews" className="grid gap-3">
-      <h3 className="text-sm leading-snug font-semibold" id="trial-previews">
+      <h3 className="type-small font-semibold!" id="trial-previews">
         {t("console.website.policies.trial.previewTitle")}
       </h3>
       {frames.map((f) => (

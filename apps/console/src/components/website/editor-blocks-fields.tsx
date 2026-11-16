@@ -233,7 +233,7 @@ function LatestPostsComing() {
   return (
     <section
       aria-labelledby="social-latest"
-      className="grid gap-3 rounded-[6px] border border-separator bg-surface p-3"
+      className="grid gap-3 rounded-(--r-surface) border border-separator bg-surface p-3"
     >
       <span className="flex items-start justify-between gap-2">
         <span className="grid gap-0.5">

@@ -431,7 +431,7 @@ function ChooseOffers({
                         <button
                           aria-pressed={on}
                           className={clsx(
-                            "flex w-full items-start gap-3 rounded-[4px] p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
+                            "flex w-full items-start gap-3 rounded-(--r-control) p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
                             on && "bg-accent-soft",
                             !blocked && !full && "[@media(hover:hover)]:hover:bg-surface-secondary",
                             (blocked || full) && "opacity-60",

@@ -48,7 +48,7 @@ function PictureView({ node, deleteNode, selected }: ReactNodeViewProps) {
   return (
     <NodeViewWrapper
       as="figure"
-      className={`my-2 flex items-center gap-3 rounded-[4px] border p-2 ${
+      className={`my-2 flex items-center gap-3 rounded-(--r-control) border p-2 ${
         selected ? "border-focus" : "border-separator"
       }`}
       contentEditable={false}

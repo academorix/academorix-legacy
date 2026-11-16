@@ -158,7 +158,7 @@ export function DesignTab({
           <h3 className="type-small font-medium!" id="design-template">
             {t("console.website.design.template")}
           </h3>
-          <div className="grid gap-2 rounded-[6px] border border-separator bg-surface-secondary p-3">
+          <div className="grid gap-2 rounded-(--r-surface) border border-separator bg-surface-secondary p-3">
             {template ? (
               <>
                 <span className="flex items-center gap-2">

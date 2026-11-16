@@ -38,6 +38,9 @@ import {
  */
 export const READY_WITHIN_MS = 8000;
 
+/** The narrowest width the desktop device is drawn at (the sites' phone menu starts below 768). */
+const DESKTOP_MIN_WIDTH = 800;
+
 export function PreviewFrame({
   origin,
   missing = null,
@@ -219,7 +222,11 @@ export function PreviewFrame({
   }, [marksKey, ready]);
 
   const width = DEVICE_WIDTH[device];
-  const scale = width && boxSize.w && boxSize.w < width ? boxSize.w / width : 1;
+  // Desktop is drawn at least 800 px wide (a page narrower than that would switch to its phone
+  // menu), so a narrow column shows the desktop page scaled down, as the board draws it.
+  const drawnWidth =
+    width ?? (boxSize.w && boxSize.w < DESKTOP_MIN_WIDTH ? DESKTOP_MIN_WIDTH : null);
+  const scale = drawnWidth && boxSize.w && boxSize.w < drawnWidth ? boxSize.w / drawnWidth : 1;
 
   // The iframe is what is drawn (not a placeholder state).
   const error = preview.error ?? viewError;
@@ -263,7 +270,7 @@ export function PreviewFrame({
         sandbox="allow-scripts allow-same-origin"
         src={src}
         style={{
-          width: width ?? "100%",
+          width: drawnWidth ?? "100%",
           height: scale < 1 ? boxSize.h / scale : "100%",
           transform: scale < 1 ? `scale(${scale})` : undefined,
           // rtl-physical: the frame box is laid out left to right (see the wrapper's dir)
@@ -303,7 +310,7 @@ export function PreviewFrame({
       >
         <div
           className={clsx(
-            "flex h-full flex-col overflow-hidden rounded-[6px] bg-background ring-1 ring-separator",
+            "flex h-full flex-col overflow-hidden rounded-(--r-surface) bg-background ring-1 ring-separator",
             !width && "w-full",
           )}
           style={width ? { width: Math.min(width, boxSize.w || width) } : undefined}

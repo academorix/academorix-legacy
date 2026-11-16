@@ -145,7 +145,7 @@ export function UsageTab({ query }: { query: Query }) {
             className="overflow-hidden rounded-xl border border-separator bg-surface lg:col-span-7"
           >
             <div className="flex items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
-              <h2 className="text-sm leading-snug font-semibold" id="usage-by-site">
+              <h2 className="type-small font-semibold!" id="usage-by-site">
                 {w("console.website.widgets.usage.bySite")}
               </h2>
               <span className="type-caption text-muted">
@@ -223,7 +223,7 @@ export function UsageTab({ query }: { query: Query }) {
             className="overflow-hidden rounded-xl border border-separator bg-surface lg:col-span-5"
           >
             <div className="flex items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
-              <h2 className="text-sm leading-snug font-semibold" id="usage-by-widget">
+              <h2 className="type-small font-semibold!" id="usage-by-widget">
                 {w("console.website.widgets.usage.byWidget")}
               </h2>
               <span className="type-caption text-muted">
@@ -285,7 +285,7 @@ export function UsageTab({ query }: { query: Query }) {
         aria-labelledby="usage-how"
         className="flex flex-col gap-2 rounded-xl border border-separator bg-surface-secondary p-4"
       >
-        <h2 className="text-sm leading-snug font-semibold" id="usage-how">
+        <h2 className="type-small font-semibold!" id="usage-how">
           {w("console.website.widgets.usage.how.title")}
         </h2>
         <ul className="type-small flex flex-col gap-1.5">

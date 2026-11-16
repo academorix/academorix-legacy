@@ -36,6 +36,7 @@ export function SummaryTable<T>({
   minWidth = 560,
   totals,
   className,
+  headClassName,
 }: {
   /** The table's accessible name. */
   caption: string;
@@ -46,6 +47,8 @@ export function SummaryTable<T>({
   minWidth?: number;
   totals?: readonly SummaryTotal[];
   className?: string;
+  /** Extra classes on every column heading of the desktop table (opt in: the board's small caps). */
+  headClassName?: string;
 }) {
   const phone = useMediaQuery("(max-width: 639px)");
 
@@ -104,7 +107,7 @@ export function SummaryTable<T>({
             {columns.map((c, i) => (
               <Table.Column
                 key={c.id}
-                className={c.align === "end" ? "text-end" : undefined}
+                className={clsx(c.align === "end" && "text-end", headClassName)}
                 isRowHeader={i === 0}
               >
                 {c.header}

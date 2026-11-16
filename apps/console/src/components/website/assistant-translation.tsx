@@ -96,7 +96,7 @@ export function AssistantTranslation({
     <>
       <header className="flex items-start gap-3 border-b border-separator px-4 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm leading-snug font-semibold" id="website-assistant-title">
+          <h2 className="type-small font-semibold!" id="website-assistant-title">
             {t("console.website.assistant.translationTitle", { language })}
           </h2>
           <p className="type-caption text-muted">

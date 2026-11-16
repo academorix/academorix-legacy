@@ -164,7 +164,7 @@ export function WordsDrawer({
               return (
                 <section key={g} aria-labelledby={`words-${g}`} className="grid gap-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-sm leading-snug font-semibold" id={`words-${g}`}>
+                    <h3 className="type-small font-semibold!" id={`words-${g}`}>
                       {t.dynamic(`console.website.words.group.${g}`, g)}
                     </h3>
                     <span className="type-caption text-muted">
@@ -294,7 +294,7 @@ function PhraseCard({
 
   const Field = long ? TextArea : Input;
   return (
-    <div className="grid gap-2 rounded-[4px] bg-surface-secondary p-3">
+    <div className="grid gap-2 rounded-(--r-control) bg-surface-secondary p-3">
       <div className="flex items-start justify-between gap-3">
         <span className="grid min-w-0 gap-0.5">
           <b className="type-small">
@@ -313,7 +313,7 @@ function PhraseCard({
           </Label>
           <span
             className={clsx(
-              "text-xs font-medium tabular-nums",
+              "type-caption font-medium! tabular-nums",
               tooLong ? "font-semibold text-danger" : "text-muted",
             )}
             dir="ltr"
@@ -418,29 +418,29 @@ function Preview({
   const t = useT();
   const { output } = useStagedTheme("light");
   return (
-    <div className="flex items-center gap-2.5 rounded-[4px] bg-background px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--separator)]">
-      <span className="shrink-0 text-xs font-semibold text-muted">
+    <div className="flex items-center gap-2.5 rounded-(--r-control) bg-background px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--separator)]">
+      <span className="shrink-0 type-caption font-semibold! text-muted">
         {t("console.website.words.preview")}
       </span>
       <div
-        className="light flex min-w-0 flex-1 items-center rounded-[2px] bg-background px-3 py-2.5 text-foreground"
+        className="light flex min-w-0 flex-1 items-center rounded-(--r-mark) bg-background px-3 py-2.5 text-foreground"
         dir={dirOf(locale)}
         lang={locale}
         style={output ? frameVars(output, "light") : undefined}
       >
         {group === "buttons" ? (
-          <span className="rounded-md bg-accent px-3.5 py-2.5 text-sm leading-none font-semibold text-accent-foreground">
+          <span className="rounded-md bg-accent px-3.5 py-2.5 type-small font-semibold! text-accent-foreground">
             {text}
           </span>
         ) : group === "eyebrows" ? (
-          <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-accent uppercase">
+          <span className="flex items-center gap-1.5 type-caption font-bold! tracking-wider text-accent uppercase">
             <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-accent" />
             {text}
           </span>
         ) : slot === "emailSubject" ? (
           <span className="grid gap-0.5">
-            <b className="text-xs">{t("console.website.words.subject")}</b>
-            <span className="text-sm">{text}</span>
+            <b className="type-caption">{t("console.website.words.subject")}</b>
+            <span className="type-small">{text}</span>
           </span>
         ) : group === "form" ? (
           <span className="flex items-start gap-2 text-[12.5px] text-muted">
@@ -448,7 +448,7 @@ function Preview({
             {text}
           </span>
         ) : (
-          <span className="text-sm">{text}</span>
+          <span className="type-small">{text}</span>
         )}
       </div>
     </div>

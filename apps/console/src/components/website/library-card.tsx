@@ -90,7 +90,7 @@ export function LibraryCard({
     <button
       aria-disabled={isDisabled || undefined}
       className={clsx(
-        "flex w-full min-w-0 items-start gap-2.5 rounded-[4px] border border-field-border bg-field-background px-3 py-2.5 text-start text-foreground outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "flex w-full min-w-0 items-start gap-2.5 rounded-(--r-control) border border-field-border bg-field-background px-3 py-2.5 text-start text-foreground outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         isDisabled
           ? "cursor-not-allowed opacity-50"
           : "hover:bg-surface-secondary active:scale-[0.97] motion-reduce:active:scale-100",
@@ -99,7 +99,7 @@ export function LibraryCard({
       type="button"
       onClick={onPress}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[4px] bg-surface-tertiary text-accent">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-(--r-control) bg-surface-tertiary text-accent">
         {iconKey && ICONS[iconKey] ? (
           (() => {
             const Icon = ICONS[iconKey]!;
@@ -116,7 +116,7 @@ export function LibraryCard({
             <StatusChip icon={Thunderbolt} label={t("console.website.liveData")} tone="accent" />
           ) : null}
         </span>
-        {help ? <span className="text-xs leading-snug text-muted">{help}</span> : null}
+        {help ? <span className="type-caption text-muted">{help}</span> : null}
       </span>
     </button>
   );

@@ -259,7 +259,7 @@ export function StyleStep({
         />
         <div
           aria-hidden
-          className="grid grid-cols-2 overflow-hidden rounded-[4px] shadow-[inset_0_0_0_1px_var(--border)]"
+          className="grid grid-cols-2 overflow-hidden rounded-(--r-control) shadow-[inset_0_0_0_1px_var(--border)]"
         >
           {(["light", "dark"] as const).map((mode) =>
             draft.theme === "auto" || draft.theme === mode ? (
@@ -483,21 +483,21 @@ export function ShowsStep({
         ) : (
           <ul
             aria-label={listLabel}
-            className="flex flex-col divide-y divide-separator overflow-hidden rounded-[6px] bg-surface-secondary"
+            className="flex flex-col divide-y divide-separator overflow-hidden rounded-(--r-surface) bg-surface-secondary"
           >
             {rows.map((r) => (
               <li key={r.key} className="flex items-start gap-3 px-4 py-3">
                 {r.onSite ? (
                   <span
                     aria-hidden
-                    className="mt-px grid size-[18px] shrink-0 place-items-center rounded-[2px] bg-accent text-accent-foreground"
+                    className="mt-px grid size-[18px] shrink-0 place-items-center rounded-(--r-mark) bg-accent text-accent-foreground"
                   >
                     <Check className="size-3.5" />
                   </span>
                 ) : (
                   <span
                     aria-hidden
-                    className="mt-px size-[18px] shrink-0 rounded-[2px] border border-field-border opacity-50"
+                    className="mt-px size-[18px] shrink-0 rounded-(--r-mark) border border-field-border opacity-50"
                   />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -704,7 +704,7 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
           </span>
         </div>
         {key?.sites.length ? (
-          <ul className="flex flex-col divide-y divide-separator overflow-hidden rounded-[6px] bg-surface-secondary">
+          <ul className="flex flex-col divide-y divide-separator overflow-hidden rounded-(--r-surface) bg-surface-secondary">
             {key.sites.map((s) => {
               const name = s.site.replace(/^https?:\/\//, "");
               return (
@@ -923,7 +923,7 @@ export function CodeStep({
                 </CodeBlock.Header>
                 <pre
                   aria-label={w("console.website.widgets.code.label")}
-                  className="m-0 overflow-x-auto rounded-[6px] bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
+                  className="m-0 overflow-x-auto rounded-(--r-surface) bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
                   dir="ltr"
                   tabIndex={0}
                   translate="no"

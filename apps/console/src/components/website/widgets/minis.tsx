@@ -15,7 +15,7 @@ function Mini({ children, className }: { children: ReactNode; className?: string
   return (
     <span
       className={clsx(
-        "relative flex h-[84px] w-full flex-col gap-[5px] overflow-hidden rounded-[4px] bg-background p-2 ring-1 ring-border ring-inset",
+        "relative flex h-[84px] w-full flex-col gap-[5px] overflow-hidden rounded-(--r-control) bg-background p-2 ring-1 ring-border ring-inset",
         className,
       )}
     >

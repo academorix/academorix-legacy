@@ -2,7 +2,7 @@
  * Background check (`/pricing/add-ons/background-check`, boards LandAddOnBackgroundCheckP1 / P2 and
  * the three phone parts). Its own parts:
  *
- *   BgHero          paper stage with a pale shield of tick stripes. A credential card (tilted by the
+ *   BgHero          paper stage (the shield backdrop was dropped from the board, 16 Nov). A credential card (tilted by the
  *                   brand lean) beside a three-point timeline. Once: the timeline fills one point at
  *                   a time (Requested 0.3 s, In progress 1.1 s with its connector drawing, Clear
  *                   1.9 s) and the card flips in 3D from its Requested face to its Clear face at
@@ -25,7 +25,6 @@ import type {
   AoCredCell,
 } from "@/lib/marketing/content";
 
-import { SpotIllustration } from "../../../brand/spot-illustration";
 import { Head } from "../../../kit/base";
 import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
@@ -74,14 +73,9 @@ function Face({ s, back }: { s: AoBgHeroSection["card"]; back?: boolean }) {
   );
 }
 
-/** The pale shield behind the hero: the brand set's "security" drawing (a shield with a tick), faded. */
-function ShieldBg() {
-  return <SpotIllustration className="ao-bg-shieldbg" name="security" />;
-}
-
 export function BgHero({ section: s, site }: SectionProps<AoBgHeroSection>) {
   return (
-    <AddOnHeroShell bg={<ShieldBg />} className="ao-bg-hero" section={s} site={site}>
+    <AddOnHeroShell className="ao-bg-hero" section={s} site={site}>
       <div className="ld-wrap ao-bg-stage">
         <LiveMoment className="ao-bg-scene" duration={4800} label={s.alt}>
           <div aria-hidden="true" className="contents">

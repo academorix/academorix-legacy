@@ -2032,16 +2032,6 @@
     font-size: clamp(44px, 5.4vw, 80px);
     line-height: 0.9;
   }
-  .ao-bg-shieldbg {
-    position: absolute;
-    inset-block-start: 24px;
-    inset-inline-end: 24px;
-    inline-size: 570px;
-    block-size: 665px;
-    max-inline-size: 60%;
-    opacity: 0.14;
-    pointer-events: none;
-  }
   .ao-bg-stage {
     position: absolute;
     inset-block: 0;
@@ -2566,13 +2556,6 @@
     min-inline-size: 0;
     max-inline-size: 640px;
     margin-inline: auto;
-  }
-  .ao-bg-shieldbg {
-    inset-block-start: 180px;
-    inset-inline-end: -120px;
-    inline-size: 520px;
-    block-size: 606px;
-    max-inline-size: none;
   }
   /* live-streaming: the rail under the player */
   .ao-ls-stage {

@@ -1,24 +1,23 @@
 /*
- * The Website editor's own corner and field scale: the canvas boards draw controls at 4 px and
- * fields filled with the surface colour (owner, 15 Nov: the editor follows the boards 100%). The
- * rest of the console keeps the shared theme until its radius plan lands, so these are scoped to
- * the editor frame and to the drawers that open over it (the drawers are portalled, hence the
- * :has() on the floating sheet that carries a drawer header marked data-editor-drawer).
+ * The Website editor's own corner and field scale: the canvas boards draw controls at 4 px, surfaces
+ * at 6 px, and fields filled with the surface colour (owner, 15 Nov: the editor follows the boards
+ * 100%). The rest of the console keeps the shared theme until its radius plan lands, so this is
+ * scoped to the editor frame, to the drawers that open over it (portalled, hence the :has() on the
+ * floating sheet whose header carries data-editor-drawer) and to its dialogs (data-editor-modal).
  */
-[data-testid="website-editor"],
-[data-overlay-floating]:has([data-editor-drawer]) {
+:is(
+  [data-testid="website-editor"],
+  [data-overlay-floating]:has([data-editor-drawer]),
+  [data-editor-modal]
+) {
   --field-radius: 0.25rem;
   --field-background: var(--surface);
-}
 
-[data-testid="website-editor"] :is(.button:not(.button--icon-only), .chip),
-[data-overlay-floating]:has([data-editor-drawer]) :is(.button:not(.button--icon-only)) {
-  border-radius: 4px;
-}
+  & :is(.button:not(.button--icon-only), .chip) {
+    border-radius: 4px;
+  }
 
-/* The board's field type: 13 px 600 labels, 12.5 px help, 15 px text in a 40 px field. */
-[data-testid="website-editor"],
-[data-overlay-floating]:has([data-editor-drawer]) {
+  /* The board's field type: 13 px 600 labels, 12.5 px help, 15 px text in a 40 px field. */
   & .label {
     font-size: 13px;
     font-weight: 600;
@@ -35,4 +34,14 @@
   & .textarea {
     font-size: 15px;
   }
+}
+
+/* A dialog over the editor: 6 px corners and a plain close mark, as the boards draw them. */
+[data-editor-modal] {
+  border-radius: 6px;
+}
+[data-editor-modal] [data-slot="modal-close-trigger"],
+[data-editor-modal] .modal__close-trigger {
+  border-radius: 4px;
+  background: transparent;
 }

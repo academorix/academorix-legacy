@@ -61,7 +61,7 @@ export function PublishConfirm({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={close}>
       <Modal.Container size={size}>
-        <Modal.Dialog aria-label={spec?.title}>
+        <Modal.Dialog aria-label={spec?.title} data-editor-modal="">
           <Modal.Header className="flex items-start gap-3">
             {spec?.confirmedLine ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : null}
             <span className="grid min-w-0 flex-1 gap-0.5">

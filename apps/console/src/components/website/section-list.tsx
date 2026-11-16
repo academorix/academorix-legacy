@@ -17,7 +17,17 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Ellipsis, EyeSlash, Grip, Thunderbolt } from "@gravity-ui/icons";
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Ellipsis,
+  Eye,
+  EyeSlash,
+  Grip,
+  Thunderbolt,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode } from "react";
@@ -346,6 +356,19 @@ function SectionRow({
   );
 }
 
+/** The board's menu marks each action with a line icon before its words. */
+const ACTION_ICON: Record<
+  string,
+  ComponentType<{ className?: string; "aria-hidden"?: boolean }>
+> = {
+  up: ChevronUp,
+  down: ChevronDown,
+  duplicate: Copy,
+  hide: EyeSlash,
+  show: Eye,
+  remove: Xmark,
+};
+
 /** A row's ••• menu: the safe actions, then the danger one apart (ui.md "Where a menu opens"). */
 export function ActionsMenu({
   label,
@@ -358,6 +381,10 @@ export function ActionsMenu({
 }) {
   const safe = actions.filter((a) => a.tone !== "danger");
   const danger = actions.filter((a) => a.tone === "danger");
+  const iconOf = (id: string) => {
+    const Icon = ACTION_ICON[id];
+    return Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null;
+  };
   const item = (a: ContextMenuAction) => (
     <Dropdown.Item
       key={a.id}
@@ -365,6 +392,7 @@ export function ActionsMenu({
       textValue={a.label}
       variant={a.tone === "danger" ? "danger" : undefined}
     >
+      {iconOf(a.id)}
       <Label>{a.label}</Label>
     </Dropdown.Item>
   );

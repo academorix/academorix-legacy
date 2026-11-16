@@ -30,7 +30,7 @@ import { clsx } from "clsx";
 import { useState } from "react";
 
 import type { SitePreviewState } from "@academorix/api/react";
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
@@ -54,6 +54,7 @@ import {
   useSitePolicy,
   useStartSitePolicy,
 } from "./wording-api";
+import { EditorDrawer } from "./editor-bits";
 
 /*
  * The Policies drawer (canvas SitePolicies): the pages the website links to (privacy, refund and
@@ -118,14 +119,14 @@ export function PoliciesDrawer({
       size={width.size}
       onOpenChange={close}
     >
-      <ResourceDrawer
+      <EditorDrawer
         cancelLabel={t("console.website.policies.close")}
         footerStart={
           <span className="type-caption text-muted">{t("console.website.words.savedAsYouGo")}</span>
         }
         headerActions={width.button}
         hideCancel={!!view}
-        subtitle={t("console.website.words.crumb")}
+        trail={t("console.website.policies.title")}
         title={t("console.website.policies.title")}
       >
         {view ? (
@@ -168,7 +169,7 @@ export function PoliciesDrawer({
             ) : null}
           </div>
         )}
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }

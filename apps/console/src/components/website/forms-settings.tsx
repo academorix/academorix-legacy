@@ -17,13 +17,14 @@ import { CircleXmark } from "@gravity-ui/icons";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { Toggle } from "./fields";
+import { EditorDrawer, EditorCrumb } from "./editor-bits";
 
 /*
  * The booking form settings (canvas EditorForms, SiteTrialInstant "The setting"): opened from the
@@ -89,7 +90,7 @@ export function FormsSettingsDrawer({
       size={width.size}
       onOpenChange={openChange}
     >
-      <ResourceDrawer
+      <EditorDrawer
         cancelLabel={t("console.website.forms.cancel")}
         headerActions={width.button}
         footerStart={
@@ -101,7 +102,7 @@ export function FormsSettingsDrawer({
           isPending: save.isPending,
           isDisabled: !q.data,
         }}
-        subtitle={t("console.website.forms.subtitle")}
+        crumb={<EditorCrumb>{t("console.website.forms.subtitle")}</EditorCrumb>}
         title={t("console.website.forms.title")}
       >
         {q.isError ? (
@@ -407,7 +408,7 @@ export function FormsSettingsDrawer({
             ) : null}
           </div>
         )}
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }

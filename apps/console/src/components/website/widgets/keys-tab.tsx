@@ -601,7 +601,7 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
   return (
     <Modal.Backdrop isOpen={!!keyRow} onOpenChange={(o) => (o ? null : onClose())}>
       <Modal.Container size="sm">
-        <Modal.Dialog>
+        <Modal.Dialog data-editor-modal="">
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
           <Modal.Header className="flex flex-col items-start gap-0.5">
             <Modal.Heading className="type-h3">
@@ -747,7 +747,7 @@ function RevokeFlow({
         onOpenChange={(o) => (o ? null : done())}
       >
         <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Dialog className="sm:max-w-[460px]" data-editor-modal="">
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -880,7 +880,7 @@ function NewKeyDialog({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
       <Modal.Container size="sm">
-        <Modal.Dialog>
+        <Modal.Dialog data-editor-modal="">
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
           <Modal.Header>
             <Modal.Heading className="type-h3">

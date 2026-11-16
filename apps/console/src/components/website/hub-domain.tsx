@@ -23,7 +23,7 @@ import {
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDate, formatDateTime, formatTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -31,6 +31,7 @@ import { useT } from "@/lib/i18n";
 import { Toggle } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
 import { useOwnDomainLine } from "./publish-words";
+import { EditorDrawer } from "./editor-bits";
 
 /*
  * The hub on its own domain (canvas EditorHubDomain): the organisation's hub page on a domain it
@@ -232,7 +233,7 @@ function AddHubDomainDrawer({
       size="md"
       onOpenChange={close}
     >
-      <ResourceDrawer
+      <EditorDrawer
         cancelLabel={t("console.website.hubDomain.cancel")}
         primary={{
           label: t("console.website.hubDomain.addButton"),
@@ -285,7 +286,7 @@ function AddHubDomainDrawer({
             onChange={setMain}
           />
         </div>
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }

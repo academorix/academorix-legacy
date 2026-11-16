@@ -251,16 +251,20 @@ export function ConfirmItsYou({
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
       <Modal.Container size="sm">
-        <Modal.Dialog aria-label={w("console.website.widgets.confirm.title")}>
+        <Modal.Dialog
+          aria-label={w("console.website.widgets.confirm.title")}
+          className="sm:max-w-[440px]"
+          data-editor-modal=""
+        >
           <Modal.CloseTrigger aria-label={w("console.website.widgets.dialog.close")} />
           <Modal.Header className="flex flex-row items-start gap-3">
             <Key aria-hidden className="mt-1 size-5 shrink-0 text-muted" />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <Modal.Heading className="type-h3">
+              <Modal.Heading className="text-[15px] leading-snug font-semibold">
                 {w("console.website.widgets.confirm.title")}
               </Modal.Heading>
               {user ? (
-                <span className="type-small truncate text-muted">
+                <span className="truncate text-xs text-muted">
                   {`${user.firstName} ${user.lastName}`.trim()}
                   {user.email ? (
                     <>
@@ -273,7 +277,7 @@ export function ConfirmItsYou({
             </span>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5 rounded-lg bg-surface-secondary p-3">
+            <div className="flex flex-col gap-1.5 rounded-[4px] bg-surface-secondary p-3">
               <b className="type-small font-semibold!">{what}</b>
               <span className="type-small text-muted">{detail}</span>
             </div>

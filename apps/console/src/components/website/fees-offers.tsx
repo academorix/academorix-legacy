@@ -22,7 +22,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatBps, formatShortDate } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -31,6 +31,7 @@ import { useDrawerWidth } from "./drawer-width";
 import { LangText, type LangProps } from "./fields";
 import { SortableRows } from "./panel-sortable";
 import { setChoiceText } from "./live-choices";
+import { EditorDrawer } from "./editor-bits";
 
 /*
  * The offers a fees section shows under its plans (canvas EditorSectionFees): "Offers shown" with
@@ -376,7 +377,7 @@ function ChooseOffers({
       size={width.size}
       onOpenChange={close}
     >
-      <ResourceDrawer
+      <EditorDrawer
         cancelLabel={t("console.website.hubDomain.cancel")}
         footerStart={
           <span className="type-caption text-muted">
@@ -469,7 +470,7 @@ function ChooseOffers({
           ) : null}
           <p className="type-caption text-muted">{t("console.website.offers.pickerNote")}</p>
         </div>
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }

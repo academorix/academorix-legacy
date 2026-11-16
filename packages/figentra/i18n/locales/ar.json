@@ -26779,5 +26779,6 @@
   "ops.tenants.allRegions": "كل المناطق",
   "ops.help.about": "عن هذه الصفحة",
   "console.website.drawer.back": "العودة إلى المحرّر",
-  "console.website.drawer.position": "· {n} من {total}"
+  "console.website.drawer.position": "· {n} من {total}",
+  "console.website.panel.nothingTitle": "لا شيء محدد"
 }

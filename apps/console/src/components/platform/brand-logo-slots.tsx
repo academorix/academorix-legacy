@@ -45,7 +45,10 @@ export function BrandLogoSlots({
   invalid,
   notes,
   hint,
+  stacked,
 }: {
+  /** One slot under the other (a narrow column, the Website editor's Brand tab). Opt in. */
+  stacked?: boolean;
   /** The saved ids (`fil_…`) or https addresses: the slots always show what is stored. */
   value: BrandLogoValue;
   onChange: (next: BrandLogoValue) => void;
@@ -105,7 +108,7 @@ export function BrandLogoSlots({
           {heading ?? t("console.onb.branding.logo")}
         </h2>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={stacked ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
         {SLOTS.map((slot) => (
           <LogoSlotCard
             key={slot}

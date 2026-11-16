@@ -123,6 +123,18 @@ export function EditorPageTabs<T extends string>({
   );
 }
 
+/** "Website editor › Programmes": the crumb of a drawer that belongs to one section. */
+export function EditorCrumb({ children }: { children: ReactNode }) {
+  const t = useT();
+  return (
+    <>
+      {t("console.website.words.crumb")}
+      <ChevronRight aria-hidden className="size-3 rtl:rotate-180" />
+      <span>{children}</span>
+    </>
+  );
+}
+
 export interface EditorSegmentOption<T extends string> {
   id: T;
   label: ReactNode;
@@ -234,6 +246,8 @@ export function EditorDrawer({
   title,
   badge,
   trail,
+  crumb,
+  subtitle,
   headerActions,
   toolbar,
   children,
@@ -251,6 +265,10 @@ export function EditorDrawer({
   /** A chip after the title ("New"). */
   badge?: ReactNode;
   trail?: string;
+  /** The whole crumb ("Website editor › Programmes"), then the position; replaces the default. */
+  crumb?: ReactNode;
+  /** A muted line under the title (what the drawer is for, who can open it). */
+  subtitle?: ReactNode;
   headerActions?: ReactNode;
   toolbar?: ReactNode;
   children: ReactNode;
@@ -288,8 +306,8 @@ export function EditorDrawer({
         </Button>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-xs text-muted">
-            {t("console.website.words.crumb")}
-            {trail ? (
+            {crumb ?? t("console.website.words.crumb")}
+            {trail && !crumb ? (
               <>
                 <ChevronRight aria-hidden className="size-3 rtl:rotate-180" />
                 <span>{trail}</span>
@@ -304,6 +322,7 @@ export function EditorDrawer({
             </Sheet.Heading>
             {badge}
           </span>
+          {subtitle ? <span className="text-xs text-muted">{subtitle}</span> : null}
         </div>
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div>

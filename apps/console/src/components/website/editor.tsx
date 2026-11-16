@@ -9,7 +9,7 @@ import {
   type SiteLocale,
   type SiteSectionKindV2,
 } from "@academorix/domain";
-import { ChevronRight, Megaphone } from "@gravity-ui/icons";
+import { ChevronRight, Layers, Megaphone } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
 import { clsx } from "clsx";
 import {
@@ -859,8 +859,18 @@ function EndPanel({
 
   if (!selection)
     return (
-      <div className="p-4">
-        <p className="type-small text-muted">{t("console.website.panel.nothing")}</p>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-14 shrink-0 items-center border-b border-separator px-4 py-2">
+          <h2 className="text-[13px] leading-snug font-semibold">
+            {t("console.website.panel.nothingTitle")}
+          </h2>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+          <Layers aria-hidden className="size-5 text-muted" />
+          <p className="max-w-[240px] text-[13px] leading-snug text-muted">
+            {t("console.website.panel.nothing")}
+          </p>
+        </div>
       </div>
     );
 

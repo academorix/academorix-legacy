@@ -32,7 +32,7 @@ import { Button, Checkbox, Label, SearchField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
@@ -59,6 +59,7 @@ import { SortableRows } from "./panel-sortable";
 import type { LiveItemsProps, LiveSection } from "./slot-types";
 import { PublishConfirm } from "./publish-confirm";
 import { arrayMove } from "./website-model";
+import { EditorCrumb, EditorDrawer } from "./editor-bits";
 
 /*
  * The `LiveItems` slot (plan sites-builder-2026-11-12 §3 "Pickers", review F1 / F6; canvas
@@ -499,7 +500,7 @@ function ChooseDrawer({
     setStaged((s) => setChoiceText(s, ref, field, l, v));
 
   return (
-    <ResourceDrawer
+    <EditorDrawer
       headerActions={widthButton}
       footerStart={
         <span className="type-caption text-muted">
@@ -510,13 +511,7 @@ function ChooseDrawer({
         label: t.dynamic(`console.website.live.use.${kind}`, kind, { count: staged.length }),
         onPress: () => onUse(staged),
       }}
-      subtitle={
-        <span className="flex items-center gap-1">
-          {t("console.website.picture.crumbEditor")}
-          <span aria-hidden>›</span>
-          {t.dynamic(`console.website.kind.${kind}`, kind)}
-        </span>
-      }
+      crumb={<EditorCrumb>{t.dynamic(`console.website.kind.${kind}`, kind)}</EditorCrumb>}
       title={t.dynamic(`console.website.live.choose.${kind}`, kind)}
       toolbar={
         <SearchField
@@ -660,7 +655,7 @@ function ChooseDrawer({
           </section>
         ) : null}
       </div>
-    </ResourceDrawer>
+    </EditorDrawer>
   );
 }
 

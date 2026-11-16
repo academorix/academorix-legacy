@@ -26779,5 +26779,6 @@
   "ops.tenants.allRegions": "Все регионы",
   "ops.help.about": "Об этой странице",
   "console.website.drawer.back": "Назад в редактор",
-  "console.website.drawer.position": "· {n} из {total}"
+  "console.website.drawer.position": "· {n} из {total}",
+  "console.website.panel.nothingTitle": "Ничего не выбрано"
 }

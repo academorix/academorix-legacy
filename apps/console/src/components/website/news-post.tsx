@@ -228,7 +228,7 @@ function ScheduleBody({
     (at.getTime() <= now + 60_000 ||
       at.getTime() > now + SITE_NEWS_LIMITS.scheduleDays * 24 * 3600_000);
   return (
-    <Modal.Dialog aria-label={t("console.website.news.scheduleTitle")}>
+    <Modal.Dialog aria-label={t("console.website.news.scheduleTitle")} data-editor-modal="">
       <Modal.Header>
         <h3 className="type-body-lg font-semibold!">{t("console.website.news.scheduleTitle")}</h3>
       </Modal.Header>

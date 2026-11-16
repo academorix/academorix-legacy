@@ -17,7 +17,7 @@ import {
 import { Button, Chip, Skeleton } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDateTime } from "@/components/dashboard/datetime";
 
 import {
@@ -36,7 +36,7 @@ import { NATIVE_LANGUAGE } from "./fields";
 import { PublishConfirm } from "./publish-confirm";
 import { compareVersions, type CompareRow, type CompareValue } from "./publish-model";
 import { changeCount } from "./website-model";
-import { EditorSegment } from "./editor-bits";
+import { EditorDrawer, EditorSegment } from "./editor-bits";
 
 /*
  * Version history (canvas EditorHistory): every publish of the website is kept (the last 50, none
@@ -153,7 +153,7 @@ export function WebsiteHistory({
       size={width.size}
       onOpenChange={(o) => !o && onClose()}
     >
-      <ResourceDrawer
+      <EditorDrawer
         cancelLabel={t("console.website.history.close")}
         headerActions={width.button}
         footerStart={
@@ -249,7 +249,7 @@ export function WebsiteHistory({
             </div>
           </div>
         )}
-      </ResourceDrawer>
+      </EditorDrawer>
       <PublishConfirm
         isOpen={asking}
         spec={

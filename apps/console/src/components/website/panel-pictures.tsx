@@ -33,7 +33,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { Notice, notify, StatusChip } from "@/components/platform";
@@ -43,6 +43,7 @@ import { useDrawerWidth } from "./drawer-width";
 import { LangText, ListHead, type LangProps } from "./fields";
 import { SortableRows } from "./panel-sortable";
 import { arrayMove } from "./website-model";
+import { EditorCrumb, EditorDrawer } from "./editor-bits";
 
 /*
  * Pictures on the academy website (content contract §2; canvas EditorImages, EditorPhotoGate):
@@ -714,7 +715,7 @@ function DrawerBody({
   };
 
   return (
-    <ResourceDrawer
+    <EditorDrawer
       headerActions={widthButton}
       footerStart={
         busy ? (
@@ -731,13 +732,7 @@ function DrawerBody({
         isPending: busy,
         onPress: () => void save(),
       }}
-      subtitle={
-        <span className="flex items-center gap-1">
-          {t("console.website.picture.crumbEditor")}
-          <span aria-hidden>›</span>
-          {crumb}
-        </span>
-      }
+      crumb={<EditorCrumb>{crumb}</EditorCrumb>}
       title={
         logo
           ? t("console.website.picture.logoTitle")
@@ -941,7 +936,7 @@ function DrawerBody({
           </div>
         ) : null}
       </div>
-    </ResourceDrawer>
+    </EditorDrawer>
   );
 }
 

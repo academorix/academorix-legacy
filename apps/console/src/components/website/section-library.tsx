@@ -199,6 +199,7 @@ export function SectionLibrary({
         <Modal.Dialog
           aria-label={t("console.website.library.title")}
           className="max-w-[min(1320px,calc(100vw-3rem))] gap-0 p-0"
+          data-editor-modal=""
         >
           <Modal.Header className="flex flex-row items-center gap-3 border-b border-separator px-5 py-3">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -272,6 +273,7 @@ export function SectionLibrary({
                           isDisabled={off}
                           live={!!("live" in c && c.live)}
                           name={w.name}
+                          iconKey={key}
                           pictogram={pictogram}
                           onPress={() => {
                             if (c.type === "kind") onChoose(c.kind);

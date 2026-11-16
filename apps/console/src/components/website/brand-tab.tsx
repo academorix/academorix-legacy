@@ -179,6 +179,7 @@ function BrandControls({ b }: { b: BrandDraft }) {
         <BrandLogoSlots
           allowAddress
           heading={null}
+          stacked
           hint={t("theming.branding.logo.accepts")}
           invalid={at("logo").length > 0}
           isDisabled={off}

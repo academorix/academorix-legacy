@@ -300,7 +300,7 @@ function AskGuardianBody({ onDone }: { onDone: () => void }) {
   const ready = !!guardian && quote.trim().length > 0 && quote.length <= SITE_V2_LIMITS.quote;
 
   return (
-    <Modal.Dialog aria-label={t("console.website.quotes.askTitle")}>
+    <Modal.Dialog aria-label={t("console.website.quotes.askTitle")} data-editor-modal="">
       <Modal.Header>
         <Modal.Heading className="type-body-lg font-semibold!">
           {t("console.website.quotes.askTitle")}

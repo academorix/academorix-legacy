@@ -6,4 +6,5 @@ export * from "./awards";
 export * from "./grading";
 export * from "./goals";
 export * from "./shares";
+export * from "./sport-names";
 export * from "./skills";

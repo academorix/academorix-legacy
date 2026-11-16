@@ -9,6 +9,8 @@
  * only covers naming, words, accent, lifetime and the URL.
  */
 import { sport, type SportConfig, type SportKey } from "../sports";
+import type { SiteLocale } from "../site";
+import { sportNameIn, type SportNameLocale } from "./sport-names";
 
 /** The locales a share snapshot is written in (the sharer's app language). */
 export type ShareLocaleKey = "en" | "ar" | "ru";
@@ -95,12 +97,20 @@ const SPORT_NAME_RU: Readonly<Record<SportKey, string>> = {
   generic: "Спорт",
 };
 
-export function shareSportName(sportKey: SportKey, locale: ShareLocaleKey): string {
-  return locale === "ar"
-    ? SPORT_NAME_AR[sport(sportKey).key]
-    : locale === "ru"
-      ? SPORT_NAME_RU[sport(sportKey).key]
-      : sport(sportKey).name;
+/**
+ * A sport's name in any of the fifteen site languages (an academy site) or in a share snapshot's
+ * three: English comes from the registry, Arabic and Russian from the tables above, the other
+ * twelve from `sport-names.ts`.
+ */
+export function shareSportName(sportKey: SportKey, locale: SiteLocale | ShareLocaleKey): string {
+  const key = sport(sportKey).key;
+  return locale === "en"
+    ? sport(sportKey).name
+    : locale === "ar"
+      ? SPORT_NAME_AR[key]
+      : locale === "ru"
+        ? SPORT_NAME_RU[key]
+        : sportNameIn(key, locale as SportNameLocale);
 }
 
 /** The fixed words of a snapshot, per locale. */

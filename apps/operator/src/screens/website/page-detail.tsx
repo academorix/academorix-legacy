@@ -72,7 +72,14 @@ import {
 import { pageDetailStrings } from "@/lib/website/page-detail-strings";
 import { parsePageParam } from "@/lib/website/pages";
 import { dubaiDateTime } from "@/lib/website/values";
-import { PageHeader, RefreshAction, SummaryTable, type SummaryColumn } from "@/ui";
+import {
+  Loading,
+  PageHeader,
+  RefreshAction,
+  StatusNote,
+  SummaryTable,
+  type SummaryColumn,
+} from "@/ui";
 
 import {
   ContentError,
@@ -83,7 +90,15 @@ import {
   safeHref,
   useContentWords,
 } from "./content-parts";
-import { ActionDialog, FrameEmpty, FrameLoading, isNoPermission, ReadOnlyNote } from "./ui";
+import {
+  ActionDialog,
+  FrameEmpty,
+  isNoPermission,
+  NewTabNote,
+  ReadOnlyNote,
+  toastDone,
+  useNewTabLabel,
+} from "./ui";
 
 /*
  * Website > Page detail (board OpsWebsitePageDetail): one page of academorix.com. Its sections in
@@ -112,7 +127,7 @@ export function WebsitePageDetailScreen() {
       ) : query.isPending ? (
         <>
           <PageHeader title={w("what")} />
-          <FrameLoading rows={8} />
+          <Loading rows={8} />
         </>
       ) : query.isError && !query.data ? (
         isNoPermission(query.error) ? (
@@ -175,6 +190,7 @@ function PageBody({
     setDialog(null);
     setRestoring(null);
     setNotice(text);
+    toastDone(text);
   };
 
   return (
@@ -214,13 +230,11 @@ function PageBody({
         </p>
       ) : null}
       {notice ? (
-        <p
-          className="flex items-center gap-2 rounded-lg bg-success-soft p-3 text-sm text-success-soft-foreground"
-          role="status"
-        >
-          <CircleCheck aria-hidden className="size-4 shrink-0" />
-          {notice}
-        </p>
+        <StatusNote
+          icon={<CircleCheck aria-hidden className="size-4" />}
+          status="success"
+          title={notice}
+        />
       ) : null}
 
       <section aria-label={w("languages")} className="space-y-2">
@@ -244,46 +258,46 @@ function PageBody({
           </p>
         ))}
         {data.visitorsSeeEnglish.length > 0 ? (
-          <div
-            className="flex flex-wrap items-center gap-3 rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground"
-            role="status"
-          >
-            <TriangleExclamation aria-hidden className="size-4 shrink-0" />
-            <span>{w("missingNote", { languages: list(data.visitorsSeeEnglish) })}</span>
-            <ExternalButton href={page.editUrl}>
-              {data.visitorsSeeEnglish.length === 1
-                ? w("writeInEditor", { languages: list(data.visitorsSeeEnglish) })
-                : w("writeMissing")}
-            </ExternalButton>
-          </div>
+          <StatusNote
+            body={
+              <ExternalButton href={page.editUrl}>
+                {data.visitorsSeeEnglish.length === 1
+                  ? w("writeInEditor", { languages: list(data.visitorsSeeEnglish) })
+                  : w("writeMissing")}
+              </ExternalButton>
+            }
+            icon={<TriangleExclamation aria-hidden className="size-4" />}
+            status="warning"
+            title={w("missingNote", { languages: list(data.visitorsSeeEnglish) })}
+          />
         ) : null}
       </section>
 
       {scheduled ? (
-        <div
-          className="flex flex-wrap items-center gap-3 rounded-lg bg-success-soft p-3 text-sm text-success-soft-foreground"
-          role="status"
-        >
-          <Calendar aria-hidden className="size-4 shrink-0" />
-          <span className="font-semibold">
-            {w("scheduledBanner", {
-              when: page.scheduledFor ? dubaiDateTime(page.scheduledFor, formatLocale) : "—",
-            })}
-          </span>
-          {data.publish.locales.length > 0 ? (
-            <span>{w("scheduledReady", { languages: list(data.publish.locales) })}</span>
-          ) : null}
-          {canEdit ? (
-            <span className="ms-auto flex gap-2">
-              <Button size="sm" variant="secondary" onPress={() => setDialog("schedule")}>
-                {w("changeTime")}
-              </Button>
-              <Button size="sm" variant="secondary" onPress={() => setDialog("unschedule")}>
-                {w("unschedule")}
-              </Button>
+        <StatusNote
+          body={
+            <span className="flex flex-wrap items-center gap-3">
+              {data.publish.locales.length > 0 ? (
+                <span>{w("scheduledReady", { languages: list(data.publish.locales) })}</span>
+              ) : null}
+              {canEdit ? (
+                <span className="ms-auto flex gap-2">
+                  <Button size="sm" variant="secondary" onPress={() => setDialog("schedule")}>
+                    {w("changeTime")}
+                  </Button>
+                  <Button size="sm" variant="secondary" onPress={() => setDialog("unschedule")}>
+                    {w("unschedule")}
+                  </Button>
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </div>
+          }
+          icon={<Calendar aria-hidden className="size-4" />}
+          status="success"
+          title={w("scheduledBanner", {
+            when: page.scheduledFor ? dubaiDateTime(page.scheduledFor, formatLocale) : "—",
+          })}
+        />
       ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -367,6 +381,7 @@ function SectionChange({ section }: { section: WebsiteSectionRow }) {
 function SectionsCard({ data }: { data: WebsitePageDetail }) {
   const w = useWebsiteT(pageDetailStrings);
   const { p } = useContentWords();
+  const newTabLabel = useNewTabLabel();
   const { page } = data;
   const columns: SummaryColumn<WebsiteSectionRow>[] = [
     {
@@ -408,8 +423,8 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
         const href = safeHref(page.editUrl);
         return href ? (
           <a
-            aria-label={w("openSection", { section: s.label })}
-            className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface-secondary hover:text-foreground"
+            aria-label={newTabLabel(w("openSection", { section: s.label }))}
+            className="inline-flex size-8 items-center justify-center rounded-control text-muted hover:bg-surface-secondary hover:text-foreground"
             href={href}
             rel="noopener noreferrer"
             target="_blank"
@@ -423,7 +438,7 @@ function SectionsCard({ data }: { data: WebsitePageDetail }) {
   return (
     <section
       aria-label={w("sectionsTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{w("sectionsTitle")}</h2>
@@ -488,7 +503,7 @@ function HistoryCard({
   return (
     <section
       aria-label={w("historyTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       id="history"
     >
       <h2 className="font-heading text-lg font-bold uppercase">{w("historyTitle")}</h2>
@@ -695,7 +710,7 @@ function PreviewCard({
   return (
     <section
       aria-label={w("previewTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
@@ -711,6 +726,7 @@ function PreviewCard({
           >
             {w("openLive")}
             <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            <NewTabNote />
           </a>
         ) : null}
       </div>
@@ -742,7 +758,7 @@ function PreviewCard({
       </div>
       <div
         ref={boxRef}
-        className="relative overflow-hidden rounded-lg border border-separator bg-surface-secondary"
+        className="relative overflow-hidden rounded-surface border border-separator bg-surface-secondary"
         style={{ height: FRAME_HEIGHT }}
       >
         {state === "failed" ? (
@@ -767,6 +783,7 @@ function PreviewCard({
                   target="_blank"
                 >
                   {w("openLive")}
+                  <NewTabNote />
                 </a>
               ) : null}
             </div>
@@ -794,7 +811,7 @@ function PreviewCard({
             >
               <iframe
                 key={`${src}:${attempt}`}
-                className="size-full border-0 bg-white"
+                className="size-full border-0 bg-background"
                 referrerPolicy="no-referrer"
                 sandbox="allow-scripts allow-same-origin allow-popups"
                 src={src}
@@ -886,7 +903,7 @@ function FailedCheckBlock({ check, editUrl }: { check: FailedCheck; editUrl: str
   const { langName } = useContentWords();
   return (
     <div
-      className={`space-y-2 rounded-lg p-3 text-sm ${
+      className={`space-y-2 rounded-surface p-3 text-sm ${
         check.blocking
           ? "bg-danger-soft text-danger-soft-foreground"
           : "bg-warning-soft text-warning-soft-foreground"
@@ -968,7 +985,7 @@ function PublishCard({
   return (
     <section
       aria-label={w("publishTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">

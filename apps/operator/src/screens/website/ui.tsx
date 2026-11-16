@@ -14,13 +14,13 @@ import {
   Description,
   FieldError,
   Label,
-  Skeleton,
   Tabs,
   TextArea,
   TextField,
+  toast,
 } from "@heroui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { ToneChip } from "@/components/tone-chip";
@@ -39,7 +39,7 @@ import {
   type LanguageState,
 } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/ui";
+import { Loading, PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/ui";
 
 /*
  * Ops > Website: the pieces every Website screen shares, drawn from the boards (OpsApprovals,
@@ -54,8 +54,9 @@ import { PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/ui";
  *   Changes            DiffTable (what / live now / if you approve), ReasonField
  *   Writes             ActionDialog (a reason, an optional step-up note, pending and error),
  *                      ApprovalDialog (approve / reject preset), WriteError
- *   Frames             FrameLoading, FrameEmpty, FrameError, FrameNoPermission, ReadOnlyNote,
- *                      and QueryGate, which picks the right frame for a react-query result
+ *   Frames             FrameEmpty, FrameError, FrameNoPermission, ReadOnlyNote, and QueryGate,
+ *                      which picks the right frame for a react-query result (loading is the
+ *                      shared `Loading` of `@/ui`)
  *   Placeholder        ScreenPlaceholder (the stub every screen starts as)
  *
  * Step-up ("Confirm it's you", a passkey or app code) is NOT built here: the HTTP client asks
@@ -243,7 +244,7 @@ function DiffCell({
   const removed = sign === "removed";
   return (
     <div
-      className={`flex items-start gap-2 rounded px-2 py-1 ${
+      className={`flex items-start gap-2 rounded-control px-2 py-1 ${
         removed
           ? "bg-danger-soft text-danger-soft-foreground"
           : "bg-success-soft text-success-soft-foreground"
@@ -390,9 +391,28 @@ export function useWriteErrorText(): (error: unknown) => string | null {
   };
 }
 
-/** A failed write, in place (a dialog body, under a form): an alert with the reason. */
+/** A write went through (AGENTS.md rule 4): the toast says it; the screen's own notice keeps it. */
+export function toastDone(text: string): void {
+  toast.success(text);
+}
+
+/** A failed write as a toast (AGENTS.md rule 4): the server's own reason, once per failure. */
+export function toastFailed(text: string | null): void {
+  if (text) toast.danger(text);
+}
+
+/**
+ * A failed write, in place (a dialog body, under a form): an alert with the reason. It also raises
+ * the danger toast once per failure, as the other Ops screens do (`components/module-flags.tsx`),
+ * so a failure under a long form is not missed; `aborted` reads "reload".
+ */
 export function WriteError({ error }: { error: unknown }) {
   const text = useWriteErrorText()(error);
+  useEffect(() => {
+    if (error) toastFailed(text);
+    // Once per failure (a new error object), not on every render or language change.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [error]);
   if (!text) return null;
   return (
     <p className="flex items-start gap-2 text-sm text-danger" dir="auto" role="alert">
@@ -403,10 +423,13 @@ export function WriteError({ error }: { error: unknown }) {
 }
 
 /**
- * A confirm dialog for a Website write: what it does, an optional body (a diff, the words), the
- * reason (`required` 10 to 500, `optional`, or `none`), a note that a fresh confirmation will be
- * asked (`stepUp`), and the confirm button. It stays open and pending while the request runs
- * (a step-up dialog may open over it); the caller closes it from the mutation's `onSuccess`.
+ * A confirm dialog for a Website write. Kept beside the shared `ReasonDialog` (`@/ui`) for real
+ * differences: the reason may be required, optional or absent, a "you will be asked to confirm
+ * it's you" note (`stepUp`), a subject line, a wide size, the ApiError-aware `WriteError` (aborted,
+ * step-up declined) and the Website bundle's words. Same behaviour otherwise: an optional body (a
+ * diff, the words), the reason (`required` 10 to 500, `optional`, or `none`), and the confirm
+ * button; it stays open and pending while the request runs (a step-up dialog may open over it) and
+ * the caller closes it from the mutation's `onSuccess`.
  */
 export function ActionDialog({
   isOpen,
@@ -460,7 +483,13 @@ export function ActionDialog({
     onClose();
   };
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
+    // HeroUI's AlertDialog turns Escape off by default (`isKeyboardDismissDisabled`): a Website
+    // dialog is a reason form, so Escape cancels it, except while the request is running.
+    <AlertDialog.Backdrop
+      isKeyboardDismissDisabled={isPending}
+      isOpen={isOpen}
+      onOpenChange={(o) => (o ? null : close())}
+    >
       <AlertDialog.Container>
         <AlertDialog.Dialog className={size === "lg" ? "sm:max-w-[720px]" : "sm:max-w-[520px]"}>
           <AlertDialog.Header>
@@ -563,27 +592,11 @@ export function ApprovalDialog({
 /* Frames: loading, empty, error, no permission                                               */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Loading: the shape of the page at once (skeleton rows in one labelled status region). */
-export function FrameLoading({ rows = 7 }: { rows?: number }) {
-  const c = useWebsiteT(commonStrings);
-  return (
-    <div
-      aria-busy="true"
-      aria-label={c("loading")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
-      role="status"
-    >
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <Skeleton className="h-9 flex-1 rounded-md" />
-          <Skeleton className="hidden h-9 w-24 rounded-md sm:block" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Nothing here yet: a title, the sentence that says what it is for, and the first action. */
+/**
+ * Nothing here yet: a title, the sentence that says what it is for, and the first action. Kept
+ * beside the shared `Empty` (`@/ui`) because that one is a single line with a fixed icon; the
+ * boards give every Website list a title, a sentence and a first action (or an illustration).
+ */
 export function FrameEmpty({
   title,
   body,
@@ -609,7 +622,9 @@ export function FrameEmpty({
 
 /**
  * A read that failed (board "did not load"): says what, that nothing was changed, the server's
- * own line when it gave one, Try again and a way to Health.
+ * own line when it gave one, Try again and a way to Health. Kept beside the shared `LoadError`
+ * (`@/ui`), which is one generic line in the `ops.*` catalogue and has no `what`, no server line
+ * and no Health link; this one speaks the Website bundle's words (en / ar) like its siblings here.
  */
 export function FrameError({
   what,
@@ -654,6 +669,21 @@ export function FrameError({
       </EmptyState.Content>
     </EmptyState>
   );
+}
+
+/**
+ * The spoken half of the new-tab mark (ui.md 5e): put it last inside a link that opens a new tab
+ * (the arrow icon is the seen half). `label` is for an icon-only link: the accessible name.
+ */
+export function NewTabNote() {
+  const c = useWebsiteT(commonStrings);
+  return <span className="sr-only">({c("newTab")})</span>;
+}
+
+/** An icon-only link's accessible name with the new-tab words. */
+export function useNewTabLabel(): (name: string) => string {
+  const c = useWebsiteT(commonStrings);
+  return (name) => `${name} (${c("newTab")})`;
 }
 
 /** The operator lacks the `website` capability (the server answered `not_found` to a write). */
@@ -718,7 +748,7 @@ export function QueryGate<T>({
   onAskOwner?: () => void;
   children: (data: T) => ReactNode;
 }) {
-  if (query.isPending) return <FrameLoading rows={rows} />;
+  if (query.isPending) return <Loading rows={rows} />;
   if (query.isError)
     return isNoPermission(query.error) ? (
       <FrameNoPermission onAskOwner={onAskOwner} />

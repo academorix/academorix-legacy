@@ -159,20 +159,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.websiteRedirects",
         icon: "website",
       },
-      // Words and Templates belong to the academy-sites lane (boards OpsWordCatalogue,
-      // OpsStarterTemplates): the routes and items are here, the screens are theirs.
-      {
-        id: "websiteWords",
-        to: "/website/words",
-        labelKey: "ops.nav.websiteWords",
-        icon: "website",
-      },
-      {
-        id: "websiteTemplates",
-        to: "/website/templates",
-        labelKey: "ops.nav.websiteTemplates",
-        icon: "website",
-      },
+      // Words and Templates (boards OpsWordCatalogue, OpsStarterTemplates) belong to the
+      // academy-sites lane and are not built: they are not in the nav or the routes until that lane
+      // delivers them (`screens/website/words.tsx`, `templates.tsx` stay as the stubs to replace;
+      // the labels `ops.nav.websiteWords` / `websiteTemplates` stay in the catalogue).
       {
         id: "websiteActivity",
         to: "/website/activity",

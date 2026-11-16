@@ -77,8 +77,6 @@ test("every shipped route is in the model, once", () => {
     "/website/providers",
     "/website/structure",
     "/website/redirects",
-    "/website/words",
-    "/website/templates",
     "/website/activity",
   ])
     assert.ok(paths.includes(p), p);
@@ -126,12 +124,10 @@ const websiteIds = [
   "websiteProviders",
   "websiteStructure",
   "websiteRedirects",
-  "websiteWords",
-  "websiteTemplates",
   "websiteActivity",
 ];
 
-test("Website is one collapsible group of twelve pages after Revenue, read by every operator", () => {
+test("Website is one collapsible group of ten pages after Revenue, read by every operator", () => {
   const order = NAV_SECTIONS.map((s) => s.id);
   assert.equal(order.indexOf("website"), order.indexOf("revenue") + 1);
   const website = NAV_SECTIONS.find((s) => s.id === "website");

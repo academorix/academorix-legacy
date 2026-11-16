@@ -113,16 +113,17 @@ import {
   type Validation,
 } from "@/lib/website/promotions";
 import { promotionsStrings } from "@/lib/website/promotions-strings";
-import { Choice, PageHeader, Section, StatusNote, SummaryTable, Trail } from "@/ui";
+import { Choice, PageHeader, Section, StatusNote, SummaryTable, Trail, Loading } from "@/ui";
 
 import {
   ActionDialog,
   ApprovalDialog,
   FrameEmpty,
-  FrameLoading,
   LocaleTabs,
   PromotionStateChip,
   QueryGate,
+  toastDone,
+  toastFailed,
   useWriteErrorText,
 } from "./ui";
 
@@ -231,7 +232,7 @@ function NewEditor() {
     return (
       <div className="space-y-6">
         <PageHeader title={w("newTitle")} />
-        <FrameLoading rows={5} />
+        <Loading rows={5} />
       </div>
     );
   if (!list.data?.canEdit)
@@ -249,7 +250,7 @@ function NewEditor() {
         <PageHeader title={w("newTitle")} />
         <section
           aria-label={w("chooseKind")}
-          className="max-w-xl space-y-4 rounded-lg border border-separator bg-surface p-4"
+          className="max-w-xl space-y-4 rounded-surface border border-separator bg-surface p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-lg font-bold uppercase">{w("newTitle")}</h2>
@@ -460,10 +461,12 @@ function EditorBody({
     try {
       const id = await persist();
       setJustSaved(true);
+      toastDone(w("savedDone"));
       if (promotion === null || id !== promotion.id)
         void navigate(promotionHref(id), { replace: true, state: { notice: "saved" } });
     } catch (e) {
       setSaveError(e);
+      toastFailed(writeError(e));
     } finally {
       setSaving(false);
     }
@@ -747,6 +750,7 @@ function EditorBody({
             setDialog(null);
             void navigate(promotionHref(id), { replace: true, state: { notice: "submitted" } });
             setNotice("submitted");
+            toastDone(w("waitingTitle"));
           }}
         />
       ) : null}
@@ -766,6 +770,7 @@ function EditorBody({
                   setDialog(null);
                   const text = w("approvedDone", { name: promotion.name });
                   setNotice(text);
+                  toastDone(text);
                   void navigate(promotionHref(promotion.id), {
                     replace: true,
                     state: { notice: text },
@@ -792,6 +797,7 @@ function EditorBody({
                   setDialog(null);
                   const text = w("rejectedDone", { name: promotion.name });
                   setNotice(text);
+                  toastDone(text);
                   void navigate(promotionHref(promotion.id), {
                     replace: true,
                     state: { notice: text },
@@ -1038,7 +1044,7 @@ function WordsSection({
                 />
               </div>
               {completeness === "empty" && l !== "en" && !locked ? (
-                <div className="space-y-2 rounded-md border border-separator bg-surface-secondary p-3">
+                <div className="space-y-2 rounded-control border border-separator bg-surface-secondary p-3">
                   <p className="text-sm" dir="auto">
                     {w("localeEmptyHint")}
                   </p>
@@ -1108,7 +1114,7 @@ function WordsSection({
                 <Eye aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
                 <span className="text-xs text-muted">{w("previewValues")}</span>
                 {q.isPending ? (
-                  <Skeleton className="h-4 w-48 rounded" />
+                  <Skeleton className="h-4 w-48 rounded-control" />
                 ) : usesFallback ? (
                   <span className="text-xs text-muted">{w("previewFallback")}</span>
                 ) : filled ? (
@@ -1151,7 +1157,7 @@ function RealValues({ query, locale }: { query: PlaceholderQuery; locale: Websit
       ) : query.isPending ? (
         <div aria-busy="true" className="space-y-2" role="status">
           {rows.map((r) => (
-            <Skeleton key={r.name} className="h-8 rounded-md" />
+            <Skeleton key={r.name} className="h-8 rounded-control" />
           ))}
         </div>
       ) : (
@@ -1162,7 +1168,10 @@ function RealValues({ query, locale }: { query: PlaceholderQuery; locale: Websit
               id: "name",
               header: w("colPlaceholder"),
               cell: (r) => (
-                <code className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs" dir="ltr">
+                <code
+                  className="rounded-control bg-accent-soft px-1.5 py-0.5 font-mono text-xs"
+                  dir="ltr"
+                >
                   {`{${r.name}}`}
                 </code>
               ),
@@ -1359,7 +1368,7 @@ function PathList({
           {list.map((p) => (
             <li
               key={p}
-              className="inline-flex items-center gap-1 rounded-md border border-separator bg-surface-secondary ps-2 text-sm"
+              className="inline-flex items-center gap-1 rounded-control border border-separator bg-surface-secondary ps-2 text-sm"
             >
               <span dir="ltr">{p}</span>
               {locked ? (
@@ -1440,35 +1449,14 @@ function WhenSection({
   const [custom, setCustom] = useState(() => priorityPreset(draft.priority) === "custom");
   const preset = custom ? "custom" : priorityPreset(draft.priority);
 
-  // The draft as the clash rule sees it, against every other promotion.
-  const clash = useMemo(() => {
-    if (draft.kind !== "announcement_bar") return null;
-    const startsAt = fromDubaiInput(draft.startsAt);
-    if (!startsAt) return null;
-    const id = promotion?.id ?? "__draft__";
-    const me = {
-      ...(promotion ?? ({} as WebsitePromotion)),
-      id,
-      key: promotion?.key ?? "__draft__",
-      name: draft.name.trim() || w("newTitle"),
-      kind: draft.kind,
-      targets: cleanTargets(draft.targets),
-      startsAt,
-      endsAt: fromDubaiInput(draft.endsAt),
-      priority: draft.priority,
-      state: "draft",
-      shownState: "draft",
-      supersededAt: null,
-    } as WebsitePromotion;
-    const others = (list?.promotions ?? []).filter(
-      (p) => p.id !== id && p.id !== promotion?.revisionOf,
-    );
-    const clashes = clashesOf(clashDisplays([...others, me]), id);
-    return { me, clashes };
-  }, [draft, promotion, list, w]);
-
-  const loses = clash?.clashes.find((x) => x.loser.id === clash.me.id);
-  const beats = clash?.clashes.find((x) => x.winner.id === clash.me.id);
+  // The clashes the server reported for THIS saved promotion (approved announcement bars only; an
+  // unsaved or waiting draft has no server answer yet, so nothing is claimed for it).
+  const mine = useMemo(() => {
+    if (!promotion || draft.kind !== "announcement_bar" || !list) return [];
+    return clashesOf(clashDisplays(list.promotions, list.clashes), promotion.id);
+  }, [draft.kind, promotion, list]);
+  const loses = mine.find((x) => x.loser.id === promotion?.id);
+  const beats = mine.find((x) => x.winner.id === promotion?.id);
 
   const when = (f: "startsAt" | "endsAt", label: string, hint: string, required = false) => {
     const e = err(f);
@@ -1567,18 +1555,14 @@ function WhenSection({
           status="warning"
           title={w("clashesTitle")}
         />
-      ) : clash ? (
+      ) : beats ? (
         <StatusNote
-          body={
-            beats
-              ? w("noClashOther", {
-                  name: beats.loser.name,
-                  from: dubaiDay(new Date(beats.fromMs), formatLocale),
-                  to: beats.toMs ? dubaiDay(new Date(beats.toMs), formatLocale) : w("noEnd"),
-                  priority: beats.loser.priority,
-                })
-              : undefined
-          }
+          body={w("noClashOther", {
+            name: beats.loser.name,
+            from: dubaiDay(new Date(beats.fromMs), formatLocale),
+            to: beats.toMs ? dubaiDay(new Date(beats.toMs), formatLocale) : w("noEnd"),
+            priority: beats.loser.priority,
+          })}
           icon={<CircleCheck aria-hidden className="size-4" />}
           status="success"
           title={w("noClashTitle")}
@@ -1624,7 +1608,7 @@ function HistorySection({ id }: { id: string }) {
       title={w("historyTitle")}
     >
       {q.isPending ? (
-        <FrameLoading rows={3} />
+        <Loading rows={3} />
       ) : q.isError ? (
         <p className="text-sm text-muted" role="status">
           {w("historyLoadFailed")}
@@ -1784,13 +1768,13 @@ function Drawing({
   const bar = (
     <div
       className={`flex items-center gap-2 border-b border-separator bg-surface-secondary px-3 py-1.5 text-xs ${
-        kind === "page_banner" ? "rounded-md border" : ""
+        kind === "page_banner" ? "rounded-control border" : ""
       }`}
       dir={rtl ? "rtl" : "ltr"}
       lang={usedLocale}
     >
       {words.tag ? (
-        <span className="rounded bg-accent px-1.5 py-0.5 font-bold text-accent-foreground">
+        <span className="rounded-control bg-accent px-1.5 py-0.5 font-bold text-accent-foreground">
           {words.tag}
         </span>
       ) : null}
@@ -1811,8 +1795,8 @@ function Drawing({
   );
   return (
     <div
-      className={`${theme} overflow-hidden rounded-lg border border-separator bg-background text-foreground ${
-        phone ? "mx-auto w-60 rounded-2xl border-2" : ""
+      className={`${theme} overflow-hidden rounded-surface border border-separator bg-background text-foreground ${
+        phone ? "mx-auto w-60 rounded-surface border-2" : ""
       }`}
       data-theme={theme}
       style={
@@ -1831,9 +1815,9 @@ function Drawing({
       <div className="flex items-center justify-between gap-3 border-b border-separator px-3 py-2">
         <Wordmark className="h-4 text-sm" />
         <div aria-hidden className="flex gap-1.5">
-          <Skeleton className="h-2 w-8 rounded" />
-          <Skeleton className="h-2 w-8 rounded" />
-          {phone ? null : <Skeleton className="h-2 w-8 rounded" />}
+          <Skeleton className="h-2 w-8 rounded-control" />
+          <Skeleton className="h-2 w-8 rounded-control" />
+          {phone ? null : <Skeleton className="h-2 w-8 rounded-control" />}
         </div>
       </div>
       {kind === "page_banner" && hasWords ? <div className="p-2">{bar}</div> : null}
@@ -1841,10 +1825,10 @@ function Drawing({
         <p className="font-heading text-xs font-bold uppercase tracking-wide text-muted" dir="ltr">
           {pageLabel(path, "/")}
         </p>
-        <Skeleton className="h-5 w-3/4 rounded" />
-        <Skeleton className="h-5 w-1/2 rounded" />
-        <Skeleton className="h-2.5 w-full rounded" />
-        <Skeleton className="h-2.5 w-5/6 rounded" />
+        <Skeleton className="h-5 w-3/4 rounded-control" />
+        <Skeleton className="h-5 w-1/2 rounded-control" />
+        <Skeleton className="h-2.5 w-full rounded-control" />
+        <Skeleton className="h-2.5 w-5/6 rounded-control" />
         {kind === "pricing_callout" && hasWords ? (
           <div className="pt-2">
             <p className="mb-1 text-[10px] font-semibold uppercase text-muted">

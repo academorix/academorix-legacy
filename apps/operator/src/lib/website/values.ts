@@ -1,3 +1,4 @@
+import { currencyExponent, formatMoney, money } from "@academorix/domain";
 import type { AmountsWire, AmountWire, WebsiteLocale } from "@academorix/api";
 
 /*
@@ -65,18 +66,21 @@ export function amountsText(
 }
 
 /**
- * Integer minor units as the amount the wire strings show: the currency code and two decimals,
- * always ("AED 349.00", "$42" never), by integer arithmetic. Arabic puts the code after the number,
- * as the endpoint's own strings do. Used where the screen holds only a number (a price cell, a
- * before / after diff) and not the endpoint's string.
+ * Integer minor units as the amount the wire strings show: the currency code and the currency's own
+ * decimals, always ("AED 349.00", never "$42" or "AED 349"). One path, built on `formatMoney`
+ * (AGENTS.md rule 3): it supplies the grouping and the exponent; this adds the code (the Ops text
+ * names the currency in every price, in every currency) and its place (after the number in Arabic,
+ * as the endpoint's own strings do). `formatMoney` on this branch still drops the decimals of a whole
+ * amount, so they are padded back; the domain package on `build/integrate` always prints them and
+ * the padding is then a no-op. Used where the screen holds only a number (a price cell, a before /
+ * after diff) and not the endpoint's string.
  */
 export function minorAmountText(minor: number, currency: string, locale: string): string {
-  const negative = minor < 0;
-  const abs = Math.abs(minor);
-  const whole = Math.trunc(abs / 100);
-  const cents = String(abs - whole * 100).padStart(2, "0");
-  const number = `${negative ? "-" : ""}${whole.toLocaleString("en-US")}.${cents}`;
-  return locale === "ar" ? `${number} ${currency}` : `${currency} ${number}`;
+  // Latin digits and a "." decimal whatever the Ops language (the owner's price rule).
+  const number = formatMoney(money(minor, currency), "en").replace(/[^\d.,-]/g, "");
+  const exponent = currencyExponent(currency);
+  const fixed = number.includes(".") ? number : `${number}.${"0".repeat(exponent)}`;
+  return locale === "ar" ? `${fixed} ${currency}` : `${currency} ${fixed}`;
 }
 
 /* ------------------------------------------------------------------------------------------ */

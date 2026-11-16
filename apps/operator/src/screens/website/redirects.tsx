@@ -64,15 +64,15 @@ import {
   type RedirectFilter,
 } from "@/lib/website/redirects";
 import { redirectsStrings } from "@/lib/website/redirects-strings";
-import { PageHeader, RefreshAction, SearchBox, StatusNote } from "@/ui";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, SummaryTable, Loading } from "@/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";
 import {
   ActionDialog,
   FrameEmpty,
-  FrameLoading,
   isNoPermission,
   ReadOnlyNote,
+  toastDone,
   WriteError,
 } from "./ui";
 
@@ -117,7 +117,7 @@ export function WebsiteRedirectsScreen() {
     return (
       <div className="space-y-4">
         <PageHeader title={w("title")} />
-        <FrameLoading rows={9} />
+        <Loading rows={9} />
       </div>
     );
   }
@@ -272,15 +272,15 @@ function RedirectsBody({
       cell: (r) =>
         r.check.state === "target_not_published" ||
         (r.check.state === "chain" && canEdit && r.check.suggestedTo) ? (
-          <button
-            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
-            type="button"
-            onClick={() =>
+          <Button
+            className="h-auto min-w-0 rounded-full p-0"
+            variant="ghost"
+            onPress={() =>
               setDialog({ kind: r.check.state === "chain" ? "chain" : "target", row: r })
             }
           >
             <CheckChip row={r} />
-          </button>
+          </Button>
         ) : (
           <CheckChip row={r} />
         ),
@@ -352,7 +352,14 @@ function RedirectsBody({
         />
       ) : null}
 
-      {canEdit ? <AddForm onDone={(text) => setNotice(text)} /> : null}
+      {canEdit ? (
+        <AddForm
+          onDone={(text) => {
+            setNotice(text);
+            toastDone(text);
+          }}
+        />
+      ) : null}
 
       {counts.problems > 0 ? (
         <StatusNote
@@ -466,6 +473,7 @@ function RedirectsBody({
           onDone={(text) => {
             setDialog(null);
             setNotice(text);
+            toastDone(text);
           }}
         />
       ) : null}
@@ -476,6 +484,7 @@ function RedirectsBody({
           onDone={(text) => {
             setDialog(null);
             setNotice(text);
+            toastDone(text);
           }}
         />
       ) : null}
@@ -493,6 +502,7 @@ function RedirectsBody({
           onDone={(text) => {
             setDialog(null);
             setNotice(text);
+            toastDone(text);
           }}
         />
       ) : null}
@@ -502,6 +512,7 @@ function RedirectsBody({
           onDone={(text) => {
             setDialog(null);
             setNotice(text);
+            toastDone(text);
           }}
         />
       ) : null}
@@ -768,7 +779,7 @@ function AddForm({ onDone }: { onDone: (text: string) => void }) {
 
   return (
     <form
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -992,13 +1003,12 @@ function RemoveDialog({
     <ActionDialog
       body={
         <div className="space-y-2">
-          <p className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-warning-soft-foreground">
-            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>
-              <span className="block font-semibold">{w("removeBody")}</span>
-              <span className="block text-xs">{w("removeVisits", { count: row.hits30d })}</span>
-            </span>
-          </p>
+          <StatusNote
+            body={w("removeVisits", { count: row.hits30d })}
+            icon={<TriangleExclamation aria-hidden className="size-4" />}
+            status="warning"
+            title={w("removeBody")}
+          />
           <p className="text-xs">{w("removeNote")}</p>
         </div>
       }
@@ -1063,12 +1073,6 @@ function ImportDialog({
     edit(await file.text());
   };
 
-  const columns = [
-    { id: "from", header: w("importColFrom") },
-    { id: "to", header: w("importColTo") },
-    { id: "check", header: w("importColCheck") },
-  ];
-
   return (
     <Modal.Backdrop isOpen onOpenChange={(o) => (o ? null : onClose())}>
       <Modal.Container size="lg">
@@ -1125,36 +1129,35 @@ function ImportDialog({
                     {w("importRows", { count: result.rows.length })}
                   </span>
                 </div>
-                <div className="max-h-64 overflow-auto rounded-lg border border-separator">
-                  <table aria-label={w("importPreview")} className="w-full text-sm">
-                    <thead className="sticky top-0 bg-surface text-start text-xs text-muted">
-                      <tr>
-                        {columns.map((c) => (
-                          <th key={c.id} className="px-3 py-2 text-start font-medium" scope="col">
-                            {c.header}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.rows.map((r: WebsiteRedirectImportRow) => (
-                        <tr key={`${r.line}:${r.from}`} className="border-t border-separator">
-                          <td className="px-3 py-2">
-                            <Address>{r.from}</Address>
-                          </td>
-                          <td className="px-3 py-2">
-                            <Address>{r.to}</Address>
-                          </td>
-                          <td className="px-3 py-2">
-                            <ToneChip
-                              label={w(IMPORT_STATE_KEY[r.state])}
-                              tone={importLook(r.state).tone}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="max-h-64 overflow-y-auto">
+                  <SummaryTable<WebsiteRedirectImportRow>
+                    caption={w("importPreview")}
+                    columns={[
+                      {
+                        id: "from",
+                        header: w("importColFrom"),
+                        cell: (r) => <Address>{r.from}</Address>,
+                      },
+                      {
+                        id: "to",
+                        header: w("importColTo"),
+                        cell: (r) => <Address>{r.to}</Address>,
+                      },
+                      {
+                        id: "check",
+                        header: w("importColCheck"),
+                        cell: (r) => (
+                          <ToneChip
+                            label={w(IMPORT_STATE_KEY[r.state])}
+                            tone={importLook(r.state).tone}
+                          />
+                        ),
+                      },
+                    ]}
+                    getRowId={(r) => `${r.line}:${r.from}`}
+                    minWidth={420}
+                    rows={result.rows}
+                  />
                 </div>
                 {counts ? (
                   <p className="text-xs text-muted">

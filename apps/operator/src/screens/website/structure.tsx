@@ -32,6 +32,7 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
   Description,
+  Disclosure,
   Dropdown,
   Input,
   Label,
@@ -68,15 +69,15 @@ import {
   type TopicDraft,
 } from "@/lib/website/structure";
 import { structureStrings } from "@/lib/website/structure-strings";
-import { PageHeader, RefreshAction, SearchBox, StatusNote } from "@/ui";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";
 import {
   ActionDialog,
   FrameEmpty,
-  FrameLoading,
   isNoPermission,
   ReadOnlyNote,
+  toastDone,
   WriteError,
 } from "./ui";
 
@@ -101,7 +102,7 @@ export function WebsiteStructureScreen() {
     return (
       <div className="space-y-4">
         <PageHeader title={w("title")} />
-        <FrameLoading rows={9} />
+        <Loading rows={9} />
       </div>
     );
   }
@@ -173,6 +174,7 @@ function StructureBody({
       {
         onSuccess: () => {
           setNotice({ text, kind: "success" });
+          toastDone(text);
           onDone?.();
         },
       },
@@ -391,6 +393,7 @@ function StructureBody({
           onDone={(text) => {
             setDialog(null);
             setNotice({ text, kind: "success" });
+            toastDone(text);
           }}
         />
       ) : null}
@@ -400,6 +403,7 @@ function StructureBody({
           onDone={(text) => {
             setDialog(null);
             setNotice({ text, kind: "default" });
+            toastDone(text);
           }}
         />
       ) : null}
@@ -446,27 +450,25 @@ function ProblemsBlock({
 }) {
   const w = useWebsiteT(structureStrings);
   return (
-    <div
-      className="space-y-3 rounded-lg bg-danger-soft p-4 text-danger-soft-foreground"
-      role="alert"
-    >
-      <p className="flex items-center gap-2 font-semibold">
-        <CircleExclamation aria-hidden className="size-4 shrink-0" />
-        {w("problemsTitle", { count: problems.length })}
-      </p>
-      <ul className="space-y-2 text-sm">
-        {problems.map((pr, i) => (
-          <li key={`${pr.where}:${pr.href}:${i}`}>
-            <span className="block font-medium" dir="auto">
-              {whereText(w, pr, groups)}
-            </span>
-            <span className="block text-xs">
-              {w("problemPoints", { href: pr.href })} {pr.blocking ? w("problemBlocks") : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <StatusNote
+      body={
+        <ul className="space-y-2 text-sm">
+          {problems.map((pr, i) => (
+            <li key={`${pr.where}:${pr.href}:${i}`}>
+              <span className="block font-medium" dir="auto">
+                {whereText(w, pr, groups)}
+              </span>
+              <span className="block text-xs">
+                {w("problemPoints", { href: pr.href })} {pr.blocking ? w("problemBlocks") : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      }
+      icon={<CircleExclamation aria-hidden className="size-4" />}
+      status="danger"
+      title={w("problemsTitle", { count: problems.length })}
+    />
   );
 }
 
@@ -524,7 +526,7 @@ function ChangesBlock({
   return (
     <section
       aria-label={w("changesTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -809,66 +811,65 @@ function GroupBlock({
   ];
   const headingId = `group-${group.key}`;
   return (
-    <section
-      aria-labelledby={headingId}
-      className="overflow-hidden rounded-lg border border-separator bg-surface"
+    <Disclosure
+      className="overflow-hidden rounded-surface border border-separator bg-surface"
+      isExpanded={!collapsed}
+      onExpandedChange={onToggle}
     >
-      <button
-        aria-expanded={!collapsed}
-        aria-label={w("toggleGroup", { group: group.label })}
-        className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-secondary"
-        type="button"
-        onClick={onToggle}
-      >
-        {collapsed ? (
-          <ChevronRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
-        ) : (
-          <ChevronDown aria-hidden className="size-4 shrink-0" />
-        )}
-        <h2 className="font-heading text-base font-bold uppercase" id={headingId}>
-          {group.label}
-        </h2>
-        <span className="rounded-full bg-surface-secondary px-2 text-xs tabular-nums">
-          {group.pages.length}
-        </span>
-        <span className="text-xs text-muted">
-          {group.kind === "menu" ? w("groupMenu") : w("groupSingle")}
-        </span>
-      </button>
-      {collapsed ? null : group.pages.length === 0 ? (
-        <div className="p-4">
-          <FrameEmpty body={w("emptyBody")} title={w("emptyTitle")} />
-        </div>
-      ) : (
-        <DataGrid<RowWithGroup>
-          aria-label={w("tableLabel", { group: group.label })}
-          columns={withActions}
-          contentClassName="min-w-[960px] table-fixed"
-          data={rows}
-          getRowId={(r) => r.href}
-          scrollContainerClassName="overflow-auto"
-          variant="secondary"
-          {...(reorderable
-            ? {
-                onReorder: (event: {
-                  keys: Set<string | number>;
-                  reorderedData: RowWithGroup[];
-                }) => {
-                  const moved = [...event.keys][0];
-                  if (moved === undefined) return;
-                  const edit = moveWithinGroup(
-                    group.key,
-                    event.reorderedData.map((r) => r.href),
-                    String(moved),
-                  );
-                  const name = rows.find((r) => r.href === String(moved))?.name ?? String(moved);
-                  if (edit) onSave(edit, name);
-                },
-              }
-            : {})}
-        />
-      )}
-    </section>
+      <Disclosure.Heading className="flex" id={headingId} level={2}>
+        <Disclosure.Trigger
+          aria-label={w("toggleGroup", { group: group.label })}
+          className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start"
+        >
+          <Disclosure.Indicator className="ms-0 shrink-0" />
+          <span className="font-heading text-base font-bold uppercase">{group.label}</span>
+          <span className="rounded-full bg-surface-secondary px-2 text-xs tabular-nums">
+            {group.pages.length}
+          </span>
+          <span className="text-xs text-muted">
+            {group.kind === "menu" ? w("groupMenu") : w("groupSingle")}
+          </span>
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content>
+        <Disclosure.Body className="p-0">
+          {group.pages.length === 0 ? (
+            <div className="p-4">
+              <FrameEmpty body={w("emptyBody")} title={w("emptyTitle")} />
+            </div>
+          ) : (
+            <DataGrid<RowWithGroup>
+              aria-label={w("tableLabel", { group: group.label })}
+              columns={withActions}
+              contentClassName="min-w-[960px] table-fixed"
+              data={rows}
+              getRowId={(r) => r.href}
+              scrollContainerClassName="overflow-auto"
+              variant="secondary"
+              {...(reorderable
+                ? {
+                    onReorder: (event: {
+                      keys: Set<string | number>;
+                      reorderedData: RowWithGroup[];
+                    }) => {
+                      const moved = [...event.keys][0];
+                      if (moved === undefined) return;
+                      const edit = moveWithinGroup(
+                        group.key,
+                        event.reorderedData.map((r) => r.href),
+                        String(moved),
+                      );
+                      const name =
+                        rows.find((r) => r.href === String(moved))?.name ?? String(moved);
+                      if (edit) onSave(edit, name);
+                    },
+                  }
+                : {})}
+            />
+          )}
+        </Disclosure.Body>
+      </Disclosure.Content>
+    </Disclosure>
   );
 }
 
@@ -993,35 +994,40 @@ function PageDrawer({
       <Address>{page.href}</Address>
 
       {!page.hasBar ? (
-        <div className="space-y-2 rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">
-          <p className="flex items-start gap-2 font-semibold">
-            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {w("noBarTitle")}
-          </p>
-          <p>{w("noBarBody", { group: group.label })}</p>
-          <div className="flex flex-col gap-2">
-            {sibling ? (
-              <Button
-                isPending={isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => onSave([{ op: "copy_bar", href: page.href, from: sibling.href }])}
-              >
-                {w("copyBar", { page: sibling.name })}
-              </Button>
-            ) : null}
-            <Button
-              isPending={isPending}
-              size="sm"
-              variant="secondary"
-              onPress={() => onSave([{ op: "start_bar", href: page.href }])}
-            >
-              <Plus aria-hidden className="size-4" />
-              {w("startBar")}
-            </Button>
-          </div>
-          <p className="text-xs">{w("noBarLeave")}</p>
-        </div>
+        <StatusNote
+          body={
+            <div className="space-y-2">
+              <p>{w("noBarBody", { group: group.label })}</p>
+              <div className="flex flex-col gap-2">
+                {sibling ? (
+                  <Button
+                    isPending={isPending}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() =>
+                      onSave([{ op: "copy_bar", href: page.href, from: sibling.href }])
+                    }
+                  >
+                    {w("copyBar", { page: sibling.name })}
+                  </Button>
+                ) : null}
+                <Button
+                  isPending={isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => onSave([{ op: "start_bar", href: page.href }])}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  {w("startBar")}
+                </Button>
+              </div>
+              <p className="text-xs">{w("noBarLeave")}</p>
+            </div>
+          }
+          icon={<TriangleExclamation aria-hidden className="size-4" />}
+          status="warning"
+          title={w("noBarTitle")}
+        />
       ) : null}
 
       <section aria-label={w("drawerTopics")} className="space-y-3">
@@ -1035,7 +1041,7 @@ function PageDrawer({
           {drafts.map((d, i) => {
             const bad = tried ? topicProblems(d) : [];
             return (
-              <li key={d.key} className="space-y-2 rounded-lg border border-separator p-3">
+              <li key={d.key} className="space-y-2 rounded-surface border border-separator p-3">
                 <div className="grid grid-cols-2 gap-2">
                   <TextField
                     isInvalid={bad.includes("label")}
@@ -1175,26 +1181,21 @@ function PageDrawer({
         </TextField>
       </section>
 
-      <p
-        className={`flex items-start gap-2 rounded-lg p-3 text-sm ${
-          pageProblems.length > 0 || page.brokenLinks > 0
-            ? "bg-danger-soft text-danger-soft-foreground"
-            : "bg-success-soft text-success-soft-foreground"
-        }`}
-        role="status"
-      >
-        {page.brokenLinks > 0 ? (
-          <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-        ) : (
-          <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        )}
-        <span>
-          {w("linksOfPage", { count: page.links })}{" "}
-          {page.brokenLinks > 0
+      <StatusNote
+        icon={
+          page.brokenLinks > 0 ? (
+            <CircleExclamation aria-hidden className="size-4" />
+          ) : (
+            <CircleCheck aria-hidden className="size-4" />
+          )
+        }
+        status={pageProblems.length > 0 || page.brokenLinks > 0 ? "danger" : "success"}
+        title={`${w("linksOfPage", { count: page.links })} ${
+          page.brokenLinks > 0
             ? w("linksOfPageBroken", { count: page.brokenLinks })
-            : w("linksOfPageOk")}
-        </span>
-      </p>
+            : w("linksOfPageOk")
+        }`}
+      />
       <WriteError error={error} />
     </DetailDrawer>
   );

@@ -99,7 +99,7 @@ function RailFlyout({
                           ? `${label}, ${w("waiting", { count: waiting })}`
                           : undefined
                     }
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default aria-[current=page]:font-semibold"
+                    className="flex items-center gap-2 rounded-surface px-3 py-1.5 text-sm text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:bg-default aria-[current=page]:font-semibold"
                     to={item.to}
                     onClick={onClose}
                   >

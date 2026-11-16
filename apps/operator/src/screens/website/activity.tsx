@@ -45,10 +45,10 @@ import { useWebsiteT } from "@/lib/website/i18n";
 import { useOperatorNames } from "@/lib/website/operator-names";
 import { cursorOffset, rangeOf } from "@/lib/website/pages";
 import { dubaiDateTime } from "@/lib/website/values";
-import { Facts, PageHeader, RefreshAction, SearchBox, StatusNote } from "@/ui";
+import { Facts, PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
 
 import { Address, ContentError, NoAccess, useContentWords } from "./content-parts";
-import { FrameEmpty, FrameLoading, isNoPermission } from "./ui";
+import { FrameEmpty, isNoPermission } from "./ui";
 
 /*
  * Website > Activity (board OpsWebsiteAudit): who changed or published what on the website
@@ -345,7 +345,7 @@ function ChangesTab({
         />
       ) : null}
       {query.isPending ? (
-        <FrameLoading rows={9} />
+        <Loading rows={9} />
       ) : query.isError && !query.data ? (
         isNoPermission(query.error) ? (
           <NoAccess title={w("noAccessTitle")} />
@@ -663,7 +663,10 @@ function EntryDrawer({ entry, onClose }: { entry: WebsiteActivityEntry; onClose:
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="space-y-1">
             <p className="text-xs text-muted">{w("dBefore")}</p>
-            <p className="rounded bg-danger-soft px-2 py-1 text-danger-soft-foreground" dir="auto">
+            <p
+              className="rounded-control bg-danger-soft px-2 py-1 text-danger-soft-foreground"
+              dir="auto"
+            >
               <span aria-hidden>{"− "}</span>
               {entry.from ?? "—"}
             </p>
@@ -671,7 +674,7 @@ function EntryDrawer({ entry, onClose }: { entry: WebsiteActivityEntry; onClose:
           <div className="space-y-1">
             <p className="text-xs text-muted">{w("dAfter")}</p>
             <p
-              className="rounded bg-success-soft px-2 py-1 text-success-soft-foreground"
+              className="rounded-control bg-success-soft px-2 py-1 text-success-soft-foreground"
               dir="auto"
             >
               <span aria-hidden>{"+ "}</span>
@@ -711,7 +714,7 @@ function FallbackTab({
       <div className="space-y-4">
         <PageHeader title={w("title")} />
         {tabs}
-        <FrameLoading rows={5} />
+        <Loading rows={5} />
       </div>
     );
   if (query.isError && !query.data) {

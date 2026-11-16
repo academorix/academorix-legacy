@@ -60,6 +60,7 @@ import {
   QueryGate,
   ReadOnlyNote,
   ReasonField,
+  toastDone,
   WriteError,
 } from "./ui";
 
@@ -469,7 +470,7 @@ function GroupSection({
       width: "14%",
       cell: (p) => (
         <div className="min-w-0 space-y-1">
-          <span className="inline-block rounded-md border border-separator bg-surface-secondary px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere]">
+          <span className="inline-block rounded-control border border-separator bg-surface-secondary px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere]">
             {p.name}
           </span>
           {p.showOnSite ? null : <p className="text-xs text-muted">{w("notShown")}</p>}
@@ -485,13 +486,15 @@ function GroupSection({
           <ProviderStatusChip status={p.productStatus} />
           <Tooltip delay={0}>
             <Tooltip.Trigger>
-              <button
+              <Button
+                isIconOnly
                 aria-label={w("lockTipLabel", { name: p.name })}
-                className="inline-flex size-6 items-center justify-center rounded text-muted"
-                type="button"
+                className="size-6 min-w-0 text-muted"
+                size="sm"
+                variant="ghost"
               >
                 <Lock aria-hidden className="size-3.5" />
-              </button>
+              </Button>
             </Tooltip.Trigger>
             <Tooltip.Content className="max-w-64">
               <p className="font-medium">{w("lockTipTitle")}</p>
@@ -796,7 +799,12 @@ function ProviderEditor({
     if (!input || problems.length > 0 || !reasonOk(reason)) return;
     set.mutate(
       { key: provider.key, ...input, reason: reason.trim() },
-      { onSuccess: () => onSaved(savedTitle) },
+      {
+        onSuccess: () => {
+          onSaved(savedTitle);
+          toastDone(savedTitle);
+        },
+      },
     );
   };
 
@@ -837,7 +845,7 @@ function ProviderEditor({
       {canEdit ? null : <ReadOnlyNote />}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-block rounded-md border border-separator bg-surface-secondary px-2.5 py-1 text-sm font-semibold">
+          <span className="inline-block rounded-control border border-separator bg-surface-secondary px-2.5 py-1 text-sm font-semibold">
             {provider.name}
           </span>
           <ProviderStatusChip status={provider.productStatus} />

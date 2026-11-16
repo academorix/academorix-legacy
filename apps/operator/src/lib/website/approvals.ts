@@ -6,6 +6,7 @@ import type {
   WebsitePromotion,
 } from "@academorix/api";
 
+import { humanId } from "./names.ts";
 import { WEBSITE_LOCALES } from "./values.ts";
 
 /*
@@ -271,26 +272,60 @@ export interface PriceRow {
   after: unknown;
 }
 
-/** `addOns.own_domain.perPlan.pro.AED` → "add ons · own domain · per plan · pro" and "AED". */
-export function priceKeyLabel(key: string): { label: string; currency: PriceRow["currency"] } {
+/** The words a catalogue key is read with (the screen builds them from its strings and the book). */
+export interface KeyWords {
+  /** A segment's word ("monthly" → "Monthly"), or undefined when there is none. */
+  word(segment: string): string | undefined;
+  /** A plan's display name. */
+  plan(id: string): string;
+  /** An add-on's display name. */
+  addOn(id: string): string;
+}
+
+/**
+ * `addOns.own_domain.perPlan.pro.amount.AED` → "Own domain · Pro · Price" and "AED". Without
+ * `words` the segments are only split into lower-case words (the plain reading); with them a plan
+ * or add-on shows its name and every other segment its word (en / ar), never a raw id.
+ */
+export function priceKeyLabel(
+  key: string,
+  words?: KeyWords,
+): { label: string; currency: PriceRow["currency"] } {
   const parts = key.split(".");
   const last = parts[parts.length - 1] ?? "";
   const currency = (CURRENCIES as readonly string[]).includes(last)
     ? (last as (typeof CURRENCIES)[number])
     : null;
-  const words = (currency ? parts.slice(0, -1) : parts).map((s) =>
+  const segments = currency ? parts.slice(0, -1) : parts;
+  const plain = (s: string) =>
     s
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/_/g, " ")
-      .toLowerCase(),
-  );
-  return { label: words.join(" · "), currency };
+      .toLowerCase();
+  if (!words) return { label: segments.map(plain).join(" · "), currency };
+  const read = (s: string) => words.word(s) ?? humanId(s);
+  // The trial's two fields read as one phrase ("Trial days").
+  if (segments[0] === "trial" && segments.length === 2) {
+    const phrase = segments[1] === "days" ? "trialDays" : segments[1] === "plan" ? "trialPlan" : "";
+    const word = phrase ? words.word(phrase) : undefined;
+    if (word) return { label: word, currency };
+  }
+  const out: string[] = [];
+  segments.forEach((s, i) => {
+    const before = segments[i - 1];
+    if (s === "perPlan") return; // it only says the next segment is a plan
+    if (i === 0 && (s === "plans" || s === "addOns")) return; // the next segment names it
+    if (before === "plans" || before === "perPlan") out.push(words.plan(s));
+    else if (before === "addOns") out.push(words.addOn(s));
+    else out.push(read(s));
+  });
+  return { label: out.join(" · "), currency };
 }
 
-export function priceRows(changes: readonly CatalogueKeyChange[]): PriceRow[] {
+export function priceRows(changes: readonly CatalogueKeyChange[], words?: KeyWords): PriceRow[] {
   return changes.map((c) => ({
     id: c.key,
-    ...priceKeyLabel(c.key),
+    ...priceKeyLabel(c.key, words),
     before: c.before,
     after: c.after,
   }));

@@ -8,6 +8,7 @@ import {
   useWebsiteCatalogue,
   useWebsiteCatalogueChecks,
   useWebsiteCatalogueDiff,
+  useWebsiteCatalogueVersion,
   useWebsitePromotions,
 } from "@academorix/api/react";
 import {
@@ -29,6 +30,7 @@ import {
   buildQueue,
   checksSummary,
   priceRows,
+  type KeyWords,
   priceValueText,
   promotionChecks,
   promotionDiff,
@@ -48,21 +50,24 @@ import {
   PROMOTION_KIND_KEY,
   wireLanguage,
 } from "@/lib/website/format";
+import { catalogueWordStrings } from "@/lib/website/catalogue-words";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { humanId, planName } from "@/lib/website/names";
+import { readBook } from "@/lib/website/prices";
 import { useOperatorNames } from "@/lib/website/operator-names";
-import { PageHeader, StatusNote } from "@/ui";
+import { PageHeader, StatusNote, Loading } from "@/ui";
 
 import {
   ApprovalDialog,
   DiffTable,
   FrameEmpty,
   FrameError,
-  FrameLoading,
   FrameNoPermission,
   isNoPermission,
   LocaleTabs,
   PromotionStateChip,
   QueryGate,
+  toastDone,
   VersionStateChip,
   type DiffRow,
 } from "./ui";
@@ -89,7 +94,7 @@ export function WebsiteApprovalsScreen() {
   if (session.isPending)
     return (
       <Frame header={header()}>
-        <FrameLoading rows={5} />
+        <Loading rows={5} />
       </Frame>
     );
   // No `website` capability: the board's "no permission" state (the server would answer the same).
@@ -120,7 +125,7 @@ export function WebsiteApprovalsScreen() {
   if (!promotions.data || !catalogue.data)
     return (
       <Frame header={header()}>
-        <FrameLoading rows={5} />
+        <Loading rows={5} />
       </Frame>
     );
   return (
@@ -199,7 +204,7 @@ function Board({
         <div className="space-y-4">
           <section
             aria-label={w("queueTitle")}
-            className="space-y-3 rounded-lg border border-separator bg-surface p-3"
+            className="space-y-3 rounded-surface border border-separator bg-surface p-3"
           >
             <Tabs
               selectedKey={tab}
@@ -262,11 +267,12 @@ function Board({
               item={current}
               onDecided={(message) => {
                 setNotice(message);
+                toastDone(message);
                 setPick(null);
               }}
             />
           ) : tab === "waiting" ? (
-            <section className="rounded-lg border border-separator bg-surface p-6">
+            <section className="rounded-surface border border-separator bg-surface p-6">
               <FrameEmpty
                 action={
                   queue.asked.length > 0 ? (
@@ -285,7 +291,7 @@ function Board({
               />
             </section>
           ) : (
-            <section className="rounded-lg border border-separator bg-surface p-6">
+            <section className="rounded-surface border border-separator bg-surface p-6">
               <p className="text-sm text-muted">{w("pickOne")}</p>
             </section>
           )}
@@ -306,7 +312,7 @@ function HowApprovalWorks() {
   return (
     <section
       aria-label={w("howTitle")}
-      className="space-y-2 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-2 rounded-surface border border-separator bg-surface p-4"
     >
       <h2 className="font-heading text-base font-bold uppercase">{w("howTitle")}</h2>
       <ul className="space-y-1.5 text-sm text-muted">
@@ -376,16 +382,14 @@ function QueueRow({
   const line = useAskedLine(item, tab);
   const Icon = item.kind === "price" ? Tag : Megaphone;
   return (
-    <button
+    <Button
       aria-current={selected ? "true" : undefined}
       aria-label={w("openRequest", { name: title })}
-      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-start transition-colors focus-visible:outline-2 ${
-        selected
-          ? "border-mark bg-surface-secondary"
-          : "border-separator bg-surface hover:bg-surface-secondary"
+      className={`h-auto w-full min-w-0 items-start justify-start gap-3 whitespace-normal border p-3 text-start font-normal ${
+        selected ? "border-mark bg-surface-secondary" : "border-separator bg-surface"
       }`}
-      type="button"
-      onClick={onPick}
+      variant="ghost"
+      onPress={onPick}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span className="min-w-0 flex-1 space-y-1.5">
@@ -402,7 +406,7 @@ function QueueRow({
           {relativeAge(item.at, now, formatLocale)}
         </span>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -470,7 +474,7 @@ function Detail({
   return (
     <section
       aria-label={title}
-      className="space-y-5 rounded-lg border border-separator bg-surface p-4 sm:p-5"
+      className="space-y-5 rounded-surface border border-separator bg-surface p-4 sm:p-5"
     >
       {item.kind === "promotion" ? <PromotionHead item={item} /> : <PriceHead item={item} />}
       {submitted ? (
@@ -803,11 +807,11 @@ function Preview({
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium uppercase text-muted">{heading}</p>
-      <div className="flex items-center gap-3 rounded-md border border-separator bg-surface-secondary px-3 py-2.5 text-sm">
+      <div className="flex items-center gap-3 rounded-control border border-separator bg-surface-secondary px-3 py-2.5 text-sm">
         {has ? (
           <>
             {copy.tag ? (
-              <span className="shrink-0 rounded bg-accent px-2 py-0.5 text-xs font-bold text-accent-foreground">
+              <span className="shrink-0 rounded-control bg-accent px-2 py-0.5 text-xs font-bold text-accent-foreground">
                 {copy.tag}
               </span>
             ) : null}
@@ -869,12 +873,29 @@ function PriceHead({ item }: { item: PriceItem }) {
   );
 }
 
+/** The words a price key is read with: the plan and add-on names, then en / ar words for the rest. */
+function useKeyWords(content: unknown): KeyWords {
+  const k = useWebsiteT(catalogueWordStrings);
+  const book = useMemo(() => readBook(content), [content]);
+  return useMemo(
+    () => ({
+      word: (segment) =>
+        Object.hasOwn(catalogueWordStrings.en, segment) ? k(segment as never) : undefined,
+      plan: planName,
+      addOn: (id) => book?.addOns[id]?.name || humanId(id),
+    }),
+    [k, book],
+  );
+}
+
 function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: number }) {
   const w = useWebsiteT(approvalsStrings);
   const { formatLocale, locale } = useI18n();
   const version = item.version.version;
   const diff = useWebsiteCatalogueDiff({ version });
   const checks = useWebsiteCatalogueChecks({ version });
+  const detail = useWebsiteCatalogueVersion(version);
+  const keyWords = useKeyWords(detail.data?.content);
   const liveVersion = diff.data?.against.version ?? inForceVersion;
   return (
     <>
@@ -888,7 +909,7 @@ function PriceBody({ item, inForceVersion }: { item: PriceItem; inForceVersion: 
         {(d) => {
           const money = (minor: number, currency: "AED" | "SAR" | "USD") =>
             minorAmountText(minor, currency, locale);
-          const rows: DiffRow[] = priceRows(d.changes).map((r) => ({
+          const rows: DiffRow[] = priceRows(d.changes, keyWords).map((r) => ({
             id: r.id,
             label: (
               <span>

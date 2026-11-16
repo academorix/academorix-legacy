@@ -13,6 +13,7 @@ import {
   promotionDiff,
   relativeAge,
 } from "./approvals.ts";
+import { humanId } from "./names.ts";
 
 const promo = (over: Partial<WebsitePromotion> = {}): WebsitePromotion => ({
   id: "p1",
@@ -191,4 +192,31 @@ test("age in short words", () => {
   assert.equal(relativeAge("2026-11-14T19:00:00.000Z", now, "en"), "17 hr");
   assert.equal(relativeAge("2026-11-12T12:00:00.000Z", now, "en"), "3 days");
   assert.equal(relativeAge("2026-11-15T11:59:50.000Z", now, "en"), "now");
+});
+
+test("a catalogue key with words shows names, never raw ids (en and ar stubs)", () => {
+  const words = {
+    word: (s: string) =>
+      ({ monthly: "Monthly", amount: "Price", trialDays: "Trial days", maxGrants: "Places" })[s],
+    plan: (id: string) => (id === "pro" ? "Pro" : humanId(id)),
+    addOn: (id: string) => humanId(id),
+  };
+  assert.deepEqual(priceKeyLabel("plans.pro.monthly.AED", words), {
+    label: "Pro · Monthly",
+    currency: "AED",
+  });
+  assert.equal(
+    priceKeyLabel("addOns.white_label.perPlan.pro.amount.SAR", words).label,
+    "White label · Pro · Price",
+  );
+  assert.equal(priceKeyLabel("trial.days", words).label, "Trial days");
+  assert.equal(
+    priceKeyLabel("foundingOffers.founding.maxGrants", words).label,
+    "Founding offers · Founding · Places",
+  );
+  // A segment with no word reads as words, not as a dotted id.
+  assert.equal(
+    priceKeyLabel("meters.ai_credits.overage.AED", words).label,
+    "Meters · Ai credits · Overage",
+  );
 });

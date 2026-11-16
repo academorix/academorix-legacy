@@ -56,6 +56,7 @@ import {
   PromotionStateChip,
   QueryGate,
   ReadOnlyNote,
+  toastDone,
   WriteError,
 } from "./ui";
 
@@ -259,7 +260,7 @@ function PromotionsBoard({
       header: w("colKind"),
       width: 150,
       cell: (p) => (
-        <span className="inline-block rounded-md border border-separator bg-surface-secondary px-2 py-0.5 text-xs">
+        <span className="inline-block rounded-control border border-separator bg-surface-secondary px-2 py-0.5 text-xs">
           {kindLabel(p.kind)}
         </span>
       ),
@@ -420,7 +421,7 @@ function PromotionsBoard({
 
       <section
         aria-label={w("listTitle")}
-        className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+        className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
@@ -463,6 +464,7 @@ function PromotionsBoard({
           onDone={(message) => {
             setDialog(null);
             setDone(message);
+            toastDone(message);
           }}
         />
       ) : null}
@@ -682,7 +684,7 @@ function ClashDialog({
                 aria-label={w("clashCardLabel", {
                   pages: cl.pages.length ? cl.pages.join(", ") : w("everyPage"),
                 })}
-                className="space-y-3 rounded-lg border border-separator bg-surface-secondary p-3"
+                className="space-y-3 rounded-surface border border-separator bg-surface-secondary p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold" dir="ltr">
@@ -702,7 +704,7 @@ function ClashDialog({
                   ].map(({ p, shows }) => (
                     <li
                       key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator bg-surface px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-separator bg-surface px-3 py-2"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium" dir="auto">
@@ -795,7 +797,7 @@ function EightWeeks({
   return (
     <section
       aria-label={w("timelineTitle")}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
@@ -869,7 +871,7 @@ function EightWeeks({
                       />
                     ))}
                     <div
-                      className={`absolute top-1 flex h-6 items-center gap-1 overflow-hidden rounded-md border px-2 text-xs font-medium whitespace-nowrap ${
+                      className={`absolute top-1 flex h-6 items-center gap-1 overflow-hidden rounded-control border px-2 text-xs font-medium whitespace-nowrap ${
                         r.clash
                           ? "border-2 border-warning bg-warning-soft text-warning-soft-foreground"
                           : BAR_CLASS[p.shownState]

@@ -129,6 +129,7 @@ export const commonStrings = defineStrings(
     retry: "Try again",
     openHealth: "Open Health",
     askOwner: "Ask an owner",
+    newTab: "opens in a new tab",
     // The loading / empty / error / no-permission frames.
     loading: "Loading",
     loadErrorTitle: "{what} did not load",
@@ -209,6 +210,7 @@ export const commonStrings = defineStrings(
     retry: "حاول مرة أخرى",
     openHealth: "افتح الصحة",
     askOwner: "اسأل المالك",
+    newTab: "يفتح في علامة تبويب جديدة",
     loading: "جارٍ التحميل",
     loadErrorTitle: "تعذّر تحميل {what}",
     loadErrorBody: "حدث خطأ أثناء التحميل. لم يتغيّر شيء.",

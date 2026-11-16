@@ -23,13 +23,7 @@ import {
   useWebsiteCatalogueStripeDryRun,
   useWebsiteCatalogueVersion,
 } from "@academorix/api/react";
-import {
-  ACADEMY_PLAN_IDS,
-  ACADEMY_PLANS,
-  ADD_ON_IDS,
-  METER_KEYS,
-  PACK_IDS,
-} from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, ADD_ON_IDS, METER_KEYS, PACK_IDS } from "@academorix/domain";
 import {
   Check,
   CircleCheck,
@@ -52,6 +46,7 @@ import { ToneChip, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { VERSION_STATE } from "@/lib/website/format";
 import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { planName } from "@/lib/website/names";
 import {
   addOnPath,
   changesByKey,
@@ -107,6 +102,7 @@ import {
   SummaryTable,
   Trail,
   type SummaryColumn,
+  Loading,
 } from "@/ui";
 
 import {
@@ -114,9 +110,9 @@ import {
   ApprovalDialog,
   DiffTable,
   FrameError,
-  FrameLoading,
   QueryGate,
   ReadOnlyNote,
+  toastDone,
   VersionStateChip,
   WriteError,
   type DiffRow,
@@ -155,9 +151,6 @@ const TAB_KEY = {
   packs: "tabPacks",
   trial: "tabTrial",
 } as const;
-
-const planName = (id: string): string =>
-  (ACADEMY_PLANS as Readonly<Record<string, { name: string } | undefined>>)[id]?.name ?? id;
 
 /** Money from whole minor units, in the Ops language (two decimals). */
 function useMoney(): (minor: number, currency: string) => string {
@@ -921,7 +914,7 @@ function StartingState({ overview }: { overview: CatalogueOverview }) {
         </p>
         <StatusNote status="accent" title={w("startNote")} />
         {pub.isPending ? (
-          <FrameLoading rows={5} />
+          <Loading rows={5} />
         ) : pub.isError ? (
           <FrameError error={pub.error} what={w("whatPublic")} onRetry={() => void pub.refetch()} />
         ) : (
@@ -969,6 +962,7 @@ function StartingState({ overview }: { overview: CatalogueOverview }) {
             onSuccess: () => {
               setOpen(false);
               setNotice(w("importDone"));
+              toastDone(w("importDone"));
             },
           })
         }
@@ -1088,6 +1082,7 @@ function VersionView({
   const stateLook = VERSION_STATE[version.shownState];
   const changeCount = diff.data ? diff.data.changes.length : null;
   const isDraftTile = phase !== "live" && phase !== "closed";
+  const draftOnly = isDraftTile;
 
   return (
     <CellsContext.Provider value={cells}>
@@ -1123,18 +1118,20 @@ function VersionView({
             label={w("tileTakes")}
             value={effectiveIso ? dubaiDate(effectiveIso, formatLocale) : w("dateNone")}
           />
-          <KpiTile
-            hint={
-              dry.data
-                ? w("stripeNewPrices", { count: dry.data.create })
-                : dry.isError
-                  ? w("blocksPublish")
-                  : undefined
-            }
-            label={w("tileStripe")}
-            state={dry.isPending ? "loading" : "ready"}
-            value={dryWord}
-          />
+          {draftOnly ? (
+            <KpiTile
+              hint={
+                dry.data
+                  ? w("stripeNewPrices", { count: dry.data.create })
+                  : dry.isError
+                    ? w("blocksPublish")
+                    : undefined
+              }
+              label={w("tileStripe")}
+              state={dry.isPending ? "loading" : "ready"}
+              value={dryWord}
+            />
+          ) : null}
         </KpiTiles>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
@@ -1152,13 +1149,13 @@ function VersionView({
             ) : null}
             <section
               aria-label={w("title")}
-              className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+              className="space-y-3 rounded-surface border border-separator bg-surface p-4"
             >
               <p className="text-xs text-muted">
                 {overview.canEdit ? w(EDIT_HINT[phase] as "editHintDraft") : w("editHintRead")}
               </p>
               {detail.isPending ? (
-                <FrameLoading rows={6} />
+                <Loading rows={6} />
               ) : detail.isError || !book ? (
                 <FrameError
                   error={detail.error}
@@ -1214,17 +1211,22 @@ function VersionView({
               version={version}
               onDate={setDate}
             />
-            <ChecksPanel
-              book={book}
-              changes={diff.data?.changes ?? []}
-              checks={checks}
-              date={date}
-              overview={overview}
-              phase={phase}
-              version={version}
-              onNotice={onNotice}
-            />
-            <StripePanel dry={dry} />
+            {/* The checks and the Stripe dry run are about a version that has not gone live yet. */}
+            {draftOnly ? (
+              <>
+                <ChecksPanel
+                  book={book}
+                  changes={diff.data?.changes ?? []}
+                  checks={checks}
+                  date={date}
+                  overview={overview}
+                  phase={phase}
+                  version={version}
+                  onNotice={onNotice}
+                />
+                <StripePanel dry={dry} />
+              </>
+            ) : null}
             <SecondOperatorPanel
               history={history.data?.changes}
               overview={overview}
@@ -1265,7 +1267,7 @@ function NoDraft({
   return (
     <section
       aria-label={w("noDraftTitle")}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-separator bg-surface p-4"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="min-w-0 space-y-1">
         <h2 className="font-heading text-lg font-bold uppercase">{w("noDraftTitle")}</h2>
@@ -1517,7 +1519,7 @@ function ChecksPanel({
       title={w("checksTitle")}
     >
       {checks.isPending ? (
-        <FrameLoading rows={4} />
+        <Loading rows={4} />
       ) : checks.isError ? (
         <FrameError
           error={checks.error}
@@ -1736,7 +1738,11 @@ function StripePanel({ dry }: { dry: ReturnType<typeof useWebsiteCatalogueStripe
       id: "object",
       header: w("stripeObject"),
       cell: (i) => (
-        <span className="break-all text-xs font-normal" dir="ltr">
+        <span
+          className="block max-w-[16rem] min-w-0 text-xs font-normal break-all whitespace-normal"
+          dir="ltr"
+          title={i.lookupKey}
+        >
           {i.lookupKey}
         </span>
       ),
@@ -1766,7 +1772,7 @@ function StripePanel({ dry }: { dry: ReturnType<typeof useWebsiteCatalogueStripe
     >
       <p className="text-xs text-muted">{w("stripeNote")}</p>
       {dry.isPending ? (
-        <FrameLoading rows={3} />
+        <Loading rows={3} />
       ) : dry.isError ? (
         <StatusNote
           body={
@@ -1986,7 +1992,7 @@ function HistoryBody() {
   const { formatLocale } = useI18n();
   const nameOf = useOperatorName();
   const history = useWebsiteCatalogueHistory();
-  if (history.isPending) return <FrameLoading rows={5} />;
+  if (history.isPending) return <Loading rows={5} />;
   if (history.isError)
     return (
       <FrameError

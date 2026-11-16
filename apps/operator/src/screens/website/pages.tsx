@@ -39,7 +39,7 @@ import {
   type PageTab,
 } from "@/lib/website/pages";
 import { pagesStrings } from "@/lib/website/pages-strings";
-import { PageHeader, RefreshAction, SearchBox, StatusNote } from "@/ui";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
 
 import {
   Address,
@@ -52,7 +52,7 @@ import {
   safeHref,
   useContentWords,
 } from "./content-parts";
-import { ActionDialog, FrameEmpty, FrameLoading, isNoPermission, ReadOnlyNote } from "./ui";
+import { ActionDialog, FrameEmpty, isNoPermission, ReadOnlyNote, toastDone } from "./ui";
 
 /*
  * Website > Pages (board OpsWebsitePages): every page of academorix.com with its three languages,
@@ -102,7 +102,7 @@ export function WebsitePagesScreen() {
         title={w("title")}
       />
       {query.isPending ? (
-        <FrameLoading rows={9} />
+        <Loading rows={9} />
       ) : query.isError && !query.data ? (
         isNoPermission(query.error) ? (
           <NoAccess title={w("noAccessTitle")} />
@@ -132,6 +132,7 @@ export function WebsitePagesScreen() {
           onDone={(text) => {
             setUnschedule(null);
             setNotice(text);
+            toastDone(text);
           }}
         />
       ) : null}

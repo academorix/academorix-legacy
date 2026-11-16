@@ -4,11 +4,20 @@
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/brand/ai.css";
+@import "@academorix/brand/illustrations.css";
 @import "@academorix/theming/theme.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Radius roles (docs/standards/ui.md 5e): a screen writes `rounded-control` (4 px), `rounded-surface`
+ * (6 px) or `rounded-full`. The theming package's generated roles.css defines them on the build
+ * branch; until this branch carries it, these two keep the classes from being no-ops. */
+@theme inline {
+  --radius-control: 4px;
+  --radius-surface: 6px;
+}
 
 /* Self-hosted Barlow (main.tsx) behind the brand's font variables, as in the console. */
 :root {

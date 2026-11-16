@@ -35,7 +35,7 @@ import {
 import { statusStrings } from "@/lib/website/status-strings";
 import { Choice, PageHeader, SearchBox, StatusNote, Trail } from "@/ui";
 
-import { ActionDialog, FrameEmpty, QueryGate, ReadOnlyNote, SiteStatusChip } from "./ui";
+import { ActionDialog, FrameEmpty, QueryGate, ReadOnlyNote, SiteStatusChip, toastDone } from "./ui";
 
 /*
  * Website > Status chips (board OpsStatusChips): every capability and page with its chip (Live,
@@ -144,7 +144,7 @@ function Loaded({
             {s.label}
           </p>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="rounded bg-surface-secondary px-1.5 py-0.5">
+            <span className="rounded-control bg-surface-secondary px-1.5 py-0.5">
               {s.kind === "page" ? w("kindPage") : w("kindCapability")}
             </span>
             <code dir="ltr">{s.key}</code>
@@ -295,7 +295,7 @@ function Loaded({
       )}
       {canEdit && picked.length > 0 ? (
         <div
-          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-separator bg-surface p-3 shadow-lg"
+          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-surface border border-separator bg-surface p-3 shadow-lg"
           role="region"
           aria-label={w("selected", { count: picked.length })}
         >
@@ -384,6 +384,7 @@ function ChangeStatusDialog({
     }
     setBusy(false);
     onSaved(saved);
+    toastDone(saved === 1 ? w("saved") : w("savedMany", { count: saved }));
   };
 
   const head = single ? single.label : w("bulkTitle", { count: items.length });
@@ -433,45 +434,45 @@ function ChangeStatusDialog({
           </ul>
         )}
         {conflict && single && now ? (
-          <div
-            className="space-y-3 rounded-md border border-warning bg-warning-soft p-3 text-sm"
-            role="alert"
-          >
-            <p className="flex items-start gap-2 font-medium text-warning-soft-foreground">
-              <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {w("conflictTitle", {
-                name: (now.changedBy ? names[now.changedBy] : undefined) ?? w("anotherOperator"),
-                status: statusWord(now.status),
-                when: dubaiDayTime(now.changedAt, formatLocale),
-              })}
-            </p>
-            <p className="text-xs">{w("conflictBody")}</p>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <p className="text-muted">{w("conflictYours")}</p>
-                {pick ? <SiteStatusChip status={pick} /> : null}
+          <StatusNote
+            body={
+              <div className="space-y-3">
+                <p className="text-xs">{w("conflictBody")}</p>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-muted">{w("conflictYours")}</p>
+                    {pick ? <SiteStatusChip status={pick} /> : null}
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-muted">{w("conflictSaved")}</p>
+                    <SiteStatusChip status={now.status} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="tertiary" onPress={onClose}>
+                    {w("conflictKeep")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => {
+                      setBase({ changedAt: now.changedAt, status: now.status });
+                      setPick(null);
+                    }}
+                  >
+                    {w("conflictReload")}
+                  </Button>
+                </div>
               </div>
-              <div className="space-y-1">
-                <p className="text-muted">{w("conflictSaved")}</p>
-                <SiteStatusChip status={now.status} />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="tertiary" onPress={onClose}>
-                {w("conflictKeep")}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onPress={() => {
-                  setBase({ changedAt: now.changedAt, status: now.status });
-                  setPick(null);
-                }}
-              >
-                {w("conflictReload")}
-              </Button>
-            </div>
-          </div>
+            }
+            icon={<TriangleExclamation aria-hidden className="size-4" />}
+            status="warning"
+            title={w("conflictTitle", {
+              name: (now.changedBy ? names[now.changedBy] : undefined) ?? w("anotherOperator"),
+              status: statusWord(now.status),
+              when: dubaiDayTime(now.changedAt, formatLocale),
+            })}
+          />
         ) : null}
         <RadioGroup
           aria-label={w("chooseStatus")}

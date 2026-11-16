@@ -198,20 +198,6 @@ export function targetMatches(t: PromotionTargets, path: string): boolean {
   return t.paths.includes(path);
 }
 
-/** Whether two target sets can match one page (probes the explicit paths and every group root). */
-export function targetsOverlap(a: PromotionTargets, b: PromotionTargets): boolean {
-  const probes = new Set<string>(["/"]);
-  for (const t of [a, b]) {
-    t.paths.forEach((x) => probes.add(x));
-    t.groups.forEach((g) => {
-      probes.add(g);
-      probes.add(`${g}/x`);
-    });
-  }
-  for (const probe of probes) if (targetMatches(a, probe) && targetMatches(b, probe)) return true;
-  return false;
-}
-
 /** The pages a promotion names (paths, or group roots); empty = every page. */
 export function targetPages(t: PromotionTargets): string[] {
   if (t.mode === "all") return [];
@@ -247,52 +233,31 @@ export interface ClashDisplay {
   pages: string[];
 }
 
-/** The server's order for two bars: negative when `a` shows first (higher priority, then the later start, then the key). */
-const rank = (a: WebsitePromotion, b: WebsitePromotion): number =>
-  b.priority - a.priority ||
-  (ms(b.startsAt) ?? 0) - (ms(a.startsAt) ?? 0) ||
-  a.key.localeCompare(b.key);
-
-/** Which of two announcement bars shows where they meet. */
-export const wins = (a: WebsitePromotion, b: WebsitePromotion): boolean => rank(a, b) < 0;
-
 /**
- * A bar that could show on a page: not ended, not rejected, not paused, with a start. A DRAFT or a
- * submitted one counts (the board warns before approval), so a clash is seen while it can still
- * be fixed.
+ * How one pair the SERVER named looks: the overlap window and the pages they share, worked out
+ * from the two promotions for drawing only. Whether they clash, and which wins, is the server's
+ * answer (`clashes`; AGENTS.md rule 5): it is never decided here.
  */
-const canMeet = (p: WebsitePromotion): boolean =>
-  p.kind === "announcement_bar" &&
-  ms(p.startsAt) !== null &&
-  p.supersededAt === null &&
-  p.shownState !== "ended" &&
-  (p.state === "draft" || p.state === "submitted" || p.state === "approved");
-
-function pairDisplay(a: WebsitePromotion, b: WebsitePromotion): ClashDisplay | null {
-  const aStart = ms(a.startsAt);
-  const bStart = ms(b.startsAt);
-  if (aStart === null || bStart === null) return null;
-  const aEnd = effectiveEndMs(a);
-  const bEnd = effectiveEndMs(b);
-  const fromMs = Math.max(aStart, bStart);
-  const toMs = aEnd === null ? bEnd : bEnd === null ? aEnd : Math.min(aEnd, bEnd);
-  if (toMs !== null && toMs <= fromMs) return null;
-  if (!targetsOverlap(a.targets, b.targets)) return null;
-  const [winner, loser] = wins(a, b) ? [a, b] : [b, a];
+function pairDisplay(winner: WebsitePromotion, loser: WebsitePromotion): ClashDisplay {
+  const wStart = ms(winner.startsAt) ?? 0;
+  const lStart = ms(loser.startsAt) ?? 0;
+  const wEnd = effectiveEndMs(winner);
+  const lEnd = effectiveEndMs(loser);
   return {
     id: `${winner.id}|${loser.id}`,
     winner,
     loser,
-    fromMs,
-    toMs,
-    pages: sharedPages(a.targets, b.targets),
+    fromMs: Math.max(wStart, lStart),
+    toMs: wEnd === null ? lEnd : lEnd === null ? wEnd : Math.min(wEnd, lEnd),
+    pages: sharedPages(winner.targets, loser.targets),
   };
 }
 
 /**
- * Every pair of announcement bars that would meet on one page at one time, winner first. The
- * server's own answer (`clashes`, approved bars) is merged in so a pair it names is never lost;
- * drafts and waiting bars are added from the same rule.
+ * The clashes the server reported (`GET /website/operator/promotions` `clashes`: approved
+ * announcement bars that overlap, winner first), as pairs the screen can draw. A pair whose
+ * promotion is not in the list is left out. Nothing is added here: a draft or a waiting bar that
+ * might clash is not reported by the server, so it is not shown as a clash.
  */
 export function clashDisplays(
   promotions: readonly WebsitePromotion[],
@@ -300,22 +265,14 @@ export function clashDisplays(
 ): ClashDisplay[] {
   const byId = new Map(promotions.map((p) => [p.id, p]));
   const out = new Map<string, ClashDisplay>();
-  const bars = promotions.filter(canMeet);
-  for (let i = 0; i < bars.length; i++)
-    for (let j = i + 1; j < bars.length; j++) {
-      // A revision and the one it replaces never meet: the newer takes over.
-      if (bars[i]!.key === bars[j]!.key) continue;
-      const d = pairDisplay(bars[i]!, bars[j]!);
-      if (d) out.set(d.id, d);
-    }
   for (const c of serverClashes) {
-    const w = byId.get(c.winnerId);
-    if (!w) continue;
+    const winner = byId.get(c.winnerId);
+    if (!winner) continue;
     for (const lid of c.loserIds) {
-      const l = byId.get(lid);
-      if (!l || out.has(`${w.id}|${l.id}`) || out.has(`${l.id}|${w.id}`)) continue;
-      const d = pairDisplay(w, l);
-      if (d) out.set(d.id, d);
+      const loser = byId.get(lid);
+      if (!loser) continue;
+      const d = pairDisplay(winner, loser);
+      out.set(d.id, d);
     }
   }
   return [...out.values()].sort((a, b) => a.fromMs - b.fromMs);

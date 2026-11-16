@@ -153,18 +153,8 @@ const WEBSITE_ROUTES = [
       Component: (await import("./screens/website/redirects")).WebsiteRedirectsScreen,
     }),
   },
-  // Words and Templates belong to the academy-sites lane (boards OpsWordCatalogue,
-  // OpsStarterTemplates): the routes are here, the screens are theirs.
-  {
-    path: "/website/words",
-    lazy: async () => ({ Component: (await import("./screens/website/words")).WebsiteWordsScreen }),
-  },
-  {
-    path: "/website/templates",
-    lazy: async () => ({
-      Component: (await import("./screens/website/templates")).WebsiteTemplatesScreen,
-    }),
-  },
+  // Words and Templates (academy-sites lane) are not routed until that lane delivers them; the
+  // stubs `screens/website/words.tsx` and `templates.tsx` stay, and `lib/nav.ts` says the same.
   {
     path: "/website/activity",
     lazy: async () => ({

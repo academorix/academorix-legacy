@@ -49,7 +49,8 @@ import { PageHeader, RefreshAction, StatusNote } from "@/ui";
 
 import { RESULT_KEY, TYPE_KEY, useActivityWords } from "./activity";
 import { Address, ContentError, NoAccess, safeHref, useContentWords } from "./content-parts";
-import { isNoPermission, ReadOnlyNote } from "./ui";
+import { FrameEmpty, isNoPermission, NewTabNote, ReadOnlyNote } from "./ui";
+import { SpotIllustration } from "@/components/spot-illustration";
 
 /*
  * Website > overview (board OpsWebsiteHome): the section's first screen. One card each for
@@ -83,6 +84,8 @@ export function WebsiteOverviewScreen() {
   const origin = pages.data?.previewOrigin ?? null;
   const siteUrl = origin ? safeHref(previewUrl(origin, "/")) : null;
   const fbCount = fallbacks.data?.items.length ?? data?.fallbacks.count ?? 0;
+  // The engine answered and no page is on the site yet: say so (board OpsWebsiteHome), not eight empty cards.
+  const nothingPublished = !!data && data.engine.state === "ok" && data.pages?.total === 0;
 
   if (overview.isError && !data) {
     return (
@@ -116,6 +119,7 @@ export function WebsiteOverviewScreen() {
               >
                 {w("viewSite")}
                 <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+                <NewTabNote />
               </a>
             ) : null}
             {canEdit ? (
@@ -138,27 +142,23 @@ export function WebsiteOverviewScreen() {
 
       {/* The strips: the engine down, a change waiting for me, the fallback, or all clear. */}
       {data?.engine.state === "unreachable" ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft p-3 text-sm text-danger-soft-foreground"
-          role="alert"
-        >
-          <span className="flex items-start gap-2">
-            <CircleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>
-              <span className="block font-semibold">
-                {w("engineDownTitle", { when: when(data.engine.checkedAt) })}
-              </span>
-              <span className="block">
+        <StatusNote
+          body={
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              <span>
                 {data.engine.asOf
                   ? w("engineDownBody", { asOf: when(data.engine.asOf) })
                   : w("engineDownNoCounts")}
               </span>
+              <Button size="sm" variant="secondary" onPress={refresh}>
+                {w("tryAgain")}
+              </Button>
             </span>
-          </span>
-          <Button size="sm" variant="secondary" onPress={refresh}>
-            {w("tryAgain")}
-          </Button>
-        </div>
+          }
+          icon={<CircleExclamation aria-hidden className="size-4" />}
+          status="danger"
+          title={w("engineDownTitle", { when: when(data.engine.checkedAt) })}
+        />
       ) : null}
       {summary && summary.waitingForMe > 0 ? (
         <StatusNote
@@ -197,21 +197,31 @@ export function WebsiteOverviewScreen() {
         />
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <PagesCard query={overview} />
-        <PromotionsCard query={promotions} />
-        <PricesCard />
-        <StatusCard />
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        <ProvidersCard />
-        <StructureCard query={overview} />
-        <RedirectsCard query={overview} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <FallbackCard query={fallbacks} />
-        <PublishesCard query={overview} />
-      </div>
+      {nothingPublished ? (
+        <FrameEmpty
+          body={w("emptyBody")}
+          icon={<SpotIllustration className="w-44" name="onboarding" />}
+          title={w("emptyTitle")}
+        />
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <PagesCard query={overview} />
+            <PromotionsCard query={promotions} />
+            <PricesCard />
+            <StatusCard />
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <ProvidersCard />
+            <StructureCard query={overview} />
+            <RedirectsCard query={overview} />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <FallbackCard query={fallbacks} />
+            <PublishesCard query={overview} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -241,7 +251,7 @@ function Card({
   return (
     <section
       aria-label={title}
-      className="flex min-h-48 flex-col gap-3 rounded-lg border border-separator bg-surface p-4"
+      className="flex min-h-48 flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -261,7 +271,7 @@ function Card({
           role="status"
         >
           {Array.from({ length: skeletonRows }, (_, i) => (
-            <Skeleton key={i} className="h-5 w-full rounded" />
+            <Skeleton key={i} className="h-5 w-full rounded-control" />
           ))}
         </div>
       ) : state.isError ? (

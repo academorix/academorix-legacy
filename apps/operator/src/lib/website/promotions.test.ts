@@ -116,7 +116,7 @@ test("a bar is placed in the window, cut at the edges, or left out", () => {
   assert.equal(barLayout(null, null, w), null);
 });
 
-test("two announcement bars that meet on one page clash, the higher priority number first", () => {
+test("a clash is the server's: the pair it names is drawn, nothing is added", () => {
   const a = promo({
     id: "a",
     key: "a",
@@ -131,35 +131,18 @@ test("two announcement bars that meet on one page clash, the higher priority num
     startsAt: iso(START + 5 * DAY),
     endsAt: iso(START + 20 * DAY),
   });
-  const [c] = clashDisplays([a, b]);
+  // The server named the pair: it is drawn, with its overlap, winner first as the server said.
+  const [c] = clashDisplays([a, b], [{ winnerId: "a", loserIds: ["b"] }]);
   assert.equal(c!.winner.id, "a");
   assert.equal(c!.loser.id, "b");
   assert.equal(c!.fromMs, START + 5 * DAY);
   assert.equal(c!.toMs, START + 10 * DAY);
   assert.deepEqual(c!.pages, []);
-});
-
-test("callouts, other pages, separate times and revisions of one promotion do not clash", () => {
-  const a = promo({
-    id: "a",
-    key: "a",
-    targets: { mode: "paths", groups: [], paths: ["/pricing"], excludePaths: [] },
-  });
-  const callout = promo({ id: "c", key: "c", kind: "pricing_callout" });
-  const other = promo({
-    id: "o",
-    key: "o",
-    targets: { mode: "paths", groups: [], paths: ["/demo"], excludePaths: [] },
-  });
-  const later = promo({
-    id: "l",
-    key: "l",
-    startsAt: iso(START + 60 * DAY),
-    endsAt: null,
-    targets: a.targets,
-  });
-  const rev = promo({ id: "r", key: "a", targets: a.targets });
-  assert.deepEqual(clashDisplays([a, callout, other, later, rev]), []);
+  // The server named nothing: two bars that look as if they meet are not called a clash here.
+  assert.deepEqual(clashDisplays([a, b], []), []);
+  assert.deepEqual(clashDisplays([a, b]), []);
+  // A pair naming a promotion that is not in the list is left out.
+  assert.deepEqual(clashDisplays([a], [{ winnerId: "a", loserIds: ["gone"] }]), []);
 });
 
 test("the placeholder preview fills real values and leaves out a sentence without one", () => {

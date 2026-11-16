@@ -179,7 +179,7 @@ function AssistantChat({
           <AiMark size={16} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="type-h4" id="website-assistant-title">
+          <h2 className="text-sm leading-snug font-semibold" id="website-assistant-title">
             {t("console.website.assistant.title")}
           </h2>
           <p className="type-caption text-muted">{t("console.website.assistant.draftsOnly")}</p>

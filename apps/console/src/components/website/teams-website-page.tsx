@@ -14,7 +14,8 @@ import { PageHeader } from "@/components/dashboard/ui";
 import { ErrorState, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { TeamSwitchesTable } from "./team-switches";
+import { TeamSwitchesTable, TeamsPublicPreview } from "./team-switches";
+import { siteOrigin } from "./website-model";
 import { WebsiteStrings } from "./website-strings";
 
 /*
@@ -32,6 +33,9 @@ export function TeamsWebsiteRoute() {
   );
 }
 
+const SITES_APEX = (import.meta.env.VITE_SITES_APEX as string | undefined) ?? null;
+const SITES_ORIGIN = (import.meta.env.VITE_SITES_PREVIEW_ORIGIN as string | undefined) ?? null;
+
 function TeamsWebsitePage() {
   const t = useT();
   const navigate = useNavigate();
@@ -43,9 +47,11 @@ function TeamsWebsitePage() {
   const busy = stage.isPending || discard.isPending || publish.isPending;
   const title = t("console.website.teams.heading");
   const view = q.data;
+  const origin = siteOrigin(tenant?.slug, SITES_APEX, SITES_ORIGIN);
+  const host = origin ? new URL(origin).host : null;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6">
+    <div className="mx-auto grid w-full max-w-7xl gap-6">
       <title>{title}</title>
       <PageHeader
         actions={
@@ -80,31 +86,34 @@ function TeamsWebsitePage() {
       ) : q.isError || !view ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <TeamSwitchesTable
-          isBusy={busy}
-          view={view}
-          onDiscard={() =>
-            discard.mutate(
-              {},
-              {
-                onSuccess: () => notify.success(t("console.website.teams.discarded")),
-                onError: (e) => notify.apiError(e),
-              },
-            )
-          }
-          onPublish={() =>
-            publish.mutate(
-              {},
-              {
-                onSuccess: () => notify.success(t("console.website.teams.published")),
-                onError: (e) => notify.apiError(e),
-              },
-            )
-          }
-          onStage={(change: SiteTeamStageInput) =>
-            stage.mutate({ changes: [change] }, { onError: (e) => notify.apiError(e) })
-          }
-        />
+        <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
+          <TeamSwitchesTable
+            isBusy={busy}
+            view={view}
+            onDiscard={() =>
+              discard.mutate(
+                {},
+                {
+                  onSuccess: () => notify.success(t("console.website.teams.discarded")),
+                  onError: (e) => notify.apiError(e),
+                },
+              )
+            }
+            onPublish={() =>
+              publish.mutate(
+                {},
+                {
+                  onSuccess: () => notify.success(t("console.website.teams.published")),
+                  onError: (e) => notify.apiError(e),
+                },
+              )
+            }
+            onStage={(change: SiteTeamStageInput) =>
+              stage.mutate({ changes: [change] }, { onError: (e) => notify.apiError(e) })
+            }
+          />
+          <TeamsPublicPreview host={host} view={view} />
+        </div>
       )}
     </div>
   );

@@ -496,7 +496,7 @@ function EditorBody({
           aria-modal="true"
           className={clsx(
             "absolute flex flex-col overflow-hidden bg-background",
-            phone ? "inset-0" : "inset-3 rounded-surface shadow-overlay ring-1 ring-border",
+            phone ? "inset-0" : "inset-3 rounded-[6px] shadow-overlay ring-1 ring-border",
           )}
           role="dialog"
         >
@@ -971,7 +971,7 @@ function EndPanel({
         <div className="flex flex-col gap-5">
           {/* The bar above the header is set here too (the section list has no row for it). */}
           <button
-            className="flex min-h-10 items-center gap-2 rounded-control border border-field-border bg-field-background px-3 text-start outline-none transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary"
+            className="flex min-h-10 items-center gap-2 rounded-[4px] border border-field-border bg-field-background px-3 text-start outline-none transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary"
             type="button"
             onClick={() => onSelect({ type: "frame", part: "announcement" })}
           >

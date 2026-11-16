@@ -153,7 +153,7 @@ function Thumb({
   return (
     <span
       className={clsx(
-        "relative flex aspect-[3/2] shrink-0 items-center justify-center overflow-hidden rounded-control border border-separator bg-surface-secondary",
+        "relative flex aspect-[3/2] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-separator bg-surface-secondary",
         className,
       )}
     >
@@ -333,7 +333,7 @@ function PictureCard({
   const alt = image.alt[lang] || image.alt[defaultLocale] || "";
   const withdrawn = stored?.removed === "withdrawn";
   return (
-    <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
+    <div className="grid gap-3 rounded-[6px] border border-separator bg-surface p-3">
       <div className="flex items-start gap-3">
         <StoredThumb className="w-20" imageKey={image.key} />
         <div className="grid min-w-0 flex-1 gap-1">
@@ -392,7 +392,7 @@ function LogoCard({
 }) {
   const t = useT();
   return (
-    <div className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
+    <div className="grid gap-3 rounded-[6px] border border-separator bg-surface p-3">
       <div className="flex items-center gap-3">
         <StoredThumb className="w-20" imageKey={image.key} />
         <div className="grid min-w-0 flex-1 gap-1">
@@ -508,7 +508,7 @@ export function GalleryPictures({
           }}
         />
       ) : (
-        <p className="type-small rounded-surface border border-dashed border-separator px-3 py-4 text-center text-muted">
+        <p className="type-small rounded-[6px] border border-dashed border-separator px-3 py-4 text-center text-muted">
           {t("console.website.gallery.empty")}
         </p>
       )}
@@ -841,7 +841,7 @@ function DrawerBody({
               <Radio key={s} className="mt-0! w-full" value={s}>
                 <Radio.Content
                   className={clsx(
-                    "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
+                    "flex w-full items-start gap-3 rounded-[6px] border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
                     s === "other"
                       ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
                       : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
@@ -973,7 +973,7 @@ function MediaLibrary({
       <span className="type-small font-medium!">{t("console.website.picture.library")}</span>
       <ul
         aria-label={t("console.website.picture.library")}
-        className="grid grid-cols-3 gap-1.5 rounded-surface border border-separator bg-surface-secondary p-1.5"
+        className="grid grid-cols-3 gap-1.5 rounded-[6px] border border-separator bg-surface-secondary p-1.5"
       >
         {rows.slice(0, 24).map((p) => (
           <li key={p.key}>
@@ -983,7 +983,7 @@ function MediaLibrary({
               })}
               aria-pressed={selected === p.key}
               className={clsx(
-                "block w-full rounded-control border p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface",
+                "block w-full rounded-[4px] border p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface",
                 selected === p.key ? "border-mark bg-accent-soft/40" : "border-transparent",
               )}
               type="button"
@@ -1120,12 +1120,12 @@ function AthleteTags({
         }}
       />
       {athletes.length ? (
-        <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
+        <ul className="grid gap-1 rounded-[6px] border border-separator bg-surface-secondary p-1.5">
           {athletes.map((id) => {
             const a = known.get(id);
             const name = a?.name || t("console.website.picture.childLoading");
             return (
-              <li key={id} className="flex items-center gap-2 rounded-control bg-surface p-1.5">
+              <li key={id} className="flex items-center gap-2 rounded-[4px] bg-surface p-1.5">
                 <RoleAvatar
                   decorative
                   avatar={a?.avatar ?? null}

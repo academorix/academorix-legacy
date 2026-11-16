@@ -163,12 +163,12 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
             </span>
             <ul
               aria-label={t("console.website.formPanel.programmes")}
-              className="grid gap-1 rounded-surface border border-separator bg-surface p-1.5"
+              className="grid gap-1 rounded-[6px] border border-separator bg-surface p-1.5"
             >
               {offered.map((p) => (
                 <li key={p.ref}>
                   <Checkbox
-                    className="w-full rounded-control px-1.5 py-1.5"
+                    className="w-full rounded-[4px] px-1.5 py-1.5"
                     isSelected={ticked.has(p.ref)}
                     onChange={(on) => toggle(p.ref, p.label, on)}
                   >
@@ -236,7 +236,7 @@ export function FormFields({ section: s, onChange, locales: _l, ...lp }: Props) 
         </FieldProblem>
       ) : null}
 
-      <ul className="grid gap-3 rounded-surface border border-separator bg-surface p-3">
+      <ul className="grid gap-3 rounded-[6px] border border-separator bg-surface p-3">
         <li className="type-caption flex items-start gap-2 text-muted">
           <Tray aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span className="grid gap-0.5">

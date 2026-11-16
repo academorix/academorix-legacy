@@ -536,7 +536,7 @@ function OldKeys({
       className="overflow-hidden rounded-xl border border-separator bg-surface"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-separator px-4 py-3">
-        <h2 className="type-h4" id="widget-old-keys">
+        <h2 className="text-sm leading-snug font-semibold" id="widget-old-keys">
           {w("console.website.widgets.old.title")}
         </h2>
         <span className="type-caption text-muted">

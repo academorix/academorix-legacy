@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Xmark } from "@gravity-ui/icons";
+import { Check, ChevronLeft, ChevronRight, Xmark } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Tabs } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
@@ -135,6 +135,71 @@ export function EditorCrumb({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The step strip of a guided drawer (board `w6-stephead`): slanted bars filled up to the current
+ * step, then the names: done ones with a tick, the current one bold, the rest numbered.
+ */
+export function EditorStepStrip({
+  names,
+  step,
+  label,
+  doneLabel,
+}: {
+  names: readonly string[];
+  step: number;
+  /** The strip's accessible name ("Step 2 of 3: Look and headline"). */
+  label: string;
+  /** Said after a finished step's name, for screen readers. */
+  doneLabel: string;
+}) {
+  const state = (i: number) => (i < step ? "done" : i === step ? "current" : "upcoming");
+  return (
+    <div className="flex flex-col gap-2">
+      <span
+        aria-label={label}
+        className="grid gap-1"
+        role="img"
+        style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0, 1fr))` }}
+      >
+        {names.map((n, i) => (
+          <i
+            key={n}
+            className={clsx(
+              "block h-1.5 -skew-x-[20deg] rounded-sm",
+              state(i) === "upcoming" ? "bg-surface-tertiary" : "bg-accent",
+              state(i) === "current" && "opacity-60",
+            )}
+          />
+        ))}
+      </span>
+      <ol className="flex justify-between gap-x-3">
+        {names.map((n, i) => (
+          <li
+            key={n}
+            aria-current={state(i) === "current" ? "step" : undefined}
+            className={clsx(
+              "flex min-w-0 items-start gap-1 text-xs leading-tight",
+              state(i) === "current" ? "font-semibold text-foreground" : "text-muted",
+            )}
+          >
+            {state(i) === "done" ? (
+              <>
+                <Check aria-hidden className="mt-px size-3 shrink-0 text-mark" />
+                <span className="whitespace-nowrap">{n}</span>
+                <span className="sr-only">{doneLabel}</span>
+              </>
+            ) : (
+              <span className="whitespace-nowrap">
+                {i + 1} {n}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export interface EditorSegmentOption<T extends string> {
   id: T;
   label: ReactNode;
@@ -260,7 +325,10 @@ export function EditorDrawer({
   bodyClassName,
   backLabel,
   onBack,
+  plain,
 }: {
+  /** Start and the widget set-up: no back and no crumb, the title in the display face. */
+  plain?: boolean;
   title: ReactNode;
   /** A chip after the title ("New"). */
   badge?: ReactNode;
@@ -294,30 +362,38 @@ export function EditorDrawer({
         className="flex flex-row items-center gap-3 border-b border-separator px-5 py-4"
         data-editor-drawer=""
       >
-        <Button
-          isIconOnly
-          aria-label={backLabel ?? t("console.website.drawer.back")}
-          className="size-7 min-w-7 shrink-0 rounded-[4px] -ms-1"
-          size="sm"
-          variant="ghost"
-          onPress={() => (onBack ? onBack() : layer.requestClose())}
-        >
-          <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
-        </Button>
+        {plain ? null : (
+          <Button
+            isIconOnly
+            aria-label={backLabel ?? t("console.website.drawer.back")}
+            className="size-7 min-w-7 shrink-0 rounded-[4px] -ms-1"
+            size="sm"
+            variant="ghost"
+            onPress={() => (onBack ? onBack() : layer.requestClose())}
+          >
+            <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
+          </Button>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            {crumb ?? t("console.website.words.crumb")}
-            {trail && !crumb ? (
-              <>
-                <ChevronRight aria-hidden className="size-3 rtl:rotate-180" />
-                <span>{trail}</span>
-              </>
-            ) : (
-              <span>{t("console.website.drawer.position", { n, total: n })}</span>
-            )}
-          </span>
+          {plain ? null : (
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              {crumb ?? t("console.website.words.crumb")}
+              {trail && !crumb ? (
+                <>
+                  <ChevronRight aria-hidden className="size-3 rtl:rotate-180" />
+                  <span>{trail}</span>
+                </>
+              ) : (
+                <span>{t("console.website.drawer.position", { n, total: n })}</span>
+              )}
+            </span>
+          )}
           <span className="flex min-w-0 items-center gap-2">
-            <Sheet.Heading className="truncate text-[13px] leading-snug font-semibold">
+            <Sheet.Heading
+              className={
+                plain ? "type-title truncate" : "truncate text-[13px] leading-snug font-semibold"
+              }
+            >
               {title}
             </Sheet.Heading>
             {badge}

@@ -41,7 +41,7 @@ const CONFIRM: ConfirmBy[] = ["email", "sms", "choose"];
 const SMS_PROVIDERS: Record<string, string> = { unifonic: "Unifonic", twilio: "Twilio" };
 
 const cardCls =
-  "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40";
+  "flex w-full items-start gap-3 rounded-[6px] border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40";
 
 export function FormsSettingsDrawer({
   isOpen,
@@ -113,7 +113,7 @@ export function FormsSettingsDrawer({
           <div className="grid gap-8">
             {/* What families can book */}
             <section aria-labelledby="f-book" className="grid gap-3">
-              <h3 className="type-h4" id="f-book">
+              <h3 className="text-sm leading-snug font-semibold" id="f-book">
                 {t("console.website.forms.bookTitle")}
               </h3>
               <RadioGroup
@@ -153,7 +153,7 @@ export function FormsSettingsDrawer({
                     {t("console.website.forms.ticked", { n: ticked, total: programmes.length })}
                   </span>
                 </div>
-                <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
+                <ul className="grid gap-1 rounded-[6px] border border-separator bg-surface-secondary p-1.5">
                   {programmes.map((p) => {
                     const on = draft.bookable === "all" || draft.programmes.includes(p.ref);
                     return (
@@ -215,7 +215,7 @@ export function FormsSettingsDrawer({
 
             {/* Confirm the family's email or phone */}
             <section aria-labelledby="f-conf" className="grid gap-3">
-              <h3 className="type-h4" id="f-conf">
+              <h3 className="text-sm leading-snug font-semibold" id="f-conf">
                 {t("console.website.forms.confirmTitle")}
               </h3>
               <p className="type-small text-muted">{t("console.website.forms.confirmHelp")}</p>
@@ -265,7 +265,7 @@ export function FormsSettingsDrawer({
 
             {/* Trials from the website (SiteTrialInstant) */}
             <section aria-labelledby="f-trial" className="grid gap-3">
-              <h3 className="type-h4" id="f-trial">
+              <h3 className="text-sm leading-snug font-semibold" id="f-trial">
                 {t("console.website.forms.trialTitle")}
               </h3>
               <RadioGroup
@@ -330,10 +330,10 @@ export function FormsSettingsDrawer({
 
             {/* What families read above the button */}
             <section aria-labelledby="f-note" className="grid gap-3">
-              <h3 className="type-h4" id="f-note">
+              <h3 className="text-sm leading-snug font-semibold" id="f-note">
                 {t("console.website.forms.noteTitle")}
               </h3>
-              <blockquote className="rounded-surface border border-separator bg-surface-secondary p-3 type-small">
+              <blockquote className="rounded-[6px] border border-separator bg-surface-secondary p-3 type-small">
                 {t("console.website.forms.note", { name: academyName })}
               </blockquote>
               <span className="type-caption text-muted">{t("console.website.forms.noteHelp")}</span>
@@ -341,10 +341,10 @@ export function FormsSettingsDrawer({
 
             {/* Where requests land */}
             <section aria-labelledby="f-land" className="grid gap-3">
-              <h3 className="type-h4" id="f-land">
+              <h3 className="text-sm leading-snug font-semibold" id="f-land">
                 {t("console.website.forms.landTitle")}
               </h3>
-              <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
+              <ul className="grid gap-1 rounded-[6px] border border-separator bg-surface-secondary p-1.5">
                 {(["leads", "board", "kept"] as const).map((k) => (
                   <li className="grid gap-0.5 rounded-field p-2" key={k}>
                     <b className="type-small">{t.dynamic(`console.website.forms.land.${k}`, k)}</b>
@@ -364,7 +364,7 @@ export function FormsSettingsDrawer({
 
             {/* Tell your staff */}
             <section aria-labelledby="f-staff" className="grid gap-3">
-              <h3 className="type-h4" id="f-staff">
+              <h3 className="text-sm leading-snug font-semibold" id="f-staff">
                 {t("console.website.forms.staffTitle")}
               </h3>
               <Toggle

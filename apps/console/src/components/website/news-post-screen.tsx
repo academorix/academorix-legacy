@@ -364,7 +364,7 @@ function Screen({
                       <button
                         aria-current={p.id === post.id || undefined}
                         className={clsx(
-                          "grid w-full gap-1.5 rounded-control p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]",
+                          "grid w-full gap-1.5 rounded-[4px] p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]",
                           p.id === post.id
                             ? "bg-accent-soft/50 inset-ring-2 inset-ring-mark"
                             : "[@media(hover:hover)]:hover:bg-surface-secondary",
@@ -553,7 +553,7 @@ function Screen({
                 </span>
                 {(["now", "schedule"] as const).map((id) => (
                   <Radio key={id} className="mt-0! w-full" value={id}>
-                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+                    <Radio.Content className="flex w-full items-start gap-3 rounded-[6px] border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>
@@ -613,7 +613,7 @@ function Screen({
                       return (
                         <li
                           key={i.key}
-                          className="grid gap-2 rounded-surface border border-danger/40 bg-danger-soft/30 p-3"
+                          className="grid gap-2 rounded-[6px] border border-danger/40 bg-danger-soft/30 p-3"
                         >
                           <span className="flex items-center gap-3">
                             <StoredThumb className="w-16" imageKey={i.key} />
@@ -698,7 +698,7 @@ function TopicsList({
           <li key={id}>
             <button
               aria-label={t("console.website.newsScreen.topicShow", { topic: label(id) })}
-              className="grid w-full gap-1.5 rounded-control p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface-secondary"
+              className="grid w-full gap-1.5 rounded-[4px] p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-safe:active:scale-[0.98] [@media(hover:hover)]:hover:bg-surface-secondary"
               type="button"
               onClick={() => onChoose(id)}
             >
@@ -816,7 +816,7 @@ function Preview({
     draft.title[lang] || draft.title[defaultLocale] || t("console.website.news.untitled");
   return (
     <article
-      className="mx-auto grid max-w-3xl gap-4 rounded-surface border border-separator bg-surface p-6"
+      className="mx-auto grid max-w-3xl gap-4 rounded-[6px] border border-separator bg-surface p-6"
       lang={lang}
     >
       <p className="type-caption flex items-center gap-2 text-muted">
@@ -827,7 +827,7 @@ function Preview({
       {draft.cover ? <StoredThumb className="w-full" imageKey={draft.cover.key} /> : null}
       {body.map((b, i) =>
         b.t === "h" ? (
-          <h2 key={i} className="type-h4 font-heading font-semibold!">
+          <h2 key={i} className="text-sm leading-snug font-semibold font-heading font-semibold!">
             {b.text}
           </h2>
         ) : b.t === "img" ? (

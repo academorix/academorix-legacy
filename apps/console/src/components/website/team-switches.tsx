@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n";
  * `editable` and `canEdit`).
  */
 
-type Key = "onSite" | "showTimetable" | "showResults";
+type Key = "onSite" | "showCoach" | "showTimetable" | "showResults";
 
 export function TeamSwitchesTable({
   view,
@@ -65,7 +65,9 @@ export function TeamSwitchesTable({
           {
             id: "coach",
             header: t("console.website.teams.coach"),
-            cell: (row) => <CoachCell row={row} />,
+            cell: (row) => (
+              <CoachCell busy={isBusy} canEdit={view.canEdit} row={row} onStage={onStage} />
+            ),
           },
           {
             id: "timetable",
@@ -96,7 +98,7 @@ export function TeamSwitchesTable({
           },
         ]}
         getRowId={(row) => row.teamId}
-        minWidth={720}
+        minWidth={640}
         rows={view.teams}
       />
       <p className="type-caption flex items-start gap-1.5 text-muted">
@@ -139,13 +141,13 @@ function TeamCell({ row }: { row: SiteTeamRowView }) {
   return (
     <span className="grid gap-0.5">
       <span className="flex flex-wrap items-center gap-2">
-        <b className="type-small font-semibold!">{row.name}</b>
+        <b className="text-[13px] leading-tight font-semibold">{row.name}</b>
         <span className="sr-only">{sport(row.sportKey).name}</span>
         {row.changed ? (
           <StatusChip icon={Clock} label={t("console.website.teams.changed")} tone="warning" />
         ) : null}
       </span>
-      <span className="type-caption text-muted">{sub}</span>
+      <span className="text-xs text-muted">{sub}</span>
     </span>
   );
 }
@@ -191,52 +193,146 @@ function TeamSwitch({
   );
 }
 
-function CoachCell({ row }: { row: SiteTeamRowView }) {
+function CoachCell({
+  row,
+  canEdit,
+  busy,
+  onStage,
+}: {
+  row: SiteTeamRowView;
+  canEdit: boolean;
+  busy: boolean;
+  onStage: (c: SiteTeamStageInput) => void;
+}) {
   const t = useT();
   const off = !row.next.onSite;
   if (!row.coach)
-    return <span className="type-caption text-muted">{t("console.website.teams.noCoach")}</span>;
+    return <span className="text-xs text-muted">{t("console.website.teams.noCoach")}</span>;
+  const yes = row.coach.answer === "yes";
+  // The coach's own answer decides whether the switch can be on; staff only choose to show or hide.
+  const may = canEdit && row.editable && !busy && yes && !off;
   return (
-    <span className="flex items-start gap-2">
-      <StaffAvatar
-        decorative
-        avatar={null}
-        className="size-8"
-        name={row.coach.name}
-        role="coach"
-        seed={row.coach.userId}
-        userId={row.coach.userId}
-      />
-      <span className="grid min-w-0 gap-0.5">
-        <span className="type-small font-medium!">{row.coach.name}</span>
-        <span className="type-caption flex items-center gap-1 text-muted">
+    <span className="flex items-start gap-3">
+      <Switch
+        aria-label={t("console.website.teams.switch.showCoach", { team: row.name })}
+        className="mt-1.5"
+        isDisabled={!may}
+        isSelected={row.next.showCoach && yes && !off}
+        onChange={(on) => onStage({ teamId: row.teamId, showCoach: on })}
+      >
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch>
+      <span className="flex items-start gap-2">
+        <StaffAvatar
+          decorative
+          avatar={null}
+          className="size-8"
+          name={row.coach.name}
+          role="coach"
+          seed={row.coach.userId}
+          userId={row.coach.userId}
+        />
+        <span className="grid min-w-0 gap-0.5">
+          <span className="text-[13px] leading-tight font-semibold">{row.coach.name}</span>
           {off ? (
-            <>
+            <span className="flex items-center gap-1 text-xs text-muted">
               <Lock aria-hidden className="size-3" />
               {t("console.website.teams.teamHidden")}
-            </>
-          ) : row.coach.answer === "yes" ? (
-            <>
+            </span>
+          ) : yes ? (
+            <span className="flex items-center gap-1 text-xs text-muted">
               <CircleCheck aria-hidden className="size-3 text-success" />
               {row.coach.answeredAt
                 ? t("console.website.teams.saidYes", {
                     date: formatShortDate(row.coach.answeredAt),
                   })
                 : t("console.website.teams.saidYesNoDate")}
-            </>
+            </span>
           ) : row.coach.answer === "waiting" ? (
-            <>
-              <Clock aria-hidden className="size-3" />
-              {t("console.website.teams.asked")}
-            </>
+            <StatusChip icon={Clock} label={t("console.website.teams.asked")} tone="warning" />
           ) : (
-            <>
-              <Xmark aria-hidden className="size-3 text-danger" />
-              {t("console.website.teams.saidNo")}
-            </>
+            <StatusChip icon={Xmark} label={t("console.website.teams.saidNo")} tone="default" />
           )}
         </span>
       </span>
     </span>
+  );
+}
+
+/**
+ * What the public page shows (board "What the public page shows"): the Teams page of the site in a
+ * browser frame, one card for each team that is on the site once the changes are published, with its
+ * coach's first name and photo only when that is switched on and the coach said yes. Built from the
+ * rows alone: the timetable and last result lines need the site's own data (see the report).
+ */
+export function TeamsPublicPreview({ view, host }: { view: SiteTeamsView; host: string | null }) {
+  const t = useT();
+  const rows = view.teams.filter((r) => r.next.onSite);
+  return (
+    <section
+      aria-label={t("console.website.teams.publicHeading")}
+      className="grid content-start gap-2"
+    >
+      <h2 className="text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal">
+        {t("console.website.teams.publicHeading")}
+      </h2>
+      <div className="overflow-hidden rounded-[6px] shadow-[0_0_0_1px_var(--separator)]" dir="ltr">
+        <div className="flex items-center gap-3 bg-surface-secondary px-3 py-2.5">
+          <span aria-hidden className="flex gap-1.5">
+            <span className="size-2.5 rounded-full bg-default" />
+            <span className="size-2.5 rounded-full bg-default" />
+            <span className="size-2.5 rounded-full bg-default" />
+          </span>
+          <span className="min-w-0 flex-1 truncate rounded-full bg-background px-3 py-1 text-center font-mono text-[11.5px] text-muted">
+            {host ? `${host}/teams` : "/teams"}
+          </span>
+        </div>
+        <div className="grid gap-3 bg-white p-5 text-neutral-900">
+          <div className="grid gap-1">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-[#0e7c66] uppercase">
+              <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-[#0e7c66]" />
+              {t("console.website.teams.publicEyebrow")}
+            </span>
+            <h3 className="font-display text-2xl leading-none font-black uppercase italic">
+              {t("console.website.teams.publicTitle")}
+            </h3>
+          </div>
+          {rows.map((r) => {
+            const ages =
+              r.minAge !== null && r.maxAge !== null
+                ? t("console.website.teams.ages", { min: r.minAge, max: r.maxAge })
+                : r.ageGroup;
+            const coach = r.coach && r.coach.answer === "yes" && r.next.showCoach ? r.coach : null;
+            return (
+              <div
+                key={r.teamId}
+                className="grid gap-1.5 rounded-[4px] border border-neutral-300 p-3"
+              >
+                <b className="text-[13px] leading-tight">{r.name}</b>
+                <span className="text-xs text-neutral-600">
+                  {[ages, r.branchName].filter(Boolean).join(" · ")}
+                </span>
+                {coach ? (
+                  <span className="flex items-center gap-2 text-xs">
+                    <StaffAvatar
+                      decorative
+                      avatar={null}
+                      className="size-6"
+                      name={coach.name}
+                      role="coach"
+                      seed={coach.userId}
+                      userId={coach.userId}
+                    />
+                    {t("console.website.teams.coachOf", { name: coach.name.split(" ")[0] ?? "" })}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }

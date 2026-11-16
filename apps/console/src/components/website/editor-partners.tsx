@@ -106,7 +106,7 @@ export function PartnersFields({ section: s, onChange, locales, ...lp }: Props) 
               selected: i === at,
               content: (
                 <button
-                  className="grid min-h-9 w-full min-w-0 gap-0.5 rounded-control px-1.5 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+                  className="grid min-h-9 w-full min-w-0 gap-0.5 rounded-[4px] px-1.5 py-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                   type="button"
                   onClick={() => setSelected(i)}
                 >

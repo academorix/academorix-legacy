@@ -12,6 +12,7 @@ import {
 import {
   SITE_GROUP_FLOOR,
   SITE_V2_LIMITS,
+  STARTER_LAYOUTS,
   buildStarterDocument,
   type StarterInput,
   shareSportName,
@@ -31,6 +32,7 @@ import {
   Calendar,
   CircleCheck,
   CircleInfo,
+  Thunderbolt,
   Clock,
   Comments,
   Globe,
@@ -51,7 +53,7 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type SVGProps } from "react";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import {
@@ -60,9 +62,7 @@ import {
   ModePreview,
   Notice,
   StatusChip,
-  StepProgress,
   notify,
-  type StepProgressStep,
 } from "@/components/platform";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -74,7 +74,7 @@ import { startPages, type StartPageRow } from "./start-pages";
 import { useSiteTemplatePreview, useSiteTemplates } from "./wording-api";
 import { useOwnDomainPrice } from "./publish-words";
 import { siteOrigin, type Device } from "./website-model";
-import { EditorSegment } from "./editor-bits";
+import { EditorDrawer, EditorSegment, EditorStepStrip } from "./editor-bits";
 
 /*
  * Create your website (canvas EditorStart, SiteTemplates): a drawer over the scrim in three steps.
@@ -283,7 +283,7 @@ function StartBody({
 
   if (editor.isPending || records.pending || (!!records.data && templates.isPending))
     return hold(
-      <ResourceDrawer title={t("console.website.start.title")}>
+      <EditorDrawer plain title={t("console.website.start.title")}>
         <div aria-busy className="grid gap-3">
           <Skeleton className="h-6 w-2/3 rounded-lg" />
           <div className="grid grid-cols-2 gap-3">
@@ -293,25 +293,25 @@ function StartBody({
           </div>
           <Skeleton className="h-48 w-full rounded-lg" />
         </div>
-      </ResourceDrawer>,
+      </EditorDrawer>,
     );
   if (editor.isError || !view)
     return hold(
-      <ResourceDrawer title={t("console.website.start.title")}>
+      <EditorDrawer plain title={t("console.website.start.title")}>
         <ErrorState error={editor.error} onRetry={() => void editor.refetch()} />
-      </ResourceDrawer>,
+      </EditorDrawer>,
     );
   if (!records.data)
     return hold(
-      <ResourceDrawer title={t("console.website.start.title")}>
+      <EditorDrawer plain title={t("console.website.start.title")}>
         <ErrorState error={records.error} onRetry={records.retry} />
-      </ResourceDrawer>,
+      </EditorDrawer>,
     );
   if (templates.isError || !templates.data || templates.data.templates.length === 0)
     return hold(
-      <ResourceDrawer title={t("console.website.start.title")}>
+      <EditorDrawer plain title={t("console.website.start.title")}>
         <ErrorState error={templates.error} onRetry={() => void templates.refetch()} />
-      </ResourceDrawer>,
+      </EditorDrawer>,
     );
   return (
     <Wizard
@@ -437,10 +437,9 @@ function Wizard({
     else void create().catch(() => undefined);
   };
 
-  const steps: StepProgressStep[] = (["template", "look", "records"] as const).map((id, i) => ({
+  const steps = (["template", "look", "records"] as const).map((id) => ({
     id,
     label: t.dynamic(`console.website.start.step.${id}`, id),
-    status: i < step ? "done" : i === step ? "current" : "upcoming",
   }));
 
   const back =
@@ -453,16 +452,15 @@ function Wizard({
     ) : null;
 
   const drawer = (
-    <ResourceDrawer
+    <EditorDrawer
+      plain
       cancelLabel={t("console.drawer.cancel")}
       footerEnd={back}
       hideCancel={step > 0}
-      meta={
-        view.updatedAt ? (
-          <span className="type-caption text-muted">
-            {t("console.website.start.draftSaved", { time: formatTime(view.updatedAt) })}
-          </span>
-        ) : undefined
+      subtitle={
+        view.updatedAt
+          ? t("console.website.start.draftSaved", { time: formatTime(view.updatedAt) })
+          : undefined
       }
       primary={
         step === 0
@@ -482,10 +480,12 @@ function Wizard({
       }
       title={t("console.website.start.title")}
       toolbar={
-        <nav aria-label={t("console.website.start.steps")} className="px-1">
-          <StepProgress
-            labels={{ done: t("console.website.start.stepDone"), toFinish: "" }}
-            steps={steps}
+        <nav aria-label={t("console.website.start.steps")}>
+          <EditorStepStrip
+            doneLabel={t("console.website.start.stepDone")}
+            label={t("console.website.start.steps")}
+            names={steps.map((s) => String(s.label))}
+            step={step}
           />
         </nav>
       }
@@ -581,7 +581,7 @@ function Wizard({
         onConfirm={create}
         onOpenChange={setAsking}
       />
-    </ResourceDrawer>
+    </EditorDrawer>
   );
   if (!side) return drawer;
   return <WithPane pane={<StartPreview doc={doc} host={host} side={side} />}>{drawer}</WithPane>;
@@ -797,42 +797,44 @@ function TemplateStep({
             if (next) onTemplate(next.key);
           }}
         >
-          {templates.map((c) => {
-            const id = c.key;
-            const offered = c.offered && starterOffered(c.needs, records.shape);
-            const need = c.needs;
-            return (
-              <Radio key={id} className="mt-0! min-w-0" isDisabled={!offered} value={id}>
-                <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-separator p-3 transition-[background-color,border-color,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
-                  <TemplateMini template={c.layout} />
-                  <span className="flex min-w-0 items-start gap-2">
-                    <Radio.Control className="mt-0.5">
-                      <Radio.Indicator />
-                    </Radio.Control>
-                    <span className="grid min-w-0 flex-1 gap-1">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <b className="type-small">{words(c.name)}</b>
-                        {id === suggested && offered ? (
-                          <StatusChip
-                            icon={CircleCheck}
-                            label={t("console.website.start.suggested")}
-                            tone="success"
-                          />
-                        ) : null}
-                      </span>
-                      <span className="type-caption text-muted">
-                        {offered || !need
-                          ? words(c.description)
-                          : t.dynamic(`console.website.start.needs.${need.what}`, "", {
-                              count: need.min,
-                            })}
+          {[...templates]
+            .sort((a, b) => STARTER_LAYOUTS.indexOf(a.layout) - STARTER_LAYOUTS.indexOf(b.layout))
+            .map((c) => {
+              const id = c.key;
+              const offered = c.offered && starterOffered(c.needs, records.shape);
+              const need = c.needs;
+              return (
+                <Radio key={id} className="mt-0! min-w-0" isDisabled={!offered} value={id}>
+                  <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-[4px] bg-field-background p-3 shadow-[inset_0_0_0_1px_var(--field-border)] transition-[background-color,box-shadow,transform] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[hovered=true]:bg-surface-secondary data-[pressed=true]:scale-[0.98] data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)] data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus">
+                    <TemplateMini template={c.layout} />
+                    <span className="flex min-w-0 items-start gap-2">
+                      <Radio.Control className="mt-0.5">
+                        <Radio.Indicator />
+                      </Radio.Control>
+                      <span className="grid min-w-0 flex-1 gap-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <b className="text-[13px] leading-tight font-semibold">{words(c.name)}</b>
+                          {id === suggested && offered ? (
+                            <StatusChip
+                              icon={CircleCheck}
+                              label={t("console.website.start.suggested")}
+                              tone="success"
+                            />
+                          ) : null}
+                        </span>
+                        <span className="text-xs leading-snug text-muted">
+                          {offered || !need
+                            ? words(c.description)
+                            : t.dynamic(`console.website.start.needs.${need.what}`, "", {
+                                count: need.min,
+                              })}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </Radio.Content>
-              </Radio>
-            );
-          })}
+                  </Radio.Content>
+                </Radio>
+              );
+            })}
         </RadioGroup>
       </div>
       {children}
@@ -929,7 +931,7 @@ function PagesList({
                 ? Persons
                 : ListUl;
   const live = (
-    <StatusChip icon={CircleInfo} label={t("console.website.start.liveData")} tone="accent" />
+    <StatusChip icon={Thunderbolt} label={t("console.website.start.liveData")} tone="accent" />
   );
   return (
     <div className="grid gap-2">
@@ -1040,7 +1042,7 @@ function RecordsStep({
     <StatusChip icon={CircleCheck} label={t("console.website.start.ready")} tone="success" />
   );
   const liveData = (
-    <StatusChip icon={CircleInfo} label={t("console.website.start.liveData")} tone="accent" />
+    <StatusChip icon={Thunderbolt} label={t("console.website.start.liveData")} tone="accent" />
   );
   const check = (n: number) => (
     <StatusChip

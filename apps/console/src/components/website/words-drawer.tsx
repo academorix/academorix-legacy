@@ -164,7 +164,7 @@ export function WordsDrawer({
               return (
                 <section key={g} aria-labelledby={`words-${g}`} className="grid gap-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="type-h4" id={`words-${g}`}>
+                    <h3 className="text-sm leading-snug font-semibold" id={`words-${g}`}>
                       {t.dynamic(`console.website.words.group.${g}`, g)}
                     </h3>
                     <span className="type-caption text-muted">

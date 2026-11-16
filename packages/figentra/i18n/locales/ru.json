@@ -26780,5 +26780,10 @@
   "ops.help.about": "Об этой странице",
   "console.website.drawer.back": "Назад в редактор",
   "console.website.drawer.position": "· {n} из {total}",
-  "console.website.panel.nothingTitle": "Ничего не выбрано"
+  "console.website.panel.nothingTitle": "Ничего не выбрано",
+  "console.website.teams.switch.showCoach": "Показать тренера команды {team}",
+  "console.website.teams.publicHeading": "Что показывает публичная страница",
+  "console.website.teams.publicEyebrow": "Команды",
+  "console.website.teams.publicTitle": "Наши команды",
+  "console.website.teams.coachOf": "Тренер {name}"
 }

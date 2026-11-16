@@ -52,7 +52,7 @@ export function EditorPreviewBar({
 }) {
   const t = useT();
   return (
-    <div className="flex h-13 shrink-0 items-center gap-2 border-b border-separator px-4">
+    <div className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-separator px-4 py-2">
       <EditorSegment<PreviewSurface>
         ariaLabel={t("console.website.surface.label")}
         options={SURFACES.map((id) => ({

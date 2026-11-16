@@ -200,7 +200,7 @@ export function QuotesFields({
           {yesToAdd.map((a) => (
             <li
               key={a.id}
-              className="grid gap-2 rounded-surface border border-separator bg-surface p-3"
+              className="grid gap-2 rounded-[6px] border border-separator bg-surface p-3"
             >
               <span className="type-small">“{a.quote}”</span>
               <span className="flex flex-wrap items-center gap-2">
@@ -230,7 +230,7 @@ export function QuotesFields({
           {waiting.map((a) => (
             <li
               key={a.id}
-              className="grid gap-2 rounded-surface border border-separator bg-surface p-3"
+              className="grid gap-2 rounded-[6px] border border-separator bg-surface p-3"
             >
               <span className="type-small">“{a.quote}”</span>
               <span className="flex flex-wrap items-center gap-2">

@@ -102,11 +102,21 @@ export function PricingEstimator({
     return { q, addOns, total: money(q.total.amountMinor + sum, q.total.currency) };
   };
   const fits = plans.map((p) => ({ plan: p, fit: fitOf(p) }));
-  const best = fits.reduce<Fit | null>(
+  const custom = plans.find((p) => !p.monthly && p.fromPrice);
+  // Extra athletes never beat moving up: once a plan's price plus its extra athletes reaches the
+  // custom plan's "from" price, the academy is Enterprise-sized (the catalogue's G4 rule).
+  const customFrom = custom?.fromPrice ? priceIn(custom.fromPrice, s.currency) : null;
+  const cheapest = fits.reduce<Fit | null>(
     (b, f) => (f.fit && (!b || f.fit.total.amountMinor < b.total.amountMinor) ? f.fit : b),
     null,
   );
-  const custom = plans.find((p) => !p.monthly && p.fromPrice);
+  const best =
+    cheapest &&
+    customFrom &&
+    customFrom.currency === cheapest.q.total.currency &&
+    cheapest.q.total.amountMinor >= customFrom.amountMinor
+      ? null
+      : cheapest;
   const perAthlete = best
     ? money(Math.round(best.total.amountMinor / Math.max(1, athletes)), best.total.currency)
     : null;
@@ -236,6 +246,7 @@ export function PricingEstimator({
       <div
         aria-labelledby={`${section._key}-result`}
         className="flex flex-col gap-4 rounded-(--radius-lg) bg-surface p-8 shadow-(--surface-shadow) max-md:p-5"
+        data-testid="estimator-result"
         role="group"
       >
         <div aria-live="polite" className="flex flex-col gap-4">

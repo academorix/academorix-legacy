@@ -89,6 +89,7 @@ export function MobileMenu({
   pathname,
   locale,
   demo,
+  signedIn = false,
   panels = {},
 }: {
   nav: NavigationDoc;
@@ -96,6 +97,8 @@ export function MobileMenu({
   locale: Locale;
   /** The page's lime action (Book a demo, or the page's own). */
   demo?: LinkRef;
+  /** The console's signed-in hint: `demo` is then "Open dashboard"; Sign in and the trial step aside. */
+  signedIn?: boolean;
   /**
    * Server-rendered extras by menu key: `<key>` closes that menu's section (the Product menu's
    * feature card and footer row); `after:<key>` follows that menu's row (the Oversight row).
@@ -147,7 +150,7 @@ export function MobileMenu({
           >
             <Wordmark className="h-6 w-auto" locale={locale} />
           </Link>
-          {CONSOLE_AVAILABLE ? (
+          {CONSOLE_AVAILABLE && !signedIn ? (
             <Link
               className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-cta="cta.menu.signIn"
@@ -181,18 +184,25 @@ export function MobileMenu({
           </ul>
         </nav>
         <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-          <Cta block href={action.href} size="lg" track="cta.menu.demo">
-            {action.label}
-          </Cta>
           <Cta
             block
-            href={nav.ctas.startTrial.href}
+            href={action.href}
             size="lg"
-            track="cta.menu.trial"
-            variant="outline"
+            track={signedIn ? "cta.menu.dashboard" : "cta.menu.demo"}
           >
-            {nav.ctas.startTrial.label}
+            {action.label}
           </Cta>
+          {signedIn ? null : (
+            <Cta
+              block
+              href={nav.ctas.startTrial.href}
+              size="lg"
+              track="cta.menu.trial"
+              variant="outline"
+            >
+              {nav.ctas.startTrial.label}
+            </Cta>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {/* No floating menu at phone width: the three languages are plain links in a row. */}
             <ul

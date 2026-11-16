@@ -23,6 +23,7 @@ import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { Cta } from "../kit/cta";
 import { isActiveHref } from "../util/nav-utils";
+import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
 import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
@@ -124,7 +125,10 @@ export function LandHeader({
   const headRef = useRef<HTMLElement>(null);
   const scrolled = useScrolled();
   const tone = useStageTone(headRef, scrolled);
-  const demo = page?.cta ?? nav.ctas.demo;
+  // The console's signed-in hint (`amx_signed_in`): "Open dashboard" takes the place of Sign in and
+  // the page's action. Server and first client render show the default pair, so hydration matches.
+  const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
+  const demo = signedIn ? nav.ctas.dashboard : (page?.cta ?? nav.ctas.demo);
 
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -312,7 +316,7 @@ export function LandHeader({
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
           <LanguageMenu className="hidden min-[1100px]:block" />
-          {CONSOLE_AVAILABLE ? (
+          {CONSOLE_AVAILABLE && !signedIn ? (
             <Link
               className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-cta="cta.header.signIn"
@@ -326,7 +330,7 @@ export function LandHeader({
             className="lk-head-cta max-md:hidden"
             href={demo.href}
             size="sm"
-            track="cta.header.demo"
+            track={signedIn ? "cta.header.dashboard" : "cta.header.demo"}
             variant={volt ? "primary" : "outline"}
             volt={false}
           >
@@ -335,6 +339,7 @@ export function LandHeader({
           <MobileMenu
             demo={demo}
             locale={locale}
+            signedIn={signedIn}
             nav={nav}
             panels={phonePanels}
             pathname={pathname}

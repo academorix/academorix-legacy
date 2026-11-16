@@ -29,11 +29,16 @@ export function localeOfPath(pathname: string): Locale {
   return first && isLocale(first) && first !== DEFAULT_LOCALE ? first : DEFAULT_LOCALE;
 }
 
-/** Removes the locale prefix: `/ar/pricing` → `/pricing`, `/ar` → `/`. */
+/**
+ * Removes the locale prefix: `/ar/pricing` → `/pricing`, `/ar` → `/`. The default locale's
+ * internal `/en/…` form is stripped too: while a page is rendered on the server `usePathname()`
+ * answers the rewritten path (`/en/pricing`), and a language link built from it must still read
+ * `/ar/pricing`, not `/ar/en/pricing`.
+ */
 export function stripLocale(pathname: string): string {
-  const locale = localeOfPath(pathname);
-  if (locale === DEFAULT_LOCALE) return pathname || "/";
-  const rest = pathname.slice(locale.length + 1);
+  const first = pathname.split("/")[1];
+  if (!first || !isLocale(first)) return pathname || "/";
+  const rest = pathname.slice(first.length + 1);
   return rest === "" ? "/" : rest;
 }
 

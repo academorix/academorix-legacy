@@ -133,7 +133,7 @@ const ABOUT: PageDoc = {
           title: "Personal data stored in the UAE",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
-          link: { label: "Trust centre", href: "/trust#residency" },
+          link: { label: "Trust centre", href: "/trust#data-residency" },
         },
       ],
     },
@@ -374,7 +374,7 @@ const CONTACT: PageDoc = {
           body: "A concern about a child goes to their academy's designated safeguarding lead. We explain how it reaches them.",
           icon: "shield",
           notice: "If a child is in danger now, call your local emergency number first.",
-          links: [{ label: "How concerns are handled", href: "/safety#concern" }],
+          links: [{ label: "How concerns are handled", href: "/safety#safeguarding" }],
         },
         {
           title: "Press and partners",
@@ -421,7 +421,7 @@ const CONTACT: PageDoc = {
           body: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.",
           flags: ["AE"],
           icon: "database",
-          link: { label: "Data residency", href: "/trust#residency" },
+          link: { label: "Data residency", href: "/trust#data-residency" },
         },
         {
           title: "Who we are",

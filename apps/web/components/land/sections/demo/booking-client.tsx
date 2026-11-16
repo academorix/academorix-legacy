@@ -68,10 +68,15 @@ export function DemoBookingClient({
   const failedRef = useRef<HTMLElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
 
-  // The plan sent with the request (its notice is already shown, before the first paint).
+  // The plan sent with the request. On a full load its notice is already shown (the page's inline
+  // script marks the wrapper before the first paint); after a client-side navigation (a plan's
+  // "Get an exact quote") that script does not run, so the wrapper is marked here too.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("plan") ?? undefined;
-    if (p && plans.some((x) => x.id === p)) setPlan(p);
+    if (p && plans.some((x) => x.id === p)) {
+      setPlan(p);
+      document.querySelector("[data-plan-root]")?.setAttribute("data-plan", p);
+    }
   }, [plans]);
 
   // A rate-limited request may be tried again once the server's wait has passed.

@@ -21040,7 +21040,32 @@ export namespace marketing {
         form: number
         email: number
         other: number
+        /**
+         * Phrases missing in any language of the fifteen.
+         */
         missing: number
+
+        /**
+         * Phrases missing in each language (the language chooser's counts).
+         */
+        missingByLocale: {
+            en: number
+            ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
+            ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
+        }
+
         changed: number
     }
 
@@ -21078,11 +21103,30 @@ export namespace marketing {
         group: src.SiteWordGroup | null
 
         places: src.SiteWordPlace[]
+        /**
+         * The place ids the catalogue stores for the phrase ("trial", "sticky", "email": the board's "Used
+         * in" says "Trial booking", "Sticky bar"), a phrase's own finer places first, then those of its
+         * source files. `usedIn` keeps the files.
+         */
+        usedPlaces: src.SiteWordUsedPlace[]
+
         overridable: boolean
         max: {
             en: number
             ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
             ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
         }
         live: src.SiteWordText
         /**
@@ -21161,7 +21205,7 @@ export namespace marketing {
 
     export interface PreviewTemplateRequest {
         key: string
-        defaultLocale: "en" | "ar" | "ru"
+        defaultLocale: src.SiteLocale
         /**
          * The site's languages, comma separated (`en,ar`); includes the default.
          */
@@ -21173,6 +21217,11 @@ export namespace marketing {
         eyebrowEn?: string
         eyebrowAr?: string
         eyebrowRu?: string
+        /**
+         * The small line in the other languages, as JSON (`{"hi":"…"}`), at most 2000 characters.
+         */
+        eyebrows?: string
+
         /**
          * The branches (`scp_…`), comma separated.
          */
@@ -21747,6 +21796,12 @@ export namespace marketing {
          * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
          */
         gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
     }
 
     export interface SiteEditorWire {
@@ -21941,9 +21996,15 @@ export namespace marketing {
         review: src.SitePolicyReviewRow[]
 
         /**
-         * The languages the academy's site is written in: a publish needs all of them.
+         * The languages the academy's site is written in.
          */
         locales: src.SiteLocale[]
+
+        /**
+         * The languages a publish needs: the site's default and its English, Arabic and Russian, plus any
+         * other language the draft has started. A language with no words shows the default's policy.
+         */
+        required: src.SiteLocale[]
     }
 
     export interface SitePolicyKindRequest {
@@ -22137,6 +22198,12 @@ export namespace marketing {
          * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
          */
         gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
     }
 
     /**
@@ -22251,6 +22318,12 @@ export namespace marketing {
          * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
          */
         gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
     }
 
     export interface SiteTemplateChoice {
@@ -22307,7 +22380,19 @@ export namespace marketing {
     export interface SiteText {
         en?: string
         ar?: string
+        hi?: string
+        ur?: string
+        bn?: string
+        ml?: string
+        fil?: string
+        fa?: string
         ru?: string
+        "zh-Hans"?: string
+        fr?: string
+        es?: string
+        "pt-BR"?: string
+        de?: string
+        tr?: string
     }
 
     export interface SiteVersionListWire {
@@ -22380,7 +22465,19 @@ export namespace marketing {
         max: {
             en: number
             ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
             ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
         }
 
         /**
@@ -22389,7 +22486,19 @@ export namespace marketing {
         defaults: {
             en: string
             ar: string
+            hi: string
+            ur: string
+            bn: string
+            ml: string
+            fil: string
+            fa: string
             ru: string
+            "zh-Hans": string
+            fr: string
+            es: string
+            "pt-BR": string
+            de: string
+            tr: string
         }
 
         /**
@@ -22416,7 +22525,19 @@ export namespace marketing {
         changed: {
             en: number
             ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
             ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
         }
 
         /**
@@ -24314,18 +24435,24 @@ export namespace marketing {
     q?: string
     kind?: string
     missing?: boolean
+    /**
+     * Only phrases that lack their words in this language (one of the fifteen codes).
+     */
+    missingIn?: string
+
     changed?: boolean
     offset?: number
     limit?: number
 }): Promise<OpsWordsView> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                changed: params.changed === undefined ? undefined : String(params.changed),
-                kind:    params.kind,
-                limit:   params.limit === undefined ? undefined : String(params.limit),
-                missing: params.missing === undefined ? undefined : String(params.missing),
-                offset:  params.offset === undefined ? undefined : String(params.offset),
-                q:       params.q,
+                changed:   params.changed === undefined ? undefined : String(params.changed),
+                kind:      params.kind,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                missing:   params.missing === undefined ? undefined : String(params.missing),
+                missingIn: params.missingIn,
+                offset:    params.offset === undefined ? undefined : String(params.offset),
+                q:         params.q,
             })
 
             // Now make the actual call to the API
@@ -24444,6 +24571,7 @@ export namespace marketing {
                 eyebrowAr:     params.eyebrowAr,
                 eyebrowEn:     params.eyebrowEn,
                 eyebrowRu:     params.eyebrowRu,
+                eyebrows:      params.eyebrows,
                 fees:          params.fees === undefined ? undefined : String(params.fees),
                 headline:      params.headline,
                 key:           params.key,
@@ -46024,6 +46152,28 @@ export namespace tenancy {
         }[]
     }
 
+    export interface OrganizationSeedResult {
+        /**
+         * The organisation's name, or null when the demo world has no account of several academies.
+         */
+        organization: string | null
+
+        accountId: string | null
+        /**
+         * Academies that were under another account and now sit under this one.
+         */
+        moved: string[]
+
+        members: string[]
+        hub: "saved" | "waiting" | "skipped" | "failed"
+        /**
+         * The hub's address label when saved.
+         */
+        slug: string | null
+
+        failures: string[]
+    }
+
     export interface OrganizationWire {
         scopeId: string
         name: string
@@ -46376,6 +46526,11 @@ export namespace tenancy {
          * Each academy's website step (lib/seed/site-seed.ts).
          */
         websites: seed.WebsiteSeedResult[]
+
+        /**
+         * The demo organisation and its website hub (dev-seed-organization.ts), after the websites.
+         */
+        organization?: OrganizationSeedResult
     }
 
     export interface SeedWorldRequest {
@@ -53170,6 +53325,12 @@ export namespace src {
         until?: IsoDate | null
     }
 
+    /**
+     * The three languages of a classic (schema 1) site. Classic sites never change: they keep these
+     * three and nothing else (validation, the sites app's classic renderer).
+     */
+    export type ClassicSiteLocale = "en" | "ar" | "ru"
+
     export interface CursorWire {
         x: number
         y: number
@@ -54150,7 +54311,11 @@ export namespace src {
         look: "card" | "plain" | "compact"
         mode: "inline" | "button"
         theme: "auto" | "light" | "dark"
-        lang: "auto" | "en" | "ar" | "ru"
+        /**
+         * The language the widget speaks: the visitor's (auto) or one of the fifteen.
+         */
+        lang: "auto" | SiteLocale
+
         /**
          * The key the code carries (`wk_…`), or null for the first working live key.
          */
@@ -54590,7 +54755,11 @@ export namespace src {
     }
 
     export interface SiteDocument {
-        defaultLocale: SiteLocale
+        /**
+         * A classic site is en, ar or ru only (`CLASSIC_SITE_LOCALES`); schema 2 has fifteen.
+         */
+        defaultLocale: ClassicSiteLocale
+
         menus: {
             header: SiteLink[]
             footer: SiteLink[]
@@ -54628,6 +54797,12 @@ export namespace src {
          * Where the site offers the app (canvas EditorApp); absent or a missing switch = on.
          */
         appBanner?: SiteAppBanner
+
+        /**
+         * The Beta languages (`SITE_LOCALE_INFO[l].beta`) the academy has confirmed once as "not yet read
+         * by a native reader" before turning them on. Never public (not in the public projection).
+         */
+        betaConfirmed?: SiteLocale[]
     }
 
     /**
@@ -55251,6 +55426,41 @@ export namespace src {
      */
     export type SiteImageSide = "start" | "end"
 
+    export interface SiteLanguageReadiness {
+        locale: SiteLocale
+        isDefault: boolean
+        /**
+         * Not yet read by a native reader (the academy confirms once before turning it on).
+         */
+        beta: boolean
+
+        /**
+         * The academy has confirmed the Beta wording (`SiteDocumentV2.betaConfirmed`); true for a non-Beta one.
+         */
+        betaConfirmed: boolean
+
+        /**
+         * Texts the default language has words for.
+         */
+        total: number
+
+        /**
+         * Of those, texts this language has words for.
+         */
+        present: number
+
+        /**
+         * 0 to 100, rounded down; 100 only when nothing is missing.
+         */
+        percent: number
+
+        ready: boolean
+        /**
+         * Where the first missing texts are (`pages.home.sections.hero.title`), at most `limit`.
+         */
+        missing: string[]
+    }
+
     /**
      * A menu entry or button: an internal page path (`/programs`), `https://…`, `mailto:` or `tel:`.
      */
@@ -55581,9 +55791,10 @@ export namespace src {
     }
 
     /**
+     * The fifteen languages of a schema 2 site (owner, 16 Nov 2026; metadata in `site-locales.ts`).
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
-    export type SiteLocale = "en" | "ar" | "ru"
+    export type SiteLocale = "en" | "ar" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "ru" | "zh-Hans" | "fr" | "es" | "pt-BR" | "de" | "tr"
 
     /**
      * Map link (canvas EditorEmbedBlocks): a button that opens the place in the visitor's maps app.
@@ -56110,7 +56321,19 @@ export namespace src {
         paragraphs: {
             en?: string[]
             ar?: string[]
+            hi?: string[]
+            ur?: string[]
+            bn?: string[]
+            ml?: string[]
+            fil?: string[]
+            fa?: string[]
             ru?: string[]
+            "zh-Hans"?: string[]
+            fr?: string[]
+            es?: string[]
+            "pt-BR"?: string[]
+            de?: string[]
+            tr?: string[]
         }
     }
 
@@ -56534,7 +56757,19 @@ export namespace src {
     export interface SiteText {
         en?: string
         ar?: string
+        hi?: string
+        ur?: string
+        bn?: string
+        ml?: string
+        fil?: string
+        fa?: string
         ru?: string
+        "zh-Hans"?: string
+        fr?: string
+        es?: string
+        "pt-BR"?: string
+        de?: string
+        tr?: string
     }
 
     export interface SiteTextSection {
@@ -56717,12 +56952,16 @@ export namespace src {
         locale: SiteWordLocale
         problem: SiteWordProblem
         /**
-         * `too_long`: the limit and the count; `placeholder_*`: the names.
+         * `too_long`: the limit and the count; `placeholder_*` and the plural problems: the names.
          */
         limit?: number
 
         length?: number
         names?: string[]
+        /**
+         * `plural_form_invalid`: the forms the language does not have.
+         */
+        forms?: string[]
     }
 
     /**
@@ -56745,7 +56984,7 @@ export namespace src {
     /**
      * What is wrong with a text, as a stable code the console words (never an echo of the text).
      */
-    export type SiteWordProblem = "empty" | "too_long" | "placeholder_missing" | "placeholder_unknown" | "has_link" | "has_markup" | "has_line_break"
+    export type SiteWordProblem = "empty" | "too_long" | "placeholder_missing" | "placeholder_unknown" | "has_link" | "has_markup" | "has_line_break" | "icu_broken" | "plural_other_missing" | "plural_form_invalid"
 
     /**
      * The text of a phrase per language (a language that does not need it is left out).
@@ -56753,8 +56992,25 @@ export namespace src {
     export interface SiteWordText {
         en?: string
         ar?: string
+        hi?: string
+        ur?: string
+        bn?: string
+        ml?: string
+        fil?: string
+        fa?: string
         ru?: string
+        "zh-Hans"?: string
+        fr?: string
+        es?: string
+        "pt-BR"?: string
+        de?: string
+        tr?: string
     }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteWordUsedPlace = "header" | "hero" | "footer" | "sticky" | "home" | "confirmation" | "trial" | "register" | "enquiry" | "booking_form" | "timetable" | "results" | "news" | "coaches" | "gallery" | "programmes" | "branches" | "app" | "contact" | "fees" | "widgets" | "seo" | "preview" | "frame" | "not_found" | "sections" | "email" | "site"
 
     /**
      * What `/sites/resolve` and `/sites/data` add for the sites app (words, money words, policies).
@@ -56777,7 +57033,19 @@ export namespace src {
         words: {
             en: { [key: string]: string }
             ar: { [key: string]: string }
+            hi: { [key: string]: string }
+            ur: { [key: string]: string }
+            bn: { [key: string]: string }
+            ml: { [key: string]: string }
+            fil: { [key: string]: string }
+            fa: { [key: string]: string }
             ru: { [key: string]: string }
+            "zh-Hans": { [key: string]: string }
+            fr: { [key: string]: string }
+            es: { [key: string]: string }
+            "pt-BR": { [key: string]: string }
+            de: { [key: string]: string }
+            tr: { [key: string]: string }
         }
     }
 
@@ -56865,7 +57133,19 @@ export namespace src {
         percent: {
             en: number
             ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
             ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
         }
 
         /**
@@ -56874,7 +57154,19 @@ export namespace src {
         gaps: {
             en: string[]
             ar: string[]
+            hi: string[]
+            ur: string[]
+            bn: string[]
+            ml: string[]
+            fil: string[]
+            fa: string[]
             ru: string[]
+            "zh-Hans": string[]
+            fr: string[]
+            es: string[]
+            "pt-BR": string[]
+            de: string[]
+            tr: string[]
         }
     }
 
@@ -56946,6 +57238,12 @@ export namespace src {
         check: "language_ready"
         locale: SiteLocale
         ok: boolean
+        /**
+         * An optional language (any of the twelve beyond English, Arabic and Russian): a gap there
+         * does not stop publishing, the site falls back to the default language's words.
+         */
+        optional: boolean
+
         /**
          * Words missing (of the 19), and whether the name and the description are.
          */

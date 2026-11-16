@@ -365,23 +365,25 @@ export function CasesScreen({ session }: { session: OversightSession }) {
       ) : null}
 
       {s && view === "open" ? (
-        <Segment
-          aria-label={t("oversight.cases.tabs.label")}
-          selectedKey={laddered ?? ALL_TAB}
-          size="sm"
-          onSelectionChange={(key) => set({ step: key === ALL_TAB ? null : String(key) })}
-        >
-          <Segment.Item id={ALL_TAB}>
-            {t("oversight.cases.tab.all")}{" "}
-            <span className="text-muted tabular-nums">{n(s.open)}</span>
-          </Segment.Item>
-          {TAB_STEPS.map((x) => (
-            <Segment.Item key={x} id={x}>
-              {t(`oversight.case.step.${x}`)}{" "}
-              <span className="text-muted tabular-nums">{n(s.byStep[x])}</span>
+        <div className="max-w-full min-w-0 overflow-x-auto">
+          <Segment
+            aria-label={t("oversight.cases.tabs.label")}
+            selectedKey={laddered ?? ALL_TAB}
+            size="sm"
+            onSelectionChange={(key) => set({ step: key === ALL_TAB ? null : String(key) })}
+          >
+            <Segment.Item id={ALL_TAB}>
+              {t("oversight.cases.tab.all")}{" "}
+              <span className="text-muted tabular-nums">{n(s.open)}</span>
             </Segment.Item>
-          ))}
-        </Segment>
+            {TAB_STEPS.map((x) => (
+              <Segment.Item key={x} id={x}>
+                {t(`oversight.case.step.${x}`)}{" "}
+                <span className="text-muted tabular-nums">{n(s.byStep[x])}</span>
+              </Segment.Item>
+            ))}
+          </Segment>
+        </div>
       ) : null}
 
       <ResourceTable

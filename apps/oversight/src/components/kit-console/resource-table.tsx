@@ -276,7 +276,9 @@ export function ResourceTable<T>({
     setBoxWidth(el.clientWidth);
     return () => watch.disconnect();
   }, []);
-  const desktop = viewportDesktop && (boxWidth === undefined || boxWidth >= minWidth * 0.75);
+  // Cards only when the box is really too narrow: a table may give up a sixth of its width (its
+  // columns wrap a little more) before it stops being a table, and it never scrolls for that.
+  const desktop = viewportDesktop && (boxWidth === undefined || boxWidth >= minWidth * 0.85);
   const { query, rows, total, hasMore } = resource;
 
   // Per browser, per table: which columns are hidden (table-memory).
@@ -341,7 +343,7 @@ export function ResourceTable<T>({
             }
             selectionMode={selection ? "multiple" : "none"}
             sortDescriptor={sort}
-            style={{ minWidth }}
+            style={{ minWidth: boxWidth ? Math.min(minWidth, boxWidth) : minWidth }}
             onSelectionChange={
               selection
                 ? (keys) => {

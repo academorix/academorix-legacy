@@ -87,7 +87,7 @@ function LadderTable({ ladder }: { ladder: EnforcementLadder }) {
       caption={t("oversight.ladder.table")}
       columns={columns}
       getRowId={(r) => r.key}
-      minWidth={1100}
+      minWidth={1000}
       rows={ladder.rows}
     />
   );

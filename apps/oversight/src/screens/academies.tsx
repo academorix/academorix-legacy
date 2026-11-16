@@ -162,7 +162,7 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       header: t("oversight.drawer.academy.label"),
       isPrimary: true,
       sortable: true,
-      minWidth: 260,
+      minWidth: 210,
       cell: (row) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <OrgTile initials={row.initials} />
@@ -184,7 +184,7 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       cell: (row) => {
         const [first, ...rest] = row.sports;
         return (
-          <span className="whitespace-nowrap">
+          <span>
             {first ? td(`oversight.sport.${first}`, first) : ""}
             {rest.length ? (
               <span className="text-muted">
@@ -207,13 +207,11 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       id: "licence",
       header: t("oversight.register.col.licence"),
       sortable: true,
-      minWidth: 180,
+      minWidth: 150,
       cell: (row) => (
         <span className="block space-y-1">
           <LicenceChip status={row.licence.status} />
-          <span className="block text-xs whitespace-nowrap text-muted">
-            {licenceLine(row.licence)}
-          </span>
+          <span className="block text-xs text-muted">{licenceLine(row.licence)}</span>
           <span className="block text-xs text-muted">
             <Ltr>{row.licence.number}</Ltr>
           </span>
@@ -224,7 +222,7 @@ function useColumns(): ResourceColumn<RegisterRow>[] {
       id: "band",
       header: t("oversight.register.col.band"),
       sortable: true,
-      minWidth: 180,
+      minWidth: 150,
       cell: (row) => (
         <span className="flex min-w-0 flex-col items-start gap-1">
           <BandChip band={row.band} score={row.score} />

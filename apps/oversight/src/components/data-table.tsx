@@ -15,6 +15,9 @@ import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
  * that still has columns and the first column fixed.
  */
 
+/** The share of its `minWidth` a table needs from its box to stay a table. */
+export const TABLE_GIVES = 0.85;
+
 export interface Column<T> {
   id: string;
   header: string;
@@ -64,7 +67,9 @@ export function DataTable<T>({
     setBoxWidth(el.clientWidth);
     return () => watch.disconnect();
   }, []);
-  const wide = viewportWide && (boxWidth === undefined || boxWidth >= minWidth);
+  // Cards only when the box is really too narrow: a table may give up a sixth of its width (its
+  // columns wrap a little more) before it stops being a table, and it never scrolls for that.
+  const wide = viewportWide && (boxWidth === undefined || boxWidth >= minWidth * TABLE_GIVES);
   // A table no wider than a phone's column stays a table.
   const scroll = wide || phone === "scroll" || minWidth <= 300;
 
@@ -115,7 +120,11 @@ export function DataTable<T>({
         variant="secondary"
       >
         <Table.ScrollContainer>
-          <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+          <Table.Content
+            aria-label={caption}
+            className="text-sm"
+            style={{ minWidth: viewportWide && boxWidth ? Math.min(minWidth, boxWidth) : minWidth }}
+          >
             <Table.Header>
               {columns.map((c, i) => (
                 <Table.Column

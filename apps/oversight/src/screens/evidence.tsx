@@ -390,7 +390,9 @@ function Queue({ session }: { session: OversightSession }) {
           </Tabs.List>
         </Tabs.ListContainer>
         <Tabs.Panel className="px-0 pt-4" id={tab}>
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          {/* The queue's table needs about 900 px: the side panels sit beside it only where the page
+              leaves it that much (1700 px and up), else below it, two side by side. */}
+          <div className="grid gap-4 min-[1700px]:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-2">
               <ResourceTable
                 ariaLabel={t(`oversight.evidence.tableLabel.${tab}`)}
@@ -401,7 +403,7 @@ function Queue({ session }: { session: OversightSession }) {
                 }}
                 filters={filters}
                 getRowId={rowId}
-                minWidth={1040}
+                minWidth={900}
                 paging={paging}
                 resource={{
                   query: list,
@@ -431,7 +433,7 @@ function Queue({ session }: { session: OversightSession }) {
               <p className="text-xs text-muted">{t("oversight.evidence.order")}</p>
             </div>
             {data ? (
-              <div className="space-y-4">
+              <div className="grid items-start gap-4 md:grid-cols-2 min-[1700px]:grid-cols-1">
                 <Openings list={data} />
                 <Week list={data} />
               </div>

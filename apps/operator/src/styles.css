@@ -5,6 +5,8 @@
 @import "@academorix/brand/tokens.css";
 @import "@academorix/brand/ai.css";
 @import "@academorix/theming/theme.css";
+/* Corner roles, the one field look and the component layer (packages/figentra/theming, R1-01). */
+@import "@academorix/theming/roles.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 

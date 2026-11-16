@@ -11,9 +11,13 @@
  * volt #B5FF56, graphite #151711, paper #F9FBF5, night #090B08); the same test pins the
  * primitives to @academorix/brand/tokens.css.
  *
- * Fields are borderless and filled (HeroUI's own default): `field-border` is transparent and
- * `field-background` is a fill visibly distinct from both the page (`background`) and a card
- * (`surface`) — ΔL ≥ 0.06 — with the focus ring in the accent family (≥ 3:1 on the fill).
+ * Fields carry a real edge colour in both modes (`field-border`, `-hover`, `-focus`, 3:1 against
+ * the page and the fill). Where `field-border-width` is 0 px (css/theme.css and css/native.css:
+ * the landing, the academy sites, the app) the edge draws nothing and the fill is visibly distinct
+ * from both the page (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and
+ * Ops only) sets the width to 1 px and the fill to the card's own value (FIELD_LOOK_FILL), so
+ * there the edge does the work. Radius roles live below (RADIUS_ROLES): see
+ * docs/plans/radius-and-field-unification.md.
  */
 
 import type { ColorMode, TokenName } from "./tokens";
@@ -35,8 +39,29 @@ const P = BRAND_PRIMITIVES;
 /** Borderless: a fully transparent colour every renderer can parse (hex `#00000000` on native). */
 export const TRANSPARENT = "oklch(0 0 0 / 0)";
 
-/** Base radius: controls 8 px, fields 12 px (HeroUI's field = radius × 1.5). */
+/**
+ * Base radius: controls 8 px, fields 12 px (HeroUI's field = radius × 1.5). Feeds css/theme.css and
+ * css/native.css only (the landing and the app keep these in release 1); the console and Ops get
+ * RADIUS_ROLES from css/roles.css instead.
+ */
 export const BASE_RADIUS = { radius: "0.5rem", fieldRadius: "0.75rem" } as const;
+
+/**
+ * The four corner roles of the console and Ops (css/roles.css). A mark is 2 px, a control 4 px,
+ * a surface 6 px, a pill full. `control` is HeroUI's `--radius`; `--field-radius` follows it.
+ */
+export const RADIUS_ROLES = {
+  mark: "2px",
+  control: "0.25rem",
+  surface: "6px",
+  pill: "9999px",
+} as const;
+
+/** Where an avatar keeps its own shape: a rounded square at 27 percent (ui.md, "Avatars"). */
+export const AVATAR_RADIUS = "27%";
+
+/** The one field look of css/roles.css: a 1 px edge on every field, both modes. */
+export const FIELD_LOOK = { "field-border-width": "1px" } as const;
 
 /** Every semantic token, per mode. Derived tokens not listed here come from `completeDerived`. */
 export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName, string>>> = {
@@ -58,13 +83,15 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "segment-foreground": P.graphite,
     default: "oklch(0.93 0.008 120)",
     "default-foreground": P.graphite,
-    // Filled, borderless field: 0.065 below paper, 0.08 below a white card.
+    // Where the edge is 0 px (landing, app): a filled field, 0.065 below paper, 0.08 below a white card.
     "field-background": "oklch(0.92 0.01 120)",
     "field-foreground": P.graphite,
     "field-placeholder": "oklch(0.47 0.01 120)",
-    "field-border": TRANSPARENT,
-    "field-border-hover": TRANSPARENT,
-    "field-border-focus": TRANSPARENT,
+    // The edge: the brand kit's own value (3:1 on the page and on the fill), the foreground on
+    // hover, the focus colour on focus.
+    "field-border": "oklch(0.58 0.008 120)",
+    "field-border-hover": P.graphite,
+    "field-border-focus": P["volt-700"],
     accent: P.volt,
     "accent-foreground": P.graphite,
     "accent-soft": "oklch(0.95 0.08 130)",
@@ -106,13 +133,13 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "segment-foreground": P.chalk,
     default: "oklch(0.3 0.006 125)",
     "default-foreground": P.chalk,
-    // Filled, borderless field: 0.13 above night, 0.085 above a card, 0.065 above a dialog.
+    // Where the edge is 0 px (landing, app): a filled field, 0.13 above night, 0.085 above a card.
     "field-background": "oklch(0.275 0.006 125)",
     "field-foreground": P.chalk,
     "field-placeholder": "oklch(0.7 0.005 125)",
-    "field-border": TRANSPARENT,
-    "field-border-hover": TRANSPARENT,
-    "field-border-focus": TRANSPARENT,
+    "field-border": "oklch(0.56 0.006 125)",
+    "field-border-hover": P.chalk,
+    "field-border-focus": P.volt,
     accent: P.volt,
     "accent-foreground": P.ink,
     "accent-soft": "oklch(0.3 0.07 130)",
@@ -137,7 +164,17 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
   },
 };
 
-/** Non-colour variables every web/native theme block also carries (borderless fields). */
+/**
+ * The fill of a field where the edge is 1 px (css/roles.css): the card's own colour, so the edge
+ * carries the field, in both modes (the boards draw it so). Light is white = `surface`; dark is
+ * today's dark `surface` (0.19) until the surfaces are lifted.
+ */
+export const FIELD_LOOK_FILL: Record<ColorMode, string> = {
+  light: P.white,
+  dark: "oklch(0.19 0.006 125)",
+};
+
+/** Non-colour variables every web/native theme block also carries (0 px edge: css/theme.css, css/native.css). */
 export const FIELD_CHROME = {
   "field-border-width": "0px",
   "field-shadow": "0 0 0 0 transparent inset",

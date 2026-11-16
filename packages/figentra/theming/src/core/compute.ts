@@ -16,6 +16,7 @@ import {
   completeDerived,
   deriveAccent,
   focusFor,
+  followFocusAndForeground,
   linkFor,
   separateFieldFill,
   tint,
@@ -175,7 +176,7 @@ export function computeTheme(
         }
   }
 
-  // Locked semantics, always the baseline's (2.3), borderless filled fields, then the gate
+  // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate
   // (3.1–3.3, 8.9).
   // A status colour near the academy's brand hue moves away from it (status.ts); the brand never does.
   const status = adjustStatusColours(brandColours(input));
@@ -184,6 +185,8 @@ export function computeTheme(
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
     Object.assign(out[mode], status.tokens[mode]);
     findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
+    // The gate may have moved `focus`: the edge on focus is the focus colour that came out.
+    followFocusAndForeground(out[mode]);
   }
 
   const radius = { ...RADIUS_STEPS[input?.radius ?? "md"] };

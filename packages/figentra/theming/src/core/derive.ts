@@ -119,9 +119,15 @@ export function completeDerived(tokens: Partial<TokenMap>, mode: ColorMode): Tok
 export const FIELD_FILL_MIN_DL = 0.06;
 
 /**
- * Borderless fields must still read as fields: keep `field-background` at least 0.06 L away
- * from both `background` and `surface` — darker on light grounds, lighter on dark ones (hue,
- * chroma and alpha held). Fields stay borderless whatever a preset declares.
+ * A field keeps a fill distinct from the page and a card: `field-background` is at least 0.06 L
+ * away from both `background` and `surface` — darker on light grounds, lighter on dark ones (hue,
+ * chroma and alpha held). That is what a 0 px edge relies on (landing, app); the console and Ops
+ * draw a 1 px edge on top (css/roles.css).
+ *
+ * The edge keeps the colours it arrived with: the baseline's, in the academy's hue (`tint`), or a
+ * preset's own `field-border` (the contrast gate holds it at 3:1 on the page and on the fill).
+ * Hover and focus follow the foreground and the focus colour, so an academy's edge on focus is its
+ * own focus colour. Nothing here resets an edge to transparent any more.
  */
 export function separateFieldFill(t: TokenMap, mode: ColorMode): void {
   const field = toOklch(t["field-background"]);
@@ -132,6 +138,11 @@ export function separateFieldFill(t: TokenMap, mode: ColorMode): void {
       ? Math.min(field.l, Math.min(...grounds) - gap)
       : Math.max(field.l, Math.max(...grounds) + gap);
   if (target !== field.l) t["field-background"] = formatOklch({ ...field, l: clamp(target, 0, 1) });
-  for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
-    t[n] = declared(mode, n)!;
+  followFocusAndForeground(t);
+}
+
+/** `field-border-hover` is the foreground colour and `field-border-focus` the focus colour. */
+export function followFocusAndForeground(t: TokenMap): void {
+  t["field-border-hover"] = t.foreground;
+  t["field-border-focus"] = t.focus;
 }

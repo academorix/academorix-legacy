@@ -34,6 +34,7 @@
     },
     "./theme.css": "./css/theme.css",
     "./native.css": "./css/native.css",
+    "./roles.css": "./css/roles.css",
     "./swatches/*": "./assets/swatches/*"
   },
   "scripts": {

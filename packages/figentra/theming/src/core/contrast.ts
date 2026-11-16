@@ -31,8 +31,12 @@ export const PAIRS: readonly ContrastPair[] = [
   p("segment-foreground", "segment"),
   p("field-foreground", "field-background"),
   p("field-placeholder", "field-background"),
-  // Fields are borderless (field-border is transparent): the fill separation is enforced in
-  // compute (`separateFieldFill`), and the focus ring is gated against the fill below.
+  // The field edge (1 px in the console and Ops, 0 px elsewhere) is a UI component: 3:1 on the
+  // page and on the fill (WCAG 1.4.11). Hover and focus edges are the foreground and the focus
+  // colour, already gated above and below. The fill separation is enforced in compute
+  // (`separateFieldFill`).
+  p("field-border", "background", 3),
+  p("field-border", "field-background", 3),
   p("accent-foreground", "accent"),
   p("accent-soft-foreground", "accent-soft"),
   p("academy-accent-foreground", "academy-accent"),

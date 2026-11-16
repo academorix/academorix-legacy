@@ -1,71 +1,146 @@
 /**
  * New section types of the "ai" area of the 2026-11 redesign (`/ai`, Academorix AI, boards
- * LandAIPageP1 to P3, canvas v43). Each is `{ _type, _key, ...fields }` extending `SectionBase`;
+ * LandAIPageP1 to P3, canvas v43, with the AI journey session's hero carousel and scroll journey
+ * restored in place of the static hero and phases). Each is `{ _type, _key, ...fields }` extending `SectionBase`;
  * mirrored field for field in `apps/studio/schemaTypes/sections/land/ai.ts` and drawn by
  * `apps/web/components/land/sections/ai/`.
  *
  * Numbers are never typed: the document builds every figure (credits, video hours, prices, packs,
- * trial days) from the price book in `@academorix/domain`.
+ * trial days) from the price book in `@academorix/domain`; the journey's words may carry
+ * `{credits.<plan>}` / `{credits.trial}` / `{video.<plan>}` tokens the page fills from the same book.
  */
 import type { Cta, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
-import type { ProductShot, ShipStatus } from "../land";
+import type { PhotoRef, ProductShot, ShipStatus } from "../land";
 
 /**
- * `aiHero` — the night hero: the badge with the Academorix AI mark and its status chip, the page's
- * one h1, the actions (a ghost button and a quiet link; the page's lime action is the closing
- * band's), beside the Assistant's answer with the sources it used lifted in front of it.
+ * One slide of the hero's sport carousel: a session photo of that sport and one thing Academorix AI
+ * does there, on a card over the photo. At most six slides (docs/standards/ui.md, Carousels).
  */
-export interface AiHeroSection extends SectionBase {
-  _type: "aiHero";
-  title: string;
-  body: string;
-  /** The badge beside the AI mark ("Academorix AI · On every plan"). */
-  badge?: string;
-  /** The chip beside the badge (words from `siteSettings.land.status`). */
-  status?: ShipStatus;
-  ctas?: Cta[];
-  shot: ProductShot;
-  /** The sources card lifted in front of the answer (`frame: "stage"`). */
-  lift?: ProductShot;
-  /** How wide the lifted card is drawn on desktop, in px. */
-  liftWidth?: number;
+export interface AiHeroSlide {
+  /** Sport registry key (`football`, `swimming` …); the tab shows the sport's name in the page language. */
+  sport: string;
+  /** A library photo of that sport; everyone in the library is fictional. */
+  photo: PhotoRef;
+  /** Where the photo is cropped ("16% 32%"); the people sit on the far side, clear of the dissolve. */
+  focus?: string;
+  /** Where the athlete stands in the photo (fractions): the AI tracking frame locks onto it. */
+  subject?: { x: number; y: number; w: number; h: number };
+  /** The moment on the photo ("Tuesday, 18:40. The under-11s finish training."). */
+  moment: string;
+  /** The AI card: what Academorix AI prepared, in a few words, and one line of it. */
+  aiTitle: string;
+  aiBody: string;
+  /** The line under it ("AI draft · check before sending"). */
+  aiLabel: string;
 }
 
-/** One phase of the engine: what happens, why it is safe, and its numbered lines. */
-export interface AiPhase {
-  /** The phase's short name in the index ("Collect the records"). */
+/** `aiJourneyHero` — the page's one h1, beside a sport carousel whose photos dissolve into the brand's bars. */
+export interface AiJourneyHeroSection extends SectionBase {
+  _type: "aiJourneyHero";
+  title: string;
+  /** The sentence under the title. */
+  body: string;
+  /** Short facts beside the eyebrow ("On every plan"); each is a chip with a tick. */
+  chips?: string[];
+  ctas?: Cta[];
+  slides: AiHeroSlide[];
+  /** Accessible name of the sport tabs ("Academorix AI in each sport"). */
+  carouselLabel: string;
+  /** The pause and play button of the carousels on the page. */
+  pauseLabel: string;
+  playLabel: string;
+  /** The link down into the cases ("See it at work"), pointing at the first case's anchor. */
+  follow?: { label: string; href: string };
+}
+
+/**
+ * The picture a step shows on the stage. Each key is one arrangement of the bars plus the interface
+ * pieces drawn over them (`components/land/sections/ai/stage`). Keys are identifiers (lower case and
+ * hyphens), so the translation dictionaries leave them alone.
+ */
+export type AiSceneKey =
+  | "engine-in"
+  | "engine-asker"
+  | "engine-removed"
+  | "engine-gate"
+  | "engine-checks"
+  | "engine-out"
+  | "assistant-brief"
+  | "assistant-attention"
+  | "assistant-prepared"
+  | "assistant-blocks"
+  | "agents-steps"
+  | "agents-schedule"
+  | "agents-decision"
+  | "vision-detect"
+  | "vision-metrics"
+  | "vision-highlights"
+  | "vision-suggest"
+  | "controls-credits"
+  | "controls-switches"
+  | "controls-people"
+  | "safety-where"
+  | "safety-never"
+  | "safety-kept";
+
+/** One step of a chapter: what happens, why it is safe, and the picture it shows. */
+export interface AiJourneyStep {
+  /** Short name in the chapter rail ("Records in"). */
   label: string;
   title: string;
   body: string;
-  /** Numbered lines; the page numbers them "1.1", "1.2" … */
-  specs: string[];
+  scene: AiSceneKey;
+  /** The step's numbered lines ("In detail"); the page numbers them 01, 02 … */
+  specs?: string[];
+  /** Shown as a chip when a step is not on sale yet; `shipped` (or none) shows nothing. */
+  status?: ShipStatus;
+}
+
+/** One chapter of the journey: a part of Academorix AI, at a moment of the academy's day. */
+export interface AiJourneyChapter {
+  /** In-page anchor; the first case keeps `how-it-works` (older links point at it). */
+  anchor: string;
+  /** "01" … */
+  number: string;
+  /** The tab's short name ("The data engine"). */
+  label: string;
+  /** When it happens in the story ("Tuesday 18:45", "Next morning, 08:00"). */
+  time: string;
+  title: string;
+  titleMark?: string;
+  lede: string;
+  status?: ShipStatus;
+  steps: AiJourneyStep[];
 }
 
 /**
- * `aiPhases` — how it works: the phases from data in to data out, an index of them beside the
- * engine drawn as a stack of slanted layers (the highlighted phase lit), and a card per phase with
- * its specification.
+ * `aiJourney` — Academorix AI at work, as cases: a tab per case (the engine, Sidekick, agents,
+ * vision, controls, safety), one large stage whose bars take the case's shape and then move from step
+ * to step, and the case's steps beside it, playing one after another. The stage is decorative; every
+ * step's words are in the step list. Each case keeps its anchor (`/ai#vision`).
  */
-export interface AiPhasesSection extends SectionBase {
-  _type: "aiPhases";
-  title: string;
-  /** Accessible name of the index ("Engine phases"). */
-  indexLabel: string;
-  /** The word before a phase's number ("Phase"). */
-  phaseLabel: string;
-  /** The heading of a phase's numbered lines ("Specification"). */
+export interface AiJourneySection extends SectionBase {
+  _type: "aiJourney";
+  /** Accessible name of the case tabs ("Cases"). */
+  railLabel: string;
+  /** The pause and play button. */
+  pauseLabel: string;
+  playLabel: string;
+  /** "Step" (before the step number in a card: "Step 1.2"). */
+  stepLabel: string;
+  /** "Chapter" (screen-reader prefix of the chapter number). */
+  chapterLabel: string;
+  /** "Specification" (the heading of a step's numbered lines). */
   specsLabel: string;
-  /** The ends of the stack drawing ("Data in", "Data out"). */
-  dataIn: string;
-  dataOut: string;
-  /** What the stack drawing shows, for people who cannot see it. */
-  stackAlt: string;
-  /** The phase drawn lit (1-based), as the board highlights it. */
-  highlight?: number;
-  phases: AiPhase[];
-  /** A last index entry after the phases ("Questions" → `#questions`). */
-  more?: { label: string; href: string };
+  /** Words of the status chips ("Beta", "Coming"). */
+  statusWords?: { beta: string; coming: string };
+  chapters: AiJourneyChapter[];
+  /**
+   * The words drawn on the stage (lane names, chips, the draft card …), by key. The stage is
+   * decorative, so these are short labels; each key is used by one scene component.
+   */
+  stage: { key: string; text: string }[];
 }
 
 /** One kind of output for one group of people ("Coach brief"). */
@@ -150,8 +225,8 @@ export interface AiNextSection extends SectionBase {
 }
 
 export type LandAiSection =
-  | AiHeroSection
-  | AiPhasesSection
+  | AiJourneyHeroSection
+  | AiJourneySection
   | AiOutputsSection
   | AiChecksSection
   | AiAllowanceSection

@@ -1587,6 +1587,16 @@ export type Rules = {
   items: Array<string>;
 };
 
+export type Follow = {
+  label: string;
+  href: string;
+};
+
+export type StatusWords = {
+  beta: string;
+  coming: string;
+};
+
 export type Check = {
   title: string;
   white: string;
@@ -4790,6 +4800,13 @@ export type MapLift = {
   label: string;
   title: string;
   body: string;
+};
+
+export type Subject = {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
 };
 
 export type WlPlaceRowCard = {
@@ -9214,34 +9231,76 @@ export type AiOutputs = {
   }>;
 };
 
-export type AiPhases = {
-  _type: "aiPhases";
+export type AiJourney = {
+  _type: "aiJourney";
   eyebrow?: string;
-  title: string;
+  title?: string;
   titleMark?: string;
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  indexLabel: string;
-  phaseLabel: string;
+  railLabel: string;
+  pauseLabel: string;
+  playLabel: string;
+  stepLabel: string;
+  chapterLabel: string;
   specsLabel: string;
-  dataIn: string;
-  dataOut: string;
-  stackAlt: string;
-  highlight?: number;
-  phases: Array<{
+  statusWords?: StatusWords;
+  chapters: Array<{
+    anchor: string;
+    number: string;
     label: string;
+    time: string;
     title: string;
-    body: string;
-    specs: Array<string>;
-    _type: "aiPhase";
+    titleMark?: string;
+    lede: string;
+    status?: "shipped" | "beta" | "coming";
+    steps: Array<{
+      label: string;
+      title: string;
+      body: string;
+      scene:
+        | "engine-in"
+        | "engine-asker"
+        | "engine-removed"
+        | "engine-gate"
+        | "engine-checks"
+        | "engine-out"
+        | "assistant-brief"
+        | "assistant-attention"
+        | "assistant-prepared"
+        | "assistant-blocks"
+        | "agents-steps"
+        | "agents-schedule"
+        | "agents-decision"
+        | "vision-detect"
+        | "vision-metrics"
+        | "vision-highlights"
+        | "vision-suggest"
+        | "controls-credits"
+        | "controls-switches"
+        | "controls-people"
+        | "safety-where"
+        | "safety-never"
+        | "safety-kept";
+      specs?: Array<string>;
+      status?: "shipped" | "beta" | "coming";
+      _type: "aiJourneyStep";
+      _key: string;
+    }>;
+    _type: "aiJourneyChapter";
     _key: string;
   }>;
-  more?: LinkRef;
+  stage: Array<{
+    key: string;
+    text: string;
+    _type: "aiJourneyStageText";
+    _key: string;
+  }>;
 };
 
-export type AiHero = {
-  _type: "aiHero";
+export type AiJourneyHero = {
+  _type: "aiJourneyHero";
   eyebrow?: string;
   title: string;
   titleMark?: string;
@@ -9249,16 +9308,28 @@ export type AiHero = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  badge?: string;
-  status?: "shipped" | "beta" | "coming";
+  chips?: Array<string>;
   ctas?: Array<
     {
       _key: string;
     } & CtaLink
   >;
-  shot: ProductShot;
-  lift?: ProductShot;
-  liftWidth?: number;
+  slides: Array<{
+    sport: string;
+    photo: PhotoRef;
+    focus?: string;
+    subject?: Subject;
+    moment: string;
+    aiTitle: string;
+    aiBody: string;
+    aiLabel: string;
+    _type: "aiHeroSlide";
+    _key: string;
+  }>;
+  carouselLabel: string;
+  pauseLabel: string;
+  playLabel: string;
+  follow?: Follow;
 };
 
 export type RegionCells = {
@@ -17312,10 +17383,10 @@ export type Legal = {
       } & RegionCells)
     | ({
         _key: string;
-      } & AiHero)
+      } & AiJourneyHero)
     | ({
         _key: string;
-      } & AiPhases)
+      } & AiJourney)
     | ({
         _key: string;
       } & AiOutputs)
@@ -18208,10 +18279,10 @@ export type Resource = {
       } & RegionCells)
     | ({
         _key: string;
-      } & AiHero)
+      } & AiJourneyHero)
     | ({
         _key: string;
-      } & AiPhases)
+      } & AiJourney)
     | ({
         _key: string;
       } & AiOutputs)
@@ -19139,10 +19210,10 @@ export type Solution = {
       } & RegionCells)
     | ({
         _key: string;
-      } & AiHero)
+      } & AiJourneyHero)
     | ({
         _key: string;
-      } & AiPhases)
+      } & AiJourney)
     | ({
         _key: string;
       } & AiOutputs)
@@ -20073,10 +20144,10 @@ export type Sport = {
       } & RegionCells)
     | ({
         _key: string;
-      } & AiHero)
+      } & AiJourneyHero)
     | ({
         _key: string;
-      } & AiPhases)
+      } & AiJourney)
     | ({
         _key: string;
       } & AiOutputs)
@@ -20968,10 +21039,10 @@ export type Page = {
       } & RegionCells)
     | ({
         _key: string;
-      } & AiHero)
+      } & AiJourneyHero)
     | ({
         _key: string;
-      } & AiPhases)
+      } & AiJourney)
     | ({
         _key: string;
       } & AiOutputs)
@@ -21538,6 +21609,8 @@ export type AllSanitySchemaTypes =
   | ResidencyHeroMap
   | Flow
   | Rules
+  | Follow
+  | StatusWords
   | Check
   | Mock
   | WlRemoveTable
@@ -21783,6 +21856,7 @@ export type AllSanitySchemaTypes =
   | Errors
   | Hub
   | MapLift
+  | Subject
   | WlPlaceRowCard
   | WlPlaceRowLift
   | Site
@@ -21965,8 +22039,8 @@ export type AllSanitySchemaTypes =
   | AiAllowance
   | AiChecks
   | AiOutputs
-  | AiPhases
-  | AiHero
+  | AiJourney
+  | AiJourneyHero
   | RegionCells
   | TrustProviders
   | TrustRoadmap
@@ -22251,16 +22325,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -23145,16 +23219,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -24040,16 +24114,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -24970,16 +25044,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -25903,16 +25977,16 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -26808,16 +26882,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -27702,16 +27776,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -28597,16 +28671,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -29527,16 +29601,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)
@@ -30460,16 +30534,16 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
-            } & AiHero)
+            } & AiJourney)
+          | ({
+              _key: string;
+            } & AiJourneyHero)
           | ({
               _key: string;
             } & AiNext)
           | ({
               _key: string;
             } & AiOutputs)
-          | ({
-              _key: string;
-            } & AiPhases)
           | ({
               _key: string;
             } & AiQuestions)

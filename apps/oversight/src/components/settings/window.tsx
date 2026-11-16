@@ -10,6 +10,7 @@ import {
   Persons,
   PlugConnection,
   ShieldCheck,
+  Smartphone,
 } from "@gravity-ui/icons";
 import { Input, Label, TextField } from "@heroui/react";
 import {
@@ -72,6 +73,9 @@ const AddChainRoute = lazy(async () => ({
 const AddConnectionRoute = lazy(async () => ({
   default: (await import("@/screens/settings-connections")).AddConnectionRoute,
 }));
+const DevicesSection = lazy(async () => ({
+  default: (await import("@/screens/settings-devices")).DevicesSection,
+}));
 const PlanSection = lazy(async () => ({
   default: (await import("@/screens/settings-plan")).PlanSection,
 }));
@@ -96,6 +100,7 @@ const SECTIONS: Record<SettingsSection, { labelKey: AppKey; icon: Icon }> = {
   boundaries: { labelKey: "oversight.settings.nav.boundaries", icon: Layers },
   audit: { labelKey: "oversight.settings.nav.audit", icon: ShieldCheck },
   plan: { labelKey: "oversight.settings.nav.plan", icon: CreditCard },
+  devices: { labelKey: "oversight.settings.nav.devices", icon: Smartphone },
 };
 
 function Section({ section, session }: { section: SettingsSection; session: OversightSession }) {
@@ -116,6 +121,8 @@ function Section({ section, session }: { section: SettingsSection; session: Over
       return <AuditSection session={session} />;
     case "plan":
       return <PlanSection session={session} />;
+    case "devices":
+      return <DevicesSection session={session} />;
   }
 }
 

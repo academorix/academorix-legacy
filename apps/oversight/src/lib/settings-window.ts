@@ -20,20 +20,26 @@ export const SETTINGS_SECTIONS = [
   "boundaries",
   "audit",
   "plan",
+  // Every official's own: where they are signed in (spec 7.8.6). Not behind a capability.
+  "devices",
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** The sections the server lets this official open, in the navigation's order. */
 export function settingsSectionsFor(can: Capabilities): SettingsSection[] {
-  if (!can.sections.includes("settings")) return [];
+  const own = can.sections.includes("settings");
   return SETTINGS_SECTIONS.filter((s) =>
-    s === "officials" || s === "approvals"
-      ? can.viewAccess
-      : s === "audit"
-        ? can.viewAudit
-        : s === "plan"
-          ? can.managePlan
-          : can.manageSettings,
+    s === "devices"
+      ? true
+      : !own
+        ? false
+        : s === "officials" || s === "approvals"
+          ? can.viewAccess
+          : s === "audit"
+            ? can.viewAudit
+            : s === "plan"
+              ? can.managePlan
+              : can.manageSettings,
   );
 }
 

@@ -96,7 +96,9 @@ test("the API gets the visitor's address only with the Worker's proof; nothing e
   assert.match(route, /redirect: "manual"/);
   const bucket = route.slice(route.indexOf("await fetch(target"));
   assert.equal(/headers:/.test(bucket.slice(0, bucket.indexOf("});"))), false);
-  assert.match(bucket, /redirect: "error"/);
+  // "manual", not "error" (workerd refuses "error"): a 3xx from the bucket is not `ok`, so it is a miss.
+  assert.match(bucket, /redirect: "manual"/);
+  assert.match(bucket, /!bytes\.ok/);
 });
 
 test("only an https redirect (or the local API's own origin) is followed", () => {

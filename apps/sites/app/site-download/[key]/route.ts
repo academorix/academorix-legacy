@@ -74,7 +74,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
     if (!target) return miss();
     try {
       bytes = await fetch(target, {
-        redirect: "error",
+        // "manual", not "error": workerd refuses "error". A redirect from the bucket is not followed
+        // (it answers 3xx, which is not `ok`, so the route misses).
+        redirect: "manual",
         cache: "no-store",
         referrerPolicy: "no-referrer",
       });

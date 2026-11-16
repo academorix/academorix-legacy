@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { privacyFor, PRODUCT_MIN_COUNT } from "./privacy";
+import { privacyFor, PRODUCT_MIN_COUNT } from "./suppression";
 
 /*
  * The suppression rules by themselves, with small numbers on purpose: the sample world's own

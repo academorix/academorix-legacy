@@ -122,6 +122,13 @@ Suppression (level C), applied before a figure leaves the academy's context:
 | `Rate` | `{ kind: "tooFew" }` when the base is under the profile's `rateBase`, **and whenever the rate would give a hidden count back**: the part, or the rest of the base, is under the floor (0 and the whole base name nobody and are shown), or the cell the rate describes was hidden, by the floor or by secondary suppression |
 | `BandedCount` | per-academy safety counts: a band around the authority's own floor (`none`, `under`, `atLeast`, with the `floor`) for everyone but the safeguarding role, who receives the exact count of alerts (never of cases) |
 
+The rules are code both sides run, so they live in a package and not in the fixture or in a service
+(ADR 0010): `@academorix/oversight-api/privacy` (`src/privacy/`) holds suppression (`privacyFor`: floor,
+secondary suppression, rate base, banding), reach (`resolveReach`, `areasInReach`, `inReach`: all, offices,
+areas with everything under them, sports) and the refusal of a person in free text (`holdsAPerson`,
+`refuseAPerson`, reason `person_in_text`). It is pure and dependency-free (a test holds it to that); the fixture
+imports it and `services/oversight` imports the same module.
+
 A filter that would isolate a suppressed group answers `failed_precondition` with reason
 `suppressed_group`. Exports carry the same suppression. (Not yet in the demo adapter: no call of
 milestone 1 takes such a filter. It arrives with the participation and map domains.)

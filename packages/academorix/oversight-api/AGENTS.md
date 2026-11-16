@@ -8,7 +8,10 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    carries an authority id, a role or a permission. Outside reach answers `not_found`, with the same
    message as an id that does not exist.
 3. **Privacy is the server's.** Counts of children are `Count`, rates `Rate`, per-academy safety
-   counts `BandedCount`. The fixture suppresses with `privacyFor(profile)` after cutting to reach.
+   counts `BandedCount`. The rules are one pure, dependency-free module, `src/privacy/` (export
+   `@academorix/oversight-api/privacy`: suppression, reach, `holdsAPerson` / `refuseAPerson`), which the fixture
+   imports and `services/oversight` imports too (ADR 0010): never copy a rule into either. The fixture
+   suppresses with `privacyFor(profile)` after cutting to reach.
    No response of level A to C may carry a field that could hold a child's identity.
 3a. **Sports are the domain registry's.** `SportKey` is `@academorix/domain`'s type (`generic`, not
    "other", is the fallback) and `SPORT_KEYS` / `NAMED_SPORT_KEYS` (`src/sports.ts`) are the only lists:

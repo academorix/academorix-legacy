@@ -1,5 +1,6 @@
 import type { Band, FindingSeverity } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { resolveReach, type ResolvedReach } from "../privacy";
 import { PILLAR_POINTS } from "./base";
 import type { Caller } from "./runtime";
 import type { World, WorldAcademy } from "./world";
@@ -15,10 +16,27 @@ export const notFound = () => new ApiError("not_found", "Not found.");
 export const sumFindings = (f: Partial<Record<FindingSeverity, number>>) =>
   (f.critical ?? 0) + (f.major ?? 0) + (f.minor ?? 0);
 
+const resolved = new WeakMap<object, ResolvedReach>();
+
+/** The caller's reach, resolved once against the world's areas and offices (`../privacy`). */
+function reachOf({ world, official }: Caller): ResolvedReach {
+  let r = resolved.get(official);
+  if (!r) {
+    r = resolveReach(
+      { all: official.all, officeIds: official.officeIds, areaIds: [], sports: "all" },
+      { areas: world.profile.areas, offices: world.profile.organisation.offices },
+    );
+    resolved.set(official, r);
+  }
+  return r;
+}
+
 /** An academy is in reach when its main branch, or any branch, is in an area the caller sees. */
-export function inReach({ world, official }: Caller, a: WorldAcademy): boolean {
-  const areas = official.leaves.map((l) => world.areaOf[l].id);
-  return official.leaves.includes(a.leaf) || a.branches.some((b) => areas.includes(b.areaId));
+export function inReach(caller: Caller, a: WorldAcademy): boolean {
+  const { world } = caller;
+  return reachOf(caller).includes({
+    areaIds: [world.areaOf[a.leaf].id, ...a.branches.map((b) => b.areaId)],
+  });
 }
 
 /** The academy with this id inside the caller's reach, or `not_found`. */

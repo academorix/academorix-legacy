@@ -31,9 +31,29 @@ function useBuild<L extends string>(
   overrides: Catalog,
   setLocale: (l: L) => void,
 ): I18nContextValue<L> {
-  const { locales, catalogs, locale, region, timeZone, digits, calendar, onMissing } = options;
+  const {
+    locales,
+    catalogs,
+    locale,
+    region,
+    timeZone,
+    digits,
+    calendar,
+    gregorianOnly,
+    onMissing,
+  } = options;
   return useMemo(() => {
-    const opts = { locales, catalogs, locale, region, timeZone, digits, calendar, onMissing };
+    const opts = {
+      locales,
+      catalogs,
+      locale,
+      region,
+      timeZone,
+      digits,
+      calendar,
+      gregorianOnly,
+      onMissing,
+    };
     return { ...createI18n<L>({ ...opts, overrides }), setLocale, options: opts, overrides };
   }, [
     locales,
@@ -43,6 +63,7 @@ function useBuild<L extends string>(
     timeZone,
     digits,
     calendar,
+    gregorianOnly,
     onMissing,
     overrides,
     setLocale,

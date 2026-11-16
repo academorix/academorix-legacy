@@ -92,7 +92,7 @@ describe("fifteen languages", () => {
   it("writes Latin digits and Gregorian dates in every language", () => {
     const instant = new Date("2026-11-16T22:30:00Z"); // 17 Nov in Dubai
     for (const code of CODES) {
-      const f = createFormatters({ locale: code, timeZone: "Asia/Dubai" });
+      const f = createFormatters({ locale: code, timeZone: "Asia/Dubai", gregorianOnly: true });
       expect(f.number(1234567.89), code).toMatch(/^[\d\s.,'  ’]+$/);
       const date = f.date(instant, { day: "numeric", month: "long", year: "numeric" });
       expect(date, `${code}: ${date}`).toMatch(/2026/);
@@ -111,7 +111,7 @@ describe("fifteen languages", () => {
   });
 
   it("keeps Persian dates in the Gregorian calendar (Intl's default for fa is the Solar Hijri one)", () => {
-    const f = createFormatters({ locale: "fa", timeZone: "Asia/Dubai" });
+    const f = createFormatters({ locale: "fa", timeZone: "Asia/Dubai", gregorianOnly: true });
     expect(f.date("2026-11-16T12:00:00Z", { year: "numeric" })).toBe("2026");
     // The person can still choose Hijri.
     const hijri = createFormatters({ locale: "ar", calendar: "islamic-umalqura" });

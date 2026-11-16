@@ -175,6 +175,7 @@ export function OversightI18n({
     <ProfileContext.Provider value={profile}>
       <I18nProvider
         syncDocument
+        gregorianOnly
         catalogs={providerCatalogs}
         locale={ready ? locale : "en"}
         locales={OVERSIGHT_LOCALES}

@@ -18,6 +18,11 @@ export interface FormatContext {
   timeZone?: string | null;
   digits?: Digits;
   calendar?: CalendarSystem;
+  /**
+   * Write dates in the Gregorian calendar even where Intl gives the language its own (Persian for
+   * `fa`, Umm al-Qura for `ar-SA`). Off by default so existing apps keep what they show today.
+   */
+  gregorianOnly?: boolean;
 }
 
 const REGION = /^[A-Za-z]{2}$|^\d{3}$/;
@@ -110,12 +115,12 @@ export function relativeUnit(diffMs: number): { value: number; unit: Intl.Relati
 
 export function createFormatters(ctx: FormatContext): Formatters {
   const locale = resolveFormatLocale(ctx);
-  // Intl gives a locale its own calendar (Persian for `fa`, Umm al-Qura for `ar-SA`) unless told:
-  // dates are Gregorian unless the person chose Hijri (`calendar`), whatever the language.
   const withCalendar = resolveFormatLocale(ctx, { calendar: ctx.calendar ?? null });
-  const dateLocale = withCalendar.includes("-ca-")
-    ? withCalendar
-    : withCalendar.replace("-u-", "-u-ca-gregory-");
+  // With `gregorianOnly`, dates are Gregorian unless the person chose Hijri (`calendar`).
+  const dateLocale =
+    ctx.gregorianOnly && !withCalendar.includes("-ca-")
+      ? withCalendar.replace("-u-", "-u-ca-gregory-")
+      : withCalendar;
   const tz = ctx.timeZone ? { timeZone: ctx.timeZone } : {};
   const dateOpts = (
     style: DateStyle | Intl.DateTimeFormatOptions | undefined,

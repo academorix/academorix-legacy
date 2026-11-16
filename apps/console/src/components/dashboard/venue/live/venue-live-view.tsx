@@ -206,6 +206,10 @@ export function VenueLiveView() {
     setAsideOpen(v);
     if (v && !roomy) setListOpen(false);
   }
+  // On a narrow screen both panels never stay open together: the surface keeps its 640 px (W5).
+  useEffect(() => {
+    if (!roomy && listOpen && asideOpen) setListOpen(false);
+  }, [roomy, listOpen, asideOpen, setListOpen]);
 
   const surfaceTitle = t("console.venue.surface", { venue: summary?.name ?? "" });
   const stale = live.isError && Boolean(data);

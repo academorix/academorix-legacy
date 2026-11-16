@@ -296,7 +296,6 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
             {
               idempotencyKey: ctx.key("ops-venue-parent", resourceKey),
               id: r.id,
-              version: r.version,
               kind: r.kind,
               name: r.name,
               branchScopeId: r.branchScopeId,

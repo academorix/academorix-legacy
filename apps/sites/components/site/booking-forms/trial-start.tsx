@@ -1,4 +1,5 @@
 import { siteMoney } from "@/lib/intl";
+import { isolate } from "@/lib/locales";
 import { fill, type FormsStrings } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 
@@ -140,7 +141,7 @@ export function TrialStart({
           {links.phone && links.callHref ? (
             <a className="st-link" href={links.callHref}>
               <Ic name="phone" size={16} />
-              {s.questions.replace("{phone}", links.phone)}
+              {s.questions.replace("{phone}", isolate(links.phone, ctx.locale))}
             </a>
           ) : (
             <span />

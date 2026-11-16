@@ -12,6 +12,7 @@ import { codeStep, type CodeState } from "./actions";
 import { CallBlock, StepHead } from "./form-bits";
 import { CLOCK } from "@/lib/v2-view";
 import { intl } from "@/lib/intl";
+import { isolate } from "@/lib/locales";
 import { SiteNavLink } from "../nav-link";
 
 /*
@@ -96,9 +97,13 @@ export function CodeForm(p: CodeFormProps) {
     return (
       <CallBlock
         body={s.rateBody}
-        call={p.phone ? s.call.replace("{phone}", p.phone) : null}
+        call={p.phone ? s.call.replace("{phone}", isolate(p.phone, p.locale)) : null}
         href={p.callHref}
-        notice={p.phone ? s.rateNotice.replace("{phone}", p.phone) : s.rateNoticeNoPhone}
+        notice={
+          p.phone
+            ? s.rateNotice.replace("{phone}", isolate(p.phone, p.locale))
+            : s.rateNoticeNoPhone
+        }
         title={s.rateTitle}
       />
     );
@@ -145,7 +150,7 @@ export function CodeForm(p: CodeFormProps) {
             <div className="st-actions">
               <a className="st-btn st-btn-ghost" href={p.callHref}>
                 <Ic name="phone" size={16} />
-                {s.call.replace("{phone}", p.phone)}
+                {s.call.replace("{phone}", isolate(p.phone, p.locale))}
               </a>
             </div>
           ) : null}

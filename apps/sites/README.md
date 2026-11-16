@@ -48,6 +48,23 @@ on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Autho
 the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
+**Running the built Worker locally (`preview:cf`).** Plain `pnpm run preview:cf` answers 404 for every
+academy page: wrangler rewrites `Host` to the route's zone, and the process environment does not
+override the wrangler `vars`. Give it the host and the variables on the command line (the shared
+stand-in API is on 3161, the shared `next dev` on 3160):
+
+```bash
+pnpm --filter @academorix/sites preview:cf -- \
+  --local-upstream <slug>.localhost:3160 \
+  --var ACADEMORIX_API_URL:http://127.0.0.1:3161 \
+  --var ACADEMORIX_APP_ENV:development \
+  --var SITES_EMBED_FRAMING:dev
+```
+
+`--local-upstream` makes every `Host` reach the Worker as that one academy, so `dunes` and `ace` each
+need their own run. `SITES_EMBED_FRAMING:dev` lets the local test page (`scripts/embed-host.mjs`) frame
+the widgets; `SITES_WIDGETS=on` comes from `wrangler.jsonc`.
+
 ## The demo academies' sites, locally, from the backend
 
 The demo academies' websites come from our own backend (owner, 15 Nov), never from static files
@@ -393,7 +410,7 @@ academy may reword in the Website editor).
   `pageLocales` in `lib/seo.ts`) all follow it, so a language the academy switched off is never
   offered and its URL answers 404. A language that is enabled but whose page title is missing is not
   offered for that page.
-- **Fonts.** Every web family has a metric-matched local fallback (`size-adjust`, `ascent-override`,
+- **Fonts (Latin, Arabic, Cyrillic).** Every web family has a metric-matched local fallback (`size-adjust`, `ascent-override`,
   `descent-override`, `line-gap-override`, in `styles/v3/00-fonts.css`) listed right after it in the font
   stacks, so the swap moves nothing; the layout preloads the two first-paint weights of the visited
   language. The app banner is drawn by the server and shown by the phone media rule; a tiny script
@@ -463,3 +480,51 @@ academy may reword in the Website editor).
 - News posts draw the editor's italic, bulleted and numbered lists and quotes.
 - Every phrase the site reads is in `services/comms/marketing/seed/site-words.json` (the stand-in and the
   tests read it directly, nothing is added on the side).
+
+## Fifteen languages (16 Nov 2026)
+
+A revamped site can offer en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de and tr (owner's
+order; NOTES `LANGUAGES-15-SITES.md`). The platform's table is `SITE_LOCALE_INFO` in
+`@academorix/domain` (`site-locales.ts`); the sites app reads it through `lib/locales.ts` (type-only
+imports, so the pure libraries and tests load it) and `locale-codes.mjs` (plain JS, for `next.config.mjs`
+and `security-headers.mjs`); `scripts/site-languages.test.mjs` compares the three line by line.
+
+- **Routes.** English (the default) unprefixed, every other language under its exact code: `/hi`, `/ur`,
+  `/zh-Hans`, `/pt-BR` … (`localeFor`; `/zh-hans` is a 404). The language list is the document's enabled
+  languages (`pageLocales`, `localeEnabled`); a **classic** site keeps en, ar and ru, serves no other
+  prefix and does not change. hreflang, the sitemap, the language links, the preview and the widget
+  frames (`/~embed/…`, `/embed/<code>/…`) and the Worker's edge paths all read the same list.
+- **Switcher.** Four languages or fewer: the header's link to the other language, the footer's links, the
+  phone menu's side by side. More than four: a menu (`components/site/lang-menu.tsx`, sheet
+  `public/v3/generated/lang.css`) in the header (8 px below its button, end-aligned), the footer (opens
+  upward) and the phone menu (a row that opens in place). Each language is written in its own script,
+  the visited one carries a check and the strong weight, never a flag.
+- **Direction.** `dir` and `lang` on `<html>` and `<body>` from the language: rtl for ar, ur, fa. Mirroring
+  follows `dir`; money and times stay left to right inside right-to-left text (`st-ltr`, `isRtl`).
+- **Digits, dates, plurals.** Latin digits in all fifteen: `intl(locale)` (lib/intl.ts) gives the Intl tag
+  with `-u-nu-latn` (Persian also `-u-ca-gregory`); English keeps en-GB order. "From … to …" and the
+  list comma are per language in `lib/locales.ts`. Plural phrases read the language's CLDR category
+  (`plural()` in lib/words.ts; ar zero to many, ru one few many, fr es pt-BR one many other, zh-Hans
+  other); a category the catalogue has no text for reads `other`; a language with no phrase at all reads
+  English (`wordsFor`).
+- **Fonts (self-hosted, OFL, licences beside the files).** site.css keeps Barlow, Barlow Condensed (Latin),
+  Tajawal and Changa (ar), Roboto and Roboto Condensed (ru). Every other script has its **own sheet**,
+  linked by a page in that language only (`scriptSheetHref`; app/[locale]/layout.tsx and the widget
+  frame layout): `script-deva` (hi, Noto Sans Devanagari), `script-beng` (bn), `script-mlym` (ml),
+  `script-arab` (ur: Noto Sans Arabic, which has the Urdu letters Tajawal lacks; fa: Vazirmatn),
+  `script-hans` (zh-Hans: the system CJK stack, no web font), `script-latx` (tr: the five letters Ğ ğ İ Ş ş,
+  cut from Barlow's Latin Extended file, 1.3 KB a weight). Three static weights per script (400, 600,
+  800), with the 400 file also serving 500 and the 600 file 700. Display type is upright 800 (Chinese
+  700), no capitals, never slanted, no letter-spacing; the body line is 1.8 (Malayalam 1.85) at 17 px,
+  Chinese 16 px on 1.7. The sources are `styles/v3/script-*/`, built by `scripts/build-css.mjs` like the
+  other sheets; `smoke:cf` holds each script to its byte budget. A script with no metric-matched fallback
+  swaps without one: the first-paint files are preloaded instead.
+- **Widgets.** Loader 1.2.0 (`/embed/v1/loader.js`, pinned `/embed/v1.2.0/`) accepts `lang` of any of the
+  fifteen (or the host page's own) and sets `dir` for ar, ur and fa; 1.0.0 and 1.1.0 stay pinned and
+  unchanged. A widget frame declares its colour scheme from its mode (`light dark`, `light`, `dark`), so a
+  dark widget has no opaque white canvas.
+- **Dev stand-in.** `scripts/dev-api.mjs` serves the words shape for all fifteen (a phrase the seed lacks is
+  absent: the app reads English). Elite offers all fifteen, Dunes ar / en / ur / fa, Ace en / de / fr / tr.
+  `DEV_SAMPLE_TEXT=on` fills the twelve languages with sample sentences in their own script
+  (`scripts/fixtures/sample-text.mjs`) for every platform phrase and every text of the sample documents:
+  `NEXT_DIST_DIR=.next-e2e next dev --port 3170` with `DEV_SAMPLE_TEXT=on node scripts/dev-api.mjs 3171`.

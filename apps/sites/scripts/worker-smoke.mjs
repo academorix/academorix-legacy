@@ -18,7 +18,10 @@ import { gzipSync } from "node:zlib";
 import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
 import { normalizeDocument } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
+import { LOCALE_CODES } from "../locale-codes.mjs";
+import { firstPaintFonts, isRtl, scriptSheetHref } from "../lib/locales.ts";
 import { payload } from "./fixtures/words.mjs";
+import { sampleText } from "./fixtures/sample-text.mjs";
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
@@ -145,10 +148,18 @@ const page =
 // --- the redesigned site (plan sites-builder §11): a second academy whose resolve answers v2 ------
 
 const V2_HOST = "eagles.sites.academorix.test";
+/** A text in all fifteen languages: English, the given Arabic, and sample text in each other script. */
+const inEvery = (en, ar) => ({
+  en,
+  ar,
+  ...Object.fromEntries(
+    LOCALE_CODES.filter((l) => l !== "en" && l !== "ar").map((l) => [l, sampleText(l, en)]),
+  ),
+});
 const V2_DOC = {
   schema: 2,
   defaultLocale: "en",
-  locales: ["en", "ar"],
+  locales: [...LOCALE_CODES],
   design: { preset: "bold", mode: "system" },
   announcement: { text: { en: "Free trial week" }, link: null },
   header: { links: [{ label: { en: "Programmes" }, href: "/#programmes" }], button: null },
@@ -157,12 +168,12 @@ const V2_DOC = {
     {
       id: "home",
       path: "/",
-      title: { en: "Home", ar: "الرئيسية" },
+      title: inEvery("Home", "الرئيسية"),
       sections: [
         {
           id: "hero",
           kind: "hero",
-          title: { en: "Train like an eagle", ar: "تدرّب كالنسر" },
+          title: inEvery("Train like an eagle", "تدرّب كالنسر"),
           background: "pattern",
         },
         { id: "progs", kind: "programmes", anchor: "programmes", showFee: true },
@@ -343,27 +354,59 @@ const onlyOurScripts = (res) => {
 /**
  * The revamp's stylesheet and fonts (public/v3, built by scripts/build-css.mjs from styles/v3), in
  * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw, 17 KB gzipped): every
- * font file the sheet names exists beside it, and the declared files stay within a budget per
- * script (a page loads only the files its glyphs need: unicode-range). The families are the
- * revamp's six faces plus the Arabic and Cyrillic pairs (Barlow, Barlow Condensed, Geist Display,
- * Geist Mono; Tajawal, Changa; Roboto, Roboto Condensed).
+ * font file a sheet names exists beside it, and the declared files stay within a budget per
+ * script (a page loads only the files its glyphs need: unicode-range, and only its own script's sheet).
+ *
+ * Fifteen languages (16 Nov 2026): site.css keeps Latin (Barlow, Barlow Condensed, Geist Display, Geist
+ * Mono), Arabic (Tajawal, Changa) and Cyrillic (Roboto, Roboto Condensed) at the budgets they had; each
+ * other script has its own sheet in public/v3/generated (`script-*`), linked by a page in that language
+ * only, so a Hindi page never pays for Urdu. The new budgets are the files each script ships at three
+ * weights (400, 600, 800: static, because a variable font of these scripts is larger than the three
+ * together: Devanagari 121 KB, Bengali 108 KB, Malayalam 89 KB, Arabic 166 KB, Vazirmatn 46 KB) with a
+ * little room; Turkish adds seven files of about 1.3 KB (the letters Barlow's Latin files lack) and
+ * Chinese ships none (the system's CJK face: a full Noto Sans SC is far over any budget).
  */
+const SCRIPT_BUDGETS = {
+  // sheet name: [the family its files belong to, budget in bytes]
+  "script-deva": ["noto-sans-devanagari", 165_000],
+  "script-beng": ["noto-sans-bengali", 145_000],
+  "script-mlym": ["noto-sans-malayalam", 80_000],
+  // Urdu and Persian share a sheet; a page uses one of the two families only.
+  "script-arab": ["noto-sans-arabic", 160_000],
+  "script-latx": ["barlow", 10_000],
+  "script-hans": [null, 0],
+};
 const fontBudget = () => {
   const here = dirname(fileURLToPath(import.meta.url));
-  const css = readFileSync(join(here, "..", "public", "v3", "site.css"), "utf8");
-  const dir = join(here, "..", "public", "v3", "fonts");
-  const faces = [...css.matchAll(/font-family:"([^"]+)";[^}]*?url\("\.\/fonts\/([^"]+)"\)/g)].map(
-    (m) => ({ family: m[1], file: m[2] }),
-  );
+  const pub = join(here, "..", "public", "v3");
+  const css = readFileSync(join(pub, "site.css"), "utf8");
+  const dir = join(pub, "fonts");
+  const facesOf = (text) =>
+    [...text.matchAll(/font-family:"([^"]+)";[^}]*?url\("\.{1,2}\/fonts\/([^"]+)"\)/g)].map(
+      (m) => ({
+        family: m[1],
+        file: m[2],
+      }),
+    );
+  const faces = facesOf(css);
   if (faces.length === 0) return "the stylesheet declares no font files";
-  const missing = faces.find((f) => !existsSync(join(dir, f.file)));
-  if (missing) return `the stylesheet names ${missing.file}, which is not in public/v3/fonts`;
+  const bytesOf = (list) => list.reduce((n, f) => n + readFileSync(join(dir, f.file)).length, 0);
+  const sheets = Object.fromEntries(
+    Object.keys(SCRIPT_BUDGETS).map((name) => [
+      name,
+      facesOf(readFileSync(join(pub, "generated", `${name}.css`), "utf8")),
+    ]),
+  );
+  const missing = [...faces, ...Object.values(sheets).flat()].find(
+    (f) => !existsSync(join(dir, f.file)),
+  );
+  if (missing) return `a stylesheet names ${missing.file}, which is not in public/v3/fonts`;
   const bytes = (script) =>
-    faces
-      .filter((f) =>
+    bytesOf(
+      faces.filter((f) =>
         script === "latin" ? !/arabic|cyrillic/.test(f.file) : f.file.includes(script),
-      )
-      .reduce((n, f) => n + readFileSync(join(dir, f.file)).length, 0);
+      ),
+    );
   const families = new Set(faces.map((f) => f.family));
   if (css.length > 100_000) return `the stylesheet is ${css.length} bytes (budget 100000)`;
   if (gzipSync(css).length > 17_000)
@@ -373,6 +416,23 @@ const fontBudget = () => {
   if (bytes("arabic") > 40_000) return `Arabic fonts are ${bytes("arabic")} bytes (budget 40000)`;
   if (bytes("cyrillic") > 65_000)
     return `Cyrillic fonts are ${bytes("cyrillic")} bytes (budget 65000)`;
+  // One page loads one script's files: the sheet's families, by the family a language uses.
+  for (const [name, [prefix, budget]] of Object.entries(SCRIPT_BUDGETS)) {
+    const own = sheets[name];
+    if (prefix && own.length === 0) return `${name} declares no font files`;
+    if (!prefix && own.length !== 0)
+      return `${name} declares font files (Chinese uses the system's)`;
+    if (own.some((f) => !f.file.startsWith(prefix)))
+      return `${name} names a file outside ${prefix}: ${own.find((f) => !f.file.startsWith(prefix)).file}`;
+    // Urdu and Persian are two families in one sheet: a page loads one, so the budget is the larger.
+    const byFamily = Map.groupBy(own, (f) => f.family);
+    const worst = Math.max(0, ...[...byFamily.values()].map(bytesOf));
+    const total = name === "script-arab" ? worst : bytesOf(own);
+    if (total > budget) return `${name} fonts are ${total} bytes (budget ${budget})`;
+  }
+  const arab = Map.groupBy(sheets["script-arab"], (f) => f.family);
+  if (!arab.has("Noto Sans Arabic") || !arab.has("Vazirmatn"))
+    return "script-arab must declare Noto Sans Arabic (Urdu) and Vazirmatn (Persian)";
   return null;
 };
 
@@ -498,6 +558,38 @@ const problems = await runWorkerSmoke({
         onlyOurScripts(res),
     },
     { path: "/v3/site.css?v=1", expect: answers(200, ".st-head", ".st-phone") },
+    // The language matrix (16 Nov 2026): every other language of the fifteen renders the home page under
+    // its own prefix with its own `lang` and `dir`, its own script's sheet and first-paint fonts (and no
+    // other script's sheet), the document's text in its script, the visited language marked in the menu,
+    // Latin digits in the times, and hreflang for every language with its BCP-47 code and x-default.
+    ...LOCALE_CODES.filter((l) => l !== "en" && l !== "ar").map((l) => ({
+      path: `/${l}`,
+      headers: VISITOR,
+      expect: (res) => {
+        const sheet = scriptSheetHref(l);
+        const others = [...res.body.matchAll(/\/v3\/generated\/(script-[a-z]+)\.css/g)]
+          .map((m) => m[1])
+          .filter((n) => !sheet?.includes(n));
+        return (
+          page(
+            200,
+            `dir="${isRtl(l) ? "rtl" : "ltr"}"`,
+            `lang="${l}"`,
+            sampleText(l, "Train like an eagle").replace(/'/g, "&#x27;"),
+            ...(sheet ? [sheet] : []),
+            ...firstPaintFonts(l).map((f) => `/v3/fonts/${f}.woff2`),
+            'class="pop menu st-langmenu"',
+            'aria-current="true"',
+            "16:00",
+            ...LOCALE_CODES.map((c) => `<link rel="alternate" hrefLang="${c}"`),
+            '<link rel="alternate" hrefLang="x-default"',
+          )(res) ??
+          (others.length ? `a ${l} page links ${others[0]}, another script's sheet` : null) ??
+          (/[٠-٩۰-۹०-९০-৯൦-൯]/.test(res.body) ? `a ${l} page prints non-Latin digits` : null) ??
+          onlyOurScripts(res)
+        );
+      },
+    })),
     // Soft navigation: the page's data, in the page's language, never another academy's, with the
     // visitor's cookie sent (it must be dropped before the app runs: `page` fails if the API saw it).
     {

@@ -103,6 +103,15 @@ export const spellsOut = (locale: SiteLocale | string): boolean =>
     viewOf(locale).group,
   );
 
+/**
+ * A Latin or numeric run (a phone number, an email address) set inside a right-to-left sentence: wrapped
+ * in a first-strong isolate (U+2068 … U+2069) so its own order holds ("+971 4 555 0100", not
+ * "0100 555 4 971+") and the punctuation after it stays where the sentence puts it. Left to right
+ * languages get it back unchanged.
+ */
+export const isolate = (value: string, locale: SiteLocale | string): string =>
+  isRtl(locale) ? `\u2068${value}\u2069` : value;
+
 /** The comma between two parts of a line in the visited language. */
 export const commaOf = (locale: SiteLocale | string): string => viewOf(locale).comma;
 

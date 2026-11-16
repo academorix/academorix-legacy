@@ -108,6 +108,22 @@ const SAMPLES = {
   ],
 };
 
+/** One word for the shortest English texts (a button or a menu label of up to eight letters). */
+const TINY = {
+  hi: "देखें",
+  ur: "دیکھیں",
+  bn: "দেখুন",
+  ml: "കാണുക",
+  fil: "Tingnan",
+  fa: "ببینید",
+  "zh-Hans": "查看",
+  fr: "Voir",
+  es: "Ver",
+  "pt-BR": "Ver",
+  de: "Mehr",
+  tr: "Gör",
+};
+
 /** The twelve languages sample text exists for. */
 export const SAMPLE_LOCALES = Object.keys(SAMPLES);
 
@@ -124,8 +140,11 @@ export function sampleText(locale, en) {
   return en
     .split(/(\{\w+\})/)
     .map((part, i) => {
-      if (i % 2 === 1 || !part.trim()) return part;
+      // a figure or a mark with no letters ("12", "1,200+", "·") is the same in every language
+      if (i % 2 === 1 || !/\p{L}/u.test(part)) return part;
       const len = part.trim().length;
+      const keep = `${/^\s/.test(part) ? " " : ""}%${/\s$/.test(part) ? " " : ""}`;
+      if (len <= 8) return keep.replace("%", TINY[locale]);
       const bucket = len <= 18 ? 0 : len <= 64 ? 1 : 2;
       const text = list[bucket * 2 + (hash(part) % 2)];
       // keep the English segment's own blank at either end ("Book {name} now": "Book " and " now")

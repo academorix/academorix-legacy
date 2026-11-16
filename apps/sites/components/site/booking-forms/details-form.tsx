@@ -7,6 +7,7 @@ import type { FormsStrings } from "@/lib/words";
 
 import { Ic } from "../icons";
 import { intl } from "@/lib/intl";
+import { isolate } from "@/lib/locales";
 import { sendDetails, type DetailsState } from "./actions";
 import { scripted, useMoveOn } from "./move-on";
 import { Challenge, type CheckState } from "./challenge";
@@ -72,9 +73,13 @@ export function DetailsForm(p: DetailsFormProps) {
     return (
       <CallBlock
         body={s.rateBody}
-        call={p.phone ? s.call.replace("{phone}", p.phone) : null}
+        call={p.phone ? s.call.replace("{phone}", isolate(p.phone, p.locale)) : null}
         href={p.callHref}
-        notice={p.phone ? s.rateNotice.replace("{phone}", p.phone) : s.rateNoticeNoPhone}
+        notice={
+          p.phone
+            ? s.rateNotice.replace("{phone}", isolate(p.phone, p.locale))
+            : s.rateNoticeNoPhone
+        }
         title={s.rateTitle}
       />
     );
@@ -326,7 +331,9 @@ export function DetailsForm(p: DetailsFormProps) {
                 oneTap: s.oneTap,
                 checked: s.checked,
                 byCloudflare: s.byCloudflare,
-                failed: p.phone ? s.checkFailed.replace("{phone}", p.phone) : s.checkFailedNoPhone,
+                failed: p.phone
+                  ? s.checkFailed.replace("{phone}", isolate(p.phone, p.locale))
+                  : s.checkFailedNoPhone,
                 tryAgain: s.tryAgain,
               }}
             />

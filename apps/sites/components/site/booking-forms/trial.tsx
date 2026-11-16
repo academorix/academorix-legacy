@@ -2,6 +2,7 @@ import type { SiteFormView, SiteLiveItem } from "@academorix/domain";
 import { redirect } from "next/navigation";
 
 import { fill, wordsFor, type FormsStrings } from "@/lib/words";
+import { isolate } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 import { directionsUrl, CLOCK } from "@/lib/v2-view";
 
@@ -569,7 +570,9 @@ function TrialDone({
       <p className="st-formnote">
         <Ic name="info" size={16} />
         <span>
-          {links.phone ? s.changedMind.replace("{phone}", links.phone) : s.changedMindNoPhone}
+          {links.phone
+            ? s.changedMind.replace("{phone}", isolate(links.phone, ctx.locale))
+            : s.changedMindNoPhone}
         </span>
       </p>
     </div>

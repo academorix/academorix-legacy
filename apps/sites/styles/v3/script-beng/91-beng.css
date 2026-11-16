@@ -48,7 +48,18 @@
   --st-d-lh: 1.35;
   --st-d-track: 0;
   --st-fs-body: 17px;
+  --st-fs-hero: 72px;
+  --st-fs-h1: 52px;
+  --st-fs-h2: 38px;
   font-family: var(--font-sans);
+}
+@media (max-width: 767.98px) {
+  .ax[lang="bn"],
+  .ax [lang="bn"] {
+    --st-fs-hero: 44px;
+    --st-fs-h1: 36px;
+    --st-fs-h2: 30px;
+  }
 }
 .ax .st-site[lang="bn"],
 .ax [lang="bn"] .st-site {

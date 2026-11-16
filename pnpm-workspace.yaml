@@ -202,21 +202,6 @@ catalog:
   zod: 4.6.7
   yaml: 2.9.1
 
-# Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
-onlyBuiltDependencies:
-  - "@shopify/react-native-skia"
-  - esbuild
-
-# uniwind-pro's installer needs a licence (keyring or UNIWIND_AUTH_TOKEN) and fails the whole
-# install on Encore's Linux build image. apps/mobile runs it itself, only where it can work
-# (apps/mobile/scripts/uniwind-pro-install.mjs).
-# HeroUI Pro's installers fall back to an interactive sign-in without HEROUI_AUTH_TOKEN and hang
-# Encore's build; each app runs them via tools/scripts/heroui-pro-install.mjs instead.
-ignoredBuiltDependencies:
-  - "@heroui-pro/react"
-  - heroui-native-pro
-  - uniwind-pro
-
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).
 # Not overridden: decode-uri-component (query-string 7 needs the CJS 0.2
 # line; no patched CJS release). vitest is on 4.1.11+ (row 6.7), which carries the fix.
@@ -354,3 +339,19 @@ catalogs:
     turbo: 2.11.11
 catalogMode: strict
 engineStrict: true
+
+# pnpm 12 runs install scripts only for packages listed here (it replaced onlyBuiltDependencies and ignoredBuiltDependencies; an unlisted
+# package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
+# The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
+# itself (tools/scripts/heroui-pro-install.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  workerd: true
+  "@sentry/cli": true
+  "@shopify/react-native-skia": true
+  core-js: false
+  "@zowe/secrets-for-zowe-sdk": false
+  "@heroui-pro/react": false
+  heroui-native-pro: false
+  uniwind-pro: false

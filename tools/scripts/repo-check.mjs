@@ -23,6 +23,7 @@ const root = resolve(here, "../..");
 
 /** The registry. New checks are added here, in id order. */
 export const CHECKS = [
+  { id: "addon-manifest", module: "./checks/addon-manifest.mjs" },
   { id: "api-catalogue", module: "./checks/api-catalogue.mjs" },
   { id: "api-compat", module: "./checks/api-compat.mjs" },
   { id: "api-registry", command: ["node", "tools/scripts/endpoint-registry.mjs"] },

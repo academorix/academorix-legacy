@@ -44,6 +44,14 @@ opening that is logged. Its query sits under its own root (`request-view`), so n
 it; a screen that wants the openings list to follow calls `refreshOversight(qc, ["requests"])`
 once the view has arrived.
 
+The writes that answer with a named record, a secret, a signed link or a single-use sign-in handle
+(`WITHHELD_CALLS`: `openRequestView`, `openEvidenceDocument`, `createApiKey`, `rotateApiKey`, the
+upload and download links, the passkey, step-up and sign-in steps) never put the answer in
+react-query's mutation cache: the cache is given nothing and keeps the mutation for no time
+(`gcTime: 0`). The screen gets the answer in `mutate`'s callbacks, from the promise of
+`mutateAsync` and in `data`, which is the hook's own state and goes with `reset()` and with the
+screen. The set is one list in `src/core/withheld.ts`, tested against the contract.
+
 ## Adding a call
 
 1. Declare it in its domain's `*Api` interface in `src/contracts/`, with request and response types.

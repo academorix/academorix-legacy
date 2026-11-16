@@ -45,9 +45,10 @@ export const useRequestOpenings = (requestId: string | null) =>
 
 /**
  * Opens the shared record as the write it is (`openRequestView`): the opening is logged once per
- * intent. The answer is a named record: read it from `data` and let it go with the screen
- * (`reset()` on leave); never put it in a cache or another state. The log of openings and the
- * audit log are asked again.
+ * intent. The answer is a named record and is withheld from the mutation cache (`gcTime: 0`,
+ * `WITHHELD_CALLS`): take it in `mutate`'s `onSuccess`, from `mutateAsync` or from `data`, which
+ * goes with `reset()` and with the screen; never put it in a cache or another state. The log of
+ * openings and the audit log are asked again.
  */
 export const useOpenRequestView = () =>
   useOversightWrite("openRequestView", ["requests", "audit", "academy_record"]);

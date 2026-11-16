@@ -2105,7 +2105,10 @@ a prefetch or the retry of a `GET` can never repeat an opening. Today: `openRequ
 answers the first result and writes no second opening), audited, and asks a step-up (`named_record`,
 `OVERSIGHT_STEP_UP`). `getRequestView` answers as before (it still writes the opening) and is
 **deprecated**; `contract.openings.test.ts` fails when a call whose name starts with `open` is not a write.
-A client never keeps the answer (`gcTime: 0`, `reset()` on leave); `useOpenRequestView` is the hook.
+A client never keeps the answer: every write of `WITHHELD_CALLS` (these openings, the API key secrets, signed links and
+single-use sign-in handles) gives react-query's mutation cache nothing and a `gcTime` of 0; the answer reaches the screen in
+`mutate`'s callbacks, from `mutateAsync` and in the hook's own `data`, which `reset()` and the screen's end drop;
+`useOpenRequestView` is the hook.
 
 ### 8.5 Client helpers (`@academorix/oversight-api/react`)
 

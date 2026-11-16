@@ -15,6 +15,13 @@ import type { CallOptions, OversightCalls } from "../contracts/api";
 import type { Page } from "../contracts/common";
 import { isCancelled, isRetryableError } from "../core/errors";
 import { createIntentKey, newIdempotencyKey, type IntentKey } from "../core/idempotency";
+import {
+  createWithheld,
+  deliverWithheld,
+  isWithheldCall,
+  settleWithheld,
+  type Withheld,
+} from "../core/withheld";
 import { useOversightApi } from "./context";
 
 /*
@@ -166,6 +173,11 @@ export type IntentKeySource = string | IntentKey;
 
 export interface WriteOptions {
   intentKey?: IntentKeySource;
+  /**
+   * The answer holds a named record, a secret or a signed link: it is kept out of the mutation
+   * cache (`gcTime: 0`, the cache is given nothing). The default follows the call (`WITHHELD_CALLS`).
+   */
+  withhold?: boolean;
 }
 
 /** What `mutate` takes after the input, besides react-query's own callbacks. */
@@ -234,11 +246,31 @@ export type OversightWrite<K extends Call> = Omit<
 };
 
 /**
+ * The react-query options of a write whose answer must not be cached: the answer is parked in
+ * `parked` (see `core/withheld.ts`), the cache is given `undefined` and no time to keep it.
+ */
+export function oversightWithheldWriteOptions<K extends Call>(
+  api: OversightCalls,
+  method: K,
+  hookIntent: IntentKeySource | undefined,
+  parked: Withheld<Result<K>>,
+  keep?: (answer: Result<K>) => void,
+) {
+  const base = oversightWriteOptions(api, method, hookIntent);
+  return { mutationFn: parked.withhold(base.mutationFn, keep), gcTime: 0 };
+}
+
+/**
  * A write: the idempotency key is added here, and the reads it changes are asked again when it
  * settles. Without an `intentKey` every `mutate` call is a new intent with a new key (a second
  * press does it again). A form passes the key of its intent (`useIntentKey()`), so a retry after a
  * failure the user could not see replays the first attempt instead of doing it twice.
  * `mutate(input, { signal })` cancels the call; a cancelled write has not committed.
+ *
+ * A call whose answer holds a named record, a secret or a signed link (`WITHHELD_CALLS`) never
+ * puts it in the mutation cache: the answer reaches the screen through `mutate`'s callbacks, the
+ * promise of `mutateAsync` and `data`, which is this hook's own state and goes with `reset()` and
+ * with the screen.
  */
 export function useOversightWrite<K extends Call>(
   method: K,
@@ -247,31 +279,49 @@ export function useOversightWrite<K extends Call>(
 ): OversightWrite<K> {
   const api = useOversightApi();
   const qc = useQueryClient();
-  const m = useMutation<Result<K>, unknown, WithoutKey<Arg<K>>>({
-    ...oversightWriteOptions(api, method, options.intentKey),
+  const withheld = options.withhold ?? isWithheldCall(method);
+  const [parked] = useState(() => createWithheld<Result<K>>());
+  const [held, setHeld] = useState<Result<K> | undefined>(undefined);
+  const m = useMutation<Result<K> | undefined, unknown, WithoutKey<Arg<K>>>({
+    ...(withheld
+      ? oversightWithheldWriteOptions(api, method, options.intentKey, parked, setHeld)
+      : oversightWriteOptions(api, method, options.intentKey)),
     onSettled: () => refreshOversight(qc, refreshes),
   });
   const { mutate: run, mutateAsync: runAsync, reset: resetMutation } = m;
   const mutate = useCallback(
     (input: WithoutKey<Arg<K>>, call?: WriteCallOptions<K>) => {
       const { signal, intentKey, ...callbacks } = call ?? {};
-      run(withWriteExtras(input, { signal, intentKey }), callbacks);
+      const copy = withWriteExtras(input, { signal, intentKey });
+      run(
+        copy,
+        withheld ? deliverWithheld(parked, copy, callbacks as never) : (callbacks as never),
+      );
     },
-    [run],
+    [run, withheld, parked],
   );
   const mutateAsync = useCallback(
     (input: WithoutKey<Arg<K>>, call?: WriteCallOptions<K>) => {
       const { signal, intentKey, ...callbacks } = call ?? {};
-      return runAsync(withWriteExtras(input, { signal, intentKey }), callbacks);
+      const copy = withWriteExtras(input, { signal, intentKey });
+      if (withheld) return settleWithheld(parked, copy, runAsync(copy), callbacks as never);
+      return runAsync(copy, callbacks as never) as Promise<Result<K>>;
     },
-    [runAsync],
+    [runAsync, withheld, parked],
   );
   const reset = useCallback(() => {
     // The user starts over: the old intent is finished, so its handle gets a new key.
     if (typeof options.intentKey === "object") options.intentKey.renew();
+    setHeld(undefined);
     resetMutation();
   }, [resetMutation, options.intentKey]);
-  return { ...m, mutate, mutateAsync, reset };
+  return {
+    ...m,
+    ...(withheld ? { data: held } : {}),
+    mutate,
+    mutateAsync,
+    reset,
+  } as OversightWrite<K>;
 }
 
 /**

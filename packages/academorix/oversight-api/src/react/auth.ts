@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type MutateOptions,
+  type UseMutationResult,
+} from "@tanstack/react-query";
 
 import type { CallOptions, OversightCalls } from "../contracts/api";
 import type { PortalSession, SessionEndReason } from "../contracts/auth";
 import { isUnauthenticated } from "../core/errors";
 import { sessionExpiry, type SessionExpiry } from "../core/session-expiry";
+import { createWithheld, deliverWithheld, isWithheldCall, settleWithheld } from "../core/withheld";
 import { useOversightApi } from "./context";
 import { oversightKey, refreshOversight, useOversightRead, useOversightWrite } from "./hooks";
 import { useSession } from "./session";
@@ -21,6 +28,9 @@ type Call = keyof OversightCalls;
 type Arg<K extends Call> = Parameters<OversightCalls[K]>[0];
 type Result<K extends Call> = Awaited<ReturnType<OversightCalls[K]>>;
 
+/** A copy per call (an object even for a call with no input): the key an answer is parked under. */
+const own = <I>(input: I) => ({ ...(input as object) }) as I & object;
+
 /**
  * A call bound to its own `state` (no idempotency key, repeating it is how a reload works). The
  * reads it changes are asked again when it settles: `"all"` for the calls that make or end a
@@ -32,13 +42,54 @@ export function useAuthCall<K extends Call>(
 ) {
   const api = useOversightApi();
   const qc = useQueryClient();
-  return useMutation<Result<K>, unknown, Arg<K>>({
-    mutationFn: (input) =>
-      (api[method] as unknown as (input: unknown, options?: CallOptions) => Promise<Result<K>>)(
-        input,
-      ),
+  // The answer of a sign-in step is a single-use handle (a state, a provider link, a passkey or
+  // step-up challenge): it is never kept by the mutation cache (core/withheld.ts), only by this hook.
+  const withheld = isWithheldCall(method);
+  const [parked] = useState(() => createWithheld<Result<K>>());
+  const [held, setHeld] = useState<Result<K> | undefined>(undefined);
+  const call = (input: Arg<K>) =>
+    (api[method] as unknown as (input: unknown, options?: CallOptions) => Promise<Result<K>>)(
+      input,
+    );
+  const m = useMutation<Result<K> | undefined, unknown, Arg<K>>({
+    mutationFn: (withheld ? parked.withhold(call as never, setHeld) : call) as never,
+    gcTime: withheld ? 0 : undefined,
     onSettled: () => (refreshes === "none" ? undefined : refreshOversight(qc, refreshes)),
   });
+  const { mutate: run, mutateAsync: runAsync, reset: resetMutation } = m;
+  const mutate = useCallback(
+    (input: Arg<K>, callbacks?: object) => {
+      if (!withheld) return run(input, callbacks as never);
+      const copy = own(input);
+      return run(copy, deliverWithheld(parked, copy, (callbacks ?? {}) as never) as never);
+    },
+    [run, withheld, parked],
+  );
+  const mutateAsync = useCallback(
+    (input: Arg<K>, callbacks?: object) => {
+      if (!withheld) return runAsync(input, callbacks as never) as Promise<Result<K>>;
+      const copy = own(input);
+      return settleWithheld(parked, copy, runAsync(copy), (callbacks ?? {}) as never);
+    },
+    [runAsync, withheld, parked],
+  );
+  const reset = useCallback(() => {
+    setHeld(undefined);
+    resetMutation();
+  }, [resetMutation]);
+  return {
+    ...m,
+    ...(withheld ? { data: held } : {}),
+    mutate,
+    mutateAsync,
+    reset,
+  } as unknown as Omit<UseMutationResult<Result<K>, unknown, Arg<K>>, "mutate" | "mutateAsync"> & {
+    mutate: (input: Arg<K>, options?: MutateOptions<Result<K>, unknown, Arg<K>, unknown>) => void;
+    mutateAsync: (
+      input: Arg<K>,
+      options?: MutateOptions<Result<K>, unknown, Arg<K>, unknown>,
+    ) => Promise<Result<K>>;
+  };
 }
 
 /* ---- Before a session --------------------------------------------------------------------- */

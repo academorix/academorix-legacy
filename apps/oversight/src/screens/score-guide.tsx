@@ -4,6 +4,7 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { useSearchParams } from "react-router";
 
 import { GateChip, Ltr, useCaseWords } from "@/components/case-kit";
+import { ChartFigure } from "@/components/chart-figure";
 import { DataTable, type Column } from "@/components/data-table";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -127,7 +128,7 @@ export function ScoreGuideBody({
   session: OversightSession;
 }) {
   const { t, text, band } = useI18n();
-  const { n, date, month: monthName } = useFmt();
+  const { n, date, month: monthName, monthYear, change: changeOf } = useFmt();
   const words = useCaseWords();
   const authority = session.authority.shortName;
   const c = guide.computation;
@@ -292,22 +293,40 @@ export function ScoreGuideBody({
 
       {guide.history.length ? (
         <Panel title={t("oversight.scoreGuide.history")}>
-          <Ltr>
-            <BarChart
-              aria-label={t("oversight.scoreGuide.history")}
-              data={guide.history.map((m) => ({ month: monthName(m.month), score: m.score }))}
-              height={140}
-            >
-              <BarChart.XAxis dataKey="month" tickMargin={6} />
-              <BarChart.Bar
-                dataKey="score"
-                fill="var(--mark)"
-                isAnimationActive={false}
-                maxBarSize={32}
-                radius={[2, 2, 0, 0]}
-              />
-            </BarChart>
-          </Ltr>
+          <ChartFigure
+            summary={t("oversight.scoreGuide.historySummary", {
+              from: monthYear(guide.history[0]!.month),
+              to: monthYear(guide.history[guide.history.length - 1]!.month),
+              first: n(guide.history[0]!.score),
+              last: n(guide.history[guide.history.length - 1]!.score),
+              change: changeOf(
+                guide.history[0]!.score,
+                guide.history[guide.history.length - 1]!.score,
+              ),
+            })}
+            table={{
+              head: [t("oversight.chart.month"), t("oversight.scorecard.score")],
+              rows: guide.history.map((m) => [monthYear(m.month), n(m.score)]),
+            }}
+            title={t("oversight.scoreGuide.history")}
+          >
+            <Ltr>
+              <BarChart
+                aria-label={t("oversight.scoreGuide.history")}
+                data={guide.history.map((m) => ({ month: monthName(m.month), score: m.score }))}
+                height={140}
+              >
+                <BarChart.XAxis dataKey="month" tickMargin={6} />
+                <BarChart.Bar
+                  dataKey="score"
+                  fill="var(--mark)"
+                  isAnimationActive={false}
+                  maxBarSize={32}
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
+            </Ltr>
+          </ChartFigure>
           {packChange ? (
             <p className="mt-3 text-sm">
               {t("oversight.scoreGuide.history.pack", {

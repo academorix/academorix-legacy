@@ -26,6 +26,13 @@ export function useFmt() {
         format.date(iso, { weekday: "long", day: "numeric", month: "short", year: "numeric" }),
       /** "Nov" */
       month: (iso: string) => format.date(iso, { month: "short" }),
+      /** "Nov 2026" */
+      monthYear: (iso: string) => format.date(iso, { month: "short", year: "numeric" }),
+      /** A change between two figures with its sign: +3, −2, 0 (a true minus sign). */
+      change: (from: number, to: number) => {
+        const d = to - from;
+        return `${d > 0 ? "+" : d < 0 ? "\u2212" : ""}${format.number(Math.abs(d))}`;
+      },
       /** "16:40" */
       time: (iso: string) =>
         // The shared formatter defaults to `timeStyle`, which cannot be mixed with parts.

@@ -7,6 +7,7 @@ import { Disclosure } from "@heroui/react";
 
 import { StandardValueText, useSourceLine } from "@/components/academy-kit";
 import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
+import { ChartFigure } from "@/components/chart-figure";
 import { DataTable, type Column } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -193,37 +194,54 @@ function Pillar({
 
 function History({ card }: { card: ScorecardView }) {
   const { t, format } = useI18n();
-  const { month, n } = useFmt();
+  const { month, monthYear, n, change } = useFmt();
   if (!card.history.length) return null;
   const pack = card.history.find((m) => m.packChange);
   const low = Math.min(...card.history.map((m) => m.score));
+  const first = card.history[0]!;
+  const last = card.history[card.history.length - 1]!;
   return (
     <Panel title={t("oversight.scorecard.history")}>
-      <div dir="ltr">
-        <AreaChart
-          aria-label={t("oversight.scorecard.history")}
-          data={card.history.map((m) => ({ month: month(m.month), score: m.score }))}
-          height={200}
-        >
-          <AreaChart.Grid vertical={false} />
-          <AreaChart.XAxis dataKey="month" minTickGap={16} tickMargin={8} />
-          <AreaChart.YAxis
-            domain={[Math.max(0, Math.floor((low - 10) / 10) * 10), 100]}
-            width={36}
-          />
-          <AreaChart.Area
-            dot
-            dataKey="score"
-            fill="transparent"
-            isAnimationActive={false}
-            name={t("oversight.scorecard.score")}
-            stroke="var(--mark)"
-            strokeWidth={2}
-            type="monotone"
-          />
-          <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
-        </AreaChart>
-      </div>
+      <ChartFigure
+        summary={t("oversight.scorecard.historySummary", {
+          from: monthYear(first.month),
+          to: monthYear(last.month),
+          first: n(first.score),
+          last: n(last.score),
+          change: change(first.score, last.score),
+        })}
+        table={{
+          head: [t("oversight.chart.month"), t("oversight.scorecard.score")],
+          rows: card.history.map((m) => [monthYear(m.month), n(m.score)]),
+        }}
+        title={t("oversight.scorecard.history")}
+      >
+        <div dir="ltr">
+          <AreaChart
+            aria-label={t("oversight.scorecard.history")}
+            data={card.history.map((m) => ({ month: month(m.month), score: m.score }))}
+            height={200}
+          >
+            <AreaChart.Grid vertical={false} />
+            <AreaChart.XAxis dataKey="month" minTickGap={16} tickMargin={8} />
+            <AreaChart.YAxis
+              domain={[Math.max(0, Math.floor((low - 10) / 10) * 10), 100]}
+              width={36}
+            />
+            <AreaChart.Area
+              dot
+              dataKey="score"
+              fill="transparent"
+              isAnimationActive={false}
+              name={t("oversight.scorecard.score")}
+              stroke="var(--mark)"
+              strokeWidth={2}
+              type="monotone"
+            />
+            <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
+          </AreaChart>
+        </div>
+      </ChartFigure>
       <p className="mt-3 text-xs text-muted">
         {pack
           ? t("oversight.scorecard.packMarker", {

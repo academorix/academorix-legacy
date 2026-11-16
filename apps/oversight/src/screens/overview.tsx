@@ -14,13 +14,13 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
-import { BAND_ORDER, BandsTableSheet } from "@/components/bands-table-sheet";
+import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
-import { FigureMenu } from "@/components/figure-menu";
 import { KpiTile, KpiTiles, type KpiMenu } from "@/components/kpi";
 import {
   AsOfLine,
+  BAND_ORDER,
   BandsBar,
   CountValue,
   DataBar,
@@ -36,13 +36,12 @@ import {
 import { useAssistantPanel } from "@/lib/assistant";
 import { useAddressValue } from "@/lib/address";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
 import { isBuilt } from "@/lib/nav";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
-import { ArrowDownToLine, CircleQuestion, Clock, House, ListUl } from "@gravity-ui/icons";
+import { Clock, House } from "@gravity-ui/icons";
 import { Code } from "@/components/public-layout";
 
 /*
@@ -213,74 +212,45 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
 
 function Bands({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t, band } = useI18n();
-  const { n } = useFmt();
+  const { n, time } = useFmt();
   const navigate = useNavigate();
   const bandsExport = useSurfaceExport(session, "bands");
-  const routeSheet = useRouteSheet();
-  const asTable = routeSheet.sheet?.name === "bands-table";
   const b = data.bands;
   const total = BAND_ORDER.reduce((sum, key) => sum + b[key], 0);
-  // The figure's own menu (board CcAiOff): the table, the academies, the file and the working.
-  const menu = [
-    {
-      id: "table",
-      label: t("oversight.overview.bandsMenu.table"),
-      icon: <ListUl aria-hidden className="size-4" />,
-      onAction: () => routeSheet.open("bands-table"),
-    },
-    {
-      id: "open",
-      label: t("oversight.overview.bandsMenu.open", { count: total }),
-      icon: <House aria-hidden className="size-4" />,
-      onAction: () => void navigate(data.scope ? `/academies?scope=${data.scope}` : "/academies"),
-    },
-    ...(bandsExport.allowed
-      ? [
-          {
-            id: "csv",
-            label: t("oversight.overview.bandsMenu.csv"),
-            icon: <ArrowDownToLine aria-hidden className="size-4" />,
-            isPending: bandsExport.isPending,
-            onAction: () =>
-              bandsExport.run(
-                () => ({
-                  head: [
-                    t("oversight.overview.bandsTable.band"),
-                    t("oversight.overview.bandsTable.academies"),
-                  ],
-                  rows: [
-                    ...BAND_ORDER.map((key) => [band(key), n(b[key])]),
-                    [t("oversight.overview.bandsTable.total"), n(total)],
-                  ],
-                }),
-                "bands-of-academies",
-              ),
-          },
-        ]
-      : []),
-    ...(session.can.sections.includes("academies")
-      ? [
-          {
-            id: "how",
-            label: t("oversight.overview.bandsMenu.how"),
-            icon: <CircleQuestion aria-hidden className="size-4" />,
-            onAction: () => void navigate("/standards/score"),
-          },
-        ]
-      : []),
-  ];
   return (
-    <Panel
-      aside={
-        <span className="flex items-center gap-2">
-          <AsOfLine at={data.asOf.at} />
-          <FigureMenu items={menu} label={t("oversight.overview.bandsMenu")} />
-        </span>
-      }
-      title={t("oversight.overview.bands")}
-    >
-      {asTable ? <BandsTableSheet bands={b} onClose={routeSheet.close} /> : null}
-      <BandsBar large mix={b} />
+    <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
+      <ChartFigure
+        csv={{ exporting: bandsExport, fileName: "bands-of-academies" }}
+        extra={[
+          {
+            id: "open",
+            label: t("oversight.overview.bandsMenu.open", { count: total }),
+            icon: <House aria-hidden className="size-4" />,
+            onAction: () =>
+              void navigate(data.scope ? `/academies?scope=${data.scope}` : "/academies"),
+          },
+        ]}
+        how={session.can.sections.includes("academies") ? "/standards/score" : undefined}
+        menuLabel={t("oversight.overview.bandsMenu")}
+        summary={t("oversight.overview.bandsSummary", {
+          total: n(total),
+          mix: BAND_ORDER.map((key) => `${band(key)} ${n(b[key])}`).join(", "),
+          time: time(data.asOf.at),
+        })}
+        table={{
+          head: [
+            t("oversight.overview.bandsTable.band"),
+            t("oversight.overview.bandsTable.academies"),
+          ],
+          rows: [
+            ...BAND_ORDER.map((key) => [band(key), n(b[key])]),
+            [t("oversight.overview.bandsTable.total"), n(total)],
+          ],
+        }}
+        title={t("oversight.overview.bands")}
+      >
+        <BandsBar large mix={b} />
+      </ChartFigure>
       <div className="mt-5 grid grid-cols-3 gap-4">
         <Stat
           hint={t("oversight.overview.scoredHint")}
@@ -384,52 +354,87 @@ function Ltr({ children }: { children: ReactNode }) {
 
 const BINS = ["30", "40", "50", "60", "70", "80", "90"];
 
-function ScoresByOffice({ data }: { data: OverviewView }) {
+function ScoresByOffice({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
+  const exporting = useSurfaceExport(session, "overview");
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.scoresByOffice")}>
       <div className="grid gap-5 md:grid-cols-3">
-        {data.scoresByOffice.map((o) => (
-          <div key={o.officeId} className="min-w-0">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="truncate font-semibold">
-                <EntityLink entity={{ kind: "office", id: o.officeId }}>
-                  {names.office(o.officeId)}
-                </EntityLink>
-              </p>
-              <p className="text-sm whitespace-nowrap">
-                <span className="text-muted">{t("oversight.overview.median")}</span>{" "}
-                <b className="font-semibold">{n(o.median)}</b>
-              </p>
-            </div>
-            <p className="mb-2 text-xs text-muted">
-              {t("oversight.overview.officeCount", {
-                academies: n(o.academies),
-                scored: n(o.scored),
-              })}
-            </p>
-            <Ltr>
-              <BarChart
-                aria-label={t("oversight.overview.histogramLabel", {
-                  office: names.office(o.officeId),
+        {data.scoresByOffice.map((o) => {
+          const office = names.office(o.officeId);
+          const mode = o.histogram.reduce(
+            (best, count, i) => (count > o.histogram[best]! ? i : best),
+            0,
+          );
+          const ranges = BINS.map((from, i) =>
+            i === BINS.length - 1 ? `${from}\u2013100` : `${from}\u2013${Number(BINS[i + 1]) - 1}`,
+          );
+          const params = {
+            office,
+            academies: n(o.academies),
+            scored: n(o.scored),
+            median: n(o.median),
+          };
+          return (
+            <div key={o.officeId} className="min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="truncate font-semibold">
+                  <EntityLink entity={{ kind: "office", id: o.officeId }}>{office}</EntityLink>
+                </p>
+                <p className="text-sm whitespace-nowrap">
+                  <span className="text-muted">{t("oversight.overview.median")}</span>{" "}
+                  <b className="font-semibold">{n(o.median)}</b>
+                </p>
+              </div>
+              <p className="mb-2 text-xs text-muted">
+                {t("oversight.overview.officeCount", {
+                  academies: n(o.academies),
+                  scored: n(o.scored),
                 })}
-                data={o.histogram.map((count, i) => ({ bin: BINS[i]!, count }))}
-                height={120}
+              </p>
+              <ChartFigure
+                csv={{ exporting, fileName: `scores-${o.officeId}` }}
+                how="/standards/score"
+                summary={
+                  o.histogram[mode]
+                    ? t("oversight.overview.histogramSummary", {
+                        ...params,
+                        range: ranges[mode]!,
+                        count: o.histogram[mode]!,
+                      })
+                    : t("oversight.overview.histogramSummaryNone", params)
+                }
+                table={{
+                  head: [
+                    t("oversight.overview.histogramRange"),
+                    t("oversight.overview.bandsTable.academies"),
+                  ],
+                  rows: o.histogram.map((count, i) => [ranges[i]!, n(count)]),
+                }}
+                title={t("oversight.overview.histogramTitle", { office })}
               >
-                <BarChart.XAxis dataKey="bin" tickMargin={6} />
-                <BarChart.Bar
-                  dataKey="count"
-                  fill="var(--mark)"
-                  isAnimationActive={false}
-                  maxBarSize={22}
-                  radius={[2, 2, 0, 0]}
-                />
-              </BarChart>
-            </Ltr>
-          </div>
-        ))}
+                <Ltr>
+                  <BarChart
+                    aria-label={t("oversight.overview.histogramLabel", { office })}
+                    data={o.histogram.map((count, i) => ({ bin: BINS[i]!, count }))}
+                    height={120}
+                  >
+                    <BarChart.XAxis dataKey="bin" tickMargin={6} />
+                    <BarChart.Bar
+                      dataKey="count"
+                      fill="var(--mark)"
+                      isAnimationActive={false}
+                      maxBarSize={22}
+                      radius={[2, 2, 0, 0]}
+                    />
+                  </BarChart>
+                </Ltr>
+              </ChartFigure>
+            </div>
+          );
+        })}
       </div>
       <p className="mt-3 text-xs text-muted">{t("oversight.overview.scoresNote")}</p>
     </Panel>
@@ -656,34 +661,58 @@ function Work({ data }: { data: OverviewView }) {
   );
 }
 
-function Trend({ data }: { data: OverviewView }) {
+function Trend({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t } = useI18n();
-  const { month } = useFmt();
+  const { month, monthYear, n, change } = useFmt();
+  const exporting = useSurfaceExport(session, "overview");
   const pack = data.trend.find((p) => p.packChange);
+  const first = data.trend[0];
+  const last = data.trend[data.trend.length - 1];
   return (
     <Panel title={t("oversight.overview.trend")}>
-      <Ltr>
-        <AreaChart
-          aria-label={t("oversight.overview.trend")}
-          data={data.trend.map((p) => ({ month: month(p.month), median: p.median }))}
-          height={200}
-        >
-          <AreaChart.Grid vertical={false} />
-          <AreaChart.XAxis dataKey="month" minTickGap={16} tickMargin={8} />
-          <AreaChart.YAxis domain={[40, 100]} width={36} />
-          <AreaChart.Area
-            dataKey="median"
-            dot
-            fill="transparent"
-            isAnimationActive={false}
-            name={t("oversight.overview.median")}
-            stroke="var(--mark)"
-            strokeWidth={2}
-            type="monotone"
-          />
-          <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
-        </AreaChart>
-      </Ltr>
+      <ChartFigure
+        csv={{ exporting, fileName: "median-score-by-month" }}
+        how="/standards/score"
+        summary={
+          first && last
+            ? t("oversight.overview.trendSummary", {
+                from: monthYear(first.month),
+                to: monthYear(last.month),
+                first: n(first.median),
+                last: n(last.median),
+                change: change(first.median, last.median),
+              })
+            : t("oversight.overview.trend")
+        }
+        table={{
+          head: [t("oversight.chart.month"), t("oversight.overview.median")],
+          rows: data.trend.map((p) => [monthYear(p.month), n(p.median)]),
+        }}
+        title={t("oversight.overview.trend")}
+      >
+        <Ltr>
+          <AreaChart
+            aria-label={t("oversight.overview.trend")}
+            data={data.trend.map((p) => ({ month: month(p.month), median: p.median }))}
+            height={200}
+          >
+            <AreaChart.Grid vertical={false} />
+            <AreaChart.XAxis dataKey="month" minTickGap={16} tickMargin={8} />
+            <AreaChart.YAxis domain={[40, 100]} width={36} />
+            <AreaChart.Area
+              dataKey="median"
+              dot
+              fill="transparent"
+              isAnimationActive={false}
+              name={t("oversight.overview.median")}
+              stroke="var(--mark)"
+              strokeWidth={2}
+              type="monotone"
+            />
+            <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
+          </AreaChart>
+        </Ltr>
+      </ChartFigure>
       <p className="mt-3 text-xs text-muted">
         {pack
           ? t("oversight.overview.trendPack", {
@@ -851,13 +880,13 @@ function OverviewFigures({ session }: { session: OversightSession }) {
               <Bands data={d} session={session} />
               <Expiring data={d} />
             </div>
-            <ScoresByOffice data={d} />
+            <ScoresByOffice data={d} session={session} />
             <Participation data={d} />
             <div className="grid gap-4 lg:grid-cols-2">
               <Safety data={d} />
               <Work data={d} />
             </div>
-            <Trend data={d} />
+            <Trend data={d} session={session} />
           </div>
         )}
       </QueryState>

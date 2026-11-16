@@ -388,6 +388,9 @@ export function OrgTile({
   );
 }
 
+/** The bands in the order every figure lists them. */
+export const BAND_ORDER = ["meets", "improving", "below", "provisional"] as const;
+
 /** The four bands as one bar, each part with its own shape in the legend beside it. */
 const BAND_BAR: readonly { key: keyof BandMix; fill: string; shape: string }[] = [
   { key: "meets", fill: "bg-success", shape: "rounded-full" },

@@ -121,7 +121,6 @@ export const ROUTE_SHEETS = [
   "add-academy",
   "alert-rules",
   "standard-versions",
-  "bands-table",
   "report-schedule",
   "lead-contact",
 ] as const;

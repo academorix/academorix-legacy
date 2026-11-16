@@ -20,6 +20,7 @@ import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
 import { OfficialLine } from "@/components/case-kit";
+import { ChartFigure } from "@/components/chart-figure";
 import { DataTable, type Column } from "@/components/data-table";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -310,54 +311,98 @@ function GirlsShare({ view }: { view: ParticipationView }) {
 
 function Trend({ view }: { view: ParticipationView }) {
   const { t } = useI18n();
-  const { month } = useFmt();
+  const { month, monthYear } = useFmt();
   const names = useNames();
+  const text = usePrivacyText();
   const place = view.applied.scope
     ? names.scope(view.applied.scope)
     : t("oversight.participation.table.everywhere");
   const hasGirls = view.trend.some((p) => p.girls !== null);
+  const first = view.trend[0];
+  const last = view.trend[view.trend.length - 1];
+  // Suppressed or banded points print as the server cut them ("Fewer than 6"), never as a number.
+  const girlsAt = (p: (typeof view.trend)[number]) => (p.girls ? text.count(p.girls) : "\u2013");
   return (
     <Panel title={t("oversight.participation.trend.title")}>
       <p className="mb-3 text-xs text-muted">{t("oversight.participation.trend.sub", { place })}</p>
-      <div dir="ltr">
-        <AreaChart
-          aria-label={t("oversight.participation.trend.title")}
-          data={view.trend.map((p) => ({
-            month: month(p.month),
-            all: num(p.all),
-            girls: p.girls ? num(p.girls) : null,
-          }))}
-          height={220}
-        >
-          <AreaChart.Grid vertical={false} />
-          <AreaChart.XAxis dataKey="month" minTickGap={24} tickMargin={8} />
-          <AreaChart.YAxis width={48} />
-          <AreaChart.Area
-            dataKey="all"
-            dot={false}
-            fill="transparent"
-            isAnimationActive={false}
-            name={t("oversight.participation.trend.all")}
-            stroke="var(--mark)"
-            strokeWidth={2}
-            type="monotone"
-          />
-          {hasGirls ? (
+      <ChartFigure
+        legend={[
+          { label: t("oversight.participation.trend.all"), line: "solid" },
+          ...(hasGirls
+            ? [{ label: t("oversight.participation.trend.girls"), line: "dashed" as const }]
+            : []),
+        ]}
+        summary={
+          first && last
+            ? `${t("oversight.participation.trend.summary", {
+                place,
+                from: monthYear(first.month),
+                to: monthYear(last.month),
+                first: text.count(first.all),
+                last: text.count(last.all),
+              })}${
+                hasGirls && last.girls
+                  ? ` ${t("oversight.participation.trend.summaryGirls", {
+                      girls: text.count(last.girls),
+                    })}`
+                  : ""
+              }`
+            : t("oversight.participation.trend.title")
+        }
+        table={{
+          head: [
+            t("oversight.chart.month"),
+            t("oversight.participation.trend.all"),
+            ...(hasGirls ? [t("oversight.participation.trend.girls")] : []),
+          ],
+          rows: view.trend.map((p) => [
+            monthYear(p.month),
+            text.count(p.all),
+            ...(hasGirls ? [girlsAt(p)] : []),
+          ]),
+        }}
+        title={t("oversight.participation.trend.title")}
+      >
+        <div dir="ltr">
+          <AreaChart
+            aria-label={t("oversight.participation.trend.title")}
+            data={view.trend.map((p) => ({
+              month: month(p.month),
+              all: num(p.all),
+              girls: p.girls ? num(p.girls) : null,
+            }))}
+            height={220}
+          >
+            <AreaChart.Grid vertical={false} />
+            <AreaChart.XAxis dataKey="month" minTickGap={24} tickMargin={8} />
+            <AreaChart.YAxis width={48} />
             <AreaChart.Area
-              dataKey="girls"
+              dataKey="all"
               dot={false}
               fill="transparent"
               isAnimationActive={false}
-              name={t("oversight.participation.trend.girls")}
-              stroke="var(--foreground)"
-              strokeDasharray="4 3"
+              name={t("oversight.participation.trend.all")}
+              stroke="var(--mark)"
               strokeWidth={2}
               type="monotone"
             />
-          ) : null}
-          <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
-        </AreaChart>
-      </div>
+            {hasGirls ? (
+              <AreaChart.Area
+                dataKey="girls"
+                dot={false}
+                fill="transparent"
+                isAnimationActive={false}
+                name={t("oversight.participation.trend.girls")}
+                stroke="var(--foreground)"
+                strokeDasharray="4 3"
+                strokeWidth={2}
+                type="monotone"
+              />
+            ) : null}
+            <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
+          </AreaChart>
+        </div>
+      </ChartFigure>
     </Panel>
   );
 }

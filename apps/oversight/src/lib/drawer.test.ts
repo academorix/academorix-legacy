@@ -99,7 +99,6 @@ test("every viewing and form sheet of a page has its own name in the address", (
   for (const name of [
     "alert-rules",
     "standard-versions",
-    "bands-table",
     "report-schedule",
     "lead-contact",
   ] as const) {

@@ -9,6 +9,7 @@ import { useNavigate } from "react-router";
 
 import { useAlertsWords } from "@/components/alert-kit";
 import { Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
+import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
 import {
   BandChip,
@@ -43,7 +44,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function AlertDrawerBody({ e }: { e: AlertEntity }) {
   const { t, td, text } = useI18n();
-  const { n, date, time, day } = useFmt();
+  const { n, date, time, day, change } = useFmt();
   const names = useNames();
   const words = useAlertsWords();
   const caseWords = useCaseWords();
@@ -166,31 +167,46 @@ export function AlertDrawerBody({ e }: { e: AlertEntity }) {
 
       {d.history.length ? (
         <Section title={t("oversight.alerts.drawer.history")}>
-          <Ltr>
-            <BarChart
-              aria-label={t("oversight.alerts.drawer.historyLabel", {
-                from: day(d.history[0]!.weekOf),
-                to: day(d.history[d.history.length - 1]!.weekOf),
-              })}
-              data={d.history.map((h, i) => ({
-                week:
-                  i === d.history.length - 1
-                    ? t("oversight.alerts.drawer.historyNow")
-                    : day(h.weekOf),
-                value: h.value,
-              }))}
-              height={120}
-            >
-              <BarChart.XAxis dataKey="week" tickMargin={6} />
-              <BarChart.Bar
-                dataKey="value"
-                fill="var(--mark)"
-                isAnimationActive={false}
-                maxBarSize={28}
-                radius={[2, 2, 0, 0]}
-              />
-            </BarChart>
-          </Ltr>
+          <ChartFigure
+            summary={t("oversight.alerts.drawer.historySummary", {
+              from: day(d.history[0]!.weekOf),
+              to: day(d.history[d.history.length - 1]!.weekOf),
+              first: n(d.history[0]!.value),
+              last: n(d.history[d.history.length - 1]!.value),
+              change: change(d.history[0]!.value, d.history[d.history.length - 1]!.value),
+            })}
+            table={{
+              head: [t("oversight.chart.week"), t("oversight.chart.value")],
+              rows: d.history.map((h) => [day(h.weekOf), n(h.value)]),
+            }}
+            title={t("oversight.alerts.drawer.history")}
+          >
+            <Ltr>
+              <BarChart
+                aria-label={t("oversight.alerts.drawer.historyLabel", {
+                  from: day(d.history[0]!.weekOf),
+                  to: day(d.history[d.history.length - 1]!.weekOf),
+                })}
+                data={d.history.map((h, i) => ({
+                  week:
+                    i === d.history.length - 1
+                      ? t("oversight.alerts.drawer.historyNow")
+                      : day(h.weekOf),
+                  value: h.value,
+                }))}
+                height={120}
+              >
+                <BarChart.XAxis dataKey="week" tickMargin={6} />
+                <BarChart.Bar
+                  dataKey="value"
+                  fill="var(--mark)"
+                  isAnimationActive={false}
+                  maxBarSize={28}
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
+            </Ltr>
+          </ChartFigure>
         </Section>
       ) : null}
 

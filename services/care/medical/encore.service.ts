@@ -8,6 +8,7 @@ import {
   readOnlyGuard,
 } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * medical — special-category data in its own database: the medical card, the profile extension
@@ -19,6 +20,7 @@ import { supportRecorder } from "./support-recorder";
  */
 export default new Service("medical", {
   middlewares: [
+    principalGuard,
     readOnlyAuthExposed,
     readOnlyAuthInternal,
     humanOnly,

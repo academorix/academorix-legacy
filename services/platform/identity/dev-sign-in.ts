@@ -49,6 +49,12 @@ interface DevSignInRequest {
   email: string;
   /** Local only: the session counts as signed in with a second factor (see devSessionFactor). */
   secondFactor?: boolean;
+  /**
+   * Local only: the session counts as made with this method (sign-in by realm: an authority host
+   * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
+   * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
+   */
+  method?: "passkey" | "sso";
 }
 
 interface DevSignInResult {
@@ -75,6 +81,14 @@ export const devSignIn = api(
     // After the create hook, which stamps the factor of the endpoint that made the session (none).
     if (factor)
       await db.exec`UPDATE session SET "secondFactor" = ${factor} WHERE id = ${session.id}`;
+    // Sign-in by realm: the method a realm host checks (local / test only, like everything here).
+    if (req.method === "passkey")
+      await db.exec`
+        UPDATE session SET "signInMethod" = 'passkey', "secondFactor" = 'passkey', "secondFactorAt" = now()
+        WHERE id = ${session.id}`;
+    else if (req.method === "sso")
+      await db.exec`
+        UPDATE session SET "signInMethod" = 'sso', "providerMfa" = true WHERE id = ${session.id}`;
     info("dev session minted", { emailDomain: email.split("@")[1] ?? "", factor: !!factor });
     return { token: session.token, userId: toPublicId("user", user.id) };
   },

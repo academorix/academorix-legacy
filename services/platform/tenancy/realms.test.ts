@@ -11,6 +11,7 @@ import {
   signInContextFor,
   toWire,
   verifyRealmHost,
+  SWEEP_FAILURES,
   type HostCheckDeps,
 } from "./realms";
 import { slugAvailability } from "./signup";
@@ -354,6 +355,30 @@ describe("sign-in context by host", () => {
     ).toBe("invalid_argument");
   });
 
+  it("keeps a verified host through DNS blips in the daily sweep, then lets it go", async () => {
+    const host = `blip-${testSlug("b")}.example.org`;
+    const a = await tenancy.addOrganizationHost({ id: A.id, host }, { authData: A.owner.auth });
+    const aUuid = fromPublicId("account", A.id);
+    await verifyRealmHost(
+      "organization",
+      aUuid,
+      host,
+      deps(dnsFor(host, tokenOf(a.txtValue), TARGET)),
+    );
+    const silent: Resolver = {
+      txt: async () => [],
+      cname: async () => [],
+      addresses: async () => [],
+    };
+    for (let i = 1; i < SWEEP_FAILURES; i++) {
+      const r = await verifyRealmHost("organization", aUuid, host, deps(silent), { sweep: true });
+      expect(r.status).toBe("verified");
+    }
+    const last = await verifyRealmHost("organization", aUuid, host, deps(silent), { sweep: true });
+    expect(last).toMatchObject({ status: "pending", lastProblem: "txt_missing" });
+    expect(await resolveRealm(host, MAP)).toBeNull();
+  });
+
   it("refuses an apex host and a malformed one", async () => {
     expect(
       await code(
@@ -424,7 +449,7 @@ describe("authorities", () => {
     expect(id).toMatch(/^aut_/);
   });
 
-  it("draws the authority's sign-in from its verified host; officials may use passwords", async () => {
+  it("draws the authority's sign-in from its verified host; officials never get a password", async () => {
     const ctx = await signInContextFor(host, { map: MAP });
     expect(ctx).toMatchObject({
       outcome: "found",
@@ -438,7 +463,7 @@ describe("authorities", () => {
       languages: ["en", "ar"],
       environment: "beta",
     });
-    expect(ctx.outcome === "found" && ctx.methods.allowed).toContain("password");
+    expect(ctx.outcome === "found" && ctx.methods.allowed).toEqual(["passkey"]);
     expect(JSON.stringify(ctx)).not.toMatch(NO_IDS);
   });
 

@@ -34,6 +34,10 @@ ALTER TABLE accounts ADD COLUMN previous_slug_until timestamptz NULL;
 CREATE INDEX accounts_previous_slug ON accounts (previous_slug) WHERE previous_slug IS NOT NULL;
 CREATE UNIQUE INDEX accounts_slug_unique ON accounts (slug) WHERE slug IS NOT NULL;
 
+-- An organization member made by single sign-on or SCIM (`sso`) can be changed or removed by
+-- them; a member an owner added (NULL) never is (sso-members.ts).
+ALTER TABLE account_members ADD COLUMN source text NULL CHECK (source IS NULL OR source = 'sso');
+
 CREATE TABLE authorities (
   id          uuid PRIMARY KEY,                  -- UUIDv7; public id aut_…
   slug        text NOT NULL UNIQUE CHECK (slug = lower(slug)),
@@ -63,6 +67,8 @@ CREATE TABLE realm_hosts (
   status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified')),
   last_problem       text NULL,                  -- txt_missing | txt_mismatch | not_routed | taken
   last_checked_at    timestamptz NULL,
+  -- Consecutive failed re-checks of a verified host: one DNS blip never demotes it (realms.ts).
+  failed_checks      int NOT NULL DEFAULT 0,
   verified_at        timestamptz NULL,
   cf_hostname_id     text NULL,                  -- Cloudflare for SaaS custom hostname (ADR 0014 §7)
   cf_error           text NULL,

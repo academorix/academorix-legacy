@@ -27,6 +27,8 @@ export const AccountMemberRow = defineEntity({
     academyIds: p.array().columnType("text[]").nullable(),
     /** Who added the member (`usr_…`); null for the founder and the backfill. */
     addedBy: p.text().nullable(),
+    /** `sso` when single sign-on or SCIM made the member (sso-members.ts); null otherwise. */
+    source: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

@@ -4,6 +4,7 @@ import {
   classifyHost,
   cleanHostname,
   defaultSignInPolicy,
+  effectiveSignInPolicy,
   normalizeWorkspaceSlug,
   orgCan,
   parseSignInPolicy,
@@ -19,8 +20,10 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
+import { identity } from "~encore/clients";
 import { info, warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -276,8 +279,9 @@ export async function profileOf(kind: ProfiledRealmKind, realmUuid: string): Pro
 }
 
 /** Whether the realm has a single-sign-on connection whose last test passed (step d). */
-async function hasTestedSso(_kind: ProfiledRealmKind, _realmUuid: string): Promise<boolean> {
-  return false;
+async function hasTestedSso(kind: ProfiledRealmKind, realmUuid: string): Promise<boolean> {
+  const id = toPublicId(kind === "authority" ? "authority" : "account", realmUuid);
+  return (await identity.ssoReady({ kind, id })).ready;
 }
 
 /** Save a profile under optimistic concurrency (`revision` must match); answers the new one. */
@@ -344,6 +348,13 @@ export async function saveProfile(
  */
 export type SsoButtons = (realm: RealmRef) => Promise<SignInContext["methods"]["sso"]>;
 const noSso: SsoButtons = async () => [];
+
+/** A configured connection's button (identity sso.ts); organizations and authorities only. */
+const liveSso: SsoButtons = async (realm) => {
+  if ((realm.kind !== "organization" && realm.kind !== "authority") || !realm.id) return [];
+  const { buttons } = await identity.ssoButtons({ kind: realm.kind, id: realm.id });
+  return buttons.map((b) => ({ ...b, protocol: b.protocol === "oidc" ? "oidc" : "saml" }));
+};
 
 const pick = (name: Record<string, string> | null | undefined, lang = "en") =>
   (name && (name[lang] ?? Object.values(name)[0])) || "";
@@ -438,7 +449,11 @@ export async function signInContextFor(
         ),
       );
       if (!a) return { outcome: "unknown_host" };
-      const p = await profileOf("authority", uuid);
+      const saved = await profileOf("authority", uuid);
+      const p = {
+        ...saved,
+        policy: effectiveSignInPolicy("authority", saved.policy, sso.length > 0),
+      };
       const langs = p.branding.languages ?? a.languages;
       return base(
         {
@@ -480,7 +495,7 @@ export const signInContext = api(
   async (req: { host: Query<"host"> }): Promise<SignInContextWire> =>
     guard(async () => {
       await hitIp(signupCounters, CONTEXT_IP);
-      return toWire(await signInContextFor(req.host ?? "", { sso: noSso }));
+      return toWire(await signInContextFor(req.host ?? "", { sso: liveSso }));
     }),
 );
 
@@ -649,6 +664,7 @@ interface HostRow {
   verified_at: Date | null;
   cf_hostname_id: string | null;
   live_at: Date | null;
+  failed_checks: number;
 }
 
 const hostWire = (r: HostRow): RealmHostWire => ({
@@ -663,7 +679,10 @@ const hostWire = (r: HostRow): RealmHostWire => ({
   live: !!r.live_at,
 });
 
-const HOST_COLUMNS = `id, host, surface, status, verification_token, last_problem, verified_at, cf_hostname_id, live_at`;
+const HOST_COLUMNS = `id, host, surface, status, verification_token, last_problem, verified_at, cf_hostname_id, live_at, failed_checks`;
+
+/** Consecutive failed daily checks before a verified host goes back to pending. */
+export const SWEEP_FAILURES = 3;
 
 export async function hostsOf(
   kind: ProfiledRealmKind,
@@ -745,6 +764,7 @@ export async function verifyRealmHost(
   realmUuid: string,
   rawHost: string,
   deps: HostCheckDeps = liveHostDeps(),
+  opts: { sweep?: boolean } = {},
 ): Promise<RealmHostWire> {
   const host = cleanHostname(rawHost);
   const orm = await getOrm();
@@ -765,6 +785,24 @@ export async function verifyRealmHost(
     deps.resolver,
   );
   if (!problem && (await tenantByCustomHost(row.host))) problem = "taken";
+  // The daily sweep: a verified host whose record seems gone (a resolver timeout answers the same
+  // as an absent record) keeps working until it failed SWEEP_FAILURES checks in a row. A wrong
+  // TXT value or `taken` is a definite answer and applies at once.
+  if (
+    opts.sweep &&
+    row.status === "verified" &&
+    (problem === "txt_missing" || problem === "not_routed") &&
+    row.failed_checks + 1 < SWEEP_FAILURES
+  ) {
+    const [kept] = await withGlobal(orm, (em) =>
+      em.execute<HostRow[]>(
+        `UPDATE realm_hosts SET failed_checks = failed_checks + 1, last_checked_at = now()
+          WHERE id = ? RETURNING ${HOST_COLUMNS}`,
+        [row.id],
+      ),
+    );
+    return hostWire(kept!);
+  }
   let cf: { id: string | null; live: boolean; error: string | null } = {
     id: row.cf_hostname_id,
     live: !!row.live_at,
@@ -798,7 +836,7 @@ export async function verifyRealmHost(
       // Re-check, under the host's lock, that no academy verified it as a console domain since.
       if (!problem && (await hostHeldByAcademy(em, row.host))) problem = "taken";
       const [r] = await em.execute<HostRow[]>(
-        `UPDATE realm_hosts SET status = ?, last_problem = ?, last_checked_at = now(),
+        `UPDATE realm_hosts SET status = ?, last_problem = ?, last_checked_at = now(), failed_checks = 0,
            verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
            cf_hostname_id = ?, cf_error = ?,
            live_at = CASE WHEN ? THEN coalesce(live_at, now()) ELSE NULL END
@@ -1240,7 +1278,14 @@ export const realmPolicy = api(
     guard(async () => {
       if (req.kind === "organization" || req.kind === "authority") {
         const uuid = tryFromPublicId(req.kind === "authority" ? "authority" : "account", req.id);
-        if (uuid) return { policy: (await profileOf(req.kind, uuid)).policy };
+        if (uuid) {
+          const { policy } = await profileOf(req.kind, uuid);
+          // An authority with a configured connection requires single sign-on (owner, 16 Nov).
+          const connected =
+            req.kind === "authority" &&
+            (await identity.ssoButtons({ kind: req.kind, id: req.id })).buttons.length > 0;
+          return { policy: effectiveSignInPolicy(req.kind, policy, connected) };
+        }
       }
       const kind =
         (["platform", "academy", "ops"] as const).find((k) => k === req.kind) ?? "platform";
@@ -1284,7 +1329,7 @@ export const sweepRealmHosts = api(
       let checked = 0;
       for (const h of due) {
         try {
-          await verifyRealmHost(h.realm_kind, h.realm_id, h.host);
+          await verifyRealmHost(h.realm_kind, h.realm_id, h.host, undefined, { sweep: true });
           checked++;
         } catch (e) {
           warn("tenancy: realm host re-check failed", {
@@ -1301,3 +1346,63 @@ export const _realmHostSweep = new CronJob("tenancy-realm-host-sweep", {
   every: "24h",
   endpoint: sweepRealmHosts,
 });
+
+/**
+ * LOCAL ONLY (Encore's local cloud, development or test): the authority `slug` with its three
+ * hosts written as verified, no DNS. identity's `/dev/seed-authority` calls it for the Oversight
+ * end-to-end fixture. Idempotent. Everywhere else `not_found`.
+ */
+export const devSeedAuthority = api(
+  { expose: false, method: "POST", path: "/internal/dev/tenancy/authority" },
+  async (req: {
+    slug: string;
+    operatorId: string;
+    hosts: { officials: string; register: string; portal: string };
+  }): Promise<{ authorityId: string }> =>
+    guard(async () => {
+      const env = appMeta().environment;
+      if (!(env.cloud === "local" && (env.type === "development" || env.type === "test")))
+        throw coded.notFound("tenancy_not_found", "not found");
+      const orm = await getOrm();
+      let [row] = await withGlobal(orm, (em) =>
+        em.execute<{ id: string }[]>(`SELECT id FROM authorities WHERE slug = ?`, [req.slug]),
+      );
+      if (!row) {
+        const id = uuidv7();
+        await withGlobal(orm, (em) =>
+          em.execute(
+            `INSERT INTO authorities (id, slug, short_name, name, environment, brand, languages, created_by)
+             VALUES (?, ?, ?, ?::jsonb, 'beta', ?::jsonb, string_to_array('en,ar', ','), ?)
+             ON CONFLICT (slug) DO NOTHING`,
+            [
+              id,
+              req.slug,
+              req.slug.toUpperCase(),
+              JSON.stringify({ en: "National Youth Sports Authority" }),
+              JSON.stringify({ accent: "#1f6feb" }),
+              req.operatorId,
+            ],
+          ),
+        );
+        [row] = await withGlobal(orm, (em) =>
+          em.execute<{ id: string }[]>(`SELECT id FROM authorities WHERE slug = ?`, [req.slug]),
+        );
+      }
+      const surfaces = [
+        ["officials", req.hosts.officials],
+        ["register", req.hosts.register],
+        ["portal", req.hosts.portal],
+      ] as const;
+      for (const [surface, host] of surfaces)
+        await withGlobal(orm, (em) =>
+          em.execute(
+            `INSERT INTO realm_hosts (id, host, realm_kind, realm_id, surface, verification_token,
+               status, verified_at, live_at, created_by)
+             VALUES (?, ?, 'authority', ?, ?, 'dev', 'verified', now(), now(), ?)
+             ON CONFLICT (host, realm_kind, realm_id) DO UPDATE SET status = 'verified'`,
+            [uuidv7(), host.toLowerCase(), row!.id, surface, req.operatorId],
+          ),
+        );
+      return { authorityId: toPublicId("authority", row!.id) };
+    }),
+);

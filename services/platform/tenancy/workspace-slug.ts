@@ -47,12 +47,13 @@ export async function slugHeld(
   slug: string,
   exceptId?: string,
   now = new Date(),
-  opts: { ignoreOrganizations?: boolean } = {},
+  opts: { ignoreOrganizations?: boolean; readOnly?: boolean } = {},
 ): Promise<boolean> {
   // One namespace for academies and organizations (realms.ts): every check that leads to a write
   // runs in the writing transaction, so this lock serialises sign-up, provisioning, an academy's
   // address change and an organization's address change until that transaction ends.
-  await lockSlugNamespace(em);
+  // A read-only availability check (sign-up typing) takes no lock.
+  if (!opts.readOnly) await lockSlugNamespace(em);
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,

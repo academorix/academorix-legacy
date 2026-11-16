@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { humanOnly, suspendedGuard } from "../../lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
 
 /**
  * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage
@@ -10,4 +11,6 @@ import { humanOnly, suspendedGuard } from "../../lib/read-only";
  * copy per instance, fans updates out through `site-sync-fanout`, re-admits every member once a
  * minute, and persists through marketing's internal endpoints as the member. Online only.
  */
-export default new Service("site-sync", { middlewares: [humanOnly, suspendedGuard] });
+export default new Service("site-sync", {
+  middlewares: [principalGuard, humanOnly, suspendedGuard],
+});

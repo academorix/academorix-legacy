@@ -1,0 +1,70 @@
+import { uuidv7 } from "@academorix/db";
+import { warn } from "encore.dev/log";
+
+import { db } from "./db";
+
+/*
+ * Recording a security event (sign-in by realm, step f; migration 31). No authz imports: Better
+ * Auth's hooks (better-auth.ts, security-hooks.ts) record through this too. Best effort: a
+ * failure to record never fails what it describes.
+ */
+
+export const SECURITY_ACTIONS = [
+  "sign_in.succeeded",
+  "sign_in.refused",
+  "session.revoked",
+  "session.ended_by_policy",
+  "step_up.succeeded",
+  "step_up.failed",
+  "passkey.added",
+  "passkey.removed",
+  "sso.connection.saved",
+  "sso.connection.tested",
+  "sso.domain.added",
+  "sso.domain.verified",
+  "sso.domain.removed",
+  "sso.scim.enabled",
+  "sso.scim.disabled",
+  "sso.sign_in.refused",
+  "authority.member.invited",
+  "authority.member.joined",
+  "authority.member.changed",
+  "authority.member.removed",
+  "realm_host.session_ended",
+] as const;
+export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
+
+/** Words and counts only: a details value that is not one is dropped. */
+const SAFE_VALUE = /^[A-Za-z0-9_.:-]{0,64}$/;
+
+export interface SecurityEventInput {
+  action: SecurityAction;
+  actorId?: string | null;
+  subjectId?: string | null;
+  realm?: { kind: string; id: string | null } | null;
+  details?: Record<string, string | number | boolean | null>;
+}
+
+export function cleanDetails(d: SecurityEventInput["details"] = {}): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(d).slice(0, 12)) {
+    if (!SAFE_VALUE.test(k)) continue;
+    if (typeof v === "number" || typeof v === "boolean" || v === null) out[k] = v;
+    else if (typeof v === "string" && SAFE_VALUE.test(v)) out[k] = v;
+  }
+  return out;
+}
+
+export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> {
+  try {
+    await db.exec`
+      INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
+      VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
+        ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+  } catch (err) {
+    warn("security event not recorded", {
+      action: e.action,
+      error: err instanceof Error ? err.name : "error",
+    });
+  }
+}

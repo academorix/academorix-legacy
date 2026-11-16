@@ -12,7 +12,8 @@ import type { SiteDocumentV2 } from "./site-v2";
  * the tests read the same answer.
  *
  * What counts: every text of the document (a `SiteText`: titles, bodies, labels, picture
- * descriptions ...) that has words in the default language. A language is ready when it has words
+ * descriptions ...) that has words in the default language; the names of chosen records (a team, a
+ * branch, a coach) are the records' own and not counted. A language is ready when it has words
  * for all of them. English, Arabic and Russian are not special here; the twelve other languages are
  * Beta and carry `beta` (the editor asks the academy to confirm once, `betaConfirmed`).
  */
@@ -51,6 +52,9 @@ export function siteDocumentTexts(doc: SiteDocumentV2): { path: string; text: Si
       out.push({ path, text: v });
       return;
     }
+    // A chosen record (`ref`) carries the record's own public names, written where the record is kept
+    // (a team's name per language), not a text of the page: it is not counted here.
+    if (typeof (v as { ref?: unknown }).ref === "string") return;
     for (const [k, x] of Object.entries(v)) {
       // The fields that are not words: who recorded a permission, refs, ids, the app block.
       if (k === "betaConfirmed" || k === "permission" || k === "ref") continue;

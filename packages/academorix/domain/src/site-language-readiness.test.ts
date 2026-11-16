@@ -48,6 +48,23 @@ describe("publish readiness per language", () => {
     expect(r[2]!.missing).toHaveLength(3);
   });
 
+  it("does not count the names of chosen records, which are written where the record is kept", () => {
+    const doc = base();
+    const hero = doc.pages[0]!.sections[0]!;
+    doc.pages[0]!.sections = [
+      hero,
+      {
+        id: "progs",
+        kind: "programmes",
+        title: { en: "Programmes", ar: "البرامج", hi: "प्रोग्राम" },
+        items: [{ ref: "tea_aaaaaa", label: { en: "Boys U10", ar: "أولاد" } }],
+      } as never,
+    ];
+    expect(siteDocumentTexts(doc).map((t) => t.path)).not.toContain(
+      "pages.p0.sections.progs.items.0.label",
+    );
+  });
+
   it("marks the Beta languages and whether the academy confirmed them once", () => {
     const doc = base();
     expect(siteLanguageReadiness(doc).map((x) => [x.locale, x.beta, x.betaConfirmed])).toEqual([

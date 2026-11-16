@@ -22,7 +22,6 @@ import { DataTable, type Column } from "@/components/data-table";
 import { QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
 import { AddConnectionSheet } from "@/components/settings/add-connection-sheet";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
@@ -36,7 +35,7 @@ import {
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { useSettingsWindow } from "@/lib/settings-window";
 
 /*
  * Settings: connections (design canvas, board CcConnections). One card per government system or
@@ -252,6 +251,7 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
   const { t, td, text } = useI18n();
   const { date } = useFmt();
   const stack = useSettingsStack();
+  const settings = useSettingsWindow();
   const retry = useRetryConnection();
   const ask = useAskToConnect();
   const fail = useFail("oversight.settings.error.");
@@ -288,9 +288,10 @@ function Card({ connection: c, can }: { connection: Connection; can: boolean }) 
         </span>
         <span className="flex flex-wrap items-center gap-2">
           {c.kind === "sign_in" ? (
-            <ActionLink href={settingsHref("sign-in")}>
+            <Button size="sm" variant="tertiary" onPress={() => settings.go("sign-in")}>
               {t("oversight.settings.connections.action.settings")}
-            </ActionLink>
+              <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
           ) : c.status === "not_connected" ? (
             c.askedOn ? (
               <StateChip

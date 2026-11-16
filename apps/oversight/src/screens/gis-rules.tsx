@@ -18,7 +18,8 @@ import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { StandardsTabs } from "@/components/standards-kit";
 import { Ltr } from "@/components/case-kit";
 import { AsOfLine, Panel, QueryState } from "@/components/kit";
-import { ActionLink } from "@/components/pressable";
+import { CodePanel } from "@/components/code-panel";
+import { ActionLink, Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n, useProfile } from "@/lib/i18n";
 import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/lib/map-config";
@@ -59,6 +60,72 @@ function useAreaWords() {
       return hit ? text(hit.label) : "";
     },
   };
+}
+
+/*
+ * A short contents list at the head of the page, the pattern of Settings' navigation: one row per
+ * block, pressed to land on the block, which takes focus (so the keyboard and a screen reader
+ * arrive with it) and shows its frame for a moment.
+ */
+const BLOCKS = [
+  ["layers", "oversight.gisRules.layers.title"],
+  ["steps", "oversight.gisRules.steps.title"],
+  ["example", "oversight.gisRules.contents.example"],
+  ["never", "oversight.gisRules.never.title"],
+  ["tiles", "oversight.gisRules.tiles.title"],
+  ["exchange", "oversight.gisRules.exchange.title"],
+  ["assistant", "oversight.gisRules.assistant.title"],
+] as const;
+
+function Anchor({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <div
+      className="scroll-mt-24 rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      data-block={id}
+      id={`gis-${id}`}
+      tabIndex={-1}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Contents({ authority }: { authority: string }) {
+  const { t } = useI18n();
+  const land = (id: string) => {
+    const el = document.getElementById(`gis-${id}`);
+    if (!el) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  };
+  return (
+    <nav aria-label={t("oversight.gisRules.contents.title")}>
+      <Panel title={t("oversight.gisRules.contents.title")}>
+        <ol className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
+          {BLOCKS.map(([id, key], i) => (
+            <li key={id}>
+              <Pressable
+                className="w-full rounded-control px-2.5 py-1.5 text-start text-sm"
+                look="row"
+                onPress={() => land(id)}
+              >
+                <span className="flex min-h-6 items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-surface-tertiary text-xs font-semibold tabular-nums"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">{t(key, { authority })}</span>
+                </span>
+              </Pressable>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    </nav>
+  );
 }
 
 function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
@@ -370,67 +437,72 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
     2,
   );
   return (
-    <Panel title={t("oversight.gisRules.exchange.title", { authority })}>
-      <div className="space-y-5">
-        <section className="space-y-3">
-          <h3 className="type-section-title text-base">
-            {t("oversight.gisRules.out.title", { authority })}
-          </h3>
-          <DataTable
-            caption={t("oversight.gisRules.out.title", { authority })}
-            columns={columns}
-            getRowId={(f) => f.id}
-            minWidth={420}
-            rows={out}
-          />
-          <pre
-            aria-label={t("oversight.gisRules.geojson.label")}
-            className="rounded-control bg-surface-secondary p-3 font-mono text-xs break-words whitespace-pre-wrap"
-            dir="ltr"
-          >
-            {json}
-          </pre>
-        </section>
-        <section className="space-y-3">
-          <h3 className="type-section-title text-base">{t("oversight.gisRules.links.title")}</h3>
-          <ul className="divide-y divide-separator rounded-control bg-surface-secondary">
-            {ex.links.map((l) => (
-              <li key={l.id} className="space-y-1.5 px-3 py-2.5 text-sm">
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">
-                    {t(`oversight.gisRules.format.${l.format}`)}
-                    <span className="ms-2 text-xs font-normal text-muted">
-                      {t("oversight.gisRules.links.sample", { date: date(l.createdOn) })}
+    <div className="space-y-4">
+      <h2 className="type-section-title">
+        {t("oversight.gisRules.exchange.title", { authority })}
+      </h2>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Panel title={t("oversight.gisRules.out.title", { authority })}>
+          <div className="space-y-3">
+            <DataTable
+              caption={t("oversight.gisRules.out.title", { authority })}
+              columns={columns}
+              getRowId={(f) => f.id}
+              minWidth={420}
+              rows={out}
+            />
+            <CodePanel
+              code={json}
+              copiedLabel={t("oversight.gisRules.geojson.copied")}
+              copyLabel={t("oversight.gisRules.geojson.copy")}
+              label={t("oversight.gisRules.geojson.label")}
+            />
+          </div>
+        </Panel>
+        <div className="space-y-4">
+          <Panel title={t("oversight.gisRules.links.title")}>
+            <div className="space-y-3">
+              <ul className="divide-y divide-separator rounded-control bg-surface-secondary">
+                {ex.links.map((l) => (
+                  <li key={l.id} className="space-y-1.5 px-3 py-2.5 text-sm">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {t(`oversight.gisRules.format.${l.format}`)}
+                        <span className="ms-2 text-xs font-normal text-muted">
+                          {t("oversight.gisRules.links.sample", { date: date(l.createdOn) })}
+                        </span>
+                      </span>
                     </span>
-                  </span>
-                </span>
-                <CopyLink url={l.url} what={t(`oversight.gisRules.format.${l.format}`)} />
-                <span className="block text-xs text-muted">
-                  {t("oversight.gisRules.links.carries", {
-                    layers: list(l.layers.map((id) => t(`oversight.gisRules.layer.${id}`))),
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted">{t("oversight.gisRules.links.note", { authority })}</p>
-        </section>
-        <section className="space-y-2">
-          <h3 className="type-section-title text-base">
-            {t("oversight.gisRules.in.title", { authority })}
-          </h3>
-          <p className="text-sm">
-            {t("oversight.gisRules.in.formats", { projection: ex.in.projection })}
-          </p>
-          <p className="text-sm text-muted">{t("oversight.gisRules.in.people")}</p>
-          <p className="text-sm">
-            <ActionLink href={settingsHref("boundaries")}>
-              {t("oversight.gisRules.in.import")}
-            </ActionLink>
-          </p>
-        </section>
+                    <CopyLink url={l.url} what={t(`oversight.gisRules.format.${l.format}`)} />
+                    <span className="block text-xs text-muted">
+                      {t("oversight.gisRules.links.carries", {
+                        layers: list(l.layers.map((id) => t(`oversight.gisRules.layer.${id}`))),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted">
+                {t("oversight.gisRules.links.note", { authority })}
+              </p>
+            </div>
+          </Panel>
+          <Panel title={t("oversight.gisRules.in.title", { authority })}>
+            <div className="space-y-2">
+              <p className="text-sm">
+                {t("oversight.gisRules.in.formats", { projection: ex.in.projection })}
+              </p>
+              <p className="text-sm text-muted">{t("oversight.gisRules.in.people")}</p>
+              <p className="text-sm">
+                <ActionLink href={settingsHref("boundaries")}>
+                  {t("oversight.gisRules.in.import")}
+                </ActionLink>
+              </p>
+            </div>
+          </Panel>
+        </div>
       </div>
-    </Panel>
+    </div>
   );
 }
 
@@ -473,19 +545,32 @@ export function GisRulesScreen({ session }: { session: OversightSession }) {
           {(data) => (
             <div className="space-y-4">
               <h2 className="type-section-title">{t("oversight.gisRules.title")}</h2>
-              <Layers authority={authority} rules={data} />
+              <Contents authority={authority} />
+              <Anchor id="layers">
+                <Layers authority={authority} rules={data} />
+              </Anchor>
               <div className="grid gap-4 xl:grid-cols-2">
-                <Steps authority={authority} rules={data} />
-                <Example authority={authority} rules={data} />
+                <Anchor id="steps">
+                  <Steps authority={authority} rules={data} />
+                </Anchor>
+                <Anchor id="example">
+                  <Example authority={authority} rules={data} />
+                </Anchor>
               </div>
               <div className="grid gap-4 xl:grid-cols-2">
-                <Never ids={data.never} />
-                <Tiles authority={authority} />
+                <Anchor id="never">
+                  <Never ids={data.never} />
+                </Anchor>
+                <Anchor id="tiles">
+                  <Tiles authority={authority} />
+                </Anchor>
               </div>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <Anchor id="exchange">
                 <Exchange authority={authority} rules={data} />
+              </Anchor>
+              <Anchor id="assistant">
                 <AssistantRules authority={authority} ids={data.assistant} />
-              </div>
+              </Anchor>
             </div>
           )}
         </QueryState>

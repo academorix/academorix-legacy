@@ -110,6 +110,13 @@ function Form({
         submit();
       }}
     >
+      <Notice kind="info" role="note" title={t("oversight.addAcademy.noteTitle")}>
+        <span className="block">
+          {t("oversight.addAcademy.noteBody")}{" "}
+          {t("oversight.addAcademy.number", { number: options.nextApplicationNumber })}
+        </span>
+      </Notice>
+
       {refusal && !exists ? (
         <Notice
           kind="danger"
@@ -195,13 +202,6 @@ function Form({
           </p>
         ) : null}
       </div>
-
-      <Notice kind="info" role="note" title={t("oversight.addAcademy.noteTitle")}>
-        <span className="block">
-          {t("oversight.addAcademy.noteBody")}{" "}
-          {t("oversight.addAcademy.number", { number: options.nextApplicationNumber })}
-        </span>
-      </Notice>
     </form>
   );
 }

@@ -8,7 +8,10 @@ export const AccountRow = defineEntity({
   properties: {
     id: publicIdPk("account"),
     name: p.text(),
+    /** The organization's own address `<slug>.<apex>` (sign-in by realm, realms.ts); one namespace with tenants.slug. */
+    slug: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz").nullable(),
   },
 });
 

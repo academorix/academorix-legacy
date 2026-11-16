@@ -42048,6 +42048,11 @@ export namespace tenancy {
         idempotencyKey?: string
     }
 
+    export interface OrganizationAddressWire {
+        slug: string | null
+        host: string | null
+    }
+
     export interface OrganizationBillingWire {
         accountId: string
         /**
@@ -42096,6 +42101,14 @@ export namespace tenancy {
             lines: InvoiceLineWire[]
             totalMinor: number
         }[]
+    }
+
+    export interface OrganizationSignInWire {
+        address: OrganizationAddressWire
+        policy: src.SignInPolicy
+        branding: SignInBranding
+        revision: number
+        hosts: RealmHostWire[]
     }
 
     export interface OrganizationWire {
@@ -42182,6 +42195,18 @@ export namespace tenancy {
          * Why not (names the first missing required step); null when it can.
          */
         blockedReason: string | null
+    }
+
+    export interface RealmHostWire {
+        host: string
+        surface: src.RealmSurface
+        status: "pending" | "verified"
+        txtName: string
+        txtValue: string
+        cnameTarget: string
+        lastProblem: string | null
+        verifiedAt: string | null
+        live: boolean
     }
 
     export interface RegionBranchWire {
@@ -42507,6 +42532,65 @@ export namespace tenancy {
     }
 
     export type SettingsValue = string | number | boolean | string[] | null
+
+    export interface SignInBranding {
+        heading: string | null
+        welcome: string | null
+        privacyUrl: string | null
+        termsUrl: string | null
+        /**
+         * Language tags offered on the sign-in page; null = the realm's own.
+         */
+        languages: string[] | null
+    }
+
+    /**
+     * Wire shape: Encore needs one interface, so `unknown_host` is the same object with `outcome`
+     * set and every other field null.
+     */
+    export interface SignInContextWire {
+        outcome: "found" | "unknown_host"
+        realm: {
+            kind: src.RealmKind
+            /**
+             * The realm's display name ("Elite Sports Group").
+             */
+            name: string
+
+            shortName: string | null
+            /**
+             * For an authority host: which of its addresses this is.
+             */
+            surface: src.RealmSurface | null
+        } | null
+        brand: {
+            accent: string | null
+            logoUrl: string | null
+            logoDarkUrl: string | null
+        } | null
+        copy: {
+            heading: string | null
+            welcome: string | null
+        } | null
+        languages: string[]
+        defaultLocale: string | null
+        methods: {
+            allowed: string[]
+            required: string[] | null
+            sso: {
+                key: string
+                label: string
+                protocol: string
+            }[]
+        } | null
+        discovery: boolean
+        legal: {
+            privacyUrl: string | null
+            termsUrl: string | null
+        } | null
+        environment: string | null
+        host: string | null
+    }
 
     /**
      * What the sign-up client may send. Every field is untrusted input.
@@ -42984,6 +43068,7 @@ export namespace tenancy {
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
+            this.addOrganizationHost = this.addOrganizationHost.bind(this)
             this.addOrganizationMember = this.addOrganizationMember.bind(this)
             this.adminRegions = this.adminRegions.bind(this)
             this.adminRolloverPreview = this.adminRolloverPreview.bind(this)
@@ -43029,6 +43114,7 @@ export namespace tenancy {
             this.discardThemeDraft = this.discardThemeDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
+            this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
@@ -43044,6 +43130,7 @@ export namespace tenancy {
             this.policyVersions = this.policyVersions.bind(this)
             this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
+            this.removeOrganizationHost = this.removeOrganizationHost.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
@@ -43056,6 +43143,7 @@ export namespace tenancy {
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
+            this.saveOrganizationSignIn = this.saveOrganizationSignIn.bind(this)
             this.savePolicyDraft = this.savePolicyDraft.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -43069,12 +43157,14 @@ export namespace tenancy {
             this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setEntityVatStatus = this.setEntityVatStatus.bind(this)
+            this.setOrganizationAddress = this.setOrganizationAddress.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportAttributes = this.setSportAttributes.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
+            this.signInContext = this.signInContext.bind(this)
             this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
             this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
@@ -43098,6 +43188,7 @@ export namespace tenancy {
             this.upsertRegistrationWindow = this.upsertRegistrationWindow.bind(this)
             this.upsertTeam = this.upsertTeam.bind(this)
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
+            this.verifyOrganizationHost = this.verifyOrganizationHost.bind(this)
             this.workflowRun = this.workflowRun.bind(this)
             this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
@@ -43169,6 +43260,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `POST /organizations/:id/hosts` — add an address (records to set up follow).
+         */
+        public async addOrganizationHost(id: string, params: {
+    host: string
+}): Promise<RealmHostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts`, JSON.stringify(params))
+            return await resp.json() as RealmHostWire
         }
 
         /**
@@ -44283,6 +44385,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /organizations/:id/sign-in` — address, sign-in profile and hosts (owners / admins).
+         */
+        public async getOrganizationSignIn(id: string): Promise<OrganizationSignInWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/sign-in`)
+            return await resp.json() as OrganizationSignInWire
+        }
+
+        /**
          * `GET /tenancy/readiness` — every setup step with its state, reason and deep link.
          */
         public async getReadiness(): Promise<ReadinessWire> {
@@ -44513,6 +44624,21 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/domains/${encodeURIComponent(domainId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        /**
+         * `POST /organizations/:id/hosts/remove` — remove an address; its sessions end.
+         */
+        public async removeOrganizationHost(id: string, params: {
+    host: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts/remove`, JSON.stringify(params))
             return await resp.json() as {
     removed: boolean
 }
@@ -44767,6 +44893,32 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /organizations/:id/sign-in` — policy and sign-in copy, optimistic on `revision`.
+         */
+        public async saveOrganizationSignIn(id: string, params: {
+    idempotencyKey: string
+    revision: number
+    policy: src.SignInPolicy
+    branding: SignInBranding
+}): Promise<OrganizationSignInWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branding: params.branding,
+                policy:   params.policy,
+                revision: params.revision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/sign-in`, JSON.stringify(body), {headers})
+            return await resp.json() as OrganizationSignInWire
+        }
+
+        /**
          * `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft.
          */
         public async savePolicyDraft(kind: string, params: {
@@ -44991,6 +45143,28 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /organizations/:id/address` — the organization's `<slug>.<apex>`; null clears it.
+         */
+        public async setOrganizationAddress(id: string, params: {
+    idempotencyKey: string
+    slug: string | null
+}): Promise<OrganizationAddressWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                slug: params.slug,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/address`, JSON.stringify(body), {headers})
+            return await resp.json() as OrganizationAddressWire
+        }
+
+        /**
          * Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step.
          */
         public async setScopeLevels(params: SetScopeLevelsRequest): Promise<contracts.ScopeLevelsResultWire> {
@@ -45129,6 +45303,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
             return await resp.json() as SetTeamsSeasonResult
+        }
+
+        /**
+         * `GET /public/sign-in/context?host=` — public on purpose: the sign-in page draws itself from it
+         * before anyone is signed in. Rate-limited per address. Every refusal is `unknown_host`.
+         */
+        public async signInContext(params: {
+    host: string
+}): Promise<SignInContextWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/sign-in/context`, undefined, {query})
+            return await resp.json() as SignInContextWire
         }
 
         /**
@@ -45676,6 +45867,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/domains/${encodeURIComponent(domainId)}/verify`, undefined, {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `POST /organizations/:id/hosts/verify` — check an address's records now.
+         */
+        public async verifyOrganizationHost(id: string, params: {
+    host: string
+}): Promise<RealmHostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts/verify`, JSON.stringify(params))
+            return await resp.json() as RealmHostWire
         }
 
         public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
@@ -49272,6 +49474,13 @@ export namespace src {
         jobId: string
     }
 
+    export type RealmKind = "platform" | "academy" | "organization" | "authority" | "ops"
+
+    /**
+     * Which of an authority's addresses a host is (the Oversight contract's `HostSurface`).
+     */
+    export type RealmSurface = "console" | "officials" | "register" | "portal"
+
     export type RunStatus = "not_started" | "in_progress" | "complete"
 
     /**
@@ -49281,7 +49490,58 @@ export namespace src {
 
     export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
 
+    export type SecondFactorRule = "off" | "staff" | "everyone"
+
     export type ShortLinkStatus = "active" | "expired" | "revoked"
+
+    /**
+     * Every way into a session. `sso` means the realm's own SAML or OIDC connection.
+     */
+    export type SignInMethod = "email_link" | "email_code" | "password" | "passkey" | "google" | "apple" | "uae_pass" | "sso"
+
+    export interface SignInPolicy {
+        methods: {
+            /**
+             * Methods offered on this realm's hosts.
+             */
+            allowed: SignInMethod[]
+
+            /**
+             * When set, a session for this realm must have been made with one of these (for example
+             * `["sso"]`); null = any allowed method. Always a subset of `allowed`.
+             */
+            required: SignInMethod[] | null
+        }
+        secondFactor: SecondFactorRule
+        session: {
+            idleMinutes: number
+            absoluteHours: number
+        }
+        stepUp: {
+            minutes: number
+            forRecords: boolean
+        }
+        invitations: {
+            /**
+             * Invitations go only to these email domains; null = any.
+             */
+            emailDomains: string[] | null
+
+            expiresDays: number
+            whoMayInvite: "admins" | "managers"
+        }
+        sso: {
+            /**
+             * Verified domains of this realm's connection must sign in through it.
+             */
+            required: boolean
+
+            /**
+             * Make an account at the first single sign-on (just in time).
+             */
+            jit: boolean
+        }
+    }
 
     export interface SiteAnnouncement {
         text: SiteText

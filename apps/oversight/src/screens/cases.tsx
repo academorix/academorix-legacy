@@ -3,6 +3,7 @@ import { useCases, useRecordReportExport } from "@academorix/oversight-api/react
 import { Plus } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button, Tabs } from "@heroui/react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -161,6 +162,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const laddered = TAB_STEPS.find((x) => x === params.get("step"));
   const step: CaseStep | undefined = view === "open" ? laddered : VIEW_STEP[view];
   const scope = params.get("scope") ?? undefined;
+  const q = params.get("q") ?? "";
   // The board opens on "Open cases you own": the owner chip shows it and can be removed.
   const ownerParam = params.get("owner");
   const ownerId =
@@ -189,7 +191,18 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     );
   };
 
+  // Typing searches after a short pause; the address keeps the words.
+  const [typed, setTyped] = useState(q);
+  useEffect(() => {
+    if (typed === q) return;
+    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
+    return () => clearTimeout(timer);
+    // `set` is new each render; the pause depends only on what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed, q]);
+
   const cases = useCases({
+    ...(q ? { search: q } : {}),
     ...(step ? { step } : {}),
     ...(scope ? { scope } : {}),
     ...(ownerId ? { ownerId } : {}),
@@ -404,8 +417,12 @@ export function CasesScreen({ session }: { session: OversightSession }) {
               })
             : undefined
         }
+        search={{ value: typed, onChange: setTyped, label: t("oversight.cases.search") }}
         tableId={CASES_TABLE}
-        onClearAll={() => set({ step: null, scope: null, owner: ANY_OWNER })}
+        onClearAll={() => {
+          setTyped("");
+          set({ q: null, step: null, scope: null, owner: ANY_OWNER });
+        }}
       />
       <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
       {opening && cases.data?.canIssueSteps ? (

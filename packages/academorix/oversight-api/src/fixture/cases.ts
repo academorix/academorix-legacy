@@ -528,7 +528,7 @@ function openOptions(caller: Caller, academyId: string | undefined, state: Fixtu
 
 export function casesFixture(rt: FixtureRuntime): CasesApi {
   return {
-    listCases: ({ scope, step, ownerId, academyId, cursor, limit = 25 } = {}) =>
+    listCases: ({ scope, step, ownerId, academyId, search, cursor, limit = 25 } = {}) =>
       rt.read("listCases", () => {
         const caller = rt.caller("cases");
         const leaves = rt.leavesFor(caller, scope);
@@ -538,7 +538,19 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           ]);
         const year = LOCAL_TODAY.slice(0, 4);
         const all = casesIn(caller, leaves, rt.state);
+        // The words of a search match the case number, the academy's name and its licence number.
+        const q = search?.trim().toLowerCase() ?? "";
+        const matches = (c: CaseStanding) => {
+          if (!q) return true;
+          if (caseIdOf(caller.world, c.seed).toLowerCase().includes(q)) return true;
+          const a = caller.world.academy(c.seed.academy);
+          return (
+            a.licence.number.toLowerCase().includes(q) ||
+            Object.values(a.name).some((n) => n.toLowerCase().includes(q))
+          );
+        };
         const named = all
+          .filter(matches)
           .filter((c) => {
             if (step === "closed") return c.closed && c.closedOn!.startsWith(year);
             if (c.closed) return false;
@@ -569,7 +581,7 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
           nextCursor: start + limit < named.length ? String(start + limit) : undefined,
           // Every case of the view counts; the sample world can name only some of them. A filter
           // by owner counts the named ones only.
-          total: ownerId || academyId ? named.length : Math.max(named.length, counted),
+          total: ownerId || academyId || q ? named.length : Math.max(named.length, counted),
           summary: casesSummary(rt.state, leaves),
           canIssueSteps: caller.official.can.issueCaseSteps,
         };

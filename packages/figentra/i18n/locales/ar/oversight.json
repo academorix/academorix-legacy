@@ -1823,6 +1823,7 @@
   "oversight.cases.open": "فتح",
   "oversight.cases.openCase": "فتح {id}",
   "oversight.cases.opened": "فُتحت في {date}",
+  "oversight.cases.search": "ابحث عن قضية أو أكاديمية أو {licence}",
   "oversight.cases.subtitle": "كل مخالفة مشتبه بها من الإشعار الأول حتى الإغلاق. ترى الأكاديمية كل خطوة لحظة صدورها.",
   "oversight.cases.tab.all": "الكل",
   "oversight.cases.tab.appeals": "الاستئنافات",

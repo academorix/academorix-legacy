@@ -1823,6 +1823,7 @@
   "oversight.cases.open": "Open",
   "oversight.cases.openCase": "Open {id}",
   "oversight.cases.opened": "Opened {date}",
+  "oversight.cases.search": "Find a case, academy or {licence}",
   "oversight.cases.subtitle": "Every suspected breach from the first notice to closure. The academy sees each step the moment it is issued.",
   "oversight.cases.tab.all": "All",
   "oversight.cases.tab.appeals": "Appeals",

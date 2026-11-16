@@ -80,7 +80,7 @@ const BLOCKS = [
 function Anchor({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div
-      className="scroll-mt-24 rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="min-w-0 scroll-mt-24 rounded-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       data-block={id}
       id={`gis-${id}`}
       tabIndex={-1}
@@ -441,7 +441,7 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
       <h2 className="type-section-title">
         {t("oversight.gisRules.exchange.title", { authority })}
       </h2>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title={t("oversight.gisRules.out.title", { authority })}>
           <div className="space-y-3">
             <DataTable
@@ -459,7 +459,7 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
             />
           </div>
         </Panel>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Panel title={t("oversight.gisRules.links.title")}>
             <div className="space-y-3">
               <ul className="divide-y divide-separator rounded-control bg-surface-secondary">
@@ -549,7 +549,7 @@ export function GisRulesScreen({ session }: { session: OversightSession }) {
               <Anchor id="layers">
                 <Layers authority={authority} rules={data} />
               </Anchor>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <Anchor id="steps">
                   <Steps authority={authority} rules={data} />
                 </Anchor>
@@ -557,7 +557,7 @@ export function GisRulesScreen({ session }: { session: OversightSession }) {
                   <Example authority={authority} rules={data} />
                 </Anchor>
               </div>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <Anchor id="never">
                   <Never ids={data.never} />
                 </Anchor>

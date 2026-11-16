@@ -95,6 +95,11 @@ export interface CasesQuery extends PageQuery {
   ownerId?: string;
   /** Only this academy's cases (the academy page's Cases tab). Outside reach: an empty list. */
   academyId?: string;
+  /**
+   * Matches the case number, the academy's name or its licence number. Never a person: no
+   * official's, coach's or child's name is searched.
+   */
+  search?: string;
 }
 
 export interface CasesSummary {

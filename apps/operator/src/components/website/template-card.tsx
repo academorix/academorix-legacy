@@ -61,28 +61,28 @@ export function TemplateMini({
   return (
     <div
       aria-label={label}
-      className={`flex h-44 flex-col gap-2 bg-[#eef1ea] px-3 py-2.5 ${retired ? "opacity-70 grayscale" : ""}`}
+      className={`flex h-44 flex-col gap-2 bg-surface-secondary px-3 py-2.5 ${retired ? "opacity-70 grayscale" : ""}`}
       role="img"
       style={style}
     >
       <div className="flex h-[18px] flex-none items-center gap-2">
-        <span className="size-3.5 rounded-[4px] bg-(--pd)" />
-        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
-        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
-        <span className="h-[5px] w-[30px] rounded-[3px] bg-[#b9c1b0]" />
-        <span className="ms-auto h-3 w-11 rounded-[6px] bg-(--pa)" />
+        <span className="size-3.5 rounded-control bg-(--pd)" />
+        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
+        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
+        <span className="h-[5px] w-[30px] rounded-full bg-separator" />
+        <span className="ms-auto h-3 w-11 rounded-control bg-(--pa)" />
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_46%] gap-2.5">
         <div className="flex flex-col justify-center gap-[5px]">
-          <span className="block h-[9px] w-[92%] rounded-[3px] bg-(--pd)" />
-          <span className="block h-[5px] w-[66%] rounded-[3px] bg-[#8c967f]" />
-          <span className="mt-1 block h-3.5 w-[58px] rounded-[7px] bg-(--pa)" />
+          <span className="block h-[9px] w-[92%] rounded-full bg-(--pd)" />
+          <span className="block h-[5px] w-[66%] rounded-full bg-muted/60" />
+          <span className="mt-1 block h-3.5 w-[58px] rounded-control bg-(--pa)" />
         </div>
-        <span className="block rounded-[8px] bg-(--pa)" />
+        <span className="block rounded-surface bg-(--pa)" />
       </div>
       <div className="grid h-[26px] flex-none grid-cols-3 gap-2">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="rounded-[6px] bg-white shadow-[inset_0_-3px_0_var(--pa)]" />
+          <span key={i} className="rounded-control bg-surface shadow-[inset_0_-3px_0_var(--pa)]" />
         ))}
       </div>
     </div>

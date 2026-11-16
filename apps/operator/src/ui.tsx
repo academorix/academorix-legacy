@@ -138,7 +138,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
     </div>
   );
@@ -298,7 +298,7 @@ export function Section({
   return (
     <section
       aria-label={title}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>

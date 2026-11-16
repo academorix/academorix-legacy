@@ -244,7 +244,7 @@ export function TenantDetailScreen() {
           {health.data ? (
             <div
               aria-live="polite"
-              className="mb-3 space-y-1 rounded-lg border border-separator p-3"
+              className="mb-3 space-y-1 rounded-surface border border-separator p-3"
             >
               <p className="flex items-center gap-2 text-xs text-muted">
                 <AiMark height={12} width={12} />

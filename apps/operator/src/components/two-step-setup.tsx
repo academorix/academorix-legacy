@@ -296,7 +296,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
         </div>
         <ol
-          className="grid grid-cols-2 gap-2 rounded-md bg-surface-secondary p-4 font-mono text-sm tracking-wider"
+          className="grid grid-cols-2 gap-2 rounded-control bg-surface-secondary p-4 font-mono text-sm tracking-wider"
           dir="ltr"
         >
           {codes.map((c) => (
@@ -381,7 +381,7 @@ function Qr({ uri, alt }: { uri: string; alt: string }) {
   return (
     <svg
       aria-label={alt}
-      className="size-48 rounded-md bg-white text-black"
+      className="size-48 rounded-control bg-white text-black"
       role="img"
       shapeRendering="crispEdges"
       viewBox={`0 0 ${size} ${size}`}

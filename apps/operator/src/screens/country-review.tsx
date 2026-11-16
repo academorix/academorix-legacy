@@ -77,7 +77,7 @@ export function CountryReview({
       </>
     );
   return (
-    <div className="space-y-2 rounded-md border border-separator p-3" role="status">
+    <div className="space-y-2 rounded-control border border-separator p-3" role="status">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CountryMismatchChip />
         {resolve}

@@ -1,11 +1,11 @@
 import type { OpsWordRowView, OpsWordsDraftView, OpsWordVersionView } from "@academorix/api";
-import { isApiError, withIdempotencyKey } from "@academorix/api";
+import { isApiError } from "@academorix/api";
 import {
-  opsWebsiteKeys,
   useApi,
   useOpsApproveSiteWords,
   useOpsClearLanguageRead,
   useOpsEditSiteWord,
+  useOpsImportSiteWords,
   useOpsRecordLanguageRead,
   useOpsRejectSiteWords,
   useOpsReseedSiteWords,
@@ -22,7 +22,6 @@ import {
   useOpsWithdrawSiteWords,
   useSupportSession,
 } from "@academorix/api/react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { checksOf, blockingOf } from "./words-check";
@@ -152,7 +151,6 @@ const cell = (s: string) => `"${s.replaceAll('"', '""')}"`;
 
 export function useWordsLoad(q: WordsQuery): WordsLoad {
   const api = useApi();
-  const qc = useQueryClient();
   const session = useSupportSession();
   const allowed = session.data?.capabilities?.includes("website_content") ?? false;
   const page = Math.max(1, q.page);
@@ -187,6 +185,7 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
   const approve = useOpsApproveSiteWords();
   const reject = useOpsRejectSiteWords();
   const restore = useOpsRestoreSiteWords();
+  const importWords = useOpsImportSiteWords();
 
   const actions: WordsActions = useMemo(
     () => ({
@@ -265,32 +264,13 @@ export function useWordsLoad(q: WordsQuery): WordsLoad {
           },
         };
       },
-      applyImport: async (plan, onProgress) => {
-        const failed: { key: string; message: string }[] = [];
-        let done = 0;
-        let changed = 0;
-        const queue = [...plan.change];
-        const worker = async () => {
-          for (let c = queue.shift(); c; c = queue.shift()) {
-            try {
-              await api.opsEditSiteWord(withIdempotencyKey({ key: c.key, text: c.text }));
-              changed++;
-            } catch (e) {
-              failed.push({ key: c.key, message: e instanceof Error ? e.message : String(e) });
-            }
-            onProgress?.(++done, plan.change.length);
-          }
-        };
-        // A few at a time: the server stores each phrase on its own, and the lists refresh once at the end.
-        await Promise.all([worker(), worker(), worker(), worker()]);
-        await qc.invalidateQueries({ queryKey: opsWebsiteKeys.all });
-        const result: WordsImportResult = { changed, failed };
-        return result;
-      },
+      applyImport: async (plan, onProgress) =>
+        // A few at a time, the lists refreshed once at the end: the hook does both.
+        importWords.mutateAsync({ changes: plan.change, onProgress }),
     }),
     // The mutation objects are stable enough: `mutateAsync` identities do not change per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [api, qc],
+    [api],
   );
 
   if (session.isPending) return { status: "loading" };

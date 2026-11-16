@@ -32,7 +32,7 @@ export function ArrowLink({
 }) {
   return (
     <Link
-      className={`group inline-flex min-h-9 items-center gap-1 text-sm font-semibold no-underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${className ?? ""}`}
+      className={`group inline-flex min-h-9 items-center gap-1 text-sm font-semibold no-underline focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${className ?? ""}`}
       to={to}
     >
       {children}

@@ -1,4 +1,4 @@
-import { ArrowRotateRight } from "@gravity-ui/icons";
+import { ArrowRotateRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button, buttonVariants, Skeleton } from "@heroui/react";
 
@@ -91,6 +91,9 @@ export function NoWebsiteAccess({ title }: { title: string }) {
               )}
             >
               {t("ops.website.askFor", { names: first.name })}
+              {/* The mail leaves Ops: the external mark after the words, and what it does said aloud. */}
+              <ArrowUpRightFromSquare aria-hidden className="size-3.5 shrink-0 rtl:-scale-x-100" />
+              <span className="sr-only">{t("ops.website.askOpensMail")}</span>
             </a>
           ) : first ? (
             <p className="text-sm font-semibold">

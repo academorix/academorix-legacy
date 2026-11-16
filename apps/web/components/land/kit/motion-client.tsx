@@ -24,11 +24,16 @@
  * - Every `.ld-hl` of a page body gets the marker sweep (the runtime adds the `mark` token to its
  *   heading), so no section needs to ask for it.
  *
+ * - The enter runtime (./enter-client) starts with it: product frames, cards and big numbers come in
+ *   without a page asking for it (count-up, bars, charts, rows).
+ *
  * One IntersectionObserver, one visibilitychange listener, one MutationObserver (pages swapped by
  * client navigation); no library, no scroll handler, no layout read except the runner's path
  * length when a line starts.
  */
 import { useEffect } from "react";
+
+import { startEnter } from "./enter-client";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -375,10 +380,13 @@ function start(): () => void {
     window.removeEventListener("scroll", onScroll);
     reduce.removeEventListener("change", onReduce);
     live?.removeAttribute("data-live");
+    stopEnter();
     html.removeAttribute("data-motion-ready");
   }
 
   html.setAttribute("data-motion-ready", "");
+  // The generic enter runtime (frames, cards, numbers; ./enter-client): same rules, same flag.
+  const stopEnter = startEnter();
   scan();
   mo.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("visibilitychange", onVisibility);

@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type RefObject,
   type ReactNode,
 } from "react";
 
@@ -44,7 +45,18 @@ function menuActive(pathname: string, menu: NavMenu) {
  * outline button while the page body's own lime action is on screen.
  */
 function useHeaderVolt(pathname: string) {
-  return !useOtherVolt(pathname);
+  const others = useOtherVolt(pathname);
+  // a pinned product bar (html[data-pbar-stuck]) carries the page's lime action beside the header
+  const [barPinned, setBarPinned] = useState(false);
+  useEffect(() => {
+    const html = document.documentElement;
+    const read = () => setBarPinned(html.hasAttribute("data-pbar-stuck"));
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(html, { attributes: true, attributeFilter: ["data-pbar-stuck"] });
+    return () => mo.disconnect();
+  }, [pathname]);
+  return !others && !barPinned;
 }
 
 /**
@@ -71,6 +83,66 @@ function useScrolled() {
     };
   }, []);
   return scrolled;
+}
+
+/** Scroll further than this before the header may hide (px): it never hides at the top of a page. */
+const HIDE_AFTER = 96;
+
+/**
+ * The headroom header (owner review 16 Nov, W3): the bar hides when the page scrolls down and
+ * comes back on ANY upward scroll; at the top of the page it stays. It only sets `data-head` on
+ * `<html>` ("hide" / "show"); the CSS (land.css, section 4) slides the header with `translate` and
+ * moves the pinned product bar with it (`.lk-pbar.is-stuck` sits under the header while it shows and
+ * at the top while it is hidden). The header keeps its place in the flow, so nothing jumps.
+ * It stays shown while a menu is open or focus is inside it, and the page's overscroll bounce
+ * (above the top, past the end) is not a direction.
+ */
+function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
+  useEffect(() => {
+    const html = document.documentElement;
+    let last = window.scrollY;
+    let frame = 0;
+    const set = (v: "hide" | "show") => {
+      if (html.dataset.head !== v) html.dataset.head = v;
+    };
+    const held = () => {
+      const head = headRef.current;
+      if (!head) return false;
+      // a desktop menu or the phone menu open (the phone menu's own accordion rows are not it)
+      return (
+        head.matches(":focus-within") ||
+        head.querySelector('[data-top][aria-expanded="true"], dialog[open]') !== null
+      );
+    };
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      // the bounce above the top and past the end moves the page without the visitor's direction
+      if (y < 0 || y > max + 1) return;
+      const dy = y - last;
+      last = y;
+      if (y <= HIDE_AFTER) set("show");
+      else if (dy < 0) set("show");
+      else if (dy > 0 && !held()) set("hide");
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    // a route change starts at the top; focus or a key into the header brings it back
+    last = window.scrollY;
+    set("show");
+    const onFocus = () => set("show");
+    const head = headRef.current;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    head?.addEventListener("focusin", onFocus);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      head?.removeEventListener("focusin", onFocus);
+      delete html.dataset.head;
+    };
+  }, [headRef, pathname]);
 }
 
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
@@ -124,6 +196,7 @@ export function LandHeader({
   const page = pageAt(pages, pathname);
   const headRef = useRef<HTMLElement>(null);
   const scrolled = useScrolled();
+  useHeadroom(headRef, pathname);
   const tone = useStageTone(headRef, scrolled);
   // The console's signed-in hint (`amx_signed_in`): "Open dashboard" takes the place of Sign in and
   // the page's action. Server and first client render show the default pair, so hydration matches.
@@ -217,7 +290,8 @@ export function LandHeader({
   const openMenu = nav.menus.find((m) => m.key === open && m.groups);
 
   return (
-    // No translate or transition on .ld-header: a page hides the header through this class.
+    // The header slides away by `translate` only while <html data-head="hide"> (useHeadroom,
+    // land.css section 4); its box never changes, so nothing shifts.
     <header
       ref={headRef}
       className={cn(

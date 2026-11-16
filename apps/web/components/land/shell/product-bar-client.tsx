@@ -162,16 +162,54 @@ function Bar({
   const anchors = under ? [] : bar.topics.filter((t) => t.id && !t.href).map((t) => t.id!);
   const anchorKey = anchors.join(" ");
 
-  // Stuck: the line where the bar rests has scrolled above the top of the window.
+  // Stuck: the line where the bar rests has scrolled up under the header (the header is sticky and
+  // headroom: the bar pins at its foot while it shows and rides up to the top while it is hidden,
+  // see land.css `.lk-pbar.is-stuck`). Pinned under a shown header it is where it rested, so
+  // becoming stuck moves nothing. The header's height is a token that changes at the phone width.
+  const [headH, setHeadH] = useState(72);
+  useEffect(() => {
+    const read = () => {
+      const main = document.getElementById("main");
+      const h = parseFloat(
+        getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
+      );
+      setHeadH((p) => (h && h !== p ? h : p));
+    };
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e) setStuck(!e.isIntersecting && e.boundingClientRect.top < 0);
-    });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e) setStuck(!e.isIntersecting && e.boundingClientRect.top < headH);
+      },
+      { rootMargin: `-${headH}px 0px 0px 0px` },
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [headH]);
+  // The header shows beside a pinned bar now (headroom), and the bar carries the page's lime action:
+  // the header's steps down to outline while the bar is pinned (one lime action per view).
+  useEffect(() => {
+    if (!stuck) return;
+    const html = document.documentElement;
+    html.setAttribute("data-pbar-stuck", "");
+    return () => html.removeAttribute("data-pbar-stuck");
+  }, [stuck]);
+  // The slide between "under the header" and "at the top" animates only once the bar has settled
+  // in its pinned place, so the move into it is never a transition.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!stuck) {
+      setSettled(false);
+      return;
+    }
+    const f = requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)));
+    return () => cancelAnimationFrame(f);
+  }, [stuck]);
 
   // Scroll-spy: the current topic is the last section whose top has passed under the bar.
   useEffect(() => {
@@ -186,7 +224,11 @@ function Bar({
         parseFloat(
           getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
         ) || 72;
-      const line = (navRef.current?.getBoundingClientRect().bottom ?? 56) + headerH + 8;
+      // The bar is 56 px (48 on a phone) high; pinned it sits under the header or at the top, so the
+      // line is its own height plus the header's (the scroll margin of a topic), whichever it does.
+      const barH = navRef.current?.offsetHeight ?? 56;
+      const line =
+        (stuck ? barH : (navRef.current?.getBoundingClientRect().bottom ?? barH)) + headerH + 8;
       // A section that already starts under the bar at the top of the page (the hero) never
       // lights: Overview is current there.
       const floor = (main ? main.getBoundingClientRect().top + window.scrollY : 0) + 64;
@@ -346,6 +388,7 @@ function Bar({
           (tone ? tone === "dark" : bar.dark) && "dark",
           tone === "light" && "light",
           stuck && "is-stuck",
+          stuck && settled && "is-settled",
         )}
         data-pbar=""
       >

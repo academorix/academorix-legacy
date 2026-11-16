@@ -5,7 +5,7 @@
  * For every English route in `scripts/route-urls.baseline.txt` (opengraph, api, well-known and the
  * other locales skipped), at 1440 and 390 px with reduced motion (everything settled), finds each
  * element that paints an outer `box-shadow` and checks that the shadow's outer box (the element's
- * border box moved by the offset and grown by spread + blur) lies inside the visible area of every
+ * border box moved by the offset and grown by spread + half the blur, where a shadow still shows) lies inside the visible area of every
  * ancestor that clips (overflow hidden / clip / auto / scroll, `clip-path`, `contain: paint`) and
  * inside the page width. An element that itself sticks out of a scroller (a sideways row) is not a
  * finding: only a shadow that is cut while its element is whole is.
@@ -105,15 +105,16 @@ function sweep(min) {
     // inside a live frame the screen is scaled: its shadows scale with it, and only the clips
     // outside the screen count (the canvas's own panels clip what they clip by design)
     const screen = el.closest(".axl");
-    const k = screen && el.offsetWidth ? box.width / el.offsetWidth : 1;
+    const scale = screen && el.offsetWidth ? box.width / el.offsetWidth : 1;
     // the union of the shadow layers' outer boxes
     const ext = { l: 0, r: 0, t: 0, b: 0 };
     for (const s of shadows) {
-      const grow = (s.spread + s.blur) * k;
-      ext.l = Math.max(ext.l, grow - s.x * k);
-      ext.r = Math.max(ext.r, grow + s.x * k);
-      ext.t = Math.max(ext.t, grow - s.y * k);
-      ext.b = Math.max(ext.b, grow + s.y * k);
+      // a blur of B px fades out over about B px, mostly inside the first half: that half is what the eye sees
+      const grow = (s.spread + s.blur * 0.5) * scale;
+      ext.l = Math.max(ext.l, grow - s.x * scale);
+      ext.r = Math.max(ext.r, grow + s.x * scale);
+      ext.t = Math.max(ext.t, grow - s.y * scale);
+      ext.b = Math.max(ext.b, grow + s.y * scale);
     }
     const sh = {
       l: box.left - ext.l,
@@ -121,6 +122,15 @@ function sweep(min) {
       t: box.top - ext.t,
       b: box.bottom + ext.b,
     };
+    // an edge the kit draws flush on purpose (`lk-flush-b|r|l|t`, `lk-anchor-*`: cut straight, no
+    // shadow there) and a bar that spans the whole page (a fixed bar's shadow ends at the page edge)
+    const flush = {
+      l: el.matches(".lk-flush-l, .lk-anchor-start"),
+      r: el.matches(".lk-flush-r, .lk-anchor-end"),
+      t: el.matches(".lk-flush-t"),
+      b: el.matches(".lk-flush-b, .lk-anchor-body, .lk-anchor-end, .lk-anchor-start"),
+    };
+    const fullBleed = box.width >= vw - 1;
     let hit = null;
     const check = (who, area) => {
       // whole element inside the clip box, shadow not
@@ -131,6 +141,8 @@ function sweep(min) {
         box.bottom <= area.b + 1;
       if (!whole) return;
       const cut = { l: area.l - sh.l, r: sh.r - area.r, t: area.t - sh.t, b: sh.b - area.b };
+      for (const side of ["l", "r", "t", "b"]) if (flush[side]) cut[side] = 0;
+      if (fullBleed) cut.l = cut.r = 0;
       const worst = Math.max(cut.l, cut.r, cut.t, cut.b);
       if (worst >= min && (!hit || worst > hit.px)) {
         const side = ["l", "r", "t", "b"].find((k) => cut[k] === worst);

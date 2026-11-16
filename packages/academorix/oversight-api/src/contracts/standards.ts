@@ -1,5 +1,6 @@
 import type { PillarScore } from "./entities";
 import type { RequirementStatus, StandardKey, StandardSource } from "./academies";
+import type { PendingApprovalAnswer } from "./approvals";
 import type {
   AcademyRef,
   Band,
@@ -482,14 +483,22 @@ export interface StandardsApi {
     gate: boolean;
     grace: "keep" | "none";
   }): Promise<StandardChangeEffect>;
-  /** Saves a change of one standard into the draft of the next version. */
-  saveStandardChange(input: SaveStandardChangeInput): Promise<StandardView>;
+  /**
+   * Saves a change of one standard into the draft of the next version. Where the authority
+   * governs standard changes with an added approval chain the answer is a `PendingApprovalAnswer`
+   * and the draft is not changed until the chain's last approver says yes.
+   */
+  saveStandardChange(input: SaveStandardChangeInput): Promise<StandardView | PendingApprovalAnswer>;
   getPackPublish(query?: PackPublishQuery): Promise<PackPublishView>;
   /**
    * The first approval: asks for the draft to be published on a date. `invalid_argument` for a
    * date sooner than the notice rule allows; `aborted` when the draft changed since `revision`.
+   * Where the authority governs publication with an added approval chain the answer is a
+   * `PendingApprovalAnswer` and the publication is not asked for until the chain approves.
    */
-  requestPackPublication(input: RequestPackPublicationInput): Promise<PackPublishView>;
+  requestPackPublication(
+    input: RequestPackPublicationInput,
+  ): Promise<PackPublishView | PendingApprovalAnswer>;
   /** The second approval. `failed_precondition` (`same_approver`) for the official who asked. */
   approvePackPublication(input: Idempotent): Promise<PackPublishView>;
   getRulebook(): Promise<RulebookView>;

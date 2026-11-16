@@ -24,6 +24,7 @@ import {
   type OversightTextKeyGroup,
   type Rate,
 } from "./index";
+import { applied } from "./approvals-test-kit";
 
 /*
  * The contract suite. It is written against `OversightApi`, not against the fixture: every
@@ -2186,13 +2187,15 @@ for (const adapter of ADAPTERS) {
           view.timeline.length,
         );
         // With another official who holds the capability, the measure is issued and named.
-        const issued = await t.api.issueCaseStep({
-          caseId: target.id,
-          reason: REASON,
-          secondApproverId: view.approvers[0]!.id,
-          idempotencyKey: key(),
-          ...steps[0]!,
-        });
+        const issued = applied(
+          await t.api.issueCaseStep({
+            caseId: target.id,
+            reason: REASON,
+            secondApproverId: view.approvers[0]!.id,
+            idempotencyKey: key(),
+            ...steps[0]!,
+          }),
+        );
         const last = issued.timeline[issued.timeline.length - 1]!;
         expect(last).toMatchObject({
           kind: "measure",
@@ -2256,12 +2259,14 @@ for (const adapter of ADAPTERS) {
         });
 
         // Closing it lowers "open" everywhere it is counted.
-        const closed = await t.api.issueCaseStep({
-          caseId: target.id,
-          kind: "close",
-          reason: "The approval arrived and was verified on site.",
-          idempotencyKey: key(),
-        });
+        const closed = applied(
+          await t.api.issueCaseStep({
+            caseId: target.id,
+            kind: "close",
+            reason: "The approval arrived and was verified on site.",
+            idempotencyKey: key(),
+          }),
+        );
         expect(closed).toMatchObject({ step: "closed", nextDeadline: null, nextSteps: [] });
         expect(closed.can.issueStep).toBe(false);
         expect(closed.timeline[closed.timeline.length - 1]!.kind).toBe("closed");
@@ -2937,7 +2942,9 @@ for (const adapter of ADAPTERS) {
           t.api.approveRequest({ requestId: "XX-2026-9999", idempotencyKey: key() }),
         ).rejects.toSatisfy((e) => isApiError(e, "not_found"));
         const idempotencyKey = key();
-        const approved = await t.api.approveRequest({ requestId: waiting.id, idempotencyKey });
+        const approved = applied(
+          await t.api.approveRequest({ requestId: waiting.id, idempotencyKey }),
+        );
         expect(approved.approver.id).toBe(chairman);
         expect(approved.approvedAt).toBeTruthy();
         // The authority's approval asks the academy: nothing is shared until the academy answers.

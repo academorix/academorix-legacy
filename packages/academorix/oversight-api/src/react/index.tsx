@@ -20,6 +20,14 @@ export {
   useRemindAcademyLink,
 } from "./academy-record";
 export { useAlertRules, usePreviewAlertRule, useSaveAlertRule } from "./alertrules";
+export {
+  useApproval,
+  useApprovalInbox,
+  useApprovalInboxPages,
+  useApprovalRules,
+  useDecideApproval,
+  useWithdrawApproval,
+} from "./approvals";
 export { useAcknowledgeAlert, useAlerts, useAssignAlert, useDismissAlert } from "./alerts";
 export { useAskAssistant, useAssistant, useSendAssistantDraft } from "./assistant";
 export {

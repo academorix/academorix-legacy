@@ -10,6 +10,7 @@ import { applicationsFixture } from "./applications";
 import { boundaryImportFixture } from "./boundary-import";
 import { directoryFixture } from "./directory";
 import { liveFixture } from "./live";
+import { approvalsFixture } from "./approvals";
 import { customChainsFixture } from "./customchains";
 import { deliveriesFixture } from "./deliveries";
 import { customConnectionsFixture } from "./customconnections";
@@ -95,6 +96,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...evidenceFixture(rt),
     ...alertsFixture(rt),
     ...customChainsFixture(rt),
+    ...approvalsFixture(rt),
     ...customConnectionsFixture(rt),
     ...apiKeysFixture(rt),
     ...applicationsFixture(rt),

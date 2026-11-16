@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError } from "./index";
+import { applied } from "./approvals-test-kit";
 
 /*
  * Concurrency tokens (docs/specs/oversight-api.md, "Wire protocol", 7.5). The reads that show an
@@ -168,14 +169,16 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
       idempotencyKey: key(),
     });
     expect(opened.revision).toMatch(/^r\d+$/);
-    const step = (revision: string | undefined) =>
-      api.issueCaseStep({
-        caseId: opened.id,
-        kind: "notice",
-        reason: REASON,
-        revision,
-        idempotencyKey: key(),
-      });
+    const step = async (revision: string | undefined) =>
+      applied(
+        await api.issueCaseStep({
+          caseId: opened.id,
+          kind: "notice",
+          reason: REASON,
+          revision,
+          idempotencyKey: key(),
+        }),
+      );
     await expectStale(() => step("r0"));
     expect((await api.getCase({ caseId: opened.id })).step).not.toBe("notice");
     const issued = await step(opened.revision);
@@ -248,15 +251,17 @@ describe.each(AUTHORITIES)("revisions (%s)", (authorityId) => {
     const before = await api.getStandard({ standardId: std });
     const draftBefore = await api.getPackPublish();
     expect(before.revision).toMatch(/^r\d+$/);
-    const save = (revision: string | undefined, gate: boolean, grace: "keep" | "none") =>
-      api.saveStandardChange({
-        standardId: std,
-        gate,
-        grace,
-        why: WHY,
-        revision,
-        idempotencyKey: key(),
-      });
+    const save = async (revision: string | undefined, gate: boolean, grace: "keep" | "none") =>
+      applied(
+        await api.saveStandardChange({
+          standardId: std,
+          gate,
+          grace,
+          why: WHY,
+          revision,
+          idempotencyKey: key(),
+        }),
+      );
     await expectStale(() => save("r0", true, "none"));
     expect((await api.getStandard({ standardId: std })).revision).toBe(before.revision);
     const saved = await save(before.revision, true, "none");

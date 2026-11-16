@@ -13,6 +13,7 @@ import type {
   TextRef,
 } from "./common";
 import type { StaffRoleKey } from "./academies";
+import type { PendingApprovalAnswer } from "./approvals";
 import type { OfficialRole } from "./session";
 
 /*
@@ -306,9 +307,11 @@ export interface RequestsApi {
    * must answer by is in `answerBy`); **nothing is shared yet** and `can.openView` stays false. Only
    * the academy's own answer (`shareRequest`, `refuseRequest` of the academy side) moves it to
    * `shared` or `refused`. `failed_precondition` with reason `own_request`,
-   * `senior_approver_required` (identity in scope) or `not_awaiting_approval`.
+   * `senior_approver_required` (identity in scope) or `not_awaiting_approval`. Where the authority
+   * governs this approval with a chain of its own the answer is a `PendingApprovalAnswer`: the
+   * request stays `awaiting_approval` until the chain's last approver says yes.
    */
-  approveRequest(input: RequestDecisionInput): Promise<RequestRow>;
+  approveRequest(input: RequestDecisionInput): Promise<RequestRow | PendingApprovalAnswer>;
   declineRequest(input: RequestDecisionInput): Promise<RequestRow>;
   /**
    * What happens after an academy refused: close the request (the refusal stays on the record

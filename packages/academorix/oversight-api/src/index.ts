@@ -28,6 +28,7 @@ export {
   type WireErrorBody,
   type WireHeaders,
 } from "./core/errors";
+export { isPendingApproval } from "./core/approvals";
 export { createIntentKey, newIdempotencyKey, type IntentKey } from "./core/idempotency";
 export { sha256Hex, sha256OfBlob } from "./core/sha256";
 export {

@@ -8,6 +8,7 @@ import {
   OVERSIGHT_WRITES,
   type OpenCaseInput,
 } from "./index";
+import { applied } from "./approvals-test-kit";
 
 /*
  * CASES, opening a case (design canvas, board CcCases "Open a case"), in the style of
@@ -214,12 +215,14 @@ describe.each(AUTHORITIES)("opening a case (%s)", (authorityId) => {
       idempotencyKey: key(),
     });
     const before = await api.listCases();
-    const issued = await api.issueCaseStep({
-      caseId: opened.id,
-      kind: "notice",
-      reason: "Send the renewed first aid certificate of both coaches.",
-      idempotencyKey: key(),
-    });
+    const issued = applied(
+      await api.issueCaseStep({
+        caseId: opened.id,
+        kind: "notice",
+        reason: "Send the renewed first aid certificate of both coaches.",
+        idempotencyKey: key(),
+      }),
+    );
     expect(issued.step).toBe("notice");
     const after = await api.listCases();
     expect(after.summary.notStarted).toBe(before.summary.notStarted - 1);

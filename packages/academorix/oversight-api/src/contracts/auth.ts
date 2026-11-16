@@ -352,6 +352,7 @@ export const OVERSIGHT_STEP_UP = {
   approveRequest: "approval",
   decideApplication: "approval",
   declineRequest: "approval",
+  decideApproval: "approval",
   approvePackPublication: "approval",
   confirmAppealDecision: "approval",
   recordAuditExport: "export_sensitive",

@@ -7,6 +7,7 @@ import { callAlerts } from "./calls-data";
 import { caseFigures } from "./cases-data";
 import { evidenceWaiting } from "./evidence-data";
 import { academyViewers, signInAsAcademy } from "./academy-side";
+import { approvalsEnforced, setApprovalsEnforced } from "./approvals";
 import { requireOpenGate } from "./onboarding";
 import { simulateKeyRequest } from "./api-keys";
 import { opsOf } from "./ops-state";
@@ -174,6 +175,11 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         }
         if (revokeCurrentSession) session.endedAt = now;
       }),
+    getDemoApprovals: async () => ({ enforced: approvalsEnforced(rt) }),
+    setDemoApprovals: ({ enforced, idempotencyKey }) =>
+      rt.write("demo.setDemoApprovals", idempotencyKey, () =>
+        setApprovalsEnforced(rt, enforced === true),
+      ),
     setCallProvider: ({ status, idempotencyKey }) =>
       rt.write("demo.setCallProvider", idempotencyKey, () => {
         if (!["up", "degraded", "down"].includes(status))

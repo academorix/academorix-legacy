@@ -28,6 +28,7 @@ import {
   type StoredOpening,
   type StoredRequest,
 } from "./requests-data";
+import { govern, registerApplier, requireNoPending } from "./approvals";
 import { academyInReach, addDays, inReach, notFound } from "./reach";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
@@ -477,56 +478,105 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
         inReach({ world: caller.world, official: o }, caller.world.academy(academy)),
     );
 
+  /** Every check a decision owes, in the contract's order. Nothing is written. */
+  const prepareDecision = (
+    caller: Caller,
+    method: "approveRequest" | "declineRequest",
+    input: { requestId: string; reason?: string },
+  ) => {
+    const { official } = caller;
+    if (!official.can.approveRequests)
+      throw new ApiError("permission_denied", "Your role cannot approve a request.");
+    const r = find(caller, input.requestId, rt.state);
+    const note = input.reason?.trim() ?? "";
+    refuseAPerson("reason", note);
+    const declining = method === "declineRequest";
+    if (note.length > REASON.max || (declining && note.length < REASON.min))
+      throw new ApiError("invalid_argument", "Some fields need another look.", [
+        { field: "reason", message: `${REASON.min} to ${REASON.max} characters.` },
+      ]);
+    if (r.status !== "awaiting_approval")
+      throw new ApiError(
+        "failed_precondition",
+        "This request is not waiting for approval.",
+        [],
+        "not_awaiting_approval",
+      );
+    // Four eyes: nobody approves, or declines, their own request.
+    if (r.askedBy === official.key)
+      throw new ApiError(
+        "failed_precondition",
+        "You asked for this request, so you cannot decide it.",
+        [],
+        "own_request",
+      );
+    if (!declining && r.includeIdentity && official.role !== "chairman")
+      throw new ApiError(
+        "failed_precondition",
+        "A request for identity needs the senior approver.",
+        [],
+        "senior_approver_required",
+      );
+    requireNoPending(rt, "request", idOf(caller.world, r));
+    return { r, note, declining };
+  };
+
+  /** Writes the decision (the one place a request is approved or declined). */
+  const commitDecision = (
+    caller: Caller,
+    r: Req,
+    decision: { declining: boolean; note: string },
+  ) => {
+    rt.state.requestDecisions = {
+      ...rt.state.requestDecisions,
+      [r.serial]: {
+        decision: decision.declining ? "declined" : "approved",
+        by: caller.official.key,
+        at: LOCAL_NOW,
+        note: decision.note || undefined,
+      },
+    };
+    return row(caller, find(caller, idOf(caller.world, r), rt.state));
+  };
+
   const decide = (
     method: "approveRequest" | "declineRequest",
     input: { requestId: string; reason?: string; idempotencyKey: string },
   ) =>
     rt.write(method, input.idempotencyKey, () => {
       const caller = rt.caller("requests");
-      const { official } = caller;
-      if (!official.can.approveRequests)
-        throw new ApiError("permission_denied", "Your role cannot approve a request.");
-      const r = find(caller, input.requestId, rt.state);
-      const note = input.reason?.trim() ?? "";
-      refuseAPerson("reason", note);
-      const declining = method === "declineRequest";
-      if (note.length > REASON.max || (declining && note.length < REASON.min))
-        throw new ApiError("invalid_argument", "Some fields need another look.", [
-          { field: "reason", message: `${REASON.min} to ${REASON.max} characters.` },
-        ]);
-      if (r.status !== "awaiting_approval")
-        throw new ApiError(
-          "failed_precondition",
-          "This request is not waiting for approval.",
-          [],
-          "not_awaiting_approval",
-        );
-      // Four eyes: nobody approves, or declines, their own request.
-      if (r.askedBy === official.key)
-        throw new ApiError(
-          "failed_precondition",
-          "You asked for this request, so you cannot decide it.",
-          [],
-          "own_request",
-        );
-      if (!declining && r.includeIdentity && official.role !== "chairman")
-        throw new ApiError(
-          "failed_precondition",
-          "A request for identity needs the senior approver.",
-          [],
-          "senior_approver_required",
-        );
-      rt.state.requestDecisions = {
-        ...rt.state.requestDecisions,
-        [r.serial]: {
-          decision: declining ? "declined" : "approved",
-          by: official.key,
-          at: LOCAL_NOW,
-          note: note || undefined,
-        },
-      };
-      return row(caller, find(caller, input.requestId, rt.state));
+      const { idempotencyKey: _key, ...payload } = input;
+      const { r, note, declining } = prepareDecision(caller, method, input);
+      // An added chain may govern the approval: it then waits, and the request stays as it is.
+      const held = declining
+        ? null
+        : govern(rt, caller, {
+            governs: "approve_request",
+            action: { kind: "approve_request" },
+            subject: {
+              kind: "request",
+              id: idOf(caller.world, r),
+              academy: r.academy,
+              leaf: caller.world.academy(r.academy).leaf,
+            },
+            method: "approveRequest",
+            payload,
+            note: note || undefined,
+          });
+      if (held) return held;
+      return commitDecision(caller, r, { declining, note });
     });
+
+  // What the approvals engine runs, once, when the last approver says yes: the same checks and the
+  // same decision, as the official who approved, against the request as it stands then.
+  registerApplier(
+    rt,
+    "approveRequest",
+    (caller, payload: { requestId: string; reason?: string }) => {
+      const { r, note, declining } = prepareDecision(caller, "approveRequest", payload);
+      commitDecision(caller, r, { declining, note });
+    },
+  );
 
   const close = ({ requestId, how, reference, note, idempotencyKey }: CloseRequestInput) =>
     rt.write("closeRequest", idempotencyKey, () => {
@@ -751,7 +801,8 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
       }),
 
     approveRequest: (input) => decide("approveRequest", input),
-    declineRequest: (input) => decide("declineRequest", input),
+    // Declining is never held for approval: the answer is always the request.
+    declineRequest: (input) => decide("declineRequest", input) as Promise<RequestRow>,
 
     // Deprecated: a GET that writes an opening. Kept for callers that have not moved to `openRequestView`.
     getRequestView: ({ requestId }) => rt.read("getRequestView", () => openView(requestId)),

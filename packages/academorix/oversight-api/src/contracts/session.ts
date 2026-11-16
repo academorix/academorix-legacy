@@ -1,3 +1,4 @@
+import type { DemoApprovalsState } from "./approvals";
 import type { PasskeyAssertion, PasskeyAttestation, SessionAuth } from "./auth";
 import type {
   AdminArea,
@@ -413,6 +414,13 @@ export interface OversightDemoApi {
     emailedCode: string;
     invitations: { open: string; outside: string; expired: string; used: string };
   }>;
+  /**
+   * Whether the approvals engine is holding governed actions (`contracts/approvals.ts`). Off in
+   * the demo's default, so every existing flow applies at once; on, a governed write answers
+   * `pending_approval`. A production authority has it on and no such call.
+   */
+  getDemoApprovals(): Promise<DemoApprovalsState>;
+  setDemoApprovals(input: DemoApprovalsState & Idempotent): Promise<void>;
   /**
    * The telephony provider's health on the call desk (`up`, `degraded`, `down`). A provider that is
    * down delivers no new calls and refuses `answerCall` (`provider_down`). A production authority has

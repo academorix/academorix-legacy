@@ -11,6 +11,7 @@ export * from "./applications";
 export * from "./boundary-import";
 export * from "./directory";
 export * from "./live";
+export * from "./approvals";
 export * from "./appeals";
 export * from "./assistant";
 export * from "./auth";

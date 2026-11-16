@@ -24,27 +24,27 @@ section 7, "Wire protocol".
 
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up and the official's devices are in this domain) | 23 | 8 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, and live status and changes are in this domain) | 25 | 8 |
 | OVERVIEW | 3 | 0 |
 | MAP | 6 | 1 |
 | ENTITIES | 1 | 0 |
-| ACADEMIES | 7 | 0 |
+| ACADEMIES (registration applications are in this domain) | 12 | 3 |
 | INSPECTIONS (the field app and the corrective actions are in this domain) | 18 | 10 |
 | CASES (appeals and the ladder are in this domain) | 11 | 6 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 3 | 1 |
 | PARTICIPATION (the pathway view) | 2 | 0 |
-| CALLS | 6 | 3 |
+| CALLS (the call state machine, section 10.1) | 9 | 6 |
 | REPORTS (the national view and the compare page read the academies' figures too) | 5 | 2 |
 | REQUESTS | 9 | 5 |
 | REGISTER | 3 | 0 |
-| PORTAL (the import API guide and the portal's session) | 9 | 2 |
-| ASSISTANT | 3 | 2 |
+| PORTAL (the import API guide, the portal's session and its appeals) | 12 | 3 |
+| ASSISTANT (runs: start, poll, stop) | 6 | 4 |
 | SETUP | 2 | 1 |
 | STANDARDS | 12 | 5 |
 | EVIDENCE | 6 | 3 |
 | ACCESS | 6 | 4 |
 | AUDIT | 7 | 4 |
-| SETTINGS | 17 | 11 |
+| SETTINGS (API keys, the directory, provisioning, boundary imports and connection tests are in this domain) | 30 | 20 |
 | ALERTS | 4 | 3 |
 | ONBOARDING (beta gate, request, invitation, sign-in help, pilot set-up, plan and quote) | 15 | 10 |
 | ACADEMY RECORD (licence, documents, facilities, what an academy shares) | 6 | 3 |
@@ -180,6 +180,8 @@ real table is the authority's own.
 | `listMySessions()` | `GET /oversight/session/devices` | B | signed-in official | no | the caller's live sessions: id, `current`, method, device summary (kind, browser, system), signed in, last used, ends; the current one first |
 | `revokeSession({ sessionId })` | `DELETE /oversight/session/devices/:sessionId` | - | signed-in official | yes | ends one of the caller's own sessions (its next call is `401` reason `session_revoked`; ending the current one is a sign-out); another official's id, an ended one and an unknown one are all `404` with the same message; one audit line (`revoked_session`) |
 | `getAuthorityByHost({ host })` | `GET /oversight/hosts/:host` | A | public | no | what a host name stands for, before any session: `found` with `surface` (`officials`, `register` or `portal`), the authority's public profile (short name, name, brand with its crest), its languages and the environment; or `unknown_host` (a result, not a 404, so the page can draw its own state). Names no official, reach or capability |
+| `getLiveStatus()` | `GET /oversight/live/status` | A | session | no | per surface the official may open (`rail_counts`, `alerts`, `requests`, `approvals`, `cases`, `evidence`, `calls`, `wall`): `asOf`, `staleAfterSeconds`, `connection` (`live`, `delayed`, `offline`), the server's `serverNow` and `retryAfterSeconds`. Section 10.8. Does not move the idle lifetime |
+| `listChanges({ sinceCursor?, limit? })` | `GET /oversight/live/changes?since=` | A | session | no | a small typed feed (`alert.created`, `approval.requested`, `request.updated`, `case.updated`, `count.changed`), each with the domain roots it makes stale (`refresh`) and never a record; cut to the caller's sections. `cursor` to send back, `hasMore`, `reset`, `retryAfterSeconds`. Section 10.8; a server-sent stream can later use the same shapes |
 | `beginSignIn({ method, provider?, email?, invitation?, returnTo? })` | `POST /oversight/sign-in` | - | public | no, no `Idempotency-Key` (its `state` is the handle) | `method` is `sso`, `passkey`, `invitation` or `code`; answers an `AuthStep` (7.8.2). Rate limited |
 | `completeSignIn({ state, code?, error? })` | `POST /oversight/sign-in/complete` | - | public | no (state-bound) | the provider's return (`?state=&code=` or `?state=&error=`) or the typed e-mailed code; answers an `AuthStep`; sets the session cookie on `signed_in`. A reload of the callback answers the first outcome while the session stands. Rate limited |
 | `beginPasskeyAuthentication({ email? })` | `POST /oversight/sign-in/passkey` | - | public | no | answers a `passkey` step with WebAuthn request options (an unknown address answers the same, with no credential named), or `locked` / `unknown_host` |
@@ -376,7 +378,12 @@ answers `not_found`, the same as an unknown id. Athletes are a `Count`, never a 
 | `getRegisterSummary({ scope? })` | `GET /oversight/academies/summary` | A | `academies` section | no | the figures of the register's head (total, licensed and with conditions, expiring within 30 days, below standard and by a gate, paused or suspended, lapsed, applicants, academies per reporting route), and the same as `figures[]`, each with the `filter` to pass to `listAcademies`; `canAdd` says whether the caller may add an academy |
 | `getAcademy({ academyId })` | `GET /oversight/academies/:academyId` | A, B, C | `academies` section | no | identity and areas; licence with conditions, a measure in force, who issued it and the history of renewals; requirements (approved, needs the academy, in review, not yet; the open ones with their standard); staff summary and the staff whose credential needs something; branches with premises approval, athletes (`Count`), last and next visit; six months of scores; pillars; last and next inspection; tab counts; a timeline of system events; `can { planInspection, requestRecords, openCase, addNote }`; `addedHere` for an academy added in the demo |
 | `getAddAcademyOptions()` | `GET /oversight/academies/add-options` | A | `can.planLicences` | no | what the "Add an academy" sheet needs: the smallest areas in reach with their offices, the sports, the reporting routes, the length of a name (3 to 80) and the application number the next academy takes |
-| `addAcademy({ name, areaId, sports, reportsThrough })` | `POST /oversight/academies` | A | `can.planLicences` | yes | adds an academy as an applicant: licence pending under an application number, no score, no athletes, no branch on the map. Answers `{ row: RegisterRow, applicationNumber }`. `invalid_argument` with field details (`name`, `areaId`, `sports`, `reportsThrough`); `failed_precondition` `academy_exists` (the register has an academy of this name, in any case). Audited (a `decision` line with the application number, never the name). The demo keeps it in `FixtureState.addedAcademies`; it is counted in the register's head (`total`, `applicants`, `reportsThrough`) and has a page (`addedHere`) and a drawer, but its scorecard, people, facilities and shared records answer `not_found`, and the figures of the overview, the map and the national view stay the sample world's. "Reset demo data" clears it |
+| `addAcademy({ name, areaId, sports, reportsThrough })` | `POST /oversight/academies` | A | `can.planLicences` | yes | adds an academy as an applicant: licence pending under an application number, no score, no athletes, no branch on the map. Answers `{ row: RegisterRow, applicationNumber }`. `invalid_argument` with field details (`name`, `areaId`, `sports`, `reportsThrough`); `failed_precondition` `academy_exists` (the register has an academy of this name, in any case). Audited (a `decision` line with the application number, never the name). The demo keeps it in `FixtureState.addedAcademies`; it is counted in the register's head (`total`, `applicants`, `reportsThrough`) and has a page (`addedHere`) and a drawer, but its scorecard, people, facilities and shared records answer `not_found`, and the figures of the overview, the map and the national view stay the sample world's (an approved application now counts: section 10.5). "Reset demo data" clears it. **Deprecated** (section 10.5): it is `startRegistration` with the contact role `other`, still answering the register row; it makes the application too |
+| `startRegistration({ academyName, sports, areaId, contactRole })` | `POST /oversight/applications` | A | `can.planLicences` | yes | the intake (section 10.5): an `Application` with a reference (`APP-2026-0208`), status `received`, a timeline, and the academy listed on the register as an applicant. `invalid_argument` (`academyName`, `sports`, `areaId`, `contactRole`, `person_in_text`); `failed_precondition` `academy_exists`. Audited (`started_registration`) |
+| `listApplications({ status?, q?, cursor?, limit? })` | `GET /oversight/applications` | A | `academies` section | no | applications inside reach, newest first, a cursor page of `ApplicationRow` |
+| `getApplication({ applicationId })` | `GET /oversight/applications/{reference}` | A | `academies` section | no | the application with its timeline (`received`, `review_started`, `information_requested`, `information_received`, `approved`, `declined`), `revision`, the licence number and academy once approved, `can` |
+| `decideApplication({ applicationId, decision, reason, revision? })` | `POST /oversight/applications/{reference}/decision` | A | `can.planLicences`, step-up `approval` | yes | `approve` licenses the academy (it joins the register, overview, map and national figures); `decline` takes it off the list. `reason` 20 to 500 characters. `failed_precondition` `already_decided`, `waiting_for_information` (approve only); `aborted` `stale_revision`; `reauth_required`. Audited (`approved_application`, `declined_application`) |
+| `requestMoreInformation({ applicationId, message, revision? })` | `POST /oversight/applications/{reference}/information-requests` | A | `can.planLicences` | yes | status `needs_information`; the server's clock brings the reply (section 10.5). `failed_precondition` `already_decided`, `waiting_for_information`. Audited (`asked_application_information`) |
 | `getAcademyInspections({ academyId })` | `GET /oversight/academies/:academyId/inspections` | B | `academies` section | no | the page's Inspections tab: the academy's visits newest first (the calendar's `InspectionRow`: number, kind, branch, inspector, status, findings by severity, `noticeToAcademy`, `problem?`) as far as the caller may know of them (an unannounced visit still to come is left out for an official who cannot plan it), as many as `counts.inspections`; `canPlan`. An academy added in the demo and an applicant answer what they have; outside reach `not_found` |
 | `addAcademyNote({ academyId, note })` | `POST /oversight/academies/:academyId/notes` | B | `academies` section | yes | adds a note for the authority's officials to the academy's activity (`kind` `official_note`, with `note` and `by`); the academy never sees it. `note` 3 to 500 characters; `invalid_argument` (field `note`) also for text the server recognises as a person: a reference to a child (`ATH-`), an email address, six digits or more, a date of birth. A name cannot be recognised: the field's hint and the official's duty stay. Audited (a `decision` line with the licence number, never the text). `not_found` outside reach. Kept in `FixtureState.academyNotes`; cleared by "Reset demo data" |
 | `getScorecard({ academyId })` | `GET /oversight/academies/:academyId/scorecard` | B, C | `academies` section | no | score, band, the pack in force, score by month with the month a pack came into force, the move since last month; seven pillars with points and weight; per pillar its standards and a "why this number" block. A provisional academy answers `provisional { daysOfData, scoreOn, linkedOn, pillars[] }` and `pillars: null`. A failed gate answers `failedGate` and its pillar first |
@@ -619,12 +626,15 @@ log an operator the register does not know, and hand a safety concern to the chi
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `getCallDesk()` | `GET /oversight/calls/desk` | A | `calls` section | no | the open call (started, elapsed), the operator, the relations and topics, the authority's emergency numbers and the child protection line, what this official logged on this call, `can.log` |
+| `getCallDesk()` | `GET /oversight/calls/desk` | A | `calls` section | no | the desk (section 10.1): the provider's status (`up`, `degraded`, `down`), the agent's availability, the queue of ringing calls, the agent's own call or none, the last five finished, `retryAfterSeconds` (poll hint), and the operator, the relations and topics, the authority's emergency numbers and child protection line, what this official logged, `can.log`. `call` is deprecated (the old always-open call): read `session` |
+| `answerCall({ callId })` | `POST /oversight/calls/{callId}/answer` | B | `can.logCalls` | yes | a ringing call becomes `open`. `not_found` for a call that has not started or is not this agent's; `failed_precondition` `call_not_ringing`, `agent_busy`, `agent_unavailable`, `provider_down`. Answering one's own open call again answers it as it is |
+| `endCall({ callId, outcome })` | `POST /oversight/calls/{callId}/end` | B | `can.logCalls` | yes | `outcome`: `resolved`, `passed_on`, `no_action`, `dropped`. The call is `wrapping` (logs still link) and ends by itself. `failed_precondition` `call_not_open`; ending a call that is over answers it unchanged |
+| `setAgentAvailability({ availability })` | `PUT /oversight/calls/agent/availability` | B | `can.logCalls` | yes | `available`, `away`, `offline` (an agent who is not available is offered no calls); `busy` is the server's. Answers the desk |
 | `lookupCallAcademy({ query })` | `GET /oversight/calls/academies` | A | `calls` section | no | a name (any language) or a licence number, at least 2 characters; up to five matches (name, number, area, licence status, sports). `outcome: none` is an answer: no academy of the register, past or present, has it |
 | `getCallAcademy({ academyId })` | `GET /oversight/calls/academies/:id` | A | `calls` section | no | the academy's public register entry exactly as a family sees it (no score, no numbers about children or staff), what to say as catalogue sentences (`say`, `ifAsked`, `existingMembers`) worked out from the licence and any measure, the complaints already logged (twelve months and the list), and where a complaint goes and within how many working days the academy is told |
-| `logComplaint({ academyId, relation, topic, text, callbackNumber?, academyMayBeTold })` | `POST /oversight/calls/complaints` | B | `can.logCalls` | yes | `text` 20 to 1000 characters, in the caller's words; the server refuses a text that holds an address or a number. The callback number is kept masked; the number as typed is not stored. `academyMayBeTold` false logs the complaint and tells nobody. Answers the complaint with its reference (`CMP-2026-0332`) |
-| `logUnlicensedOperator({ description, callbackNumber? })` | `POST /oversight/calls/unlicensed` | B | `can.logCalls` | yes | where it trains and what it is called, 20 to 500 characters; raises one serious alert for licensing |
-| `logSafetyCall({ academyId?, handling })` | `POST /oversight/calls/safety` | C | `can.logCalls` | yes | `handling`: `transferred` or `self`. A time and a count: no name, no detail. Raises one serious alert and counts as one more concern raised for the safeguarding lead (national, and the academy's own row when the caller named it). The academy is not told by this call |
+| `logComplaint({ academyId, relation, topic, text, callbackNumber?, academyMayBeTold })` | `POST /oversight/calls/complaints` | B | `can.logCalls` | yes | `text` 20 to 1000 characters, in the caller's words; the server refuses a text that holds an address or a number. The callback number is kept masked; the number as typed is not stored. `academyMayBeTold` false logs the complaint and tells nobody. Answers the complaint with its reference (`CMP-2026-0332`) Takes an optional `callId` (the agent's own `open` or `wrapping` call, else `not_found` / `failed_precondition` `call_not_open`) and links to it |
+| `logUnlicensedOperator({ description, callbackNumber? })` | `POST /oversight/calls/unlicensed` | B | `can.logCalls` | yes | where it trains and what it is called, 20 to 500 characters; raises one serious alert for licensing Takes an optional `callId` (the agent's own `open` or `wrapping` call, else `not_found` / `failed_precondition` `call_not_open`) and links to it |
+| `logSafetyCall({ academyId?, handling })` | `POST /oversight/calls/safety` | C | `can.logCalls` | yes | `handling`: `transferred` or `self`. A time and a count: no name, no detail. Raises one serious alert and counts as one more concern raised for the safeguarding lead (national, and the academy's own row when the caller named it). The academy is not told by this call Takes an optional `callId` (the agent's own `open` or `wrapping` call, else `not_found` / `failed_precondition` `call_not_open`) and links to it |
 
 ### REPORTS (`VITE_OVERSIGHT_DATA_REPORTS`)
 
@@ -738,7 +748,10 @@ request carries an academy id.
 | `getPortalApiGuide()` | `GET /portal/api` | A | public | no | how other academy software reports (board PortalApi): the schema the vendor writes to, how many academies report through each door (import API, portal, Academorix), the limits (requests a minute, how long a key lasts and overlaps its successor), the pack the figures answer and the next one, the floor and rate base from the profile, every error the API answers with (code, status and the numbers its sentence holds), the hard case of a vendor sending a child's name (the field path, never the name), a late report, the sandbox and the vendors' list with academies linked. Counts, statuses and documents only |
 | `getPortalHome()` | `GET /portal/home` | B | the academy's owner | no | the academy with its own band and score, the next quarterly report and whether it was sent, the last one, requirements with status and what each needs, findings to answer, the licence and its branches, documents sent, `academorixNote` |
 | `getPortalReportForm()` | `GET /portal/reports/current` | B | the academy's owner | no | the steps and the table to fill (athletes by sport, age band and gender; staff and credentials; incidents by kind), opened with the last report's numbers or the one already sent |
-| `submitPortalReport({ athletes { rows, total }, staff, incidents, declaration { confirmed, signedBy } })` | `POST /portal/reports/current` | B | the academy's owner | yes | answers a receipt: reference, time, `status: in_review`, and `authoritySees`, the athletes table as `Count` cells after suppression |
+| `submitPortalReport({ athletes { rows, total }, staff, incidents, declaration { confirmed, signedBy } })` | `POST /portal/reports/current` | B | the academy's owner | yes | answers a receipt: reference, time, `status: in_review`, and `authoritySees`, the athletes table as `Count` cells after suppression **Refusals are typed field errors** (section 10.6): `details[].reason` is `names_not_accepted`, `bad_header`, `duplicate_rows` or `out_of_period`, with `row` and `column` for an uploaded CSV; an optional `period` is checked against the form's |
+| `listPortalCases()` | `GET /oversight/portal/cases` | A | portal session | no | the cases against the academy signed in to the portal, each with the step an appeal may be filed against and whether the window is open; the academy comes from the session |
+| `fileAppealAsAcademy({ caseId, grounds, documentFileIds? })` | `POST /oversight/portal/cases/{caseId}/appeal` | B | portal session (owner or admin) | yes | the academy files its own appeal (section 10.6). A case of another academy is `not_found`; the same rules and refusals as `fileAppeal`; documents are `appeal_document` files uploaded in the portal session. Answers `PortalAppeal` (the academy's own view: no committee, no recorder) |
+| `getPortalAppeal({ caseId })` | `GET /oversight/portal/cases/{caseId}/appeal` | B | portal session | no | the academy's appeal against its own case; the decision and its reasons once it stands |
 | `getPortalSession()` | `GET /portal/session` | B | the academy's owner or admin | no | the portal's own session: authority, academy, role, the signed-in person, `via: "academy_identity"`, signed in, absolute and idle ends, `serverNow`; `401` (reasons as 7.8.1) when none |
 | `beginPortalSignIn({ returnTo? })` | `POST /portal/sign-in` | - | public | no (state-bound) | starts the hand-off: answers `handoff` with the address of the academy's own sign-in and a `state`, or `unknown_host`. Rate limited |
 | `completePortalSignIn({ state, code?, error? })` | `POST /portal/sign-in/complete` | - | public | no (state-bound) | the hand-off's return: `signed_in` (academy, role, `returnTo`), `not_an_academy_owner` (the account owns or administers no academy that reports here), `handoff_failed` (reference) |
@@ -761,7 +774,10 @@ request carries an academy id.
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `getAssistant()` | `GET /oversight/assistant` | A | `assistant` section | no | `enabled` (the authority agreed and the role may use it), `processedIn`, who can turn it on when it is off, the suggested questions (ids, text keys, and the names a question says: an academy, an official), the length of a free question. The brief of a visit is suggested only to an official whose role has inspections and whose reach holds the visit |
-| `askAssistant({ questionId } or { text })` | `POST /oversight/assistant/questions` | A, B, C | `can.useAssistant` | yes | an `AssistantAnswer`: `answer`, `draft`, `refusal` or `unknown`. An answer or a refusal may carry `actions[]` (`AssistantAction { id, kind: "draft" }`): what it offers to draft, asked with `questionId: id`. A `draft` carries `AssistantDraft { titleKey, about?, visit?, sections[] { headingKey, style, lines[] { text, names?, sourceIds } }, send? { draftId, recipients[], sentAt } }`. Kept in the audit log |
+| `askAssistant({ questionId } or { text })` | `POST /oversight/assistant/questions` | A, B, C | `can.useAssistant` | yes | an `AssistantAnswer`: `answer`, `draft`, `refusal` or `unknown`. An answer or a refusal may carry `actions[]` (`AssistantAction { id, kind: "draft" }`): what it offers to draft, asked with `questionId: id`. A `draft` carries `AssistantDraft { titleKey, about?, visit?, sections[] { headingKey, style, lines[] { text, names?, sourceIds } }, send? { draftId, recipients[], sentAt } }`. Kept in the audit log **Deprecated** (section 10.7): one answer, no streaming and no Stop; use `startAssistantRun` |
+| `startAssistantRun({ question, context?, idempotencyKey })` | `POST /oversight/assistant/runs` | A, B, C | `can.useAssistant` | yes | starts a question and answers `{ runId }` (section 10.7). The screening of `askAssistant` applies at the start (`person_in_text`); a child's name or a decision is a run that is `refused`, not an error. `resource_exhausted` past six starts a minute (`retryAfterSeconds`); `assistant_off` |
+| `getAssistantRun({ runId })` | `GET /oversight/assistant/runs/{runId}` | A, B, C | `can.useAssistant` | no | state `running`, `answered`, `refused`, `stopped` or `failed`; the blocks written so far, the sources of them (`lookingAt`), the whole `answer` once finished, `draftRef`, `retryAfterSeconds` while running. Another official's run is `not_found` |
+| `stopAssistantRun({ runId })` | `POST /oversight/assistant/runs/{runId}/stop` | A, B, C | `can.useAssistant` | yes | what is written stays, nothing more comes; a run already finished answers as it is |
 | `sendAssistantDraft({ draftId, text? })` | `POST /oversight/assistant/drafts/:draftId/send` | B | `can.useAssistant`, and only a draft this official could be given | yes | the official sends a draft: `{ draftId, recipients[], sentAt }`. The server works the draft out again inside the caller's role and reach; a draft they could not be given, one that goes to nobody, and an unknown id are all `not_found`. `text` is the official's own wording, 1 to 4,000 characters (`invalid_argument`). Sent once: a second call answers the first sending. Recipients are adults and organisations only (an official, an academy). Kept in the audit log with who sent it |
 
 Rules the server must honour:
@@ -901,7 +917,11 @@ fingerprint. Every write is a line of the audit log.
 | --- | --- | --- | --- | --- | --- |
 | `getSignInSettings()` | `GET /oversight/settings/sign-in` | B | `can.manageSettings` | no | the five set-up steps with their state (done / to finish / current / upcoming), the connection (provider, protocol, metadata link and when it was read, their entity id and sign-in address), what the authority's IT team needs from us, the signing certificate (subject, fingerprint ending, validity, days left, whether the next one is in the metadata), attribute mapping with the last test's masked values, the last test, the policy, covered domains, outside reviewers, directory groups mapped to roles and reach, provisioning (last sync, joiners and leavers, address, token ending), break-glass accounts, recent changes |
 | `saveSignInPolicy(policy)` | `PUT /oversight/settings/sign-in/policy` | B | `can.manageSettings` | yes | single sign-on required, session length (4, 8 or 12 hours), sign in again for a named record. `invalid_argument` (field `sessionHours`) |
-| `runSignInTest()` | `POST /oversight/settings/sign-in/tests` | B | `can.manageSettings` | yes | signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded |
+| `runSignInTest()` | `POST /oversight/settings/sign-in/tests` | B | `can.manageSettings` | yes | signs no one in and changes nothing; answers the four checks, what the directory sent (masked) and what the person would get; recorded Answers typed `steps` (`reachable`, `certificate`, `attributes`, `groups`: shapes and counts, no personal value; a step after the first that fails is not run) beside the older `checks`, `received` and `gets` (section 10.3) |
+| `getDirectoryConnection()` | `GET /oversight/settings/directory` | B | `can.manageSettings` | no | the identity connection as saved (section 10.3): protocol, metadata (address or file), certificate, attribute mapping, group-to-role mapping with people counts, the last typed test, `revision`, the options |
+| `saveDirectoryConnection({ protocol, metadataUrl \| metadataFileId, attributeMapping, groupToRole, revision? })` | `PUT /oversight/settings/directory` | B | `can.manageSettings` | yes | exactly one of the https address and a `directory_metadata` file; every required field mapped; an attribute for an identity number, phone or photo is refused. `aborted` `stale_revision`. Audited (`saved_directory_connection`) |
+| `getProvisioningStatus()` | `GET /oversight/settings/directory/provisioning` | B | `can.manageSettings` | no | on, `state` (`idle`, `running`), last sync, the people held, what the last sync found, errors (a reference, never a name); `retryAfterSeconds` while running |
+| `runProvisioningSync()` | `POST /oversight/settings/directory/provisioning/syncs` | B | `can.manageSettings` | yes | starts a sync; finishes by the server's clock. `failed_precondition` `already_running`. Audited (`ran_provisioning_sync`) |
 | `getBrandSettings()` | `GET /oversight/settings/brand` | A | `can.manageSettings` | no | what is published (`null` while none is), the draft, how many fields differ, the allowed heading faces, the authority's own address with its set-up steps and DNS records, the email sender, versions, how many officials a publish reaches, `can.edit` / `can.publish` |
 | `saveBrandDraft(values)` | `PUT /oversight/settings/brand/draft` | A | `can.manageSettings` | yes | colour (`#rrggbb`), heading face, one to three initials, `logo` (optional, by version `light`, `dark`, `tab`: each file's name and size, an SVG or a PNG of at most 2 MB; the image itself is never sent or kept, so the initials stand in wherever the editor has no file to draw), the two letterhead lines, use on the register and the portal. The logo files count as one change. Nothing changes for anyone. `invalid_argument` per field (`logo.light`, `logo.dark`, `logo.tab`) |
 | `publishBrand()` | `POST /oversight/settings/brand/publish` | A | `can.manageSettings` | yes | the draft becomes the authority's brand: `getSession().authority.brand` carries it from the next answer. `failed_precondition` reason `nothing_to_publish` |
@@ -910,13 +930,22 @@ fingerprint. Every write is a line of the audit log.
 | `getConnections()` | `GET /oversight/settings/connections` | B | `can.manageSettings` | no | one card per other system: its own name and purpose (the authority's words), status (connected / failed / not connected), the last thing that happened on a date, the day figures are from after a failed check, an academy late on the import link **only inside reach** |
 | `listCustomConnections()` | `GET /oversight/settings/connections/added` | B | `can.manageSettings` | no | the connections the authority added beside the built-in cards (board CcConnections, Add a connection), newest first: `name`, `purpose`, `mode` (`check`, `counts`, `file`), `status` always `not_connected` (asking is not connecting: the other system has not answered, nothing is called), the day it was asked and by whom; `options`; `can.add` |
 | `addConnection({ name, purpose, mode })` | `POST /oversight/settings/connections/added` | B | `can.manageSettings` | yes | adds a connection and asks the other system to connect; a line of the audit log (`added_connection`). `invalid_argument` (fields `name`, `purpose`, `mode`); `failed_precondition` `already_added` for a name already used, `too_many` past six |
+| `testConnection({ id })` | `POST /oversight/settings/connections/added/{id}/tests` | B | `can.manageSettings` | yes | checks an added connection now: `testing`, then its result by the server's clock (section 10.4). `failed_precondition` `not_answered`, `already_testing`, `not_connected`. Audited (`tested_connection`) |
+| `listApiKeys()` | `GET /oversight/settings/api-keys` | B | `can.manageSettings` | no | the authority's keys, newest first: name, scopes, `state` (`active`, `revoked`, `expired`), `prefix`, created, expires, **last used**, revoked; never a secret or a hash (section 10.2) |
+| `createApiKey({ name, scopes, expiresAt? })` | `POST /oversight/settings/api-keys` | B | `can.manageSettings` | yes | scopes `import_reports`, `map_exchange`. **The secret is in this answer once**, never in a read. `invalid_argument` (`name`, `scopes`, `expiresAt`; `person_in_text`); `failed_precondition` `too_many_keys`. Audited (`created_api_key`) |
+| `revokeApiKey({ id })` | `DELETE /oversight/settings/api-keys/{id}` | B | `can.manageSettings` | yes | ends a key now, for good; a request with it meets `key_revoked`. Audited (`revoked_api_key`) |
+| `rotateApiKey({ id })` | `POST /oversight/settings/api-keys/{id}/rotations` | B | `can.manageSettings` | yes | a new key (secret once) with the same name and scopes; the old key runs 30 days more, then `key_expired`. `failed_precondition` `key_not_active`. Audited (`rotated_api_key`) |
 | `getConnection({ id })` | `GET /oversight/settings/connections/{id}` | B | `can.manageSettings` | no | when and by whom it was connected, the agreement's reference and end, the nightly time, the last checks (academies checked, valid / lapsed, or no answer and the retry), academies inside reach that need a look. Unknown id `not_found` |
 | `retryConnection({ id })` | `POST /oversight/settings/connections/{id}/checks` | B | `can.manageSettings` | yes | runs the check again now. `failed_precondition` reason `not_connected` |
 | `askToConnect({ id })` | `POST /oversight/settings/connections/{id}/requests` | B | `can.manageSettings` | yes | asks for a connection that does not exist yet. `failed_precondition` reason `already_connected` |
 | `getBoundaries()` | `GET /oversight/settings/boundaries` | A | `can.manageSettings` | no | the authority's own boundary sets (file name, shapes, when, by whom), the limits (megabytes, shapes), a sample file's name |
-| `inspectBoundaryFile({ fileName, sizeBytes })` | `POST /oversight/settings/boundaries/inspect` (multipart) | A | `can.manageSettings` | yes | reads a file and says in words what it holds: status (`ready`, `needs_you`, `rejected` with why), the parts found, shapes, problems (projection missing, shapes outside the jurisdiction, shapes that cross themselves), projections offered, name columns, how many shapes an import would bring in. Stores nothing |
-| `importBoundaries(input)` | `POST /oversight/settings/boundaries` | A | `can.manageSettings` | yes | the projection when the file does not say it, the name column, whether to repair. `failed_precondition` reason `projection_needed` or `file_rejected`; `invalid_argument` (field `nameColumn`) |
+| `inspectBoundaryFile({ fileName, sizeBytes })` | `POST /oversight/settings/boundaries/inspect` (multipart) | A | `can.manageSettings` | yes | reads a file and says in words what it holds: status (`ready`, `needs_you`, `rejected` with why), the parts found, shapes, problems (projection missing, shapes outside the jurisdiction, shapes that cross themselves), projections offered, name columns, how many shapes an import would bring in. Stores nothing **Deprecated** for an uploaded file: `startBoundaryImport` supersedes it (section 10.4); it still answers the name-and-size path |
+| `importBoundaries(input)` | `POST /oversight/settings/boundaries` | A | `can.manageSettings` | yes | the projection when the file does not say it, the name column, whether to repair. `failed_precondition` reason `projection_needed` or `file_rejected`; `invalid_argument` (field `nameColumn`) **Deprecated** for an uploaded file: `applyBoundaryImport` supersedes it (section 10.4) |
 | `removeBoundaries({ id })` | `DELETE /oversight/settings/boundaries/{id}` | A | `can.manageSettings` | yes | unknown id `not_found` |
+| `startBoundaryImport({ fileId })` | `POST /oversight/settings/boundaries/imports` | A | `can.manageSettings` | yes | the server reads an uploaded `boundary_import` file: a job that is `reading`, then `ready`, `needs_you` (findings) or `failed` (section 10.4) |
+| `getBoundaryImport({ importId })` | `GET /oversight/settings/boundaries/imports/{importId}` | A | `can.manageSettings` | no | the job: status, `revision`, shapes, `importable` (as is and repaired), findings by shape (`invalid_geometry`, `overlap`, `outside_jurisdiction`, `name_collision`), whether a projection is needed, the options; `retryAfterSeconds` while reading |
+| `applyBoundaryImport({ importId, nameColumn, projection?, repair, revision? })` | `POST /oversight/settings/boundaries/imports/{importId}/apply` | A | `can.manageSettings` | yes | imports what the findings allow; answers the `BoundarySet`. `failed_precondition` `still_reading`, `file_failed`, `already_applied`, `already_discarded`, `projection_needed`; `aborted` `stale_revision`. Audited (`applied_boundary_import`) |
+| `discardBoundaryImport({ importId })` | `DELETE /oversight/settings/boundaries/imports/{importId}` | A | `can.manageSettings` | yes | throws the job away; the file stays and may be deleted. Audited (`discarded_boundary_import`) |
 | `getPlanningZones()` | `GET /oversight/settings/boundaries/zones` | A | `map` section, or `can.manageSettings` | no | the imported outlines **inside the caller's reach**, for the map's "Planning zones" layer: id, name, a closed polygon. Places, never a person |
 
 ### ALERTS (`VITE_OVERSIGHT_DATA_ALERTS`)
@@ -1349,7 +1378,7 @@ hard case are the sample import academy's. The sandbox, the keys and the endpoin
 
 | The demo shows | The backend needs |
 | --- | --- |
-| One open call, started at 16:36, with a clock | the telephony system: caller identification, the call's own record and the transfer to the child protection line. The demo's call is always open and its elapsed time does not tick |
+| Inbound calls on a script of the fixture's clock (three in each six minutes, each ringing for forty seconds, then missed unless answered; a wrap-up of forty-five seconds), and a provider status the demo menu sets | the telephony system (vendor undecided; the contract is vendor-neutral): caller identification, the call's own record, the queue and the transfer to the child protection line, with events the server turns into this desk |
 | Look-ups on the register's facts | the same read model as the public register, with the complaints module's history. The demo's history is two complaints on the academy with the pause |
 | A complaint's text | kept nowhere: the demo keeps topic, relation, who and when, and the number masked. The backend keeps the complaint with the same exclusions, a retention rule, and a process that tells the academy within the working days shown |
 | "Pass to Licensing, <office>" and "the academy is told within 2 working days" | a work queue for the office, and the notice to the academy without the caller's name |
@@ -1895,3 +1924,168 @@ A screen never runs the protocols above by hand; two hooks do, over pure functio
 The HTTP adapter binds `createUpload`, `completeUpload`, `createDownload`, `requestExport` and the rest as ordinary calls;
 `uploadBytes` and `fetchDownload` already speak to a real signed URL (`XMLHttpRequest` for the progress of a `PUT`, `fetch`
 otherwise); only the fixture's own `fixture-object:` URLs are answered in memory. Nothing in a screen changes.
+
+## 10. Operations: calls, keys, directory, imports, intake, portal appeals, Assistant runs, live data
+
+The second production-completeness wave. Every call below is a contract call with typed results over
+the fixture; when the real API arrives only the adapter is swapped. The fixture's tests are
+`contract.call-desk`, `contract.api-keys`, `contract.directory`, `contract.boundary-import`,
+`contract.applications`, `contract.portal-appeals`, `contract.assistant-runs` and `contract.live`
+(`.test.ts`) and `react.live.test.ts`, each for both sample authorities. Everything the fixture keeps
+for them is the demo state's `ops` field (`src/fixture/ops-state.ts`); "Reset demo data" clears it.
+
+Clocks. The fixture moves all of this by its clock (`FixtureOptions.clock`, the device's by default), so
+a test moves time and a screen that polls sees what a real server's events would give. Each call that
+moves by the clock answers `retryAfterSeconds`, the pace a client should ask again at.
+
+### 10.1 The call desk
+
+A call is a state machine the server moves, never a screen:
+
+```
+ringing --answerCall--> open --endCall--> wrapping --(45 s)--> ended
+ringing --(40 s, nobody answered)--> missed
+```
+
+`CallSession { callId (CALL-2026-0007), state, startedAt, answeredAt?, endedAt?, callerMasked, queue
+{ officeId }, agent?, elapsedSeconds, ringSecondsLeft?, wrapSecondsLeft?, outcome?, logged }`. The caller's
+number is masked (`+971 50 ••• 0047`: the form is the authority's); no name exists on a call.
+`getCallDesk` answers the desk: `provider { status: up | degraded | down }`, `agent { official,
+availability: available | busy | away | offline }`, `queue` (ringing calls), `session` (the agent's own call
+or `null`), `recent` (the last five finished), `retryAfterSeconds` (2 while a call rings or is open, 5 when
+quiet, 15 when the provider is down). A provider that is down delivers nothing new and refuses
+`answerCall` (`provider_down`). `logComplaint`, `logUnlicensedOperator` and `logSafetyCall` take an optional
+`callId` and link to it: the call must be the agent's own, `open` or `wrapping`; a safety call still records
+only a time and a count. The old `desk.call` (always open) is deprecated: it carries the answered call's
+start and elapsed time, or the server's clock and 0 while there is none.
+
+Reasons: `call_not_ringing`, `agent_busy`, `agent_unavailable`, `provider_down` (`answerCall`);
+`call_not_open` (`endCall`, a log with a `callId`); `not_found` for a call that has not started or is
+another agent's. Audit: the call's own record is the log; the existing logs keep their lines.
+
+### 10.2 API keys
+
+For the import API (`import_reports`) and the map data exchange (`map_exchange`). **The secret is returned
+once**, in the answer of `createApiKey` and `rotateApiKey`; the server keeps a SHA-256 and the first
+characters (`prefix`, `ak_7f3a`), and no read carries either. A replay on the same idempotency key answers
+the first response again (the idempotency window); after that a lost key is revoked and replaced. A key is
+`active`, `revoked` or `expired` (its `expiresAt` passed, or a rotation's overlap ended: 30 days). `lastUsedAt`
+moves only when a request uses the key (a read never moves it). A vendor's request with a revoked key meets
+the import API's `key_revoked`, with an ended one `key_expired` (both in `getPortalApiGuide().errors`). At
+most 10 active keys, a key lives a year at most. The map rules' exchange links no longer carry a placeholder
+key: `GisExchangeLink.url` has none, `keyId` and `keyState` name the newest active `map_exchange` key (the
+key goes in the `Authorization: Bearer` header), and `keyState: none` says to create one. **No secret is
+in any committed file** (AGENTS.md rule 8): the fixture makes its sample keys and every secret at run time;
+`api.demo.simulateApiKeyRequest` stands in for a vendor's request (demo only).
+
+### 10.3 Directory, sign-in test and provisioning
+
+`getDirectoryConnection` / `saveDirectoryConnection` are the identity connection: protocol (`saml`, `oidc`),
+metadata as an https address or an uploaded `directory_metadata` file (an XML document, 2 MB), the
+attribute mapping (every required field once: `unique_id`, `email`, `name`, `groups`; `department` may be
+left out; an attribute that carries an identity number, phone number or photo is refused) and the group
+mapping (a role and a reach for each directory group). Saving is idempotent, takes the `revision`, is audited
+and restarts the test. `runSignInTest` answers typed `steps` in the order they run, stopping at the first that
+fails: `reachable` (ms, or `unreachable` / `timeout`), `certificate` (valid to, days left, or `expired` /
+`expires_soon`), `attributes` (a shape per mapped attribute, never a value, and the fields missing) and
+`groups` (the groups that give a role, the ones that give none). The fixture decides from the address: a
+metadata address or file name with `unreachable` or `timeout` does not answer, one with `expired` has an
+expired certificate. `getProvisioningStatus` / `runProvisioningSync`: a sync takes eight seconds of the
+clock (`state: running`, `retryAfterSeconds`); the first one in the demo finds one joiner and one change,
+later ones nothing new; errors carry a reference (`•••• 4b9e`), never a name or an address.
+
+States of an added connection (`CustomConnection.status`): `asked` until the other system answers
+(20 seconds in the fixture; `answerDue`), then `connected`, `failing` or `expired` (the fixture reads it from
+the system's name: `expired` or `fail` in it); `testConnection` makes it `testing` for 6 seconds and then
+its result (an `expired` connection cannot pass). `not_connected` only reads for one added before states
+existed. `listCustomConnections` answers `retryAfterSeconds` while one is `asked` or `testing`.
+
+### 10.4 Boundary import
+
+A job on the server, superseding `inspectBoundaryFile` + `importBoundaries` for an uploaded file (those two
+stay, deprecated, with the name-and-size path the board's sample uses). `startBoundaryImport({ fileId })` ->
+`getBoundaryImport` (reading for three seconds, then `ready`, `needs_you` or `failed`) ->
+`applyBoundaryImport({ importId, nameColumn, projection?, repair, revision })` or `discardBoundaryImport`.
+Findings are by shape (position in the file, from 1): `invalid_geometry` (a ring that is not closed or crosses
+itself; blocks unless `repair`, which redraws it), `outside_jurisdiction` (blocks, never imported), `overlap`
+(warns) and `name_collision` (warns; a name shared by two shapes or with an area of the register).
+`importable` says how many shapes come in as is and repaired. The fixture reads a GeoJSON file it holds for
+real; a zipped shapefile gets the board's sample findings and needs its projection. Applying writes the
+same `BoundarySet` as `importBoundaries` (so the map's planning zones follow) and a line of the audit log.
+
+### 10.5 Registration intake
+
+"Add an academy" is "Start a registration": `startRegistration` creates an `Application` (reference
+`APP-2026-0208`) and the register lists the academy as an applicant, as before. Status moves with the clock:
+`received` -> `in_review` (twenty seconds) -> `approved` or `declined`; `requestMoreInformation` makes it
+`needs_information` and the server's clock brings the reply sixty seconds later (`information_received`, back
+to `in_review`). `decideApplication` needs `can.planLicences` and a fresh step-up (`approval`); approving is
+refused while information is asked for (`waiting_for_information`). **An approved application becomes a
+register entry**: the academy is `licensed` (a licence number, valid a year), listed with the band
+`provisional` (no score yet), and counted in the register's head, the overview's academies and licensed
+figures, the map's clusters and total, the national view (total and its office) and the session-wide
+figures, exactly once. A declined one leaves the register's list and counts nothing. `addAcademy` is
+deprecated and still answers the register row: it starts a registration with the contact role `other`. When
+the approvals engine (section 9) governs applications, the decision becomes a request for a second approver
+and the call answers `pending_approval`; the shape of `Application` does not change (not governed yet).
+The fixture's counting raises the sample world's tables for the length of each call
+(`withApprovedFigures`), so nothing else changed; a map point needs a branch location, which an approved
+academy gets from its own first location (not yet asked in this contract: it is a cluster count, not a point).
+
+### 10.6 Portal appeals and typed report errors
+
+`fileAppealAsAcademy({ caseId, grounds, documentFileIds? })` is the academy's own filing through its portal
+session (owner or admin; the academy comes from the session, never from the request). It shares the rules of
+the official-side `fileAppeal` (kept, for an official recording an appeal): the window, `late` filings that
+wait for the chair, `case_closed`, `appeal_exists`, `step_not_appealable`, grounds of 20 to 1000 characters
+without a person, up to five `appeal_document` files uploaded in the portal session. A case of another
+academy is `not_found`. `listPortalCases` says which steps of the academy's cases may be appealed;
+`getPortalAppeal` is the academy's view (grounds, documents, hearing, the late ruling's reason and, once it
+stands, the decision with its reasons word for word); the committee, the recorder and each member's
+confirmation are the officials' and never sent. `submitPortalReport` refusals are typed field errors
+(`ApiFieldError.reason`, `.row`, `.column`): `names_not_accepted` (a field, or a CSV column, with the column
+and `row: 1`), `bad_header` (a column of `sport,age_band,girls,boys` missing, or one the form does not know),
+`duplicate_rows` (the table's `row`, or the CSV line), `out_of_period` (a `period` that is not the form's, or a
+`period` column outside it). The error's own `reason` is the first of them.
+
+### 10.7 Assistant runs
+
+`startAssistantRun({ question, context?, idempotencyKey })` answers `{ runId }`; `getAssistantRun` is polled
+(about once a second while `running`); `stopAssistantRun` ends it. `AssistantRun { state: running | answered |
+refused | stopped | failed, blocks, lookingAt, answer?, draftRef?, failed?, retryAfterSeconds? }`: the blocks
+arrive one at a time (a table whole), `lookingAt` lists the sources of what is written so far (each with its
+privacy level), the whole `answer` is the one `askAssistant` gives, and a draft that can go to someone carries
+`draftRef.draftId` for `sendAssistantDraft`. A refusal (a child's name, outside reach, a decision) is not
+streamed: the run is `refused` at once. Stop keeps what is written. The screening is the start's: words that
+hold a person, in the question or the context's route, are `invalid_argument` `person_in_text`; the question
+is kept nowhere (the run keeps the answer's catalogue keys). Six starts a minute per official, then
+`resource_exhausted` with `retryAfterSeconds`; where the provider is lost (the demo's "Connection lost") the
+run `fails` with `provider_unavailable` after a moment. `askAssistant` stays (deprecated) for compatibility.
+
+### 10.8 Live data
+
+`getLiveStatus` says per surface when its figures are from (`asOf`), when they go stale (`staleAfterSeconds`)
+and whether they are `live`, `delayed` or `offline`; the demo's "Connection lost" makes the wall `offline`
+and the rest `delayed`. `listChanges({ sinceCursor })` is the feed, polled now (`retryAfterSeconds`) and a
+stream later: no cursor starts it now; each change has a `kind`, a time, the domain roots it makes stale
+(`refresh`) and, for `count.changed`, the rail's `counter`; nothing a person could read is in it. The fixture
+announces from the demo's writes (the runtime notes each write's method): an unlicensed operator or a safety
+call is `alert.created`; an alert, a request, a case or an evidence decision moves counters and
+`request.updated` / `case.updated`; a named request, a pack publication and the approvals engine's requests are
+`approval.requested`. The feed is cut to the caller's sections. A cursor the server no longer holds (or the
+demo's reset) answers `reset: true`: the screen reads everything again. The hooks (`useLiveStatus`,
+`useChanges`) keep their reads under the query root `live`, so that refreshing what a change makes stale
+never refreshes the feed itself; the decisions are pure and tested (`changeFeedStep`, `changeFeedDelayMs`,
+`surfaceIsStale`, `worstConnection`). No screen is wired to them yet.
+
+### 10.9 What the screens still lack
+
+The call desk screen still reads the old `desk.call`: it has no ringing, missed, wrap-up, availability or
+provider-down state, no screen-pop by `callId` and does not poll by the hint (the hook polls every three
+seconds by default). The connections page draws every added connection as "Not connected" and has no Test
+button; the sign-in settings page has no directory form, typed test or provisioning panel; the map rules page
+shows no key state or "Create a key" action and there is no API keys page; the boundaries page still uses the
+older inspect/import pair; "Add an academy" is still the old sheet and there is no applications list, page or
+decision sheet; the portal has no cases list or appeal form and the report form does not read typed field
+errors; the Assistant panel still waits for one answer (no streaming, Stop or refusal state); nothing mounts
+`useChanges` or `useLiveStatus` (the rail's counts, the lists' "new" prompts and the offline strip).

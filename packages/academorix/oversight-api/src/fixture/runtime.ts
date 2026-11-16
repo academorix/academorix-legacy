@@ -80,6 +80,12 @@ export interface FixtureOptions {
   host?: string;
   /** The most rows an export holds before it fails with `too_many_rows` (default `EXPORT_MAX_ROWS`). */
   exportMaxRows?: number;
+  /**
+   * Whether the approvals engine holds governed actions (`contracts/approvals.ts`). Default
+   * `false`: the demo applies every action at once, as before. A test passes `true`; the demo menu
+   * switches it with `setDemoApprovals`. A production authority has it on.
+   */
+  approvalsEnforced?: boolean;
 }
 
 /** Everything the demo remembers. Later domains add their writes here. */
@@ -321,6 +327,11 @@ export class FixtureRuntime {
     } catch {
       /* nothing to clear */
     }
+  }
+
+  /** Whether the approvals engine is on by default (`FixtureOptions.approvalsEnforced`). */
+  get approvalsDefault(): boolean {
+    return this.options.approvalsEnforced === true;
   }
 
   /** The fixture's clock in milliseconds, for files, exports and sends (the same clock as `nowMs`). */

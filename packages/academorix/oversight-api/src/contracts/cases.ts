@@ -14,6 +14,7 @@ import type {
   TextRef,
 } from "./common";
 import type { StandardKey } from "./academies";
+import type { PendingApprovalAnswer } from "./approvals";
 import type { AppealStatus } from "./appeals";
 import type { PillarScore } from "./entities";
 
@@ -24,7 +25,11 @@ import type { PillarScore } from "./entities";
  *   through a named record request (level D), which is another domain.
  * - The timeline is append-only. Nothing is edited or deleted; a correction is a new entry.
  * - Four eyes: a fine reference and a measure need a second approver who holds the approver
- *   capability and is not the official who issues the step.
+ *   capability and is not the official who issues the step. Where the authority governs an action
+ *   with an approval chain (`contracts/approvals.ts`), `issueCaseStep` does not apply the step: it
+ *   answers `pending_approval`, the case shows the step in `pendingSteps` (state
+ *   `pending_approval`, nothing in the timeline, the ladder, the register or the fine), and the
+ *   step is applied once, by the server, when the last approver says yes.
  * - A fine lives in the government's own fines system. A case keeps its reference, amount and
  *   status only; the amount is integer minor units in the profile's `fineCurrency`.
  * - A case outside reach, or for a role without the cases section, is `not_found`.
@@ -253,6 +258,11 @@ export interface CaseView {
   };
   /** The steps the ladder allows next. Empty for a closed case. */
   nextSteps: readonly IssueCaseStepKind[];
+  /**
+   * Steps asked for and waiting for approval, oldest first (at most one at a time: another step
+   * is refused with reason `approval_pending` until it is decided). Empty where nothing governs.
+   */
+  pendingSteps: readonly PendingCaseStep[];
   /** Which steps need a second approver here. */
   approverNeededFor: readonly IssueCaseStepKind[];
   /** Officials who may be the second approver of this official's step (never the caller). */
@@ -261,6 +271,22 @@ export interface CaseView {
 }
 
 export type IssueCaseStepKind = CaseLadderStep | "close";
+
+/**
+ * A step that waits for its approvers. It is not in the timeline, the ladder, the public register
+ * or the fine: those change only when the approval is applied.
+ */
+export interface PendingCaseStep {
+  approvalId: string;
+  kind: IssueCaseStepKind;
+  state: "pending_approval";
+  requestedBy: OfficialRef;
+  requestedAt: IsoDateTime;
+  /** The words the official wrote for the academy. */
+  reason: string;
+  /** After this an undecided approval expires and the step is never applied. */
+  expiresAt: IsoDateTime;
+}
 
 export interface IssueCaseStepInput extends Idempotent, Revisioned {
   caseId: string;
@@ -338,9 +364,14 @@ export interface CasesApi {
    * Appends a step. Needs `can.issueCaseSteps`. `invalid_argument` with field details for the
    * reason, the period, the fine or the measure; `failed_precondition` with reason
    * `approver_required`, `same_approver`, `approver_not_allowed`, `step_not_allowed` or
-   * `case_closed`.
+   * `case_closed`, or `approval_pending` while an earlier step of the case waits for approval.
+   * Where the authority governs the step with an approval chain the answer is a
+   * `PendingApprovalAnswer` (`outcome: "pending_approval"`) and **nothing is applied**; send the
+   * approvers' decisions through `decideApproval`. With a step needing a second approver the
+   * named `secondApproverId` fills the chain's first approving step (`approver_not_allowed` when
+   * their role does not).
    */
-  issueCaseStep(input: IssueCaseStepInput): Promise<CaseView>;
+  issueCaseStep(input: IssueCaseStepInput): Promise<CaseView | PendingApprovalAnswer>;
   /** What the "Open a case" sheet needs. `academyId` adds the grounds that academy's record offers. */
   getOpenCaseOptions(query?: { academyId?: string }): Promise<OpenCaseOptions>;
   /**

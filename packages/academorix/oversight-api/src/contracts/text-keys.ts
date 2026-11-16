@@ -827,6 +827,13 @@ export const OVERSIGHT_TEXT_KEYS = {
     "alert_rule_on",
     "alert_rule_off",
     "alert_rule_roles",
+    "approval_requested",
+    "approval_step_approved",
+    "approval_declined",
+    "approval_withdrawn",
+    "approval_applied",
+    "approval_not_applied",
+    "approval_expired",
     "export_counts_and_times",
     "export_small_cells_cut",
     "export_no_children",
@@ -906,6 +913,18 @@ export const OVERSIGHT_TEXT_KEYS = {
     "saved_sign_in_policy",
     "ends_with_licence",
     "applicant_not_issued",
+  ],
+  /** `PendingAction.summary` (`oversight.approvalText.<key>`): one per governed action, `{id}` is the case or request number. */
+  approvalText: [
+    "notice",
+    "warning",
+    "fine",
+    "measure",
+    "suspension",
+    "close_case",
+    "approve_request",
+    "change_standard",
+    "publish_pack",
   ],
   /** `AlertDetail.rule` (`oversight.alerts.rule.<key>`): one per signal. */
   alertRule: [

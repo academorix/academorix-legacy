@@ -81,7 +81,7 @@ const MAX_DELEGATION_DAYS = 30;
 const OUTSIDE_ID = "ofc_outside";
 
 /** What the boards say about each sample official beside their role. */
-const SAMPLE: Record<
+export const SAMPLE: Record<
   OfficialKey,
   { extra: readonly ExtraRole[]; directory: boolean; passkey: boolean; lastActive: string }
 > = {

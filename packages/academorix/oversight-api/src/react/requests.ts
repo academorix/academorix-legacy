@@ -15,7 +15,7 @@ export const useRequestOptions = (enabled = true) =>
 export const useCreateRequest = () => useOversightWrite("createRequest", AFFECTED);
 /** An approval asks the academy: its own side (`academySide`) now has the request waiting. */
 export const useApproveRequest = () =>
-  useOversightWrite("approveRequest", [...AFFECTED, "academySide"]);
+  useOversightWrite("approveRequest", [...AFFECTED, "academySide", "access"]);
 export const useDeclineRequest = () => useOversightWrite("declineRequest", AFFECTED);
 /** After a refusal: close the request, or record that an order is served outside Oversight. */
 export const useCloseRequest = () =>

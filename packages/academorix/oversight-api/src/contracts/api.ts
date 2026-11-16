@@ -3,6 +3,7 @@ import type { AcademyRecordApi } from "./academy-record";
 import type { AccessApi } from "./access";
 import type { AcademySideApi } from "./academy-side";
 import type { AppealsApi } from "./appeals";
+import type { ApprovalsEngineApi } from "./approvals";
 import type { AlertRulesApi } from "./alertrules";
 import type { AlertsApi } from "./alerts";
 import type { ApiKeysApi } from "./api-keys";
@@ -143,6 +144,7 @@ export interface OversightCallSet
     EvidenceApi,
     AlertsApi,
     CustomChainsApi,
+    ApprovalsEngineApi,
     CustomConnectionsApi,
     ApiKeysApi,
     ApplicationsApi,
@@ -319,6 +321,11 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getApprovals: "access",
   listApprovalChains: "access",
   addApprovalChain: "access",
+  listApprovalRules: "access",
+  listApprovals: "access",
+  getApproval: "access",
+  decideApproval: "access",
+  withdrawApproval: "access",
   delegateApprovals: "access",
   listAuditEntries: "audit",
   getAuditOptions: "audit",
@@ -512,6 +519,8 @@ export const OVERSIGHT_WRITES = [
   "removeOfficial",
   "delegateApprovals",
   "addApprovalChain",
+  "decideApproval",
+  "withdrawApproval",
   "addConnection",
   "createApiKey",
   "revokeApiKey",

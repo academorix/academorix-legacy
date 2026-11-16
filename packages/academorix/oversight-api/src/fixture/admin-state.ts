@@ -1,9 +1,11 @@
 import type { DelegationScope, ExtraRole } from "../contracts/access";
+import type { GovernedAction } from "../contracts/approvals";
 import type { AuditChange, AuditKind } from "../contracts/audit";
 import type { TextRef } from "../contracts/common";
 import type { OfficialRole } from "../contracts/session";
 import type { BrandValues, SignInPolicy } from "../contracts/settings";
 import type { AcademyKey, OfficialKey } from "./base";
+import type { StoredApproval } from "./approvals";
 import type { Caller, FixtureRuntime } from "./runtime";
 
 /*
@@ -68,6 +70,8 @@ export interface StoredCustomChain {
   id: string;
   name: string;
   steps: string[];
+  /** The action the chain governs, when it governs one (`contracts/approvals.ts`). */
+  governs?: GovernedAction;
   by: OfficialKey;
   /** Local instant. */
   at: string;
@@ -118,6 +122,8 @@ export interface AdminState {
   customConnections: StoredCustomConnection[];
   /** Alert rules an official changed, by signal (board CcAlerts). */
   alertRules: Record<string, StoredAlertRule>;
+  /** The approvals engine: whether governing is on (`null`: the fixture's own default) and the approvals. */
+  approvals: { enforced: boolean | null; items: StoredApproval[] };
 }
 
 export const freshAdminState = (): AdminState => ({
@@ -138,6 +144,7 @@ export const freshAdminState = (): AdminState => ({
   customChains: [],
   customConnections: [],
   alertRules: {},
+  approvals: { enforced: null, items: [] },
 });
 
 /** The demo's admin state, whole even when it was stored before a field existed. */

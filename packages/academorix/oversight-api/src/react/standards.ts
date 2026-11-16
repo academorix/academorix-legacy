@@ -33,14 +33,15 @@ export const useStandardChangeEffect = (
     { enabled: query !== null, keepPrevious: true },
   );
 
-export const useSaveStandardChange = () => useOversightWrite("saveStandardChange", ["standards"]);
+export const useSaveStandardChange = () =>
+  useOversightWrite("saveStandardChange", ["standards", "access"]);
 
 /** The publish steps of the draft, worked out for the dates asked about. */
 export const usePackPublish = (query: PackPublishQuery = {}, enabled = true) =>
   useOversightRead("standards", "getPackPublish", query, { enabled, keepPrevious: true });
 
 export const useRequestPackPublication = () =>
-  useOversightWrite("requestPackPublication", ["standards"]);
+  useOversightWrite("requestPackPublication", ["standards", "access"]);
 
 export const useApprovePackPublication = () =>
   useOversightWrite("approvePackPublication", ["standards"]);

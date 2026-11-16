@@ -8,6 +8,7 @@ import type {
 import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredCustomChain } from "./admin-state";
+import { GOVERNED_ACTIONS } from "./approvals";
 import { LOCAL_NOW } from "./base";
 import type { Caller, FixtureRuntime } from "./runtime";
 
@@ -28,7 +29,14 @@ const STEPS: readonly ChainStep[] = [
   "chairman",
   "second_approver",
 ];
-const OPTIONS = { steps: STEPS, minSteps: 2, maxSteps: 6, nameMax: 60, maxChains: 6 } as const;
+const OPTIONS = {
+  steps: STEPS,
+  minSteps: 2,
+  maxSteps: 6,
+  nameMax: 60,
+  maxChains: 6,
+  governs: GOVERNED_ACTIONS,
+} as const;
 
 const invalid = (details: { field: string; message: string }[]) =>
   new ApiError("invalid_argument", "Some fields need another look.", details);
@@ -39,6 +47,7 @@ const view = ({ world }: Caller, stored: StoredCustomChain): CustomApprovalChain
   id: stored.id,
   name: stored.name,
   steps: stored.steps as ChainStep[],
+  ...(stored.governs ? { governs: stored.governs } : {}),
   differentPeople: stored.steps.length,
   addedBy: world.officialRef(stored.by),
   addedAt: world.at(stored.at),
@@ -81,15 +90,21 @@ export function customChainsFixture(rt: FixtureRuntime): CustomChainsApi {
           details.push({ field: "steps", message: "A chain has 2 to 6 steps." });
         else if (steps.some((s) => !STEPS.includes(s)))
           details.push({ field: "steps", message: "Choose who fills each step." });
+        const governs = input.governs;
+        if (governs !== undefined && !GOVERNED_ACTIONS.includes(governs))
+          details.push({ field: "governs", message: "Choose an action the chain can govern." });
         if (details.length) throw invalid(details);
         if (admin.customChains.length >= OPTIONS.maxChains)
           throw refused("The authority cannot add more chains.", "too_many");
         if (admin.customChains.some((c) => c.name.toLowerCase() === name.toLowerCase()))
           throw refused("A chain with this name already exists.", "already_added");
+        if (governs && admin.customChains.some((c) => c.governs === governs))
+          throw refused("Another chain already governs this action.", "already_governed");
         const stored: StoredCustomChain = {
           id: `chn_demo_${admin.customChains.length + 1}`,
           name,
           steps,
+          ...(governs ? { governs } : {}),
           by: caller.official.key,
           at: LOCAL_NOW,
         };

@@ -6,8 +6,10 @@ import type {
   PackPublishQuery,
   PackPublishView,
   PackStandardRow,
+  RequestPackPublicationInput,
   RuleDraft,
   RuleRow,
+  SaveStandardChangeInput,
   RuleView,
   StandardActivity,
   StandardChangeEffect,
@@ -18,6 +20,7 @@ import type {
 } from "../contracts/standards";
 import { ApiError } from "../core/errors";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
+import { govern, registerApplier, requireNoPending } from "./approvals";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, REQUIREMENTS, requirementId, STANDARDS, type PackStandard } from "./academies-data";
 import {
@@ -788,6 +791,114 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
       );
   };
 
+  /** Everything that can refuse a change of a standard, in the contract's order. Writes nothing. */
+  const prepareChange = (
+    caller: Caller,
+    input: Omit<SaveStandardChangeInput, "idempotencyKey">,
+    checkToken: boolean,
+  ) => {
+    const { standardId, gate, grace, why, revision } = input;
+    const std = standardById(standardId);
+    if (checkToken) checkRevision(rt.state, `standard:${std.key}`, revision);
+    draftOpen();
+    const reason = typeof why === "string" ? why.trim() : "";
+    refuseAPerson("why", reason);
+    if (grace !== "keep" && grace !== "none")
+      throw new ApiError("invalid_argument", "Choose a grace.", [
+        { field: "grace", message: "Choose a grace." },
+      ]);
+    if (grace === "none" && std.key !== BOARD_STANDARD)
+      throw new ApiError("invalid_argument", "This standard has no grace to remove.", [
+        { field: "grace", message: "This standard has no grace to remove." },
+      ]);
+    if (reason.length < 10 || reason.length > 500)
+      throw new ApiError("invalid_argument", "Say why, in 10 to 500 characters.", [
+        { field: "why", message: "Say why, in 10 to 500 characters." },
+      ]);
+    const same = (gate === true) === std.gate && grace === "keep";
+    if (same && !rt.state.standardChanges[std.key])
+      throw new ApiError(
+        "invalid_argument",
+        "Nothing differs from the version in force.",
+        [],
+        "nothing_changed",
+      );
+    requireNoPending(rt, "standard", std.key);
+    return { std, gate: gate === true, grace, reason, same };
+  };
+
+  /** Saves the change into the draft (the one place a standard's draft changes). */
+  const commitChange = (caller: Caller, c: ReturnType<typeof prepareChange>) => {
+    const next = { ...rt.state.standardChanges };
+    // Back to the version in force: the change leaves the draft.
+    if (c.same) delete next[c.std.key];
+    else
+      next[c.std.key] = {
+        gate: c.gate,
+        grace: c.grace,
+        why: c.reason,
+        by: caller.official.id,
+        at: caller.world.at(LOCAL_NOW),
+      };
+    rt.state.standardChanges = next;
+    bumpRevision(rt.state, `standard:${c.std.key}`);
+    // The draft of the next pack changed, so a publication asked for from an older view is stale.
+    bumpRevision(rt.state, "pack-draft");
+    return standardView(caller, rt.state, c.std.key);
+  };
+
+  /** Everything that can refuse the first approval of a publication. Writes nothing. */
+  const prepareAsk = (
+    caller: Caller,
+    input: Omit<RequestPackPublicationInput, "idempotencyKey">,
+    checkToken: boolean,
+  ) => {
+    const { revision, takesEffect, graceDays, noticeOn } = input;
+    draftOpen();
+    const view = publishView(caller, rt.state, { takesEffect, graceDays, noticeOn });
+    if (checkToken && revision !== view.revision)
+      throw new ApiError("aborted", "The draft changed. Reload it and try again.");
+    const fields = [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(takesEffect ?? "") || view.plan.tooSoon)
+      fields.push({ field: "takesEffect", message: "The date is too soon after the notice." });
+    if (!DRAFT.graceChoices.includes(graceDays as (typeof DRAFT.graceChoices)[number]))
+      fields.push({ field: "graceDays", message: "Choose a grace from the list." });
+    if (view.plan.noticeOn < LOCAL_TODAY)
+      fields.push({ field: "noticeOn", message: "The notice cannot be in the past." });
+    if (fields.length)
+      throw new ApiError("invalid_argument", "Check the dates.", fields, "notice_too_short");
+    requireNoPending(rt, "pack", DRAFT.id);
+    return { takesEffect, graceDays, noticeOn: view.plan.noticeOn };
+  };
+
+  /** Records the first approval (the one place a publication is asked for). */
+  const commitAsk = (caller: Caller, c: ReturnType<typeof prepareAsk>) => {
+    rt.state.packPublication = {
+      status: "awaiting_approval",
+      takesEffect: c.takesEffect,
+      graceDays: c.graceDays,
+      noticeOn: c.noticeOn,
+      askedBy: caller.official.id,
+      askedAt: caller.world.at(LOCAL_NOW),
+    };
+    return publishView(caller, rt.state);
+  };
+
+  // What the approvals engine runs, once, when the last approver says yes: the same checks and the
+  // same write, as the official who asked, against the draft as it stands then.
+  registerApplier(
+    rt,
+    "saveStandardChange",
+    (caller, payload: Omit<SaveStandardChangeInput, "idempotencyKey">) =>
+      commitChange(caller, prepareChange(caller, { ...payload, revision: undefined }, false)),
+  );
+  registerApplier(
+    rt,
+    "requestPackPublication",
+    (caller, payload: Omit<RequestPackPublicationInput, "idempotencyKey">) =>
+      commitAsk(caller, prepareAsk(caller, payload, false)),
+  );
+
   return {
     listStandardPacks: () =>
       rt.read("listStandardPacks", () => {
@@ -811,80 +922,40 @@ export function standardsFixture(rt: FixtureRuntime): StandardsApi {
         return effectOf(caller, standardById(standardId), gate === true, grace);
       }),
 
-    saveStandardChange: ({ standardId, gate, grace, why, revision, idempotencyKey }) =>
+    saveStandardChange: ({ idempotencyKey, ...input }) =>
       rt.write("saveStandardChange", idempotencyKey, () => {
         const caller = drafter();
-        const std = standardById(standardId);
-        checkRevision(rt.state, `standard:${std.key}`, revision);
-        draftOpen();
-        const reason = typeof why === "string" ? why.trim() : "";
-        refuseAPerson("why", reason);
-        if (grace !== "keep" && grace !== "none")
-          throw new ApiError("invalid_argument", "Choose a grace.", [
-            { field: "grace", message: "Choose a grace." },
-          ]);
-        if (grace === "none" && std.key !== BOARD_STANDARD)
-          throw new ApiError("invalid_argument", "This standard has no grace to remove.", [
-            { field: "grace", message: "This standard has no grace to remove." },
-          ]);
-        if (reason.length < 10 || reason.length > 500)
-          throw new ApiError("invalid_argument", "Say why, in 10 to 500 characters.", [
-            { field: "why", message: "Say why, in 10 to 500 characters." },
-          ]);
-        const same = (gate === true) === std.gate && grace === "keep";
-        if (same && !rt.state.standardChanges[std.key])
-          throw new ApiError(
-            "invalid_argument",
-            "Nothing differs from the version in force.",
-            [],
-            "nothing_changed",
-          );
-        const next = { ...rt.state.standardChanges };
-        // Back to the version in force: the change leaves the draft.
-        if (same) delete next[std.key];
-        else
-          next[std.key] = {
-            gate: gate === true,
-            grace,
-            why: reason,
-            by: caller.official.id,
-            at: caller.world.at(LOCAL_NOW),
-          };
-        rt.state.standardChanges = next;
-        bumpRevision(rt.state, `standard:${std.key}`);
-        // The draft of the next pack changed, so a publication asked for from an older view is stale.
-        bumpRevision(rt.state, "pack-draft");
-        return standardView(caller, rt.state, std.key);
+        const checked = prepareChange(caller, input, true);
+        // An added chain may govern changes to a standard: the change then waits, the draft is as it was.
+        const held = govern(rt, caller, {
+          governs: "change_standard",
+          action: { kind: "change_standard" },
+          subject: { kind: "standard", id: checked.std.key },
+          method: "saveStandardChange",
+          payload: input,
+          note: checked.reason,
+        });
+        if (held) return held;
+        return commitChange(caller, checked);
       }),
 
     getPackPublish: (query) =>
       rt.read("getPackPublish", () => publishView(rt.caller("standards"), rt.state, query)),
 
-    requestPackPublication: ({ revision, takesEffect, graceDays, noticeOn, idempotencyKey }) =>
+    requestPackPublication: ({ idempotencyKey, ...input }) =>
       rt.write("requestPackPublication", idempotencyKey, () => {
         const caller = drafter();
-        draftOpen();
-        const view = publishView(caller, rt.state, { takesEffect, graceDays, noticeOn });
-        if (revision !== view.revision)
-          throw new ApiError("aborted", "The draft changed. Reload it and try again.");
-        const fields = [];
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(takesEffect ?? "") || view.plan.tooSoon)
-          fields.push({ field: "takesEffect", message: "The date is too soon after the notice." });
-        if (!DRAFT.graceChoices.includes(graceDays as (typeof DRAFT.graceChoices)[number]))
-          fields.push({ field: "graceDays", message: "Choose a grace from the list." });
-        if (view.plan.noticeOn < LOCAL_TODAY)
-          fields.push({ field: "noticeOn", message: "The notice cannot be in the past." });
-        if (fields.length)
-          throw new ApiError("invalid_argument", "Check the dates.", fields, "notice_too_short");
-        rt.state.packPublication = {
-          status: "awaiting_approval",
-          takesEffect,
-          graceDays,
-          noticeOn: view.plan.noticeOn,
-          askedBy: caller.official.id,
-          askedAt: caller.world.at(LOCAL_NOW),
-        };
-        return publishView(caller, rt.state);
+        const checked = prepareAsk(caller, input, true);
+        // An added chain may govern publication: the first approval then waits for it.
+        const held = govern(rt, caller, {
+          governs: "publish_pack",
+          action: { kind: "publish_pack" },
+          subject: { kind: "pack", id: DRAFT.id },
+          method: "requestPackPublication",
+          payload: input,
+        });
+        if (held) return held;
+        return commitAsk(caller, checked);
       }),
 
     approvePackPublication: ({ idempotencyKey }) =>

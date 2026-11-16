@@ -15,6 +15,7 @@ export const useCase = (caseId: string | null) =>
  */
 export const useIssueCaseStep = () =>
   useOversightWrite("issueCaseStep", [
+    "access",
     "cases",
     "session",
     "overview",

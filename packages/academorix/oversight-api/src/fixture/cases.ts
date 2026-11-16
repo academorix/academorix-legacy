@@ -1,3 +1,4 @@
+import type { GovernedAction } from "../contracts/approvals";
 import type {
   CaseDeadline,
   CaseEntry,
@@ -8,6 +9,7 @@ import type {
   CasesApi,
   CaseStep,
   CaseView,
+  PendingCaseStep,
   IssueCaseStepInput,
   IssueCaseStepKind,
   OpenCaseInput,
@@ -21,6 +23,7 @@ import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { REQUIREMENTS, standardOf, standardPoints, STANDARDS } from "./academies-data";
 import { recordAudit } from "./admin-state";
+import { govern, pendingOn, registerApplier, requireNoPending } from "./approvals";
 import { appealPending, type AppealStanding } from "./appeals-data";
 import { appealEntries } from "./appeals-parts";
 import {
@@ -268,7 +271,29 @@ function standing(world: World, c: CaseStanding, state: FixtureState) {
   };
 }
 
-function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
+/** The steps of a case that wait for approval, as the case shows them (never in its timeline). */
+function pendingStepsOf(
+  caller: Caller,
+  c: CaseStanding,
+  state: FixtureState,
+  nowMs: number | undefined,
+): PendingCaseStep[] {
+  const { world } = caller;
+  return pendingOn(state, "case", caseIdOf(world, c.seed), nowMs).map((a) => {
+    const input = a.payload as IssueCaseStepInput;
+    return {
+      approvalId: a.id,
+      kind: input.kind,
+      state: "pending_approval" as const,
+      requestedBy: world.officialRef(a.by),
+      requestedAt: world.at(a.at),
+      reason: String(input.reason ?? "").trim(),
+      expiresAt: world.at(a.expiresAt),
+    };
+  });
+}
+
+function view(caller: Caller, c: CaseStanding, state: FixtureState, nowMs?: number): CaseView {
   const { world, official } = caller;
   const a = world.academy(c.seed.academy);
   const std = standardOf(c.seed.standard);
@@ -287,6 +312,7 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
     ...(c.appeal ? (["appeals"] as const) : []),
   ];
   const needed = world.def.secondApproverFor;
+  const pendingSteps = pendingStepsOf(caller, c, state, nowMs);
   return {
     revision,
     id: base.id,
@@ -357,10 +383,11 @@ function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
           : undefined,
     },
     nextSteps: c.nextSteps,
+    pendingSteps,
     approverNeededFor: needed.filter((k) => c.nextSteps.includes(k)),
     approvers: approversFor(caller, c).map((o) => world.officialRef(o.key)),
     can: {
-      issueStep: official.can.issueCaseSteps && !c.closed,
+      issueStep: official.can.issueCaseSteps && !c.closed && pendingSteps.length === 0,
       approve: official.can.approveMeasures && !c.closed,
     },
   };
@@ -558,7 +585,133 @@ function openOptions(caller: Caller, academyId: string | undefined, state: Fixtu
   return options;
 }
 
+/** What an approval chain would call a step: the action it governs and the step it is. */
+function governedBy(input: IssueCaseStepInput): {
+  governs: GovernedAction;
+  action: { kind: "issue_case_step" | "close_case"; step?: CaseLadderStep };
+} | null {
+  switch (input.kind) {
+    case "notice":
+    case "warning":
+      return { governs: input.kind, action: { kind: "issue_case_step", step: input.kind } };
+    case "fine_reference":
+      return { governs: "fine", action: { kind: "issue_case_step", step: "fine_reference" } };
+    case "measure":
+      return {
+        governs: input.measure?.kind === "suspension" ? "suspension" : "measure",
+        action: { kind: "issue_case_step", step: "measure" },
+      };
+    case "close":
+      return { governs: "close_case", action: { kind: "close_case" } };
+    default:
+      return null;
+  }
+}
+
 export function casesFixture(rt: FixtureRuntime): CasesApi {
+  /**
+   * Everything that can refuse a step, in the order the contract names: the official may issue
+   * steps, the case is theirs to see, the revision, the fields, a closed case, a step the ladder
+   * does not allow, an approval already waiting, the second approver. Answers the case and who
+   * approves it. Nothing is written.
+   */
+  const prepareStep = (caller: Caller, input: IssueCaseStepInput, checkToken: boolean) => {
+    const { world, official } = caller;
+    if (!official.can.issueCaseSteps)
+      throw new ApiError("permission_denied", "Your role cannot issue a step.");
+    const c = find(caller, input.caseId, rt.state);
+    if (checkToken) checkRevision(rt.state, `case:${c.seed.serial}`, input.revision);
+    const problems = validate(input);
+    if (problems.length)
+      throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+    if (c.closed)
+      throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
+    if (!c.nextSteps.includes(input.kind))
+      throw new ApiError(
+        "failed_precondition",
+        "The ladder does not allow this step now.",
+        [],
+        "step_not_allowed",
+      );
+    requireNoPending(rt, "case", caseIdOf(world, c.seed));
+    // Four eyes: a second official with the approver capability, never the issuer.
+    const needs = world.def.secondApproverFor.includes(input.kind);
+    if (needs && !input.secondApproverId)
+      throw new ApiError(
+        "failed_precondition",
+        "This step needs a second approver.",
+        [],
+        "approver_required",
+      );
+    let approver: StoredCaseStep["approver"];
+    if (input.secondApproverId) {
+      if (input.secondApproverId === official.id)
+        throw new ApiError(
+          "failed_precondition",
+          "The official who issues a step cannot approve it.",
+          [],
+          "same_approver",
+        );
+      const second = approversFor(caller, c).find((o) => o.id === input.secondApproverId);
+      if (!second)
+        throw new ApiError(
+          "failed_precondition",
+          "This official cannot approve the step.",
+          [],
+          "approver_not_allowed",
+        );
+      approver = second.key;
+    }
+    return { c, approver };
+  };
+
+  /** Appends the step to the case (the one place a step is applied). */
+  const commitStep = (
+    caller: Caller,
+    c: CaseStanding,
+    input: IssueCaseStepInput,
+    approver: StoredCaseStep["approver"],
+  ) => {
+    const days =
+      input.kind === "notice" || input.kind === "warning"
+        ? (input.correctivePeriodDays ?? DEFAULT_PERIOD[input.kind])
+        : undefined;
+    const step: StoredCaseStep = {
+      kind: input.kind,
+      at: LOCAL_NOW,
+      by: caller.official.key,
+      approver,
+      reason: input.reason.trim(),
+      correctiveBy: days ? addDays(LOCAL_TODAY, days) : undefined,
+      fine:
+        input.kind === "fine_reference" && input.fineReference
+          ? {
+              reference: input.fineReference.reference.trim(),
+              amountMinor: input.fineReference.amountMinor,
+              dueOn: input.fineReference.dueOn ?? addDays(LOCAL_TODAY, 30),
+            }
+          : undefined,
+      measure: input.kind === "measure" ? input.measure : undefined,
+    };
+    rt.state.caseSteps = {
+      ...rt.state.caseSteps,
+      [c.seed.serial]: [...(rt.state.caseSteps[c.seed.serial] ?? []), step],
+    };
+    bumpRevision(rt.state, `case:${c.seed.serial}`);
+  };
+
+  // What the approvals engine runs, once, when the last approver says yes: the same checks and the
+  // same append, as the official who asked, against the case as it stands then.
+  registerApplier(
+    rt,
+    "issueCaseStep",
+    (caller, payload: Omit<IssueCaseStepInput, "idempotencyKey">) => {
+      const input = { ...payload, revision: undefined, idempotencyKey: "" } as IssueCaseStepInput;
+      const { c, approver } = prepareStep(caller, input, false);
+      commitStep(caller, c, input, approver);
+    },
+  );
+
   return {
     listCases: ({ scope, step, ownerId, academyId, search, cursor, limit = 25 } = {}) =>
       rt.read("listCases", () => {
@@ -626,84 +779,37 @@ export function casesFixture(rt: FixtureRuntime): CasesApi {
     getCase: ({ caseId }) =>
       rt.read("getCase", () => {
         const caller = rt.caller("cases");
-        return view(caller, find(caller, caseId, rt.state), rt.state);
+        return view(caller, find(caller, caseId, rt.state), rt.state, rt.nowMs());
       }),
 
     issueCaseStep: (input) =>
       rt.write("issueCaseStep", input.idempotencyKey, () => {
         const caller = rt.caller("cases");
         const { world, official } = caller;
-        if (!official.can.issueCaseSteps)
-          throw new ApiError("permission_denied", "Your role cannot issue a step.");
-        const c = find(caller, input.caseId, rt.state);
-        checkRevision(rt.state, `case:${c.seed.serial}`, input.revision);
-        const problems = validate(input);
-        if (problems.length)
-          throw new ApiError("invalid_argument", "Some fields need another look.", problems);
-        if (c.closed)
-          throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
-        if (!c.nextSteps.includes(input.kind))
-          throw new ApiError(
-            "failed_precondition",
-            "The ladder does not allow this step now.",
-            [],
-            "step_not_allowed",
-          );
-        // Four eyes: a second official with the approver capability, never the issuer.
-        const needs = world.def.secondApproverFor.includes(input.kind);
-        if (needs && !input.secondApproverId)
-          throw new ApiError(
-            "failed_precondition",
-            "This step needs a second approver.",
-            [],
-            "approver_required",
-          );
-        let approver: StoredCaseStep["approver"];
-        if (input.secondApproverId) {
-          if (input.secondApproverId === official.id)
-            throw new ApiError(
-              "failed_precondition",
-              "The official who issues a step cannot approve it.",
-              [],
-              "same_approver",
-            );
-          const second = approversFor(caller, c).find((o) => o.id === input.secondApproverId);
-          if (!second)
-            throw new ApiError(
-              "failed_precondition",
-              "This official cannot approve the step.",
-              [],
-              "approver_not_allowed",
-            );
-          approver = second.key;
-        }
-        const days =
-          input.kind === "notice" || input.kind === "warning"
-            ? (input.correctivePeriodDays ?? DEFAULT_PERIOD[input.kind])
-            : undefined;
-        const step: StoredCaseStep = {
-          kind: input.kind,
-          at: LOCAL_NOW,
-          by: official.key,
-          approver,
-          reason: input.reason.trim(),
-          correctiveBy: days ? addDays(LOCAL_TODAY, days) : undefined,
-          fine:
-            input.kind === "fine_reference" && input.fineReference
-              ? {
-                  reference: input.fineReference.reference.trim(),
-                  amountMinor: input.fineReference.amountMinor,
-                  dueOn: input.fineReference.dueOn ?? addDays(LOCAL_TODAY, 30),
-                }
-              : undefined,
-          measure: input.kind === "measure" ? input.measure : undefined,
-        };
-        rt.state.caseSteps = {
-          ...rt.state.caseSteps,
-          [c.seed.serial]: [...(rt.state.caseSteps[c.seed.serial] ?? []), step],
-        };
-        bumpRevision(rt.state, `case:${c.seed.serial}`);
-        return view(caller, caseStanding(rt.state, c.seed), rt.state);
+        const { idempotencyKey: _key, ...payload } = input;
+        const { c, approver } = prepareStep(caller, input, true);
+        // An approval chain may govern this step: it then waits, and nothing is applied.
+        const governs = governedBy(input);
+        const held = governs
+          ? govern(rt, caller, {
+              governs: governs.governs,
+              action: governs.action,
+              subject: {
+                kind: "case",
+                id: caseIdOf(world, c.seed),
+                academy: c.seed.academy,
+                leaf: caseLeaf(c.seed),
+              },
+              method: "issueCaseStep",
+              payload,
+              note: input.reason.trim(),
+              approverId: input.secondApproverId,
+              amountMinor: input.fineReference?.amountMinor,
+            })
+          : null;
+        if (held) return held;
+        commitStep(caller, c, input, approver);
+        return view(caller, caseStanding(rt.state, c.seed), rt.state, rt.nowMs());
       }),
     getOpenCaseOptions: ({ academyId } = {}) =>
       rt.read("getOpenCaseOptions", () => {

@@ -8,6 +8,7 @@ import {
   OVERSIGHT_TEXT_KEYS,
   OVERSIGHT_WRITES,
 } from "./index";
+import { applied } from "./approvals-test-kit";
 
 /*
  * STANDARDS domain (design canvas, boards CcStandards, CcStandard, CcPackPublish, CcRulebook),
@@ -256,13 +257,15 @@ describe.each(AUTHORITIES)("standards (%s)", (authorityId) => {
   it("saves a change into the draft, and takes it out again", async () => {
     const { api, signInAs } = make(authorityId);
     await signInAs("head_of_licensing");
-    const saved = await api.saveStandardChange({
-      standardId: BOARD_STANDARD,
-      gate: true,
-      grace: "none",
-      why: WHY,
-      idempotencyKey: key(),
-    });
+    const saved = applied(
+      await api.saveStandardChange({
+        standardId: BOARD_STANDARD,
+        gate: true,
+        grace: "none",
+        why: WHY,
+        idempotencyKey: key(),
+      }),
+    );
     expect(saved.draft?.change).toMatchObject({ gate: true, grace: "none", why: WHY });
     expect(saved.gate).toBe(true);
     expect(saved.activity[0]?.kind).toBe("draft_changed");
@@ -277,13 +280,15 @@ describe.each(AUTHORITIES)("standards (%s)", (authorityId) => {
     const inForce = await api.getStandardPack({ packId: packs.packs[0]!.id });
     expect(inForce.groups.flatMap((g) => g.standards).every((s) => !s.changed)).toBe(true);
 
-    const back = await api.saveStandardChange({
-      standardId: BOARD_STANDARD,
-      gate: true,
-      grace: "keep",
-      why: WHY,
-      idempotencyKey: key(),
-    });
+    const back = applied(
+      await api.saveStandardChange({
+        standardId: BOARD_STANDARD,
+        gate: true,
+        grace: "keep",
+        why: WHY,
+        idempotencyKey: key(),
+      }),
+    );
     expect(back.draft?.change).toBeNull();
     expect((await api.listStandardPacks()).packs[1]!.changes).toBe(1);
   });
@@ -397,12 +402,14 @@ describe.each(AUTHORITIES)("standards (%s)", (authorityId) => {
     expect(isApiError(stale, "aborted")).toBe(true);
 
     const idempotencyKey = key();
-    const asked = await api.requestPackPublication({
-      revision: before.revision,
-      takesEffect: "2027-02-01",
-      graceDays: 60,
-      idempotencyKey,
-    });
+    const asked = applied(
+      await api.requestPackPublication({
+        revision: before.revision,
+        takesEffect: "2027-02-01",
+        graceDays: 60,
+        idempotencyKey,
+      }),
+    );
     expect(asked.publication).toMatchObject({
       status: "awaiting_approval",
       takesEffect: "2027-02-01",

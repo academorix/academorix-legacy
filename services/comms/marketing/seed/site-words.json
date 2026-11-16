@@ -338,10 +338,50 @@
     "limit": 40
   },
   {
-    "key": "content.branchesCount",
+    "key": "content.branchesCount.few",
     "en": "{count} branches",
     "ar": "{count} فروع",
-    "ru": "Филиалов: {count}",
+    "ru": "{count} филиала",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.branchesCount.many",
+    "en": "{count} branches",
+    "ar": "{count} فرعًا",
+    "ru": "{count} филиалов",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.branchesCount.one",
+    "en": "{count} branch",
+    "ar": "فرع واحد",
+    "ru": "{count} филиал",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.branchesCount.other",
+    "en": "{count} branches",
+    "ar": "{count} فرع",
+    "ru": "{count} филиала",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.branchesCount.two",
+    "en": "{count} branches",
+    "ar": "فرعان",
+    "ru": "{count} филиала",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.branchesCount.zero",
+    "en": "{count} branches",
+    "ar": "{count} فرع",
+    "ru": "{count} филиала",
     "where": ["sections/programmes"],
     "limit": 40
   },
@@ -394,18 +434,50 @@
     "limit": 40
   },
   {
-    "key": "content.coachCount",
+    "key": "content.coachCount.few",
     "en": "{count} coaches",
     "ar": "{count} مدربين",
-    "ru": "Тренеров: {count}",
+    "ru": "{count} тренера",
     "where": ["sections/coaches"],
     "limit": 40
   },
   {
-    "key": "content.coachCountOne",
-    "en": "1 coach",
+    "key": "content.coachCount.many",
+    "en": "{count} coaches",
+    "ar": "{count} مدربًا",
+    "ru": "{count} тренеров",
+    "where": ["sections/coaches"],
+    "limit": 40
+  },
+  {
+    "key": "content.coachCount.one",
+    "en": "{count} coach",
     "ar": "مدرب واحد",
-    "ru": "1 тренер",
+    "ru": "{count} тренер",
+    "where": ["sections/coaches"],
+    "limit": 40
+  },
+  {
+    "key": "content.coachCount.other",
+    "en": "{count} coaches",
+    "ar": "{count} مدرب",
+    "ru": "{count} тренера",
+    "where": ["sections/coaches"],
+    "limit": 40
+  },
+  {
+    "key": "content.coachCount.two",
+    "en": "{count} coaches",
+    "ar": "مدربان",
+    "ru": "{count} тренера",
+    "where": ["sections/coaches"],
+    "limit": 40
+  },
+  {
+    "key": "content.coachCount.zero",
+    "en": "{count} coaches",
+    "ar": "{count} مدرب",
+    "ru": "{count} тренера",
     "where": ["sections/coaches"],
     "limit": 40
   },
@@ -722,10 +794,50 @@
     "limit": 40
   },
   {
-    "key": "content.photos",
+    "key": "content.photos.few",
+    "en": "{count} photos",
+    "ar": "{count} صور",
+    "ru": "{count} фотографии",
+    "where": ["sections/gallery"],
+    "limit": 40
+  },
+  {
+    "key": "content.photos.many",
     "en": "{count} photos",
     "ar": "{count} صورة",
-    "ru": "Фотографий: {count}",
+    "ru": "{count} фотографий",
+    "where": ["sections/gallery"],
+    "limit": 40
+  },
+  {
+    "key": "content.photos.one",
+    "en": "{count} photo",
+    "ar": "صورة واحدة",
+    "ru": "{count} фотография",
+    "where": ["sections/gallery"],
+    "limit": 40
+  },
+  {
+    "key": "content.photos.other",
+    "en": "{count} photos",
+    "ar": "{count} صورة",
+    "ru": "{count} фотографии",
+    "where": ["sections/gallery"],
+    "limit": 40
+  },
+  {
+    "key": "content.photos.two",
+    "en": "{count} photos",
+    "ar": "صورتان",
+    "ru": "{count} фотографии",
+    "where": ["sections/gallery"],
+    "limit": 40
+  },
+  {
+    "key": "content.photos.zero",
+    "en": "{count} photos",
+    "ar": "{count} صورة",
+    "ru": "{count} фотографии",
     "where": ["sections/gallery"],
     "limit": 40
   },
@@ -762,10 +874,50 @@
     "limit": 40
   },
   {
-    "key": "content.programmes",
+    "key": "content.programmes.few",
     "en": "{count} programmes",
     "ar": "{count} برامج",
-    "ru": "Программ: {count}",
+    "ru": "{count} программы",
+    "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.programmes.many",
+    "en": "{count} programmes",
+    "ar": "{count} برنامجًا",
+    "ru": "{count} программ",
+    "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.programmes.one",
+    "en": "{count} programme",
+    "ar": "برنامج واحد",
+    "ru": "{count} программа",
+    "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.programmes.other",
+    "en": "{count} programmes",
+    "ar": "{count} برنامج",
+    "ru": "{count} программы",
+    "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.programmes.two",
+    "en": "{count} programmes",
+    "ar": "برنامجان",
+    "ru": "{count} программы",
+    "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.programmes.zero",
+    "en": "{count} programmes",
+    "ar": "{count} برنامج",
+    "ru": "{count} программы",
     "where": ["branch-switch", "generated/branch", "generated/programme", "sections/programmes"],
     "limit": 40
   },
@@ -874,10 +1026,50 @@
     "limit": 40
   },
   {
-    "key": "content.sessions",
+    "key": "content.sessions.few",
     "en": "{count} sessions",
     "ar": "{count} حصص",
-    "ru": "занятий: {count}",
+    "ru": "{count} занятия",
+    "where": ["generated/branch", "sections/schedule"],
+    "limit": 40
+  },
+  {
+    "key": "content.sessions.many",
+    "en": "{count} sessions",
+    "ar": "{count} حصة",
+    "ru": "{count} занятий",
+    "where": ["generated/branch", "sections/schedule"],
+    "limit": 40
+  },
+  {
+    "key": "content.sessions.one",
+    "en": "{count} session",
+    "ar": "حصة واحدة",
+    "ru": "{count} занятие",
+    "where": ["generated/branch", "sections/schedule"],
+    "limit": 40
+  },
+  {
+    "key": "content.sessions.other",
+    "en": "{count} sessions",
+    "ar": "{count} حصة",
+    "ru": "{count} занятия",
+    "where": ["generated/branch", "sections/schedule"],
+    "limit": 40
+  },
+  {
+    "key": "content.sessions.two",
+    "en": "{count} sessions",
+    "ar": "حصتان",
+    "ru": "{count} занятия",
+    "where": ["generated/branch", "sections/schedule"],
+    "limit": 40
+  },
+  {
+    "key": "content.sessions.zero",
+    "en": "{count} sessions",
+    "ar": "{count} حصة",
+    "ru": "{count} занятия",
     "where": ["generated/branch", "sections/schedule"],
     "limit": 40
   },
@@ -906,10 +1098,50 @@
     "limit": 60
   },
   {
-    "key": "content.sportsCount",
+    "key": "content.sportsCount.few",
     "en": "{count} sports",
     "ar": "{count} رياضات",
-    "ru": "видов спорта: {count}",
+    "ru": "{count} вида спорта",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.sportsCount.many",
+    "en": "{count} sports",
+    "ar": "{count} رياضة",
+    "ru": "{count} видов спорта",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.sportsCount.one",
+    "en": "{count} sport",
+    "ar": "رياضة واحدة",
+    "ru": "{count} вид спорта",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.sportsCount.other",
+    "en": "{count} sports",
+    "ar": "{count} رياضة",
+    "ru": "{count} вида спорта",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.sportsCount.two",
+    "en": "{count} sports",
+    "ar": "رياضتان",
+    "ru": "{count} вида спорта",
+    "where": ["sections/programmes"],
+    "limit": 40
+  },
+  {
+    "key": "content.sportsCount.zero",
+    "en": "{count} sports",
+    "ar": "{count} رياضة",
+    "ru": "{count} вида спорта",
     "where": ["sections/programmes"],
     "limit": 40
   },
@@ -3250,6 +3482,14 @@
     "limit": 40
   },
   {
+    "key": "frame.announcementLabel",
+    "en": "Announcement",
+    "ar": "إعلان",
+    "ru": "Объявление",
+    "where": ["frame"],
+    "limit": 40
+  },
+  {
     "key": "frame.branchIs",
     "en": "Branch: {name}. Change branch",
     "ar": "الفرع: {name}. تغيير الفرع",
@@ -3454,6 +3694,14 @@
       "widget-shell",
       "widgets/frame"
     ],
+    "limit": 40
+  },
+  {
+    "key": "frame.stickyLabel",
+    "en": "Book a trial",
+    "ar": "احجزوا حصة تجريبية",
+    "ru": "Запись на пробное занятие",
+    "where": ["frame"],
     "limit": 40
   },
   {
@@ -5929,17 +6177,97 @@
     "limit": 40
   },
   {
-    "key": "news.posts",
+    "key": "news.posts.few",
     "en": "{count} posts",
-    "ar": "{count} منشورًا",
-    "ru": "Публикаций: {count}",
+    "ar": "{count} منشورات",
+    "ru": "{count} публикации",
     "where": ["generated/news", "sections/news"],
     "limit": 40
   },
   {
-    "key": "news.readMinutes",
+    "key": "news.posts.many",
+    "en": "{count} posts",
+    "ar": "{count} منشورًا",
+    "ru": "{count} публикаций",
+    "where": ["generated/news", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.posts.one",
+    "en": "{count} post",
+    "ar": "منشور واحد",
+    "ru": "{count} публикация",
+    "where": ["generated/news", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.posts.other",
+    "en": "{count} posts",
+    "ar": "{count} منشور",
+    "ru": "{count} публикации",
+    "where": ["generated/news", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.posts.two",
+    "en": "{count} posts",
+    "ar": "منشوران",
+    "ru": "{count} публикации",
+    "where": ["generated/news", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.posts.zero",
+    "en": "{count} posts",
+    "ar": "{count} منشور",
+    "ru": "{count} публикации",
+    "where": ["generated/news", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.few",
     "en": "{count} min read",
     "ar": "قراءة في {count} دقائق",
+    "ru": "{count} мин чтения",
+    "where": ["generated/news", "news/parts", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.many",
+    "en": "{count} min read",
+    "ar": "قراءة في {count} دقيقة",
+    "ru": "{count} мин чтения",
+    "where": ["generated/news", "news/parts", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.one",
+    "en": "{count} min read",
+    "ar": "قراءة في دقيقة واحدة",
+    "ru": "{count} мин чтения",
+    "where": ["generated/news", "news/parts", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.other",
+    "en": "{count} min read",
+    "ar": "قراءة في {count} دقيقة",
+    "ru": "{count} мин чтения",
+    "where": ["generated/news", "news/parts", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.two",
+    "en": "{count} min read",
+    "ar": "قراءة في دقيقتين",
+    "ru": "{count} мин чтения",
+    "where": ["generated/news", "news/parts", "sections/news"],
+    "limit": 40
+  },
+  {
+    "key": "news.readMinutes.zero",
+    "en": "{count} min read",
+    "ar": "قراءة في {count} دقيقة",
     "ru": "{count} мин чтения",
     "where": ["generated/news", "news/parts", "sections/news"],
     "limit": 40
@@ -6593,10 +6921,50 @@
     "limit": 60
   },
   {
-    "key": "results.noRecent",
-    "en": "No results in the last {weeks} weeks.",
-    "ar": "لا توجد نتائج في آخر {weeks} أسابيع.",
-    "ru": "За последние недели результатов нет ({weeks}).",
+    "key": "results.noRecent.few",
+    "en": "No results in the last {count} weeks.",
+    "ar": "لا توجد نتائج في آخر {count} أسابيع.",
+    "ru": "За последние {count} недели результатов нет.",
+    "where": ["sections/results"],
+    "limit": 80
+  },
+  {
+    "key": "results.noRecent.many",
+    "en": "No results in the last {count} weeks.",
+    "ar": "لا توجد نتائج في آخر {count} أسبوعًا.",
+    "ru": "За последние {count} недель результатов нет.",
+    "where": ["sections/results"],
+    "limit": 80
+  },
+  {
+    "key": "results.noRecent.one",
+    "en": "No results in the last week.",
+    "ar": "لا توجد نتائج في الأسبوع الأخير.",
+    "ru": "За последнюю неделю результатов нет.",
+    "where": ["sections/results"],
+    "limit": 80
+  },
+  {
+    "key": "results.noRecent.other",
+    "en": "No results in the last {count} weeks.",
+    "ar": "لا توجد نتائج في آخر {count} أسبوع.",
+    "ru": "За последние {count} недели результатов нет.",
+    "where": ["sections/results"],
+    "limit": 80
+  },
+  {
+    "key": "results.noRecent.two",
+    "en": "No results in the last {count} weeks.",
+    "ar": "لا توجد نتائج في آخر أسبوعين.",
+    "ru": "За последние {count} недели результатов нет.",
+    "where": ["sections/results"],
+    "limit": 80
+  },
+  {
+    "key": "results.noRecent.zero",
+    "en": "No results in the last {count} weeks.",
+    "ar": "لا توجد نتائج في آخر {count} أسبوع.",
+    "ru": "За последние {count} недели результатов нет.",
     "where": ["sections/results"],
     "limit": 80
   },
@@ -6761,52 +7129,148 @@
     "limit": 40
   },
   {
-    "key": "results.playedCount.event",
-    "en": "Played 1 event",
-    "ar": "شارك في فعالية واحدة",
-    "ru": "Сыграно 1 соревнование",
-    "where": ["results/parts"],
-    "limit": 40
-  },
-  {
-    "key": "results.playedCount.events",
+    "key": "results.playedCount.event.few",
     "en": "Played {count} events",
     "ar": "شارك في {count} فعاليات",
-    "ru": "Сыграно соревнований: {count}",
+    "ru": "Сыграно {count} соревнования",
     "where": ["results/parts"],
     "limit": 50
   },
   {
-    "key": "results.playedCount.festival",
-    "en": "Played 1 festival",
-    "ar": "شارك في مهرجان واحد",
-    "ru": "Сыгран 1 фестиваль",
+    "key": "results.playedCount.event.many",
+    "en": "Played {count} events",
+    "ar": "شارك في {count} فعالية",
+    "ru": "Сыграно {count} соревнований",
     "where": ["results/parts"],
-    "limit": 40
+    "limit": 50
   },
   {
-    "key": "results.playedCount.festivals",
+    "key": "results.playedCount.event.one",
+    "en": "Played {count} event",
+    "ar": "شارك في فعالية واحدة",
+    "ru": "Сыграно {count} соревнование",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.event.other",
+    "en": "Played {count} events",
+    "ar": "شارك في {count} فعالية",
+    "ru": "Сыграно {count} соревнования",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.event.two",
+    "en": "Played {count} events",
+    "ar": "شارك في فعاليتين",
+    "ru": "Сыграно {count} соревнования",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.event.zero",
+    "en": "Played {count} events",
+    "ar": "شارك في {count} فعالية",
+    "ru": "Сыграно {count} соревнования",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.festival.few",
     "en": "Played {count} festivals",
     "ar": "شارك في {count} مهرجانات",
-    "ru": "Сыграно фестивалей: {count}",
+    "ru": "Сыграно {count} фестиваля",
     "where": ["results/parts"],
     "limit": 50
   },
   {
-    "key": "results.playedCount.match",
-    "en": "Played 1 match",
-    "ar": "لعب مباراة واحدة",
-    "ru": "Сыгран 1 матч",
+    "key": "results.playedCount.festival.many",
+    "en": "Played {count} festivals",
+    "ar": "شارك في {count} مهرجانًا",
+    "ru": "Сыграно {count} фестивалей",
     "where": ["results/parts"],
-    "limit": 40
+    "limit": 50
   },
   {
-    "key": "results.playedCount.matches",
+    "key": "results.playedCount.festival.one",
+    "en": "Played {count} festival",
+    "ar": "شارك في مهرجان واحد",
+    "ru": "Сыгран {count} фестиваль",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.festival.other",
+    "en": "Played {count} festivals",
+    "ar": "شارك في {count} مهرجان",
+    "ru": "Сыграно {count} фестиваля",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.festival.two",
+    "en": "Played {count} festivals",
+    "ar": "شارك في مهرجانين",
+    "ru": "Сыграно {count} фестиваля",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.festival.zero",
+    "en": "Played {count} festivals",
+    "ar": "شارك في {count} مهرجان",
+    "ru": "Сыграно {count} фестиваля",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.few",
     "en": "Played {count} matches",
     "ar": "لعب {count} مباريات",
-    "ru": "Сыграно матчей: {count}",
+    "ru": "Сыграно {count} матча",
     "where": ["results/parts"],
-    "limit": 40
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.many",
+    "en": "Played {count} matches",
+    "ar": "لعب {count} مباراة",
+    "ru": "Сыграно {count} матчей",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.one",
+    "en": "Played {count} match",
+    "ar": "لعب مباراة واحدة",
+    "ru": "Сыгран {count} матч",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.other",
+    "en": "Played {count} matches",
+    "ar": "لعب {count} مباراة",
+    "ru": "Сыграно {count} матча",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.two",
+    "en": "Played {count} matches",
+    "ar": "لعب مباراتين",
+    "ru": "Сыграно {count} матча",
+    "where": ["results/parts"],
+    "limit": 50
+  },
+  {
+    "key": "results.playedCount.match.zero",
+    "en": "Played {count} matches",
+    "ar": "لعب {count} مباراة",
+    "ru": "Сыграно {count} матча",
+    "where": ["results/parts"],
+    "limit": 50
   },
   {
     "key": "results.recentLead",
@@ -6921,10 +7385,50 @@
     "limit": 40
   },
   {
-    "key": "results.teams",
+    "key": "results.teams.few",
     "en": "{count} teams",
     "ar": "{count} فرق",
-    "ru": "Команд: {count}",
+    "ru": "{count} команды",
+    "where": ["results/parts", "sections/results", "widgets/results-body"],
+    "limit": 40
+  },
+  {
+    "key": "results.teams.many",
+    "en": "{count} teams",
+    "ar": "{count} فريقًا",
+    "ru": "{count} команд",
+    "where": ["results/parts", "sections/results", "widgets/results-body"],
+    "limit": 40
+  },
+  {
+    "key": "results.teams.one",
+    "en": "{count} team",
+    "ar": "فريق واحد",
+    "ru": "{count} команда",
+    "where": ["results/parts", "sections/results", "widgets/results-body"],
+    "limit": 40
+  },
+  {
+    "key": "results.teams.other",
+    "en": "{count} teams",
+    "ar": "{count} فريق",
+    "ru": "{count} команды",
+    "where": ["results/parts", "sections/results", "widgets/results-body"],
+    "limit": 40
+  },
+  {
+    "key": "results.teams.two",
+    "en": "{count} teams",
+    "ar": "فريقان",
+    "ru": "{count} команды",
+    "where": ["results/parts", "sections/results", "widgets/results-body"],
+    "limit": 40
+  },
+  {
+    "key": "results.teams.zero",
+    "en": "{count} teams",
+    "ar": "{count} فريق",
+    "ru": "{count} команды",
     "where": ["results/parts", "sections/results", "widgets/results-body"],
     "limit": 40
   },

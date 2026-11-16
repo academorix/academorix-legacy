@@ -208,16 +208,20 @@ test("each web family has a metric-matched local fallback and every font stack l
     assert.match(f, /unicode-range: U\+0400/);
 });
 
-test("the two first-paint weights of the visited language are preloaded, same origin", () => {
+test("the first-paint weights of the visited language are preloaded, same origin", () => {
   const layout = read("app", "[locale]", "layout.tsx");
   assert.match(layout, /rel="preload"/);
   assert.match(layout, /crossOrigin="anonymous"/);
   for (const file of [
     "barlow-latin-400-normal",
+    "barlow-latin-500-normal",
     "barlow-latin-600-normal",
+    "barlow-latin-700-normal",
     "tajawal-arabic-400-normal",
+    "tajawal-arabic-500-normal",
     "tajawal-arabic-700-normal",
     "roboto-cyrillic-400-normal",
+    "roboto-cyrillic-500-normal",
     "roboto-cyrillic-700-normal",
   ])
     assert.ok(layout.includes(file), file);

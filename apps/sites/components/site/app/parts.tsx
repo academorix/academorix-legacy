@@ -117,8 +117,7 @@ export function StoreBadges({
         >
           <Ic name="apple" />
           <span>
-            <small>{w.appStoreSmall}</small>
-            {store("App Store")}
+            <small>{w.appStoreSmall}</small> {store("App Store")}
           </span>
         </ExtLink>
       ) : null}
@@ -132,8 +131,7 @@ export function StoreBadges({
         >
           <Ic name="googlePlay" />
           <span>
-            <small>{w.playSmall}</small>
-            {store("Google Play")}
+            <small>{w.playSmall}</small> {store("Google Play")}
           </span>
         </ExtLink>
       ) : null}

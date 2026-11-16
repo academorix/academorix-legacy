@@ -21,14 +21,19 @@ import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
 const V2_STYLESHEET = "/v3/site.css?v=1";
 
 /**
- * The two weights the first paint of every page uses (body text and the navigation), per language,
+ * The weights the first paint of every page uses (body text, the navigation, chips and bold lines), per language,
  * fetched while the stylesheet loads so the swap from the metric-matched fallback comes early and
  * moves nothing (public/v3/site.css part 00). Same-origin, so `font-src 'self'` holds.
  */
 const FIRST_PAINT_FONTS: Record<SiteLocale, readonly string[]> = {
-  en: ["barlow-latin-400-normal", "barlow-latin-600-normal"],
-  ar: ["tajawal-arabic-400-normal", "tajawal-arabic-700-normal"],
-  ru: ["roboto-cyrillic-400-normal", "roboto-cyrillic-700-normal"],
+  en: [
+    "barlow-latin-400-normal",
+    "barlow-latin-500-normal",
+    "barlow-latin-600-normal",
+    "barlow-latin-700-normal",
+  ],
+  ar: ["tajawal-arabic-400-normal", "tajawal-arabic-500-normal", "tajawal-arabic-700-normal"],
+  ru: ["roboto-cyrillic-400-normal", "roboto-cyrillic-500-normal", "roboto-cyrillic-700-normal"],
 };
 
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */

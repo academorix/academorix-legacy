@@ -31,6 +31,8 @@
     "apps/console/index.html",
     "apps/operator/index.html",
     "**/*.generated.ts",
+    "**/*.generated.json",
+    "docs/specs/oversight-api.openapi.json",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

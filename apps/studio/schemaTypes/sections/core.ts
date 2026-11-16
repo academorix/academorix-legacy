@@ -30,6 +30,13 @@ export const hero = defineSection(
     pictogramField(),
     str("pattern", { list: PATTERNS }),
     str("visual", { list: HERO_VISUALS, description: "Which illustrative mockup to show." }),
+    typed("shot", "productShot", {
+      description: "A product shot beside the words (replaces the mockup).",
+    }),
+    typed("photo", "photoRef", {
+      description: "A library photo beside the words; with a shot too, the photo sits behind it.",
+    }),
+    str("note", { description: 'One quiet line under the actions ("The trial needs no card.").' }),
   ],
   { requireTitle: true },
 );

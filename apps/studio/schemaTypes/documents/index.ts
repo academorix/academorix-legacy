@@ -29,7 +29,13 @@ import {
   typed,
   typedList,
 } from "../helpers";
-import { NAV_GROUP_LAYOUTS, RESOURCE_STATUSES, SOLUTION_KINDS, SPORT_STATUSES } from "../lists";
+import {
+  NAV_BANNER_VISUALS,
+  NAV_GROUP_LAYOUTS,
+  RESOURCE_STATUSES,
+  SOLUTION_KINDS,
+  SPORT_STATUSES,
+} from "../lists";
 import { siteSettings } from "./site-settings";
 import { HELP_DOCUMENT_TYPES } from "./help";
 
@@ -403,9 +409,32 @@ export const navMenu = defineType({
           description:
             "feature (one large volt tile) · tiles · list · numbered (01–06) · sportTiles (motif tiles) · helpTiles",
         }),
-        num("columns", { list: [1, 2] }),
+        num("columns", { list: [1, 2, 3] }),
         typedList("items", "navItem", { required: true }),
         typed("link", "linkRef"),
+        str("tagline", { description: "A product column's one-line pitch under its title." }),
+        str("badge", { description: 'Status of the whole group, e.g. "Beta · by invitation".' }),
+        pictogramField("icon", { description: "Pictogram beside the group's title." }),
+        obj(
+          "module",
+          [
+            str("title", { required: true }),
+            str("badge", { description: 'Status chip word, e.g. "Module".' }),
+            text("body", { required: true, rows: 2 }),
+            typed("link", "linkRef", { required: true }),
+            str("photo", { description: "Library photo id behind the play mark, e.g. img-004." }),
+            num("seconds", {
+              integer: true,
+              min: 1,
+              description: "Length of the clip, in seconds.",
+            }),
+          ],
+          {
+            title: "Module card",
+            description: "A card under the items (Coach Studio).",
+            collapsed: true,
+          },
+        ),
       ],
       { preview: { select: { title: "title", subtitle: "layout" } } },
     ),
@@ -416,6 +445,25 @@ export const navMenu = defineType({
       of: FEATURED_TYPES.map((t) => defineArrayMember({ type: t.name })),
       validation: (r) => r.max(1),
     }),
+    objList(
+      "banners",
+      "navBanner",
+      [
+        str("key", { required: true }),
+        str("visual", {
+          required: true,
+          list: NAV_BANNER_VISUALS,
+          description: "assistant: the AI mark · photo: a library photo · residency: the data map",
+        }),
+        str("photo", { description: "Library photo id when the visual is a photo, e.g. img-037." }),
+        str("title", { required: true }),
+        typed("link", "linkRef", { required: true }),
+      ],
+      {
+        description: "Picture cards on the far side of the open menu (the 2026-11 header).",
+        preview: { select: { title: "title", subtitle: "visual" } },
+      },
+    ),
   ],
   preview: { select: { title: "title", subtitle: "href" } },
 });

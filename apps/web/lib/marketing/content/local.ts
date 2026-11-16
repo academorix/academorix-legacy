@@ -21,23 +21,39 @@ import { RESOURCES } from "./docs/resources";
 import { SAFETY_PAGES } from "./docs/safety";
 import { SOLUTIONS } from "./docs/solutions";
 import { SITE_SETTINGS } from "./docs/site";
+import { LAND_DOCS } from "./docs/land";
 import { SPORT_DOCS } from "./docs/sports";
 import { NAVIGATION } from "./navigation";
 import type { DocType, DocTypeMap, NavigationDoc, SiteSettingsDoc } from "./schema";
 
+/**
+ * The earlier documents of a type with the 2026-11 redesign's documents merged over them: a
+ * redesign document replaces the earlier one with the same slug (in its place), a new one is added
+ * at the end.
+ */
+function withLand<K extends DocType>(type: K, base: readonly DocTypeMap[K][]): DocTypeMap[K][] {
+  const land = LAND_DOCS.filter((d): d is DocTypeMap[K] => d._type === type);
+  const bySlug = new Map(land.map((d) => [d.slug, d]));
+  const baseSlugs = new Set(base.map((d) => d.slug));
+  return [
+    ...base.map((d) => bySlug.get(d.slug) ?? d),
+    ...land.filter((d) => !baseSlugs.has(d.slug)),
+  ];
+}
+
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: [
+  page: withLand("page", [
     ...CORE_PAGES,
     ...PRODUCT_PAGES,
     ...SAFETY_PAGES,
     ...AI_PAGES,
     ...PRICING_PAGES,
     SOLUTIONS_INDEX,
-  ],
-  sport: SPORT_DOCS,
-  solution: SOLUTIONS,
-  resource: RESOURCES,
-  legal: LEGAL,
+  ]),
+  sport: withLand("sport", SPORT_DOCS),
+  solution: withLand("solution", SOLUTIONS),
+  resource: withLand("resource", RESOURCES),
+  legal: withLand("legal", LEGAL),
 };
 
 export const LOCAL_NAVIGATION: NavigationDoc = NAVIGATION;

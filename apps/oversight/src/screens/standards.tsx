@@ -268,7 +268,8 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
   const { pack } = view;
   const foreign = pack.status === "foreign";
 
-  const q = params.get("q") ?? "";
+  // What is typed stays in this component: never in the address bar or the history.
+  const [q, setQ] = useState("");
   const source = SOURCES.find((s) => s === params.get("source"));
   const verifiers = [
     ...new Set(view.groups.flatMap((g) => g.standards.flatMap((s) => s.verifiers))),
@@ -456,7 +457,7 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
             className="w-full sm:w-72"
             value={q}
             variant="secondary"
-            onChange={(value) => set({ q: value || null })}
+            onChange={setQ}
           >
             <SearchField.Group>
               <SearchField.SearchIcon />
@@ -469,7 +470,10 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
           </SearchField>
           <Filters
             filters={filters}
-            onClearAll={() => set({ q: null, source: null, verifier: null, gates: null })}
+            onClearAll={() => {
+              setQ("");
+              set({ source: null, verifier: null, gates: null });
+            }}
           />
           <Switch
             isSelected={gatesOnly}
@@ -496,7 +500,10 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
               <Button
                 size="sm"
                 variant="secondary"
-                onPress={() => set({ q: null, source: null, verifier: null, gates: null })}
+                onPress={() => {
+                  setQ("");
+                  set({ source: null, verifier: null, gates: null });
+                }}
               >
                 {t("oversight.standards.clear")}
               </Button>

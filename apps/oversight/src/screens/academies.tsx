@@ -89,7 +89,6 @@ const oneOf = <T extends string>(list: readonly T[], value: string | null): T | 
 function useRegisterFilters() {
   const [params, setParams] = useSearchParams();
   const filters = {
-    q: params.get("q") ?? "",
     scope: params.get("scope") ?? undefined,
     sport: oneOf(SPORTS, params.get("sport")),
     band: oneOf(BANDS, params.get("band")),
@@ -339,21 +338,22 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
   const set = write;
   const columns = useColumns();
 
-  // Typing searches after a short pause; the address keeps the word.
-  const [typed, setTyped] = useState(filters.q);
+  // Typing searches after a short pause. What is typed stays in this component: never in the
+  // address bar or the history (the other filters are in the address, a typed word is not).
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
   useEffect(() => {
-    if (typed === filters.q) return;
-    const timer = setTimeout(() => set({ q: typed.trim() || null }), 250);
+    const searched = typed.trim();
+    if (searched === q) return;
+    const timer = setTimeout(() => setQ(searched), 250);
     return () => clearTimeout(timer);
-    // `set` is new each render; the pause depends only on what was typed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typed, filters.q]);
+  }, [typed, q]);
 
   const sort: SortState | undefined = filters.sort
     ? { column: filters.sort, direction: filters.descending ? "descending" : "ascending" }
     : undefined;
   const query: AcademiesQuery = {
-    ...(filters.q ? { q: filters.q } : {}),
+    ...(q ? { q } : {}),
     ...(filters.scope ? { scope: filters.scope } : {}),
     ...(filters.sport ? { sport: filters.sport } : {}),
     ...(filters.band ? { band: filters.band } : {}),
@@ -567,7 +567,8 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
         tableId={ACADEMIES_TABLE}
         onClearAll={() => {
           setTyped("");
-          set({ q: null, scope: null, sport: null, band: null, status: null, through: null });
+          setQ("");
+          set({ scope: null, sport: null, band: null, status: null, through: null });
         }}
         onSortChange={(next) =>
           set({ sort: next.column, dir: next.direction === "descending" ? "desc" : null })

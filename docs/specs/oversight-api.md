@@ -1592,6 +1592,8 @@ What the demo adapter plays and what the backend must add:
 
 ## 6. Later milestones
 
+Open work is tracked only in `REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not specify yet.
+
 Domains still to be specified here as their screens are built: PARTICIPATION; and the entity kinds
 that come with them.
 

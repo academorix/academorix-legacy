@@ -124,119 +124,125 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - A point on a map is a button that names itself in a tooltip or card on hover and focus and opens
       its drawer on press or tap.
 
-## Known gaps of the beta
+## What the beta does and does not do
 
-- **The app runs on the fixture by default and can run on the real server.** `src/lib/backend.ts` reads `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a dynamic import, loaded in fixture mode only, so the `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one that does, and fails a fixture build that does not hold it). The HTTP adapter is built and tested against the package's mock server (`docs/specs/oversight-api.md` 7.9); `services/oversight` does not exist, so nothing has run against a real server. A 401 on any call refreshes the session query, so the sign-in shows in place on the same address; the sign-in screens themselves still use `startSignIn` (the sample official), not the conversation of 7.8 (Wave 3).
-- **Try the app on the HTTP adapter with no backend** (development only, not the production path): `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1 pnpm --filter @academorix/oversight dev` (to run beside another dev server: `... pnpm --filter @academorix/oversight exec vite --port 3401 --strictPort`). The page answers its own `/api` calls from the mock server, so the Demo menu and the academy side's sample owners do not show (`api.demo` is `null`); the session lives in memory, so a page reload signs out; in the console `__oversightMock.cookies.clear()` ends the session as an expired cookie would (the next call shows the sign-in in place) and `__oversightMock.server.inject("getWall", new ApiError("unavailable", "x"))` makes a call fail. `VITE_OVERSIGHT_MOCK=1` builds hold the fixture and `check-no-fixtures --dist` says so: never deploy one.
-- The package now has cancellation, typed wire errors, intent keys, `revision` tokens on the edit-like
-  writes and cursor paging (`useOversightInfiniteList`), but the screens have not all adopted them yet:
-  only the open-a-case and new-request sheets use an intent key, no sheet sends a `revision` yet (the
-  pack publication sheet handles `aborted` from its own token), and the lists still ask for a bigger
-  `limit` (`useListPaging`, 100 at most) instead of a cursor. Later waves sweep them.
-- Added chains and connections (`components/settings/add-chain-sheet.tsx`, `add-connection-sheet.tsx`) are the demo's: a chain is a list of 2 to 6 steps and the rule that N steps need N different people, kept and shown beside the built-in six; a connection is asked and the package's clock answers it (`asked`, then `connected`, `failing` or `expired`, and `testConnection`: spec section 10.3), but the card still says Not connected and the day it was asked. No other system is called. A chain can govern a real action in the package (`governs`, the approvals engine: `docs/specs/oversight-api.md` section 9), but the Add a chain sheet has no `governs` choice and the demo runs with governing off. The Alert rules sheet (Alerts button) and Compare versions (Standards) still draw the rules and the compare read only.
+Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
+beta behaves today, so a reader is not surprised.
 
-- **Approvals engine, alert rule editing and compare: the contract is built, the screens are not.** The package now has the generic engine (`listApprovalRules`, `listApprovals`, `getApproval`, `decideApproval` (a step-up call), `withdrawApproval`; hooks `useApprovalRules`, `useApprovalInbox`, `useApprovalInboxPages`, `useApproval`, `useDecideApproval`, `useWithdrawApproval`; `isPendingApproval`): a governed write (`issueCaseStep`, `approveRequest`, `saveStandardChange`, `requestPackPublication`) answers `pending_approval { approvalId }` and applies nothing until the last approver says yes, once, with the audit lines; a case lists `pendingSteps`. It is off in the demo (`getDemoApprovals` / `setDemoApprovals`, `FixtureOptions.approvalsEnforced`), so no screen changes. **What the screens still lack:** the approvals inbox (`listApprovals({ scope: "mine" })`) with the decision sheet and the rail badge; the `pending_approval` state on the case page and in the open-a-case, issue-step, request, standards and pack sheets (they ignore the answer: with governing on they would say done); the `governs` choice in the Add a chain sheet and the rules list; the demo menu's switch; the alert rules editor (`saveAlertRule`, `previewAlertRule`: threshold, on or off, audience, the banded 30-day preview) and the Compare versions sheet's grace, measure and verifier columns (`differs`); and the conflict sheets (no sheet sends a `revision` or handles `aborted` / `stale_revision` yet, the approvals' decisions included).
-
-- An approved request waits for the academy: `approveRequest` moves it to `awaiting_academy` (`answerBy`), as the contract says, and the academy side's `shareRequest` / `refuseRequest` move it on. The request page's toast says so (`oversight.request.approved`); to read the record in the demo, sign the academy side in as that academy's owner and share it (the old shortcut that shared it at once is gone).
-
-- **Operations wave (spec section 10): the contract, fixture, hooks and tests are built, the screens are not.** The package now has: the call state machine (`getCallDesk` with the queue, the call in hand, availability and the provider's status; `answerCall`, `endCall`, `setAgentAvailability`; logs take a `callId`), API keys (`listApiKeys`, `createApiKey` with the secret once, `revokeApiKey`, `rotateApiKey`; the map's exchange links name a key instead of a placeholder), the directory connection (`getDirectoryConnection`, `saveDirectoryConnection`, typed `runSignInTest` steps, `getProvisioningStatus`, `runProvisioningSync`), connection states and `testConnection`, the boundary import job (`startBoundaryImport`, `getBoundaryImport`, `applyBoundaryImport`, `discardBoundaryImport`), the registration intake (`startRegistration`, `listApplications`, `getApplication`, `decideApplication`, `requestMoreInformation`; an approved application is a counted register entry), the academy's own appeal (`listPortalCases`, `fileAppealAsAcademy`, `getPortalAppeal`) and typed report refusals, Assistant runs (`startAssistantRun`, `getAssistantRun`, `stopAssistantRun`) and live data (`getLiveStatus`, `listChanges`, hooks `useLiveStatus`, `useChanges`). **What the screens still lack:** the call desk reads the old `desk.call` and shows no ringing, missed, wrap-up, availability or provider-down state; the connections page has no states or Test button; the sign-in settings page has no directory form, typed test or provisioning panel; there is no API keys page and the map rules page shows no key state; the boundaries page uses the older inspect/import pair; "Add an academy" is the old sheet (deprecated `addAcademy`) and there is no applications list, page or decision sheet; the portal has no cases list, appeal form or typed field errors; the Assistant panel waits for one answer (no streaming, Stop or refusal state); nothing mounts `useChanges` or `useLiveStatus`. The `academy-side` screens stay in Oversight for now; the portal signs in through the academy's own Academorix sign-in (hand-off). The telephony vendor is undecided: the desk and its contract are vendor-neutral.
-
-- Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare, corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file. The overview's Bands chart has its own menu (`components/figure-menu.tsx`: show as table, open the academies, download as CSV recorded as `export_bands`, how it is worked out).
-
-- Only English and Arabic are written; the other thirteen languages of the profile (both sample
-  authorities list all fifteen) show English until the translation run adds their catalogues and
-  they reach 90% coverage, then they appear in the picker marked Beta. Until then every screen
-  works in all fifteen (direction, type, digits, dates, plurals) with English words, as the dev flag
-  shows. A name the authority entered only in English and Arabic is shown in Arabic for Urdu and
-  Persian and in English for the rest. Chips in a row keep their one height (28 px) and end in an
-  ellipsis (the full words in the chip's title) when a long translation does not fit; a picker's
-  chosen value does the same. Map place names stay in the tile provider's Latin script.
-- Map tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's
-  data region. Place names on the map are the tile provider's and stay in Latin script.
-- The brand is the sample authorities' colour, heading face and initials, edited in Settings with
-  a live preview. The logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from
-  its own memory in the preview, the email and the report letterhead, and the draft keeps only its name and
-  size (nothing is uploaded or stored), so the mark is the one to three letters again after a reload until the
-  file is chosen again; emails and PDF letterheads are drawn only as previews.
-- Settings is one window over the page (`?settings=<section>`, `components/settings/window.tsx`),
-  opened from the rail foot and the account menu, never a rail section. Officials and roles,
-  approvals and the audit log read the server's answers; sign-in and directory, connections and
-  boundaries run on the fixture: no real directory, other system or file reader exists (a chosen
-  GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The
-  auditor's start page is `/audit`.
-- **Sign-in, session and step-up: the contract is built, the screens are not.** The package now has
-  the whole AUTH contract with a fixture that keeps its rules (`docs/specs/oversight-api.md` 7.8):
-  `session.auth` (method, absolute and idle ends, `serverNow`, step-up window, device), `extendSession`,
-  `signOutEverywhere`, `listMySessions` / `revokeSession`, `beginSignIn` / `completeSignIn` with the typed
-  `AuthStep` (redirect, passkey, code, second factor, locked, expired or used invitation, unknown host,
-  not an official, SSO failed), passkeys (`beginPasskeyAuthentication` and friends, registration, list,
-  remove), `getInvitation` / `acceptInvitation` / `requestNewInvitation`, `beginStepUp` / `completeStepUp`
-  with `reauth_required` on the writes that need it, `getPortalSession` and the portal's hand-off from the
-  academy's own sign-in, `getAuthorityByHost`; hooks `useSessionExpiry`, `useExtendSession`,
-  `useBeginSignIn` and the rest, and `isUnauthenticated` / `authStepFromError` / `isReauthRequired`.
-  **What the screens still lack** (a later wave builds them): `screens/sign-in.tsx` is still the sample
-  official's button on `startSignIn` and draws only "We couldn't sign you in"; there is no
-  `/auth/callback` route, no passkey or code or second-factor step, no locked, expired-invitation,
-  used-invitation or unknown-host page, no invitation page (`/invitation/:token`); no "Your session
-  ends in 2 minutes" notice and no keep-alive on activity (`useSessionExpiry`, `useExtendSession` exist,
-  nothing mounts them); the query client has **no default `onError`** that asks `isUnauthenticated(e)` and
-  refreshes the session, so a 401 mid-session still shows as a failed read; no sheet handles
-  `reauth_required` (`reauthPurpose(e)`, `useBeginStepUp`, `useCompleteStepUp`), so a real server's first
-  stale step-up would fail a write; no account page for devices (`useMySessions`, sign out everywhere)
-  or passkeys; the portal's screens (`/portal/*`) still open as the sample owner and never call
-  `beginPortalSignIn`; the demo menu has no control for `setDemoAuth` (age the step-up, shorten the
-  session, end it from another device) and the demo never shows `reauth_required` by itself (every
-  demo sign-in counts as just verified until a screen completes a step-up). `startSignIn`,
-  `startEmailSignIn` and `redeemBetaCode` still sign the sample official in without the steps.
-- The wall is drawn for 1920 × 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other (`spreadMarks` in `components/map/oversight-map.tsx`: rings and pins slide to the nearest free place, a name that would sit under a mark gives way and comes back on hover or focus); no mark is ever hidden.
-- The register's rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view do not count it.
-- Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`), Participation with its
-  pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call
-  centre's desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands
-  in for it), a passkey is a recorded choice, the federation's registration system is a link to an
-  invented address, and the call centre has no telephony: its open call is always open. A committee
-  member opens an appeal without the cases section; no inbox leads them there yet.
-- Sign-in has no digit code screen yet: the only code field in use is the beta's invitation code (`/beta`), which wears the shared code field. The same field is what the e-mailed code and the second factor (`AuthStep` `code` and `second_factor_required`) will use.
-- Reports: every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`) drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing is ever sent, and the demo's reset clears every one.
-- Alert rules' editing is built in the package (`saveAlertRule`, `previewAlertRule`); the Alert rules button still opens a read-only sheet of the rules (no editor, no preview, no conflict sheet).
-- The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or
-  Ctrl K, Escape closes) searches academies by name, place or licence number from the register (read only,
-  inside reach) and lists the rail's pages. It finds no person, and what is typed is not kept. A requirement
-  opens as a drawer (`?drawer=requirement:<id>`, from the academy's requirements and from the standard page,
-  at most three deep); its reminder is a recorded demo write. The map rules page (`/standards/maps`, from the
-  map's layers and Settings, Boundaries) is the server's rules as a reference: its exchange links are samples
-  with a placeholder key, and the tiles still come from the public style service named in
-  `src/lib/map-config.ts`.
-- "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only) opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name. In the demo nothing is sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at …" until Reset demo data.
-- "Ask for a location" (an academy with no branch location, in an area's drawer) is recorded by the fixture (who and when) and the academy's row says so until Reset demo data; the academy's portal does not list the ask.
-- "Draw an area" on the coverage layer is drawn with a pointer (press and drag; touch works, the map does not pan meanwhile, Escape stops). It is a sample of the board's freehand tool: the server names the places inside the line and its size, nothing is kept, and the keyboard's way to choose places is the list's ticks.
-- Documents are never opened as files: an academy's document opens through a recorded signed link that the fixture only answers (no file reader exists). The legal channel of a refused request records a reference and sends nothing.
-- The inspector's tablet and app (`/inspections/:id/checklist`, `/inspector`) run on the fixture:
-  there is no camera (a photo is the file name of a place, checked by the fixture for a person),
-  no storage on the device (the offline switch in the app's Account tab is kept by the fixture)
-  and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place checked like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane.
-- The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up (`/pilot/setup/:step`),
-  the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`, sample
-  pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import
-  API guide (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only
-  its name, the passkey step is a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md`
-  section 5). The beta gate is a demo flag, off until the demo menu switches it on.
-- "Connection lost" is a demo-menu state (`connectionLost`): the wall answers `stale` from 16:35 and says so; Reset demo data clears it. No real network is cut.
-- **Files, exports and sends: the package is production-shaped, the screens have not moved yet.** The package now has the
-  signed upload protocol (`createUpload`, `completeUpload`, `getFile`, `createDownload`, `deleteFile`; `useOversightUpload`),
-  server-made export jobs (`requestExport`, `getExport`, `createExportDownload`, `cancelExport`; `useExportJob`), delivery
-  state on report runs, requirement reminders and invitations (`listScheduledRuns`, `retryDelivery`, `scheduleReport({ sendNow })`)
-  and `openRequestView` as the write it is (`docs/specs/oversight-api.md` section 8). What this closes in the contract and
-  fixture: files carry bytes and a scan, a facility photo that shows a person is refused by the server, an export is built from
-  the rows the screen shows with the suppression rules and a guard, and a send has a state. What the screens still lack and a
-  later wave builds: every Export still saves a CSV made on the device and records it with `recordReportExport` (deprecated),
-  report pages still print with `window.print()`; the logo slots, the boundary import, the appeal documents, the inspector's
-  photo and quick note, the academy's document and finding photo and the portal CSV still send a file name (`fileName`,
-  `photo`, `documents`), not a `fileId`; `/requests/:id/view` still reads `getRequestView` (a GET that writes the opening); the
-  schedule sheet and the reminder and invitation screens show no delivery state, retry button or "send the first copy now";
-  the DropZone states (type and size first, progress, scan, "Try again", ui.md 5g.6) are not drawn; an evidence or academy
-  document still opens as a sample page (no viewer for the signed link); the crest is still a path under `/crests`, not a
-  signed URL; a sensitive export's step-up (`reauth_required`) is documented, not enforced.
+- **Data.** The app runs on the fixture by default and can run on the real server. `src/lib/backend.ts` reads
+  `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a
+  dynamic import loaded in fixture mode only, so an `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one
+  that does, and a fixture build that does not). The HTTP adapter is tested against the package's mock server
+  (`docs/specs/oversight-api.md` 7.9); `services/oversight` does not exist, so nothing has run against a real server (rows 21.2,
+  21.7). A 401 on any call refreshes the session query, so the sign-in shows in place on the same address.
+- **Try the app on the HTTP adapter with no backend** (development only, not the production path):
+  `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1 pnpm --filter @academorix/oversight dev` (beside another dev server:
+  `... pnpm --filter @academorix/oversight exec vite --port 3401 --strictPort`). The page answers its own `/api` calls from the
+  mock server, so the Demo menu and the academy side's sample owners do not show (`api.demo` is `null`); the session lives in
+  memory, so a reload signs out; in the console `__oversightMock.cookies.clear()` ends the session as an expired cookie would
+  and `__oversightMock.server.inject("getWall", new ApiError("unavailable", "x"))` makes a call fail. `VITE_OVERSIGHT_MOCK=1`
+  builds hold the fixture and `check-no-fixtures --dist` says so: never deploy one.
+- **Sign-in and session.** The sign-in screens use `startSignIn` (the sample official), not the conversation of 7.8: there is no
+  passkey, code or second-factor step, no `/auth/callback`, no invitation page, no "your session ends" notice or keep-alive, no
+  step-up sheet and no devices or passkeys page; every demo sign-in counts as just verified, so the demo never shows
+  `reauth_required` by itself. The portal's screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn`
+  and `redeemBetaCode` sign the sample official in. The only digit-code field in use is the beta's invitation code (`/beta`).
+  (21.3, 21.8)
+- **Writes.** The package has cancellation, typed wire errors, intent keys, `revision` tokens and cursor paging. Only the
+  open-a-case and new-request sheets use an intent key, no sheet sends a `revision` or handles `aborted` yet (the pack
+  publication sheet handles it from its own token), and lists ask for a bigger `limit` (100 at most) instead of a cursor. (21.3)
+- **Approvals, alert rules, compare.** The engine exists in the package and is off in the demo (`getDemoApprovals` /
+  `setDemoApprovals`, `FixtureOptions.approvalsEnforced`): a governed write (`issueCaseStep`, `approveRequest`,
+  `saveStandardChange`, `requestPackPublication`) would answer `pending_approval` and no sheet shows that state, so there is no
+  approvals inbox. Added chains and connections are the demo's: a chain is a list of 2 to 6 steps (N steps need N different
+  people), shown beside the built-in six, with no `governs` choice; a connection is asked and the package's clock answers it,
+  but the card still says Not connected. The Alert rules button opens a read-only sheet and Compare versions draws the compare
+  read only. (21.3)
+- **Requests.** An approved request waits for the academy: `approveRequest` moves it to `awaiting_academy` (`answerBy`) and the
+  academy side's `shareRequest` / `refuseRequest` move it on; to read the record in the demo, sign the academy side in as that
+  academy's owner and share it. `/requests/:id/view` reads `getRequestView`, a GET that writes the opening. The legal channel
+  of a refused request records a reference and sends nothing.
+- **Operations.** The call desk reads the old `desk.call`: its open call is always open and it has no telephony (the vendor is
+  undecided; the contract is vendor-neutral). The connections page, the sign-in settings page (no directory form, typed test or
+  provisioning panel), the map rules page (no key state), the boundaries page (the older inspect/import pair), "Add an academy"
+  (the deprecated sample applicant, no applications list), the portal (no cases list, appeal form or typed field errors), the
+  Assistant panel (one answer, no streaming, Stop or refusal state) and the live counters (`useChanges`, `useLiveStatus` are
+  not mounted) draw the older fixture behaviour. The `academy-side` screens stay in Oversight for now; the portal signs in
+  through the academy's own Academorix sign-in (hand-off). (21.3)
+- **Exports.** Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare,
+  corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one
+  in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut
+  or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file; reports
+  print with `window.print()`. The overview's Bands chart has its own menu (`components/figure-menu.tsx`). A sensitive export's
+  step-up (`reauth_required`) is documented, not enforced. (21.3)
+- **Files.** The logo slots, boundary import, appeal documents, the inspector's photo and quick note, the academy's document
+  and finding photo and the portal CSV send a file name, not a `fileId`; nothing is uploaded or stored; an evidence or academy
+  document opens as a sample page through a recorded signed link that the fixture only answers (no viewer, no file reader);
+  the crest is a path under `/crests`, not a signed URL; the DropZone states (type and size first, progress, scan, "Try again",
+  ui.md 5g.6) are not drawn; the schedule sheet and the reminder and invitation screens show no delivery state or retry. (21.3)
+- **Languages.** Only English and Arabic are written; the other thirteen languages of the profile (both sample authorities list
+  all fifteen) show English until the translation run adds their catalogues and they reach 90% coverage, then they appear in the
+  picker marked Beta. Until then every screen works in all fifteen (direction, type, digits, dates, plurals) with English words,
+  as the dev flag shows. A name the authority entered only in English and Arabic is shown in Arabic for Urdu and Persian and in
+  English for the rest. Chips in a row keep their one height (28 px) and end in an ellipsis (the full words in the chip's title)
+  when a long translation does not fit; a picker's chosen value does the same. Map place names stay in the tile provider's Latin
+  script. (21.9)
+- **Map.** Tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's data region
+  (`docs/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and drag; touch works,
+  the map does not pan meanwhile, Escape stops): a sample of the board's freehand tool, the server names the places inside the
+  line and its size, nothing is kept, and the keyboard's way to choose places is the list's ticks. The map rules page
+  (`/standards/maps`) is the server's rules as a reference with sample exchange links and a placeholder key.
+- **Brand.** The brand is the sample authorities' colour, heading face and initials, edited in Settings with a live preview. The
+  logo is a sample: a chosen SVG or PNG (light, dark, tab icon) is drawn by the page from its own memory in the preview, the
+  email and the report letterhead, and the draft keeps only its name and size (nothing is uploaded or stored), so the mark is
+  the one to three letters again after a reload; emails and PDF letterheads are drawn only as previews. (21.10)
+- **Settings** is one window over the page (`?settings=<section>`, `components/settings/window.tsx`), opened from the rail foot
+  and the account menu, never a rail section. Officials and roles, approvals and the audit log read the server's answers;
+  sign-in and directory, connections and boundaries run on the fixture: no real directory, other system or file reader exists
+  (a chosen GeoJSON or shapefile is read by name and size, the sample findings are the fixture's). The auditor's start page is
+  `/audit`.
+- **The wall** is drawn for 1920 x 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall
+  and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map
+  (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other
+  (`spreadMarks` in `components/map/oversight-map.tsx`: rings and pins slide to the nearest free place, a name that would sit
+  under a mark gives way and comes back on hover or focus); no mark is ever hidden. "Connection lost" is a demo-menu state
+  (`connectionLost`): the wall answers `stale` from 16:35 and says so; Reset demo data clears it. No real network is cut.
+- **The register** rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan
+  sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview
+  page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view
+  do not count it.
+- **Cases, participation, referral, calls.** Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`),
+  Participation with its pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call centre's
+  desk (`/calls`) run on the fixture. The academy's portal does not exist (`fileAppeal` stands in for it), a passkey is a
+  recorded choice, the federation's registration system is a link to an invented address. A committee member opens an appeal
+  without the cases section; no inbox leads them there yet.
+- **Reports.** Every card of `/reports` opens as its own page (`/reports/:reportId`, the minister's at `/reports/minister`)
+  drawn from `getReport`; printing records an export first, a CSV is made on the device from the screen's own cells, there is
+  no spreadsheet. "Schedule a report" (`components/report-schedule-sheet.tsx`) writes a schedule to the fixture state: nothing
+  is ever sent, and the demo's reset clears every one.
+- **Search.** The top bar's search (`components/command-search.tsx`, HeroUI Pro Command over its own scrim, Command K or Ctrl K,
+  Escape closes) searches academies by name, place or licence number from the register (read only, inside reach) and lists the
+  rail's pages. It finds no person, and what is typed is not kept. A requirement opens as a drawer
+  (`?drawer=requirement:<id>`, from the academy's requirements and from the standard page, at most three deep); its reminder is a
+  recorded demo write.
+- **Sends that are recorded only.** "Contact the academy's lead" (an overdue triage on Safeguarding, the safeguarding role only)
+  opens a message drafted from the alert's own times and hours over; counts and times only, no field to write a name; nothing is
+  sent: the fixture keeps who sent it and when, and the alert then says "Lead contacted at ..." until Reset demo data. "Ask for a
+  location" (an academy with no branch location, in an area's drawer) is recorded (who and when) and the academy's row says so
+  until Reset demo data; the academy's portal does not list the ask.
+- **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) run on the fixture: there is no camera (a photo
+  is the file name of a place, checked by the fixture for a person), no storage on the device (the offline switch in the app's
+  Account tab is kept by the fixture) and no Face ID (the sign-off is a button). The quick note of board CcInspectorPhone
+  (`/inspector/note`: an academy picker over the inspector's own visits, a note of up to 500 characters, one photo of a place
+  checked like every photo of a visit) is built; its notes list under the Findings tab, and offline they wait in the Outbox. The
+  tab bar keeps the four tabs of board CcInspectorApp (Visits, Findings, Outbox, Account) in the glass capsule of
+  CcInspectorPhone; that board's own set (Today, Visits, Notes, More) is a question for the design lane. (21.4)
+- **Beta pages and the academy's side.** The beta pages (`/beta`, `/beta/request`, `/beta/invitation`), the pilot set-up
+  (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
+  sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
+  (`/portal/api`) run on the fixture: no code is sent anywhere, a file chosen on the device is only its name, the passkey step is
+  a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md` section 5). The beta gate is a demo
+  flag, off until the demo menu switches it on.
 
 ## PII
 

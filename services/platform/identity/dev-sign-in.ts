@@ -45,10 +45,27 @@ export function devSessionFactor(
   return asked === true && devSignInAllowed(env) ? "totp" : null;
 }
 
+/*
+ * Local test world for the Operator Console's step-up writes (the website words, templates and
+ * policy templates need "a second factor proved in the last few minutes"): the seeded operators
+ * have no authenticator to prove it with, so a local tool may ask for a session whose factor was
+ * just proved (`freshSecondFactor: true`, which also implies `secondFactor`). Off unless asked, and
+ * `null` outside Encore's local cloud, where the endpoint itself is `not_found`. The default
+ * session is unchanged: it still has no `secondFactorAt`, so a step-up is still demanded.
+ */
+export function devSessionFreshFactor(
+  env: { cloud: string; type: string },
+  asked: boolean | undefined,
+): boolean {
+  return asked === true && devSignInAllowed(env);
+}
+
 interface DevSignInRequest {
   email: string;
   /** Local only: the session counts as signed in with a second factor (see devSessionFactor). */
   secondFactor?: boolean;
+  /** Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor). */
+  freshSecondFactor?: boolean;
 }
 
 interface DevSignInResult {
@@ -71,11 +88,13 @@ export const devSignIn = api(
     const ctx = await getAuth().$context;
     const session = await ctx.internalAdapter.createSession(user.id);
     if (!session) throw APIError.internal("could not create a session");
-    const factor = devSessionFactor(env, req.secondFactor);
+    const fresh = devSessionFreshFactor(env, req.freshSecondFactor);
+    const factor = devSessionFactor(env, req.secondFactor || fresh);
     // After the create hook, which stamps the factor of the endpoint that made the session (none).
     if (factor)
       await db.exec`UPDATE session SET "secondFactor" = ${factor} WHERE id = ${session.id}`;
-    info("dev session minted", { emailDomain: email.split("@")[1] ?? "", factor: !!factor });
+    if (fresh) await db.exec`UPDATE session SET "secondFactorAt" = now() WHERE id = ${session.id}`;
+    info("dev session minted", { emailDomain: email.split("@")[1] ?? "", factor: !!factor, fresh });
     return { token: session.token, userId: toPublicId("user", user.id) };
   },
 );

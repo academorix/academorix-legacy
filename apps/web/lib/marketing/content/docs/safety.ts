@@ -451,7 +451,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never sold",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's stored in the UAE, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.",
       record: [
         { field: "First name", kept: true },
         { field: "Age group", kept: true },
@@ -470,8 +470,8 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in the EU",
-          body: "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
+          title: "Stored in the UAE",
+          body: "Academy data is stored in the United Arab Emirates, and we tell academies before it moves. If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.",
         },
         {
           icon: "eyeOff",
@@ -520,7 +520,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.",
+          a: "In the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If your academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -548,7 +548,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, EU hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
   },
   sections: [
     {
@@ -593,7 +593,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the EU, with point-in-time recovery, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically in the UAE.",
         },
         {
           icon: "persons",
@@ -613,9 +613,9 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data is hosted in the EU",
-      titleMark: "in the EU",
-      lede: "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      title: "Your data is stored in the UAE",
+      titleMark: "in the UAE",
+      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -626,7 +626,7 @@ const TRUST: PageDoc = {
         {
           icon: "eyeOff",
           title: "Analytics without children",
-          body: "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.",
+          body: "Product analytics receive opaque ids only, never children's names, photos or medical notes.",
         },
       ],
       note: "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.",
@@ -642,16 +642,16 @@ const TRUST: PageDoc = {
       columns: ["Purpose", "Data involved", "Region", "Vendor"],
       rows: [
         {
-          purpose: "Application hosting, file storage and deployment",
+          purpose: "Application hosting, databases, file storage and backups",
           data: "All academy data",
-          region: "EU (Ireland)",
-          vendor: "Encore Cloud",
+          region: "UAE (me-central-1)",
+          vendor: "Amazon Web Services (AWS)",
         },
         {
-          purpose: "Databases and backups",
-          data: "All academy data",
+          purpose: "Deployment and tracing of the application",
+          data: "Deployment settings and trace metadata; no academy data stored",
           region: "To be confirmed",
-          vendor: "Neon",
+          vendor: "Encore Cloud",
         },
         {
           purpose: "Payments",
@@ -701,6 +701,12 @@ const TRUST: PageDoc = {
           data: "The facts a request needs, with contact details removed",
           region: "United States (Anthropic)",
           vendor: "Anthropic (Claude API)",
+        },
+        {
+          purpose: "Academorix AI (if Academorix switches to Amazon Bedrock)",
+          data: "The facts a request needs, with contact details removed",
+          region: "EU (Sweden)",
+          vendor: "Amazon Web Services (Amazon Bedrock)",
         },
         {
           purpose: "Document reading (when an academy imports scanned documents)",

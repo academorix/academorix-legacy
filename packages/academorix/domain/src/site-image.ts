@@ -18,8 +18,17 @@ export const SITE_IMAGE_PEOPLE = [
   "athletes",
 ] as const satisfies readonly SiteImagePeople[];
 
-/** Widths of the derived variants the site may ask for. */
-export const SITE_IMAGE_WIDTHS = [480, 960, 1600] as const;
+/** Widths of the derived variants for a picture on a page (hero, sections, gallery, news). */
+export const SITE_IMAGE_CONTENT_WIDTHS = [480, 750, 960, 1600] as const;
+
+/** The small variant for a person's picture drawn as an avatar (a coach's card, a staff row). */
+export const SITE_IMAGE_AVATAR_WIDTH = 192;
+
+/**
+ * Widths of the derived variants the site may ask for: the avatar width, then the content widths
+ * (a page's `srcset` lists `SITE_IMAGE_CONTENT_WIDTHS`; the avatar width is asked for by size).
+ */
+export const SITE_IMAGE_WIDTHS = [SITE_IMAGE_AVATAR_WIDTH, ...SITE_IMAGE_CONTENT_WIDTHS] as const;
 
 export interface SiteImageFocal {
   /** 0..1 from the start edge. */

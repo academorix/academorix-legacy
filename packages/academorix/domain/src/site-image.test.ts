@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SITE_IMAGE_AVATAR_WIDTH,
+  SITE_IMAGE_CONTENT_WIDTHS,
   SITE_IMAGE_MAX_ATHLETES,
+  SITE_IMAGE_WIDTHS,
   isSiteImageKey,
   isSiteImageWidth,
   siteImageAthleteConsent,
@@ -164,13 +167,21 @@ describe("siteImageDeclarationProblems", () => {
 });
 
 describe("keys and widths", () => {
-  it("accepts site and staff photo keys and the three widths only", () => {
+  it("accepts site and staff photo keys and the five widths only", () => {
     expect(isSiteImageKey("img_abcdEFGH12")).toBe(true);
     expect(isSiteImageKey("stf_abcdEFGH12")).toBe(true);
     expect(isSiteImageKey("fil_abcdEFGH12")).toBe(false);
     expect(isSiteImageKey("img_../../etc")).toBe(false);
-    expect([480, 960, 1600].every(isSiteImageWidth)).toBe(true);
+    expect([192, 480, 750, 960, 1600].every(isSiteImageWidth)).toBe(true);
     expect(isSiteImageWidth(1024)).toBe(false);
     expect(isSiteImageWidth("960")).toBe(false);
+    expect(isSiteImageWidth(96)).toBe(false);
+  });
+
+  it("lists the avatar width apart from the page widths, in ascending order", () => {
+    expect(SITE_IMAGE_AVATAR_WIDTH).toBe(192);
+    expect([...SITE_IMAGE_CONTENT_WIDTHS]).toEqual([480, 750, 960, 1600]);
+    expect([...SITE_IMAGE_WIDTHS]).toEqual([192, 480, 750, 960, 1600]);
+    expect([...SITE_IMAGE_WIDTHS]).toEqual([...SITE_IMAGE_WIDTHS].sort((a, b) => a - b));
   });
 });

@@ -278,9 +278,9 @@ export function OverlaySheet({
                 ) : null}
                 <div className="min-w-0">
                   {kicker !== undefined ? (
-                    <p className="truncate text-xs text-muted">{kicker}</p>
+                    <p className="text-xs text-muted wrap-break-word">{kicker}</p>
                   ) : null}
-                  <Sheet.Heading className="type-section-title truncate text-xl">
+                  <Sheet.Heading className="type-section-title text-xl wrap-break-word">
                     {heading ?? title}
                   </Sheet.Heading>
                 </div>

@@ -54,7 +54,7 @@ export function SubPageHeader({
       <IconButton label={t("oversight.kit.back")} onPress={back}>
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       </IconButton>
-      <h1 className="type-section-title min-w-0 flex-1 truncate text-xl">
+      <h1 className="type-section-title min-w-0 flex-1 text-xl wrap-break-word">
         {/* A title that is a Latin reference number keeps its own direction. */}
         <bdi>{title}</bdi>
       </h1>

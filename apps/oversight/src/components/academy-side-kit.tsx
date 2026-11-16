@@ -153,7 +153,9 @@ export function AcademySideLayout() {
               <OrgTile initials={text(data.academy.name).slice(0, 2).toUpperCase()} tone="brand" />
             ) : null}
             <div className="min-w-0 leading-tight">
-              <p className="type-section-title truncate">{t("oversight.academySide.title")}</p>
+              <p className="type-section-title wrap-break-word">
+                {t("oversight.academySide.title")}
+              </p>
               <p className="truncate text-sm text-muted">
                 {data ? text(data.academy.name) : t("oversight.state.loading")}
               </p>

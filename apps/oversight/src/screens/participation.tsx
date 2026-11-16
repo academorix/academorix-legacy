@@ -279,7 +279,7 @@ function GirlsShare({ view }: { view: ParticipationView }) {
             key={row.sport}
             className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3rem] items-center gap-3 text-sm"
           >
-            <span className="truncate">{t(`oversight.sport.${row.sport}`)}</span>
+            <span className="wrap-break-word">{t(`oversight.sport.${row.sport}`)}</span>
             <span className="relative block">
               <DataBar
                 label={`${t(`oversight.sport.${row.sport}`)}: ${text.rate(row.share)}`}

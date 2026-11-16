@@ -52,7 +52,7 @@ export function Notice({
       status={STATUS[kind]}
     >
       <Alert.Indicator className={strip ? "mt-0" : undefined} />
-      <Alert.Content className={strip ? "flex-none" : undefined}>
+      <Alert.Content className={strip ? "min-w-0 flex-initial text-center" : undefined}>
         <Alert.Title className={strip ? (large ? "text-lg" : "text-xs font-semibold") : undefined}>
           {title}
         </Alert.Title>

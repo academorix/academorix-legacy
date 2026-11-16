@@ -857,6 +857,10 @@ Rules for every case:
 - 4 px gaps between options (5e "Stacked items never touch").
 - Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
   no flag or icon; currencies may show their code and the country's flag.
+- A language that is Beta (every one but English and Arabic, until a native reader has read it) wears a "Beta"
+  chip after its name with the line "Translated, being read by native speakers": a tooltip with a pointer, a
+  second line under the name on a phone, and the same words for a screen reader. Oversight offers its fifteen
+  languages through one component (`apps/oversight/src/components/language-picker.tsx`).
 - An empty search shows "No matches" with the typed text. A long list is virtualised.
 - The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
   keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
@@ -1660,6 +1664,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | `data` | tabular figures | numbers and money in tables, KPIs, timers |
 | `mono` | Geist Mono | codes, references, key caps |
 | `title-ar`, `display-ar`, `display-xl-ar`, `body-ar` 17 on 1.8, `small-ar` | Changa, Tajawal | Arabic: upright, never italic, never capitals |
+| the same roles in the other scripts (Oversight, `src/styles-languages.css`) | Urdu Noto Sans Arabic, Persian Vazirmatn, Hindi / Bengali / Malayalam / Chinese Noto Sans families, Russian Roboto and Roboto Condensed | upright, weight 800 (Chinese 900), never capitals or italic, no tracking; body 17 on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script languages, Chinese 16 on 1.7; faces self-hosted and loaded only when a glyph of the script is shown |
 
 - **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
   caption of a big number. Never a sentence, a button, a table cell or a label in a form.

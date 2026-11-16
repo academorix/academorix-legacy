@@ -99,11 +99,21 @@ function literalLength(els: readonly MessageFormatElement[]): number {
   return n;
 }
 
+/**
+ * The padding that stands for text growth: `~` in runs of five split by spaces, so a line can wrap
+ * inside it as real longer words and sentences do (one long run would force a horizontal scroll that
+ * no translation would cause).
+ */
+function padding(length: number): string {
+  const n = Math.max(1, Math.round(length * 0.35));
+  return "~".repeat(n).replace(/(~{5})(?=~)/g, "$1 ");
+}
+
 /** The pseudo-localised AST for `message` (hand it straight to IntlMessageFormat). */
 export function pseudoLocalizeAst(message: string, mode: PseudoMode): MessageFormatElement[] {
   const ast = transformElements(parse(message, { ignoreTag: true }), mode);
   if (mode === "bidi") return ast;
-  const pad = "~".repeat(Math.max(1, Math.round(literalLength(ast) * 0.35)));
+  const pad = padding(literalLength(ast));
   return [
     { type: TYPE.literal, value: "[" },
     ...ast,
@@ -115,5 +125,5 @@ export function pseudoLocalizeAst(message: string, mode: PseudoMode): MessageFor
 export function pseudoLocalize(text: string, mode: PseudoMode = "accent"): string {
   const out = transformText(text, mode);
   if (mode === "bidi") return out;
-  return `[${out} ${"~".repeat(Math.max(1, Math.round(text.length * 0.35)))}]`;
+  return `[${out} ${padding(text.length)}]`;
 }

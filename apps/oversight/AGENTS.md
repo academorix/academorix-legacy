@@ -29,8 +29,27 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    or band word written out: use the values `useI18n().t` fills in (`{licence}`, `{Inspections}`,
    `{unit}`, `{area}`, `{minCount}`), `useI18n().band()`, and `useNames()` for the authority's own
    area and office names (`scripts/check-strings.mjs`).
-5. **Every string through the catalogue** (`oversight.*`, English and Arabic); dates and numbers
-   through `useFmt()`. Logical `ms-` / `pe-` classes; geography never mirrors.
+5. **Every string through the catalogue** (`oversight.*`; English and Arabic are written with the
+   code, the other thirteen languages are produced by the translation run: a new key is added to
+   `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
+   geography never mirrors.
+5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
+    landing page's and the console's list). One registry, `src/lib/locales.ts`: code, own-script
+    name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
+    but en and ar), type family. A screen never writes `locale === "ar"`: it reads `useI18n().dir`
+    or the registry. A language is offered (`useOfferedLocales`) when the authority's profile lists
+    it AND its catalogue covers 90% of English (`packages/figentra/i18n/locales/oversight-coverage.json`,
+    generated); a catalogue may hold any part of English's keys and the rest shows English, never a
+    raw key. One shared picker (`components/language-picker.tsx`: the Beta chip with "Translated,
+    being read by native speakers") serves the sign-in and public headers, the account menu and the
+    demo menu. Digits are Latin and dates Gregorian in every language (React Aria's tag too);
+    a name the authority keeps in its languages is read with `useI18n().text` (own value, else
+    Arabic for ur and fa, else English). Type per script is `src/styles-languages.css` with the faces
+    in `public/fonts/kit-scripts.css`. Text grows 30 to 40% (de, ru, ml): a catalogue label wraps
+    (`wrap-break-word`), never `truncate`; names, figures and codes may still end in an ellipsis.
+    QA: `VITE_OVERSIGHT_ALL_LOCALES=1` (or, on a dev server only, `academorix.oversight.allLocales=1`
+    in localStorage) offers all fifteen and the pseudo-locales en-XA (accented, padded) and ar-XB
+    (right to left). How to add a language: `docs/standards/oversight-languages.md`.
 6. **Brand:** the authority's colour and heading face only (`src/lib/brand.tsx`). A brand
    reaches the band, the active page's mark, main buttons, links and page titles: after the
    theme engine runs, every token but `--accent*`, `--link`, `--mark`, `--keyline` and
@@ -101,8 +120,14 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 - Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare, corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file. The overview's Bands chart has its own menu (`components/figure-menu.tsx`: show as table, open the academies, download as CSV recorded as `export_bands`, how it is worked out).
 
-- Russian is not offered (English and Arabic only). An authority's own local language beyond
-  those two is not offered either. The second sample authority is English only.
+- Only English and Arabic are written; the other thirteen languages of the profile (both sample
+  authorities list all fifteen) show English until the translation run adds their catalogues and
+  they reach 90% coverage, then they appear in the picker marked Beta. Until then every screen
+  works in all fifteen (direction, type, digits, dates, plurals) with English words, as the dev flag
+  shows. A name the authority entered only in English and Arabic is shown in Arabic for Urdu and
+  Persian and in English for the rest. Chips in a row keep their one height (28 px) and end in an
+  ellipsis (the full words in the chip's title) when a long translation does not fit; a picker's
+  chosen value does the same. Map place names stay in the tile provider's Latin script.
 - Map tiles are CARTO's public styles, a placeholder until self-hosted tiles in the authority's
   data region. Place names on the map are the tile provider's and stay in Latin script.
 - The brand is the sample authorities' colour, heading face and initials, edited in Settings with

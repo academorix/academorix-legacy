@@ -123,7 +123,7 @@ function NavPanel({ session }: { session: OversightSession }) {
           <AuthorityMark authority={authority} tone="brand-reversed" />
           {rail ? null : (
             <div className="min-w-0 leading-tight">
-              <p className="type-section-title truncate">
+              <p className="type-section-title wrap-break-word">
                 {t("oversight.shell.product", { authority: authority.shortName })}
               </p>
               <p className="text-xs text-balance opacity-90">{text(authority.name)}</p>
@@ -263,7 +263,7 @@ function TopBar({
             <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           )}
         </Button>
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+        <p className="min-w-0 flex-1 text-sm leading-tight font-semibold wrap-break-word">
           {item ? t(item.labelKey) : ""}
         </p>
         {session.setup && session.environment === "beta" ? <BetaChip /> : null}

@@ -54,8 +54,21 @@ export type { AppLocale, PickerLocale } from "./locales";
 
 const LOCALE_KEY = "academorix.oversight.locale";
 
-/** The dev flag that offers every language and the QA pseudo-locales. */
-const ALL_LOCALES = import.meta.env.VITE_OVERSIGHT_ALL_LOCALES === "1";
+/**
+ * The QA flag that offers every language and the QA pseudo-locales: `VITE_OVERSIGHT_ALL_LOCALES=1`
+ * when the app is built or served, or, on a dev server only, `academorix.oversight.allLocales=1` in
+ * the browser's storage (so a test can turn it on without restarting). A production build has
+ * neither.
+ */
+function allLocales(): boolean {
+  if (import.meta.env.VITE_OVERSIGHT_ALL_LOCALES === "1") return true;
+  if (!import.meta.env.DEV) return false;
+  try {
+    return window.localStorage.getItem("academorix.oversight.allLocales") === "1";
+  } catch {
+    return false;
+  }
+}
 
 const DEFINITIONS = Object.fromEntries([
   ...APP_LOCALES.map((code) => {
@@ -105,7 +118,7 @@ function offeredFor(profile: JurisdictionProfile | null): readonly PickerLocale[
   return offeredLocales({
     profileLanguages: profile?.languages ?? null,
     coverage: COVERAGE,
-    all: ALL_LOCALES,
+    all: allLocales(),
   });
 }
 

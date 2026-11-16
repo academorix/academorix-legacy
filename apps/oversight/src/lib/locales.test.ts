@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -186,4 +186,25 @@ test("the before-paint script (public/boot.js) knows every language and the righ
     new RegExp(`const ${name} = "([^"]+)"`).exec(boot)?.[1]?.split(" ") ?? [];
   assert.deepEqual(list("LANGUAGES"), [...APP_LOCALES, ...QA_LOCALES]);
   assert.deepEqual(list("RTL").sort(), [...RTL_LOCALES].sort());
+});
+
+test("every language has its type: a stack in styles-languages.css, its faces declared and their files present", () => {
+  const dir = new URL("../../public/fonts/", import.meta.url);
+  const css = readFileSync(new URL("../styles-languages.css", import.meta.url), "utf8");
+  const faces = readFileSync(new URL("kit-scripts.css", dir), "utf8");
+  // The Latin languages keep Barlow; Arabic keeps styles.css and kit-arabic.css.
+  for (const code of APP_LOCALES) {
+    const font = LOCALE_INFO[code].font;
+    if (font === "latin" || font === "arabic") continue;
+    const lang = code === "zh-Hans" ? "zh" : code;
+    assert.match(css, new RegExp(`:root:lang\\(${lang}\\) \\{`), `no stack for ${code}`);
+  }
+  // Every non-Latin family the stacks name is declared with a file that exists.
+  const named = new Set(
+    [...css.matchAll(/"(Noto Sans [A-Za-z]+|Vazirmatn|Roboto(?: Condensed)?)"/g)].map((m) => m[1]),
+  );
+  assert.ok(named.size >= 8, [...named].join());
+  for (const family of named) assert.match(faces, new RegExp(`font-family: "${family}"`), family);
+  for (const [, file] of faces.matchAll(/url\(files\/([^)]+)\)/g))
+    assert.ok(existsSync(new URL(`files/${file}`, dir)), `${file} is missing`);
 });

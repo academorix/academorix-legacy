@@ -133,7 +133,7 @@ function Coaches({ view }: { view: PathwayView }) {
             key={l.level}
             className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm"
           >
-            <span className="truncate">{t(`oversight.pathway.coaches.${l.level}`)}</span>
+            <span className="wrap-break-word">{t(`oversight.pathway.coaches.${l.level}`)}</span>
             <DataBar
               label={`${t(`oversight.pathway.coaches.${l.level}`)}: ${n(l.n)}`}
               share={l.pct}

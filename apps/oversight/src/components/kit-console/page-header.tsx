@@ -72,7 +72,9 @@ export function PageHeader({
           <div className="mt-2 max-w-3xl text-sm text-muted">{description}</div>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </header>
   );
 }

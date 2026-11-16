@@ -361,7 +361,7 @@ function DuringVisit({ checklist }: { checklist: VisitChecklist }) {
                     ?.scrollIntoView({ block: "start", behavior: "auto" })
                 }
               >
-                <span className="min-w-0 truncate font-medium">{words.section(s.key)}</span>
+                <span className="min-w-0 font-medium wrap-break-word">{words.section(s.key)}</span>
                 <span className="shrink-0 text-xs text-muted">
                   {t("oversight.field.section.count", {
                     answered: n(s.items.filter((i) => i.answer !== null).length),

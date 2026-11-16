@@ -459,7 +459,7 @@ function Participation({ data }: { data: OverviewView }) {
                 key={row.sport ?? "more"}
                 className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm"
               >
-                <span className="truncate">{name}</span>
+                <span className="wrap-break-word">{name}</span>
                 <DataBar
                   label={t("oversight.overview.shareLabel", { name, share: words.rate(row.share) })}
                   share={(share(row.share) / sportTop) * 100}

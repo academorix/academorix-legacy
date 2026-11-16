@@ -96,13 +96,13 @@ export function RailSearch({ rail }: { rail: boolean }) {
         <Button
           aria-keyshortcuts="Meta+K Control+K"
           aria-label={t("oversight.search.open")}
-          className="w-full justify-start gap-1.5 px-1.5"
+          className="h-auto min-h-8 w-full justify-start gap-1.5 px-1.5 py-1"
           size="sm"
           variant="secondary"
           onPress={open}
         >
           <Magnifier aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-start font-normal text-muted">
+          <span className="min-w-0 flex-1 text-start leading-tight font-normal whitespace-normal text-muted wrap-break-word">
             {t("oversight.search.open")}
           </span>
           <Kbd className="px-1" dir="ltr">
@@ -305,7 +305,7 @@ function CommandSearch({
                 {pages.map((p) => (
                   <Command.Item key={p.key} id={p.key} textValue={p.label}>
                     <Compass aria-hidden className="size-4 shrink-0 text-muted" />
-                    <span className="flex-1 truncate">{p.label}</span>
+                    <span className="flex-1 wrap-break-word">{p.label}</span>
                   </Command.Item>
                 ))}
               </Command.Group>

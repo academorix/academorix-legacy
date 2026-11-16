@@ -47,8 +47,8 @@ export function PhoneBar({
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
       </IconButton>
       <div className="min-w-0 flex-1">
-        {kicker ? <p className="truncate text-xs text-muted">{kicker}</p> : null}
-        <h1 className="type-section-title truncate text-xl">
+        {kicker ? <p className="text-xs text-muted wrap-break-word">{kicker}</p> : null}
+        <h1 className="type-section-title text-xl wrap-break-word">
           <bdi>{title}</bdi>
         </h1>
       </div>

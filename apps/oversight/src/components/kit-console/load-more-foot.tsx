@@ -41,19 +41,22 @@ export function LoadMoreFoot({
   extra,
   bare = false,
   loadLabel,
+  showStale = true,
 }: {
   paging: CursorPaging;
   /** Inside a block of its own: no rule above and no padding of a card's foot. */
   bare?: boolean;
   /** The button's words in place of "Load more" ("Older entries"). */
   loadLabel?: string;
+  /** Say when a refresh failed and the rows are older than the server's answer (a table says it itself). */
+  showStale?: boolean;
   /** The line in place of "Showing N of M". */
   summary?: ReactNode;
   /** Controls beside the count (the page size). */
   extra?: ReactNode;
 }) {
   const t = useT();
-  const { n } = useFmt();
+  const { n, time } = useFmt();
   const sentinel = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const { foot, loaded, pages, total, loadMore } = paging;
@@ -80,36 +83,50 @@ export function LoadMoreFoot({
     });
 
   return (
-    <div
-      className={
-        bare
-          ? "flex flex-wrap items-center justify-between gap-3"
-          : "flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3"
-      }
-    >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p aria-live="polite" className="text-sm text-muted tabular-nums" role="status">
-          {count}
-          {foot === "end" && pages > 1 ? ` ${t("oversight.kit.table.endOfList")}` : null}
-        </p>
-        {extra}
-      </div>
-      <div ref={sentinel} className="flex flex-wrap items-center justify-end gap-2">
-        {foot === "error" ? (
-          <>
-            <p className="text-sm text-danger" role="alert">
-              {t("oversight.kit.table.moreFailed")}
-            </p>
-            <Button size="sm" variant="secondary" onPress={paging.retryMore}>
-              {t("oversight.state.error.retry")}
-            </Button>
-          </>
-        ) : foot === "more" || foot === "loading" ? (
-          <Button isPending={foot === "loading"} size="sm" variant="secondary" onPress={loadMore}>
-            {loadLabel ?? t("oversight.kit.table.loadMore")}
+    <>
+      {showStale && paging.refreshFailed ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
+          {paging.updatedAt
+            ? t("oversight.kit.table.staleSince", {
+                time: time(new Date(paging.updatedAt).toISOString()),
+              })
+            : t("oversight.kit.table.staleData")}
+          <Button size="sm" variant="secondary" onPress={paging.refresh}>
+            {t("oversight.state.error.retry")}
           </Button>
-        ) : null}
+        </div>
+      ) : null}
+      <div
+        className={
+          bare
+            ? "flex flex-wrap items-center justify-between gap-3"
+            : "flex flex-wrap items-center justify-between gap-3 border-t border-separator px-4 py-3"
+        }
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p aria-live="polite" className="text-sm text-muted tabular-nums" role="status">
+            {count}
+            {foot === "end" && pages > 1 ? ` ${t("oversight.kit.table.endOfList")}` : null}
+          </p>
+          {extra}
+        </div>
+        <div ref={sentinel} className="flex flex-wrap items-center justify-end gap-2">
+          {foot === "error" ? (
+            <>
+              <p className="text-sm text-danger" role="alert">
+                {t("oversight.kit.table.moreFailed")}
+              </p>
+              <Button size="sm" variant="secondary" onPress={paging.retryMore}>
+                {t("oversight.state.error.retry")}
+              </Button>
+            </>
+          ) : foot === "more" || foot === "loading" ? (
+            <Button isPending={foot === "loading"} size="sm" variant="secondary" onPress={loadMore}>
+              {loadLabel ?? t("oversight.kit.table.loadMore")}
+            </Button>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

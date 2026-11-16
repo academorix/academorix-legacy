@@ -32,6 +32,11 @@ export interface CursorPaging {
   loadMore: () => void;
   /** The failed following page, asked for again. */
   retryMore: () => void;
+  /** A refresh of the rows failed: what shows is older than the server's answer (`updatedAt`). */
+  refreshFailed: boolean;
+  /** When the rows were last answered (ms since the epoch); `0` before the first answer. */
+  updatedAt: number;
+  refresh: () => void;
 }
 
 export function useCursorList<K extends PagedCall>(
@@ -81,6 +86,9 @@ export function useCursorList<K extends PagedCall>(
     total: snap.total,
     loadMore,
     retryMore: loadMore,
+    refreshFailed: q.isError && !nextFailed && q.data !== undefined,
+    updatedAt: q.dataUpdatedAt,
+    refresh: () => void refetch(),
   };
   const resource = {
     query: {

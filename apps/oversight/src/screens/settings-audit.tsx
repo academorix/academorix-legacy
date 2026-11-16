@@ -425,6 +425,14 @@ export function AuditSection({ session }: { session: OversightSession }) {
   const [official, setOfficial] = useState(ALL);
   const [academy, setAcademy] = useState(ALL);
   const [on, setOn] = useState(ALL);
+  const clearAll = () => {
+    setTyped("");
+    setQ("");
+    setKind(ALL);
+    setOfficial(ALL);
+    setAcademy(ALL);
+    setOn(ALL);
+  };
   const options = useAuditOptions();
   const query = useMemo(
     () => ({
@@ -544,23 +552,20 @@ export function AuditSection({ session }: { session: OversightSession }) {
                     />
                   </div>
                 </TextField>
-                <Filters
-                  filters={filters}
-                  onClearAll={() => {
-                    setTyped("");
-                    setQ("");
-                    setKind(ALL);
-                    setOfficial(ALL);
-                    setAcademy(ALL);
-                    setOn(ALL);
-                  }}
-                />
+                <Filters filters={filters} onClearAll={clearAll} />
               </div>
               <QueryState query={entries} rows={8}>
                 {(rows) => {
                   if (rows.length === 0)
                     return (
                       <EmptyState
+                        action={
+                          q || kind !== ALL || official !== ALL || academy !== ALL || on !== ALL ? (
+                            <Button size="sm" variant="secondary" onPress={clearAll}>
+                              {t("oversight.kit.table.clearFilters")}
+                            </Button>
+                          ) : undefined
+                        }
                         title={t("oversight.audit.empty.title")}
                         why={t("oversight.audit.empty.why")}
                       />

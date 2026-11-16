@@ -635,6 +635,7 @@ export function ResourceTable<T>({
           <LoadMoreFoot
             extra={<PageSizePicker paging={paging} />}
             paging={paging}
+            showStale={false}
             summary={summary}
           />
         ) : (

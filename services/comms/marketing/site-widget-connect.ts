@@ -27,7 +27,7 @@ import { tenancy } from "~encore/clients";
 import { coded, guard } from "../../lib/errors";
 import { envConfig } from "../../lib/env-config";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { hit, hitIp } from "../../lib/rate-limit";
+import { clientIp, hit, hitIp } from "../../lib/rate-limit";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import {
@@ -82,6 +82,10 @@ import { tid } from "./tenant-sql";
  */
 
 const START_IP = { bucket: "connect-start-ip", max: 20, windowMs: 3_600_000 };
+/**
+ * Per shop address AND asking address: a counter on the shop alone would let anyone spend a shop's
+ * allowance and keep its real plugin from connecting (audit 16 Nov).
+ */
 const START_SHOP = { bucket: "connect-start-shop", max: 6, windowMs: 600_000 };
 const POLL_CODE = { bucket: "connect-poll-code", max: 400, windowMs: 600_000 };
 const POLL_IP = { bucket: "connect-poll-ip", max: 1200, windowMs: 600_000 };
@@ -181,7 +185,7 @@ export const startWidgetConnect = api(
           "marketing_connect_return_path",
           "The way back is a path on the shop that starts with one /",
         );
-      await hit(sendLimits, START_SHOP, s.shop);
+      await hit(sendLimits, START_SHOP, `${s.shop}:${clientIp()}`);
       const code = secret();
       const poll = secret();
       const expiresAt = new Date(Date.now() + WIDGET_CONNECT_MINUTES * MINUTE_MS);

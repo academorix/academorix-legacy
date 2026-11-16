@@ -81,10 +81,14 @@ export function FallbackLine({
     authoredTexts(lead)
       .map((v) => (missing(ctx, v) ? shownIn(ctx, v) : null))
       .find(Boolean) ?? ctx.fallback;
+  // The line is written in the visitor's language and names the language the words show in; a
+  // language the catalogue has no line for (or the visitor's own) says nothing rather than a blank.
+  const line = from === ctx.locale ? undefined : ctx.words.sections.fallback[from];
+  if (!line) return null;
   return (
     <p className="st-fallback">
       <Ic name="globe" size={14} />
-      <span>{ctx.words.sections.fallback[from]}</span>
+      <span>{line}</span>
     </p>
   );
 }

@@ -8,7 +8,8 @@ import { useEffect, useRef } from "react";
  * as the Overlays rule asks: focus moves into the open picture, Tab stays inside it, Escape closes
  * it, focus returns to the tile it was opened from, and the page behind neither scrolls nor takes
  * focus or clicks (every element outside the open picture's branch is `inert` until it closes).
- * Nothing is stored, sent or measured.
+ * `aria-modal` is set only here, while that holds: without script the overlay is a plain dialog and
+ * claims no more than it does. Nothing is stored, sent or measured; no cookie, nothing third-party.
  */
 
 /** Marks everything outside `box` inert (siblings of each ancestor up to body); returns the undo. */
@@ -45,7 +46,9 @@ export function LightboxEnhance() {
       const box = open();
       document.documentElement.style.overflow = box ? "hidden" : "";
       release?.();
+      for (const d of root.querySelectorAll(".w9-lb[aria-modal]")) d.removeAttribute("aria-modal");
       release = box ? inertOutside(box) : null;
+      box?.querySelector(".w9-lb")?.setAttribute("aria-modal", "true");
       if (box) box.querySelector<HTMLElement>("[data-st-lb-close]")?.focus();
       else {
         // Closed: back to the tile it was opened from (the close link's fragment).
@@ -86,6 +89,7 @@ export function LightboxEnhance() {
       document.removeEventListener("keydown", onKey);
       document.documentElement.style.overflow = "";
       release?.();
+      for (const d of root.querySelectorAll(".w9-lb[aria-modal]")) d.removeAttribute("aria-modal");
     };
   }, []);
   return <span hidden ref={ref} />;

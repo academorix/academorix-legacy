@@ -64,9 +64,28 @@ export function pageUrl(
   return `${origin}${href === "/" ? "" : href}`;
 }
 
-/** Languages a page has a title in (the default language always). */
-export const pageLocales = (page: SitePage, fallback: SiteLocale): SiteLocale[] =>
-  LOCALES.filter((l) => l === fallback || !!page.title[l]?.trim());
+/**
+ * The languages a page is offered in: the ones it has a title in (the default language always), and,
+ * for a revamped site, only the ones the document enables (`doc.locales`, the one list the language
+ * switcher, the hreflang links, the sitemap and the generated pages all follow). A language the
+ * academy switched off is never offered, whatever its pages still hold. `enabled` is omitted for the
+ * classic site, which has no such list.
+ */
+export const pageLocales = (
+  page: SitePage,
+  fallback: SiteLocale,
+  enabled?: readonly SiteLocale[] | null,
+): SiteLocale[] =>
+  LOCALES.filter(
+    (l) => l === fallback || (!!page.title[l]?.trim() && (!enabled || enabled.includes(l))),
+  );
+
+/** True when `locale` may be served: always for the classic site, else only a language the document enables. */
+export const localeEnabled = (
+  enabled: readonly SiteLocale[] | null | undefined,
+  locale: SiteLocale,
+  fallback: SiteLocale,
+): boolean => !enabled || locale === fallback || enabled.includes(locale);
 
 /**
  * hreflang for a page: one absolute URL per language it exists in, plus `x-default` (the
@@ -76,10 +95,11 @@ export function languageAlternates(
   origin: string,
   page: SitePage,
   fallback: SiteLocale,
+  enabled?: readonly SiteLocale[] | null,
 ): Record<string, string> {
   return {
     ...Object.fromEntries(
-      pageLocales(page, fallback).map((l) => [l, pageUrl(origin, page.path, l, fallback)]),
+      pageLocales(page, fallback, enabled).map((l) => [l, pageUrl(origin, page.path, l, fallback)]),
     ),
     "x-default": pageUrl(origin, page.path, fallback, fallback),
   };
@@ -199,6 +219,8 @@ export function sitemapEntries(o: {
   primaryHost: string;
   publishedAt: string | null;
   indexable: boolean;
+  /** A revamped site's enabled languages (`doc.locales`); omitted for the classic site. */
+  enabled?: readonly SiteLocale[] | null;
 }): SitemapEntry[] {
   if (!o.indexable || o.site.seo.noIndex) return [];
   const origin = siteOrigin(o.primaryHost);
@@ -208,8 +230,8 @@ export function sitemapEntries(o: {
   return o.site.pages
     .filter((p) => !p.seo?.noIndex)
     .flatMap((p) => {
-      const languages = languageAlternates(origin, p, d);
-      return pageLocales(p, d).map((l) => ({
+      const languages = languageAlternates(origin, p, d, o.enabled);
+      return pageLocales(p, d, o.enabled).map((l) => ({
         url: pageUrl(origin, p.path, l, d),
         ...(lastModified ? { lastModified } : {}),
         alternates: { languages },

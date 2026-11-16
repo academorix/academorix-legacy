@@ -137,7 +137,8 @@ export function GallerySection({
           return (
             <div className="w9-lbw" id={photoId(s, n)} key={img.key}>
               <a aria-hidden="true" className="w9-scrim" href={back} tabIndex={-1} />
-              <div aria-label={label} aria-modal="true" className="w9-lb" role="dialog">
+              {/* aria-modal is added by LightboxEnhance only while it makes the page behind inert; without script the overlay is a plain dialog. */}
+              <div aria-label={label} className="w9-lb" role="dialog">
                 <div className="w9-lbnav">
                   <span className="st-small">{label}</span>
                   <a className="w9-lbbtn" data-st-lb-close href={back}>

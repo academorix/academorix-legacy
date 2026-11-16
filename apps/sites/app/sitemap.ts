@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     primaryHost: found.primaryHost,
     publishedAt: found.publishedAt,
     indexable,
+    enabled: found.v2?.locales ?? null,
   });
   const doc = found.v2;
   if (!doc || !indexable || doc.seo.noIndex) return pages;

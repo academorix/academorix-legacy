@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AcademyPage } from "@/components/site/page";
 import { getPreview, type PreviewSite } from "@/lib/preview-site";
-import { pageLocales } from "@/lib/seo";
+import { localeEnabled, pageLocales } from "@/lib/seo";
 import { requestHost } from "@/lib/site";
 import { httpsUrl, localeFor, pathFrom } from "@/lib/site-url";
 import { pageAt } from "@/lib/v2-view";
@@ -36,6 +36,7 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const locale = localeFor(segment, fallback);
   const page = sitePage(preview.found.site, pathFrom(path));
   if (!locale || !page || !pageAt(preview.found.v2, page.path)) return null;
+  if (!localeEnabled(preview.found.v2.locales, locale, fallback)) return null;
   return { preview, page, locale, fallback };
 }
 
@@ -55,7 +56,7 @@ export default async function SitePreviewPage({ params }: Props) {
     <AcademyPage
       fallback={fallback}
       found={preview.found}
-      languages={pageLocales(page, fallback)}
+      languages={pageLocales(page, fallback, preview.found.v2.locales)}
       ld={[]}
       live={preview.live}
       locale={locale}

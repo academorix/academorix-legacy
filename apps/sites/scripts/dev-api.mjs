@@ -184,7 +184,8 @@ const ELITE_DOC = {
       "عرض التسجيل المبكر للمخيم الشتوي: سجّل قبل 30 نوفمبر",
       "Ранняя запись в зимний лагерь: до 30 ноября",
     ),
-    link: { label: t("See the offer", "اطّلع على العرض", "Смотреть"), href: "/fees" },
+    // The offers sit on Programmes (its fees section); /fees is not a page of the sample.
+    link: { label: t("See the offer", "اطّلع على العرض", "Смотреть"), href: "/programmes" },
     startsAt: null,
     endsAt: "2026-11-30T20:00:00.000Z",
     offer: "o3",
@@ -1559,6 +1560,8 @@ const DUNES_DOC = {
   },
   footer: {
     ...ELITE_DOC.footer,
+    // A copy: Elite's list gets its Fixtures and results link later, and Dunes has no such page.
+    links: [...ELITE_DOC.footer.links],
     tagline: t(
       "Swimming and tennis for ages 4 to 15 in Abu Dhabi.",
       "السباحة والتنس للأعمار من 4 إلى 15 في أبوظبي.",

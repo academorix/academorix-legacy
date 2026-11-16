@@ -332,12 +332,20 @@ test("branch sports: registry names in the visited language, each once, unknown 
     assert.equal(W[l].v2.sports, word, l);
 });
 
-test("the v2 not-found view offers the home page's languages, the default always", () => {
-  const doc = (title) => ({ pages: [{ id: "home", path: "/", title, sections: [] }] });
+test("the v2 not-found view offers the home page's languages, the default always, and only the ones the document enables", () => {
+  const doc = (title, locales = ["en", "ar", "ru"]) => ({
+    locales,
+    pages: [{ id: "home", path: "/", title, sections: [] }],
+  });
   assert.deepEqual(notFoundLanguages(doc({ en: "Home", ar: "الرئيسية" }), "en"), ["en", "ar"]);
   assert.deepEqual(notFoundLanguages(doc({ ar: "الرئيسية" }), "ar"), ["ar"]);
   assert.deepEqual(notFoundLanguages(doc({ en: "Home", ru: " " }), "en"), ["en"]);
-  assert.deepEqual(notFoundLanguages({ pages: [] }, "ru"), ["ru"]);
+  assert.deepEqual(notFoundLanguages({ locales: ["ru"], pages: [] }, "ru"), ["ru"]);
+  // A language the document switched off is not offered, whatever its pages still hold.
+  assert.deepEqual(
+    notFoundLanguages(doc({ ar: "الرئيسية", en: "Home", ru: "Главная" }, ["ar", "en"]), "ar"),
+    ["en", "ar"],
+  );
 });
 
 test("a redesigned academy's miss draws its own frame; a classic one the classic view", () => {

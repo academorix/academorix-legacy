@@ -210,11 +210,14 @@ export const radiusStep = (radius: unknown): SiteRadius | null =>
 
 /**
  * The languages the not-found view offers: exactly the home page's (its language links lead
- * home), worked out as `pageLocales` (lib/seo.ts) does for a page, so the frame matches.
+ * home), worked out as `pageLocales` (lib/seo.ts) does for a page (the document's enabled languages
+ * only), so the frame matches.
  */
 export function notFoundLanguages(doc: PublicSiteDocument, fallback: SiteLocale): SiteLocale[] {
   const home = pageAt(doc, "/");
-  return (["en", "ar", "ru"] as const).filter((l) => l === fallback || !!home?.title[l]?.trim());
+  return (["en", "ar", "ru"] as const).filter(
+    (l) => l === fallback || (!!home?.title[l]?.trim() && doc.locales.includes(l)),
+  );
 }
 
 /** The first letter of the academy's name, for the brand mark when there is no logo. */

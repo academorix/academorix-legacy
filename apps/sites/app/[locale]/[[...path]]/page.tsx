@@ -22,6 +22,7 @@ import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
   languageAlternates,
   movedTo,
+  localeEnabled,
   ogLocale,
   pageLocales,
   pageUrl,
@@ -66,6 +67,8 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const locale = localeFor(segment, fallback);
   const page = sitePage(found.site, pathFrom(path));
   if (!locale || !page) return null;
+  // A revamped site serves only the languages its document enables (`doc.locales`).
+  if (!localeEnabled(found.v2?.locales, locale, fallback)) return null;
   // A host under an apex the sites have left answers a permanent redirect to the primary host.
   const target = movedTo(
     found,
@@ -85,7 +88,7 @@ async function generated(params: Props["params"], searchParams?: PageProps["sear
   const found = await currentSite();
   if (!found?.v2) return null;
   const locale = localeFor(segment, found.site.defaultLocale);
-  if (!locale) return null;
+  if (!locale || !localeEnabled(found.v2.locales, locale, found.site.defaultLocale)) return null;
   const query = siteQuery(await searchParams);
   return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date(), query };
 }
@@ -107,6 +110,7 @@ async function notFoundView(
   const found = await currentSite();
   const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
   if (!found || !locale) return null;
+  if (!localeEnabled(found.v2?.locales, locale, found.site.defaultLocale)) return null;
   const raw = (await searchParams)?.from;
   const from = typeof raw === "string" ? raw : null;
   const gone =
@@ -152,7 +156,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     logo: httpsUrl(found.academy.logoUrl),
     origin,
   });
-  const languages = pageLocales(page, fallback);
+  const languages = pageLocales(page, fallback, found.v2?.locales);
   return {
     metadataBase: new URL(origin),
     title: seo.title,
@@ -161,7 +165,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
     alternates: {
       canonical: url,
-      languages: languageAlternates(origin, page, fallback),
+      languages: languageAlternates(origin, page, fallback, found.v2?.locales),
     },
     openGraph: {
       type: "website",
@@ -278,7 +282,7 @@ export default async function SitePageRoute({ params, searchParams }: PageProps)
       <AcademyPage
         fallback={fallback}
         found={found as PublicSite & { v2: NonNullable<PublicSite["v2"]> }}
-        languages={pageLocales(page, fallback)}
+        languages={pageLocales(page, fallback, found.v2.locales)}
         ld={ldNodes(r, at)}
         live={needsLive ? await getLiveData(await requestHost()) : null}
         locale={locale}

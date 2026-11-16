@@ -367,6 +367,19 @@ academy may reword in the Website editor).
   `terms.vat`, a trial price from `terms.trial`.
 - **Guard.** `scripts/check-no-copy.mjs` (part of `lint`) fails on a visible literal in JSX text, `alt`,
   `aria-label`, `title` or `placeholder`; a deliberate exception is a `no-copy: <reason>` comment.
+- **Dashes.** No em dash anywhere. The en dash stays where it marks a range of numbers ("12–24",
+  "{from}–{to}" in `content.showing` and `content.daysSpan`): it is a range mark, not a dash in a
+  sentence. A sentence never uses it.
+- **Languages offered.** One list decides them: the document's `locales` (the default always in it).
+  The switcher, hreflang, the sitemap, the generated pages and the route itself (`localeEnabled`,
+  `pageLocales` in `lib/seo.ts`) all follow it, so a language the academy switched off is never
+  offered and its URL answers 404. A language that is enabled but whose page title is missing is not
+  offered for that page.
+- **Fonts.** Every web family has a metric-matched local fallback (`size-adjust`, `ascent-override`,
+  `descent-override`, `line-gap-override`, in `styles/v3/00-fonts.css`) listed right after it in the font
+  stacks, so the swap moves nothing; the layout preloads the two first-paint weights of the visited
+  language. The app banner is drawn by the server and shown by the phone media rule; a tiny script
+  (`components/site/app/banner-script.ts`) hides it before paint when it was closed.
 - **The local stand-in** (`scripts/dev-api.mjs`) serves the same shape, built from the seed file.
 
 ## Offers, the announcement bar and the visitor's theme

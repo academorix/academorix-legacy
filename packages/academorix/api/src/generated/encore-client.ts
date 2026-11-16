@@ -34496,7 +34496,19 @@ export namespace identity {
 
     export interface AuthorizeRequest {
         /**
-         * The custom domain to return to (`portal.example.com`).
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
          */
         host: string
 
@@ -34626,6 +34638,12 @@ export namespace identity {
         token: string
 
         userId: string
+    }
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
     }
 
     export interface ExchangeRequest {
@@ -35162,6 +35180,7 @@ export namespace identity {
             this.academySignIns = this.academySignIns.bind(this)
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
+            this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
@@ -35170,6 +35189,7 @@ export namespace identity {
             this.devSignIn = this.devSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
+            this.exchangeRealmHostCodeApi = this.exchangeRealmHostCodeApi.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
@@ -35220,7 +35240,7 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/custom-host/authorize` — a one-time code for a verified custom domain.
+         * `POST /identity/custom-host/authorize` — a one-time code for a realm host (old path).
          */
         public async authorizeCustomHost(params: AuthorizeRequest): Promise<AuthorizeResponse> {
             // Now make the actual call to the API
@@ -35241,6 +35261,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/authorize`, JSON.stringify(params))
             return await resp.json() as DesktopAuthorizeResponse
+        }
+
+        /**
+         * `POST /identity/realm-host/authorize` — the same, under the realm name.
+         */
+        public async authorizeRealmHostCode(params: AuthorizeRequest): Promise<AuthorizeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/realm-host/authorize`, JSON.stringify(params))
+            return await resp.json() as AuthorizeResponse
         }
 
         /**
@@ -35311,7 +35340,7 @@ export namespace identity {
 
         /**
          * `POST /identity/custom-host/exchange` — public on purpose: the custom host's Worker has no
-         * session yet. The code is burnt on the first attempt, right or wrong.
+         * session yet. Rate-limited per address.
          */
         public async exchangeCustomHostCode(params: ExchangeRequest): Promise<ExchangeResponse> {
             // Now make the actual call to the API
@@ -35327,6 +35356,15 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/exchange`, JSON.stringify(params))
             return await resp.json() as DesktopExchangeResponse
+        }
+
+        /**
+         * `POST /identity/realm-host/exchange` — the same, under the realm name.
+         */
+        public async exchangeRealmHostCodeApi(params: ExchangeRequest): Promise<ExchangeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/realm-host/exchange`, JSON.stringify(params))
+            return await resp.json() as ExchangeResponse
         }
 
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
@@ -41939,7 +41977,10 @@ export namespace tenancy {
         applyUrl: string | null
     }
 
-    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
+    /**
+     * `taken`: an organization or authority holds the host (sign-in by realm, realms.ts).
+     */
+    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken"
 
     /**
      * What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021).

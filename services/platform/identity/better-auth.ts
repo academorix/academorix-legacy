@@ -329,6 +329,11 @@ function create() {
         secondFactor: { type: "string", required: false, input: false },
         // Row 7.10: also set by POST /identity/me/step-up (step-up.ts), never input.
         secondFactorAt: { type: "date", required: false, input: false },
+        // Sign-in by realm (custom-host-sign-in.ts): the realm a host-bound child session is for,
+        // and when it was last used (a realm's idle limit). Never input.
+        realmKind: { type: "string", required: false, input: false },
+        realmId: { type: "string", required: false, input: false },
+        lastActiveAt: { type: "date", required: false, input: false },
       },
     },
     user: {

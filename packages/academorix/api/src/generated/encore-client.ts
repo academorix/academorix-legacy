@@ -21317,6 +21317,13 @@ export namespace marketing {
         policies?: src.PublicPolicies
 
         /**
+         * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
+         * present only while the verification source says verified. Every page's header and footer
+         * chip reads it; absent = no chip.
+         */
+        academyMark?: src.SiteAcademyMark
+
+        /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
          * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
          * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
@@ -54027,6 +54034,12 @@ export namespace src {
          * An opaque per-site key (the drawn character's seed).
          */
         key: string
+
+        /**
+         * The server's Verified coach mark (site-marks.ts): `true` only when the verification source
+         * says the author is verified now; absent otherwise, and the site then draws no mark.
+         */
+        verified?: true
     }
 
     /**

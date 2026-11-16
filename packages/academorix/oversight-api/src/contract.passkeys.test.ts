@@ -163,9 +163,9 @@ describe.each(AUTHORITIES)("passkey registration (%s)", (authorityId) => {
         )
       ).reason,
     ).toBe("reauth_required");
-    const begun = await t.api.beginStepUp({ purpose: "security_setting" });
+    await t.api.beginStepUp({ purpose: "security_setting" });
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
-    await t.api.completeStepUp({ state: begun.state, code: secondFactorCode });
+    await t.api.completeStepUp({ code: secondFactorCode });
     await register(t);
   });
 

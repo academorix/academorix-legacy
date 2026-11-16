@@ -813,9 +813,9 @@ describe.each(AUTHORITIES)("approvals engine (%s)", (authorityId) => {
     expect((await t.api.getCase({ caseId: id })).timeline.some((e) => e.kind === "measure")).toBe(
       false,
     );
-    const begun = await t.api.beginStepUp({ purpose: "approval" });
+    await t.api.beginStepUp({ purpose: "approval" });
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
-    await t.api.completeStepUp({ state: begun.state, code: secondFactorCode });
+    await t.api.completeStepUp({ code: secondFactorCode });
     const done = await t.api.decideApproval({
       approvalId,
       decision: "approve",

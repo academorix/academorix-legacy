@@ -11,9 +11,11 @@
  * the browser sends with `credentials: "include"`.
  */
 import { OVERSIGHT_METHOD_DOMAINS, type CallOptions, type OversightApi } from "../contracts/api";
+import type { SignInRedirectInput } from "../contracts/auth";
 import { isPendingApproval } from "../core/approvals";
 import { ApiError, NotAvailableError } from "../core/errors";
 import { OVERSIGHT_ROUTES, pathFor, type OversightMethod, type RouteSpec } from "./routes";
+import { buildSignInRedirect, type SignInRedirectOptions } from "./signin-redirect";
 import {
   createTransport,
   type Transport,
@@ -32,6 +34,8 @@ export interface HttpOversightOptions extends Omit<TransportOptions, "baseUrl"> 
   strict?: boolean;
   /** Use this transport (and ignore the transport options above). For tests. */
   transport?: Transport;
+  /** The sign-in host's origin and the random source of `buildSignInRedirect`. */
+  signIn?: SignInRedirectOptions;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -107,20 +111,34 @@ const EXPORT_ETAGS = 64;
  * The HTTP adapter. `api.demo` is `null`: the demo extension exists on the fixture adapter only
  * (the Demo menu and the academy viewers hide themselves). A call the server does not implement
  * (`demoOnly`: `setInspectorDeviceOffline`) rejects with `NotAvailableError` and sends nothing.
+ * So does a call of the sign-in conversation (`providerSide`: `beginSignIn`, `completeSignIn`, the
+ * passkey and second-factor steps, `beginStepUp`, the portal's hand-off): the identity provider owns
+ * it on the sign-in host, the page only redirects, and `buildSignInRedirect` is the address to go
+ * to (spec 7.8.2). The rejection is `NotAvailableError("provider-side")`; nothing is sent.
  *
  * `getExport` is polled, so the adapter keeps the last answer and its `ETag` per export and sends
  * `If-None-Match`; a `304` answers the kept job again, nothing is parsed twice.
  */
 export function createHttpOversightApi(options: HttpOversightOptions = {}): OversightApi {
-  const { baseUrl = "/api", strict = false, transport: given, ...rest } = options;
+  const {
+    baseUrl = "/api",
+    strict = false,
+    transport: given,
+    signIn: signInOptions,
+    ...rest
+  } = options;
   const transport = given ?? createTransport({ baseUrl, ...rest });
   const exportAnswers = new Map<string, { etag: string; job: unknown }>();
 
-  const out: Record<string, unknown> = { demo: null };
+  const out: Record<string, unknown> = {
+    demo: null,
+    buildSignInRedirect: (input: SignInRedirectInput) => buildSignInRedirect(input, signInOptions),
+  };
   for (const method of Object.keys(OVERSIGHT_METHOD_DOMAINS) as OversightMethod[]) {
     const route = OVERSIGHT_ROUTES[method];
     out[method] = async (input?: unknown, call?: CallOptions): Promise<unknown> => {
       if (route.demoOnly) throw new NotAvailableError(`oversight.${method}`);
+      if (route.providerSide) throw new NotAvailableError("provider-side");
       const built = buildRequest(method, input, { strict });
 
       let exportId: string | undefined;

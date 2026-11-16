@@ -120,6 +120,14 @@
   {
    "name": "exports",
    "description": "EXPORTS (section 8.2)"
+  },
+  {
+   "name": "service:identity",
+   "description": "Owned by services/platform/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight."
+  },
+  {
+   "name": "service:tenancy",
+   "description": "Owned by services/platform/tenancy (the sign-in session): the realm registry, the public sign-in context and an authority's sign-in policy. Not implemented by services/oversight."
   }
  ],
  "paths": {
@@ -167,7 +175,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -225,7 +234,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -233,7 +243,8 @@
    "post": {
     "operationId": "startSignIn",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Starts sign-in with one of the profile's methods.",
     "description": "`method` must be one of the profile's; answers the identity provider's address. The demo adapter signs the sample official in and answers with none\n\nContract: Starts sign-in with one of the profile's methods. The real server answers with the identity provider's address; the demo adapter signs the sample official in and answers with none.\n\nWho: public. Levels: -.",
@@ -325,7 +336,9 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -388,7 +401,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -455,7 +469,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -539,7 +554,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -600,7 +616,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -696,7 +713,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -755,7 +773,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -813,7 +832,8 @@
      "who": "session",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -891,7 +911,8 @@
      "who": "session",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -899,10 +920,11 @@
    "post": {
     "operationId": "beginSignIn",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
-    "summary": "Starts a sign-in with a method and answers the next step.",
-    "description": "**Write:** no, no `Idempotency-Key` (its `state` is the handle). `method` is `sso`, `passkey`, `invitation` or `code`; answers an `AuthStep` (7.8.2). Rate limited\n\nContract: Starts a sign-in with a method and answers the next step. Public. Rate limited (10 a minute per address): `resource_exhausted`, reason `sign_in_rate_limit`. A POST with no key: the half-done sign-in is its `state`.\n\nWho: public. Levels: -.",
+    "summary": "**Provider-side** (the sign-in conversation lives on the Academorix sign-in host: the HTTP adapter does not map it and offers `buildSignI...",
+    "description": "**Provider-side** (the sign-in conversation lives on `auth.`; the HTTP adapter offers `buildSignInRedirect` instead). **Write:** no, no `Idempotency-Key` (its `state` is the handle). `method` is `sso` or `passkey` (never a password); `recover` with an address sends a code that enrols a new passkey (7.8.2); answers an `AuthStep`. Rate limited\n\nContract: **Provider-side** (the sign-in conversation lives on the Academorix sign-in host: the HTTP adapter does not map it and offers `buildSignInRedirect` instead; the fixture plays the identity provider for the demo). Starts a sign-in with a method (`sso` or `passkey`; never a password) and answers the next step. Public. Rate limited (10 a minute per address): `resource_exhausted`, reason `sign_in_rate_limit`. A POST with no key: the half-done sign-in is its `state`.\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -929,6 +951,9 @@
          },
          "email": {
           "type": "string"
+         },
+         "recover": {
+          "type": "boolean"
          },
          "invitation": {
           "type": "string"
@@ -979,7 +1004,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -987,10 +1014,11 @@
    "post": {
     "operationId": "completeSignIn",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
-    "summary": "The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed e-mailed code (`code` step).",
-    "description": "**Write:** no (state-bound). the provider's return (`?state=&code=` or `?state=&error=`) or the typed e-mailed code; answers an `AuthStep`; sets the session cookie on `signed_in`. A reload of the callback answers the first outcome while the session stands. Rate limited\n\nContract: The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed e-mailed code (`code` step). The same `state` answers its first outcome again while the session it made stands (a reload of the callback page). A state that is unknown, used up or for another kind of sign-in is `sso_failed`; one left open past ten minutes is `session_expired` (`sign_in_timed_out`). Wrong e-mailed codes count towards the lock (5, then 15 minutes).\n\nWho: public. Levels: -.",
+    "summary": "Provider-side.",
+    "description": "**Provider-side.** **Write:** no (state-bound). the provider's return (`?state=&code=` or `?state=&error=`) or the typed e-mailed code, which only enrols or recovers a passkey (`passkey_enrolled`, never a session); answers an `AuthStep`; sets the session cookie on `signed_in`. A reload of the callback answers the first outcome while the session stands. Rate limited\n\nContract: Provider-side. The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed e-mailed code (`code` step: it enrols or recovers a passkey and answers `passkey_enrolled`; it never signs anyone in). The same `state` answers its first outcome again while the session it made stands (a reload of the callback page). A state that is unknown, used up or for another kind of sign-in is `sso_failed`; one left open past ten minutes is `session_expired` (`sign_in_timed_out`). Wrong e-mailed codes count towards the lock (5, then 15 minutes).\n\nWho: public. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -1061,7 +1089,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1069,7 +1099,8 @@
    "post": {
     "operationId": "beginPasskeyAuthentication",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Starts a passkey sign-in: with an address the options list that person's passkeys (an address nobody uses answers the same, with none: no...",
     "description": "answers a `passkey` step with WebAuthn request options (an unknown address answers the same, with no credential named), or `locked` / `unknown_host`\n\nContract: Starts a passkey sign-in: with an address the options list that person's passkeys (an address nobody uses answers the same, with none: no existence leak), without one the browser offers its discoverable credentials. Answers a `passkey` step, or `locked` / `unknown_host`.\n\nWho: public. Levels: -.",
@@ -1134,7 +1165,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1142,7 +1175,8 @@
    "post": {
     "operationId": "finishPasskeyAuthentication",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Checks the browser's answer: `signed_in`, or `passkey_failed`, `locked`, `session_expired`.",
     "description": "**Write:** no (state-bound). `signed_in` (the session counts a second factor), `passkey_failed`, `locked` or `session_expired`. Rate limited\n\nContract: Checks the browser's answer: `signed_in`, or `passkey_failed`, `locked`, `session_expired`.\n\nWho: public. Levels: -.",
@@ -1214,7 +1248,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1222,7 +1258,8 @@
    "post": {
     "operationId": "submitSecondFactor",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "The second factor of a sign-in that asked for one (`second_factor_required`).",
     "description": "**Write:** no (state-bound). `signed_in`, `second_factor_required` with `attemptsLeft` and `wrong: true`, or `locked` on the 5th wrong code; `failed_precondition` (400) reason `state_expired` for a state that is unknown or ran out\n\nContract: The second factor of a sign-in that asked for one (`second_factor_required`). `attemptsLeft` counts down on every wrong code; the 5th wrong code locks the account for 15 minutes (`locked`). A `state` that is unknown or ran out is `failed_precondition`, reason `state_expired`.\n\nWho: public. Levels: -.",
@@ -1294,7 +1331,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1353,7 +1392,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -1429,7 +1469,8 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -1437,7 +1478,8 @@
    "post": {
     "operationId": "requestNewInvitation",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Asks the inviter for a new link to an invitation that expired.",
     "description": "asks the inviter for a new link to an expired invitation; answers when; `failed_precondition` (400) reasons `invitation_open`, `invitation_used`, `already_requested`\n\nContract: Asks the inviter for a new link to an invitation that expired. Answers when it was asked; `failed_precondition`: `invitation_open` (it has not expired), `invitation_used`, `already_requested`.\n\nWho: public. Levels: -.",
@@ -1514,7 +1556,9 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1522,7 +1566,8 @@
    "post": {
     "operationId": "beginPasskeyRegistration",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Options to add a passkey to the caller's account.",
     "description": "WebAuthn creation options and a `state`; asks for a step-up (`security_setting`)\n\nContract: Options to add a passkey to the caller's account. Asks for a step-up (`security_setting`).\n\nWho: signed-in official. Levels: -.",
@@ -1581,7 +1626,9 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": "security_setting"
+     "stepUp": "security_setting",
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1589,7 +1636,8 @@
    "post": {
     "operationId": "finishPasskeyRegistration",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Saves the passkey the browser made.",
     "description": "saves the passkey (`name` 1 to 40 characters); one audit line; reasons `state_expired`, `passkey_exists`, `passkey_limit` (10)\n\nContract: Saves the passkey the browser made. `invalid_argument` (field `name`, 1 to 40 characters).\n\nWho: signed-in official. Levels: -.",
@@ -1682,13 +1730,16 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    },
    "get": {
     "operationId": "listMyPasskeys",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "listMyPasskeys",
     "description": "id, name, created, last used; never the public key\n\nWho: signed-in official. Levels: B.",
@@ -1741,7 +1792,9 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1749,7 +1802,8 @@
    "delete": {
     "operationId": "removePasskey",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
     "summary": "Removes one of the caller's passkeys.",
     "description": "`404` for anyone else's; asks for a step-up (`security_setting`); removing the last one is an audit line\n\nContract: Removes one of the caller's passkeys. `not_found` for anyone else's. Asks for a step-up.\n\nWho: signed-in official. Levels: -.",
@@ -1833,7 +1887,9 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": true,
-     "stepUp": "security_setting"
+     "stepUp": "security_setting",
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -1841,10 +1897,11 @@
    "post": {
     "operationId": "beginStepUp",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
-    "summary": "Starts proving who the caller is again, for a reason (`StepUpPurpose`).",
-    "description": "answers the `StepUpChallenge` (what may be used: `code`, `passkey`; the passkey options; attempts left)\n\nContract: Starts proving who the caller is again, for a reason (`StepUpPurpose`). Answers what may be used (a code, a passkey) and what the passkey needs. A POST with no key.\n\nWho: signed-in official. Levels: -.",
+    "summary": "What a step-up asks for, for a reason (`StepUpPurpose`): a second-factor code of `codeLength` digits and how many attempts are left.",
+    "description": "**Provider-side.** what a step-up asks for: a second-factor code, its length and the attempts left (the server has no begin: `completeStepUp` is the one call)\n\nContract: What a step-up asks for, for a reason (`StepUpPurpose`): a second-factor code of `codeLength` digits and how many attempts are left. **Provider-side**: the server has no begin (`POST /identity/me/step-up` is the one call), so the HTTP adapter does not map it; the fixture answers it for the demo. A POST with no key.\n\nWho: signed-in official. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -1919,18 +1976,21 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
-  "/oversight/session/step-up/complete": {
+  "/identity/me/step-up": {
    "post": {
     "operationId": "completeStepUp",
     "tags": [
-     "session"
+     "session",
+     "service:identity"
     ],
-    "summary": "Finishes it with a code or a passkey.",
-    "description": "**Write:** no (state-bound). `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked`, or `failed` (a passkey that did not check out); wrong codes share the second factor's counter\n\nContract: Finishes it with a code or a passkey. `elevated` carries `stepUpUntil`; wrong codes share the second factor's counter and lock (5, then 15 minutes).\n\nWho: signed-in official. Levels: -.",
+    "summary": "Proves who the caller is again with a second-factor code (`POST /identity/me/step-up { code }`).",
+    "description": "**Write:** no (the code is the proof). the second-factor code (`POST /identity/me/step-up { code }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up\n\nContract: Proves who the caller is again with a second-factor code (`POST /identity/me/step-up { code }`). `elevated` carries `stepUpUntil`; wrong codes share the second factor's counter and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.\n\nWho: signed-in official. Levels: -.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -1949,18 +2009,12 @@
        "schema": {
         "type": "object",
         "properties": {
-         "state": {
-          "type": "string"
-         },
          "code": {
           "type": "string"
-         },
-         "passkey": {
-          "$ref": "#/components/schemas/PasskeyAssertion"
          }
         },
         "required": [
-         "state"
+         "code"
         ],
         "additionalProperties": false
        }
@@ -2011,7 +2065,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity"
     }
    }
   },
@@ -2077,7 +2132,8 @@
      "who": "officials with the `wall` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2156,7 +2212,8 @@
      "who": "officials with the `overview` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2214,7 +2271,8 @@
      "who": "`national` section, and a reach of the whole jurisdiction",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2349,7 +2407,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2514,6 +2573,7 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
+     "service": "oversight",
      "paginated": true
     }
    }
@@ -2629,7 +2689,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2711,7 +2772,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2808,7 +2870,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -2908,7 +2971,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3025,7 +3089,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3108,7 +3173,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3166,7 +3232,8 @@
      "who": "`map` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3240,7 +3307,8 @@
      "who": "by kind: the section in the table below",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3339,7 +3407,8 @@
      "who": "`can.planLicences` or `can.reviewEvidence`, `academies` section",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3530,6 +3599,7 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
+     "service": "oversight",
      "paginated": true
     }
    },
@@ -3637,7 +3707,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3703,7 +3774,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3769,7 +3841,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3827,7 +3900,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -3936,7 +4010,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "get": {
@@ -4037,6 +4112,7 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
+     "service": "oversight",
      "paginated": true
     }
    }
@@ -4103,7 +4179,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4219,7 +4296,8 @@
      "who": "`can.planLicences`, step-up `approval`",
      "session": "official",
      "idempotent": true,
-     "stepUp": "approval"
+     "stepUp": "approval",
+     "service": "oversight"
     }
    }
   },
@@ -4327,7 +4405,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4393,7 +4472,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4495,7 +4575,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4561,7 +4642,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4632,7 +4714,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4698,7 +4781,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4776,7 +4860,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4842,7 +4927,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -4947,7 +5033,8 @@
      "who": "`inspections` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -5065,7 +5152,8 @@
      "who": "`can.planInspections`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5131,7 +5219,8 @@
      "who": "`can.planInspections`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5200,7 +5289,8 @@
      "who": "`inspections` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5282,7 +5372,8 @@
      "who": "`inspections` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5389,7 +5480,8 @@
      "who": "`can.planInspections`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5447,7 +5539,8 @@
      "who": "`can.conductInspections`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5513,7 +5606,8 @@
      "who": "`inspections` section, visit in reach",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5596,7 +5690,8 @@
      "who": "`can.conductInspections`, the visit's own inspector",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5721,7 +5816,8 @@
      "who": "the visit's own inspector",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5823,7 +5919,8 @@
      "who": "the visit's own inspector",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -5945,7 +6042,8 @@
      "who": "the visit's own inspector",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6054,7 +6152,8 @@
      "who": "the visit's own inspector",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6163,7 +6262,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "demoOnly": true
+     "demoOnly": true,
+     "service": "oversight"
     }
    }
   },
@@ -6221,7 +6321,8 @@
      "who": "`can.conductInspections`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -6323,7 +6424,8 @@
      "who": "`can.conductInspections`, one of the caller's own coming visits",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6453,7 +6555,8 @@
      "who": "`inspections` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6519,7 +6622,8 @@
      "who": "`inspections` section, academy in reach",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6629,7 +6733,8 @@
      "who": "`can.reviewCorrectiveActions`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6712,7 +6817,8 @@
      "who": "`can.issueCaseSteps`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -6840,7 +6946,8 @@
      "who": "`cases` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -6969,7 +7076,8 @@
      "who": "`can.issueCaseSteps`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7035,7 +7143,8 @@
      "who": "`cases` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7193,7 +7302,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "governed": true
+     "governed": true,
+     "service": "oversight"
     }
    }
   },
@@ -7259,7 +7369,8 @@
      "who": "`can.issueCaseSteps`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7325,7 +7436,8 @@
      "who": "`cases` section and reach, or a seat on the committee",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -7434,7 +7546,8 @@
      "who": "`can.issueCaseSteps`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7516,7 +7629,8 @@
      "who": "as `getAppeal`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7628,7 +7742,8 @@
      "who": "the committee chair",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7738,7 +7853,8 @@
      "who": "the committee chair",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7847,7 +7963,8 @@
      "who": "a committee member",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -7953,7 +8070,8 @@
      "who": "a committee member",
      "session": "official",
      "idempotent": true,
-     "stepUp": "approval"
+     "stepUp": "approval",
+     "service": "oversight"
     }
    }
   },
@@ -8011,7 +8129,8 @@
      "who": "`cases` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8077,7 +8196,8 @@
      "who": "`safeguarding` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8171,7 +8291,8 @@
      "who": "`can.viewSafeguardingByAcademy` (the safeguarding role)",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8265,7 +8386,8 @@
      "who": "`can.askForLead` (the safeguarding role)",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8323,7 +8445,8 @@
      "who": "`safeguarding` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8462,7 +8585,8 @@
      "who": "`participation` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8541,7 +8665,8 @@
      "who": "`participation` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8599,7 +8724,8 @@
      "who": "`calls` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8682,7 +8808,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8784,7 +8911,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8883,7 +9011,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -8949,7 +9078,8 @@
      "who": "`calls` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9015,7 +9145,8 @@
      "who": "`calls` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9131,7 +9262,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9231,7 +9363,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9335,7 +9468,8 @@
      "who": "`can.logCalls`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9393,7 +9527,8 @@
      "who": "`reports` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9459,7 +9594,8 @@
      "who": "`reports` section, whole jurisdiction",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9562,7 +9698,8 @@
      "who": "`can.exportReports`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9620,7 +9757,8 @@
      "who": "",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9735,7 +9873,8 @@
      "who": "`reports` section",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9801,7 +9940,8 @@
      "who": "`reports` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9859,7 +9999,8 @@
      "who": "`can.exportReports`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -9978,7 +10119,8 @@
      "who": "`can.exportReports`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -10070,7 +10212,8 @@
      "who": "`can.exportReports`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -10163,7 +10306,8 @@
      "who": "`requests` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -10296,7 +10440,8 @@
      "who": "`can.requestRecords`",
      "session": "official",
      "idempotent": true,
-     "stepUp": "named_record"
+     "stepUp": "named_record",
+     "service": "oversight"
     }
    }
   },
@@ -10354,7 +10499,8 @@
      "who": "`can.requestRecords`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -10471,7 +10617,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": "approval",
-     "governed": true
+     "governed": true,
+     "service": "oversight"
     }
    }
   },
@@ -10570,7 +10717,8 @@
      "who": "`can.approveRequests`, not the asker",
      "session": "official",
      "idempotent": true,
-     "stepUp": "approval"
+     "stepUp": "approval",
+     "service": "oversight"
     }
    }
   },
@@ -10637,7 +10785,8 @@
      "who": "the request's asker or approver",
      "session": "official",
      "idempotent": false,
-     "stepUp": "named_record"
+     "stepUp": "named_record",
+     "service": "oversight"
     }
    }
   },
@@ -10720,7 +10869,8 @@
      "who": "the request's asker or approver",
      "session": "official",
      "idempotent": true,
-     "stepUp": "named_record"
+     "stepUp": "named_record",
+     "service": "oversight"
     }
    },
    "get": {
@@ -10787,7 +10937,8 @@
      "who": "`requests` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -10893,7 +11044,8 @@
      "who": "anyone",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -10952,7 +11104,8 @@
      "who": "anyone",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11000,7 +11153,8 @@
      "who": "anyone",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11048,7 +11202,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11106,7 +11261,8 @@
      "who": "the academy's owner",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11164,7 +11320,8 @@
      "who": "the academy's owner",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -11316,7 +11473,8 @@
      "who": "the academy's owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11386,7 +11544,8 @@
      "who": "portal session",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11494,7 +11653,8 @@
      "who": "portal session (owner or admin)",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "get": {
@@ -11558,7 +11718,8 @@
      "who": "portal session",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11616,7 +11777,8 @@
      "who": "the academy's owner or admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11624,7 +11786,8 @@
    "post": {
     "operationId": "beginPortalSignIn",
     "tags": [
-     "portal"
+     "portal",
+     "service:identity"
     ],
     "summary": "Starts the hand-off from the academy's own sign-in.",
     "description": "**Write:** no (state-bound). starts the hand-off: answers `handoff` with the address of the academy's own sign-in and a `state`, or `unknown_host`. Rate limited\n\nContract: Starts the hand-off from the academy's own sign-in. Public. Domain `portal`.\n\nWho: public. Levels: -.",
@@ -11689,7 +11852,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -11697,7 +11862,8 @@
    "post": {
     "operationId": "completePortalSignIn",
     "tags": [
-     "portal"
+     "portal",
+     "service:identity"
     ],
     "summary": "The return of the hand-off (`?state=&code=`).",
     "description": "**Write:** no (state-bound). the hand-off's return: `signed_in` (academy, role, `returnTo`), `not_an_academy_owner` (the account owns or administers no academy that reports here), `handoff_failed` (reference)\n\nContract: The return of the hand-off (`?state=&code=`). Domain `portal`.\n\nWho: public. Levels: -.",
@@ -11771,7 +11937,9 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -11838,7 +12006,8 @@
      "who": "the academy's owner or admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11901,7 +12070,8 @@
      "who": "the academy's owner or admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -11959,7 +12129,8 @@
      "who": "`assistant` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12045,7 +12216,8 @@
      "who": "`can.useAssistant`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12152,7 +12324,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "async": true
+     "async": true,
+     "service": "oversight"
     }
    }
   },
@@ -12218,7 +12391,8 @@
      "who": "`can.useAssistant`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12301,7 +12475,8 @@
      "who": "`can.useAssistant`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12400,7 +12575,8 @@
      "who": "`can.useAssistant`, and only a draft this official could be given",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12458,7 +12634,8 @@
      "who": "`overview` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12533,7 +12710,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12591,7 +12769,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12665,7 +12844,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12731,7 +12911,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12797,7 +12978,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -12883,7 +13065,8 @@
      "who": "`can.draftStandards`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13021,7 +13204,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "governed": true
+     "governed": true,
+     "service": "oversight"
     }
    }
   },
@@ -13103,7 +13287,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13229,7 +13414,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "governed": true
+     "governed": true,
+     "service": "oversight"
     }
    }
   },
@@ -13304,7 +13490,8 @@
      "who": "`can.approveStandards`",
      "session": "official",
      "idempotent": true,
-     "stepUp": "approval"
+     "stepUp": "approval",
+     "service": "oversight"
     }
    }
   },
@@ -13362,7 +13549,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13428,7 +13616,8 @@
      "who": "`standards` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13511,7 +13700,8 @@
      "who": "`can.draftStandards`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13594,7 +13784,8 @@
      "who": "`can.draftStandards`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13652,7 +13843,8 @@
      "who": "any signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13801,7 +13993,8 @@
      "who": "`evidence` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13867,7 +14060,8 @@
      "who": "`evidence` section, item in reach",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -13950,7 +14144,8 @@
      "who": "`can.reviewEvidence`, item in reach",
      "session": "official",
      "idempotent": true,
-     "stepUp": "named_record"
+     "stepUp": "named_record",
+     "service": "oversight"
     }
    }
   },
@@ -14064,7 +14259,8 @@
      "who": "`can.reviewEvidence`; an escalated item needs `can.resolveEscalatedEvidence`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14147,7 +14343,8 @@
      "who": "as `decideEvidence`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14205,7 +14402,8 @@
      "who": "`can.viewAccess` (`settings` section)",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14314,7 +14512,8 @@
      "who": "`can.manageAccess`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14397,7 +14596,8 @@
      "who": "`can.manageAccess`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14480,7 +14680,8 @@
      "who": "`can.manageAccess`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14538,7 +14739,8 @@
      "who": "`can.viewAccess`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14596,7 +14798,8 @@
      "who": "`settings` section, `viewAccess`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -14709,7 +14912,8 @@
      "who": "`can.manageAccess`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14767,7 +14971,8 @@
      "who": "`settings` section, `viewAccess`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14874,7 +15079,8 @@
      "who": "signed-in official",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -14940,7 +15146,8 @@
      "who": "the same",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15055,7 +15262,8 @@
      "who": "the current step's approver",
      "session": "official",
      "idempotent": true,
-     "stepUp": "approval"
+     "stepUp": "approval",
+     "service": "oversight"
     }
    }
   },
@@ -15160,7 +15368,8 @@
      "who": "the official who asked",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15273,7 +15482,8 @@
      "who": "`can.delegateApprovals` and the approver role",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15416,6 +15626,7 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
+     "service": "oversight",
      "paginated": true
     }
    }
@@ -15474,7 +15685,8 @@
      "who": "`can.viewAudit`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15580,7 +15792,8 @@
      "who": "`can.viewAudit`",
      "session": "official",
      "idempotent": true,
-     "stepUp": "export_sensitive"
+     "stepUp": "export_sensitive",
+     "service": "oversight"
     }
    }
   },
@@ -15671,7 +15884,8 @@
      "who": "who granted or approved the access",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15729,7 +15943,8 @@
      "who": "`audit` section (the auditor)",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15831,7 +16046,8 @@
      "who": "the auditor",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15906,7 +16122,8 @@
      "who": "the auditor",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -15964,7 +16181,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16077,7 +16295,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": "security_setting"
+     "stepUp": "security_setting",
+     "service": "oversight"
     }
    }
   },
@@ -16152,7 +16371,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16210,7 +16430,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "put": {
@@ -16328,7 +16549,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16386,7 +16608,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16462,7 +16685,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "async": true
+     "async": true,
+     "service": "oversight"
     }
    }
   },
@@ -16520,7 +16744,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16661,7 +16886,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "delete": {
@@ -16734,7 +16960,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16828,7 +17055,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16903,7 +17131,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -16961,7 +17190,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17019,7 +17249,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -17119,7 +17350,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17202,7 +17434,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17260,7 +17493,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -17362,7 +17596,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17445,7 +17680,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17528,7 +17764,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17594,7 +17831,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17677,7 +17915,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17760,7 +17999,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -17818,7 +18058,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -17928,7 +18169,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18029,7 +18271,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18112,7 +18355,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18207,7 +18451,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "async": true
+     "async": true,
+     "service": "oversight"
     }
    }
   },
@@ -18273,7 +18518,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "delete": {
@@ -18354,7 +18600,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18469,7 +18716,8 @@
      "who": "`can.manageSettings`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18539,7 +18787,8 @@
      "who": "`map` section, or `can.manageSettings`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18690,7 +18939,8 @@
      "who": "`alerts` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18748,7 +18998,8 @@
      "who": "`alerts` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18866,7 +19117,8 @@
      "who": "`can.edit` (`manageSettings`)",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -18940,7 +19192,8 @@
      "who": "`can.edit`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19023,7 +19276,8 @@
      "who": "`can.manageAlerts`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19132,7 +19386,8 @@
      "who": "`can.manageAlerts`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19242,7 +19497,8 @@
      "who": "`can.manageAlerts`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19290,7 +19546,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19366,7 +19623,8 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19480,7 +19738,8 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19528,7 +19787,8 @@
      "who": "public (the link carries the token)",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "post": {
@@ -19610,7 +19870,8 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19658,7 +19919,8 @@
      "who": "public",
      "session": "none",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19666,7 +19928,8 @@
    "post": {
     "operationId": "startEmailSignIn",
     "tags": [
-     "onboarding"
+     "onboarding",
+     "service:identity"
     ],
     "summary": "startEmailSignIn",
     "description": "`directory` or `passkey`. Answers `signed_in`, `no_role` (the directory knows the account, no Oversight group holds it: the administrators to ask) or `expired` (the directory's answer came too late: the reference to give the help desk). `invalid_argument` (field `email`, reason `not_directory`); `failed_precondition` reason `use_directory` for a passkey on an authority address; an uninvited passkey is `not_found`; `permission_denied` reason `beta_code_required` while the gate is locked\n\nWho: public. Levels: A.",
@@ -19746,7 +20009,9 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "identity",
+     "providerSide": true
     }
    }
   },
@@ -19818,7 +20083,8 @@
      "who": "public",
      "session": "none",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -19876,7 +20142,8 @@
      "who": "`can.setUpOversight`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20024,7 +20291,8 @@
      "who": "`can.setUpOversight`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20121,7 +20389,8 @@
      "who": "`can.setUpOversight`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20179,7 +20448,8 @@
      "who": "`can.managePlan`",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20273,7 +20543,8 @@
      "who": "`can.managePlan` or `can.setUpOversight`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20348,7 +20619,8 @@
      "who": "`can.managePlan`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20423,7 +20695,8 @@
      "who": "`can.managePlan`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20518,7 +20791,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20609,7 +20883,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": true,
-     "stepUp": "named_record"
+     "stepUp": "named_record",
+     "service": "oversight"
     }
    }
   },
@@ -20692,7 +20967,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20758,7 +21034,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20824,7 +21101,8 @@
      "who": "`academies` section",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -20916,7 +21194,8 @@
      "who": "`can.planLicences`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21028,7 +21307,8 @@
      "who": "`can.requestRecords`",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21086,7 +21366,8 @@
      "who": "the academy's owner or admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21144,7 +21425,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21210,7 +21492,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21322,7 +21605,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21380,7 +21664,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21463,7 +21748,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21546,7 +21832,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21612,7 +21899,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21695,7 +21983,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21753,7 +22042,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21836,7 +22126,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -21945,7 +22236,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22051,7 +22343,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22167,7 +22460,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22225,7 +22519,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22291,7 +22586,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22393,7 +22689,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22522,7 +22819,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22580,7 +22878,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22646,7 +22945,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22751,7 +23051,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22853,7 +23154,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -22955,7 +23257,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23038,7 +23341,8 @@
      "who": "owner",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23096,7 +23400,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "put": {
@@ -23201,7 +23506,8 @@
      "who": "owner, admin",
      "session": "portal",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23332,7 +23638,8 @@
      "who": "the uploader's own session, by purpose (8.1)",
      "session": "either",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23418,7 +23725,8 @@
      "who": "the uploader's own session, by purpose (8.1)",
      "session": "either",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23487,7 +23795,8 @@
      "who": "the uploader's own session, by purpose (8.1)",
      "session": "either",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "delete": {
@@ -23580,7 +23889,8 @@
      "who": "the uploader's own file",
      "session": "either",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23666,7 +23976,8 @@
      "who": "the uploader's own session, by purpose (8.1)",
      "session": "either",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -23780,7 +24091,8 @@
      "session": "official",
      "idempotent": true,
      "stepUp": null,
-     "async": true
+     "async": true,
+     "service": "oversight"
     }
    }
   },
@@ -23846,7 +24158,8 @@
      "who": "the official who asked",
      "session": "official",
      "idempotent": false,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    },
    "delete": {
@@ -23927,7 +24240,8 @@
      "who": "the official who asked",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -24010,7 +24324,8 @@
      "who": "the official who asked",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   },
@@ -24098,6 +24413,7 @@
      "session": "official",
      "idempotent": false,
      "stepUp": null,
+     "service": "oversight",
      "paginated": true
     }
    }
@@ -24181,7 +24497,8 @@
      "who": "the official who may see the delivery",
      "session": "official",
      "idempotent": true,
-     "stepUp": null
+     "stepUp": null,
+     "service": "oversight"
     }
    }
   }
@@ -33716,8 +34033,8 @@
    "AssistantRunState": {
     "type": "string",
     "enum": [
-     "failed",
      "refused",
+     "failed",
      "running",
      "answered",
      "stopped"
@@ -34500,11 +34817,9 @@
     "type": "string",
     "enum": [
      "passkey",
-     "sso",
-     "invitation",
-     "code"
+     "sso"
     ],
-    "description": "How a session was started."
+    "description": "How a session was started. An official never uses a password (owner decision, 16 Nov 2026): the\nauthority's own single sign-on where it connected one (then it is required), otherwise a passkey.\nAn e-mailed link or code is never a way in: it only enrols or recovers a passkey, on the\nAcademorix sign-in host (spec 7.8.2), and an invitation is accepted, never signed in with."
    },
    "AuthStep": {
     "anyOf": [
@@ -34625,6 +34940,21 @@
       "properties": {
        "step": {
         "const": "signed_in"
+       },
+       "returnTo": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "step"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "step": {
+        "const": "passkey_enrolled"
        },
        "returnTo": {
         "type": "string"
@@ -35436,11 +35766,15 @@
      },
      "email": {
       "type": "string",
-      "description": "`code` and `passkey`: the person's address."
+      "description": "`passkey`: the person's address (the passkey options list that person's passkeys)."
+     },
+     "recover": {
+      "type": "boolean",
+      "description": "`passkey` with an address: the person lost their passkey. No passkey is asked for; a code is\nsent to the address (`code` step) that **enrols a new passkey** on the sign-in host. The code\nnever opens a session: signing in is a second, separate step with the new passkey."
      },
      "invitation": {
       "type": "string",
-      "description": "`invitation`: the token of an accepted invitation."
+      "description": "`sso`: the token of an accepted invitation the sign-in belongs to."
      },
      "returnTo": {
       "type": "string",
@@ -41359,9 +41693,9 @@
    "DeliveryState": {
     "type": "string",
     "enum": [
-     "failed",
      "queued",
      "sent",
+     "failed",
      "bounced"
     ]
    },
@@ -43510,9 +43844,9 @@
     "type": "string",
     "enum": [
      "expired",
-     "failed",
      "cancelled",
      "queued",
+     "failed",
      "running",
      "ready"
     ]
@@ -58689,9 +59023,9 @@
       "type": "string",
       "enum": [
        "expired",
-       "failed",
        "cancelled",
        "queued",
+       "failed",
        "running",
        "ready"
       ],
@@ -67675,57 +68009,31 @@
    "StepUpChallenge": {
     "type": "object",
     "properties": {
-     "state": {
-      "type": "string"
-     },
      "purpose": {
       "$ref": "#/components/schemas/StepUpPurpose"
      },
      "methods": {
       "type": "array",
       "items": {
-       "$ref": "#/components/schemas/StepUpMethod"
+       "const": "code"
       },
-      "description": "What the caller may prove with."
+      "description": "What the caller may prove with: a second-factor code."
      },
      "codeLength": {
       "type": "number"
-     },
-     "passkey": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/PasskeyRequestOptions"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "Options for `navigator.credentials.get`, when `passkey` is among `methods`."
-     },
-     "expiresAt": {
-      "type": "string"
      },
      "attemptsLeft": {
       "type": "number"
      }
     },
     "required": [
-     "state",
      "purpose",
      "methods",
      "codeLength",
-     "passkey",
-     "expiresAt",
      "attemptsLeft"
     ],
-    "additionalProperties": false
-   },
-   "StepUpMethod": {
-    "type": "string",
-    "enum": [
-     "passkey",
-     "code"
-    ]
+    "additionalProperties": false,
+    "description": "What a screen needs to ask for a step-up: the purpose it was asked for and how long the code is.\nProvider-side (the server has no begin: the code field needs nothing from it); the fixture\nanswers it so the demo can say how many attempts are left."
    },
    "StepUpPurpose": {
     "type": "string",
@@ -67796,22 +68104,6 @@
        "outcome",
        "until",
        "reason"
-      ],
-      "additionalProperties": false
-     },
-     {
-      "type": "object",
-      "properties": {
-       "outcome": {
-        "const": "failed"
-       },
-       "reference": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "outcome",
-       "reference"
       ],
       "additionalProperties": false
      }

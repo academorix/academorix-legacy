@@ -98,6 +98,9 @@ function wireCell(r: RouteSpec): string {
   if (r.governed) parts.push("may answer 202 (approval)");
   if (r.deprecated) parts.push("deprecated");
   if (r.demoOnly) parts.push("demo only");
+  if (r.service !== "oversight") parts.push(`service ${r.service}`);
+  if (r.providerSide) parts.push("provider side (not mapped by the HTTP adapter)");
+  if (r.placeholder) parts.push("path is a placeholder (`TODO(signin-session)`)");
   return parts.join("; ");
 }
 
@@ -358,7 +361,7 @@ function operation(method: OversightMethod, r: RouteSpec, schemas: GeneratedSche
   const summary = firstSentence.length > 140 ? `${firstSentence.slice(0, 137)}...` : firstSentence;
   return {
     operationId: method,
-    tags: [r.domain],
+    tags: r.service === "oversight" ? [r.domain] : [r.domain, `service:${r.service}`],
     summary: summary || method,
     description: [
       r.note,
@@ -382,6 +385,9 @@ function operation(method: OversightMethod, r: RouteSpec, schemas: GeneratedSche
       ...(r.async ? { async: true } : {}),
       ...(r.governed ? { governed: true } : {}),
       ...(r.demoOnly ? { demoOnly: true } : {}),
+      service: r.service,
+      ...(r.providerSide ? { providerSide: true } : {}),
+      ...(r.placeholder ? { placeholder: r.placeholder } : {}),
       ...(paged ? { paginated: true } : {}),
     },
   };
@@ -482,7 +488,19 @@ export function openApiFile(schemas: GeneratedSchemas): string {
           "The API is served on the authority's own hosts (officials, register, portal); the host selects the authority.",
       },
     ],
-    tags: OVERSIGHT_DOMAINS.map((d) => ({ name: d, description: DOMAIN_LABELS[d] ?? d })),
+    tags: [
+      ...OVERSIGHT_DOMAINS.map((d) => ({ name: d, description: DOMAIN_LABELS[d] ?? d })),
+      {
+        name: "service:identity",
+        description:
+          "Owned by services/platform/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight.",
+      },
+      {
+        name: "service:tenancy",
+        description:
+          "Owned by services/platform/tenancy (the sign-in session): the realm registry, the public sign-in context and an authority's sign-in policy. Not implemented by services/oversight.",
+      },
+    ],
     paths,
     components: {
       securitySchemes: {

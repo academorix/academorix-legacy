@@ -414,6 +414,60 @@ function beginPasskey(rt: FixtureRuntime, email: string | undefined, returnTo?: 
   };
 }
 
+/**
+ * A person lost their passkey: a code goes to their address that enrols a new one. The code is
+ * only that (on the sign-in host); it never opens a session. An address nobody uses answers the
+ * same (the mistake shows only at the end).
+ */
+function beginRecovery(rt: FixtureRuntime, email: unknown, returnTo?: string): AuthStep {
+  limitSignIn(rt);
+  const gate = unknownHost(rt);
+  if (gate) return gate;
+  requireOpenGate(rt);
+  const world = rt.world();
+  const address = parseEmail(email);
+  const official = officialByEmail(world, address);
+  if (official) {
+    const until = lockedUntil(rt, official.id);
+    if (until) return lockedStep(until);
+  }
+  return codeStep(
+    rt,
+    startPending(rt, {
+      kind: "code",
+      method: "passkey",
+      email: address,
+      officialId: official?.id,
+      returnTo: safeReturnTo(returnTo),
+    }),
+  );
+}
+
+/** The right e-mailed code: a passkey is saved for the person. No session: the passkey signs in. */
+function enrolPasskey(rt: FixtureRuntime, pending: PendingAuth, official: WorldOfficial): AuthStep {
+  pending.done = true;
+  pending.enrolled = true;
+  const auth = authStateOf(rt);
+  delete auth.locks[official.id];
+  if (pending.invitation) {
+    const record = (auth.invitations[pending.invitation] ??= {});
+    record.usedAt = rt.nowMs();
+  }
+  auth.passkeys.push({
+    id: nextId(rt, "pk_enrol"),
+    officialId: official.id,
+    name: "Passkey (e-mail enrolment)",
+    createdAt: rt.nowMs(),
+    lastUsedAt: null,
+  });
+  recordAudit(rt, { world: rt.world(), official }, LOCAL_NOW, {
+    kind: "sign_in",
+    what: { key: "registered_passkey" },
+    academy: "all",
+  });
+  return { step: "passkey_enrolled", ...(pending.returnTo ? { returnTo: pending.returnTo } : {}) };
+}
+
 /* ------------------------------------------------------------------------- invitations */
 
 interface InviteRecord {
@@ -512,7 +566,7 @@ function inviteStep(rt: FixtureRuntime, r: InviteRecord, returnTo?: string): Aut
   if (r.via === "directory") {
     const pending = startPending(rt, {
       kind: "sso",
-      method: "invitation",
+      method: "sso",
       provider: defaultProvider(world),
       invitation: r.token,
       officialId: official.id,
@@ -520,9 +574,10 @@ function inviteStep(rt: FixtureRuntime, r: InviteRecord, returnTo?: string): Aut
     });
     return redirectStep(rt, pending);
   }
+  // An outside reviewer has no directory: the e-mailed code enrols a passkey (it opens no session).
   const pending = startPending(rt, {
     kind: "code",
-    method: "invitation",
+    method: "passkey",
     email: r.email,
     invitation: r.token,
     officialId: official.id,
@@ -552,7 +607,7 @@ type Calls = Pick<
   | "completeStepUp"
 >;
 
-const METHODS: readonly AuthMethod[] = ["sso", "passkey", "invitation", "code"];
+const METHODS: readonly AuthMethod[] = ["sso", "passkey"];
 const PURPOSES: readonly StepUpPurpose[] = [
   "named_record",
   "approval",
@@ -569,54 +624,43 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
       rt.act("beginSignIn", (): AuthStep => {
         const method = input?.method;
         if (!METHODS.includes(method)) throw invalid("method", "Choose how to sign in.");
-        if (method === "passkey")
+        if (method === "passkey") {
+          if (input.recover === true) return beginRecovery(rt, input.email, input.returnTo);
           return beginPasskey(rt, input.email ? String(input.email) : undefined, input.returnTo);
+        }
         limitSignIn(rt);
         const gate = unknownHost(rt);
         if (gate) return gate;
         requireOpenGate(rt);
         const world = rt.world();
-        if (method === "sso") {
-          const provider = input.provider ?? defaultProvider(world);
-          if (!world.profile.signInMethods.some((m) => m.key === provider && m.kind !== "passkey"))
-            throw invalid("provider", "This sign-in method is not offered here.");
-          const pending = startPending(rt, {
-            kind: "sso",
-            method: "sso",
-            provider,
-            returnTo: safeReturnTo(input.returnTo),
-          });
-          return redirectStep(rt, pending);
+        // `sso`: the authority's own provider. With an accepted invitation, the sign-in is that one.
+        const provider = input.provider ?? defaultProvider(world);
+        if (!world.profile.signInMethods.some((m) => m.key === provider && m.kind !== "passkey"))
+          throw invalid("provider", "This sign-in method is not offered here.");
+        let official: WorldOfficial | undefined;
+        let token: string | undefined;
+        if (input.invitation !== undefined) {
+          token = String(input.invitation);
+          const record = inviteOf(rt, token);
+          if (
+            record.status === "open" &&
+            authStateOf(rt).invitations[token]?.acceptedAt === undefined
+          )
+            throw refused("Accept the invitation first.", "invitation_not_accepted");
+          if (record.status === "expired" || record.status === "used")
+            return inviteStep(rt, record, input.returnTo);
+          if (record.via !== "directory") return inviteStep(rt, record, input.returnTo);
+          official = officialForRole(world, record.role);
         }
-        if (method === "code") {
-          const email = parseEmail(input.email);
-          const official = officialByEmail(world, email);
-          if (official) {
-            const until = lockedUntil(rt, official.id);
-            if (until) return lockedStep(until);
-          }
-          // An address nobody uses gets the same answer: the mistake shows only at the end.
-          return codeStep(
-            rt,
-            startPending(rt, {
-              kind: "code",
-              method: "code",
-              email,
-              officialId: official?.id,
-              returnTo: safeReturnTo(input.returnTo),
-            }),
-          );
-        }
-        // invitation
-        const token = String(input.invitation ?? "");
-        if (!token) throw invalid("invitation", "Open the link from your invitation.");
-        const record = inviteOf(rt, token);
-        if (
-          record.status === "open" &&
-          authStateOf(rt).invitations[token]?.acceptedAt === undefined
-        )
-          throw refused("Accept the invitation first.", "invitation_not_accepted");
-        return inviteStep(rt, record, input.returnTo);
+        const pending = startPending(rt, {
+          kind: "sso",
+          method: "sso",
+          provider,
+          invitation: token,
+          officialId: official?.id,
+          returnTo: safeReturnTo(input.returnTo),
+        });
+        return redirectStep(rt, pending);
       }),
 
     completeSignIn: ({ state, code, error }) =>
@@ -631,6 +675,11 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
             ? timedOut
             : { step: "sso_failed", reference: reference(rt) };
         const { pending } = got;
+        if (pending.done && pending.enrolled)
+          return {
+            step: "passkey_enrolled",
+            ...(pending.returnTo ? { returnTo: pending.returnTo } : {}),
+          };
         if (pending.done) {
           // A reload of the callback page: the first outcome, while its session stands.
           const live = currentSession(rt);
@@ -680,7 +729,7 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
             attemptsLeft: attemptsLeft(rt, official.id),
           };
         }
-        return signedIn(rt, pending, official, pending.invitation ? "invitation" : "sso", false);
+        return signedIn(rt, pending, official, "sso", false);
       }),
 
     beginPasskeyAuthentication: (input) =>
@@ -874,41 +923,22 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
 
     beginStepUp: ({ purpose }) =>
       rt.act("beginStepUp", () => {
-        const { world, official } = rt.caller();
+        const { official } = rt.caller();
         if (!PURPOSES.includes(purpose)) throw invalid("purpose", "Choose why.");
-        const pending = startPending(rt, {
-          kind: "step_up",
-          method: currentSession(rt)!.method,
-          officialId: official.id,
-          challenge: nextId(rt, "chal"),
-          purpose,
-        });
-        const keys = passkeysOf(rt, official.id);
+        // What a step-up asks for: a code. The server has no begin; nothing is kept.
         return {
-          state: pending.state,
           purpose,
-          methods: keys.length ? (["code", "passkey"] as const) : (["code"] as const),
+          methods: ["code"] as const,
           codeLength: CODE_LENGTH,
-          passkey: keys.length ? requestOptions(world, pending.challenge!, keys) : null,
-          expiresAt: iso(pending.expiresAt),
           attemptsLeft: attemptsLeft(rt, official.id),
         };
       }),
 
-    completeStepUp: ({ state, code, passkey }) =>
+    completeStepUp: ({ code }) =>
       rt.act("completeStepUp", () => {
         const { world, official } = rt.caller();
-        const got = pendingOf(rt, state);
-        if (
-          "gone" in got ||
-          got.pending.kind !== "step_up" ||
-          got.pending.done ||
-          got.pending.officialId !== official.id
-        )
-          throw refused("This step ran out. Start again.", "state_expired");
-        const { pending } = got;
-        if (code === undefined && passkey === undefined)
-          throw invalid("code", "Enter the code or use a passkey.");
+        if (code === undefined || code === null || String(code) === "")
+          throw invalid("code", "Enter the code from your authenticator.");
         const until = lockedUntil(rt, official.id);
         if (until)
           return {
@@ -916,11 +946,7 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
             until: iso(until),
             reason: "too_many_attempts" as const,
           };
-        if (passkey !== undefined) {
-          const who = checkAssertion(rt, world, pending, passkey);
-          if (!who || who.id !== official.id)
-            return { outcome: "failed" as const, reference: reference(rt) };
-        } else if (String(code) !== SAMPLE_CODES.secondFactor) {
+        if (String(code) !== SAMPLE_CODES.secondFactor) {
           const w = wrongCode(rt, world, official);
           return w.lockedUntil
             ? {
@@ -936,7 +962,6 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
         // A screen asked: from now on the window is real.
         authStateOf(rt).stepUp = "enforced";
         delete authStateOf(rt).locks[official.id];
-        pending.done = true;
         recordAudit(rt, { world, official }, LOCAL_NOW, {
           kind: "sign_in",
           what: { key: "stepped_up" },
@@ -951,7 +976,7 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
   };
 }
 
-/** The typed e-mailed code (`code` step): right signs in, wrong counts, five lock. */
+/** The typed e-mailed code (`code` step): right enrols a passkey (never a session), wrong counts, five lock. */
 function completeCode(
   rt: FixtureRuntime,
   world: World,
@@ -987,7 +1012,7 @@ function completeCode(
     pending.done = true;
     return { step: "not_an_official", account: maskEmail(pending.email ?? "") };
   }
-  return signedIn(rt, pending, official, pending.invitation ? "invitation" : "code", false);
+  return enrolPasskey(rt, pending, official);
 }
 
 /* ---------------------------------------------------------------------------- the portal */
@@ -1158,8 +1183,7 @@ export function demoAuthFixture(rt: FixtureRuntime): DemoCalls {
     simulateAuthenticator: ({ state, officialId, credentialId, idempotencyKey }) =>
       rt.write("demo.simulateAuthenticator", idempotencyKey, () => {
         const got = pendingOf(rt, state);
-        if ("gone" in got || (got.pending.kind !== "passkey" && got.pending.kind !== "step_up"))
-          throw notFound();
+        if ("gone" in got || got.pending.kind !== "passkey") throw notFound();
         const { pending } = got;
         const who = officialId ?? pending.officialId ?? rt.world().official(DEFAULT_OFFICIAL).id;
         const id = credentialId ?? seedPasskeyId(who);

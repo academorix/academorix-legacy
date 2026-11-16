@@ -113,6 +113,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
     demo: demoFixture(rt),
+    buildSignInRedirect: null,
   };
   const final = cancellable(rt, api);
   return final;
@@ -123,9 +124,9 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
  * as they are, and the runtime honours the signal while the call waits and before a write commits.
  */
 function cancellable(rt: FixtureRuntime, api: OversightApi): OversightApi {
-  const out: Record<string, unknown> = { demo: api.demo };
+  const out: Record<string, unknown> = { demo: api.demo, buildSignInRedirect: null };
   for (const [name, fn] of Object.entries(api)) {
-    if (name === "demo" || typeof fn !== "function") continue;
+    if (name === "demo" || name === "buildSignInRedirect" || typeof fn !== "function") continue;
     const call = fn as (input?: unknown) => Promise<unknown>;
     out[name] = (input?: unknown, options?: CallOptions) =>
       rt.withSignal(options?.signal, () => call(input));

@@ -2,6 +2,7 @@ import { isApiError, type EmailSignInResult, type SignInContext } from "@academo
 import {
   useAskForAccess,
   useSignInHelp,
+  useSignInRedirect,
   useStartEmailSignIn,
   useStartSignIn,
 } from "@academorix/oversight-api/react";
@@ -89,6 +90,7 @@ function AreaDots({ context }: { context: SignInContext }) {
 export function SignInScreen({ context }: { context: SignInContext }) {
   const { t, text, td } = useI18n();
   const start = useStartSignIn();
+  const redirect = useSignInRedirect();
   const startEmail = useStartEmailSignIn();
   const askForAccess = useAskForAccess();
   const help = useSignInHelp();
@@ -104,6 +106,16 @@ export function SignInScreen({ context }: { context: SignInContext }) {
 
   const signIn = (method: string) => {
     setPanel({ kind: "start" });
+    // A real server: the sign-in is the identity provider's, on the Academorix sign-in host. The page
+    // only redirects there with the host, a state and the PKCE challenge (spec 7.8.2).
+    if (redirect) {
+      const there = redirect({
+        host: window.location.host,
+        returnTo: `${window.location.pathname}${window.location.search}`,
+      });
+      window.location.assign(there.url);
+      return;
+    }
     start.mutate(
       { method },
       {

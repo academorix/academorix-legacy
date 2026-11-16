@@ -10,7 +10,8 @@ import {
 
 /*
  * AUTH, step-up: the calls that need a fresh proof of who the caller is answer `reauth_required`
- * when the last proof is older than the window; beginStepUp and completeStepUp give a new one.
+ * when the last proof is older than the window; `completeStepUp({ code })` (the one real call,
+ * `POST /identity/me/step-up`) gives a new one, and a step-up takes a second-factor code only.
  * The demo starts with every sign-in counted as fresh (nothing changes for a screen that never
  * asks); `setDemoAuth({ stepUp: "stale" })` ages it so the rule can be seen.
  */
@@ -127,13 +128,14 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     await t.signInAs("auditor");
     await t.api.demo!.setDemoAuth({ stepUp: "stale", idempotencyKey: key() });
     const begun = await t.api.beginStepUp({ purpose: "export_sensitive" });
-    expect(begun.purpose).toBe("export_sensitive");
-    expect(begun.methods).toEqual(["code", "passkey"]);
-    expect(begun.codeLength).toBe(6);
-    expect(begun.passkey!.userVerification).toBe("required");
-    expect(begun.attemptsLeft).toBe(5);
+    expect(begun).toEqual({
+      purpose: "export_sensitive",
+      methods: ["code"],
+      codeLength: 6,
+      attemptsLeft: 5,
+    });
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
-    const done = await t.api.completeStepUp({ state: begun.state, code: secondFactorCode });
+    const done = await t.api.completeStepUp({ code: secondFactorCode });
     expect(done.outcome).toBe("elevated");
     if (done.outcome !== "elevated") throw new Error("unreachable");
     expect(Date.parse(done.stepUpUntil)).toBe(START + 10 * MINUTE);
@@ -148,69 +150,50 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     expect((await apiFailure(() => exportAudit(t.api))).reason).toBe("reauth_required");
   });
 
-  it("gives a fresh window with a passkey, and refuses another person's", async () => {
+  it("takes a code only: there is no passkey and no state in a step-up", async () => {
     const t = makeAuth(authorityId);
-    const me = await t.signInAs("auditor");
+    await t.signInAs("auditor");
     await t.api.demo!.setDemoAuth({ stepUp: "stale", idempotencyKey: key() });
     const begun = await t.api.beginStepUp({ purpose: "approval" });
-    const stranger = await t.api.demo!.simulateAuthenticator({
-      state: begun.state,
-      officialId: (await t.api.demo!.listDemoOfficials()).find((o) => o.id !== me.id)!.id,
-      idempotencyKey: key(),
-    });
-    expect((await t.api.completeStepUp({ state: begun.state, passkey: stranger })).outcome).toBe(
-      "failed",
-    );
-    const b2 = await t.api.beginStepUp({ purpose: "approval" });
-    const mine = await t.api.demo!.simulateAuthenticator({
-      state: b2.state,
-      idempotencyKey: key(),
-    });
-    // The demo's authenticator answers for the caller's own passkey when none is named.
-    const forThem = { ...mine, id: `pk_seed_${me.id}` };
-    expect((await t.api.completeStepUp({ state: b2.state, passkey: forThem })).outcome).toBe(
-      "elevated",
-    );
+    expect(begun.methods).toEqual(["code"]);
+    expect("passkey" in begun).toBe(false);
+    expect("state" in begun).toBe(false);
+    // A passkey assertion where the code goes is no proof.
+    const wrong = await t.api.completeStepUp({ passkey: { id: "x" } } as never).catch((e) => e);
+    expect(wrong).toMatchObject({ code: "invalid_argument" });
+    expect((await t.api.getSession()).auth.authLevel).toBe("standard");
   });
 
   it("counts wrong codes towards the same lock as the second factor", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("auditor");
     await t.api.demo!.setDemoAuth({ stepUp: "stale", idempotencyKey: key() });
-    const begun = await t.api.beginStepUp({ purpose: "export_sensitive" });
     const left: number[] = [];
     for (let i = 0; i < 4; i += 1) {
-      const r = await t.api.completeStepUp({ state: begun.state, code: "000000" });
+      const r = await t.api.completeStepUp({ code: "000000" });
       expect(r.outcome).toBe("wrong_code");
       if (r.outcome === "wrong_code") left.push(r.attemptsLeft);
     }
     expect(left).toEqual([4, 3, 2, 1]);
-    const locked = await t.api.completeStepUp({ state: begun.state, code: "000000" });
+    expect((await t.api.beginStepUp({ purpose: "approval" })).attemptsLeft).toBe(1);
+    const locked = await t.api.completeStepUp({ code: "000000" });
     expect(locked).toMatchObject({ outcome: "locked", reason: "too_many_attempts" });
     if (locked.outcome === "locked") expect(Date.parse(locked.until)).toBe(START + 15 * 60_000);
-    // Locked for a sign-in too.
+    // Locked for a sign-in too: a right code is refused while the lock stands.
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
-    expect(
-      (await t.api.completeStepUp({ state: begun.state, code: secondFactorCode })).outcome,
-    ).toBe("locked");
+    expect((await t.api.completeStepUp({ code: secondFactorCode })).outcome).toBe("locked");
   });
 
-  it("refuses an unknown purpose, an empty answer and a state that ran out", async () => {
+  it("refuses an unknown purpose and an empty code", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("auditor");
     expect(
       (await apiFailure(() => t.api.beginStepUp({ purpose: "because" as never }))).details[0]!
         .field,
     ).toBe("purpose");
-    const begun = await t.api.beginStepUp({ purpose: "approval" });
-    expect((await apiFailure(() => t.api.completeStepUp({ state: begun.state }))).code).toBe(
-      "invalid_argument",
+    expect((await apiFailure(() => t.api.completeStepUp({ code: "" }))).details[0]!.field).toBe(
+      "code",
     );
-    t.advance(11 * MINUTE);
-    await t.api.extendSession().catch(() => undefined);
-    await t.signInAs("auditor");
-    const gone = await apiFailure(() => t.api.completeStepUp({ state: begun.state, code: "1" }));
-    expect(gone.reason).toBe("state_expired");
   });
 
   it("needs a session, and the audit log says who stepped up", async () => {
@@ -219,9 +202,8 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
       "unauthenticated",
     );
     await t.signInAs("auditor");
-    const begun = await t.api.beginStepUp({ purpose: "approval" });
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
-    await t.api.completeStepUp({ state: begun.state, code: secondFactorCode });
+    await t.api.completeStepUp({ code: secondFactorCode });
     const log = await t.api.listAuditEntries({ kind: "sign_in", limit: 100 });
     expect(log.items.some((e) => e.what.key === "stepped_up")).toBe(true);
   });

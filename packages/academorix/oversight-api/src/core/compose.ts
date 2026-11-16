@@ -44,7 +44,10 @@ export function composeOversightApi(
       );
   }
   const pick = (d: OversightDomain) => (switches[d] === "http" ? adapters.http : adapters.fixture);
-  const out: Record<string, unknown> = { demo: pick("session").demo };
+  const out: Record<string, unknown> = {
+    demo: pick("session").demo,
+    buildSignInRedirect: pick("session").buildSignInRedirect,
+  };
   for (const [method, domain] of Object.entries(OVERSIGHT_METHOD_DOMAINS)) {
     const source = pick(domain) as unknown as Record<string, (...a: unknown[]) => unknown>;
     out[method] = (...args: unknown[]) => source[method]!(...args);

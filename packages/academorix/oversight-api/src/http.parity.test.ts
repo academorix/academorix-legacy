@@ -46,6 +46,19 @@ describe("parity", () => {
       report[method] = `skipped: ${c.skip}`;
       return;
     }
+    if (route.providerSide) {
+      // The sign-in conversation is the identity provider's (the sign-in host): the adapter maps none
+      // of it to a request. It rejects, sends nothing, and says why (spec 7.8.2).
+      const w = await makeWorld(actorsFor(route.session)[0]!);
+      const out: Outcome = await settle(() => callOf(w.http, method)(undefined));
+      expect(out.ok, method).toBe(false);
+      if (!out.ok) {
+        expect(out.error.code, method).toBe("unavailable");
+        expect(out.error.message, method).toContain("sign-in host");
+      }
+      report[method] = `provider-side: the adapter rejects NotAvailableError("provider-side")`;
+      return;
+    }
     let best = "";
     let bestRank = -1;
     for (const actor of c.as ?? actorsFor(route.session)) {
@@ -98,15 +111,21 @@ describe("parity", () => {
     report[method] = `refused identically: ${best}`;
   });
 
-  it("the adapter answers every call the way the fixture does: the one call it does not make is the demo's", () => {
+  it("the adapter answers every call the way the fixture does: the calls it does not make are the demo's and the identity provider's", () => {
     const lines = Object.entries(report)
       .map(([m, r]) => `${m}\t${r}`)
       .join("\n");
     if (process.env["PARITY_REPORT"]) console.log(lines);
     expect(Object.keys(report).sort()).toEqual([...methods].sort());
     // Driven with a valid input, signed in as a role (or the portal's owner, or nobody) the route
-    // takes, and answered with the same value: every call but the one the server does not have.
+    // takes, and answered with the same value: every call but the ones the server does not have
+    // (the demo's stand-in, and the sign-in conversation that `buildSignInRedirect` replaces).
     const notOk = Object.entries(report).filter(([, r]) => !r.startsWith("ok as "));
-    expect(notOk.map(([m]) => m)).toEqual(["setInspectorDeviceOffline"]);
+    const expected = methods.filter(
+      (m) => OVERSIGHT_ROUTES[m].demoOnly || OVERSIGHT_ROUTES[m].providerSide,
+    );
+    expect(notOk.map(([m]) => m).sort()).toEqual([...expected].sort());
+    expect(expected).toContain("setInspectorDeviceOffline");
+    expect(expected).toContain("beginSignIn");
   });
 });

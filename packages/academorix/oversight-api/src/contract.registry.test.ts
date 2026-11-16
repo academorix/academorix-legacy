@@ -19,7 +19,7 @@ const key = (() => {
 
 describe.each(AUTHORITIES)("registries (%s)", (authorityId) => {
   const api = createFixtureOversightApi({ latencyMs: 0, authorityId });
-  const calls = Object.keys(api).filter((k) => k !== "demo");
+  const calls = Object.keys(api).filter((k) => k !== "demo" && k !== "buildSignInRedirect");
 
   it("maps every call of the adapter to a domain", () => {
     const unmapped = calls.filter((c) => !(c in OVERSIGHT_METHOD_DOMAINS));

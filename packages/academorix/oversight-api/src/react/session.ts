@@ -48,6 +48,16 @@ export function oversightSessionOptions(api: OversightCalls, qc: QueryClient) {
 /** Start sign-in with one of the profile's methods. Everything is asked again afterwards. */
 export const useStartSignIn = () => useOversightWrite("startSignIn", "all");
 
+/**
+ * The address that starts a sign-in on this host, or `null` while the adapter plays the identity
+ * provider (the fixture: `useStartSignIn` signs the sample official in). On a real server the page
+ * only redirects the browser to the Academorix sign-in host (spec 7.8.2): `buildSignInRedirect`
+ * names the host and the destination and returns the address with its `state` and PKCE challenge.
+ */
+export function useSignInRedirect() {
+  return useOversightApi().buildSignInRedirect;
+}
+
 export function useSignOut() {
   const qc = useQueryClient();
   const write = useOversightWrite("signOut", "all");

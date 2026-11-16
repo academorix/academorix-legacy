@@ -220,7 +220,14 @@ export { useContactSafeguardingLead } from "./lead-contact";
 export { useDrawnArea } from "./coverage-draw";
 export { useAskForLocation } from "./location-ask";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
-export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";
+export {
+  useDemo,
+  useSession,
+  useSignInContext,
+  useSignInRedirect,
+  useSignOut,
+  useStartSignIn,
+} from "./session";
 export {
   useAcceptInvitation,
   useAuthCall,

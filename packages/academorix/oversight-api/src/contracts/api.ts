@@ -15,7 +15,7 @@ import type { CustomChainsApi } from "./customchains";
 import type { DeliveriesApi } from "./deliveries";
 import type { CustomConnectionsApi } from "./customconnections";
 import type { AssistantApi } from "./assistant";
-import type { AuthApi } from "./auth";
+import type { AuthApi, SignInRedirect, SignInRedirectInput } from "./auth";
 import type { AuditApi } from "./audit";
 import type { CallsApi } from "./calls";
 import type { CasesApi } from "./cases";
@@ -167,6 +167,13 @@ export type OversightCalls = WithCallOptions<OversightCallSet>;
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
   readonly demo: OversightDemoApi | null;
+  /**
+   * The address that starts a sign-in on this host (the Academorix sign-in host with `return`,
+   * `state` and the PKCE `code_challenge`; spec 7.8.2). Offered by the HTTP adapter, where the
+   * sign-in conversation is the identity provider's and the page only redirects; `null` on the
+   * fixture adapter, whose `startSignIn` plays the provider.
+   */
+  readonly buildSignInRedirect: ((input: SignInRedirectInput) => SignInRedirect) | null;
 }
 
 /** The domain each call belongs to (which switch moves it to the real API). */

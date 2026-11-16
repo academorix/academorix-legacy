@@ -80,9 +80,17 @@ export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
 
 /** A method whose domain is switched to `http` before its endpoint exists. Retrying is pointless. */
 export class NotAvailableError extends ApiError {
+  /** `provider-side`: the call is the identity provider's conversation, not an endpoint of this API. */
+  readonly why: "no-endpoint" | "provider-side";
   constructor(what: string) {
-    super("unavailable", `${what} has no endpoint on this server yet.`);
+    super(
+      "unavailable",
+      what === "provider-side"
+        ? "This step belongs to the sign-in host: the page redirects there (buildSignInRedirect)."
+        : `${what} has no endpoint on this server yet.`,
+    );
     this.name = "NotAvailableError";
+    this.why = what === "provider-side" ? "provider-side" : "no-endpoint";
   }
 }
 

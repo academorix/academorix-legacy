@@ -13,8 +13,13 @@ import type { AuthorityBrand, OfficialRole } from "./session";
  * keys of its `JurisdictionProfile.signInMethods`.
  */
 
-/** How a session was started. */
-export type AuthMethod = "sso" | "passkey" | "invitation" | "code";
+/**
+ * How a session was started. An official never uses a password (owner decision, 16 Nov 2026): the
+ * authority's own single sign-on where it connected one (then it is required), otherwise a passkey.
+ * An e-mailed link or code is never a way in: it only enrols or recovers a passkey, on the
+ * Academorix sign-in host (spec 7.8.2), and an invitation is accepted, never signed in with.
+ */
+export type AuthMethod = "sso" | "passkey";
 
 /**
  * `standard` is a signed-in session; `elevated` is one whose holder proved who they are again
@@ -223,7 +228,10 @@ export type AuthStep =
   | { step: "redirect"; state: string; url: string; provider: string; expiresAt: IsoDateTime }
   /** Ask the browser for a passkey with these options, then `finishPasskeyAuthentication`. */
   | { step: "passkey"; state: string; options: PasskeyRequestOptions }
-  /** A code was sent to this (masked) address; type it, then `completeSignIn({ state, code })`. */
+  /**
+   * A code was sent to this (masked) address to **enrol or recover a passkey** (never to sign in):
+   * type it, then `completeSignIn({ state, code })` answers `passkey_enrolled`.
+   */
   | {
       step: "code";
       state: string;
@@ -245,6 +253,11 @@ export type AuthStep =
     }
   /** The session exists (the cookie was set); open `returnTo` if there is one. */
   | { step: "signed_in"; returnTo?: string }
+  /**
+   * The e-mailed code was right and a passkey is saved for the person. No session exists yet: the
+   * page goes on to `beginPasskeyAuthentication` (the passkey is the way in, never the code).
+   */
+  | { step: "passkey_enrolled"; returnTo?: string }
   /** Too many wrong codes (or an administrator locked the account). Nothing works until `until`. */
   | { step: "locked"; until: IsoDateTime; reason: "too_many_attempts" | "admin" }
   | { step: "invitation_expired"; expiredOn: IsoDateTime; authority: AuthorityPublic }
@@ -282,9 +295,15 @@ export interface BeginSignInInput {
   method: AuthMethod;
   /** `sso`: one of the profile's sign-in methods (`signInMethods[].key`); the first when absent. */
   provider?: string;
-  /** `code` and `passkey`: the person's address. */
+  /** `passkey`: the person's address (the passkey options list that person's passkeys). */
   email?: string;
-  /** `invitation`: the token of an accepted invitation. */
+  /**
+   * `passkey` with an address: the person lost their passkey. No passkey is asked for; a code is
+   * sent to the address (`code` step) that **enrols a new passkey** on the sign-in host. The code
+   * never opens a session: signing in is a second, separate step with the new passkey.
+   */
+  recover?: boolean;
+  /** `sso`: the token of an accepted invitation the sign-in belongs to. */
   invitation?: string;
   /** Where to open after signing in: a path of this app (`/requests`); anything else is dropped. */
   returnTo?: string;
@@ -314,25 +333,26 @@ export type InvitationLookup =
 
 /* ----------------------------------------------------------------------------- step-up */
 
-export type StepUpMethod = "code" | "passkey";
+/** A step-up takes a second-factor code and nothing else (`POST /identity/me/step-up { code }`). */
+export type StepUpMethod = "code";
 
+/**
+ * What a screen needs to ask for a step-up: the purpose it was asked for and how long the code is.
+ * Provider-side (the server has no begin: the code field needs nothing from it); the fixture
+ * answers it so the demo can say how many attempts are left.
+ */
 export interface StepUpChallenge {
-  state: string;
   purpose: StepUpPurpose;
-  /** What the caller may prove with. */
+  /** What the caller may prove with: a second-factor code. */
   methods: readonly StepUpMethod[];
   codeLength: number;
-  /** Options for `navigator.credentials.get`, when `passkey` is among `methods`. */
-  passkey: PasskeyRequestOptions | null;
-  expiresAt: IsoDateTime;
   attemptsLeft: number;
 }
 
 export type StepUpResult =
   | { outcome: "elevated"; authLevel: "elevated"; stepUpUntil: IsoDateTime }
   | { outcome: "wrong_code"; attemptsLeft: number }
-  | { outcome: "locked"; until: IsoDateTime; reason: "too_many_attempts" | "admin" }
-  | { outcome: "failed"; reference: string };
+  | { outcome: "locked"; until: IsoDateTime; reason: "too_many_attempts" | "admin" };
 
 /**
  * The calls that ask for a step-up and why. While `authLevel` is `standard` (the last proof is
@@ -369,6 +389,25 @@ export const STEP_UP_FOLLOWS_POLICY: Record<StepUpPurpose, boolean> = {
   security_setting: false,
 };
 
+/** What the page names: the host it was opened on and where to land. */
+export interface SignInRedirectInput {
+  /** The host the page is served on (`officials.nysa.example`), never what a visitor typed. */
+  host: string;
+  /** A path of this app to open after signing in (`/requests`); anything else is dropped. */
+  returnTo?: string;
+}
+
+export interface SignInRedirect {
+  /** Where to send the browser: the sign-in host's page with `return`, `state` and `code_challenge`. */
+  url: string;
+  /** Checked when the browser comes back (`/auth/callback?state=`). */
+  state: string;
+  /** Kept by whoever finishes the round trip (the host's Worker); never sent by the page. */
+  codeVerifier: string;
+  /** The cleaned `returnTo`. */
+  returnTo: string;
+}
+
 /* -------------------------------------------------------------------------- the portal */
 
 /**
@@ -404,17 +443,21 @@ export interface AuthApi {
   getAuthorityByHost(input: { host: string }): Promise<HostLookup>;
 
   /**
-   * Starts a sign-in with a method and answers the next step. Public. Rate limited (10 a minute
-   * per address): `resource_exhausted`, reason `sign_in_rate_limit`. A POST with no key: the
-   * half-done sign-in is its `state`.
+   * **Provider-side** (the sign-in conversation lives on the Academorix sign-in host: the HTTP
+   * adapter does not map it and offers `buildSignInRedirect` instead; the fixture plays the
+   * identity provider for the demo). Starts a sign-in with a method (`sso` or `passkey`; never a
+   * password) and answers the next step. Public. Rate limited (10 a minute per address):
+   * `resource_exhausted`, reason `sign_in_rate_limit`. A POST with no key: the half-done sign-in is
+   * its `state`.
    */
   beginSignIn(input: BeginSignInInput): Promise<AuthStep>;
   /**
-   * The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed e-mailed code
-   * (`code` step). The same `state` answers its first outcome again while the session it made
-   * stands (a reload of the callback page). A state that is unknown, used up or for another kind of
-   * sign-in is `sso_failed`; one left open past ten minutes is `session_expired` (`sign_in_timed_out`).
-   * Wrong e-mailed codes count towards the lock (5, then 15 minutes).
+   * Provider-side. The return of a provider (`?state=&code=`, or `?state=&error=`) or the typed
+   * e-mailed code (`code` step: it enrols or recovers a passkey and answers `passkey_enrolled`;
+   * it never signs anyone in). The same `state` answers its first outcome again while the session
+   * it made stands (a reload of the callback page). A state that is unknown, used up or for another
+   * kind of sign-in is `sso_failed`; one left open past ten minutes is `session_expired`
+   * (`sign_in_timed_out`). Wrong e-mailed codes count towards the lock (5, then 15 minutes).
    */
   completeSignIn(input: { state: string; code?: string; error?: string }): Promise<AuthStep>;
   /**
@@ -475,19 +518,18 @@ export interface AuthApi {
   removePasskey(input: { passkeyId: string } & Idempotent): Promise<{ passkeyId: string }>;
 
   /**
-   * Starts proving who the caller is again, for a reason (`StepUpPurpose`). Answers what may be
-   * used (a code, a passkey) and what the passkey needs. A POST with no key.
+   * What a step-up asks for, for a reason (`StepUpPurpose`): a second-factor code of
+   * `codeLength` digits and how many attempts are left. **Provider-side**: the server has no
+   * begin (`POST /identity/me/step-up` is the one call), so the HTTP adapter does not map it; the
+   * fixture answers it for the demo. A POST with no key.
    */
   beginStepUp(input: { purpose: StepUpPurpose }): Promise<StepUpChallenge>;
   /**
-   * Finishes it with a code or a passkey. `elevated` carries `stepUpUntil`; wrong codes share the
-   * second factor's counter and lock (5, then 15 minutes).
+   * Proves who the caller is again with a second-factor code (`POST /identity/me/step-up
+   * { code }`). `elevated` carries `stepUpUntil`; wrong codes share the second factor's counter
+   * and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.
    */
-  completeStepUp(input: {
-    state: string;
-    code?: string;
-    passkey?: PasskeyAssertion;
-  }): Promise<StepUpResult>;
+  completeStepUp(input: { code: string }): Promise<StepUpResult>;
 
   /** The academy portal's session (`unauthenticated` when none). See `PortalSession`. Domain `portal`. */
   getPortalSession(): Promise<PortalSession>;

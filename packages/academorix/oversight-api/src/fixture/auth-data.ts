@@ -4,7 +4,6 @@ import {
   type SessionAuth,
   type SessionDevice,
   type SessionEndReason,
-  type StepUpPurpose,
 } from "../contracts/auth";
 import { adminOf } from "./admin-state";
 import type { FixtureRuntime } from "./runtime";
@@ -39,14 +38,7 @@ export interface StoredSession {
 /** A sign-in (or a step-up, or the portal's hand-off) the person has started and not finished. */
 export interface PendingAuth {
   state: string;
-  kind:
-    | "sso"
-    | "passkey"
-    | "code"
-    | "second_factor"
-    | "step_up"
-    | "passkey_registration"
-    | "portal";
+  kind: "sso" | "passkey" | "code" | "second_factor" | "passkey_registration" | "portal";
   method: AuthMethod;
   createdAt: number;
   expiresAt: number;
@@ -67,10 +59,11 @@ export interface PendingAuth {
     academyId?: string;
     role?: "owner" | "admin";
   };
-  purpose?: StepUpPurpose;
   /** Wrong codes typed for an address nobody uses (a known account counts on the account). */
   misses?: number;
   done?: boolean;
+  /** The e-mailed code enrolled a passkey (answered again on a reload; it made no session). */
+  enrolled?: boolean;
   /** The session this sign-in made, so a reload of the callback answers the same. */
   sessionId?: string;
 }

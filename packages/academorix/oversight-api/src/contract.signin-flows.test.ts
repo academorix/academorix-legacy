@@ -360,81 +360,159 @@ describe.each(AUTHORITIES)("sign-in with a passkey (%s)", (authorityId) => {
   });
 });
 
-describe.each(AUTHORITIES)("sign-in with a code by e-mail (%s)", (authorityId) => {
-  it("sends a code to the address and signs in with it", async () => {
-    const t = makeAuth(authorityId);
-    const asked = step(
-      await t.api.beginSignIn({ method: "code", email: "someone@somewhere.example" }),
-      "code",
-    );
-    expect(asked.sentTo).toBe("s•••@somewhere.example");
-    expect(asked.codeLength).toBe(6);
-    expect(Date.parse(asked.expiresAt)).toBe(START + 10 * MINUTE);
-    // A real address that is not an official signs in to nothing, but only at the end.
-    const { emailedCode } = await samples(t.api);
-    step(await t.api.completeSignIn({ state: asked.state, code: emailedCode }), "not_an_official");
-  });
+describe.each(AUTHORITIES)(
+  "a code by e-mail only enrols or recovers a passkey (%s)",
+  (authorityId) => {
+    it("never opens a session: not a password, not a code, not an invitation", async () => {
+      const t = makeAuth(authorityId);
+      for (const method of ["password", "code", "invitation", "email_link"] as const) {
+        const e = await apiFailure(() =>
+          t.api.beginSignIn({ method: method as never, email: "someone@somewhere.example" }),
+        );
+        expect(e.code, method).toBe("invalid_argument");
+        expect(e.details[0]!.field, method).toBe("method");
+      }
+      await expect(t.api.getSession()).rejects.toMatchObject({ code: "unauthenticated" });
+    });
 
-  it("refuses a malformed address", async () => {
-    const t = makeAuth(authorityId);
-    const e = await apiFailure(() =>
-      t.api.beginSignIn({ method: "code", email: "not-an-address" }),
-    );
-    expect(e.code).toBe("invalid_argument");
-    expect(e.details[0]!.field).toBe("email");
-  });
+    it("recovers a passkey: the right code saves one, makes no session, and the passkey signs in", async () => {
+      const t = makeAuth(authorityId);
+      const officials = await t.api.demo!.listDemoOfficials();
+      const target = officials.find((o) => o.role === "analyst")!;
+      const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
+        /^oversight\./,
+        "",
+      );
+      const email = `${target.name.en
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => !/^(dr|mr|ms|mrs)\.?$/.test(w))
+        .join(".")}@${domain}`;
+      const asked = step(
+        await t.api.beginSignIn({ method: "passkey", email, recover: true }),
+        "code",
+      );
+      const { emailedCode } = await samples(t.api);
+      step(
+        await t.api.completeSignIn({ state: asked.state, code: emailedCode }),
+        "passkey_enrolled",
+      );
+      // The code opened nothing.
+      await expect(t.api.getSession()).rejects.toMatchObject({ code: "unauthenticated" });
+      // A reload of the same page answers the same.
+      step(
+        await t.api.completeSignIn({ state: asked.state, code: emailedCode }),
+        "passkey_enrolled",
+      );
+      // The way in is the passkey.
+      const begun = step(await t.api.beginPasskeyAuthentication({ email }), "passkey");
+      const assertion = await t.api.demo!.simulateAuthenticator({
+        state: begun.state,
+        idempotencyKey: key(),
+      });
+      step(
+        await t.api.finishPasskeyAuthentication({ state: begun.state, credential: assertion }),
+        "signed_in",
+      );
+      const me = await t.api.getSession();
+      expect(me.auth.method).toBe("passkey");
+    });
 
-  it("counts wrong codes and locks after five", async () => {
-    const t = makeAuth(authorityId);
-    const asked = step(
-      await t.api.beginSignIn({ method: "code", email: "someone@somewhere.example" }),
-      "code",
-    );
-    const left: (number | undefined)[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      const s = step(await t.api.completeSignIn({ state: asked.state, code: "999999" }), "code");
-      expect(s.wrong).toBe(true);
-      left.push(s.attemptsLeft);
-    }
-    expect(left).toEqual([4, 3, 2, 1]);
-    expect((await t.api.completeSignIn({ state: asked.state, code: "999999" })).step).toBe(
-      "locked",
-    );
-  });
+    it("asks a code for an address, and the right code of a stranger signs in to nothing", async () => {
+      const t = makeAuth(authorityId);
+      const asked = step(
+        await t.api.beginSignIn({
+          method: "passkey",
+          email: "someone@somewhere.example",
+          recover: true,
+        }),
+        "code",
+      );
+      expect(asked.sentTo).toBe("s•••@somewhere.example");
+      expect(asked.codeLength).toBe(6);
+      expect(Date.parse(asked.expiresAt)).toBe(START + 10 * MINUTE);
+      // A real address that is not an official signs in to nothing, but only at the end.
+      const { emailedCode } = await samples(t.api);
+      step(
+        await t.api.completeSignIn({ state: asked.state, code: emailedCode }),
+        "not_an_official",
+      );
+    });
 
-  it("locks the account of a real official after five wrong codes, whatever the state", async () => {
-    const t = makeAuth(authorityId);
-    const officials = await t.api.demo!.listDemoOfficials();
-    const target = officials.find((o) => o.role === "analyst")!;
-    const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
-      /^oversight\./,
-      "",
-    );
-    const email = `${target.name.en
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => !/^(dr|mr|ms|mrs)\.?$/.test(w))
-      .join(".")}@${domain}`;
-    const first = step(await t.api.beginSignIn({ method: "code", email }), "code");
-    expect(first.attemptsLeft).toBe(5);
-    for (let i = 0; i < 4; i += 1)
-      step(await t.api.completeSignIn({ state: first.state, code: "000001" }), "code");
-    // The count belongs to the account: a new sign-in for it starts with one attempt left.
-    const second = step(await t.api.beginSignIn({ method: "code", email }), "code");
-    expect(second.attemptsLeft).toBe(1);
-    const locked = step(
-      await t.api.completeSignIn({ state: second.state, code: "000002" }),
-      "locked",
-    );
-    expect(Date.parse(locked.until)).toBe(START + 15 * MINUTE);
-    // A new sign-in for the same account is locked at once, with the time it ends.
-    expect(step(await t.api.beginSignIn({ method: "code", email }), "locked").until).toBe(
-      locked.until,
-    );
-    t.advance(16 * MINUTE);
-    expect(step(await t.api.beginSignIn({ method: "code", email }), "code").attemptsLeft).toBe(5);
-  });
-});
+    it("refuses a malformed address", async () => {
+      const t = makeAuth(authorityId);
+      const e = await apiFailure(() =>
+        t.api.beginSignIn({ method: "passkey", email: "not-an-address", recover: true }),
+      );
+      expect(e.code).toBe("invalid_argument");
+      expect(e.details[0]!.field).toBe("email");
+    });
+
+    it("counts wrong codes and locks after five", async () => {
+      const t = makeAuth(authorityId);
+      const asked = step(
+        await t.api.beginSignIn({
+          method: "passkey",
+          email: "someone@somewhere.example",
+          recover: true,
+        }),
+        "code",
+      );
+      const left: (number | undefined)[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const s = step(await t.api.completeSignIn({ state: asked.state, code: "999999" }), "code");
+        expect(s.wrong).toBe(true);
+        left.push(s.attemptsLeft);
+      }
+      expect(left).toEqual([4, 3, 2, 1]);
+      expect((await t.api.completeSignIn({ state: asked.state, code: "999999" })).step).toBe(
+        "locked",
+      );
+    });
+
+    it("locks the account of a real official after five wrong codes, whatever the state", async () => {
+      const t = makeAuth(authorityId);
+      const officials = await t.api.demo!.listDemoOfficials();
+      const target = officials.find((o) => o.role === "analyst")!;
+      const domain = (await t.api.getSignInContext()).authority.hosts.officials.replace(
+        /^oversight\./,
+        "",
+      );
+      const email = `${target.name.en
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => !/^(dr|mr|ms|mrs)\.?$/.test(w))
+        .join(".")}@${domain}`;
+      const first = step(
+        await t.api.beginSignIn({ method: "passkey", email, recover: true }),
+        "code",
+      );
+      expect(first.attemptsLeft).toBe(5);
+      for (let i = 0; i < 4; i += 1)
+        step(await t.api.completeSignIn({ state: first.state, code: "000001" }), "code");
+      // The count belongs to the account: a new sign-in for it starts with one attempt left.
+      const second = step(
+        await t.api.beginSignIn({ method: "passkey", email, recover: true }),
+        "code",
+      );
+      expect(second.attemptsLeft).toBe(1);
+      const locked = step(
+        await t.api.completeSignIn({ state: second.state, code: "000002" }),
+        "locked",
+      );
+      expect(Date.parse(locked.until)).toBe(START + 15 * MINUTE);
+      // A new sign-in for the same account is locked at once, with the time it ends.
+      expect(
+        step(await t.api.beginSignIn({ method: "passkey", email, recover: true }), "locked").until,
+      ).toBe(locked.until);
+      t.advance(16 * MINUTE);
+      expect(
+        step(await t.api.beginSignIn({ method: "passkey", email, recover: true }), "code")
+          .attemptsLeft,
+      ).toBe(5);
+    });
+  },
+);
 
 describe.each(AUTHORITIES)("limits and hosts (%s)", (authorityId) => {
   it("allows ten sign-in calls a minute, then answers resource_exhausted with a wait", async () => {

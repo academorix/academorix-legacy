@@ -146,6 +146,63 @@ describe("the adapter's shape", () => {
     expect(calls).toBe(0);
   });
 
+  it("rejects every call of the sign-in conversation with NotAvailableError(provider-side) and sends nothing", async () => {
+    let calls = 0;
+    const api = createHttpOversightApi({
+      fetch: (async () => {
+        calls += 1;
+        return new Response("{}");
+      }) as unknown as typeof fetch,
+    });
+    const providerSide = (Object.keys(OVERSIGHT_ROUTES) as OversightMethod[]).filter(
+      (m) => OVERSIGHT_ROUTES[m].providerSide,
+    );
+    // The conversation lives on the sign-in host; none of it is an endpoint of this API.
+    for (const m of [
+      "beginSignIn",
+      "completeSignIn",
+      "beginPasskeyAuthentication",
+      "finishPasskeyAuthentication",
+      "submitSecondFactor",
+      "beginPasskeyRegistration",
+      "finishPasskeyRegistration",
+      "listMyPasskeys",
+      "removePasskey",
+      "beginStepUp",
+      "beginPortalSignIn",
+      "completePortalSignIn",
+      "requestNewInvitation",
+    ] as const)
+      expect(providerSide, m).toContain(m);
+    for (const m of providerSide) {
+      const e = await (api as unknown as Record<string, (i?: unknown) => Promise<unknown>>)[m]!(
+        {},
+      ).catch((x: unknown) => x);
+      expect(e, m).toBeInstanceOf(NotAvailableError);
+      expect((e as NotAvailableError).why, m).toBe("provider-side");
+      expect(isRetryableError(e), m).toBe(false);
+    }
+    // The real step-up call is not the conversation: it is a request.
+    expect(OVERSIGHT_ROUTES.completeStepUp.providerSide).toBeUndefined();
+    expect(calls).toBe(0);
+  });
+
+  it("offers buildSignInRedirect, which the fixture adapter does not", () => {
+    const api = createHttpOversightApi({
+      fetch: createMockFetch(),
+      signIn: { authOrigin: "https://auth.academorix.online", random: (n) => new Uint8Array(n) },
+    });
+    const out = api.buildSignInRedirect!({
+      host: "Officials.NYSA.example:443",
+      returnTo: "/cases",
+    });
+    const url = new URL(out.url);
+    expect(url.origin).toBe("https://auth.academorix.online");
+    expect(url.searchParams.get("return")).toBe("officials.nysa.example");
+    expect(url.searchParams.get("state")).toBe(out.state);
+    expect(out.returnTo).toBe("/cases");
+  });
+
   it("answers an unreachable server with the typed network error, never a bare TypeError", async () => {
     const api = createHttpOversightApi({
       retry: false,

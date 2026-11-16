@@ -210,6 +210,7 @@
     "method": true,
     "provider": false,
     "email": false,
+    "recover": false,
     "invitation": false,
     "returnTo": false
    },
@@ -527,25 +528,17 @@
    "deprecated": false,
    "inputOptional": false,
    "inputFields": {
-    "state": true,
-    "code": false,
-    "passkey": false
+    "code": true
    },
    "input": {
     "type": "object",
     "properties": {
-     "state": {
-      "type": "string"
-     },
      "code": {
       "type": "string"
-     },
-     "passkey": {
-      "$ref": "#/$defs/PasskeyAssertion"
      }
     },
     "required": [
-     "state"
+     "code"
     ],
     "additionalProperties": false
    },
@@ -14692,8 +14685,8 @@
   "AssistantRunState": {
    "type": "string",
    "enum": [
-    "failed",
     "refused",
+    "failed",
     "running",
     "answered",
     "stopped"
@@ -15476,11 +15469,9 @@
    "type": "string",
    "enum": [
     "passkey",
-    "sso",
-    "invitation",
-    "code"
+    "sso"
    ],
-   "description": "How a session was started."
+   "description": "How a session was started. An official never uses a password (owner decision, 16 Nov 2026): the\nauthority's own single sign-on where it connected one (then it is required), otherwise a passkey.\nAn e-mailed link or code is never a way in: it only enrols or recovers a passkey, on the\nAcademorix sign-in host (spec 7.8.2), and an invitation is accepted, never signed in with."
   },
   "AuthStep": {
    "anyOf": [
@@ -15601,6 +15592,21 @@
      "properties": {
       "step": {
        "const": "signed_in"
+      },
+      "returnTo": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "step"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "step": {
+       "const": "passkey_enrolled"
       },
       "returnTo": {
        "type": "string"
@@ -16412,11 +16418,15 @@
     },
     "email": {
      "type": "string",
-     "description": "`code` and `passkey`: the person's address."
+     "description": "`passkey`: the person's address (the passkey options list that person's passkeys)."
+    },
+    "recover": {
+     "type": "boolean",
+     "description": "`passkey` with an address: the person lost their passkey. No passkey is asked for; a code is\nsent to the address (`code` step) that **enrols a new passkey** on the sign-in host. The code\nnever opens a session: signing in is a second, separate step with the new passkey."
     },
     "invitation": {
      "type": "string",
-     "description": "`invitation`: the token of an accepted invitation."
+     "description": "`sso`: the token of an accepted invitation the sign-in belongs to."
     },
     "returnTo": {
      "type": "string",
@@ -22335,9 +22345,9 @@
   "DeliveryState": {
    "type": "string",
    "enum": [
-    "failed",
     "queued",
     "sent",
+    "failed",
     "bounced"
    ]
   },
@@ -24486,9 +24496,9 @@
    "type": "string",
    "enum": [
     "expired",
-    "failed",
     "cancelled",
     "queued",
+    "failed",
     "running",
     "ready"
    ]
@@ -39665,9 +39675,9 @@
      "type": "string",
      "enum": [
       "expired",
-      "failed",
       "cancelled",
       "queued",
+      "failed",
       "running",
       "ready"
      ],
@@ -48651,57 +48661,31 @@
   "StepUpChallenge": {
    "type": "object",
    "properties": {
-    "state": {
-     "type": "string"
-    },
     "purpose": {
      "$ref": "#/$defs/StepUpPurpose"
     },
     "methods": {
      "type": "array",
      "items": {
-      "$ref": "#/$defs/StepUpMethod"
+      "const": "code"
      },
-     "description": "What the caller may prove with."
+     "description": "What the caller may prove with: a second-factor code."
     },
     "codeLength": {
      "type": "number"
-    },
-    "passkey": {
-     "anyOf": [
-      {
-       "$ref": "#/$defs/PasskeyRequestOptions"
-      },
-      {
-       "type": "null"
-      }
-     ],
-     "description": "Options for `navigator.credentials.get`, when `passkey` is among `methods`."
-    },
-    "expiresAt": {
-     "type": "string"
     },
     "attemptsLeft": {
      "type": "number"
     }
    },
    "required": [
-    "state",
     "purpose",
     "methods",
     "codeLength",
-    "passkey",
-    "expiresAt",
     "attemptsLeft"
    ],
-   "additionalProperties": false
-  },
-  "StepUpMethod": {
-   "type": "string",
-   "enum": [
-    "passkey",
-    "code"
-   ]
+   "additionalProperties": false,
+   "description": "What a screen needs to ask for a step-up: the purpose it was asked for and how long the code is.\nProvider-side (the server has no begin: the code field needs nothing from it); the fixture\nanswers it so the demo can say how many attempts are left."
   },
   "StepUpPurpose": {
    "type": "string",
@@ -48772,22 +48756,6 @@
       "outcome",
       "until",
       "reason"
-     ],
-     "additionalProperties": false
-    },
-    {
-     "type": "object",
-     "properties": {
-      "outcome": {
-       "const": "failed"
-      },
-      "reference": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "outcome",
-      "reference"
      ],
      "additionalProperties": false
     }

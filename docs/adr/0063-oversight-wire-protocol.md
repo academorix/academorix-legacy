@@ -34,7 +34,10 @@ of 16 Nov asked Oversight to pick one.
    keeps the file and the table equal. A client keeps a code it does not know and shows the server's message.
 3. **Step-up.** `reauth_required` is the platform's `step_up_required` (`permission_denied`, 403, the
    10-minute window of `services/lib/step-up.ts`), with the purpose in `details.fields`. Not
-   `operator_step_up_required`, which is Ops'.
+   `operator_step_up_required`, which is Ops'. A step-up takes a second-factor code only
+   (`POST /identity/me/step-up { code }`).
+   *The stable code names for "needs a fresh step-up" and `realm_second_factor_required` are the sign-in
+   session's to confirm (spec "Open questions to the sign-in session").*
 4. **Request id.** The client sends `X-Request-Id` (a UUID) on every call; the server echoes it and makes one
    when absent. `Accept-Language` carries the screen's language.
 5. **`Idempotency-Key`** on every write, made per user intent (`useIntentKey`). The server keeps a completed
@@ -47,7 +50,9 @@ of 16 Nov asked Oversight to pick one.
    and `If-Match`); a stale one is `aborted`, 409, reason `stale_revision`: reload and decide again.
 7. **`X-Oversight-Request: 1`** on every call that is not a `GET`, with the host-only, `SameSite=Lax` realm
    cookie (ADR 0056); a write without it, or from another `Origin`, is `permission_denied`, reason `csrf`. No
-   request carries a token, authority id or role.
+   request carries a token, authority id or role. The sign-in conversation is not part of this wire: it is the
+   identity provider's, on `auth.`; the client only redirects there (`buildSignInRedirect`, PKCE) and the
+   route table marks those calls `providerSide`.
 8. **Cursor paging.** `?limit=` (1 to 100, default 25) and `?cursor=`; the answer is `{ items, nextCursor?,
    total }`; the cursor is an opaque keyset, never read or built by a client; a foreign cursor is `invalid_argument`.
 9. **`202`.** A governed write may answer `202` with a `PendingApprovalAnswer` (ADR 0065); an asynchronous call
@@ -89,6 +94,6 @@ The catalogue owner objects to 168 codes in one block; Encore adds first-class `
 ## Open questions
 
 1. Register all 168 codes, or merge near-duplicates first (build lane)?
-2. `docs/specs/oversight-api.md` 7.8.2 still lists `code` (an e-mailed code) and `invitation` as ways to start
-   a session; ADR 0057 says an e-mailed link or code only enrols or recovers a passkey. The contract's
-   `AuthMethod` must narrow when the realm sign-in lands (sign-in session); the owner decides outside reviewers.
+2. **Resolved (16 Nov, A2):** `AuthMethod` is `sso | passkey` and spec 7.8.2 says an e-mailed code only enrols
+   or recovers a passkey (the `passkey_enrolled` step; no session). How an outside reviewer without a directory
+   gets their first passkey is the sign-in session's page on `auth.`; the owner still decides who may be one.

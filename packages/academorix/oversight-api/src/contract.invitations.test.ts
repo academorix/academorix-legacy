@@ -101,7 +101,8 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     step(await t.api.completeSignIn(back), "signed_in");
     const session = await t.api.getSession();
     expect(session.official.role).toBe("analyst");
-    expect(session.auth.method).toBe("invitation");
+    // Signing in with an invitation is the authority's single sign-on, never a method of its own.
+    expect(session.auth.method).toBe("sso");
     // It was used: the link says so now, and accepting it again says so.
     expect(await t.api.getInvitation({ token: open })).toEqual({ state: "used" });
     expect((await t.api.acceptInvitation({ token: open, idempotencyKey: key() })).step).toBe(
@@ -122,10 +123,24 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
     );
     expect(asked.sentTo).toBe("r•••@partner.example");
     const { emailedCode } = await t.api.demo!.getDemoAuthSamples();
-    step(await t.api.completeSignIn({ state: asked.state, code: emailedCode }), "signed_in");
+    // The code only enrols a passkey: no session, and the invitation is used up.
+    step(await t.api.completeSignIn({ state: asked.state, code: emailedCode }), "passkey_enrolled");
+    expect((await apiFailure(() => t.api.getSession())).code).toBe("unauthenticated");
+    expect(await t.api.getInvitation({ token: outside })).toEqual({ state: "used" });
+    // The way in is the passkey.
+    const begun = step(await t.api.beginPasskeyAuthentication({}), "passkey");
+    const assertion = await t.api.demo!.simulateAuthenticator({
+      state: begun.state,
+      officialId: (await t.api.demo!.listDemoOfficials()).find((o) => o.role === "auditor")!.id,
+      idempotencyKey: key(),
+    });
+    step(
+      await t.api.finishPasskeyAuthentication({ state: begun.state, credential: assertion }),
+      "signed_in",
+    );
     const session = await t.api.getSession();
     expect(session.official.role).toBe("auditor");
-    expect(session.auth.method).toBe("invitation");
+    expect(session.auth.method).toBe("passkey");
   });
 
   it("answers invitation_expired and invitation_used as steps, never as errors", async () => {
@@ -145,16 +160,11 @@ describe.each(AUTHORITIES)("invitations (%s)", (authorityId) => {
   it("signs in with an accepted invitation through beginSignIn, and not before it is accepted", async () => {
     const t = makeAuth(authorityId);
     const { open } = await samples(t);
-    const e = await apiFailure(() => t.api.beginSignIn({ method: "invitation", invitation: open }));
+    const e = await apiFailure(() => t.api.beginSignIn({ method: "sso", invitation: open }));
     expect(e.code).toBe("failed_precondition");
     expect(e.reason).toBe("invitation_not_accepted");
     await t.api.acceptInvitation({ token: open, idempotencyKey: key() });
-    expect((await t.api.beginSignIn({ method: "invitation", invitation: open })).step).toBe(
-      "redirect",
-    );
-    expect(
-      (await apiFailure(() => t.api.beginSignIn({ method: "invitation" }))).details[0]!.field,
-    ).toBe("invitation");
+    expect((await t.api.beginSignIn({ method: "sso", invitation: open })).step).toBe("redirect");
   });
 
   it("asks the inviter for a new link: only for an expired one, once", async () => {

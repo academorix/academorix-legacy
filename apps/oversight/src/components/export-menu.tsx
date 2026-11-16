@@ -2,8 +2,11 @@ import type { OversightSession } from "@academorix/oversight-api";
 import { useRecordReportExport } from "@academorix/oversight-api/react";
 import { ArrowDownToLine, ChevronDown, Printer } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
+import { useEffect, useRef, useState } from "react";
 
 import { MenuButton } from "@/components/menu-button";
+import { PrintSheet } from "@/components/print-sheet";
+import { useReportPrint } from "@/components/report-print";
 import { downloadText } from "@/lib/download";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -15,8 +18,9 @@ import { notify } from "@/lib/notify";
  * (`session.can.exportReports`). Choosing "Download as CSV" records the export (one line of the
  * exports log and one of the audit log, written by the server) and then saves a sample file
  * made from what the screen already shows, so a figure that was cut or banded is cut or banded in
- * the file too. "Print or save as PDF" is there only on a screen that has a print page. The demo
- * makes no other file.
+ * the file too. "Print or save as PDF" records the export as a PDF and opens the print dialogue on
+ * a print page made from the same table (`components/print-sheet.tsx`: A4, the authority and the
+ * as-of line at the head, no app chrome). The demo makes no other file.
  */
 
 export type ExportSurface =
@@ -29,7 +33,12 @@ export type ExportSurface =
   | "rulebook"
   | "roles"
   | "approvals"
-  | "bands";
+  | "bands"
+  | "cases";
+
+/** The id `recordReportExport` knows a screen's export by (Cases is a catalogue report's own). */
+const reportIdOf = (surface: ExportSurface) =>
+  surface === "cases" ? "cases_enforcement" : `export_${surface}`;
 
 export interface ExportTable {
   head: readonly string[];
@@ -55,7 +64,7 @@ export function toCsv({ head, rows }: ExportTable): string {
 export function useSurfaceExport(session: OversightSession, surface: ExportSurface) {
   const { t, td } = useI18n();
   const record = useRecordReportExport();
-  const id = `export_${surface}`;
+  const id = reportIdOf(surface);
   const report = td(`oversight.report.${id}.title`, id);
   return {
     allowed: session.can.exportReports,
@@ -80,7 +89,6 @@ export function ExportMenu({
   surface,
   build,
   fileName,
-  print,
 }: {
   session: OversightSession;
   surface: ExportSurface;
@@ -88,35 +96,45 @@ export function ExportMenu({
   build: (() => ExportTable) | null;
   /** The file's name without its ending. */
   fileName: string;
-  /**
-   * Only on a screen that has a print page (`useReportPrint`): adds "Print or save as PDF",
-   * which records the export as a PDF and then opens the print dialogue.
-   */
-  print?: () => void;
 }) {
   const { t } = useI18n();
   const exporting = useSurfaceExport(session, surface);
   const record = useRecordReportExport();
+  const print = useReportPrint();
+  // The table being printed: mounted as the print page, printed once it is in the document, and
+  // taken away when the dialogue is done (printed or cancelled).
+  const [sheet, setSheet] = useState<ExportTable | null>(null);
+  const printNow = useRef(print);
+  printNow.current = print;
+  useEffect(() => {
+    if (!sheet) return;
+    const done = () => setSheet(null);
+    window.addEventListener("afterprint", done, { once: true });
+    printNow.current();
+    return () => window.removeEventListener("afterprint", done);
+  }, [sheet]);
   if (!exporting.allowed) return null;
-  const printIt = () =>
+  const printIt = () => {
+    if (!build) return;
     record.mutate(
-      { reportId: `export_${surface}`, format: "pdf" },
+      { reportId: reportIdOf(surface), format: "pdf" },
       {
         onSuccess: () => {
-          notify.success(t("oversight.export.recorded", { report: exporting.report }));
-          print?.();
+          notify.success(t("oversight.export.printed", { report: exporting.report }));
+          setSheet(build());
         },
         onError: () => notify.error(t("oversight.export.failed")),
       },
     );
+  };
   const label = t("oversight.export.label", { report: exporting.report });
-  return (
+  const menu = (
     <MenuButton
       label={label}
       renderTrigger={(open) => (
         <Button
           aria-label={label}
-          isDisabled={!build && !print}
+          isDisabled={!build}
           isPending={exporting.isPending || record.isPending}
           size="sm"
           variant="secondary"
@@ -137,12 +155,18 @@ export function ExportMenu({
           <Label>{t("oversight.export.csv")}</Label>
         </Dropdown.Item>
       ) : null}
-      {print ? (
+      {build ? (
         <Dropdown.Item id="pdf" textValue={t("oversight.export.pdf")} onAction={printIt}>
           <Printer aria-hidden className="size-4" />
           <Label>{t("oversight.export.pdf")}</Label>
         </Dropdown.Item>
       ) : null}
     </MenuButton>
+  );
+  return (
+    <>
+      {menu}
+      {sheet ? <PrintSheet session={session} table={sheet} title={exporting.report} /> : null}
+    </>
   );
 }

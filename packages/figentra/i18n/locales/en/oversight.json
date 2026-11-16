@@ -2380,6 +2380,7 @@
   "oversight.export.failed": "The export could not be recorded, so no file was made. Try again.",
   "oversight.export.label": "Export {report}",
   "oversight.export.pdf": "Print or save as PDF",
+  "oversight.export.printed": "{report} sent to the print page, and the export is a line in the exports log and the audit log.",
   "oversight.export.recorded": "{report} exported: a sample file was saved, and the export is a line in the exports log and the audit log.",
   "oversight.facility.changing_rooms": "Changing rooms",
   "oversight.facility.courts": "{count, plural, one {# {sport} court} other {# {sport} courts}}",

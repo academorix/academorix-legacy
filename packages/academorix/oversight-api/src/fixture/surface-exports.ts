@@ -6,7 +6,8 @@ import type { ReportFormat } from "../contracts/reports";
  * button records through `recordReportExport` under one of these ids. They are lines of the same
  * record of exports as a catalogue report's, but they are not cards of the catalogue (the
  * catalogue's counts do not change). The demo makes no file on the server: the app saves a sample
- * file made from what the screen already shows.
+ * file made from what the screen already shows, and a print page (PDF through the browser's print
+ * dialogue) made from the same table; both are recorded as one line each.
  *
  * A safeguarding export holds counts and times only, never a child's reference, an academy that
  * the safeguarding lead alone may see, or a case's detail.
@@ -23,7 +24,8 @@ export interface SurfaceExportSeed {
   countsAndTimesOnly?: true;
 }
 
-const CSV: readonly ReportFormat[] = ["csv"];
+/** A file made on the device, and the print page made from the same table. */
+const CSV: readonly ReportFormat[] = ["csv", "pdf"];
 
 export const SURFACE_EXPORTS: readonly SurfaceExportSeed[] = [
   {

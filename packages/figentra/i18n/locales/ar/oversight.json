@@ -2380,6 +2380,7 @@
   "oversight.export.failed": "تعذّر تسجيل التصدير فلم يُنشأ ملف. حاول مرة أخرى.",
   "oversight.export.label": "تصدير {report}",
   "oversight.export.pdf": "طباعة أو حفظ بصيغة PDF",
+  "oversight.export.printed": "أُرسل «{report}» إلى صفحة الطباعة، وتسجَّل عملية التصدير في سجل التصدير وسجل التدقيق.",
   "oversight.export.recorded": "تم تصدير {report}: حُفظ ملف نموذجي، وصار التصدير سطرًا في سجل التصدير وفي سجل التدقيق.",
   "oversight.facility.changing_rooms": "غرف تبديل الملابس",
   "oversight.facility.courts": "{count, plural, one {ملعب {sport} واحد} two {ملعبا {sport}} few {# ملاعب {sport}} many {# ملعب {sport}} other {# ملعب {sport}}}",

@@ -1,5 +1,5 @@
 import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-api";
-import { useCases, useRecordReportExport } from "@academorix/oversight-api/react";
+import { useCases } from "@academorix/oversight-api/react";
 import { Plus } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
@@ -16,6 +16,7 @@ import {
 } from "@/components/case-kit";
 import { CaseOpenSheet } from "@/components/case-open-sheet";
 import { EntityLink } from "@/components/entity-link";
+import { ExportMenu, type ExportTable } from "@/components/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
@@ -31,7 +32,6 @@ import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -153,8 +153,10 @@ function useColumns(): ResourceColumn<CaseRow>[] {
 }
 
 export function CasesScreen({ session }: { session: OversightSession }) {
-  const { t, td, text } = useI18n();
+  const { t, text } = useI18n();
   const { n } = useFmt();
+  const names = useNames();
+  const words = useCaseWords();
   const navigate = useNavigate();
   const drawers = useDrawers();
   const [params, setParams] = useSearchParams();
@@ -169,7 +171,6 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     ownerParam === ANY_OWNER
       ? undefined
       : (ownerParam ?? (session.can.issueCaseSteps ? session.official.id : undefined));
-  const record = useRecordReportExport();
   const routeSheet = useRouteSheet();
   const opening = routeSheet.sheet?.name === "open-case";
   const columns = useColumns();
@@ -249,6 +250,31 @@ export function CasesScreen({ session }: { session: OversightSession }) {
     closed: s?.closedThisYear ?? 0,
   };
 
+  // What the list shows, as a table for the CSV and the print page (no person, no child).
+  const rowsOnScreen = cases.data?.items;
+  const exportCases = rowsOnScreen
+    ? (): ExportTable => ({
+        head: [
+          t("oversight.drawer.case.label"),
+          t("oversight.drawer.academy.label"),
+          t("oversight.export.col.office"),
+          t("oversight.cases.col.standard"),
+          t("oversight.cases.col.step"),
+          t("oversight.cases.col.deadline"),
+          t("oversight.cases.col.owner"),
+        ],
+        rows: rowsOnScreen.map((row) => [
+          row.id,
+          text(row.academy.name),
+          names.office(row.officeId),
+          words.standard(row.standardKey),
+          t(`oversight.case.step.${row.step}`),
+          row.nextDeadline ? words.deadline(row.nextDeadline) : t("oversight.case.noDeadline"),
+          text(row.owner.name),
+        ]),
+      })
+    : null;
+
   const rowActions: RowAction<CaseRow>[] = [
     {
       id: "page",
@@ -264,32 +290,7 @@ export function CasesScreen({ session }: { session: OversightSession }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ActionLink href="/cases/ladder">{t("oversight.case.ladderLink")}</ActionLink>
-            {session.can.exportReports ? (
-              <Button
-                isPending={record.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() =>
-                  record.mutate(
-                    { reportId: "cases_enforcement", format: "csv" },
-                    {
-                      onSuccess: () =>
-                        notify.success(
-                          t("oversight.cases.export.recorded", {
-                            report: td(
-                              "oversight.report.cases_enforcement.title",
-                              "cases_enforcement",
-                            ),
-                          }),
-                        ),
-                      onError: () => notify.error(t("oversight.cases.export.failed")),
-                    },
-                  )
-                }
-              >
-                {t("oversight.cases.export")}
-              </Button>
-            ) : null}
+            <ExportMenu build={exportCases} fileName="cases" session={session} surface="cases" />
             {cases.data?.canIssueSteps ? (
               <Button size="sm" variant="primary" onPress={() => routeSheet.open("open-case")}>
                 <Plus aria-hidden className="size-4" />

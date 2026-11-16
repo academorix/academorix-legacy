@@ -136,18 +136,23 @@ describe.each(AUTHORITIES)("screen exports (%s)", (authorityId) => {
     const log = await api.listReportExports();
     expect(log.items.filter((l) => l.reportId === "export_national")).toHaveLength(1);
 
-    expect(
-      isApiError(
-        await failure(() =>
-          api.recordReportExport({
-            reportId: "export_register",
-            format: "pdf",
-            idempotencyKey: key(),
-          }),
-        ),
-        "invalid_argument",
-      ),
-    ).toBe(true);
+    // The print page of a screen is recorded as a PDF, with the same suppression note as the CSV.
+    const printed = await api.recordReportExport({
+      reportId: "export_register",
+      format: "pdf",
+      idempotencyKey: key(),
+    });
+    expect(printed).toMatchObject({ reportId: "export_register", format: "pdf" });
+    for (const format of ["xlsx", "docx"] as const) {
+      const refused = await failure(() =>
+        api.recordReportExport({
+          reportId: "export_register",
+          format: format as never,
+          idempotencyKey: key(),
+        }),
+      );
+      expect(isApiError(refused, "invalid_argument")).toBe(true);
+    }
     expect(
       isApiError(
         await failure(() =>

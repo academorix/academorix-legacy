@@ -1713,9 +1713,19 @@ screen that left is simply dropped.
 
 ### 7.7 Retries
 
-The client retries a **read** twice on `unavailable` and `aborted` (network failures included) and never
-on any other code; `Retry-After` on `429` is shown to the person, not slept. It never retries a
-**write** by itself: the person presses again, and the intent's key makes that safe (7.4).
+**One owner per failure.** The HTTP transport (`src/http/transport.ts`) retries a **read** (`GET`) and nothing else:
+once by default (`retry.retries`, at most twice) on `502`, `503`, `504`, a network failure (offline, DNS, reset) and a
+timeout, after a backoff of 300 ms doubling to 4 s with jitter. A `Retry-After` on such an answer replaces the backoff
+when it is 5 seconds or less; a longer one is not slept, the error carries `retryAfterSeconds` and is final. It never
+retries a **write** by itself: the person presses again, and the intent's key makes that safe (7.4). A `429` is never
+retried (the person is shown the wait), nor is any `4xx`, a `500` or an `aborted` answer.
+
+An error the transport owned (retried until its limit, or refused for a long `Retry-After`) is marked `retryHandled` and
+carries `attempts`, and `isRetryableError`, the rule behind react-query's `retry` in `react/hooks.ts`, refuses it. So a
+failing read is sent `1 + retries` times in all (twice by default), never `(1 + retries) x 3`. What the transport did not
+retry is still react-query's rule (twice, on `unavailable` and `aborted`): a read that is not a `GET`, an `aborted`
+answer, and any call through an adapter that has no transport retry (the fixture, or `retry: false`). A cancelled call
+(`CancelledError`) is never retried by either.
 
 ### 7.8 Session, sign-in and step-up
 
@@ -1911,6 +1921,45 @@ and `202` for a held write, then calling the fixture. `createMockFetch()` wraps 
 The adapter's tests run against it; the service's handlers answer the same way. It simulates one world (the
 fixture's), not many sessions, and no rate limit of its own beyond the fixture's: a test asks for any failure with
 `inject(method, error)`.
+
+#### The HTTP adapter
+
+`src/http/adapter.ts` (`createHttpOversightApi`) builds every call of `OVERSIGHT_METHOD_DOMAINS` from its `RouteSpec`; there
+is no hand-written body per call. `buildRequest(method, input)` reads the route: `pathFor` fills the path, the `query`
+fields go in the query string (an array is repeated, a `Date` is its ISO string, a boolean `true` or `false`, a number its
+decimal text, `undefined` and `null` are skipped: `encodeQuery`), the `body` fields go in the JSON body (the whole input for
+a union), `idempotencyKey` becomes the `Idempotency-Key` header (never a body field) and `revision` also becomes `If-Match`
+on a route that lists it. The transport adds `X-Request-Id`, `Accept-Language` and, on every call that is not a `GET`,
+`X-Oversight-Request: 1`. Domain grouping is unchanged, so `composeOversightApi` keeps working.
+
+| Behaviour | |
+| --- | --- |
+| Session | the browser's: `credentials: "include"` and nothing else. The adapter never reads, stores or sends a token, never touches `document.cookie`, and puts no cookie, request id or CSRF header on a signed object-store URL |
+| Answers | `2xx` is the body; `204` is `undefined`; `202` is the body (a job to poll, or a `PendingApprovalAnswer`: a governed route answering `202` with anything else is refused as `unavailable` / `bad_response`); a body that is not JSON on a `2xx` is `unavailable` / `bad_response`; every failure goes through `apiErrorFromWire`, with the client's request id added when the server sent none |
+| `demo` | `null`. The one call the server does not have (`demoOnly`: `setInspectorDeviceOffline`) rejects with `NotAvailableError` and sends nothing |
+| Timeout, abort | each attempt has `timeoutMs` (default 30 s): a timeout is the typed network error (`unavailable`, `kind: "network"`); the caller's `signal` rejects with `CancelledError` (7.6) |
+| Retries | 7.7 |
+| A 401 | the call rejects with the `ApiError` and `onUnauthenticated(reason)` is called, once for a burst of 401s (those less than 2 s apart), with the 401's `session_expired`, `session_idle` or `session_revoked`. Not for a public route or the session probes (`getSession`, `getPortalSession`), whose 401 is their own answer. The app refreshes the session query and the sign-in shows in place |
+| Polled jobs | `getExport` keeps the last answer and its `ETag` (the header, else the job's `etag`) per export and sends `If-None-Match`; a `304` answers the kept job. The kept answers are dropped by a sign-out |
+| Bytes | not calls: `uploadBytes` and `fetchDownload` (`src/core/transfer.ts`) speak to the signed URL of the object store with `XMLHttpRequest` (progress and abort of a `PUT` in a browser) or `fetch`, parts and resume included, and send only the ticket's headers |
+| `strict` | refuses an input field the route has no place for (on in tests and in development) instead of dropping it |
+
+Configuration of the app (`apps/oversight/src/lib/backend.ts`, read when the app is built):
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_OVERSIGHT_DATA` | `fixture` (default): the demo on sample data, the fixture adapter loaded by a dynamic import; `http`: the real server for every call and **no fixture code in the build** (`check-no-fixtures --dist` fails a build that holds any) |
+| `VITE_OVERSIGHT_API_URL` | the API's base, default `/api` (the page's host proxies it, so the cookie is first-party) |
+| `VITE_OVERSIGHT_MOCK=1` | development only, with `VITE_OVERSIGHT_DATA=http`: the page serves the mock server (the fixture behind this protocol) instead of a network, to try the HTTP adapter in a browser without a backend. Not the production path; the session lives in memory, so a page reload signs out |
+
+**Tests.** `http.transport.test.ts` (headers per verb, request id, retries and who owns them, `Retry-After`, timeout, abort,
+the 401 callback, the status map, `202`, `204`, `304`, the query table), `http.adapter.test.ts` (what a call sends, the
+demo's call, `If-Match`, a held write, a cancelled write that does not commit, the polled job), `http.transfer.test.ts`
+(signed `PUT` with progress and abort, resumable parts, signed download, against a local server) and
+`http.parity.test.ts`: every call of the contract through the adapter and the mock server, compared with the same call made
+directly on an identical fixture world (280 of the 281 calls answer the same value as the fixture; the one not driven is
+`setInspectorDeviceOffline`, which the adapter rejects by design).
+
 
 ## 8. Files and exports
 

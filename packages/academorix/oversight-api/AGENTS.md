@@ -62,15 +62,30 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    dependency); keep a contract type plain (interfaces, unions, `Page<T>`, records) so its schema stays exact.
 12. **The mock server answers the HTTP form from the fixture** (`src/http/mock-server.ts`, `createMockServer`,
    `createMockFetch`, not part of the `./http` entry the app bundles). The HTTP adapter's tests run against it and
-   `services/oversight` mirrors it; error answers go through `errorToWire`, the inverse of `apiErrorFromWire`.
+   `services/oversight` mirrors it; error answers go through `errorToWire`, the inverse of `apiErrorFromWire`. It answers
+   `ETag` / `304` on `getExport`, takes a `basePath` (`/api`), and `inject(method, error)` makes a call fail.
+13. **The HTTP adapter is generic: it has no body per call.** `src/http/adapter.ts` builds every call from its `RouteSpec`
+   (`buildRequest`), `src/http/transport.ts` sends it (headers per verb, request id, timeout and abort, the status map
+   through `apiErrorFromWire`, `202` / `204` / `304`, the 401 callback once per burst). A new call is its route and nothing
+   else; never write a method of the adapter by hand. The transport owns the retry of a `GET` (once by default, at most twice;
+   never a write) and marks what it owned `retryHandled`, which `isRetryableError` refuses, so the two layers never multiply
+   (7.7). The adapter never reads, stores or sends a token (the cookie is the browser's), and puts nothing but the ticket's
+   own headers on a signed object-store URL. `api.demo` is `null`; `demoOnly` calls reject with `NotAvailableError`.
+14. **Parity is a test, not a hope.** `src/http.parity.test.ts` makes every call of the contract through the adapter and the
+   mock server and compares the answer with the same call on an identical fixture world (`http-parity-inputs.ts` has the
+   input of each call, built on both worlds; `http-parity-kit.ts` the worlds and sessions). A new call needs its entry (the
+   test fails for a call that is not answered the same, and for one that was never driven); a call made differently by two
+   worlds on purpose is scrubbed in `http.parity.test.ts` (`unrandom`) or its entry's `scrub`.
 
 ## Known gaps
 
-- The HTTP adapter (`src/http/index.ts`) is still the stub: every call answers `unavailable`. Its bodies (transport,
-  retries, cookies, uploads and downloads) are Wave 2 of `.claude/worktrees/OVERSIGHT-PRODUCTION-GAPS.md`; the route
-  table and the mock server are what it is built and tested against.
-- The mock server has no rate limit of its own (the fixture's limits apply), no `ETag` / `If-None-Match` for
-  `getExport`, and one world instead of many sessions.
+- The HTTP adapter is built and tested against the mock server (`http.*.test.ts`), not against `services/oversight`, which
+  does not exist. When it does, the shared suite of Wave 5 runs against it and any drift is fixed there.
+- The mock server has no rate limit of its own (the fixture's limits apply) and one world instead of many sessions. A
+  sign-in sets one cookie for one world; `inject` is the way to a 429, 503 or 401.
+- The sign-in screens use `startSignIn`, whose HTTP route signs the sample official in; the real conversation
+  (`beginSignIn`, `completeSignIn`, passkey, second factor, invitations) is built in the contract and the adapter but not yet in
+  the screens (Wave 3). The `answerAsIdentityProvider` and other `demo.*` calls do not exist over HTTP.
 
 ## PII
 

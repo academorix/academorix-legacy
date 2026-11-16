@@ -17,11 +17,16 @@ pnpm --filter @academorix/oversight test
 pnpm --filter @academorix/oversight build
 ```
 
+Data: `VITE_OVERSIGHT_DATA=fixture` (default) is the demo on sample data; `VITE_OVERSIGHT_DATA=http` calls the
+server (`VITE_OVERSIGHT_API_URL`, default `/api`) and the build holds no fixture code. To try the HTTP adapter in a browser
+with no backend (development only), add `VITE_OVERSIGHT_MOCK=1`: the page answers its own calls from the package's mock
+server. See `AGENTS.md` and `docs/specs/oversight-api.md` 7.9.
+
 ## How it is put together
 
 | Part | Where |
 | --- | --- |
-| Data | `@academorix/oversight-api`: screens call its hooks. `src/lib/backend.ts` builds the client and is the only file that imports an adapter |
+| Data | `@academorix/oversight-api`: screens call its hooks. `src/lib/backend.ts` builds the client (`loadApi`, awaited before the first render) and is the only file that imports an adapter; the fixture is loaded only in fixture mode |
 | Switches | `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture\|http` per domain (default `fixture`); see the package README |
 | Authority brand | `src/lib/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
 | Jurisdiction | `src/lib/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |

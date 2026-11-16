@@ -15,7 +15,7 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 | `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages and the calls of every domain in `OVERSIGHT_DOMAINS`: academies, inspections and the field app, cases and appeals, safeguarding, participation, calls, reports, requests, register, portal, assistant, set-up, standards, evidence, access, audit, settings, alerts, onboarding, the academy record and the academy's side), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
 | `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useAcademies`, `useScorecard`, `useInspections`, `usePlanInspection`, `useCases`, `useIssueCaseStep`, `useSafeguarding`, `useReports`, `useMinisterReport`, `useRequests`, `useRequestView`, `useRegisterSearch`, `usePortalHome`, `useAssistant`, `useStartSignIn`, `useDemo`, ...) |
 | `@academorix/oversight-api/fixture` | `createFixtureOversightApi`: the invented sample world behind the contract. It behaves like the server: session, reach, `not_found` outside reach, suppression, latency, forced errors, idempotent replay, writes kept in storage. Imported only by an app's backend file |
-| `@academorix/oversight-api/http` | `createHttpOversightApi`: the future Encore binding. Today every call answers `unavailable` |
+| `@academorix/oversight-api/http` | `createHttpOversightApi`: the real-server adapter, built from the route table (`OVERSIGHT_ROUTES`) with no body per call; `createTransport`, `buildRequest`, `encodeQuery`; the route helpers (`routeFor`, `matchRoute`, `pathFor`). `api.demo` is `null`. `./http/mock-server` is the fixture behind the same wire protocol (`createMockFetch`, `createMockServer`), for tests and for trying the adapter in a browser |
 
 ## One switch per domain
 
@@ -23,6 +23,11 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 switched to. An app reads the switches from its environment:
 `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http` (default `fixture`). Domains: see `OVERSIGHT_DOMAINS`.
 The demo extension (`api.demo`) exists only while the session domain is on the fixture adapter.
+
+An app can also go all the way: `createHttpOversightApi({ baseUrl: "/api", language, onUnauthenticated })` answers every
+call from the server, with no fixture in the bundle (`apps/oversight`: `VITE_OVERSIGHT_DATA=http`, and
+`VITE_OVERSIGHT_MOCK=1` in development to serve the mock server in the page). How a call travels, who retries it and
+what a 401 does: `docs/specs/oversight-api.md` 7.7 and 7.9.
 
 ## Calls that need no official's session
 

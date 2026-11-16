@@ -43,7 +43,7 @@ export function WordsList({
         return (
           <div
             className={`-mx-3 -my-2 min-w-0 px-3 py-2 ${
-              r.key === selectedKey ? "border-s-4 border-accent bg-surface-secondary ps-2" : ""
+              r.key === selectedKey ? "border-s-4 border-accent ps-2" : ""
             }`}
           >
             <p className="truncate text-sm font-semibold" dir="auto">
@@ -107,6 +107,7 @@ export function WordsList({
     <DataGrid<WordRow>
       aria-label={t("ops.words.listLabel")}
       columns={columns}
+      className="[&_tr[aria-selected=true]_td]:bg-accent-soft"
       contentClassName="w-full min-w-0 table-fixed"
       data={[...rows]}
       footer={

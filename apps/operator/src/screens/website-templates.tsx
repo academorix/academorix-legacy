@@ -28,6 +28,7 @@ import {
 } from "@/components/website/template-card";
 import { LoadFailed, NoWebsiteAccess, TemplatesSkeleton } from "@/components/website/states";
 import { useI18n } from "@/lib/i18n";
+import { listJoin } from "@/lib/list-join";
 import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
 import {
   countTemplates,
@@ -207,7 +208,11 @@ function TemplatesReady({
       width: 120,
       cell: (c) => <StatusChip status={c.status} />,
     },
-    { id: "suits", header: t("ops.templates.suits"), cell: (c) => suitsOf(c.sports).join(", ") },
+    {
+      id: "suits",
+      header: t("ops.templates.suits"),
+      cell: (c) => listJoin(suitsOf(c.sports), locale),
+    },
     {
       id: "sections",
       header: t("ops.templates.col.sections"),

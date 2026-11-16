@@ -20,15 +20,7 @@ import type { ComponentType, ReactNode } from "react";
 import { StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import {
-  FrameRow,
-  ROW,
-  ROW_ON,
-  ROW_PRESS,
-  RowMark,
-  SectionList,
-  type SectionAction,
-} from "./section-list";
+import { FrameRow, ROW, ROW_ON, RowMark, SectionList, type SectionAction } from "./section-list";
 import { isHome } from "./website-model";
 
 /*
@@ -48,6 +40,11 @@ export type Selection =
   | null;
 
 export type PageAction = "rename" | "up" | "down" | "hide" | "show" | "remove";
+
+/** A page row's button: name at the start, address at the end (written out, never merged with the
+ *  section rows' column layout, whose `justify-center` would win over `justify-between`). */
+const PAGE_PRESS =
+  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-control px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function PagesTab({
   doc,
@@ -226,7 +223,7 @@ function PageRow({
       <Icon aria-hidden className="size-4 shrink-0 text-muted" />
       <button
         aria-current={isOpen ? "page" : undefined}
-        className={clsx(ROW_PRESS, "min-h-7 flex-row items-center justify-between gap-2")}
+        className={PAGE_PRESS}
         type="button"
         onClick={onOpen}
       >

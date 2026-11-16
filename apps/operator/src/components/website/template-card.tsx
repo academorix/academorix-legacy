@@ -15,6 +15,7 @@ import type { SiteTemplateColour } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import { listJoin } from "@/lib/list-join";
 import { sportLabel } from "@/lib/sport-label";
 import { shortDay } from "@/lib/website-dates";
 import { sectionsLine, TEMPLATE_TINTS, type TemplateCard as Card } from "@/lib/templates-view";
@@ -147,7 +148,7 @@ export function LanguageChips({ ready }: { ready: Card["ready"] }) {
 }
 
 export function TemplateCardView({ card, actions }: { card: Card; actions: CardActions }) {
-  const { t, format } = useI18n();
+  const { t, format, locale } = useI18n();
   const suits = useSuits()(card.sports);
   const line = sectionsLine(card.sections.map((k) => t.dynamic(`console.website.kind.${k}`, k)));
   const retired = card.status === "retired";
@@ -184,10 +185,10 @@ export function TemplateCardView({ card, actions }: { card: Card; actions: CardA
           <p className="text-muted" dir="auto">
             {line.more > 0
               ? t("ops.templates.sectionsMore", {
-                  names: line.names.join(", "),
+                  names: listJoin(line.names, locale),
                   count: line.more,
                 })
-              : line.names.join(", ")}
+              : listJoin(line.names, locale)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">

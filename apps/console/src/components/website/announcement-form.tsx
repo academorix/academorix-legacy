@@ -165,9 +165,11 @@ export function AnnouncementForm({
             tone="warning"
           />
         }
-        detail={t("console.website.announcement.scheduledDetail", {
-          to: endsAt ? dubaiShort(endsAt) : "—",
-        })}
+        detail={
+          endsAt
+            ? t("console.website.announcement.scheduledDetail", { to: dubaiShort(endsAt) })
+            : t("console.website.announcement.scheduledDetailOpen")
+        }
         title={t("console.website.announcement.scheduledTitle", { from: dubaiLabel(startsAt!) })}
       />
     ) : state === "ended" ? (

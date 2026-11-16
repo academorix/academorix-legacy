@@ -34,6 +34,7 @@ import {
   type TemplateVersion,
 } from "@/lib/templates-view";
 import { WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+import { listJoin } from "@/lib/list-join";
 import { ActionError } from "@/ui";
 
 import { ArrowLink } from "./arrow-link";
@@ -46,7 +47,7 @@ import { ArrowLink } from "./arrow-link";
  */
 
 function CheckLine({ check, template }: { check: TemplateCheck; template: TemplateCard }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const lang = (l: (typeof WORD_LOCALES)[number]) => t(`ops.words.lang.${l}`);
   const ready = check.state === "ready";
   const text = (() => {
@@ -61,7 +62,10 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         const names = check.locales.map(lang);
         return check.locales.length === WORD_LOCALES.length
           ? t("ops.templates.check.allReady")
-          : t("ops.templates.check.someReady", { names: names.join(", "), count: names.length });
+          : t("ops.templates.check.someReady", {
+              names: listJoin(names, locale),
+              count: names.length,
+            });
       }
       case "limits_ok":
         return t("ops.templates.check.limitsOk");
@@ -72,7 +76,10 @@ function CheckLine({ check, template }: { check: TemplateCheck; template: Templa
         );
       case "limits":
         return t("ops.templates.check.limitsOver", {
-          names: check.names.map((n) => t.dynamic(`ops.templates.word.${n}`, n)).join(", "),
+          names: listJoin(
+            check.names.map((n) => t.dynamic(`ops.templates.word.${n}`, n)),
+            locale,
+          ),
         });
     }
   })();
@@ -118,12 +125,16 @@ function PlanBody({
   const { t, format, locale } = useI18n();
   const ok = canPublish(plan);
   const changeText = (c: TemplateChange): string => {
-    const names = (c.names ?? [])
-      .map((n) =>
+    const names = listJoin(
+      (c.names ?? []).map((n) =>
         c.what === "suits" ? sportLabel(n, locale) : t.dynamic(`console.website.kind.${n}`, n),
-      )
-      .join(", ");
-    const languages = (c.locales ?? []).map((l) => t(`ops.words.lang.${l}`)).join(", ");
+      ),
+      locale,
+    );
+    const languages = listJoin(
+      (c.locales ?? []).map((l) => t(`ops.words.lang.${l}`)),
+      locale,
+    );
     return t.dynamic(`ops.templates.changeText.${c.what}`, c.what, {
       names,
       languages,

@@ -1,4 +1,4 @@
-import type { SitePreviewView } from "@academorix/api";
+import { isApiError, type SitePreviewView } from "@academorix/api";
 import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
 import { Button, Spinner } from "@heroui/react";
@@ -90,6 +90,9 @@ export function PreviewFrame({
   const [src, setSrc] = useState<string | null>(null);
   const [viewError, setViewError] = useState<unknown>(null);
   const token = preview.token;
+  // A handle refused as not found usually means the token was replaced by a newer one (two
+  // mints in flight): ask for one fresh token before showing the error, once per token.
+  const renewedFor = useRef<string | null>(null);
 
   // Every (re)load asks for a fresh handle and sets the frame's address from it. The previous
   // frame stays up until the new address is ready, so a save never blanks the page.
@@ -106,7 +109,14 @@ export function PreviewFrame({
         setSrc(previewUrl(origin, view.handle, lang, defaultLocale, path));
       },
       (error) => {
-        if (alive) setViewError(error);
+        if (!alive) return;
+        const refused = isApiError(error, "not_found");
+        if (refused && renewedFor.current !== token) {
+          renewedFor.current = token;
+          preview.renew();
+          return;
+        }
+        setViewError(error);
       },
     );
     return () => {

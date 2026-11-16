@@ -212,8 +212,10 @@ function PolicyCard({
   const line1 = published
     ? t("console.website.policies.published", {
         version: published.version,
-        by: published.publishedByName ?? "—",
-        at: published.publishedAt ? formatDateTime(published.publishedAt) : "—",
+        by: published.publishedByName ?? t("console.website.policies.byUnknown"),
+        at: published.publishedAt
+          ? formatDateTime(published.publishedAt)
+          : t("console.website.policies.atUnknown"),
       })
     : t("console.website.policies.notPublished", { version: p.template.version });
   const line2 =
@@ -813,8 +815,10 @@ function Versions({
                       ? t("console.website.policies.startedFromTemplate")
                       : null}
                     {t("console.website.policies.publishedBy", {
-                      by: v.publishedByName ?? "—",
-                      at: v.publishedAt ? formatDateTime(v.publishedAt) : "—",
+                      by: v.publishedByName ?? t("console.website.policies.byUnknown"),
+                      at: v.publishedAt
+                        ? formatDateTime(v.publishedAt)
+                        : t("console.website.policies.atUnknown"),
                     })}
                   </span>
                 </span>

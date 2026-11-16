@@ -250,7 +250,7 @@ function LocaleField({
       onChange={onChange}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label className="inline-flex items-center gap-1">
+        <Label className="inline-flex min-w-0 items-center gap-1">
           {t(rtl ? "ops.words.lang.ar.rtl" : `ops.words.lang.${locale}`)}
           {changed ? (
             <Pencil
@@ -262,7 +262,7 @@ function LocaleField({
         </Label>
         <span
           aria-live="polite"
-          className={`inline-flex items-center gap-1 text-xs tabular-nums ${over ? "font-semibold text-danger" : "text-muted"}`}
+          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs tabular-nums ${over ? "font-semibold text-danger" : "text-muted"}`}
           dir="ltr"
           id={`${id}-count`}
         >
@@ -272,6 +272,8 @@ function LocaleField({
       </div>
       <TextArea
         aria-describedby={`${id}-count`}
+        className="resize-none border border-border bg-surface"
+        variant="secondary"
         dir={rtl ? "rtl" : "ltr"}
         lang={locale}
         placeholder={

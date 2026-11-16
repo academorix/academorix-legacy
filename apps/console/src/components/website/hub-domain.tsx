@@ -368,10 +368,14 @@ function HubDomainCard({
         ? formatDateTime(when)
         : failedAt === s
           ? `${t("console.website.hubDomain.step.dnsFailed")}. ${checkLine}`
-          : t("console.website.hubDomain.step.dnsWaitingEvery", {
-              minutes: d.checkEveryMinutes,
-              time: d.lastCheckedAt ? formatTime(d.lastCheckedAt) : "—",
-            });
+          : d.lastCheckedAt
+            ? t("console.website.hubDomain.step.dnsWaitingEvery", {
+                minutes: d.checkEveryMinutes,
+                time: formatTime(d.lastCheckedAt),
+              })
+            : t("console.website.hubDomain.step.dnsWaitingFirst", {
+                minutes: d.checkEveryMinutes,
+              });
     if (s === "certificate_issued")
       return done && when
         ? `${formatDateTime(when)} · ${t("console.website.hubDomain.step.renews")}`
@@ -535,7 +539,13 @@ function HubDomainCard({
           />
           <Fact
             label={t("console.website.hubDomain.fact.since")}
-            value={d.liveAt ? formatDate(d.liveAt) : activeSince ? formatDate(activeSince) : "—"}
+            value={
+              d.liveAt
+                ? formatDate(d.liveAt)
+                : activeSince
+                  ? formatDate(activeSince)
+                  : t("console.website.hubDomain.fact.sinceNone")
+            }
           />
           <Fact
             help={t("console.website.hubDomain.fact.freeHelp")}

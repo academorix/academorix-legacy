@@ -250,6 +250,35 @@ export const WEBSITE_ROUTES: HttpRoutes = {
     impl: (c) => (days) => wire(c.enc.marketing.widgetUsage({ days: String(days) })),
   },
 
+  // --- connecting a plugin or an app ----------------------------------------------------------------
+  previewWidgetConnect: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/widget-connect/preview",
+    impl: (c) => (code) => wire(c.enc.marketing.previewWidgetConnect({ code })),
+  },
+  approveWidgetConnect: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/widget-connect/approve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.approveWidgetConnect({ idempotencyKey: i.idempotencyKey, code: i.code }),
+      ),
+  },
+  declineWidgetConnect: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/widget-connect/decline",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.declineWidgetConnect({ idempotencyKey: i.idempotencyKey, code: i.code }),
+      ),
+  },
+  disconnectWidgetConnection: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/widget-connections/:id/disconnect",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.disconnectWidgetConnection(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+
   // --- saved widgets ------------------------------------------------------------------------------
   listSavedWidgets: {
     service: "marketing",

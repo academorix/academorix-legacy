@@ -45,6 +45,8 @@ import { useApi } from "./api-context";
  *   widget keys       useWidgetKeys, useWidgetUsage, useCreateWidgetKey, useChangeWidgetKeySites,
  *                     useDismissWidgetHost, useRotateWidgetKey, useRevokeWidgetKey,
  *                     revokeAttemptKey, useCheckWidgetPage
+ *   connect           useWidgetConnectPreview, useApproveWidgetConnect, useDeclineWidgetConnect,
+ *                     useDisconnectWidgetConnection (a WordPress plugin or Shopify app's shop)
  *   saved widgets     useSavedWidgets, useCreateSavedWidget, useSaveSavedWidget, useDeleteSavedWidget
  *   pictures          useSiteImages, useRegisterSiteImage, useUpdateSiteImage, useSiteImagePreviewUrl,
  *                     useCopySiteLinkPicture (a video's or post's picture, copied by the server)
@@ -75,6 +77,10 @@ const USAGE = ["marketing", "widget-usage"] as const;
 export const widgetKeyQueries = {
   keys: ["marketing", "widget-keys"] as const,
   usage: (days: 7 | 30) => [...USAGE, days] as const,
+};
+
+export const connectQueries = {
+  preview: (code: string) => ["marketing", "widget-connect", code] as const,
 };
 
 export const savedWidgetKeys = { list: ["marketing", "site-widgets"] as const };
@@ -401,6 +407,62 @@ export const revokeAttemptKey: () => string = newIdempotencyKey;
 export function useCheckWidgetPage() {
   const api = useApi();
   return useMutation({ mutationFn: (url: string) => api.checkWidgetPage(url) });
+}
+
+// --- connecting a plugin or an app -----------------------------------------------------------------
+
+/**
+ * What the approval page asks before Allow, from the request code in its address. Not cached: the
+ * answer changes as the request is answered or runs out.
+ */
+export function useWidgetConnectPreview(code: string | null, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: connectQueries.preview(code ?? ""),
+    queryFn: () => api.previewWidgetConnect(code ?? ""),
+    enabled: enabled && !!code,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+function useConnectWrite<R>(call: (input: { code: string; idempotencyKey: string }) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { code: string }) => call(withIdempotencyKey(input)),
+    onSettled: (_r, _e, input) => {
+      void qc.invalidateQueries({ queryKey: widgetKeyQueries.keys });
+      void qc.invalidateQueries({ queryKey: connectQueries.preview(input.code) });
+    },
+  });
+}
+
+/** Allow: the shop's address goes on a new key (the answer is the connection). */
+export const useApproveWidgetConnect = () => {
+  const api = useApi();
+  return useConnectWrite((i) => api.approveWidgetConnect(i));
+};
+
+/** Cancel on the approval page. */
+export const useDeclineWidgetConnect = () => {
+  const api = useApi();
+  return useConnectWrite((i) => api.declineWidgetConnect(i));
+};
+
+/** Disconnect on a connected card: the shop's address leaves its key (`id` is the key's id). */
+export function useDisconnectWidgetConnection() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string }) =>
+      api.disconnectWidgetConnection(withIdempotencyKey(input)),
+    onSuccess: (list: WidgetKeysWire) => qc.setQueryData(widgetKeyQueries.keys, list),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: widgetKeyQueries.keys });
+      void qc.invalidateQueries({ queryKey: USAGE });
+    },
+  });
 }
 
 // --- saved widgets ---------------------------------------------------------------------------------

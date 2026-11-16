@@ -30,6 +30,8 @@ import type {
   SiteSocialService,
   SiteVideoService,
   WidgetCheckWire,
+  WidgetConnectionWire,
+  WidgetConnectPreviewWire,
   WidgetKeyKind,
   WidgetKeysWire,
   WidgetKeyWire,
@@ -223,6 +225,17 @@ export interface WebsiteApi {
   dismissWidgetHost(input: Idempotent & { id: string; host: string }): Promise<WidgetKeyWire>;
   checkWidgetPage(url: string): Promise<WidgetCheckWire>;
   widgetUsage(days: 7 | 30): Promise<WidgetUsageWire>;
+
+  // connecting a WordPress plugin or a Shopify app (boards EmbedWordPress / EmbedShopify,
+  // `site-widget-connect.ts`, integrations/CONNECT-CONTRACT.md): the approval page and Disconnect
+  /** What the approval page asks before Allow (read-only; the code in the address is the capability). */
+  previewWidgetConnect(code: string): Promise<WidgetConnectPreviewWire>;
+  /** Allow: a new key whose allowed site is the shop's address (or the shop's existing connection). */
+  approveWidgetConnect(input: Idempotent & { code: string }): Promise<WidgetConnectionWire>;
+  /** Cancel: the plugin's poll then reads "declined". */
+  declineWidgetConnect(input: Idempotent & { code: string }): Promise<{ declined: boolean }>;
+  /** Remove the shop's address from the key it made (a key left with no site is stopped). */
+  disconnectWidgetConnection(input: Idempotent & { id: string }): Promise<WidgetKeysWire>;
 
   // saved widgets (canvas EmbedSetup step 6, the Widgets tab, `site-widgets.ts`)
   listSavedWidgets(): Promise<SavedWidgetsWire>;

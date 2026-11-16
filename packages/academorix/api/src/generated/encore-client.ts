@@ -20612,7 +20612,21 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface DecideRequest {
+        idempotencyKey: string
+        code: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        code: string
+    }
+
     export interface DeleteRequest {
+        idempotencyKey: string
+    }
+
+    export interface DisconnectRequest {
         idempotencyKey: string
     }
 
@@ -22622,6 +22636,15 @@ export namespace marketing {
         embed?: src.SiteFormEmbed | null
     }
 
+    export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
     export interface StartSitePolicyRequest {
         kind: src.SitePolicyRecordKind
         /**
@@ -22821,6 +22844,7 @@ export namespace marketing {
             this.applyReferralReward = this.applyReferralReward.bind(this)
             this.approveCampaign = this.approveCampaign.bind(this)
             this.approveSiteDraft = this.approveSiteDraft.bind(this)
+            this.approveWidgetConnect = this.approveWidgetConnect.bind(this)
             this.askSiteCoaches = this.askSiteCoaches.bind(this)
             this.askSiteQuote = this.askSiteQuote.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
@@ -22843,11 +22867,13 @@ export namespace marketing {
             this.createShortLink = this.createShortLink.bind(this)
             this.createSiteNews = this.createSiteNews.bind(this)
             this.createWidgetKey = this.createWidgetKey.bind(this)
+            this.declineWidgetConnect = this.declineWidgetConnect.bind(this)
             this.deleteSavedWidget = this.deleteSavedWidget.bind(this)
             this.deleteSiteNews = this.deleteSiteNews.bind(this)
             this.discardSiteDraft = this.discardSiteDraft.bind(this)
             this.discardSitePolicyDraft = this.discardSitePolicyDraft.bind(this)
             this.discardSiteTeams = this.discardSiteTeams.bind(this)
+            this.disconnectWidgetConnection = this.disconnectWidgetConnection.bind(this)
             this.dismissWidgetHost = this.dismissWidgetHost.bind(this)
             this.draftSiteSection = this.draftSiteSection.bind(this)
             this.draftSiteTranslation = this.draftSiteTranslation.bind(this)
@@ -22906,9 +22932,11 @@ export namespace marketing {
             this.opsWithdrawSiteWords = this.opsWithdrawSiteWords.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.placeSiteDraft = this.placeSiteDraft.bind(this)
+            this.pollWidgetConnect = this.pollWidgetConnect.bind(this)
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.previewSiteTemplate = this.previewSiteTemplate.bind(this)
             this.previewTemplate = this.previewTemplate.bind(this)
+            this.previewWidgetConnect = this.previewWidgetConnect.bind(this)
             this.publicNewsList = this.publicNewsList.bind(this)
             this.publicNewsPostBySlug = this.publicNewsPostBySlug.bind(this)
             this.publishSite = this.publishSite.bind(this)
@@ -22976,6 +23004,7 @@ export namespace marketing {
             this.stageSiteTeams = this.stageSiteTeams.bind(this)
             this.startSiteForm = this.startSiteForm.bind(this)
             this.startSitePolicy = this.startSitePolicy.bind(this)
+            this.startWidgetConnect = this.startWidgetConnect.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
@@ -22992,6 +23021,7 @@ export namespace marketing {
             this.validateCampaignReadiness = this.validateCampaignReadiness.bind(this)
             this.viewSiteForm = this.viewSiteForm.bind(this)
             this.widgetAccess = this.widgetAccess.bind(this)
+            this.widgetConnectionLeft = this.widgetConnectionLeft.bind(this)
             this.widgetSeen = this.widgetSeen.bind(this)
             this.widgetUsage = this.widgetUsage.bind(this)
             this.withdrawQuoteAsk = this.withdrawQuoteAsk.bind(this)
@@ -23081,6 +23111,30 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/drafts/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteAssistantDraftWire
+        }
+
+        /**
+         * `POST /marketing/site/widget-connect/approve` — Allow: adds the shop's address to the allowed
+         * sites of a NEW live key named for the platform ("WordPress site", "Shop"), made by the person
+         * who said yes, in the same transaction that closes the request. Five working keys at most
+         * (`marketing_widget_key_limit`). A shop already connected on a working key of this academy gets
+         * that connection back, with no second key. Single use: a request answered by another academy
+         * answers `marketing_connect_request_closed`.
+         */
+        public async approveWidgetConnect(params: DecideRequest): Promise<src.WidgetConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connect/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as src.WidgetConnectionWire
         }
 
         /**
@@ -23521,6 +23575,29 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/site/widget-connect/decline` — Cancel: the plugin's poll then says declined.
+         */
+        public async declineWidgetConnect(params: DecideRequest): Promise<{
+    declined: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connect/decline`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    declined: boolean
+}
+        }
+
+        /**
          * `DELETE /marketing/site/widgets/:id` — delete a saved widget (pasted code keeps working).
          */
         public async deleteSavedWidget(id: string, params: {
@@ -23606,6 +23683,24 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/teams/discard`, undefined, {headers})
             return await resp.json() as src.SiteTeamsView
+        }
+
+        /**
+         * `POST /marketing/site/widget-connections/:id/disconnect` — remove the shop's address from the
+         * key it made. A key left with no site is stopped (it frees its place among the five); a key an
+         * admin added other sites to keeps working for them. The connection is over either way. Removing
+         * an address only reduces where the widgets can open, so no second factor is asked (revoking is
+         * the step-up action). Audited with the key's first characters, the shop and who.
+         */
+        public async disconnectWidgetConnection(id: string, params: DisconnectRequest): Promise<src.WidgetKeysWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connections/${encodeURIComponent(id)}/disconnect`, undefined, {headers})
+            return await resp.json() as src.WidgetKeysWire
         }
 
         /**
@@ -24640,6 +24735,21 @@ export namespace marketing {
         }
 
         /**
+         * `POST /sites/connect/poll` — PUBLIC on purpose: the plugin reads the answer with its code AND its
+         * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
+         * nothing can be learned by guessing. An approved answer carries the publishable key (public by
+         * design), the academy's name, the website's address and who said yes, until the request ends.
+         */
+        public async pollWidgetConnect(params: {
+    code: string
+    poll: string
+}): Promise<src.WidgetConnectPollWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/sites/connect/poll`, JSON.stringify(params))
+            return await resp.json() as src.WidgetConnectPollWire
+        }
+
+        /**
          * `POST /marketing/audiences/preview` — live counts per channel (2.2); no write.
          */
         public async previewMarketingAudience(params: PreviewWire): Promise<AudiencePreviewWire> {
@@ -24684,6 +24794,20 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/preview`, JSON.stringify(params))
             return await resp.json() as TemplatePreviewResultWire
+        }
+
+        /**
+         * `POST /marketing/site/widget-connect/preview` — what the approval page asks before Allow: the
+         * shop, the academy the person is signed in to, the key's name, and whether it is still open.
+         * Read-only; the code is the capability, so any signed-in member holding it may read it, and the
+         * server says whether this member may answer (`canManage`).
+         */
+        public async previewWidgetConnect(params: {
+    code: string
+}): Promise<src.WidgetConnectPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connect/preview`, JSON.stringify(params))
+            return await resp.json() as src.WidgetConnectPreviewWire
         }
 
         /**
@@ -25871,6 +25995,17 @@ export namespace marketing {
         }
 
         /**
+         * `POST /sites/connect/requests` — PUBLIC on purpose, for a plugin's server: ask to connect one
+         * shop address. Answers the code for the approval address (`approveUrl`, a console page) and the
+         * poll value. Nothing is granted by this call; an admin's yes is what changes anything.
+         */
+        public async startWidgetConnect(params: StartRequest): Promise<src.WidgetConnectStartWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/sites/connect/requests`, JSON.stringify(params))
+            return await resp.json() as src.WidgetConnectStartWire
+        }
+
+        /**
          * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
          * when its own email delivery fails, and its CRM hand-off (`emailed: true`) when it did not.
          * Validated at the boundary, rate-limited per IP and overall, honeypot-guarded, idempotent on `ref`.
@@ -26186,6 +26321,27 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/widget-access`, undefined, {query})
             return await resp.json() as src.WidgetAccessWire
+        }
+
+        /**
+         * `POST /sites/connect/left` — PUBLIC on purpose, for a plugin's server when the admin presses
+         * Disconnect there or the Shopify app is uninstalled. It only MARKS the connection ("the shop
+         * disconnected", shown on the console's card); removing the address stays an admin's action,
+         * because the key and the shop's address are both public and a public call that removed it would
+         * let anyone cut an academy's site off. Answers the same whatever it was given.
+         */
+        public async widgetConnectionLeft(params: {
+    host: string
+    key: string
+    shop: string
+}): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/sites/connect/left`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         /**
@@ -54439,6 +54595,17 @@ export namespace src {
     export type ShortLinkStatus = "active" | "expired" | "revoked"
 
     /**
+     * The academy's mark: verified now or not, and the day it was last checked (verified only).
+     */
+    export interface SiteAcademyMark {
+        verified: boolean
+        /**
+         * `YYYY-MM-DD` in the academy's zone, or null (never set for an academy that is not verified).
+         */
+        checkedOn: string | null
+    }
+
+    /**
      * "8-11": a trial or programme age band (inclusive years).
      */
     export type SiteAgeBand = string
@@ -54719,6 +54886,13 @@ export namespace src {
          * Branches: the public address, in the academy's words.
          */
         address?: SiteText
+    }
+
+    /**
+     * A coach's mark: verified now or not. Nothing else about the check.
+     */
+    export interface SiteCoachMark {
+        verified: boolean
     }
 
     /**
@@ -55630,6 +55804,12 @@ export namespace src {
          * The policies the academy has published (privacy, refunds, terms).
          */
         policies?: PublicPolicies
+
+        /**
+         * The verification marks the server decided (site-marks.ts): Verified academy with its date and
+         * Verified coach by coach key. Absent = none; a site never works a mark out.
+         */
+        marks?: SiteMarks
     }
 
     /**
@@ -55947,6 +56127,17 @@ export namespace src {
      * The maps services a map button opens.
      */
     export type SiteMapService = "google" | "apple" | "osm"
+
+    /**
+     * `SiteLiveData.marks`: absent = the server has no mark to show, and the site draws none.
+     */
+    export interface SiteMarks {
+        academy: SiteAcademyMark
+        /**
+         * By the coach's public key (`SiteLiveItem.key`); a coach with no entry has no mark.
+         */
+        coaches: { [key: string]: SiteCoachMark }
+    }
 
     export type SiteMatchOutcome = "won" | "drew" | "lost"
 
@@ -57515,6 +57706,117 @@ export namespace src {
         checkedAt: string
     }
 
+    export type WidgetConnectPlatform = "wordpress" | "shopify"
+
+    /**
+     * What polling answers (`POST /sites/connect/poll`).
+     */
+    export interface WidgetConnectPollWire {
+        state: "pending" | "approved" | "declined" | "expired"
+        /**
+         * Present when approved.
+         */
+        key?: string
+
+        kind?: WidgetKeyKind
+        shop?: string
+        academyName?: string
+        /**
+         * The academy's website address, for `GET /sites/widget-access?host=&key=`.
+         */
+        siteHost?: string | null
+
+        approvedByName?: string
+        approvedAt?: string
+    }
+
+    /**
+     * What the approval page reads before Allow (`GET /marketing/site/widget-connect`).
+     */
+    export interface WidgetConnectPreviewWire {
+        platform: WidgetConnectPlatform
+        /**
+         * The shop's address (an https origin).
+         */
+        shop: string
+
+        /**
+         * pending: waiting for a yes; approved: already answered yes; declined; expired.
+         */
+        state: "pending" | "approved" | "declined" | "expired"
+
+        expiresAt: string
+        /**
+         * The academy the person is signed in to: where the key would be made.
+         */
+        academyName: string
+
+        /**
+         * The key's name ("WordPress site").
+         */
+        keyName: string
+
+        /**
+         * True when this shop is already connected on a working key (Allow makes no second key).
+         */
+        alreadyConnected: boolean
+
+        /**
+         * "Back to your site": the shop's address and the path the plugin asked for, or null.
+         */
+        backTo: string | null
+
+        /**
+         * The server's answer: may this person say yes.
+         */
+        canManage: boolean
+    }
+
+    /**
+     * What starting a connect answers (`POST /sites/connect/requests`).
+     */
+    export interface WidgetConnectStartWire {
+        /**
+         * In the address the admin opens; single use.
+         */
+        code: string
+
+        /**
+         * Only the plugin holds it: it reads the answer.
+         */
+        poll: string
+
+        /**
+         * Where the admin says yes: the console's approval page.
+         */
+        approveUrl: string
+
+        expiresAt: string
+    }
+
+    /**
+     * A shop connected from a plugin or app (Usage and Keys cards).
+     */
+    export interface WidgetConnectionWire {
+        keyId: string
+        keyName: string
+        keyPrefix: string
+        platform: WidgetConnectPlatform
+        shop: string
+        approvedByName: string
+        approvedById: string | null
+        approvedAt: string
+        /**
+         * When the shop said it disconnected itself (the admin then removes its address); else null.
+         */
+        shopLeftAt: string | null
+
+        /**
+         * The key was rotated and is running out its grace.
+         */
+        ending: boolean
+    }
+
     export type WidgetKeyKind = "live" | "test"
 
     /**
@@ -57580,6 +57882,11 @@ export namespace src {
     export interface WidgetKeysWire {
         keys: WidgetKeyWire[]
         old: WidgetOldKeyWire[]
+        /**
+         * Shops a WordPress plugin or Shopify app is connected from, on keys that still work.
+         */
+        connections: WidgetConnectionWire[]
+
         limit: number
         siteLimit: number
         /**

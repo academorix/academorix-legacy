@@ -10,7 +10,11 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 3. **Privacy is the server's.** Counts of children are `Count`, rates `Rate`, per-academy safety
    counts `BandedCount`. The rules are one pure, dependency-free module, `src/privacy/` (export
    `@academorix/oversight-api/privacy`: suppression, reach, `holdsAPerson` / `refuseAPerson`), which the fixture
-   imports and `services/oversight` imports too (ADR 0010): never copy a rule into either. The fixture
+   imports and `services/oversight` imports too (ADR 0010): never copy a rule into either. The export guard
+   (`assertExportable` / `exportViolationOf`) and the wire reach (`reachGrantOf`, the sign-in session's
+   `{ allReach, officeIds, areaIds, sports }`) are in it. The approvals state machine is the same kind of module,
+   `src/approvals/` (`@academorix/oversight-api/approvals`: steps, different approvers, expiry, the decision's
+   transition, applied once); the fixture keeps the store and applies the governed actions. The fixture
    suppresses with `privacyFor(profile)` after cutting to reach.
    No response of level A to C may carry a field that could hold a child's identity.
 3a. **Sports are the domain registry's.** `SportKey` is `@academorix/domain`'s type (`generic`, not
@@ -63,16 +67,23 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    answer in `applied()` (`src/approvals-test-kit.ts`).
 8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
 9. No import from `services/`, `apps/` or another package's `src/`.
+9a. **Officials never use passwords** (owner, 16 Nov 2026; ADR 0057). `AuthMethod` is `sso | passkey`; an e-mailed code only
+   enrols or recovers a passkey on the sign-in host (`passkey_enrolled`, no session); a step-up takes a second-factor code only
+   (`completeStepUp({ code })`); single sign-on and SCIM never make or change an administrator and never lift a suspension
+   (`src/fixture/directory-rules.ts`); the authority principal has no tenant. The sign-in conversation is the identity
+   provider's (`providerSide` in the route table): the fixture plays it for the demo, the HTTP adapter maps none of it and offers
+   `buildSignInRedirect`. The public `getSignInContext({ host })` is presentation-safe; the whole profile is `getSession().profile`.
 10. **A 401 means signed out, and only a 401.** A refused sign-in (locked, expired or used invitation,
    not an official, SSO failed, unknown host) is an `AuthStep` answer, never `unauthenticated`. The
    session says why it ended in the 401's reason (`session_expired`, `session_idle`, `session_revoked`).
-   The idle lifetime moves on a write and on `extendSession` (the app calls it only when the person
-   acts), never on a read. A call that needs a fresh step-up answers `reauth_required` (table
+   The demo's idle lifetime moves on a write (and on `extendSession`, which is demo only: a real server has
+   no keep-alive, any request touches the realm's idle timer at most once a minute), never on a read. A call that needs a fresh step-up answers `reauth_required` (table
    `OVERSIGHT_STEP_UP`); the demo's sign-ins count as fresh until a screen completes a step-up
    (`docs/specs/oversight-api.md` 7.8).
 11. **The route table is the source of truth for HTTP.** A new call (or a change to its input) needs its
    `RouteSpec` in `src/http/routes.ts` (verb, path with `:param` names that are fields of the input, where each field
-   travels, level, who, session, step-up, success status, `note`), then `pnpm --filter @academorix/oversight-api gen:spec`
+   travels, level, who, session, step-up, success status, `service` (`oversight`, `identity` or `tenancy`: who owns the route),
+   `providerSide`, `note`), then `pnpm --filter @academorix/oversight-api gen:spec`
    to regenerate the section 4 tables of `docs/specs/oversight-api.md`, `docs/specs/oversight-api.openapi.json` and
    `src/http/schemas.generated.json`, and commit them. `src/contract.spec-drift.test.ts` fails when the table, the
    contract, the step-up and writes registries, a generated file or a fixture `ApiError` reason missing from the spec
@@ -89,7 +100,10 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    else; never write a method of the adapter by hand. The transport owns the retry of a `GET` (once by default, at most twice;
    never a write) and marks what it owned `retryHandled`, which `isRetryableError` refuses, so the two layers never multiply
    (7.7). The adapter never reads, stores or sends a token (the cookie is the browser's), and puts nothing but the ticket's
-   own headers on a signed object-store URL. `api.demo` is `null`; `demoOnly` calls reject with `NotAvailableError`.
+   own headers on a signed object-store URL. `api.demo` is `null`; `demoOnly` calls reject with `NotAvailableError`, and so do the `providerSide` calls of the sign-in conversation
+   (`NotAvailableError("provider-side")`): the adapter offers `buildSignInRedirect({ host, returnTo })` (the sign-in host's address
+   with `return`, `state` and the PKCE challenge; `src/http/signin-redirect.ts`, pure) instead. Every route reaches its service through the
+   one base path (`/api`, the host's same-origin proxy Worker).
 14. **Parity is a test, not a hope.** `src/http.parity.test.ts` makes every call of the contract through the adapter and the
    mock server and compares the answer with the same call on an identical fixture world (`http-parity-inputs.ts` has the
    input of each call, built on both worlds; `http-parity-kit.ts` the worlds and sessions). A new call needs its entry (the
@@ -104,9 +118,10 @@ Open work is tracked only in `REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 2
   does not exist. When it does, the shared suite of Wave 5 runs against it and any drift is fixed there.
 - The mock server has no rate limit of its own (the fixture's limits apply) and one world instead of many sessions. A
   sign-in sets one cookie for one world; `inject` is the way to a 429, 503 or 401.
-- The sign-in screens use `startSignIn`, whose HTTP route signs the sample official in; the real conversation
-  (`beginSignIn`, `completeSignIn`, passkey, second factor, invitations) is built in the contract and the adapter but not yet in
-  the screens (Wave 3). The `answerAsIdentityProvider` and other `demo.*` calls do not exist over HTTP.
+- The sign-in screens use `startSignIn` on the fixture; over HTTP they redirect with `buildSignInRedirect`. The conversation
+  (`beginSignIn`, `completeSignIn`, passkey, second factor, invitations) is the identity provider's: the fixture plays it for the
+  demo, the adapter does not map it, and the screens for it (the unknown-host page aside) are the sign-in session's. The
+  `answerAsIdentityProvider` and other `demo.*` calls do not exist over HTTP.
 
 ## PII
 

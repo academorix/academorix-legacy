@@ -1579,7 +1579,7 @@ What the demo adapter plays and what the backend must add:
   the `code` or `error` a redirect would bring back; `simulateAuthenticator` and `simulateNewPasskey`
   make the WebAuthn answers; `getDemoAuthSamples` gives the sample codes). The sample second-factor and
   e-mailed codes are fixed and public; the sample invitations are `sample-invitation` (a colleague),
-  `-outside` (a reviewer, by code), `-expired` and `-used`, and one `invite-<id>` per official invited
+  `-outside` (a reviewer: the e-mailed code enrols a passkey and opens no session), `-expired` and `-used`, and one `invite-<id>` per official invited
   in the demo. A real server verifies the provider's signature, `state` and `nonce`, the WebAuthn
   signature and origin, and sends a real mail.
 - **Time is the adapter's clock** (`FixtureOptions.clock`; the device's by default): sessions expire,
@@ -1594,6 +1594,9 @@ What the demo adapter plays and what the backend must add:
   their list. Any host the demo is opened on (`localhost`, `*.academorix.com`, `*.academorix.online`,
   `*.pages.dev`, `*.workers.dev`) is the authority the demo menu shows; an authority's own hosts and any
   other host behave as 7.8.7 says.
+- **A second factor not held yet** is a demo switch (`setDemoAuth({ secondFactor: "missing" })`): every call but the personal
+  ones answers `second_factor_required` until `completeStepUp` (the platform's `realm_second_factor_required`).
+- **A suspended member** (`updateOfficial`) does not sign in through the demo's provider (`not_an_official`); a sync never lifts it.
 - **Audit lines** the demo records: sign out everywhere, a session ended on another device, a passkey
   added, the last passkey removed, a step-up, an account locked. It records none for events with no
   signed-in actor (an invitation accepted or asked for again); the server records those too.

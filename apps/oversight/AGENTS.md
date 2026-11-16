@@ -142,9 +142,15 @@ beta behaves today, so a reader is not surprised.
   memory, so a reload signs out; in the console `__oversightMock.cookies.clear()` ends the session as an expired cookie would
   and `__oversightMock.server.inject("getWall", new ApiError("unavailable", "x"))` makes a call fail. `VITE_OVERSIGHT_MOCK=1`
   builds hold the fixture and `check-no-fixtures --dist` says so: never deploy one.
-- **Sign-in and session.** The sign-in screens use `startSignIn` (the sample official), not the conversation of 7.8: there is no
-  passkey, code or second-factor step, no `/auth/callback`, no invitation page, no "your session ends" notice or keep-alive, no
-  step-up sheet and no devices or passkeys page; every demo sign-in counts as just verified, so the demo never shows
+- **Sign-in and session.** Officials never use passwords: single sign-on where the authority connected it, otherwise a passkey,
+  with a second factor and a step-up (a code) before a named record or an approval. Before sign-in the app reads only the
+  presentation-safe `useSignInContext(host)` (brand, languages, methods, legal; `unknown_host` is a state, drawn by
+  `UnknownHostScreen`); the jurisdiction profile is `useSession().data.profile`, behind the session, and the public register and
+  portal publish their own public part (`usePublishProfile`). On the fixture the sign-in screens use `startSignIn` (the sample
+  official), not the conversation of 7.8: that conversation is the identity provider's, on the Academorix sign-in host; with the
+  HTTP adapter the page only redirects there (`useSignInRedirect`, `buildSignInRedirect`). There is no passkey, code or
+  second-factor step, no `/auth/callback`, no invitation page, no "your session ends" notice (and no keep-alive: a real server
+  has none), no step-up sheet and no devices or passkeys page; every demo sign-in counts as just verified, so the demo never shows
   `reauth_required` by itself. The portal's screens (`/portal/*`) open as the sample owner. `startSignIn`, `startEmailSignIn`
   and `redeemBetaCode` sign the sample official in. The only digit-code field in use is the beta's invitation code (`/beta`).
   (21.3, 21.8)

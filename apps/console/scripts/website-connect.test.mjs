@@ -14,6 +14,7 @@ import {
   approvalView,
   connectCards,
   connectCodeFrom,
+  connectsByItself,
   connectPath,
   connectPlatformFrom,
   connectionsByPlatform,
@@ -142,4 +143,11 @@ test("each platform has its install steps, ending where the plugin asks an admin
     assert.ok(steps.includes("allow"));
     assert.equal(new Set(steps).size, steps.length);
   }
+});
+
+test("Shopify is by hand: theme editor steps, then the shop's address under Allowed sites", () => {
+  // The app is a theme extension with no server, so nothing here starts a connection.
+  assert.deepEqual(INSTALL_STEPS.shopify, ["online", "customize", "block", "paste", "allow"]);
+  assert.equal(connectsByItself("shopify"), false);
+  assert.equal(connectsByItself("wordpress"), true);
 });

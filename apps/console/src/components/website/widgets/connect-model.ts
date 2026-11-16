@@ -93,8 +93,17 @@ export function connectCards(
     .filter((c) => screen === "usage" || c.connected.length > 0);
 }
 
-/** The Install steps, in the order the plugin or app asks them; the words are `connect.steps.*`. */
+/**
+ * The Install steps, in the order a person does them; the words are `connect.steps.*`. WordPress
+ * starts a connection that an admin allows on the approval page. The Shopify app is a theme
+ * extension with no server (integrations/shopify), so nothing connects by itself: the owner adds a
+ * block in the theme editor by hand and then adds the shop's address under Allowed sites.
+ */
 export const INSTALL_STEPS: Record<WidgetConnectPlatform, readonly string[]> = {
   wordpress: ["search", "activate", "connect", "allow", "block"],
-  shopify: ["find", "install", "allow", "block"],
+  shopify: ["online", "customize", "block", "paste", "allow"],
 };
+
+/** Whether the platform's steps start a connection the console's approval page answers. */
+export const connectsByItself = (platform: WidgetConnectPlatform): boolean =>
+  platform === "wordpress";

@@ -9,8 +9,10 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { formatDateTime } from "@/components/dashboard/format";
 import { Notice, StatusChip, notify } from "@/components/platform";
 
-import { connectCards, INSTALL_STEPS, isolated, shopHost } from "./connect-model";
+import { connectCards, connectsByItself, INSTALL_STEPS, isolated, shopHost } from "./connect-model";
+import { SiteAddress } from "./shopify-steps";
 import { useWidgetT } from "./strings";
+import { useWidgetsSite } from "./use-widgets-site";
 
 /*
  * The plugin and app cards (canvas EmbedUsage "WordPress plugin" and "Shopify app", then the
@@ -36,6 +38,7 @@ export function ConnectCards({
   screen: "usage" | "keys";
 }) {
   const [steps, setSteps] = useState<WidgetConnectPlatform | null>(null);
+  const site = useWidgetsSite();
   const [leaving, setLeaving] = useState<WidgetConnectionWire | null>(null);
   const cards = connectCards(connections, screen);
   if (!cards.length) return null;
@@ -54,7 +57,11 @@ export function ConnectCards({
           />
         ))}
       </div>
-      <InstallSteps platform={steps} onClose={() => setSteps(null)} />
+      <InstallSteps
+        origin={site.state === "ready" ? site.origin : null}
+        platform={steps}
+        onClose={() => setSteps(null)}
+      />
       <DisconnectDialog connection={leaving} onClose={() => setLeaving(null)} />
     </>
   );
@@ -297,12 +304,18 @@ function DisconnectDialog({
   );
 }
 
-/** The Install steps for a platform: the plugin or app starts the connection, an admin says yes. */
+/**
+ * The Install steps for a platform. WordPress: the plugin starts the connection, an admin says yes.
+ * Shopify: by hand in the theme editor, with the site address to copy (no Connect button: the
+ * extension has no server to start one).
+ */
 function InstallSteps({
   platform,
+  origin,
   onClose,
 }: {
   platform: WidgetConnectPlatform | null;
+  origin: string | null;
   onClose: () => void;
 }) {
   const w = useWidgetT();
@@ -320,7 +333,11 @@ function InstallSteps({
               {w(`console.website.widgets.connect.installTitle.${p}`)}
             </Modal.Heading>
             <span className="type-small text-muted">
-              {w("console.website.widgets.connect.installLead")}
+              {w(
+                connectsByItself(p)
+                  ? "console.website.widgets.connect.installLead"
+                  : "console.website.widgets.connect.installLeadShopify",
+              )}
             </span>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
@@ -339,7 +356,14 @@ function InstallSteps({
                 </li>
               ))}
             </ol>
-            <Notice kind="info">{w("console.website.widgets.connect.installNote")}</Notice>
+            {connectsByItself(p) ? null : <SiteAddress origin={origin} />}
+            <Notice kind="info">
+              {w(
+                connectsByItself(p)
+                  ? "console.website.widgets.connect.installNote"
+                  : "console.website.widgets.code.shopify.nothing",
+              )}
+            </Notice>
           </Modal.Body>
           <Modal.Footer className="flex justify-end gap-2">
             <Button onPress={onClose}>{w("console.website.widgets.connect.installDone")}</Button>

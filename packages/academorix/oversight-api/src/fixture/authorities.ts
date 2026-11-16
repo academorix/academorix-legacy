@@ -18,6 +18,30 @@ import type { RuleKey } from "./standards-data";
  * European coastal authority, so a change of authority re-words and re-structures every screen.
  */
 
+/**
+ * The fifteen languages of the landing page and the console (owner, 16 Nov: both sample authorities
+ * offer all of them). A language is offered in the app's picker once its catalogue is complete
+ * enough (apps/oversight/src/lib/locales.ts), so this list is what the authority works in, not
+ * what has been translated so far.
+ */
+const ALL_LANGUAGES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const;
+
 export interface AuthorityDefinition {
   authority: Authority;
   /** The profile without its areas and offices, which are built from the slots below. */
@@ -258,7 +282,7 @@ const NYSA: AuthorityDefinition = {
         label: { en: "your NYSA account", ar: "حسابك في الهيئة" },
       },
     ],
-    languages: ["en", "ar"],
+    languages: ALL_LANGUAGES,
     calendars: ["gregory", "islamic-umalqura"],
     timeZone: "Asia/Dubai",
     fineCurrency: "AED",
@@ -896,7 +920,7 @@ const CRYSO: AuthorityDefinition = {
     rateBase: 20,
     emergencyNumbers: [{ number: "112", label: { en: "Emergency services" } }],
     signInMethods: [{ key: "directory", kind: "saml", label: { en: "your CRYSO account" } }],
-    languages: ["en"],
+    languages: ALL_LANGUAGES,
     calendars: ["gregory"],
     timeZone: "Europe/Lisbon",
     fineCurrency: "EUR",

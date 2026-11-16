@@ -37,6 +37,24 @@ const TENANT_TABLES = [
   "site_live_documents",
   "referral_codes",
   "referrals",
+  // the website tables of the sites revamp (all carry tenant_id, RLS enabled + forced)
+  "site_images",
+  "site_image_consents",
+  "site_versions",
+  "site_form_settings",
+  "site_form_requests",
+  "site_assistant_drafts",
+  "site_publish_schedules",
+  "site_news_posts",
+  "site_widget_keys",
+  "site_widget_counts",
+  "site_widgets",
+  "site_coach_asks",
+  "site_coach_profiles",
+  "site_quote_asks",
+  "site_downloads",
+  "site_branded_apps",
+  "site_demo_marks",
 ];
 
 const code = async (p: Promise<unknown>) => {

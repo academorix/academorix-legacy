@@ -42,7 +42,9 @@ test("every drawer's header is the board's: back, a crumb over the title, width 
   assert.match(bits, /export function EditorSegment/);
   assert.match(bits, /export function EditorTabs/);
   assert.match(bits, /variant="secondary"/);
-  for (const f of ["settings-drawer.tsx", "words-drawer.tsx", "history.tsx", "forms-settings.tsx"])
+  // The history is a tab of the editor's docked aside since the work-surface rule (16 Nov), no
+  // longer a drawer; website-focus.test.mjs pins that.
+  for (const f of ["settings-drawer.tsx", "words-drawer.tsx", "forms-settings.tsx"])
     assert.match(read(f), /<EditorDrawer\b/, `${f} lacks the board's drawer`);
 });
 

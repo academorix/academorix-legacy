@@ -165,8 +165,8 @@ test("a text in Hindi, Urdu or Chinese is a text: readiness is counted per langu
 });
 
 test("the screens use the shared language pieces: switch, chooser, Beta chip, dir per field", () => {
-  const bar = read("editor-preview-bar.tsx");
-  assert.match(bar, /LanguageSwitch/, "the preview bar's switch");
+  const bar = read("editor-toolbar.tsx");
+  assert.match(bar, /<LanguageSwitch[\s\S]*asMenu/, "the toolbar's language chooser is one menu");
   const sw = read("language-switch.tsx");
   assert.match(sw, /SEGMENT_MAX_LANGUAGES/, "segments up to four, a menu beyond");
   assert.match(sw, /common\.languageBeta/, "the platform's Beta chip");

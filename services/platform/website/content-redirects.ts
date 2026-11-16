@@ -250,7 +250,12 @@ export const createWebsiteRedirect = api(
       const reason = req.reason === undefined || req.reason === "" ? null : reasonOf(req.reason);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createWebsiteRedirect:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `createWebsiteRedirect:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { from, to } = await mustBeSavable(req.from, req.to);
           const status = statusOfKind(req.kind, 301);
@@ -333,6 +338,7 @@ export const updateWebsiteRedirect = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `updateWebsiteRedirect:${o.userId}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -404,6 +410,7 @@ export const deleteWebsiteRedirect = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `deleteWebsiteRedirect:${o.userId}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -484,7 +491,12 @@ export const importWebsiteRedirects = api(
       const reason = req.reason === undefined || req.reason === "" ? null : reasonOf(req.reason);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `importWebsiteRedirects:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `importWebsiteRedirects:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const { out } = await judged(req.csv);
           const ready = out.filter((r) => r.state === "ready");

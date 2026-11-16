@@ -71,4 +71,4 @@ export function exampleLines(currency: CatalogueCurrency): Record<string, number
 }
 
 /** True when the best-price cap lowers the example's bill (a negative adjustment line). */
-export const exampleHasAdjustment = (): boolean => exampleLines("AED").adjustment > 0;
+export const exampleHasAdjustment = (): boolean => (exampleLines("AED").adjustment ?? 0) > 0;

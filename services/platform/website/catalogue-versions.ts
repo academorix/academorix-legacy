@@ -288,7 +288,12 @@ export const importWebsiteCatalogue = api(
       const note = cleanNote(req.note);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `importWebsiteCatalogue:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `importWebsiteCatalogue:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withGlobal(await getOrm(), async (em) => {
             if ((await em.count(CatalogueVersionRow, {})) > 0)
@@ -336,7 +341,12 @@ export const createWebsiteCatalogueVersion = api(
       const note = cleanNote(req.note);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createWebsiteCatalogueVersion:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `createWebsiteCatalogueVersion:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withGlobal(await getOrm(), async (em) => {
             const all = await em.find(CatalogueVersionRow, {});
@@ -436,6 +446,7 @@ export const updateWebsiteCatalogueVersion = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `updateWebsiteCatalogueVersion:${o.userId}:${n}`,
           key: req.idempotencyKey,
         },
@@ -695,7 +706,12 @@ async function transition(
   const reason = opts.reason ? reasonOf(req.reason) : null;
   return idempotent(
     idempotencyStore,
-    { tenant: null, op: `${action}CatalogueVersion:${o.userId}:${n}`, key: req.idempotencyKey },
+    {
+      tenant: null,
+      actor: o.userId,
+      op: `${action}CatalogueVersion:${o.userId}:${n}`,
+      key: req.idempotencyKey,
+    },
     async () =>
       withGlobal(await getOrm(), async (em) => {
         const r = await find(em, n);

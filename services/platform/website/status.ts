@@ -84,7 +84,12 @@ export const setWebsiteStatus = api(
       if (np) throw coded.invalidArgument("website_status_invalid", np);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `setWebsiteStatus:${o.userId}:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `setWebsiteStatus:${o.userId}:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withGlobal(await getOrm(), async (em) => {
             const r = await em.findOne(StatusChipRow, { key: req.key });

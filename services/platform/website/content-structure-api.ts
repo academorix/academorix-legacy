@@ -144,7 +144,12 @@ export const saveWebsiteStructure = api(
       const store = contentStore();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `saveWebsiteStructure:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `saveWebsiteStructure:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const nav = await loadNav(store);
           if (!nav.effective.en)
@@ -193,7 +198,12 @@ export const publishWebsiteStructure = api(
       const store = contentStore();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `publishWebsiteStructure:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `publishWebsiteStructure:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const nav = await loadNav(store);
           const locales = LOCALES.filter((l) => !!nav.draft[l]);
@@ -260,7 +270,12 @@ export const discardWebsiteStructure = api(
       const store = contentStore();
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `discardWebsiteStructure:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `discardWebsiteStructure:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () => {
           const nav = await loadNav(store);
           const locales = LOCALES.filter((l) => !!nav.draft[l]);

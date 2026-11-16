@@ -383,7 +383,12 @@ export const createWebsitePromotion = api(
         ]);
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `createWebsitePromotion:${o.userId}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `createWebsitePromotion:${o.userId}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withGlobal(await getOrm(), async (em) => {
             if (await em.findOne(PromotionRow, { key: req.key }))
@@ -461,6 +466,7 @@ export const updateWebsitePromotion = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `updateWebsitePromotion:${o.userId}:${req.id}`,
           key: req.idempotencyKey,
         },
@@ -573,7 +579,12 @@ async function transition(
   const reason = opts.reason === "required" ? reasonOf(req.reason) : null;
   return idempotent(
     idempotencyStore,
-    { tenant: null, op: `${action}Promotion:${o.userId}:${req.id}`, key: req.idempotencyKey },
+    {
+      tenant: null,
+      actor: o.userId,
+      op: `${action}Promotion:${o.userId}:${req.id}`,
+      key: req.idempotencyKey,
+    },
     async () =>
       withGlobal(await getOrm(), async (em) => {
         const r = await load(em, req.id);

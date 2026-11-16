@@ -153,7 +153,12 @@ export const setWebsiteProvider = api(
         throw coded.invalidArgument("website_provider_invalid", problems.join("; "));
       return idempotent(
         idempotencyStore,
-        { tenant: null, op: `setWebsiteProvider:${o.userId}:${req.key}`, key: req.idempotencyKey },
+        {
+          tenant: null,
+          actor: o.userId,
+          op: `setWebsiteProvider:${o.userId}:${req.key}`,
+          key: req.idempotencyKey,
+        },
         async () =>
           withGlobal(await getOrm(), async (em) => {
             let r = await em.findOne(ProviderRow, { key: req.key });

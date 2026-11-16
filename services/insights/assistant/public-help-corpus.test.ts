@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PageDoc } from "../../../apps/web/lib/marketing/content";
+import type { PageDoc } from "../../../apps/web/lib/marketing/content/schema";
 import { DOCS as AI_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/ai";
 import { DOCS as DEMO_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/demo";
 import { DOCS as PLATFORM_DOCS } from "../../../apps/web/lib/marketing/content/docs/land/platform";

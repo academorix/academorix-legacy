@@ -461,6 +461,7 @@ export const publishWebsitePage = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `publishWebsitePage:${o.userId}:${req.docType}:${req.slug}`,
           key: req.idempotencyKey,
         },
@@ -520,6 +521,7 @@ export const restoreWebsitePageVersion = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `restoreWebsitePageVersion:${o.userId}:${req.docType}:${req.slug}`,
           key: req.idempotencyKey,
         },
@@ -605,6 +607,7 @@ export const scheduleWebsitePage = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `scheduleWebsitePage:${o.userId}:${req.docType}:${req.slug}`,
           key: req.idempotencyKey,
         },
@@ -676,6 +679,7 @@ export const unscheduleWebsitePage = api(
         idempotencyStore,
         {
           tenant: null,
+          actor: o.userId,
           op: `unscheduleWebsitePage:${o.userId}:${req.docType}:${req.slug}`,
           key: req.idempotencyKey,
         },

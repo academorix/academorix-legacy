@@ -26,6 +26,7 @@
     "**/android/**",
     "**/generated/**",
     "tests/e2e/api/inventory.json",
+    "docs/api/*.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
     "apps/console/index.html",

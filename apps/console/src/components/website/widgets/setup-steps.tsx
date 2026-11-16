@@ -63,6 +63,7 @@ import { LookMini, ModeMini, WidgetMini } from "./minis";
 import { PictureChoices } from "./picture-choices";
 import { ShopifySteps } from "./shopify-steps";
 import { useWidgetT, type WidgetKey } from "./strings";
+import { WordPressSteps } from "./wordpress-steps";
 import {
   choiceLabel,
   choicesOf,
@@ -122,19 +123,6 @@ function GroupLabel({ children, id }: { children: ReactNode; id?: string }) {
 
 function Hint({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={clsx("type-caption text-muted", className)}>{children}</p>;
-}
-
-/** The "comes with the next release" block that stands where a backend piece will be. */
-function NotYet({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-3 rounded-lg border border-dashed border-separator bg-surface-secondary p-4">
-      <Hourglass aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-      <div className="flex min-w-0 flex-col gap-1">
-        <b className="type-small font-semibold!">{title}</b>
-        <div className="type-small text-muted">{children}</div>
-      </div>
-    </div>
-  );
 }
 
 /** A control that can't be used yet: dimmed, out of the tab order, its reason in a tooltip. */
@@ -955,9 +943,11 @@ export function CodeStep({
             </p>
           </Tabs.Panel>
           <Tabs.Panel className="pt-3" id="wordpress">
-            <NotYet title={w("console.website.widgets.code.wordpress.title")}>
-              <p>{w("console.website.widgets.code.wordpress.body")}</p>
-            </NotYet>
+            <WordPressSteps
+              branchKey={branchKeyOf(view.branchKeys, draft.branch)}
+              draft={draft}
+              origin={origin}
+            />
           </Tabs.Panel>
           <Tabs.Panel className="pt-3" id="shopify">
             <ShopifySteps origin={origin} />

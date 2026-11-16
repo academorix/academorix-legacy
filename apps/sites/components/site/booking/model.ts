@@ -9,8 +9,8 @@ import type {
   SiteText,
 } from "@academorix/domain";
 
-/** English dates in the boards' British order (lead decision A2; as `intl` in lib/intl.ts, kept here so the tests load this file directly). */
-const intl = (locale: string): string => (locale === "en" ? "en-GB" : locale);
+import { intl } from "../../../lib/intl.ts";
+import { LOCALES, LOCALE_PREFIX, commaOf, viewOf } from "../../../lib/locales.ts";
 
 /*
  * What the booking and registration hand-off pages show (`/trial`, `/register`; canvas
@@ -102,7 +102,7 @@ export function handOff(link: SiteLink | null | undefined, base: string): SiteLi
   if (!link || !href) return null;
   if (href.startsWith("/")) {
     const path = (href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "").toLowerCase() || "/";
-    const bare = path.replace(/^\/(?:en|ar|ru)(?=\/|$)/, "") || "/";
+    const bare = path.replace(LOCALE_PREFIX, "") || "/";
     if (bare === base || bare.startsWith(`${base}/`)) return null;
   }
   return link;
@@ -278,8 +278,7 @@ export const telHref = (phone: string): string => `tel:${phone.replace(/[^0-9+]/
 
 /** The languages a generated page exists in: the site's published ones, the default first. */
 export function bookingLocales(doc: PublicSiteDocument): SiteLocale[] {
-  const all: SiteLocale[] = ["en", "ar", "ru"];
-  return all.filter((l) => l === doc.defaultLocale || doc.locales.includes(l));
+  return LOCALES.filter((l) => l === doc.defaultLocale || doc.locales.includes(l));
 }
 
 /** "Monday 16 November" in the visited language, from a wall time (formatted as UTC: no shift). */
@@ -293,7 +292,7 @@ export function longDate(wall: string, locale: SiteLocale): string {
 }
 
 /** The comma between two parts of a line in the visited language. */
-export const comma = (locale: SiteLocale): string => (locale === "ar" ? "، " : ", ");
+export const comma = (locale: SiteLocale): string => commaOf(locale);
 
 /** The short weekday of a wall time ("Mon"). */
 export function shortDay(wall: string, locale: SiteLocale): string {
@@ -320,9 +319,5 @@ export function timeRange(
   const a = new Date(`${startsAt}:00Z`);
   if (!endsAt) return f.format(a);
   const b = f.format(new Date(`${endsAt}:00Z`));
-  return locale === "ar"
-    ? `من ${f.format(a)} إلى ${b}`
-    : locale === "ru"
-      ? `с ${f.format(a)} до ${b}`
-      : `${f.format(a)} to ${b}`;
+  return viewOf(locale).span.replace("{a}", f.format(a)).replace("{b}", b);
 }

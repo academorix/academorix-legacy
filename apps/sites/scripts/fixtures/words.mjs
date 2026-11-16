@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { LOCALES } from "../../lib/locales.ts";
 import { wordsFor } from "../../lib/words.ts";
 
 const SEED = join(
@@ -31,11 +32,13 @@ export const SEED_ENTRIES = seed;
 /** The payload a site is served (`words` of /sites/resolve). */
 export function payload({ free = false } = {}) {
   const by = new Map(SEED_ENTRIES.map((e) => [e.key, e]));
-  const words = { en: {}, ar: {}, ru: {} };
+  // All fifteen languages are in the payload's shape; a language the seed has no text for is empty
+  // (the app reads English there).
+  const words = Object.fromEntries(LOCALES.map((l) => [l, {}]));
   for (const e of SEED_ENTRIES) {
     if (e.key.endsWith(".free")) continue;
     const f = free ? by.get(`${e.key}.free`) : undefined;
-    for (const l of ["en", "ar", "ru"]) {
+    for (const l of LOCALES) {
       const v = f?.[l] ?? e[l];
       if (typeof v === "string" && v !== "") words[l][e.key] = v;
     }

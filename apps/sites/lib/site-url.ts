@@ -1,11 +1,11 @@
 import type { SiteLocale } from "@academorix/domain";
 
+import { LOCALES, commaOf, isRtl } from "./locales.ts";
+
 /*
  * Pure helpers for rendering an academy site (ADR-0021). No I/O and type-only imports, so
  * scripts/site-url.test.mjs loads this file directly.
  */
-
-const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"]; // = SITE_LOCALES
 
 /** The `[locale]` segment for "the site's default language" (unprefixed URLs rewrite to it). */
 export const DEFAULT_SEGMENT = "_";
@@ -33,8 +33,8 @@ export function localizeHref(href: string, locale: SiteLocale, fallback: SiteLoc
   return href === "/" ? `/${locale}` : `/${locale}${href}`;
 }
 
-/** Arabic reads right to left. */
-export const dirFor = (locale: SiteLocale): "rtl" | "ltr" => (locale === "ar" ? "rtl" : "ltr");
+/** Arabic, Urdu and Persian read right to left. */
+export const dirFor = (locale: SiteLocale): "rtl" | "ltr" => (isRtl(locale) ? "rtl" : "ltr");
 
 /**
  * Our own domains. An academy's logo, favicon or share image is a URL the visitor's browser
@@ -94,15 +94,12 @@ export function paragraphs(body: string): string[] {
     .filter(Boolean);
 }
 
-/** The separator between the parts of an address or a place, in the visited language. */
-const LIST_SEPARATOR: Record<SiteLocale, string> = { en: ", ", ar: "، ", ru: ", " };
-
 /** The non-empty parts as one line: "12 Al Wasl Road, Dubai" / "شارع الوصل، دبي". */
 export function joinParts(parts: readonly string[], locale: SiteLocale): string {
   return parts
     .map((p) => p.trim())
     .filter(Boolean)
-    .join(LIST_SEPARATOR[locale]);
+    .join(commaOf(locale));
 }
 
 /**

@@ -15,6 +15,7 @@ import type {
 import { redirect } from "next/navigation";
 
 import { EMBED_KEY, refererOrigin } from "@/lib/embed";
+import { LOCALES } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 
 import { confirmForm, formsConfig, handleOf, resendForm, startForm } from "./api";
@@ -62,7 +63,6 @@ const BASES = [
   "/~embed/enquiry",
 ];
 const IN_PLACE = (base: string) => base.startsWith("/~embed/") || base === "/contact";
-const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
 
 const str = (fd: FormData, k: string): string => {
   const v = fd.get(k);

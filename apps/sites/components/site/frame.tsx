@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 import { announcementLink } from "@/lib/offers";
 import { themeSwitchOn } from "@/lib/site-theme";
 import { fill, LANGUAGE_NAMES } from "@/lib/words";
-import { localizeHref } from "@/lib/site-url";
+import { commaOf } from "@/lib/locales";
 import { timeText } from "@/lib/v2-view";
 
 import { BranchRow, BranchSwitch } from "./branch-switch";
 import { t, type SiteCtx } from "./ctx";
 import { Ic } from "./icons";
+import { langHref, LangMenu, LangRow, langsAreMenu } from "./lang-menu";
 import { Btn, hrefIn, isOutbound, SiteLink, SiteNavLink } from "./kit";
 import { upcomingTrials, wallNow } from "./live/model";
 import { Crest } from "./media";
@@ -57,7 +58,7 @@ function LangLink({
       aria-current={to === ctx.locale ? "true" : undefined}
       className={className}
       ctx={ctx}
-      href={localizeHref(ctx.missing ? "/" : ctx.page.path, to, ctx.fallback)}
+      href={langHref(ctx, to)}
       hrefLang={to}
       lang={to}
     >
@@ -107,7 +108,7 @@ function Logo({ ctx, prefetch }: { ctx: SiteCtx; prefetch?: boolean }) {
       <b>{ctx.academy.name}</b>
       {/* The link's name is its visible words, then "home" (WCAG 2.5.3: the label is in the name). */}
       <span className="sr">
-        {ctx.locale === "ar" ? "، " : ", "}
+        {commaOf(ctx.locale)}
         {ctx.labels.home}
       </span>
     </SiteNavLink>
@@ -144,7 +145,11 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
         ) : null}
         <div className="st-headtools">
           <BranchSwitch ctx={ctx} />
-          {other ? <LangLink className="st-lang" ctx={ctx} to={other} /> : null}
+          {langsAreMenu(ctx) ? (
+            <LangMenu ctx={ctx} />
+          ) : other ? (
+            <LangLink className="st-lang" ctx={ctx} to={other} />
+          ) : null}
           <Btn
             ctx={ctx}
             link={doc.header.button}
@@ -226,13 +231,17 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
               <h2 className="sr" id="st-menu-lang">
                 {ctx.frame.language}
               </h2>
-              <div aria-labelledby="st-menu-lang" className="st-menu-langs" role="group">
-                {ctx.languages.map((l) => (
-                  <LangLink ctx={ctx} key={l} to={l}>
-                    {l === ctx.locale ? <Ic name="check" size={16} /> : null}
-                  </LangLink>
-                ))}
-              </div>
+              {langsAreMenu(ctx) ? (
+                <LangRow ctx={ctx} />
+              ) : (
+                <div aria-labelledby="st-menu-lang" className="st-menu-langs" role="group">
+                  {ctx.languages.map((l) => (
+                    <LangLink ctx={ctx} key={l} to={l}>
+                      {l === ctx.locale ? <Ic name="check" size={16} /> : null}
+                    </LangLink>
+                  ))}
+                </div>
+              )}
             </>
           ) : null}
         </nav>
@@ -359,13 +368,17 @@ function Footer({ ctx }: { ctx: SiteCtx }) {
             {ctx.languages.length > 1 || themeSwitchOn(doc.design) ? (
               <div className="st-ft">
                 {ctx.languages.length > 1 ? (
-                  <nav aria-label={ctx.labels.languages} className="st-langs">
-                    {ctx.languages.map((l) => (
-                      <LangLink ctx={ctx} key={l} to={l}>
-                        {l === ctx.locale ? <Ic name="globe" size={16} /> : null}
-                      </LangLink>
-                    ))}
-                  </nav>
+                  langsAreMenu(ctx) ? (
+                    <LangMenu ctx={ctx} up />
+                  ) : (
+                    <nav aria-label={ctx.labels.languages} className="st-langs">
+                      {ctx.languages.map((l) => (
+                        <LangLink ctx={ctx} key={l} to={l}>
+                          {l === ctx.locale ? <Ic name="globe" size={16} /> : null}
+                        </LangLink>
+                      ))}
+                    </nav>
+                  )
                 ) : null}
                 {ctx.languages.length > 1 && themeSwitchOn(doc.design) ? (
                   <span aria-hidden="true" className="st-vr" />

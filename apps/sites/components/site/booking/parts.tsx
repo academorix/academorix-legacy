@@ -1,6 +1,7 @@
 import type { SiteLink as SiteLinkValue, SiteText } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import { commaOf } from "@/lib/locales";
 import { type BookingStrings, fill } from "@/lib/words";
 import { localizeHref } from "@/lib/site-url";
 import { directionsUrl } from "@/lib/v2-view";
@@ -283,7 +284,7 @@ const joinAddress = (ctx: SiteCtx, parts: SiteText[]): string =>
   parts
     .map((p) => t(ctx, p))
     .filter(Boolean)
-    .join(ctx.locale === "ar" ? "، " : ", ");
+    .join(commaOf(ctx.locale));
 
 /**
  * The academy's call / email / visit details beside the hand-off (canvas SiteContact, the branch

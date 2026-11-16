@@ -1,3 +1,4 @@
+import { LOCALE_ALT } from "./locale-codes.mjs";
 import { SECURITY_HEADERS, contentSecurityPolicy } from "./security-headers.mjs";
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 
@@ -16,8 +17,7 @@ const nextConfig = {
         {
           // `api/revalidate` is the publish purge route (app/api/revalidate), `embed/v1/words` the
           // widgets loader's words (app/embed/v1/words): neither is an academy page.
-          source:
-            "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/|api/revalidate$|embed/v1/words$)[^.]+)",
+          source: `/:path((?!(?:${LOCALE_ALT})(?:/|$)|_(?:/|$)|_next/|api/revalidate$|embed/v1/words$)[^.]+)`,
           destination: "/_/:path",
         },
         // The Website editor's preview (plan sites-builder §10): `/~preview/<token>/<path>`, with
@@ -30,11 +30,11 @@ const nextConfig = {
         { source: "/_/~preview/:token", destination: "/site-preview/_/:token" },
         { source: "/_/~preview/:token/:path([^.]+)", destination: "/site-preview/_/:token/:path" },
         {
-          source: "/:locale(en|ar|ru)/~preview/:token",
+          source: `/:locale(${LOCALE_ALT})/~preview/:token`,
           destination: "/site-preview/:locale/:token",
         },
         {
-          source: "/:locale(en|ar|ru)/~preview/:token/:path([^.]+)",
+          source: `/:locale(${LOCALE_ALT})/~preview/:token/:path([^.]+)`,
           destination: "/site-preview/:locale/:token/:path",
         },
         // The embeddable widgets (study 03-embed-widgets): `/~embed/<widget>`, with or without a
@@ -43,7 +43,7 @@ const nextConfig = {
         // the catch-all has already turned `/~embed/…` into `/_/~embed/…`. The query (look,
         // theme, id) rides along. Off (a 404) unless SITES_WIDGETS=on (lib/embed.ts).
         { source: "/_/~embed/:widget", destination: "/embed/_/:widget" },
-        { source: "/:locale(en|ar|ru)/~embed/:widget", destination: "/embed/:locale/:widget" },
+        { source: `/:locale(${LOCALE_ALT})/~embed/:widget`, destination: "/embed/:locale/:widget" },
         // Website pictures (content contract §2): `/~img/<key>?w=` goes to its own route
         // (app/site-image), which asks the API and streams the picture same-origin. Last, for the
         // same reason as the rules above: the catch-all has already turned `/~img/…` into
@@ -68,12 +68,12 @@ const nextConfig = {
       ...[
         "/:step(trial|register)",
         "/:step(trial|register)/:sub(when|details|confirm|done)",
-        "/:locale(en|ar|ru)/:step(trial|register)",
-        "/:locale(en|ar|ru)/:step(trial|register)/:sub(when|details|confirm|done)",
+        `/:locale(${LOCALE_ALT})/:step(trial|register)`,
+        `/:locale(${LOCALE_ALT})/:step(trial|register)/:sub(when|details|confirm|done)`,
         "/contact",
-        "/:locale(en|ar|ru)/contact",
+        `/:locale(${LOCALE_ALT})/contact`,
         "/~embed/:widget(trial|register|enquiry)",
-        "/:locale(en|ar|ru)/~embed/:widget(trial|register|enquiry)",
+        `/:locale(${LOCALE_ALT})/~embed/:widget(trial|register|enquiry)`,
       ].map((source) => ({
         source,
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy("/trial") }],

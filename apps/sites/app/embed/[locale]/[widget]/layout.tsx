@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EMBED_FRAME_SCRIPT, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
+import { firstPaintFonts, scriptSheetHref } from "@/lib/locales";
 import { currentSite } from "@/lib/site";
 import { dirFor, localeFor } from "@/lib/site-url";
 
@@ -18,6 +19,13 @@ import { dirFor, localeFor } from "@/lib/site-url";
  * allow it (lib/embed.ts `mayFrame`); anywhere else the frame is refused by the browser. Only the revamped stylesheet is linked (not
  * the classic one, which paints the page and declares a colour scheme): the frame stays
  * see-through on the host page, as a frame whose scheme differs from its parent's is painted opaque.
+ *
+ * Colour scheme (16 Nov 2026): the frame document declares one, and it is the widget's own mode
+ * (`theme=` of the address, which frame.js changes live on the root's `data-embed-theme`): `light dark`
+ * for the visitor's setting, `light` or `dark` when the host asked for one. Without a declaration the
+ * browser paints an opaque white canvas under a dark widget (a white ring around it in an iframe);
+ * with one that matches the widget, the canvas is the widget's own, and a host page of the same scheme
+ * sees the frame through. The language's script sheet and first-paint fonts load as on the site.
  */
 
 /** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/site-embed.test.mjs keeps them equal). */
@@ -28,7 +36,17 @@ type Props = { children: ReactNode; params: Promise<{ locale: string; widget: st
 /** A widget frame is never listed (the Worker sends X-Robots-Tag too). */
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  colorScheme: "light dark",
+};
+
+/**
+ * The widget's mode decides the frame's colour scheme: the root follows the theme the frame was asked
+ * for. Static text (no content in it), so the Worker's CSP allows it as it allows the brand colour.
+ */
+const SCHEME = `html[data-embed]{color-scheme:light dark}html[data-embed]:has([data-embed-theme="light"]){color-scheme:light}html[data-embed]:has([data-embed-theme="dark"]){color-scheme:dark}`;
 
 export default async function EmbedLayout({ children, params }: Props) {
   if (!widgetsOn(process.env.SITES_WIDGETS)) notFound();
@@ -44,6 +62,20 @@ export default async function EmbedLayout({ children, params }: Props) {
     <html data-embed="" data-parent-origin={parent ?? undefined} dir={dirFor(locale)} lang={locale}>
       <body className="st-embed" dir={dirFor(locale)} lang={locale}>
         <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+        {scriptSheetHref(locale) ? (
+          <link href={scriptSheetHref(locale)!} precedence="default" rel="stylesheet" />
+        ) : null}
+        {firstPaintFonts(locale).map((file) => (
+          <link
+            as="font"
+            crossOrigin="anonymous"
+            href={`/v3/fonts/${file}.woff2`}
+            key={file}
+            rel="preload"
+            type="font/woff2"
+          />
+        ))}
+        <style>{SCHEME}</style>
         {children}
         {/* Same-origin and static (script-src 'self'): no inline script, nothing from content. */}
         <script defer src={EMBED_FRAME_SCRIPT} />

@@ -9,8 +9,8 @@ import type {
   SiteWeeklySlot,
 } from "@academorix/domain";
 
-/** English dates in the boards' British order (lead decision A2; as `intl` in lib/intl.ts, kept here so the tests load this file directly). */
-const intl = (locale: string): string => (locale === "en" ? "en-GB" : locale);
+import { intl } from "./intl.ts";
+import { LOCALES, commaOf, viewOf } from "./locales.ts";
 
 /*
  * Pure helpers for the redesigned academy site (plan sites-builder-2026-11-12, Stage 1): what a
@@ -71,15 +71,10 @@ export const CLOCK = {
  * A span of clock times as the boards write it, in words: "09:00 to 10:00", "من 09:00 إلى 10:00",
  * "с 09:00 до 10:00". Each time is digits only, so it reads left to right inside Arabic.
  */
-const SPAN: Record<SiteLocale, string> = {
-  en: "{a} to {b}",
-  ar: "من {a} إلى {b}",
-  ru: "с {a} до {b}",
-};
 
 /** Two clock times already written ("09:00", "10:00") as one span in the visited language. */
 export const clockSpan = (a: string, b: string, locale: SiteLocale): string =>
-  (SPAN[locale] ?? SPAN.en).replace("{a}", a).replace("{b}", b);
+  viewOf(locale).span.replace("{a}", a).replace("{b}", b);
 
 /** "17:00" → "17:00" in every language (24-hour, Western digits). */
 export function timeText(hhmm: string, locale: SiteLocale): string {
@@ -162,7 +157,7 @@ export function whenLine(startsAt: string, endsAt: string, locale: SiteLocale): 
   const b = new Date(`${endsAt}:00Z`);
   const day = new Intl.DateTimeFormat(intl(locale), { weekday: "long", timeZone: "UTC" }).format(a);
   const t = new Intl.DateTimeFormat(intl(locale), { ...CLOCK, timeZone: "UTC" });
-  return `${day}${locale === "ar" ? "، " : ", "}${clockSpan(t.format(a), t.format(b), locale)}`;
+  return `${day}${commaOf(locale)}${clockSpan(t.format(a), t.format(b), locale)}`;
 }
 
 /** The live items of a section, or null when the live data didn't come (render without them). */
@@ -215,7 +210,7 @@ export const radiusStep = (radius: unknown): SiteRadius | null =>
  */
 export function notFoundLanguages(doc: PublicSiteDocument, fallback: SiteLocale): SiteLocale[] {
   const home = pageAt(doc, "/");
-  return (["en", "ar", "ru"] as const).filter(
+  return LOCALES.filter(
     (l) => l === fallback || (!!home?.title[l]?.trim() && doc.locales.includes(l)),
   );
 }
@@ -306,7 +301,8 @@ const V1_KINDS = new Set(["hero", "text", "features", "cta", "contact", "events"
  */
 export function classicShell(doc: PublicSiteDocument): SiteDocument {
   return {
-    defaultLocale: doc.defaultLocale,
+    // Fifteen languages here, three in the classic shape: the helpers only use it as a key.
+    defaultLocale: doc.defaultLocale as SiteDocument["defaultLocale"],
     menus: { header: doc.header.links, footer: doc.footer.links },
     pages: doc.pages.map((p) => ({
       path: p.path,

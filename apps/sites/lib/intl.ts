@@ -1,10 +1,13 @@
 import type { Money, SiteLocale } from "@academorix/domain";
 
+import { viewOf } from "./locales.ts";
+
 /*
  * How a revamped academy site writes dates and money (lead decisions A1 and A2, 15 Nov 2026):
  *
  * - English dates follow the boards' British order ("Saturday 14 November"), so `en` formats as
- *   `en-GB`; Arabic and Russian keep their own locale.
+ *   `en-GB`; every other language of the fifteen formats in its own locale (lib/locales.ts) with
+ *   Latin digits and the Gregorian calendar.
  * - Money is written as the boards write it in every language: the currency's Latin code, then the
  *   amount with its own digits ("AED 450.00", in Arabic and Russian too). The amount comes from
  *   integer minor units; `formatMoney` stays the rest of the product's formatter.
@@ -14,10 +17,14 @@ import type { Money, SiteLocale } from "@academorix/domain";
 
 /**
  * The Intl locale a site uses for dates, lists and numbers in the visited language. Digits are Latin
- * in every language (owner rule 6, 15 Nov): Arabic asks for them by name.
+ * in every language (owner rule 6, 15 Nov): the languages whose own digits differ (Arabic, Urdu, Persian,
+ * Hindi, Bengali, Malayalam) ask for them by name (`-u-nu-latn`), and Persian keeps the Gregorian calendar.
+ * A tag no language of the fifteen owns is returned as given.
  */
-export const intl = (locale: SiteLocale | string): string =>
-  locale === "en" ? "en-GB" : locale === "ar" ? "ar-u-nu-latn" : locale;
+export const intl = (locale: SiteLocale | string): string => {
+  const v = viewOf(locale);
+  return v === viewOf("en") && locale !== "en" ? locale : v.intl;
+};
 
 /** Minor-unit exponent (as `currencyExponent` in @academorix/domain: BHD, KWD, OMR, JOD = 3). */
 const exponent = (currency: string): number =>

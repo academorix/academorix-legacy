@@ -25,7 +25,15 @@ test("the language of an outage page: the path's prefix, else the browser's, els
   assert.equal(outageLocale("/ar/programmes", null), "ar");
   assert.equal(outageLocale("/ru", "en-US"), "ru");
   assert.equal(outageLocale("/", "ru-RU,ru;q=0.9"), "ru");
-  assert.equal(outageLocale("/", "fr-FR"), "en");
+  assert.equal(outageLocale("/", "fr-FR"), "fr");
+  assert.equal(outageLocale("/hi/programmes", null), "hi");
+  assert.equal(outageLocale("/zh-Hans", null), "zh-Hans");
+  assert.equal(outageLocale("/", "zh-CN,zh;q=0.9"), "zh-Hans");
+  assert.equal(outageLocale("/", "pt-PT"), "pt-BR");
+  assert.equal(outageLocale("/", "tl"), "fil");
+  assert.equal(outageLocale("/", "fil-PH"), "fil");
+  assert.equal(outageLocale("/", "zh-TW"), "en");
+  assert.equal(outageLocale("/", "sw-KE"), "en");
   assert.equal(outageLocale("/", null), "en");
 });
 
@@ -47,7 +55,10 @@ test("a cold cache answers with the shipped words; a held catalogue's words repl
     en: { "frame.outageTitle": "T", "frame.outageBody": "B", "frame.outageRetry": "R" },
     ar: { "frame.outageTitle": "x" },
   });
-  assert.deepEqual(outageText("en"), { title: "T", body: "B", retry: "R" });
+  assert.deepEqual(outageText("en"), { lang: "en", title: "T", body: "B", retry: "R" });
+  // A language of the fifteen the build ships no copy for reads English, and says so (`lang`).
+  assert.deepEqual(outageText("hi").lang, "en");
+  assert.equal(outageText("hi").title, "T");
   // An incomplete language keeps the shipped copy rather than a half page.
   assert.equal(outageText("ar").title, shipped.title.ar);
   globalThis.__sitesOutageWords = undefined;

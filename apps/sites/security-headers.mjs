@@ -2,6 +2,8 @@
 // next.config.mjs, the Worker entry (custom-worker.mjs) and the tests share one copy; static
 // assets get the same values from public/_headers (the assets binding answers before the Worker).
 
+import { LOCALE_ALT } from "./locale-codes.mjs";
+
 /**
  * The page may load only its own files. `connect-src 'self'` is the one that matters while the
  * sites live under academorix.com: a script on a site host cannot call the API (same-site, so
@@ -41,10 +43,11 @@ export const CHALLENGE_ORIGIN = "https://challenges.cloudflare.com";
  * change it, widen `FORM_PAGE` here, the `headers()` entries in next.config.mjs and the tests that
  * pin Home (scripts/site-forms.test.mjs, scripts/site-w3j.test.mjs) together.
  */
-const FORM_PAGE =
-  /^(?:\/(?:en|ar|ru))?\/(?:(?:trial|register)(?:\/(?:when|details|confirm|done))?|contact)\/?$/;
-const FORM_EMBED = /^(?:\/(?:en|ar|ru))?\/~embed\/(?:trial|register|enquiry)\/?$/;
-const FORM_FRAME = /^\/embed\/(?:en|ar|ru)\/(?:trial|register|enquiry)\/?$/;
+const FORM_PAGE = new RegExp(
+  `^(?:/(?:${LOCALE_ALT}))?/(?:(?:trial|register)(?:/(?:when|details|confirm|done))?|contact)/?$`,
+);
+const FORM_EMBED = new RegExp(`^(?:/(?:${LOCALE_ALT}))?/~embed/(?:trial|register|enquiry)/?$`);
+const FORM_FRAME = new RegExp(`^/embed/(?:${LOCALE_ALT})/(?:trial|register|enquiry)/?$`);
 
 /** True for a path that draws a form with the security check. */
 export const isFormPath = (pathname) =>

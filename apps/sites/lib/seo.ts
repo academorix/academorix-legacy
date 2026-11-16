@@ -1,5 +1,7 @@
 import type { SiteDocument, SiteLocale, SitePage } from "@academorix/domain";
 
+import { CLASSIC_LOCALES, LOCALES, OG_LOCALE } from "./locales.ts";
+
 /*
  * Search and share rules for an academy site (SEO / GEO audit 2026-11-11). Pure, type-only
  * imports, so scripts/site-seo.test.mjs loads this file directly.
@@ -9,8 +11,6 @@ import type { SiteDocument, SiteLocale, SitePage } from "@academorix/domain";
  *     whichever host the visitor asked for (C1).
  *   - Only what the academy published reaches a URL, a tag or a card. Nothing here names a person.
  */
-
-const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"]; // = SITE_LOCALES
 
 /** Only the production deployment may be indexed; staging, previews and local never are. */
 export const indexableEnv = (appEnv: string | undefined): boolean =>
@@ -69,23 +69,30 @@ export function pageUrl(
  * for a revamped site, only the ones the document enables (`doc.locales`, the one list the language
  * switcher, the hreflang links, the sitemap and the generated pages all follow). A language the
  * academy switched off is never offered, whatever its pages still hold. `enabled` is omitted for the
- * classic site, which has no such list.
+ * classic site, which has no such list and keeps its three languages (en, ar, ru) whatever else a
+ * page holds. Order is the owner's (`LOCALES`).
  */
 export const pageLocales = (
   page: SitePage,
   fallback: SiteLocale,
   enabled?: readonly SiteLocale[] | null,
 ): SiteLocale[] =>
-  LOCALES.filter(
+  (enabled ? LOCALES : CLASSIC_LOCALES).filter(
     (l) => l === fallback || (!!page.title[l]?.trim() && (!enabled || enabled.includes(l))),
   );
 
-/** True when `locale` may be served: always for the classic site, else only a language the document enables. */
+/**
+ * True when `locale` may be served: for the classic site only its three languages, else the default
+ * language and the ones the document enables.
+ */
 export const localeEnabled = (
   enabled: readonly SiteLocale[] | null | undefined,
   locale: SiteLocale,
   fallback: SiteLocale,
-): boolean => !enabled || locale === fallback || enabled.includes(locale);
+): boolean =>
+  enabled
+    ? locale === fallback || enabled.includes(locale)
+    : (CLASSIC_LOCALES as readonly string[]).includes(locale);
 
 /**
  * hreflang for a page: one absolute URL per language it exists in, plus `x-default` (the
@@ -105,13 +112,14 @@ export function languageAlternates(
   };
 }
 
-/** Open Graph territory when the academy's country is unknown. */
-const DEFAULT_TERRITORY: Record<SiteLocale, string> = { en: "AE", ar: "AE", ru: "RU" };
-
-/** `og:locale` in `language_TERRITORY` form (`en_AE`) from the academy's ISO country. */
+/**
+ * `og:locale` in `language_TERRITORY` form (`en_AE`, `hi_AE`, `zh_CN`): the language's own part with
+ * the academy's ISO country, else the language's usual territory (`hi_IN`).
+ */
 export function ogLocale(locale: SiteLocale, country: string | null | undefined): string {
   const cc = (country ?? "").trim().toUpperCase();
-  return `${locale}_${/^[A-Z]{2}$/.test(cc) ? cc : DEFAULT_TERRITORY[locale]}`;
+  const usual = OG_LOCALE[locale] ?? OG_LOCALE.en;
+  return /^[A-Z]{2}$/.test(cc) ? `${usual.split("_")[0]}_${cc}` : usual;
 }
 
 /** The frame's own fallback share image (the Academorix mark; no academy content, no person). */

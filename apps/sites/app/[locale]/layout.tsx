@@ -1,4 +1,3 @@
-import type { SiteLocale } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -10,6 +9,7 @@ import { RouteEffects } from "@/components/site/route-effects";
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
 import { appleBanner } from "@/lib/app-links";
+import { firstPaintFonts, scriptSheetHref } from "@/lib/locales";
 import { localeEnabled, siteIcon, siteOrigin } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
@@ -22,20 +22,13 @@ import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
 const V2_STYLESHEET = "/v3/site.css?v=1";
 
 /**
- * The weights the first paint of every page uses (body text, the navigation, chips and bold lines), per language,
- * fetched while the stylesheet loads so the swap from the metric-matched fallback comes early and
- * moves nothing (public/v3/site.css part 00). Same-origin, so `font-src 'self'` holds.
+ * The first paint's font files of every page (body text, the navigation, chips and bold lines), per
+ * language (`firstPaintFonts`, lib/locales.ts), fetched while the stylesheet loads so the swap from the
+ * metric-matched fallback comes early and moves nothing (public/v3/site.css part 00). Same-origin, so
+ * `font-src 'self'` holds. A language with its own script (Hindi, Urdu, Bengali, Malayalam, Persian,
+ * Chinese, and the Turkish letters) also links that script's sheet (`scriptSheet`, public/v3/generated),
+ * so a page loads the fonts and type rules of its own script and no other.
  */
-const FIRST_PAINT_FONTS: Record<SiteLocale, readonly string[]> = {
-  en: [
-    "barlow-latin-400-normal",
-    "barlow-latin-500-normal",
-    "barlow-latin-600-normal",
-    "barlow-latin-700-normal",
-  ],
-  ar: ["tajawal-arabic-400-normal", "tajawal-arabic-500-normal", "tajawal-arabic-700-normal"],
-  ru: ["roboto-cyrillic-400-normal", "roboto-cyrillic-500-normal", "roboto-cyrillic-700-normal"],
-};
 
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
@@ -131,7 +124,10 @@ export default async function SiteRootLayout({ children, params }: Props) {
         ) : null}
         <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
           <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
-          {FIRST_PAINT_FONTS[locale].map((file) => (
+          {scriptSheetHref(locale) ? (
+            <link href={scriptSheetHref(locale)!} precedence="default" rel="stylesheet" />
+          ) : null}
+          {firstPaintFonts(locale).map((file) => (
             <link
               as="font"
               crossOrigin="anonymous"

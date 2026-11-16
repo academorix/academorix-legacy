@@ -1,5 +1,7 @@
 import shipped from "../outage/words.json" with { type: "json" };
 
+import { LOCALES, LOCALE_PREFIX, isRtl } from "./locales.ts";
+
 /*
  * The outage page (CONTENT-CONTROL.md, "the one exception"): what a visitor gets when the API can
  * not be reached and the app has nothing to draw the site with. Pure and import-free of Next, so the
@@ -12,8 +14,10 @@ import shipped from "../outage/words.json" with { type: "json" };
  * indexed, with no script, cookie or third-party file: it carries its own small style.
  */
 
-export type OutageLocale = "en" | "ar" | "ru";
-const LOCALES: readonly OutageLocale[] = ["en", "ar", "ru"];
+/** Any of the fifteen: the shipped copy has three, the catalogue's last good copy has more. */
+export type OutageLocale = (typeof LOCALES)[number];
+/** The languages the build ships a minimal copy in (outage/words.json). */
+type ShippedLocale = keyof typeof shipped.title;
 export const OUTAGE_KEYS = ["frame.outageTitle", "frame.outageBody", "frame.outageRetry"] as const;
 
 type Phrases = Partial<Record<OutageLocale, Partial<Record<(typeof OUTAGE_KEYS)[number], string>>>>;
@@ -33,21 +37,42 @@ export function rememberOutageWords(words: Record<string, Record<string, unknown
 
 /** The language of a visit: the path's prefix, else the browser's first language of ours, else English. */
 export function outageLocale(pathname: string, acceptLanguage: string | null): OutageLocale {
-  const prefix = /^\/(en|ar|ru)(?=\/|$)/.exec(pathname)?.[1] as OutageLocale | undefined;
+  const prefix = LOCALE_PREFIX.exec(pathname)?.[0].slice(1) as OutageLocale | undefined;
   if (prefix) return prefix;
   for (const part of (acceptLanguage ?? "").split(",")) {
-    const code = part.trim().slice(0, 2).toLowerCase() as OutageLocale;
-    if (LOCALES.includes(code)) return code;
+    const tag = part.split(";")[0]!.trim().toLowerCase();
+    const base = tag.split("-")[0]!;
+    // zh-CN reads as zh-Hans (zh-TW and zh-Hant are not offered), pt-PT as pt-BR, tl as fil; the rest by language.
+    const code =
+      base === "zh"
+        ? /^zh-(hant|tw|hk|mo)/.test(tag)
+          ? undefined
+          : "zh-Hans"
+        : base === "pt"
+          ? "pt-BR"
+          : base === "tl"
+            ? "fil"
+            : LOCALES.find((l) => l.toLowerCase() === base);
+    if (code) return code;
   }
   return "en";
 }
 
+/**
+ * The outage words in `locale`, and the language they are really in (`lang`): the catalogue's last good
+ * copy, else the minimal copy shipped for en, ar and ru, else English (a language of the fifteen that
+ * has neither: its words come with the catalogue once one has been read).
+ */
 export function outageText(locale: OutageLocale) {
-  const edge = (globalThis as { __sitesOutageWords?: Phrases }).__sitesOutageWords?.[locale];
+  const held = (globalThis as { __sitesOutageWords?: Phrases }).__sitesOutageWords;
+  const lang: OutageLocale = held?.[locale] || locale in shipped.title ? locale : "en";
+  const edge = held?.[lang];
+  const own = lang as ShippedLocale;
   return {
-    title: edge?.["frame.outageTitle"] ?? shipped.title[locale],
-    body: edge?.["frame.outageBody"] ?? shipped.body[locale],
-    retry: edge?.["frame.outageRetry"] ?? shipped.retry[locale],
+    lang,
+    title: edge?.["frame.outageTitle"] ?? shipped.title[own],
+    body: edge?.["frame.outageBody"] ?? shipped.body[own],
+    retry: edge?.["frame.outageRetry"] ?? shipped.retry[own],
   };
 }
 
@@ -66,8 +91,8 @@ export function outageResponse(request: Request): Response {
   const url = new URL(request.url);
   const locale = outageLocale(url.pathname, request.headers.get("accept-language"));
   const w = outageText(locale);
-  const dir = locale === "ar" ? "rtl" : "ltr";
-  const html = `<!doctype html><html lang="${locale}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(w.title)}</title><style>${STYLE}</style></head><body><main><h1>${esc(w.title)}</h1><p>${esc(w.body)}</p><a href="${esc(url.pathname + url.search)}">${esc(w.retry)}</a></main></body></html>`;
+  const dir = isRtl(w.lang) ? "rtl" : "ltr";
+  const html = `<!doctype html><html lang="${w.lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(w.title)}</title><style>${STYLE}</style></head><body><main><h1>${esc(w.title)}</h1><p>${esc(w.body)}</p><a href="${esc(url.pathname + url.search)}">${esc(w.retry)}</a></main></body></html>`;
   return new Response(request.method === "HEAD" ? null : html, {
     status: 503,
     headers: {

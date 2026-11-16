@@ -9,6 +9,8 @@ import {
   type SiteNewsTopicWord,
 } from "@academorix/domain";
 
+import { intl } from "@/lib/intl";
+import { spellsOut } from "@/lib/locales";
 import { fill, type NewsStrings, plural } from "@/lib/words";
 
 import { t, type SiteCtx } from "../ctx";
@@ -58,8 +60,6 @@ export function TopicTag({ ctx, topic }: { ctx: SiteCtx; topic: string }) {
   return <span className={cls ? `tag ${cls}` : "tag"}>{name}</span>;
 }
 
-const INTL: Record<SiteLocale, string> = { en: "en-GB", ar: "ar-AE-u-nu-latn", ru: "ru-RU" };
-
 /**
  * "Thu 12 Nov 2026" (with the weekday) or "12 Nov 2026", in the academy's time zone; Arabic
  * spells the weekday and month in full with Latin digits, as the board does.
@@ -72,10 +72,10 @@ export function newsDate(
 ): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const long = locale === "ar";
+  const long = spellsOut(locale);
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat(INTL[locale], {
+    parts = new Intl.DateTimeFormat(intl(locale), {
       weekday: withDay ? (long ? "long" : "short") : undefined,
       day: "numeric",
       month: long ? "long" : "short",

@@ -29,7 +29,10 @@ import { intl } from "@/lib/intl";
 
 /** A town of the registry in the visited language (ids from the API; an unknown id is dropped). */
 const townName = (id: string, locale: SiteLocale): string | null =>
-  CITIES.find((c) => c.id === id)?.[locale] ?? null;
+  (() => {
+    const c = CITIES.find((x) => x.id === id) as unknown as Record<string, string> | undefined;
+    return c ? (c[locale] ?? c.en ?? null) : null;
+  })();
 
 /** Sentence case for a list of sport names: the first word capitalised, the rest as words. */
 function sportsPhrase(ctx: SiteCtx, keys: readonly string[]): string {
@@ -44,7 +47,7 @@ function sportsPhrase(ctx: SiteCtx, keys: readonly string[]): string {
 
 /** "A, B and C" in the visited language (British English: no comma before "and", as the board). */
 const listOf = (ctx: SiteCtx) =>
-  new Intl.ListFormat(intl(ctx.locale) === "en" ? "en-GB" : ctx.locale, {
+  new Intl.ListFormat(intl(ctx.locale), {
     style: "long",
     type: "conjunction",
   });

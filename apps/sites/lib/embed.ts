@@ -1,6 +1,6 @@
 /*
- * The embeddable widgets on the sites Worker (study 03-embed-widgets, canvas EmbedMap). Pure and
- * import-free: the Worker entry (custom-worker.mjs), the embed route (app/embed) and
+ * The embeddable widgets on the sites Worker (study 03-embed-widgets, canvas EmbedMap). Pure,
+ * importing only the language list (lib/locales.ts): the Worker entry (custom-worker.mjs), the embed route (app/embed) and
  * scripts/site-embed.test.mjs load this one file, so the path rule, the switch, the framing rule
  * and the header exception are the same on both sides of the Worker boundary (lib/preview.ts is
  * the precedent).
@@ -21,8 +21,10 @@
  * unreachable) keeps 'none': the visitor gets the loader's fallback link to the academy's site.
  */
 
+import { LOCALE_ALT } from "./locales.ts";
+
 /** The widget's public address: `~embed/` right after the host or a language prefix. */
-export const EMBED_PATH = /^\/(?:(?:en|ar|ru)\/)?~embed\//;
+export const EMBED_PATH = new RegExp(`^/(?:(?:${LOCALE_ALT})/)?~embed/`);
 
 /** True for a request the embed route answers (and the only paths the embed exception may touch). */
 export const isEmbedPath = (pathname: string): boolean => EMBED_PATH.test(pathname);
@@ -245,7 +247,7 @@ export function refererOrigin(referer: string | null | undefined): string | null
 
 /** The widget word of an embed path (`/ar/~embed/trial` → `trial`), or null. */
 export const embedWidgetOf = (pathname: string): string | null =>
-  /^\/(?:(?:en|ar|ru)\/)?~embed\/([a-z-]{1,24})$/.exec(pathname)?.[1] ?? null;
+  new RegExp(`^/(?:(?:${LOCALE_ALT})/)?~embed/([a-z-]{1,24})$`).exec(pathname)?.[1] ?? null;
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 

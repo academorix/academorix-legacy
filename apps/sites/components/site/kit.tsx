@@ -9,6 +9,7 @@ import {
 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
+import { isRtl, shareLocale } from "@/lib/locales";
 import { localizeHref } from "@/lib/site-url";
 import type { V2Labels } from "@/lib/words";
 import { anchorHref, anchorId } from "@/lib/v2-view";
@@ -293,7 +294,7 @@ export function Price({
   const cadence = fee.cadence ? ctx.v2.cadence[fee.cadence as keyof V2Labels["cadence"]] : null;
   return (
     <p className={small ? "st-price st-sm" : "st-price"}>
-      <b className={ctx.locale === "ar" ? "st-ltr" : undefined}>
+      <b className={isRtl(ctx.locale) ? "st-ltr" : undefined}>
         {siteMoney({ amountMinor: fee.amountMinor, currency: fee.currency })}
       </b>
       {cadence ? <span>{cadence}</span> : null}
@@ -301,8 +302,12 @@ export function Price({
   );
 }
 
-/** A sport's name in the visited language from the registry; null for a key it doesn't know. */
+/**
+ * A sport's name in the visited language from the registry; null for a key it doesn't know. The registry
+ * names sports in English, Arabic and Russian; in the other twelve languages a sport reads in English
+ * until the registry has its name (backend gap, w8-site report).
+ */
 export const sportName = (ctx: SiteCtx, key: string): string | null =>
   (REGISTRY_SPORTS as readonly string[]).includes(key)
-    ? shareSportName(key as SportKey, ctx.locale)
+    ? shareSportName(key as SportKey, shareLocale(ctx.locale))
     : null;

@@ -1,6 +1,7 @@
 /*
  * The edge of the academy-sites Worker (ADR-0021 §4, owner decision 2026-11-11). Pure and
- * dependency-free, so scripts/site-edge.test.mjs loads this file directly.
+ * dependency-free (but for the language list, lib/locales.ts), so scripts/site-edge.test.mjs loads this
+ * file directly.
  *
  * While slug hosts live under `academorix.com` (`<slug>.sites.academorix.com`), a signed-in
  * visitor's browser sends the console session cookie (`Domain=academorix.com`) to every academy
@@ -10,6 +11,8 @@
  * One exception: `POST /api/revalidate` is the publish purge and authenticates with a bearer
  * token, so it keeps `Authorization` (never `Cookie`).
  */
+
+import { LOCALE_PREFIX } from "./locales.ts";
 
 /** Request headers an academy site never needs. */
 export const CREDENTIAL_HEADERS: readonly string[] = ["cookie", "authorization"];
@@ -47,7 +50,6 @@ export function withoutSetCookie(res: Response): Response {
 
 /** = NOT_FOUND_VIEW_PATH in lib/site-url.ts (this file stays import-free for the build gate). */
 const NOT_FOUND_VIEW = "/~not-found";
-const LOCALE_PREFIX = /^\/(en|ar|ru)(?=\/|$)/;
 
 /** True when `pathname` is the not-found view itself, in any language. */
 export const isNotFoundViewPath = (pathname: string): boolean =>

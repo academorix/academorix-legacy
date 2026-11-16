@@ -228,7 +228,7 @@ test("a big figure is the display face, 900 italic, tabular; upright in Arabic; 
     /\.st-score\{font-family:var\(--font-display\);font-style:italic;font-weight:900/,
   );
   // money is printed with Latin digits in every language
-  assert.match(read("lib", "intl.ts"), /"ar-u-nu-latn"/);
+  assert.match(read("lib", "locales.ts"), /"ar-u-nu-latn"/);
   assert.match(siteMoney({ amountMinor: 45000, currency: "AED" }), /^AED.450\.00$/);
   assert.equal(
     /[٠-٩]/.test(new Intl.DateTimeFormat(intl("ar"), { day: "numeric" }).format(new Date())),

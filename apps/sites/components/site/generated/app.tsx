@@ -1,6 +1,7 @@
 import type { PublicSiteDocument, SiteLocale } from "@academorix/domain";
 
-import { fill, WORD_LOCALES, wordsFor, type SiteWordsData } from "@/lib/words";
+import { LOCALES } from "@/lib/locales";
+import { fill, hasOwnWords, wordsFor, type SiteWordsData } from "@/lib/words";
 
 import {
   AppFeats,
@@ -163,5 +164,7 @@ export const appPage: GeneratedPage = {
 
 /** The page's title in every language (the tab and the phone menu). */
 function titles(words: SiteWordsData): Partial<Record<SiteLocale, string>> {
-  return Object.fromEntries(WORD_LOCALES.map((l) => [l, wordsFor(words, l).kinds.pageTitle]));
+  return Object.fromEntries(
+    LOCALES.filter((l) => hasOwnWords(words, l)).map((l) => [l, wordsFor(words, l).kinds.pageTitle]),
+  );
 }

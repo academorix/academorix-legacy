@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { Script, createContext } from "node:vm";
 
 import { APPBAR_SCRIPT } from "../components/site/app/banner-script.ts";
+import { firstPaintFonts, LOCALES } from "../lib/locales.ts";
 import { languageAlternates, localeEnabled, pageLocales, sitemapEntries } from "../lib/seo.ts";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -212,21 +213,32 @@ test("the first-paint weights of the visited language are preloaded, same origin
   const layout = read("app", "[locale]", "layout.tsx");
   assert.match(layout, /rel="preload"/);
   assert.match(layout, /crossOrigin="anonymous"/);
-  for (const file of [
+  assert.match(layout, /firstPaintFonts\(locale\)/);
+  // The list lives in lib/locales.ts: the first three languages' files as before, and the other twelve
+  // each preload their own script's files only (a Latin or Han page never fetches a script it lacks).
+  const of = (l) => firstPaintFonts(l);
+  assert.deepEqual(of("en"), [
     "barlow-latin-400-normal",
     "barlow-latin-500-normal",
     "barlow-latin-600-normal",
     "barlow-latin-700-normal",
+  ]);
+  assert.deepEqual(of("ar"), [
     "tajawal-arabic-400-normal",
     "tajawal-arabic-500-normal",
     "tajawal-arabic-700-normal",
+  ]);
+  assert.deepEqual(of("ru"), [
     "roboto-cyrillic-400-normal",
     "roboto-cyrillic-500-normal",
     "roboto-cyrillic-700-normal",
-  ])
-    assert.ok(layout.includes(file), file);
-  for (const file of layout.match(/"[a-z-]+-(?:latin|arabic|cyrillic)-\d{3}-normal"/g))
-    assert.ok(read("public", "v3", "fonts", `${file.slice(1, -1)}.woff2`).length > 1000);
+  ]);
+  assert.ok(of("hi").every((f) => f.startsWith("noto-sans-devanagari-devanagari-")));
+  assert.ok(of("ur").every((f) => f.startsWith("noto-sans-arabic-arabic-")));
+  assert.ok(of("fa").every((f) => f.startsWith("vazirmatn-arabic-")));
+  for (const l of LOCALES)
+    for (const file of of(l))
+      assert.ok(read("public", "v3", "fonts", `${file}.woff2`).length > 1000, `${l} ${file}`);
 });
 
 // --- the lightbox claims only what it does ---------------------------------------------------------------

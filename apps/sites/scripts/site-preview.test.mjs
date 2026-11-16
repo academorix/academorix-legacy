@@ -54,13 +54,15 @@ test("only /~preview/ right after the host or a language prefix is a preview pat
     `/ar/~preview/${TOKEN}`,
     `/en/~preview/${TOKEN}/a/b`,
     `/ru/~preview/x`,
+    `/de/~preview/x`,
+    `/zh-Hans/~preview/${TOKEN}/about`,
   ])
     assert.equal(isPreviewPath(p), true, p);
   for (const p of [
     "/",
     "/~preview",
     "/en/~preview",
-    "/de/~preview/x",
+    "/xx/~preview/x",
     "/about/~preview/x",
     "/~previews/x",
     "/%7Epreview/x",

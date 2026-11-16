@@ -1,6 +1,7 @@
 import type { PublicSiteApp } from "@academorix/domain";
 
 import { appLink, appStoreUrl, landingOrigin, playUrl, printedLink } from "@/lib/app-links";
+import { commaOf, isRtl } from "@/lib/locales";
 import { fill, type KindsStrings } from "@/lib/words";
 
 import type { SiteCtx } from "../ctx";
@@ -95,10 +96,10 @@ export function StoreBadges({
   const cls = small ? "ap-badge ap-sm" : "ap-badge";
   // The link's name starts with the words the badge shows ("Download on the App Store"), then the
   // app (WCAG 2.5.3: the visible label is in the name).
-  const comma = ctx.locale === "ar" ? "، " : ", ";
+  const comma = commaOf(ctx.locale);
   const named = (lead: string, store: string) => `${lead} ${store}${comma}${app.name}`;
   const store = (name: string) =>
-    ctx.locale === "ar" ? (
+    isRtl(ctx.locale) ? (
       <b dir="ltr" lang="en">
         {name}
       </b>

@@ -71,14 +71,23 @@ const answer = (html, status = 200) =>
   );
 
 test("only /~embed/ right after the host or a language prefix is an embed path", () => {
-  for (const p of ["/~embed/timetable", "/ar/~embed/trial", "/en/~embed/x", "/ru/~embed/open-day"])
+  for (const p of [
+    "/~embed/timetable",
+    "/ar/~embed/trial",
+    "/en/~embed/x",
+    "/ru/~embed/open-day",
+    "/fr/~embed/x",
+    "/zh-Hans/~embed/trial",
+    "/pt-BR/~embed/open-day",
+  ])
     assert.equal(isEmbedPath(p), true, p);
   for (const p of [
     "/",
     "/~embed",
     "/embed/timetable",
     "/about/~embed/x",
-    "/fr/~embed/x",
+    "/xx/~embed/x",
+    "/zh-hans/~embed/x",
     "/%7Eembed/x",
     "/~preview/abc",
     "/_/~embed/x",

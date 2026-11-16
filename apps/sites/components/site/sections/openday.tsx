@@ -1,6 +1,7 @@
 import { openDayState, type PublicOpenDaySection } from "@academorix/domain";
 
 import { intl } from "@/lib/intl";
+import { spellsOut } from "@/lib/locales";
 import { fill } from "@/lib/words";
 
 import { FallbackLine, W } from "../authored/words";
@@ -23,7 +24,7 @@ const DAY_ZONE = { timeZone: "UTC" } as const;
 /** The parts of the date block: weekday and month short (Arabic in full, as the board writes it). */
 function dateBlock(date: string, locale: SiteCtx["locale"]) {
   const d = new Date(`${date}T12:00:00Z`);
-  const style = locale === "ar" ? "long" : "short";
+  const style = spellsOut(locale) ? "long" : "short";
   const part = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(intl(locale), { ...o, ...DAY_ZONE }).format(d);
   return {

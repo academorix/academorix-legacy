@@ -1,5 +1,6 @@
 import type { SiteLocale, SiteWordsPayload } from "@academorix/domain";
 
+import { LOCALES, LOCALE_VIEW, viewOf } from "./locales.ts";
 import type {
   BookingStrings,
   ContentStrings,
@@ -43,8 +44,16 @@ export type {
  * the placeholder and plural helpers below are code.
  */
 
-/** The three languages every phrase is written in. */
+/**
+ * The three languages every phrase of the seed is written in today. The catalogue holds up to fifteen
+ * (`LOCALES`): a phrase with no text in a language falls back to English, and wave 9 adds the other
+ * twelve; `hasOwnWords` says which languages a payload carries.
+ */
 export const WORD_LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
+
+/** True when the payload carries phrases of its own in `locale` (English always does). */
+export const hasOwnWords = (data: SiteWordsData, locale: SiteLocale): boolean =>
+  locale === "en" || Object.keys(data.words[locale] ?? {}).length > 0;
 
 /**
  * What the site data carries (`words` of `/sites/resolve` and `/sites/data`, domain `SiteWordsPayload`):
@@ -72,11 +81,9 @@ export interface Words {
 }
 
 /** Each language's own name, for the language switcher (never translated, so not a catalogue phrase). */
-export const LANGUAGE_NAMES: Record<SiteLocale, string> = {
-  en: "English",
-  ar: "العربية",
-  ru: "Русский",
-};
+export const LANGUAGE_NAMES: Record<SiteLocale, string> = Object.fromEntries(
+  LOCALES.map((l) => [l, LOCALE_VIEW[l].native]),
+) as Record<SiteLocale, string>;
 
 /** `{key}` placeholders filled from `vars`. */
 export const fill = (s: string, vars: Record<string, string | number>): string =>
@@ -85,14 +92,19 @@ export const fill = (s: string, vars: Record<string, string | number>): string =
 /** A counted word: one text per plural form of the language. */
 export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
-/** The plural form of `p` for `count` in `locale`, with `{count}` filled (spelled out up to ten when asked). */
+/**
+ * The plural form of `p` for `count` in `locale` (CLDR categories of the language: Arabic zero to many,
+ * Russian one few many, French, Spanish and Portuguese one many other, Chinese other only), with `{count}`
+ * filled in Latin digits (spelled out up to ten when asked). A category the phrase holds no text for
+ * reads `other`, which every phrase has.
+ */
 export function plural(
   locale: SiteLocale,
   p: Plural,
   count: number,
   spelled?: readonly string[],
 ): string {
-  const form = p[new Intl.PluralRules(locale).select(count)] ?? p.other;
+  const form = p[new Intl.PluralRules(viewOf(locale).intl).select(count)] ?? p.other;
   const word = spelled && count < spelled.length && spelled[count] ? spelled[count] : String(count);
   return form.replace("{count}", word);
 }

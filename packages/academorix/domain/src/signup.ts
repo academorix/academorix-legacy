@@ -120,13 +120,14 @@ export function normalizeWorkspaceSlug(input: string): string {
 export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
   // Reserved words first, so a short one ("api", "ops") says "reserved", not "invalid".
   if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
+  // ADR 0046: a region id is never a workspace (`api.<region>.academorix.com` is that region's
+  // API host). Checked before the length rule: the ids are three letters, shorter than a slug, and
+  // must say "reserved" (a short label is otherwise read as an old academy's slug by the sites).
+  if (isDataRegionId(slug)) return "reserved";
   if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
   // `<slug>-sandbox` is the sandbox host of `<slug>` (ADR 0014 §2), never a workspace of its own.
   if (slug.endsWith("-sandbox")) return "reserved";
-  // ADR 0046: a region id is never a workspace (`api.<region>.academorix.com` is that region's
-  // API host). The ids are shorter than a slug today; the check keeps it so.
-  if (isDataRegionId(slug)) return "reserved";
   return null;
 }
 

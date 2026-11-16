@@ -25,6 +25,9 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("ab.sites.academorix.test", apex)).toBeNull();
     expect(parseSiteHost("api.sites.academorix.test", apex)).toBeNull();
     expect(parseSiteHost("a-b.sites.academorix.test", apex)).toBeNull();
+    // A region id is never a workspace (ADR 0046), whatever its length.
+    for (const id of ["uae", "ksa", "bhr"])
+      expect(parseSiteHost(`${id}.sites.academorix.test`, apex)).toBeNull();
   });
 
   it("treats other hosts as custom domains, never our own", () => {

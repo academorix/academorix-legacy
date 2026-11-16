@@ -1,6 +1,7 @@
 # 0010 — Package and service structure: one vocabulary, script-driven moves
 
 - Status: Accepted
+- Superseded by: ADR 0051 (decisions 2, 3, 6 and the 2026-10-14 amendment), 2026-11-16
 - Date: 2026-10-14
 - Deciders: the owner
 - Builds on: the services grouping (#90), Figentra OS's package shape (`figentra-os/packages/os/*`)

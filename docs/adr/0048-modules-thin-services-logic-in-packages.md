@@ -2,6 +2,7 @@
 
 - Status: Proposed (owner direction 2026-11-15). No code moves before Oryx is live; the stages are in
   `docs/plans/modules-and-addons-plan.md`.
+- See: amended by ADR 0051 (EntityManager as the port; the endpoint declaration), 2026-11-16
 - Date: 2026-11-15
 - Deciders: the owner (direction); Claude (design)
 - Builds on: ADR 0010 as amended on 2026-10-14 (structure v2), ADR 0026 (shared platform packages)

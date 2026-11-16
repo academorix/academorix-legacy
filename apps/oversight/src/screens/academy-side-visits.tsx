@@ -84,7 +84,7 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
           label={t("oversight.academySide.visits.closure.free")}
           options={[
             ...days.map((d) => ({ id: d, label: date(d) })),
-            { id: "none", label: t("oversight.academySide.visits.move.noDay") },
+            { id: "none", label: t("oversight.academySide.visits.move.noDay", { authority }) },
           ]}
           value={chosen}
           onChange={setChosen}

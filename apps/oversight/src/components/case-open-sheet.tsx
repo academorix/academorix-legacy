@@ -25,8 +25,9 @@ import { useTextRef } from "@/lib/text-ref";
 /*
  * Open a case (design canvas, board CcCases "Open a case"): the academy, the grounds taken from
  * what its record offers or from any standard of the pack, where it comes from, the official's
- * own words, the owner and the approval chain the case will follow. Opening issues no step: the
- * ladder starts from the owner's first step. Nothing is checked here: the server answers what is
+ * own words and the owner. Opening issues no step and has no approval of its own: the ladder
+ * starts from the owner's first step, and the second approver is named on the step that needs one
+ * (the issue-step sheet). Nothing is checked here: the server answers what is
  * missing, wrong or not allowed, field by field, and says which approver rule applies. The
  * academy reads the grounds word for word, so they never carry a child's name.
  */
@@ -51,7 +52,7 @@ function Form({
   session: OversightSession;
 }) {
   const { t, td, text } = useI18n();
-  const { n, list } = useFmt();
+  const { n } = useFmt();
   const words = useCaseWords();
   const sentence = useTextRef();
 
@@ -220,13 +221,6 @@ function Form({
           if (ownerRefusal) setRefusal(null);
         }}
       />
-
-      <Notice kind="info" role="note" title={t("oversight.openCase.chain")}>
-        {t("oversight.openCase.chainBody", {
-          steps: list(options.chain.secondApproverFor.map((k) => t(`oversight.case.step.${k}`))),
-          people: n(options.chain.differentPeople),
-        })}
-      </Notice>
     </form>
   );
 }

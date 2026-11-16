@@ -691,7 +691,7 @@ const NYSA: AuthorityDefinition = {
     coverMinor: 500_000_000,
   },
   onboarding: {
-    idScheme: { en: "UAE PASS", ar: "الهوية الرقمية" },
+    idScheme: { en: "CivicID", ar: "سيفيك آي دي" },
     beta: {
       hosts: { beta: "oversight.academorix.com", demo: "demo.oversight.academorix.com" },
       code: "NYSA-DEMO-7Q4K-41K",

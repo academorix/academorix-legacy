@@ -44,7 +44,8 @@ export function useAlertsWords() {
   const { day, date } = useFmt();
   const names = useNames();
   const values = (a: Pick<AlertLike, "params">) => {
-    const out: Record<string, string | number> = { ...a.params };
+    // A message that selects on the renewal needs a value, or the whole sentence prints raw.
+    const out: Record<string, string | number> = { renewal: "not_started", ...a.params };
     for (const [key, value] of Object.entries(a.params)) {
       if (typeof value !== "string") continue;
       if (key === "date") out[key] = day(value);

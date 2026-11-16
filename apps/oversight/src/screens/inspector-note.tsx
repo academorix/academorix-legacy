@@ -1,5 +1,5 @@
 import type { QuickNoteTarget } from "@academorix/oversight-api";
-import { useQuickNotes, useSaveQuickNote } from "@academorix/oversight-api/react";
+import { useQuickNotes, useSaveQuickNote, useSession } from "@academorix/oversight-api/react";
 import { Camera, CircleCheck, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -38,6 +38,7 @@ function NoteForm({
   const { n, day } = useFmt();
   const navigate = useNavigate();
   const save = useSaveQuickNote();
+  const session = useSession();
   const [visit, setVisit] = useState<string | null>(
     start && targets.some((x) => x.inspectionId === start)
       ? start
@@ -172,7 +173,11 @@ function NoteForm({
         <Button fullWidth isPending={save.isPending} variant="primary" onPress={submit}>
           {t("oversight.inspector.note.save")}
         </Button>
-        <p className="text-center text-xs text-muted">{t("oversight.inspector.note.goes")}</p>
+        <p className="text-center text-xs text-muted">
+          {t("oversight.inspector.note.goes", {
+            authority: session.data?.authority.shortName ?? "",
+          })}
+        </p>
       </div>
     </div>
   );

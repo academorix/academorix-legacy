@@ -384,7 +384,9 @@ export function IssueStepSheet({
           <Picker
             description={
               needsApprover
-                ? t("oversight.issue.approverNeeded")
+                ? view.approvers[0]
+                  ? t("oversight.issue.approverSuch", { name: text(view.approvers[0].name) })
+                  : t("oversight.issue.approverNeeded")
                 : t("oversight.issue.approverOptional")
             }
             errorMessage={

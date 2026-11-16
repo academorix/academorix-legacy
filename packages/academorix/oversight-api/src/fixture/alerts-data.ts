@@ -183,7 +183,7 @@ export const ALERT_SEEDS: readonly AlertSeed[] = [
     level: "warning",
     signal: "licence_expiring",
     academy: "trail",
-    params: () => ({ days: 12, date: "2026-11-26" }),
+    params: () => ({ days: 12, date: "2026-11-26", renewal: "in_review" }),
     since: "2026-10-27T02:00:00",
     top: true,
     assignedTo: "licensing",

@@ -1,6 +1,6 @@
 import type { TriageOverdue } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useContactSafeguardingLead } from "@academorix/oversight-api/react";
+import { useContactSafeguardingLead, useSession } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -22,6 +22,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
   const { t, text, inSentence } = useI18n();
   const { time } = useFmt();
   const send = useContactSafeguardingLead();
+  const authority = useSession().data?.authority.shortName ?? "";
   const [sentAt, setSentAt] = useState<string | null>(null);
   const academy = item.academy ? text(item.academy.name) : "";
 
@@ -94,7 +95,7 @@ export function LeadContactSheet({ item, onClose }: { item: TriageOverdue; onClo
                 hours: item.hoursOver,
               })}
             </p>
-            <p>{t("oversight.safeguarding.contact.body.2")}</p>
+            <p>{t("oversight.safeguarding.contact.body.2", { authority })}</p>
             <p className="text-muted">{t("oversight.safeguarding.contact.body.3")}</p>
           </section>
           <p className="text-sm">{t("oversight.safeguarding.contact.note")}</p>

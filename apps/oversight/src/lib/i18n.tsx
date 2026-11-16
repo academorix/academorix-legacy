@@ -124,7 +124,8 @@ const lower = (text: string, locale: string) => (locale === "en" ? text.toLowerC
  * has `{licensed}`, `{Licensed}` and `{licensing}` (the field, as in a job title); the inspection
  * term also has `{inspector}`, `{inspectors}`, `{Inspector}` and `{Inspectors}` (who carries it out). `{area}` / `{areas}` are the profile's smallest geographic
  * level, `{unit}` / `{units}` its word for an office, `{minCount}` its floor for small numbers,
- * `{thousand}` the number 1,000 in the authority's grouping.
+ * `{rateBase}` the base a rate about children needs, `{thousand}` the number 1,000 in the
+ * authority's grouping.
  */
 function termValues(
   profile: JurisdictionProfile | null,
@@ -138,7 +139,10 @@ function termValues(
     warning: "warning",
     bands: "standards",
   };
-  const out: Record<string, string | number> = { minCount: profile?.minCount ?? 6 };
+  const out: Record<string, string | number> = {
+    minCount: profile?.minCount ?? 6,
+    rateBase: profile?.rateBase ?? 20,
+  };
   const text = (t: LocalizedText) => t[locale] ?? t.en;
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

@@ -143,7 +143,7 @@ function CityField({
           errorMessage={typed ? undefined : (error ?? undefined)}
           label={label}
           options={[
-            ...cities.map((c) => ({ id: c.en, label: c[cl] })),
+            ...cities.map((c) => ({ id: c.en, label: c.names[cl] })),
             { id: OTHER, label: t("console.onb.structure.cityOther") },
           ]}
           value={selected}
@@ -417,7 +417,8 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
     });
   }
 
-  const cityLabel = (r: Row) => (r.other ? r.city : (cityByName(country, r.city)?.[cl] ?? r.city));
+  const cityLabel = (r: Row) =>
+    r.other ? r.city : (cityByName(country, r.city)?.names[cl] ?? r.city);
   const named = rows.filter((r) => r.name.trim()).length;
   const planName = plan.data?.name ?? "";
 

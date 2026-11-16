@@ -904,6 +904,7 @@
   "console.siteReferences.as": "باسم «{label}» في {pages}",
   "console.siteReferences.on": "في {pages}",
   "console.siteReferences.section": "الموقع الإلكتروني",
+  "error.code.identity_step_up_code_not_for_enrolled": "لديك تطبيق مصادقة أو مفتاح مرور، فأكّد به أو استخدم رمزًا احتياطيًا. لا يمكن لرمز البريد أن يحلّ محلّه.",
   "mobile.ai.settings.provider.title": "مزوّد الذكاء الاصطناعي",
   "mobile.ai.settings.provider.anthropic": "Anthropic (Claude)",
   "mobile.ai.settings.provider.bedrock": "Amazon Bedrock (Z.ai GLM-5)",

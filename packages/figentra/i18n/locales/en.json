@@ -904,6 +904,7 @@
   "console.siteReferences.as": "As \"{label}\" on {pages}",
   "console.siteReferences.on": "On {pages}",
   "console.siteReferences.section": "Website",
+  "error.code.identity_step_up_code_not_for_enrolled": "You have an authenticator app or a passkey, so confirm with it or use a backup code. A code by email can't replace it.",
   "mobile.ai.settings.provider.title": "AI provider",
   "mobile.ai.settings.provider.anthropic": "Anthropic (Claude)",
   "mobile.ai.settings.provider.bedrock": "Amazon Bedrock (Z.ai GLM-5)",

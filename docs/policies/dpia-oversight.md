@@ -92,7 +92,7 @@ European region** (open question 6).
   who opened its record; a second approver for named records and for the governed writes.
 - **Account takeover.** Officials never use passwords: SSO where the authority connects it, otherwise a
   passkey (an e-mailed link or code only enrols or recovers a passkey, on the authority's sign-in host), plus a
-  second factor; the realm session is a host-only cookie and never mints a JWT; a host-only cookie, an idle and an absolute lifetime, a device list and
+  second factor; the realm session is a host-only cookie and never mints a JWT; an idle and an absolute lifetime, a device list and
   sign-out everywhere, rate limits on every sign-in step.
 - **The authority as a cross-tenant way in** (ADR 0030). An authority principal has no tenant. It reads only
   what academies report as aggregates and what an academy shares for an approved request; it never reads an

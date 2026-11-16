@@ -19,6 +19,7 @@ import type {
   MapOfficeCluster,
 } from "../contracts/map";
 import { ApiError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseFigures } from "./cases-data";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
@@ -943,13 +944,11 @@ export function mapFixture(rt: FixtureRuntime): MapApi {
             leaves.flatMap((l) => namedIn(caller.world, l, query)).map((a) => [a.id, a]),
           ).values(),
         ];
-        const start = cursor ? Number(cursor) : 0;
-        if (!Number.isInteger(start) || start < 0 || start > named.length)
-          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const start = decodeCursor(cursor, named.length);
         const part = filtered(query);
         return {
           items: named.slice(start, start + limit).map((a) => academyRow(caller, a, rt.state)),
-          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           // Every academy of the area counts; the sample world can name only some of them.
           total: Math.max(
             named.length,

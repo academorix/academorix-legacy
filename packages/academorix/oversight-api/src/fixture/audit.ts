@@ -11,6 +11,7 @@ import type {
 } from "../contracts/audit";
 import type { Page, TextRef } from "../contracts/common";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { adminOf, recordAudit, type StoredAuditLine } from "./admin-state";
 import { BASE_ACADEMIES, LOCAL_NOW, LOCAL_TODAY, type AcademyKey, type OfficialKey } from "./base";
@@ -457,12 +458,12 @@ export function auditFixture(rt: FixtureRuntime): AuditApi {
             (!q || haystack(e).includes(q)),
         );
         const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
-        const start = Math.max(Number(query.cursor ?? 0) || 0, 0);
+        const start = decodeCursor(query.cursor, rows.length);
         const items = rows.slice(start, start + limit);
         return {
           items,
           total: rows.length,
-          ...(start + limit < rows.length ? { nextCursor: String(start + limit) } : {}),
+          ...(start + limit < rows.length ? { nextCursor: encodeCursor(start + limit) } : {}),
         };
       }),
 

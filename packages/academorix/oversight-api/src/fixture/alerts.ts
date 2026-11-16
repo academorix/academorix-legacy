@@ -9,6 +9,7 @@ import type {
 import type { AlertEntity } from "../contracts/entities";
 import type { AlertLevel, OfficialRef } from "../contracts/common";
 import { ApiError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { PACK } from "./academies-data";
 import { recordAudit } from "./admin-state";
@@ -180,16 +181,15 @@ function listAlerts(rt: FixtureRuntime, query: AlertsQuery): AlertsView {
     throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
       { field: "limit", message: "1 to 100" },
     ]);
-  const start = cursor ? Number(cursor) : 0;
+  const start = decodeCursor(cursor);
   const { rows, counts, inReach } = listView(caller, rt.state, query, leaves);
-  if (!Number.isInteger(start) || start < 0 || start > rows.length)
-    throw new ApiError("invalid_argument", "Unknown cursor.");
+  if (start > rows.length) decodeCursor(encodeCursor(start), rows.length);
   const assignees = world.officials
     .filter((o) => o.can.manageAlerts && o.leaves.some((l) => official.leaves.includes(l)))
     .map((o) => world.officialRef(o.key));
   return {
     items: rows.slice(start, start + limit).map((a) => alertRow(caller, a, rt.state)),
-    nextCursor: start + limit < rows.length ? String(start + limit) : undefined,
+    nextCursor: start + limit < rows.length ? encodeCursor(start + limit) : undefined,
     total: rows.length,
     counts,
     assignees,

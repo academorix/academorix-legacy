@@ -24,6 +24,7 @@ import type {
 import type { Band, LicenceStatus, Rate, TextRef } from "../contracts/common";
 import type { PillarScore } from "../contracts/entities";
 import { ApiError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import {
   blocks,
   BRANCHES,
@@ -1001,14 +1002,12 @@ export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
           );
           named.splice(0, named.length, ...keyed.map((k) => k.a));
         }
-        const start = cursor ? Number(cursor) : 0;
-        if (!Number.isInteger(start) || start < 0 || start > named.length)
-          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const start = decodeCursor(cursor, named.length);
         // The academies added in the demo are counted once, whatever the filters keep of them.
         const kept = named.filter(isAdded).length;
         return {
           items: named.slice(start, start + limit).map((a) => registerRow(caller, a)),
-          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           // Every academy of the view counts; the sample world can name only some of them. A
           // search finds named academies only.
           total: q

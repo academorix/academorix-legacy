@@ -6,6 +6,7 @@ import type {
   RegisterApi,
 } from "../contracts/register";
 import { ApiError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import { BRANCHES, LICENCE_CONDITIONS, LICENCE_FIRST } from "./academies-data";
 import { BASE_ACADEMIES, LEAVES, type AcademyKey } from "./base";
 import { CASE_SEEDS, caseStanding, licenceAfterAppeal } from "./cases-data";
@@ -243,9 +244,7 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
                 Object.values(a.name).some((n) => n.toLowerCase().includes(needle))),
           )
           .sort((x, y) => x.name.en.localeCompare(y.name.en));
-        const start = cursor ? Number(cursor) : 0;
-        if (!Number.isInteger(start) || start < 0 || start > named.length)
-          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const start = decodeCursor(cursor, named.length);
         // The register holds every academy; the sample world names twelve. A search by words
         // finds the named ones only; an area or a sport counts all of its academies.
         const inAreas = leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0);
@@ -257,7 +256,7 @@ export function registerFixture(rt: FixtureRuntime): RegisterApi {
             : inAreas;
         return {
           items: named.slice(start, start + limit).map((a) => card(world, a, rt.state)),
-          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          nextCursor: start + limit < named.length ? encodeCursor(start + limit) : undefined,
           total: Math.max(named.length, counted),
           updatedAt: world.workedOutAt,
         };

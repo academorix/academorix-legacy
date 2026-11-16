@@ -16,6 +16,7 @@ import type {
   SharedRecord,
 } from "../contracts/requests";
 import { ApiError, type ApiFieldError } from "../core/errors";
+import { decodeCursor, encodeCursor } from "./paging";
 import { refuseAPerson } from "./academy-notes";
 import { PACK, staffOf } from "./academies-data";
 import { recordAudit } from "./admin-state";
@@ -579,13 +580,11 @@ export function requestsFixture(rt: FixtureRuntime): RequestsApi {
           ]);
         const all = requestsIn(caller, rt.state);
         const rows = all.filter((r) => !tab || tabOf(r.status) === tab);
-        const start = cursor ? Number(cursor) : 0;
-        if (!Number.isInteger(start) || start < 0 || start > rows.length)
-          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const start = decodeCursor(cursor, rows.length);
         const count = (t: RequestTab) => all.filter((r) => tabOf(r.status) === t).length;
         return {
           items: rows.slice(start, start + limit).map((r) => row(caller, r)),
-          nextCursor: start + limit < rows.length ? String(start + limit) : undefined,
+          nextCursor: start + limit < rows.length ? encodeCursor(start + limit) : undefined,
           total: rows.length,
           counts: {
             all: all.length,

@@ -4,6 +4,7 @@ import {
   ApiError,
   apiErrorFromWire,
   CancelledError,
+  errorToWire,
   isApiError,
   isCancelled,
   isNetworkError,
@@ -232,5 +233,49 @@ describe("the network error and the cancellation", () => {
       "resource_exhausted",
     ] as const)
       expect(isRetryableError(new ApiError(code, "x"))).toBe(false);
+  });
+});
+
+describe("errorToWire: the inverse of apiErrorFromWire", () => {
+  const errors: ApiError[] = [
+    new ApiError("unauthenticated", "Sign in.", [], "session_idle"),
+    new ApiError("permission_denied", "Not for your role."),
+    new ApiError("not_found", "Not found."),
+    new ApiError(
+      "invalid_argument",
+      "Fix it.",
+      [{ field: "grounds", message: "Remove the name." }],
+      "person_in_text",
+    ),
+    new ApiError("failed_precondition", "Wrong state.", [], "wrong_status"),
+    new ApiError("aborted", "Stale.", [], "stale_revision"),
+    new ApiError("resource_exhausted", "Slow down.", [], "assistant_rate_limit", undefined, 12),
+    new ApiError("unavailable", "Try later.", [], undefined, undefined, 3),
+  ];
+
+  it.each(errors.map((e) => [e.code, e] as const))("round-trips %s", (_code, error) => {
+    const wire = errorToWire(error, { requestId: "req_1" });
+    const back = apiErrorFromWire(wire.status, wire.body, headers(wire.headers));
+    expect(back.code).toBe(error.code);
+    expect(back.message).toBe(error.message);
+    expect(back.reason).toBe(error.reason);
+    expect(back.details).toEqual(error.details);
+    expect(back.retryAfterSeconds).toBe(error.retryAfterSeconds);
+    expect(back.requestId).toBe("req_1");
+  });
+
+  it("answers 409 for a stale revision in the body and 412 when If-Match failed", () => {
+    const stale = new ApiError("aborted", "Stale.", [], "stale_revision");
+    expect(errorToWire(stale).status).toBe(409);
+    expect(errorToWire(stale, { ifMatch: true }).status).toBe(412);
+    expect(errorToWire(new ApiError("failed_precondition", "x")).status).toBe(409);
+  });
+
+  it("sends Retry-After on 429 and 503 only", () => {
+    expect(errorToWire(errors[6]!).headers["Retry-After"]).toBe("12");
+    expect(errorToWire(errors[7]!).headers["Retry-After"]).toBe("3");
+    expect(
+      errorToWire(new ApiError("not_found", "x", [], undefined, undefined, 5)).headers,
+    ).toEqual({});
   });
 });

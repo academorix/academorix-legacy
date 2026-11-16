@@ -13,7 +13,13 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { OVERSIGHT_DOMAINS, OVERSIGHT_WRITES } from "../../src/contracts/api.ts";
-import { OVERSIGHT_ROUTES, type OversightMethod, type RouteSpec } from "../../src/http/routes.ts";
+import {
+  OFFICIAL_COOKIE,
+  OVERSIGHT_ROUTES,
+  PORTAL_COOKIE,
+  type OversightMethod,
+  type RouteSpec,
+} from "../../src/http/routes.ts";
 import { generateSchemas, type GeneratedSchemas, type JsonSchema } from "./schema.ts";
 
 export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -24,10 +30,6 @@ export const SCHEMAS_PATH = resolve(PACKAGE_ROOT, "src/http/schemas.generated.js
 
 export const REGENERATE_HINT =
   "run `pnpm --filter @academorix/oversight-api gen:spec` and commit the result";
-
-/** The cookie names (spec 7.8.1 and 7.8.6). */
-export const OFFICIAL_COOKIE = "__Host-oversight";
-export const PORTAL_COOKIE = "__Host-oversight-portal";
 
 const entries = () => Object.entries(OVERSIGHT_ROUTES) as [OversightMethod, RouteSpec][];
 

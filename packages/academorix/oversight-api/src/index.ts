@@ -9,6 +9,7 @@ export {
 export {
   ApiError,
   apiErrorFromWire,
+  errorToWire,
   authStepFromError,
   CancelledError,
   isApiError,
@@ -26,6 +27,7 @@ export {
   type ApiErrorCode,
   type ApiFieldError,
   type WireErrorBody,
+  type WireFailure,
   type WireHeaders,
 } from "./core/errors";
 export { isPendingApproval } from "./core/approvals";

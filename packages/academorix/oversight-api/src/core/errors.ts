@@ -221,6 +221,66 @@ export function apiErrorFromWire(
   );
 }
 
+/** What a server answers for a failure: the status, its headers and the envelope body. */
+export interface WireFailure {
+  status: number;
+  headers: Record<string, string>;
+  body: WireErrorBody;
+}
+
+/**
+ * The inverse of `apiErrorFromWire`: the status, headers and envelope a server sends for an
+ * `ApiError` (docs/specs/oversight-api.md 7.2). The status decides the code, so `aborted` and
+ * `failed_precondition` share 409 (and 412 when the call's `If-Match` is what failed: pass
+ * `ifMatch`) and the body's `code` tells them apart. `Retry-After` carries `retryAfterSeconds`.
+ * `apiErrorFromWire(failure.status, failure.body, headers)` gives back an equal error. The mock
+ * server and `services/oversight` both answer through this one mapping.
+ */
+export function errorToWire(
+  error: ApiError,
+  options: { requestId?: string; ifMatch?: boolean } = {},
+): WireFailure {
+  const status =
+    error.code === "unauthenticated"
+      ? 401
+      : error.code === "permission_denied"
+        ? 403
+        : error.code === "not_found"
+          ? 404
+          : error.code === "invalid_argument"
+            ? 400
+            : error.code === "failed_precondition"
+              ? 409
+              : error.code === "aborted"
+                ? options.ifMatch
+                  ? 412
+                  : 409
+                : error.code === "resource_exhausted"
+                  ? 429
+                  : 503;
+  const requestId = error.requestId ?? options.requestId;
+  const headers: Record<string, string> = {};
+  if (requestId) headers["X-Request-Id"] = requestId;
+  if (
+    error.retryAfterSeconds !== undefined &&
+    (error.code === "resource_exhausted" || error.code === "unavailable")
+  )
+    headers["Retry-After"] = String(Math.max(0, Math.ceil(error.retryAfterSeconds)));
+  return {
+    status,
+    headers,
+    body: {
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.reason ? { reason: error.reason } : {}),
+        ...(error.details.length ? { details: error.details.map((d) => ({ ...d })) } : {}),
+        ...(requestId ? { requestId } : {}),
+      },
+    },
+  };
+}
+
 /*
  * The session's own errors (docs/specs/oversight-api.md 7.8). A 401 from any call means the person
  * is signed out: the app shows sign-in in place and opens the same page after. The query client's

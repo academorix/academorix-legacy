@@ -12,6 +12,10 @@
 import type { OversightCalls, OversightDomain } from "../contracts/api";
 import type { StepUpPurpose } from "../contracts/auth";
 
+/** The session cookies (spec 7.8.1 and 7.8.6): host-only, `Secure`, `HttpOnly`, `SameSite=Lax`. */
+export const OFFICIAL_COOKIE = "__Host-oversight";
+export const PORTAL_COOKIE = "__Host-oversight-portal";
+
 /** Every call of the contract. */
 export type OversightMethod = keyof OversightCalls;
 

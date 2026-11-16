@@ -37,6 +37,11 @@ export interface WorkspaceSlugChange {
  * Is `slug` held by an academy other than `exceptId`: its current slug, or an old slug still
  * inside its redirect window. Sign-up, provisioning and this change all ask the same question.
  */
+/** Serialise every write to the shared slug namespace until the transaction ends. */
+export async function lockSlugNamespace(em: EntityManager): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtext('tenancy:slug-namespace'))`);
+}
+
 export async function slugHeld(
   em: EntityManager,
   slug: string,
@@ -44,6 +49,10 @@ export async function slugHeld(
   now = new Date(),
   opts: { ignoreOrganizations?: boolean } = {},
 ): Promise<boolean> {
+  // One namespace for academies and organizations (realms.ts): every check that leads to a write
+  // runs in the writing transaction, so this lock serialises sign-up, provisioning, an academy's
+  // address change and an organization's address change until that transaction ends.
+  await lockSlugNamespace(em);
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,
@@ -53,8 +62,9 @@ export async function slugHeld(
   if (opts.ignoreOrganizations) return false;
   // Sign-in by realm: an organization's address shares the one-label namespace (realms.ts).
   const [org] = await em.execute<{ id: string }[]>(
-    `SELECT id FROM accounts WHERE slug = ? LIMIT 1`,
-    [slug],
+    `SELECT id FROM accounts
+      WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > ?) LIMIT 1`,
+    [slug, slug, now],
   );
   return org !== undefined;
 }

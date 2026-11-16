@@ -4,7 +4,6 @@ import {
   classifyHost,
   cleanHostname,
   defaultSignInPolicy,
-  hostOfUrl,
   normalizeWorkspaceSlug,
   orgCan,
   parseSignInPolicy,
@@ -21,11 +20,13 @@ import {
 import { fromPublicId, toPublicId, tryFromPublicId, uuidv7, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
 import { info, warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
+import { hostMap } from "../../lib/host-map";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
@@ -44,7 +45,7 @@ import {
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
 import { getOrm } from "./orm";
-import { slugHeld } from "./workspace-slug";
+import { lockSlugNamespace, slugHeld } from "./workspace-slug";
 
 /*
  * Sign-in by realm, step a (docs/plans/signin-by-realm-2026-11-16.md).
@@ -73,19 +74,7 @@ import { slugHeld } from "./workspace-slug";
  * presentation-safe public answer.
  */
 
-/* ---------------------------------------------------------------------------- host map */
-
-export function hostMap(): HostMap {
-  const c = envConfig();
-  const platform = [hostOfUrl(c.consoleUrl), hostOfUrl(c.authUrl)].filter((h): h is string => !!h);
-  // console.<apex> 301-redirects to app.<apex> (ADR 0014 §1): it is a platform host too.
-  if (c.sessionCookieDomain) platform.push(`console.${c.sessionCookieDomain}`);
-  return {
-    apex: c.sessionCookieDomain,
-    platformHosts: [...new Set(platform)],
-    opsHost: hostOfUrl(c.opsUrl) ?? "",
-  };
-}
+export { hostMap };
 
 /* ------------------------------------------------------------------------------ realms */
 
@@ -128,8 +117,9 @@ export async function resolveRealm(input: string, map = hostMap()): Promise<Real
       });
       if (t) return { kind: "academy" as const, publicId: t.id as string };
       const [a] = await em.execute<{ id: string }[]>(
-        `SELECT id FROM accounts WHERE slug = ? LIMIT 1`,
-        [c.slug],
+        `SELECT id FROM accounts
+          WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > now()) LIMIT 1`,
+        [c.slug, c.slug],
       );
       return a ? { kind: "organization" as const, publicId: toPublicId("account", a.id) } : null;
     });
@@ -138,8 +128,16 @@ export async function resolveRealm(input: string, map = hostMap()): Promise<Real
       return { ...base, kind: "academy", id: hit.publicId, tenantId: hit.publicId };
     return { ...base, kind: "organization", id: hit.publicId };
   }
-  // A custom host: an academy's verified console domain first, then an organization / authority.
-  const tenantId = await tenantByCustomHost(c.host);
+  // An academy's verified console domain first (only while the academy is active, as for its
+  // slug host), then an organization's or authority's host.
+  const customTenant = await tenantByCustomHost(c.host);
+  const tenantId =
+    customTenant &&
+    (await withGlobal(orm, (em) =>
+      em.findOne(TenantRow, { id: customTenant as never, status: "active" }),
+    ))
+      ? customTenant
+      : null;
   if (tenantId) return { ...base, kind: "academy", id: tenantId, tenantId };
   const row = await withGlobal(orm, async (em) => {
     const [h] = await em.execute<{ realm_kind: string; realm_id: string; surface: string }[]>(
@@ -192,9 +190,8 @@ export const EMPTY_BRANDING: SignInBranding = {
 };
 
 const LANG = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$/;
-// Control, zero-width and bidi-override characters (as identity/profile.ts).
-// eslint-disable-next-line no-control-regex
-const HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/;
+// Control and format characters (zero-width, bidi marks and overrides, soft hyphen, BOM).
+const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
 
 function text(v: unknown, max: number, field: string): string | null {
   if (v === null || v === undefined || v === "") return null;
@@ -278,6 +275,11 @@ export async function profileOf(kind: ProfiledRealmKind, realmUuid: string): Pro
   };
 }
 
+/** Whether the realm has a single-sign-on connection whose last test passed (step d). */
+async function hasTestedSso(_kind: ProfiledRealmKind, _realmUuid: string): Promise<boolean> {
+  return false;
+}
+
 /** Save a profile under optimistic concurrency (`revision` must match); answers the new one. */
 export async function saveProfile(
   kind: ProfiledRealmKind,
@@ -285,11 +287,23 @@ export async function saveProfile(
   input: { revision: number; policy: unknown; branding: unknown },
   by: string,
 ): Promise<RealmProfile> {
+  if (!Number.isInteger(input.revision) || input.revision < 0)
+    throw coded.invalidArgument("tenancy_sign_in_policy_invalid", "revision: a whole number");
   const parsed = parseSignInPolicy(input.policy, kind);
   if (!parsed.ok)
     throw coded.invalidArgument(
       "tenancy_sign_in_policy_invalid",
       parsed.problems.map((p) => `${p.field}: ${p.message}`).join("; "),
+    );
+  // Requiring single sign-on with no tested connection would lock everyone out, the
+  // administrator included. Until the realm has one (step d), it can't be required.
+  if (
+    (parsed.policy.sso.required || parsed.policy.methods.required?.includes("sso")) &&
+    !(await hasTestedSso(kind, realmUuid))
+  )
+    throw coded.failedPrecondition(
+      "tenancy_sign_in_sso_not_ready",
+      "connect and test single sign-on before requiring it",
     );
   const branding = parseSignInBranding(input.branding);
   const saved = await withGlobal(await getOrm(), async (em) => {
@@ -382,7 +396,7 @@ export async function signInContextFor(
       );
     case "academy": {
       const t = await withGlobal(orm, (em) =>
-        em.findOne(TenantRow, { id: realm.tenantId! as never }),
+        em.findOne(TenantRow, { id: realm.tenantId! as never, status: "active" }),
       );
       if (!t) return { outcome: "unknown_host" };
       return base(
@@ -543,9 +557,12 @@ export async function slugTakenAnywhere(
   exceptAccountUuid?: string,
 ): Promise<boolean> {
   if (await slugHeld(em, slug, undefined, new Date(), { ignoreOrganizations: true })) return true;
+  // Another organization's address, or one it left in the last 90 days.
   const [a] = await em.execute<{ id: string }[]>(
-    `SELECT id FROM accounts WHERE slug = ? AND (?::uuid IS NULL OR id <> ?::uuid) LIMIT 1`,
-    [slug, exceptAccountUuid ?? null, exceptAccountUuid ?? null],
+    `SELECT id FROM accounts
+      WHERE (slug = ? OR (previous_slug = ? AND previous_slug_until > now()))
+        AND (?::uuid IS NULL OR id <> ?::uuid) LIMIT 1`,
+    [slug, slug, exceptAccountUuid ?? null, exceptAccountUuid ?? null],
   );
   return !!a;
 }
@@ -587,13 +604,19 @@ export const setOrganizationAddress = api(
         async () => {
           await withGlobal(await getOrm(), async (em) => {
             // One namespace: an academy slug (live or redirecting) or another organization's.
-            await em.execute(`SELECT pg_advisory_xact_lock(hashtext('tenancy:slug-namespace'))`);
+            await lockSlugNamespace(em);
             if (slug && (await slugTakenAnywhere(em, slug, uuid)))
               throw coded.alreadyExists("tenancy_that_address_is_taken", "that address is taken");
-            await em.execute(`UPDATE accounts SET slug = ?, updated_at = now() WHERE id = ?`, [
-              slug,
-              uuid,
-            ]);
+            // The address it leaves is held for 90 days (ADR 0014 §2, as an academy's).
+            await em.execute(
+              `UPDATE accounts SET
+                 previous_slug = CASE WHEN slug IS NOT NULL AND slug IS DISTINCT FROM ? THEN slug ELSE previous_slug END,
+                 previous_slug_until = CASE WHEN slug IS NOT NULL AND slug IS DISTINCT FROM ?
+                   THEN now() + interval '90 days' ELSE previous_slug_until END,
+                 slug = ?, updated_at = now()
+               WHERE id = ?`,
+              [slug, slug, slug, uuid],
+            );
           });
           info("organization address changed", { organization: req.id, by: a.userID });
           return { slug, host: hostOfSlug(slug) };
@@ -734,6 +757,7 @@ export async function verifyRealmHost(
       )
     : [];
   if (!row) throw coded.notFound("tenancy_host_not_found", "address not found");
+  // Both verify paths (this and domains.ts) check the other table under the host's lock.
   let problem: string | null = await checkDomain(
     row.host,
     row.verification_token,
@@ -771,6 +795,8 @@ export async function verifyRealmHost(
   let updated: HostRow;
   try {
     updated = await withGlobal(orm, async (em) => {
+      // Re-check, under the host's lock, that no academy verified it as a console domain since.
+      if (!problem && (await hostHeldByAcademy(em, row.host))) problem = "taken";
       const [r] = await em.execute<HostRow[]>(
         `UPDATE realm_hosts SET status = ?, last_problem = ?, last_checked_at = now(),
            verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,
@@ -797,6 +823,26 @@ export async function verifyRealmHost(
   if (wasVerified && updated.status !== "verified")
     await announceRemoved(kind, realmUuid, row.host);
   return hostWire(updated);
+}
+
+/** Serialise the two verify paths of one host (here and domains.ts) until the transaction ends. */
+export async function lockHost(em: EntityManager, host: string): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtext(?))`, [`tenancy:host:${host}`]);
+}
+
+/**
+ * Takes the host's lock, then answers whether an academy holds it as a verified console domain.
+ * The verified-lookup policy (migration 16) admits verified rows of any academy for this.
+ */
+async function hostHeldByAcademy(em: EntityManager, host: string): Promise<boolean> {
+  await lockHost(em, host);
+  await em.execute(`SELECT set_config('app.domain_lookup', 'on', true)`);
+  const [hit] = await em.execute<{ x: number }[]>(
+    `SELECT 1 AS x FROM custom_domains WHERE hostname = ? AND status = 'verified' AND purpose = 'console' LIMIT 1`,
+    [host],
+  );
+  await em.execute(`SELECT set_config('app.domain_lookup', '', true)`);
+  return !!hit;
 }
 
 const isUniqueViolation = (e: unknown) =>
@@ -1201,3 +1247,57 @@ export const realmPolicy = api(
       return { policy: defaultSignInPolicy(kind) };
     }),
 );
+
+/**
+ * The caller's role in an organization, for identity's realm-host allow-list (internal): null for
+ * a non-member or an unknown organization (one answer).
+ */
+export const organizationRoleOf = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/organization-role" },
+  async (req: { accountId: string; userId: string }): Promise<{ role: string | null }> =>
+    guard(async () => {
+      if (!tryFromPublicId("account", req.accountId)) return { role: null };
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(AccountMemberRow, { accountId: req.accountId as never, userId: req.userId }),
+      );
+      return { role: row?.role ?? null };
+    }),
+);
+
+/**
+ * Daily re-check of every verified organization / authority host (and pending ones added in the
+ * last 72 hours): a host whose TXT record or routing is gone goes back to pending, and identity
+ * ends its sessions (`realm-host-removed`). So a lapsed domain never stays verified and its next
+ * owner can prove it.
+ */
+export const sweepRealmHosts = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/realm-hosts/sweep" },
+  async (): Promise<{ checked: number }> =>
+    guard(async () => {
+      const due = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ host: string; realm_kind: ProfiledRealmKind; realm_id: string }[]>(
+          `SELECT host, realm_kind, realm_id FROM realm_hosts
+            WHERE status = 'verified' OR created_at > now() - interval '72 hours'
+            ORDER BY last_checked_at NULLS FIRST LIMIT 500`,
+        ),
+      );
+      let checked = 0;
+      for (const h of due) {
+        try {
+          await verifyRealmHost(h.realm_kind, h.realm_id, h.host);
+          checked++;
+        } catch (e) {
+          warn("tenancy: realm host re-check failed", {
+            error: e instanceof Error ? e.name : "unknown",
+          });
+        }
+      }
+      return { checked };
+    }),
+);
+
+export const _realmHostSweep = new CronJob("tenancy-realm-host-sweep", {
+  title: "Re-check organization and authority sign-in hosts",
+  every: "24h",
+  endpoint: sweepRealmHosts,
+});

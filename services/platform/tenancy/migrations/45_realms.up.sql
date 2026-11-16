@@ -26,6 +26,12 @@
 ALTER TABLE accounts ADD COLUMN slug text NULL
   CHECK (slug IS NULL OR slug = lower(slug));
 ALTER TABLE accounts ADD COLUMN updated_at timestamptz NULL;
+-- A changed or cleared organization address is held for 90 days (as an academy's, ADR 0014 §2):
+-- nobody else can take it while old links still point there, and it still leads to the
+-- organization's sign-in.
+ALTER TABLE accounts ADD COLUMN previous_slug text NULL;
+ALTER TABLE accounts ADD COLUMN previous_slug_until timestamptz NULL;
+CREATE INDEX accounts_previous_slug ON accounts (previous_slug) WHERE previous_slug IS NOT NULL;
 CREATE UNIQUE INDEX accounts_slug_unique ON accounts (slug) WHERE slug IS NOT NULL;
 
 CREATE TABLE authorities (

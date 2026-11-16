@@ -531,6 +531,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_sign_in_branding_invalid",
   "tenancy_sign_in_policy_invalid",
   "tenancy_sign_in_profile_changed",
+  "tenancy_sign_in_sso_not_ready",
   "tenancy_address_invalid",
   "tenancy_host_invalid",
   "tenancy_host_apex_unsupported",

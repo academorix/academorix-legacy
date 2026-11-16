@@ -47,7 +47,8 @@ const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
 /** How long a domain that isn't live yet is re-checked in the background. */
 const RECHECK_HOURS = 72;
 
-export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
+/** `taken`: an organization or authority holds the host (sign-in by realm, realms.ts). */
+export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken";
 /** What a domain serves: the academy's console (ADR-0014) or its public website (ADR-0021). */
 export type DomainPurpose = "console" | "website";
 
@@ -304,19 +305,34 @@ export async function refreshDomain(
     em.execute<Row[]>(`${SELECT} WHERE id = ? AND tenant_id = ?::uuid`, [uuid, tenantUuid]);
   const [before] = await withTenant(orm, tenant, one);
   if (!before) return null;
-  const problem = await checkDomain(
+  let problem: DomainProblem | null = await checkDomain(
     before.hostname,
     before.verification_token,
     before.purpose === "website" ? targetOf("website") : deps.target,
     deps.resolver,
   );
-  const status = problem ? "pending" : "verified";
+  let status: "pending" | "verified" = problem ? "pending" : "verified";
   const cert = problem
     ? { cfHostnameId: before.cf_hostname_id, issued: null, live: false, error: before.cf_error }
     : await certificateOf(before, deps.cloudflare);
   const stamp = (flag: boolean | null, at: Date | null) =>
     flag === null ? at : flag ? (at ?? new Date()) : null;
   const [after] = await withTenant(orm, tenant, async (em) => {
+    // A console domain an organization or authority already verified stays pending (`taken`),
+    // checked under the host's lock shared with realms.ts verifyRealmHost.
+    if (status === "verified" && before.purpose === "console") {
+      await em.execute(`SELECT pg_advisory_xact_lock(hashtext(?))`, [
+        `tenancy:host:${before.hostname}`,
+      ]);
+      const [held] = await em.execute<{ x: number }[]>(
+        `SELECT 1 AS x FROM realm_hosts WHERE host = ? AND status = 'verified' LIMIT 1`,
+        [before.hostname],
+      );
+      if (held) {
+        status = "pending";
+        problem = "taken";
+      }
+    }
     await em.execute(
       `UPDATE custom_domains SET status = ?, last_problem = ?, last_checked_at = now(),
          verified_at = CASE WHEN ? = 'verified' THEN coalesce(verified_at, now()) ELSE NULL END,

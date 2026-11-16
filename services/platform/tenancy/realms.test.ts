@@ -280,6 +280,80 @@ describe("sign-in context by host", () => {
     expect(await resolveRealm(host, MAP)).toBeNull();
   });
 
+  it("holds a left organization address for 90 days", async () => {
+    const C = await organization("rc");
+    const first = testSlug("left");
+    await tenancy.setOrganizationAddress(
+      { idempotencyKey: idem(), id: C.id, slug: first },
+      { authData: C.owner.auth },
+    );
+    await tenancy.setOrganizationAddress(
+      { idempotencyKey: idem(), id: C.id, slug: testSlug("next") },
+      { authData: C.owner.auth },
+    );
+    // Nobody else can take it, sign-up included, and it still leads to C's sign-in.
+    expect(
+      await code(
+        tenancy.setOrganizationAddress(
+          { idempotencyKey: idem(), id: B.id, slug: first },
+          { authData: B.owner.auth },
+        ),
+      ),
+    ).toBe("already_exists");
+    expect(await slugAvailability(first)).toMatchObject({ available: false, reason: "taken" });
+    expect(await resolveRealm(`${first}.realm.test`, MAP)).toMatchObject({
+      kind: "organization",
+      id: C.id,
+    });
+  });
+
+  it("refuses to require single sign-on before a tested connection, and hidden characters", async () => {
+    const view = await tenancy.getOrganizationSignIn({ id: A.id }, { authData: A.owner.auth });
+    const policy = { ...view.policy, sso: { required: true, jit: true } };
+    expect(
+      await code(
+        tenancy.saveOrganizationSignIn(
+          {
+            idempotencyKey: idem(),
+            id: A.id,
+            revision: view.revision,
+            policy,
+            branding: view.branding,
+          },
+          { authData: A.owner.auth },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        tenancy.saveOrganizationSignIn(
+          {
+            idempotencyKey: idem(),
+            id: A.id,
+            revision: view.revision,
+            policy: view.policy,
+            branding: { ...view.branding, heading: "Elite\u061cGroup" },
+          },
+          { authData: A.owner.auth },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.saveOrganizationSignIn(
+          {
+            idempotencyKey: idem(),
+            id: A.id,
+            revision: 1.5,
+            policy: view.policy,
+            branding: view.branding,
+          },
+          { authData: A.owner.auth },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
   it("refuses an apex host and a malformed one", async () => {
     expect(
       await code(

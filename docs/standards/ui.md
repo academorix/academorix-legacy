@@ -2190,9 +2190,9 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
 tokens and components. What is its own:
 
-- **People are drawn as the product draws them.** An official shows through the one shared person
-  avatar (`PersonAvatar`): an approved portrait where there is one, otherwise a drawn character chosen
-  from the person's stable id, never initials standing in for a face and never a grey stand-in. A
+- **A person is shown with the shared avatar** (`PersonAvatar`): their approved portrait where one exists,
+  otherwise their drawn character from a stable seed. Never initials, never a grey circle. Initials are only
+  for a tile that is not one person: an office, a household, an academy or an authority without a crest. A
   child never appears by name or picture; a named record shows only inside an approved request view.
 - **An authority's brand is one colour and a heading face**, turned into tokens by the theming
   package. Status chips, the privacy marks ("Fewer than N", "Hidden", "Too few to show a rate"),

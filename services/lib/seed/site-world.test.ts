@@ -1,6 +1,8 @@
 import { newPublicId } from "@academorix/db";
 import {
   SITE_LOCALES,
+  cleanSiteMarks,
+  isSiteMarkDay,
   publicSiteView,
   siteLanguageReadiness,
   sitePublishProblems,
@@ -281,6 +283,38 @@ describe("the demo world's athletes in the pictures", () => {
     for (const spec of SITE_ACADEMIES) {
       expect(people.has(spec.owner), spec.owner).toBe(true);
       for (const c of spec.coaches) expect(people.has(c.person), c.person).toBe(true);
+    }
+  });
+});
+
+describe("the demo verification marks (board VerifiedMarksPublic)", () => {
+  const marks = (slug: string) => SITE_ACADEMIES.find((s) => s.slug === slug)!.marks!;
+
+  it("Elite is verified with a date and two coaches; Ace is not; Dunes is, with no coach mark", () => {
+    expect(marks("elite").academy).toEqual({ verified: true, checkedOn: "2026-11-10" });
+    expect(marks("elite").coaches).toHaveLength(2);
+    expect(marks("ace").academy).toEqual({ verified: false, checkedOn: null });
+    expect(marks("ace").coaches).toEqual([]);
+    expect(marks("dunes").academy.verified).toBe(true);
+    expect(isSiteMarkDay(marks("dunes").academy.checkedOn)).toBe(true);
+    expect(marks("dunes").coaches).toEqual([]);
+  });
+
+  it("only coaches of the academy are marked, a date goes with a verified academy only", () => {
+    for (const spec of SITE_ACADEMIES) {
+      const m = spec.marks!;
+      for (const person of m.coaches)
+        expect(
+          spec.coaches.some((c) => c.person === person),
+          `${spec.slug} ${person}`,
+        ).toBe(true);
+      expect(
+        m.academy.verified ? isSiteMarkDay(m.academy.checkedOn) : m.academy.checkedOn === null,
+      ).toBe(true);
+      // What the site would be sent keeps all of it (nothing the spec says is dropped as extra).
+      expect(cleanSiteMarks({ academy: m.academy, coaches: {} })?.academy.verified ?? false).toBe(
+        m.academy.verified,
+      );
     }
   });
 });

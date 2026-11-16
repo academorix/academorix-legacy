@@ -183,6 +183,15 @@ export interface SitePictureSpec {
  * match teams (`results`: the programmes the academy enters in a league). */
 export type SiteChoiceKind = "programmes" | "fees" | "trials" | "branches" | "coaches" | "results";
 
+export interface SiteMarksSpec {
+  academy: {
+    verified: boolean;
+    /** `YYYY-MM-DD`, set only when verified. */ checkedOn: string | null;
+  };
+  /** Verified coaches by person (a seed user key of `coaches`); the others have no mark. */
+  coaches: string[];
+}
+
 export interface SiteAcademySpec {
   slug: string;
   /** Seed user key of the member who edits and publishes the site. */
@@ -216,6 +225,13 @@ export interface SiteAcademySpec {
    * VAT note is not here: it follows what Finance has confirmed (dev-seed-website-legal.ts).
    */
   terms: { trial: SiteTrialTerms };
+  /**
+   * The demo verification marks (board VerifiedMarksPublic, owner 16 Nov): whether the academy is
+   * verified and the day it was last checked, and which of its coaches (seed user keys) are
+   * verified. Written through marketing's non-production stand-in for the platform's verification
+   * source (dev-seed-website-marks.ts); absent = no mark of any kind.
+   */
+  marks?: SiteMarksSpec;
   /**
    * The records a section names besides its list (board EditorSectionOpenDay "Place",
    * EditorSectionForm "Branch" and "Programmes"), by section id: `branch` is a branch's seed scope
@@ -802,6 +818,11 @@ const ELITE: SiteAcademySpec = {
   },
   widgetSites: widgetSites("elite"),
   terms: { trial: { kind: "free" } },
+  // Verified on 10 Nov 2026 (the board's date); two of its six coaches are verified.
+  marks: {
+    academy: { verified: true, checkedOn: "2026-11-10" },
+    coaches: ["usr_omar", "usr_lina"],
+  },
   brandedApp: {
     name: "Elite Sports",
     appStoreId: "990000101",
@@ -1022,6 +1043,8 @@ const ACE: SiteAcademySpec = {
   },
   widgetSites: widgetSites("ace"),
   terms: { trial: { kind: "priced", priceMinor: 5000, currency: "AED" } },
+  // Not verified: no mark anywhere on its site.
+  marks: { academy: { verified: false, checkedOn: null }, coaches: [] },
 };
 
 // --- Dunes Swim and Tennis ------------------------------------------------------------------
@@ -1240,6 +1263,8 @@ const DUNES: SiteAcademySpec = {
   },
   widgetSites: widgetSites("dunes"),
   terms: { trial: { kind: "free" } },
+  // A verified academy whose coaches have no mark yet: the chip and the panel, no coach mark.
+  marks: { academy: { verified: true, checkedOn: "2026-10-28" }, coaches: [] },
 };
 
 /** The demo academies with a website, by slug. */

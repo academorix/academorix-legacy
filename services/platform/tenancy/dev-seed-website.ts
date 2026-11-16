@@ -23,6 +23,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import type { SeedNewsPost } from "../../lib/seed/site-content-elite";
 import { seedLegal } from "./dev-seed-website-legal";
+import { seedMarks } from "./dev-seed-website-marks";
 import { seedOffers } from "./dev-seed-website-offers";
 import {
   DAY,
@@ -246,6 +247,9 @@ class WebsiteRun {
     await this.block("news", () => this.news());
     await this.block("widget key", () => this.widgetKey());
     await this.block("app", () => this.brandedApp());
+    await this.block("marks", () =>
+      seedMarks(this.spec, { tenantId: this.input.tenantId, staffIds: this.staffIds }),
+    );
     // Before the document goes live: a site needs a published privacy policy.
     await this.block("policies and trial words", () => this.legal());
     await this.publish();

@@ -45,6 +45,7 @@ import { brandedAppOf } from "./site-app";
 import { noteDownloadUse } from "./site-downloads";
 import { gonePostsOf } from "./site-post-checks";
 import { coachesLive, trialCoachChoices } from "./site-coaches";
+import { siteMarksOf } from "./site-marks";
 import { placedAiDrafts } from "./site-assistant";
 import { dayIn, liveOffers } from "./site-offers";
 import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
@@ -1105,11 +1106,27 @@ export async function liveData(
   });
   const results = await resultsP;
   const forms = await formsLive(tenantId, doc, key, timeZone).catch(() => []);
+  // The verification marks (site-marks.ts): only for the coaches shown, only when the site has a
+  // coaches section; read through the one reader, never worked out here. None = the key is absent.
+  const shownKeys = new Set(
+    coachSections.flatMap((s) => coachesOf.get(s.id) ?? []).map((c) => c.key),
+  );
+  const marked = [
+    ...new Map(
+      coachSections
+        .flatMap((s) => s.items)
+        .map((c) => ({ ref: c.ref, key: key(c.ref) }))
+        .filter((c) => shownKeys.has(c.key))
+        .map((c) => [c.ref, c] as const),
+    ).values(),
+  ];
+  const marks = coachSections.length ? await siteMarksOf(tenantId, marked) : null;
   return {
     timeZone,
     sections: out,
     ...(forms.length ? { forms } : {}),
     ...(results.length ? { results } : {}),
+    ...(marks ? { marks } : {}),
   };
 }
 

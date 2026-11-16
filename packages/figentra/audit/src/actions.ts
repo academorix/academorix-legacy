@@ -175,6 +175,10 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
+  | "site_assistant_draft"
+  | "site_form_request"
+  | "site_forms"
+  | "site_schedule"
   | "workflow_run"
   | "webhook_endpoint"
   | "form_definition"
@@ -330,6 +334,10 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   region: "Region",
   short_link: "Short link",
   site: "Website",
+  site_assistant_draft: "Website Assistant draft",
+  site_form_request: "Website form request",
+  site_forms: "Website forms",
+  site_schedule: "Scheduled publish",
   workflow_run: "Background workflow",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",

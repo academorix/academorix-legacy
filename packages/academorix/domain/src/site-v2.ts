@@ -625,6 +625,11 @@ export interface SiteDocumentV2 {
   generated?: SiteGenerated;
   /** Where the site offers the app (canvas EditorApp); absent or a missing switch = on. */
   appBanner?: SiteAppBanner;
+  /**
+   * The Beta languages (`SITE_LOCALE_INFO[l].beta`) the academy has confirmed once as "not yet read
+   * by a native reader" before turning them on. Never public (not in the public projection).
+   */
+  betaConfirmed?: SiteLocale[];
 }
 
 export const SITE_V2_LIMITS = {
@@ -1169,6 +1174,13 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
     if (!(SITE_LOCALES as readonly string[]).includes(l))
       out.push(`locales: ${String(l)} is not available`);
   if (!locales.includes(d)) out.push(`locales: must include ${d}`);
+  if (doc.betaConfirmed !== undefined) {
+    if (!Array.isArray(doc.betaConfirmed)) out.push("betaConfirmed: must be a list of languages");
+    else
+      for (const l of doc.betaConfirmed)
+        if (!(SITE_LOCALES as readonly string[]).includes(l))
+          out.push(`betaConfirmed: ${String(l)} is not available`);
+  }
   if (!doc.design || typeof doc.design !== "object") out.push("design: missing");
   else {
     oneOf("design.preset", doc.design.preset, ["bold", "clean", "night"]);

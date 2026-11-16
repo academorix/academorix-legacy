@@ -1,3 +1,5 @@
+import { SITE_LOCALES, type SiteLocale } from "./site";
+
 /*
  * Publishable widget keys (study 03-embed-widgets §8 to §10; canvas EmbedKeys, EmbedSnippet,
  * EmbedUsage, EmbedMap, EmbedFallback). A key lets the academy's widgets open on a site it already
@@ -321,7 +323,8 @@ export interface SavedWidgetSettings {
   look: "card" | "plain" | "compact";
   mode: "inline" | "button";
   theme: "auto" | "light" | "dark";
-  lang: "auto" | "en" | "ar" | "ru";
+  /** The language the widget speaks: the visitor's (auto) or one of the fifteen. */
+  lang: "auto" | SiteLocale;
   /** The key the code carries (`wk_…`), or null for the first working live key. */
   keyId: string | null;
   /** Narrowed to one branch (`scp_…`), or null for every branch. */
@@ -354,7 +357,7 @@ export function savedWidgetSettings(raw: unknown): SavedWidgetSettings {
     look: pickOf(r.look, ["card", "plain", "compact"] as const, "card"),
     mode: pickOf(r.mode, ["inline", "button"] as const, "inline"),
     theme: pickOf(r.theme, ["auto", "light", "dark"] as const, "auto"),
-    lang: pickOf(r.lang, ["auto", "en", "ar", "ru"] as const, "auto"),
+    lang: pickOf(r.lang, ["auto", ...SITE_LOCALES] as const, "auto"),
     keyId: typeof r.keyId === "string" && /^wk_[A-Za-z0-9_-]{12}$/.test(r.keyId) ? r.keyId : null,
     branch:
       typeof r.branch === "string" && /^scp_[A-Za-z0-9]{6,40}$/.test(r.branch) ? r.branch : null,

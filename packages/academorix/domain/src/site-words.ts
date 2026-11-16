@@ -1,4 +1,5 @@
 import { SITE_LOCALES, type SiteLocale, type SitePolicyKind } from "./site";
+import { checkIcu } from "./site-icu";
 import { SITE_LOCALE_INFO, siteLimitsFor, type SitePluralCategory } from "./site-locales";
 
 /*
@@ -383,15 +384,23 @@ export type SiteWordProblem =
   | "placeholder_unknown"
   | "has_link"
   | "has_markup"
-  | "has_line_break";
+  | "has_line_break"
+  /** The text's braces do not balance (an ICU message that cannot be read). */
+  | "icu_broken"
+  /** A plural in the text has no `other` branch. */
+  | "plural_other_missing"
+  /** A plural uses a form the language does not have (`few` in German, `one` in Chinese). */
+  | "plural_form_invalid";
 
 export interface SiteWordCheck {
   locale: SiteWordLocale;
   problem: SiteWordProblem;
-  /** `too_long`: the limit and the count; `placeholder_*`: the names. */
+  /** `too_long`: the limit and the count; `placeholder_*` and the plural problems: the names. */
   limit?: number;
   length?: number;
   names?: string[];
+  /** `plural_form_invalid`: the forms the language does not have. */
+  forms?: string[];
 }
 
 const LINK =
@@ -459,6 +468,17 @@ export function checkPlatformWord(
       const extra = mine.filter((n) => !en.includes(n));
       if (missing.length) out.push({ locale, problem: "placeholder_missing", names: missing });
       if (extra.length) out.push({ locale, problem: "placeholder_unknown", names: extra });
+    }
+    // ICU rules of the translation wave's checker: braces balance, plurals have `other` and only
+    // the forms this language has (placeholders are compared above).
+    if (locale !== "en" && text.en?.trim()) {
+      for (const e of checkIcu(text.en, t, locale).errors) {
+        if (e.code === "icu_broken") out.push({ locale, problem: "icu_broken" });
+        else if (e.code === "icu_plural_other_missing")
+          out.push({ locale, problem: "plural_other_missing", names: e.names });
+        else if (e.code === "icu_plural_form_invalid")
+          out.push({ locale, problem: "plural_form_invalid", names: e.names, forms: e.forms });
+      }
     }
   }
   return out;

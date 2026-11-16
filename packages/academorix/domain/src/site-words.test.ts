@@ -83,6 +83,37 @@ describe("plural forms keep their own placeholders", () => {
   });
 });
 
+describe("ICU rules in a platform phrase", () => {
+  const en = "{count, plural, one {# branch} other {# branches}}";
+  const probs = (locale: string, t: string) =>
+    checkPlatformWord("org.x", "label", { en, [locale]: t })
+      .filter((p) => p.locale === locale)
+      .map((p) => p.problem);
+
+  it("accepts valid plural forms for the language", () => {
+    expect(probs("ru", "{count, plural, one {#} few {#} many {#} other {#}}")).toEqual([]);
+    expect(probs("zh-Hans", "{count, plural, other {# 个}}")).toEqual([]);
+    expect(probs("de", "{count, plural, one {#} other {#}}")).toEqual([]);
+  });
+
+  it("refuses broken braces, a missing other, and a form the language does not have", () => {
+    expect(probs("de", "{count, plural, one {#} other {#}")).toContain("icu_broken");
+    expect(probs("de", "{count, plural, one {#} few {#}}")).toContain("plural_other_missing");
+    const bad = checkPlatformWord("org.x", "label", {
+      en,
+      "zh-Hans": "{count, plural, one {#} other {#}}",
+    }).find((p) => p.problem === "plural_form_invalid");
+    expect(bad).toEqual({
+      locale: "zh-Hans",
+      problem: "plural_form_invalid",
+      names: ["count"],
+      forms: ["one"],
+    });
+    // Blocking: the draft cannot be sent with a plural the language cannot pick.
+    expect(blockingWordProblem({ locale: "de", problem: "plural_form_invalid" })).toBe(true);
+  });
+});
+
 describe("the fixed list of phrases an academy may reword", () => {
   it("has fourteen phrases in the editor's five groups, each key once", () => {
     expect(OVERRIDABLE_PHRASES).toHaveLength(14);

@@ -1,3 +1,5 @@
+import type { SiteLocale } from "./site";
+
 /*
  * Website forms (plan sites-builder Stage 4 §9, canvas SiteTrialBook / SiteTrialCode /
  * SiteTrialInstant / SiteTrialDone / SiteChallenge / SiteRegister / EmbedForms / EditorForms):
@@ -385,7 +387,7 @@ export interface SiteFormEmbed {
 export interface SiteFormStartRequest {
   host: string;
   kind: SiteFormKind;
-  locale: "en" | "ar" | "ru";
+  locale: SiteLocale;
   stamp: string;
   challenge: string | null;
   /** The Worker's per-submit key (hash of the form's stamp): a double submit is one request. */

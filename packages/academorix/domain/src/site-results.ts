@@ -13,7 +13,7 @@
 // payload is `SiteLiveData.results` (one entry per results section a visitor can see).
 
 import { parseAgeGroup } from "./seasons";
-import type { SiteLocale, SiteText } from "./site";
+import { SITE_LOCALES, type SiteLocale, type SiteText } from "./site";
 import type { SiteChoice, SiteSpacing } from "./site-v2";
 
 /** What a results section lists: played matches, both, or only the next fixtures. */
@@ -91,7 +91,7 @@ export interface SiteResultsSection extends PublicResultsSection {
 export const SITE_RESULTS_PUBLIC_KEYS = ["title", "intro", "show", "weeks"] as const;
 
 const TEAM = /^tea_[A-Za-z0-9]{6,40}$/;
-const LOCALES: readonly SiteLocale[] = ["en", "ar", "ru"];
+const LOCALES: readonly SiteLocale[] = SITE_LOCALES;
 const TITLE_MAX = 120;
 
 /**

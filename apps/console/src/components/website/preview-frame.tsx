@@ -286,7 +286,7 @@ export function PreviewFrame({
     <div className="flex min-h-0 w-full flex-1 flex-col">
       {compact || !origin ? null : (
         <div className="mb-2 flex min-w-0 items-center gap-2">
-          <span className="type-caption min-w-0 truncate font-mono text-muted" dir="ltr">
+          <span className="type-caption min-w-0 truncate font-mono! text-muted" dir="ltr">
             {address}
           </span>
           <span className="min-w-0 flex-1" />

@@ -78,7 +78,7 @@ function SampleShell({
   return (
     <section aria-label={title} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="type-body font-semibold">{title}</h2>
+        <h2 className="type-body font-semibold!">{title}</h2>
         <StatusChip icon={Eye} label={t("console.website.sample.chip")} tone="default" />
         <span className="flex-1" />
         {controls}
@@ -199,8 +199,8 @@ export function InvoiceSample({
             style={{ background: band, color: bandText }}
           >
             <Crest academyName={academyName} mode="light" output={output} size={34} />
-            <span className="min-w-0 truncate type-small font-bold">{academyName}</span>
-            <span className="ms-auto type-small font-semibold uppercase">
+            <span className="min-w-0 truncate type-small font-bold!">{academyName}</span>
+            <span className="ms-auto type-small font-semibold! uppercase">
               {t("console.website.sample.invoice.title")}
             </span>
           </div>
@@ -234,12 +234,12 @@ export function InvoiceSample({
                 </li>
               ))}
             </ul>
-            <div className="flex justify-between gap-3 border-t border-separator pt-2 type-small font-bold">
+            <div className="flex justify-between gap-3 border-t border-separator pt-2 type-small font-bold!">
               <span>{t("console.website.sample.invoice.total")}</span>
               <span className="tabular-nums">{money(total)}</span>
             </div>
             <span
-              className="justify-self-start rounded-lg px-4 py-2 type-caption font-semibold"
+              className="justify-self-start rounded-lg px-4 py-2 type-caption font-semibold!"
               style={{ background: button, color: buttonText }}
             >
               {t("console.website.sample.invoice.pay")}

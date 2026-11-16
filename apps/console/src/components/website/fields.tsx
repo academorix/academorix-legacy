@@ -140,7 +140,7 @@ export function AllLangText({
   const id = useId();
   return (
     <fieldset aria-describedby={help ? `${id}-help` : undefined} className="grid min-w-0 gap-1.5">
-      <legend className="type-small mb-1.5 font-medium">{label}</legend>
+      <legend className="type-small mb-1.5 font-medium!">{label}</legend>
       {locales.map((l) => {
         const text = value?.[l] ?? "";
         return (
@@ -234,7 +234,7 @@ export function Toggle({
     >
       <Switch.Content className="flex w-full items-start justify-between gap-3">
         <span className="grid min-w-0 gap-0.5">
-          <Label className="type-small font-semibold">{label}</Label>
+          <Label className="type-small font-semibold!">{label}</Label>
           {help ? (
             <span className="type-caption text-muted" id={id}>
               {help}
@@ -303,7 +303,7 @@ export function PictureChoice<T extends string>({
   const id = useId();
   return (
     <div className="grid gap-2">
-      <span className="type-small font-medium" id={id}>
+      <span className="type-small font-medium!" id={id}>
         {label}
       </span>
       <ChoiceCards<T>
@@ -335,7 +335,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div className="grid gap-1.5">
-      <span aria-hidden className="type-small font-medium">
+      <span aria-hidden className="type-small font-medium!">
         {label}
       </span>
       <ViewSegment<T>
@@ -497,7 +497,7 @@ export function FieldGroup({
       className="grid gap-4 rounded-surface border border-separator bg-surface p-3"
     >
       <div className="flex min-h-8 items-center gap-2">
-        <h4 className="type-small min-w-0 flex-1 font-semibold">{title}</h4>
+        <h4 className="type-small min-w-0 flex-1 font-semibold!">{title}</h4>
         {actions}
       </div>
       {children}
@@ -509,7 +509,7 @@ export function FieldGroup({
 export function ListHead({ label, count, id }: { label: string; count?: string; id?: string }) {
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-2">
-      <span className="type-small font-medium" id={id}>
+      <span className="type-small font-medium!" id={id}>
         {label}
       </span>
       {count ? <span className="type-caption shrink-0 text-muted">{count}</span> : null}

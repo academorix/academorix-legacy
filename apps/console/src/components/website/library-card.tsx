@@ -46,7 +46,7 @@ export function LibraryCard({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="type-small font-semibold">{name}</span>
+          <span className="type-small font-semibold!">{name}</span>
           {live ? (
             <StatusChip icon={Database} label={t("console.website.liveData")} tone="accent" />
           ) : null}

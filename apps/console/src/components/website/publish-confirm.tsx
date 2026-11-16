@@ -65,12 +65,12 @@ export function PublishConfirm({
           <Modal.Header className="flex items-start gap-3">
             {spec?.confirmedLine ? <Check aria-hidden className="mt-1 size-5 shrink-0" /> : null}
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <Modal.Heading className="type-body-lg font-semibold">{spec?.title}</Modal.Heading>
+              <Modal.Heading className="type-body-lg font-semibold!">{spec?.title}</Modal.Heading>
               {spec?.subtitle ? (
                 spec.subtitlePlain ? (
                   <span className="type-small text-muted">{spec.subtitle}</span>
                 ) : (
-                  <span className="type-caption break-all font-mono text-muted" dir="ltr">
+                  <span className="type-caption break-all font-mono! text-muted" dir="ltr">
                     {spec.subtitle}
                   </span>
                 )

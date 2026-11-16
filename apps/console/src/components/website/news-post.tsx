@@ -230,7 +230,7 @@ function ScheduleBody({
   return (
     <Modal.Dialog aria-label={t("console.website.news.scheduleTitle")}>
       <Modal.Header>
-        <h3 className="type-body-lg font-semibold">{t("console.website.news.scheduleTitle")}</h3>
+        <h3 className="type-body-lg font-semibold!">{t("console.website.news.scheduleTitle")}</h3>
       </Modal.Header>
       <Modal.Body className="grid gap-3">
         <p className="type-small text-muted">

@@ -212,7 +212,7 @@ export function AnnouncementForm({
           onChange={(v) => set({ text: withText(a.text, lp.lang, v) })}
         >
           <div className="flex items-baseline justify-between gap-2">
-            <Label className="type-small font-medium">
+            <Label className="type-small font-medium!">
               {t("console.website.announcement.message")}
             </Label>
             <span
@@ -245,7 +245,7 @@ export function AnnouncementForm({
       </div>
 
       <div className="grid gap-2">
-        <span className="type-small font-medium">
+        <span className="type-small font-medium!">
           {t("console.website.announcement.link")}{" "}
           <span className="font-normal text-muted">
             {t("console.website.announcement.optional")}
@@ -310,7 +310,7 @@ export function AnnouncementForm({
             value={pending.href.startsWith("/") ? "" : pending.href}
             onChange={(v) => commit({ ...pending, href: v.trim(), offerRef: null })}
           >
-            <Label className="type-small font-medium">
+            <Label className="type-small font-medium!">
               {t("console.website.announcement.addressLabel")}
             </Label>
             <Input dir="ltr" inputMode="url" placeholder="https://" /* i18n-ignore: URL scheme */ />

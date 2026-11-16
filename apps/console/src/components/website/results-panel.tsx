@@ -99,7 +99,7 @@ function ResultsTeams({ section: s, onChange, locales }: ResultsFieldsProps) {
   };
   return (
     <div className="grid gap-1">
-      <span className="type-small font-semibold">{t("console.website.results.teams")}</span>
+      <span className="type-small font-semibold!">{t("console.website.results.teams")}</span>
       <span className="type-caption text-muted">{t("console.website.results.teamsHelp")}</span>
       {teams.isPending ? (
         <div aria-busy className="grid gap-2 pt-2">
@@ -186,7 +186,7 @@ function TeamRow({
             <Checkbox.Indicator />
           </Checkbox.Control>
           <span className="grid min-w-0 flex-1 gap-0.5">
-            <Label className="type-small font-semibold">
+            <Label className="type-small font-semibold!">
               <bdi dir="auto">{team.name}</bdi>
             </Label>
             <span className="type-caption text-muted">{caption(team)}</span>

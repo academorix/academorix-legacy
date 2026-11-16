@@ -144,7 +144,7 @@ export function NewsPosts({
       className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border border-separator bg-surface"
     >
       <header className="grid gap-0.5 border-b border-separator px-3 py-2.5">
-        <b className="type-body font-semibold">{t("console.website.news.panelTitle")}</b>
+        <b className="type-body font-semibold!">{t("console.website.news.panelTitle")}</b>
         <span className="type-caption text-muted">{t("console.website.news.panelWhere")}</span>
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-1.5">
@@ -163,7 +163,7 @@ export function NewsPosts({
           </div>
         ) : q.data.posts.length === 0 ? (
           <div className="grid gap-1 px-3 py-4 text-center">
-            <b className="type-small font-semibold">{t("console.website.news.empty")}</b>
+            <b className="type-small font-semibold!">{t("console.website.news.empty")}</b>
             <span className="type-small text-muted">{t("console.website.news.emptyHelp")}</span>
           </div>
         ) : (
@@ -262,7 +262,7 @@ function PostRow({
         type="button"
         onClick={() => onAction("edit")}
       >
-        <b className="type-small w-full truncate font-semibold">{title}</b>
+        <b className="type-small w-full truncate font-semibold!">{title}</b>
         <span className="type-caption w-full truncate text-muted">{line}</span>
       </button>
       <NewsStatusChip status={post.shownStatus} />

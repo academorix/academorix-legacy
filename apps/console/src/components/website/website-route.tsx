@@ -57,7 +57,7 @@ function WebsiteRouteBody() {
     return (
       <EmptyState
         action={
-          <Link className="type-small font-semibold text-link underline" to="/settings/website">
+          <Link className="type-small font-semibold! text-link underline" to="/settings/website">
             {t("console.website.off.action")}
           </Link>
         }

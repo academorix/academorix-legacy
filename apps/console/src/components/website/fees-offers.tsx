@@ -260,7 +260,7 @@ export function FeesOffers({
         </Notice>
       ) : null}
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="type-small font-semibold" id="fees-offers">
+        <h3 className="type-small font-semibold!" id="fees-offers">
           {t("console.website.offers.shown")}
         </h3>
         <span className="type-caption text-muted">
@@ -417,7 +417,7 @@ function ChooseOffers({
                 aria-label={t.dynamic(`console.website.offers.group.${g.type}`, g.type)}
                 className="grid gap-2"
               >
-                <h3 className="type-caption font-semibold tracking-wider text-muted uppercase">
+                <h3 className="type-caption font-semibold! tracking-wider text-muted uppercase">
                   {t.dynamic(`console.website.offers.group.${g.type}`, g.type)}
                 </h3>
                 <ul className="grid gap-1">

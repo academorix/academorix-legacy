@@ -70,7 +70,7 @@ export function PictureChoices<T extends string>({
               </Radio.Control>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="type-small font-semibold">{o.label}</span>
+                  <span className="type-small font-semibold!">{o.label}</span>
                   {o.badge}
                 </span>
                 <span className="type-caption text-muted">{o.description}</span>

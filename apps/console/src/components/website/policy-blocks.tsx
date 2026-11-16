@@ -27,7 +27,7 @@ export function PolicyBlocks({ text }: { text: string }) {
     <>
       {policyBlocks(text).map((b, i) =>
         b.kind === "h" ? (
-          <h5 key={i} className="type-small font-semibold">
+          <h5 key={i} className="type-small font-semibold!">
             <Parts parts={b.parts} />
           </h5>
         ) : b.kind === "ul" ? (

@@ -145,7 +145,7 @@ export function FormsSettingsDrawer({
               </RadioGroup>
               <div className="grid gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="type-small font-medium">
+                  <Label className="type-small font-medium!">
                     {t("console.website.forms.programmes")}
                   </Label>
                   <span className="type-caption text-muted">
@@ -176,7 +176,7 @@ export function FormsSettingsDrawer({
                             </Checkbox.Control>
 
                             <span className="grid gap-1">
-                              <span className="type-small font-semibold">{p.label}</span>
+                              <span className="type-small font-semibold!">{p.label}</span>
                               <span className="type-caption text-muted">
                                 {[
                                   p.place,
@@ -232,7 +232,7 @@ export function FormsSettingsDrawer({
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>
-                      <span className="type-caption font-semibold">
+                      <span className="type-caption font-semibold!">
                         {t.dynamic(`console.website.forms.confirm.${c}`, c)}
                       </span>
                     </Radio.Content>
@@ -280,7 +280,7 @@ export function FormsSettingsDrawer({
                         <Radio.Indicator />
                       </Radio.Control>
                       <span className="grid gap-0.5">
-                        <span className="type-small font-semibold">
+                        <span className="type-small font-semibold!">
                           {t.dynamic(`console.website.forms.mode.${m}`, m)}
                         </span>
                         <span className="type-caption text-muted">
@@ -306,7 +306,7 @@ export function FormsSettingsDrawer({
                   )
                 }
               >
-                <Label className="type-small font-medium">{t("console.website.forms.kept")}</Label>
+                <Label className="type-small font-medium!">{t("console.website.forms.kept")}</Label>
                 <NumberField.Group className="w-32">
                   <NumberField.DecrementButton />
                   <NumberField.Input className="w-full" />
@@ -373,7 +373,7 @@ export function FormsSettingsDrawer({
                 onChange={(v) => set("staffNotice", v)}
               />
               <div className="grid gap-2">
-                <Label className="type-small font-medium">{t("console.website.forms.who")}</Label>
+                <Label className="type-small font-medium!">{t("console.website.forms.who")}</Label>
                 <Checkbox
                   isDisabled={!draft.staffNotice}
                   isSelected={draft.noticeTeam}

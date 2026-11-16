@@ -157,13 +157,13 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
         <dl className="grid gap-3">
           <div className="grid gap-0.5">
             <dt className="type-caption text-muted">{t("console.website.hub.hubAddress")}</dt>
-            <dd className="type-small font-mono" dir="ltr">
+            <dd className="type-small font-mono!" dir="ltr">
               {host}
             </dd>
           </div>
           <div className="grid gap-0.5">
             <dt className="type-caption text-muted">{t("console.website.hub.forwardsTo")}</dt>
-            <dd className="type-small flex items-center gap-1.5 font-mono" dir="ltr">
+            <dd className="type-small flex items-center gap-1.5 font-mono!" dir="ltr">
               <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
               {view.forwardsTo}
             </dd>
@@ -180,16 +180,16 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
             value={slug}
             onChange={(v) => setSlug(v.toLowerCase())}
           >
-            <Label className="type-small font-semibold">{t("console.website.hub.address")}</Label>
+            <Label className="type-small font-semibold!">{t("console.website.hub.address")}</Label>
             <span className="flex items-center gap-1" dir="ltr">
               <Input className="min-w-0 flex-1 font-mono" />
-              <span className="type-small shrink-0 font-mono text-muted">.{view.apex}</span>
+              <span className="type-small shrink-0 font-mono! text-muted">.{view.apex}</span>
             </span>
             <Description>{t("console.website.hub.addressHelp")}</Description>
           </TextField>
 
           <fieldset className="grid gap-2">
-            <legend className="type-small mb-1 font-semibold">
+            <legend className="type-small mb-1 font-semibold!">
               {t("console.website.hub.academies")}
             </legend>
             <ul className="flex flex-col gap-1 rounded-lg border border-separator p-1.5">
@@ -212,7 +212,7 @@ function OrgHubPanel({ view }: { view: OrgHubSettingsWire }) {
                       <Checkbox.Control>
                         <Checkbox.Indicator />
                       </Checkbox.Control>
-                      <span className="type-small min-w-0 flex-1 font-medium">{a.name}</span>
+                      <span className="type-small min-w-0 flex-1 font-medium!">{a.name}</span>
                       {a.published ? (
                         <StatusChip
                           icon={Globe}

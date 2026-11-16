@@ -68,7 +68,7 @@ export function WidgetsGate({
       return (
         <EmptyState
           action={
-            <Link className="type-small font-semibold text-link underline" to="/settings/website">
+            <Link className="type-small font-semibold! text-link underline" to="/settings/website">
               {w("console.website.widgets.noBuilder.action")}
             </Link>
           }
@@ -205,7 +205,7 @@ function WidgetsPage({ site }: { site: Extract<WidgetsSite, { state: "ready" }> 
       {!published ? (
         <Notice
           actions={
-            <Link className="type-small font-semibold text-link underline" to="/website">
+            <Link className="type-small font-semibold! text-link underline" to="/website">
               {w("console.website.widgets.notLive.action")}
             </Link>
           }

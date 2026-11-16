@@ -281,7 +281,7 @@ function Screen({
           <Xmark aria-hidden className="size-4" />
         </Button>
         <span className="grid min-w-0 gap-0.5">
-          <b className="type-small truncate font-semibold">
+          <b className="type-small truncate font-semibold!">
             {t("console.website.newsScreen.title")}
           </b>
           <span className="type-caption truncate text-muted">{tenant?.name ?? ""}</span>
@@ -327,7 +327,7 @@ function Screen({
             {tab === "posts" ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="type-small font-medium">
+                  <span className="type-small font-medium!">
                     {t("console.website.newsScreen.postsCount", { n: shownPosts.length })}
                   </span>
                   <Button
@@ -372,7 +372,7 @@ function Screen({
                         type="button"
                         onClick={() => void flush().then((s) => s && onOpen(p.id))}
                       >
-                        <b className="type-small font-semibold">{heading(p)}</b>
+                        <b className="type-small font-semibold!">{heading(p)}</b>
                         <span className="flex">
                           {p.shownStatus === "scheduled" && p.publishAt ? (
                             <StatusChip
@@ -491,7 +491,7 @@ function Screen({
           className="flex min-h-0 flex-col border-t border-separator lg:border-s lg:border-t-0"
         >
           <div className="border-b border-separator px-4 py-3.5">
-            <b className="type-small font-semibold">{t("console.website.newsScreen.settings")}</b>
+            <b className="type-small font-semibold!">{t("console.website.newsScreen.settings")}</b>
           </div>
           <div className="grid gap-5 overflow-y-auto p-4">
             <div className="grid gap-1.5">
@@ -548,7 +548,7 @@ function Screen({
                 value={when}
                 onChange={(v) => setWhen(v as "now" | "schedule")}
               >
-                <span className="type-small font-medium">
+                <span className="type-small font-medium!">
                   {t("console.website.newsScreen.publish")}
                 </span>
                 {(["now", "schedule"] as const).map((id) => (
@@ -558,7 +558,7 @@ function Screen({
                         <Radio.Indicator />
                       </Radio.Control>
                       <span className="grid min-w-0 gap-0.5">
-                        <span className="type-small font-semibold">
+                        <span className="type-small font-semibold!">
                           {t(`console.website.newsScreen.when.${id}`)}
                         </span>
                         <span className="type-caption text-muted">
@@ -583,7 +583,7 @@ function Screen({
             ) : null}
 
             <div className="grid gap-2">
-              <span className="type-small font-medium">
+              <span className="type-small font-medium!">
                 {t("console.website.newsScreen.pictures")}
               </span>
               {used.length === 0 ? (
@@ -703,7 +703,7 @@ function TopicsList({
               onClick={() => onChoose(id)}
             >
               <span className="flex items-center justify-between gap-2">
-                <b className="type-small font-semibold">{label(id)}</b>
+                <b className="type-small font-semibold!">{label(id)}</b>
                 <span className="type-caption text-muted">
                   {t("console.website.newsScreen.topicCount", { n: r.n })}
                 </span>
@@ -823,11 +823,11 @@ function Preview({
         <b className="rounded-full bg-accent-soft px-2 py-0.5 text-foreground">{label}</b>
         {date}
       </p>
-      <h1 className="type-h2 font-heading font-bold">{title}</h1>
+      <h1 className="type-h2 font-heading font-bold!">{title}</h1>
       {draft.cover ? <StoredThumb className="w-full" imageKey={draft.cover.key} /> : null}
       {body.map((b, i) =>
         b.t === "h" ? (
-          <h2 key={i} className="type-h4 font-heading font-semibold">
+          <h2 key={i} className="type-h4 font-heading font-semibold!">
             {b.text}
           </h2>
         ) : b.t === "img" ? (

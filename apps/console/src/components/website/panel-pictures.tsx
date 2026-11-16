@@ -257,7 +257,7 @@ export function ImageField({
   const labelId = useId();
   return (
     <div aria-labelledby={labelId} className="grid gap-2" role="group">
-      <span className="type-small font-medium" id={labelId}>
+      <span className="type-small font-medium!" id={labelId}>
         {label}
       </span>
       {image && logo ? (
@@ -395,7 +395,7 @@ function LogoCard({
       <div className="flex items-center gap-3">
         <StoredThumb className="w-20" imageKey={image.key} />
         <div className="grid min-w-0 flex-1 gap-1">
-          <span className="type-small font-medium">{t("console.website.picture.logoChosen")}</span>
+          <span className="type-small font-medium!">{t("console.website.picture.logoChosen")}</span>
           <span className="type-caption text-muted">
             {stored?.width && stored.height ? `${stored.width} × ${stored.height}` : ""}
           </span>
@@ -461,7 +461,7 @@ export function GalleryPictures({
                 <span className="flex min-w-0 items-center gap-2">
                   <StoredThumb className="w-12" imageKey={img.key} />
                   <span className="grid min-w-0 gap-0.5">
-                    <span className="type-small truncate font-medium">
+                    <span className="type-small truncate font-medium!">
                       <bdi dir="auto">{name}</bdi>
                     </span>
                     <span className="type-caption truncate text-muted">
@@ -760,7 +760,7 @@ function DrawerBody({
               <StoredThumb className="w-24" imageKey={(picked ?? image)!.key} />
             ) : null}
             <div className="grid min-w-0 flex-1 gap-0.5">
-              <span className="type-small truncate font-semibold">
+              <span className="type-small truncate font-semibold!">
                 <bdi dir="auto">
                   {file?.name ??
                     (picked
@@ -841,7 +841,7 @@ function DrawerBody({
               setConfirmed(false);
             }}
           >
-            <Label className="type-small font-medium">{t("console.website.picture.shows")}</Label>
+            <Label className="type-small font-medium!">{t("console.website.picture.shows")}</Label>
             {(image?.people === "staff" ? SHOWS_WITH_STAFF : SHOWS).map((s) => (
               <Radio key={s} className="mt-0! w-full" value={s}>
                 <Radio.Content
@@ -856,7 +856,7 @@ function DrawerBody({
                     <Radio.Indicator />
                   </Radio.Control>
                   <span className="grid min-w-0 gap-0.5">
-                    <span className="type-small font-semibold">
+                    <span className="type-small font-semibold!">
                       {t.dynamic(`console.website.picture.people.${s}`, s)}
                     </span>
                     <span className="type-caption text-muted">
@@ -975,7 +975,7 @@ function MediaLibrary({
   if (!service || rows.length === 0) return null;
   return (
     <div className="grid gap-2">
-      <span className="type-small font-medium">{t("console.website.picture.library")}</span>
+      <span className="type-small font-medium!">{t("console.website.picture.library")}</span>
       <ul
         aria-label={t("console.website.picture.library")}
         className="grid grid-cols-3 gap-1.5 rounded-surface border border-separator bg-surface-secondary p-1.5"
@@ -1141,7 +1141,7 @@ function AthleteTags({
                   shape="circle"
                 />
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="type-small truncate font-semibold">
+                  <span className="type-small truncate font-semibold!">
                     <bdi dir="auto">{name}</bdi>
                   </span>
                   {a?.team ? (

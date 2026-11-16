@@ -1,0 +1,17 @@
+/*
+ * The Website editor's own corner and field scale: the canvas boards draw controls at 4 px and
+ * fields filled with the surface colour (owner, 15 Nov: the editor follows the boards 100%). The
+ * rest of the console keeps the shared theme until its radius plan lands, so these are scoped to
+ * the editor frame and to the drawers that open over it (the drawers are portalled, hence the
+ * :has() on the floating sheet that carries a drawer header marked data-editor-drawer).
+ */
+[data-testid="website-editor"],
+[data-overlay-floating]:has([data-editor-drawer]) {
+  --field-radius: 0.25rem;
+  --field-background: var(--surface);
+}
+
+[data-testid="website-editor"] :is(.button:not(.button--icon-only), .chip),
+[data-overlay-floating]:has([data-editor-drawer]) :is(.button:not(.button--icon-only)) {
+  border-radius: 4px;
+}

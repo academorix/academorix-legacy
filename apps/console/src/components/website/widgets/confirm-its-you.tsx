@@ -246,7 +246,7 @@ export function ConfirmItsYou({
   );
 
   const textButton =
-    "type-small font-semibold text-foreground underline-offset-4 hover:underline focus-visible:underline";
+    "type-small font-semibold! text-foreground underline-offset-4 hover:underline focus-visible:underline";
 
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
@@ -274,7 +274,7 @@ export function ConfirmItsYou({
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5 rounded-lg bg-surface-secondary p-3">
-              <b className="type-small font-semibold">{what}</b>
+              <b className="type-small font-semibold!">{what}</b>
               <span className="type-small text-muted">{detail}</span>
             </div>
             {security.isPending ? (
@@ -289,7 +289,7 @@ export function ConfirmItsYou({
                 role="status"
               >
                 <Key aria-hidden className="size-5 text-muted" />
-                <b className="type-small font-semibold">
+                <b className="type-small font-semibold!">
                   {t("console.website.stepUp.waitingTitle")}
                 </b>
                 <span className="type-small text-muted">

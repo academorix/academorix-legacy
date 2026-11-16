@@ -246,8 +246,8 @@ function KeysTable({
       header: w("console.website.widgets.keys.col.key"),
       cell: (k) => (
         <span className="flex flex-col gap-0.5">
-          <b className="type-small font-semibold">{k.name}</b>
-          <bdi className="type-caption font-mono text-muted" dir="ltr">
+          <b className="type-small font-semibold!">{k.name}</b>
+          <bdi className="type-caption font-mono! text-muted" dir="ltr">
             {k.prefix}…
           </bdi>
         </span>
@@ -365,7 +365,7 @@ function KeysTable({
       </>
     );
   // Wider: the board's table, a key's "seen on" note as a full-width row right under it.
-  const th = "type-small px-3 py-2 text-start font-medium text-muted";
+  const th = "type-small px-3 py-2 text-start font-medium! text-muted";
   return (
     <div className="overflow-x-auto">
       <table className="type-small w-full min-w-[880px]">
@@ -547,7 +547,7 @@ function OldKeys({
             <Key aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
             <span className="flex min-w-0 grow basis-64 flex-col gap-0.5">
               <span className="flex flex-wrap items-center gap-2">
-                <b className="type-small font-semibold">
+                <b className="type-small font-semibold!">
                   {o.rotatedAt
                     ? w("console.website.widgets.old.before", {
                         name: o.name,
@@ -555,7 +555,7 @@ function OldKeys({
                       })
                     : o.name}
                 </b>
-                <bdi className="type-caption font-mono text-muted" dir="ltr">
+                <bdi className="type-caption font-mono! text-muted" dir="ltr">
                   {o.prefix}…
                 </bdi>
               </span>
@@ -627,7 +627,7 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
                     <Radio.Indicator />
                   </Radio.Control>
                   <span className="flex flex-col gap-0.5">
-                    <Label className="type-small font-semibold">
+                    <Label className="type-small font-semibold!">
                       {w("console.website.widgets.rotate.keep")}
                     </Label>
                     <Description className="type-caption text-muted">
@@ -644,7 +644,7 @@ function RotateDialog({ keyRow, onClose }: { keyRow: WidgetKeyWire | null; onClo
                     <Radio.Indicator />
                   </Radio.Control>
                   <span className="flex flex-col gap-0.5">
-                    <Label className="type-small font-semibold">
+                    <Label className="type-small font-semibold!">
                       {w("console.website.widgets.rotate.stop")}
                     </Label>
                     <Description className="type-caption text-muted">
@@ -919,7 +919,7 @@ function NewKeyDialog({
                         <Radio.Indicator />
                       </Radio.Control>
                       <span className="flex flex-col gap-0.5">
-                        <Label className="type-small font-semibold">
+                        <Label className="type-small font-semibold!">
                           {w(`console.website.widgets.newKey.${k}`)}
                         </Label>
                         <Description className="type-caption text-muted">

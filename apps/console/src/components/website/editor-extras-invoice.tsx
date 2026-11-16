@@ -37,7 +37,7 @@ export function InvoicePaperSurface(_: SurfaceProps) {
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-1"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="type-body font-semibold">{t("console.website.surface.invoice")}</h2>
+        <h2 className="type-body font-semibold!">{t("console.website.surface.invoice")}</h2>
         <StatusChip icon={Eye} label={t("console.website.sample.chip")} tone="default" />
       </div>
       <div className="rounded-lg bg-surface-secondary p-5">

@@ -643,7 +643,7 @@ function StartPreview({
       className="flex min-h-0 min-w-0 flex-1 flex-col border-e border-separator bg-surface-secondary"
     >
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
-        <b className="type-small font-semibold">{t("console.website.start.preview")}</b>
+        <b className="type-small font-semibold!">{t("console.website.start.preview")}</b>
         <StatusChip icon={Pencil} label={t("console.website.start.previewDraft")} tone="warning" />
         <span className="grow" />
         <ViewSegment<Device>
@@ -767,7 +767,7 @@ function TemplateStep({
             <span className="grid min-w-0 gap-0.5">
               <b className="type-small truncate">{branding?.name ?? tenant?.name ?? ""}</b>
               {host ? (
-                <span className="type-caption truncate font-mono text-muted" dir="ltr">
+                <span className="type-caption truncate font-mono! text-muted" dir="ltr">
                   {host}
                 </span>
               ) : null}
@@ -776,7 +776,7 @@ function TemplateStep({
         </>
       )}
       <div className="grid gap-2">
-        <span className="type-small font-medium" id="start-template">
+        <span className="type-small font-medium!" id="start-template">
           {t("console.website.start.templateLabel")}
         </span>
         <span className="type-caption text-muted">
@@ -933,7 +933,7 @@ function PagesList({
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="type-small font-medium">{t("console.website.start.pagesTitle")}</span>
+        <span className="type-small font-medium!">{t("console.website.start.pagesTitle")}</span>
         <span className="type-caption text-muted">
           {t("console.website.start.pagesCount", { count: pages.count, max: 20 })}
         </span>
@@ -959,7 +959,7 @@ function PagesList({
               </b>
               {r.type === "page" && r.live ? live : null}
               {r.type === "branchPages" ? live : null}
-              <span className="type-caption shrink-0 font-mono text-muted" dir="ltr">
+              <span className="type-caption shrink-0 font-mono! text-muted" dir="ltr">
                 {r.type === "page"
                   ? r.path
                   : r.type === "branchPages"
@@ -1161,7 +1161,7 @@ function RecordsStep({
       </ul>
       <div className="grid gap-2 rounded-lg border border-separator bg-surface p-4">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="type-small break-all font-mono" dir="ltr">
+          <span className="type-small break-all font-mono!" dir="ltr">
             {host ?? t("console.website.settings.noDomain")}
           </span>
           <StatusChip icon={CircleCheck} label={t("console.website.start.free")} tone="success" />

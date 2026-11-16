@@ -473,7 +473,7 @@ function Editor({
         onChange={(v) => edit({ ...content, title: { ...content.title, [lang]: v } })}
       >
         <div className="flex items-baseline justify-between gap-2">
-          <Label className="type-small font-medium">
+          <Label className="type-small font-medium!">
             {t("console.website.policies.pageTitle")}
           </Label>
           <span className="type-caption text-muted" dir="ltr">
@@ -483,7 +483,7 @@ function Editor({
         <Input dir={dirOf(lang)} lang={lang} />
       </TextField>
       <div className="grid gap-3">
-        <span className="type-small font-medium">{t("console.website.policies.text")}</span>
+        <span className="type-small font-medium!">{t("console.website.policies.text")}</span>
         {content.sections.map((s) => (
           <div
             key={s.id}
@@ -643,10 +643,10 @@ function PolicyPreview({ content, lang }: { content: SitePolicyContent; lang: Si
       dir={dirOf(lang)}
       lang={lang}
     >
-      <h3 className="type-small font-semibold">{content.title[lang] ?? ""}</h3>
+      <h3 className="type-small font-semibold!">{content.title[lang] ?? ""}</h3>
       {content.sections.map((s) => (
         <section key={s.id} className="grid gap-1">
-          <h4 className="type-small font-semibold">{s.heading[lang] ?? ""}</h4>
+          <h4 className="type-small font-semibold!">{s.heading[lang] ?? ""}</h4>
           {(s.paragraphs[lang] ?? []).map((p, i) => (
             <PolicyBlocks key={i} text={p} />
           ))}
@@ -786,7 +786,7 @@ function Versions({
   return (
     <div className="grid gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="type-small font-semibold">{t("console.website.policies.versions")}</h3>
+        <h3 className="type-small font-semibold!">{t("console.website.policies.versions")}</h3>
         <span className="type-caption text-muted">
           {t("console.website.policies.everyPublish")}
         </span>
@@ -939,7 +939,7 @@ function TrialAndPrices({ terms, onSaved }: { terms: Terms; onSaved: () => void 
         }}
         onChange={setPrice}
       >
-        <Label className="type-small font-medium">
+        <Label className="type-small font-medium!">
           {t("console.website.policies.trial.price")}
         </Label>
         <span className="flex items-center gap-2" dir="ltr">
@@ -1035,7 +1035,7 @@ function TrialPreviews({
       </h3>
       {frames.map((f) => (
         <figure key={f.id} className="grid gap-1.5">
-          <figcaption className="type-small font-medium">{f.label}</figcaption>
+          <figcaption className="type-small font-medium!">{f.label}</figcaption>
           <PreviewFrame
             compact
             address={siteHost ? `${siteHost}${f.path}` : null}

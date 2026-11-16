@@ -40,7 +40,7 @@ test("every (re)load mints a fresh handle; no 'reload' message is sent any more"
   const hooks = read("../../../packages/academorix/api/src/react/website.tsx");
   assert.match(hooks, /export function useMintPreviewView/);
   // A renewal sends the held token in a header, in memory only.
-  assert.match(hooks, /api\.mintSitePreview\(held\.current \?\? undefined\)/);
+  assert.match(hooks, /\.mintSitePreview\(shared\.token \?\? undefined\)/);
   const routes = read("../../../packages/academorix/api/src/http/routes-marketing.ts");
   assert.match(routes, /POST \/marketing\/site\/v2\/preview\/view/);
   // The routes hand the token to the generated client, which sends it as the header (never in

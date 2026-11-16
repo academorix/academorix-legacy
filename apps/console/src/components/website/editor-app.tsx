@@ -87,7 +87,7 @@ function useAddOnLine(): string {
 const card = "grid gap-0 divide-y divide-separator rounded-lg border border-separator bg-surface";
 const row = "flex items-start gap-3 p-3";
 const actionLink =
-  "type-caption inline-flex min-h-8 items-center gap-1 justify-self-start font-semibold text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "type-caption inline-flex min-h-8 items-center gap-1 justify-self-start font-semibold! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The Academorix app's icon (the console's own app icon). */
 function AcademorixIcon({ size }: { size: number }) {
@@ -172,7 +172,7 @@ export function AppSettings({
       <div className="flex flex-col gap-6 xl:flex-row">
         <div className="grid min-w-0 flex-1 gap-4">
           <div className="grid gap-2">
-            <span className="type-small font-medium">{t("console.website.app.promotes")}</span>
+            <span className="type-small font-medium!">{t("console.website.app.promotes")}</span>
             {shared ? (
               <ul className={card}>
                 <li className={row}>
@@ -207,7 +207,7 @@ export function AppSettings({
                 <li className={row}>
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <b className="type-small">{t("console.website.app.linkFamilies")}</b>
-                    <span className="type-caption break-all font-mono text-muted" dir="ltr">
+                    <span className="type-caption break-all font-mono! text-muted" dir="ltr">
                       {`academorix.com/app?academy=${tenant?.slug ?? ""}`}
                     </span>
                   </span>
@@ -253,7 +253,7 @@ export function AppSettings({
                   store={t("console.website.app.appStore")}
                   value={
                     app.appStoreId ? (
-                      <span className="type-caption font-mono" dir="ltr">
+                      <span className="type-caption font-mono!" dir="ltr">
                         {t("console.website.app.appStoreId", {
                           name: app.name ?? "",
                           id: app.appStoreId,
@@ -275,7 +275,7 @@ export function AppSettings({
                   store={t("console.website.app.googlePlay")}
                   value={
                     app.playPackage ? (
-                      <span className="type-caption font-mono" dir="ltr">
+                      <span className="type-caption font-mono!" dir="ltr">
                         {app.playPackage}
                       </span>
                     ) : (
@@ -322,7 +322,7 @@ export function AppSettings({
 
           {own ? (
             <div className="grid gap-2">
-              <span className="type-small font-medium">{t("console.website.app.where")}</span>
+              <span className="type-small font-medium!">{t("console.website.app.where")}</span>
               <ul className={card}>
                 <li className={row}>
                   <span className="grid min-w-0 flex-1 gap-0.5">
@@ -358,7 +358,7 @@ export function AppSettings({
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <b className="type-small">{t("console.website.app.page")}</b>
                     {siteHost ? (
-                      <span className="type-caption break-all font-mono text-muted" dir="ltr">
+                      <span className="type-caption break-all font-mono! text-muted" dir="ltr">
                         {`${siteHost}/app`}
                       </span>
                     ) : null}
@@ -475,7 +475,10 @@ function BannerPreview({
           dir={shownLang === "ar" ? "rtl" : "ltr"}
           lang={shownLang}
         >
-          <div className="type-caption flex h-6 shrink-0 items-center px-4 font-semibold" dir="ltr">
+          <div
+            className="type-caption flex h-6 shrink-0 items-center px-4 font-semibold!"
+            dir="ltr"
+          >
             9:41
           </div>
           {phones ? (
@@ -490,7 +493,7 @@ function BannerPreview({
                     {w("console.website.widgets.app.free")}
                   </span>
                 </span>
-                <span className="type-caption rounded-full bg-background px-2.5 py-1 font-semibold ring-1 ring-separator">
+                <span className="type-caption rounded-full bg-background px-2.5 py-1 font-semibold! ring-1 ring-separator">
                   {w("console.website.widgets.app.view")}
                 </span>
               </div>
@@ -515,7 +518,7 @@ function BannerPreview({
             <span className="type-caption text-muted">{w("console.website.widgets.app.menu")}</span>
           </div>
           <div className="grid content-start gap-2 bg-accent px-3 py-5 text-accent-foreground">
-            <b className="type-body font-semibold leading-tight">{title || academy}</b>
+            <b className="type-body font-semibold! leading-tight">{title || academy}</b>
             {lead ? <span className="type-caption opacity-90">{lead}</span> : null}
           </div>
         </div>

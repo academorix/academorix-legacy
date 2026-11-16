@@ -56,7 +56,7 @@ export function HeaderForm({
   return (
     <div className="grid gap-3">
       <p className="type-small text-muted">{t("console.website.frame.headerBrand")}</p>
-      <h4 className="type-small font-semibold">{t("console.settings.website.menu.header")}</h4>
+      <h4 className="type-small font-semibold!">{t("console.settings.website.menu.header")}</h4>
       <LinkList {...lp} links={value.links} onChange={(links) => onChange({ ...value, links })} />
       <OptionalLink
         {...lp}
@@ -86,7 +86,7 @@ export function FooterForm({
         value={value.tagline}
         onChange={(tagline) => onChange({ ...value, tagline })}
       />
-      <h4 className="type-small font-semibold">{t("console.settings.website.menu.footer")}</h4>
+      <h4 className="type-small font-semibold!">{t("console.settings.website.menu.footer")}</h4>
       <LinkList {...lp} links={value.links} onChange={(links) => onChange({ ...value, links })} />
       <p className="type-small text-muted">{t("console.website.frame.footerFixed")}</p>
     </div>

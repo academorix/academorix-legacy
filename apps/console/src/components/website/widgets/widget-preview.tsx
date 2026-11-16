@@ -128,7 +128,7 @@ export function WidgetPreview({
       )}
     >
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
-        <b className="type-small font-semibold">{w("console.website.widgets.preview.title")}</b>
+        <b className="type-small font-semibold!">{w("console.website.widgets.preview.title")}</b>
         {testKey ? (
           <StatusChip
             icon={TriangleExclamation}
@@ -415,7 +415,7 @@ function DrawnWidget({
         <ul className="flex flex-col gap-2">
           {items.slice(0, 4).map((c) => (
             <li key={c.ref} className="rounded-md border border-separator bg-background px-3 py-2">
-              <b className="type-small block font-semibold">
+              <b className="type-small block font-semibold!">
                 {choiceLabel(c, lang, fallbackLocale)}
               </b>
               {c.place ? (
@@ -436,7 +436,9 @@ function DrawnWidget({
     ) : draft.widget === "open-day" ? (
       <div className="flex flex-wrap items-center gap-3 rounded-md bg-accent-soft px-3 py-3 text-accent-soft-foreground">
         <span className="flex min-w-0 flex-1 flex-col">
-          <b className="type-small font-semibold">{choiceLabel(items[0]!, lang, fallbackLocale)}</b>
+          <b className="type-small font-semibold!">
+            {choiceLabel(items[0]!, lang, fallbackLocale)}
+          </b>
           {items[0]!.place ? (
             <span className="type-caption">{textIn(items[0]!.place, lang, fallbackLocale)}</span>
           ) : null}
@@ -452,14 +454,14 @@ function DrawnWidget({
             key={c.ref}
             className="flex flex-col gap-1 rounded-md border border-separator bg-background px-3 py-2"
           >
-            <b className="type-small font-semibold">{choiceLabel(c, lang, fallbackLocale)}</b>
+            <b className="type-small font-semibold!">{choiceLabel(c, lang, fallbackLocale)}</b>
             {c.description ? (
               <span className="type-caption text-muted">
                 {textIn(c.description, lang, fallbackLocale)}
               </span>
             ) : null}
             {button ? (
-              <span className="type-caption font-semibold text-link">
+              <span className="type-caption font-semibold! text-link">
                 {buttonLabel || words("console.website.widgets.sample.register")}
               </span>
             ) : null}
@@ -470,14 +472,16 @@ function DrawnWidget({
       <ul className="flex flex-col gap-2">
         {items.slice(0, 4).map((c) => (
           <li key={c.ref} className="rounded-md border border-separator bg-background px-3 py-2">
-            <b className="type-small block font-semibold">{choiceLabel(c, lang, fallbackLocale)}</b>
+            <b className="type-small block font-semibold!">
+              {choiceLabel(c, lang, fallbackLocale)}
+            </b>
             {c.address ? (
               <span className="type-caption block text-muted">
                 {textIn(c.address, lang, fallbackLocale)}
               </span>
             ) : null}
             {/* Directions opens the map in a new tab: the drawn link carries the external mark. */}
-            <span className="type-caption inline-flex items-center gap-1 font-semibold text-link">
+            <span className="type-caption inline-flex items-center gap-1 font-semibold! text-link">
               {words("console.website.widgets.sample.directions")}
               <ExternalMark className="size-3" />
             </span>
@@ -510,7 +514,7 @@ function DrawnWidget({
       <div className="flex items-center gap-3">
         <Crest academyName={academyName} mode={theme} output={output} size={28} />
         <span className="flex min-w-0 flex-col">
-          <b className="type-small font-semibold">{title}</b>
+          <b className="type-small font-semibold!">{title}</b>
           <span className="type-caption text-muted">{academyName}</span>
         </span>
       </div>
@@ -520,7 +524,7 @@ function DrawnWidget({
           {words("console.website.widgets.sample.powered")}
         </span>
         {origin ? (
-          <span className="type-caption font-mono text-muted" dir="ltr" translate="no">
+          <span className="type-caption font-mono! text-muted" dir="ltr" translate="no">
             {hostOf(origin)}
           </span>
         ) : null}
@@ -542,7 +546,7 @@ function DrawnWidget({
 /** A drawn button: it looks like the widget's own, but it is a picture (nothing to press). */
 function SampleButton({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex min-h-10 w-fit items-center rounded-lg bg-accent px-4 type-small font-semibold text-accent-foreground">
+    <span className="inline-flex min-h-10 w-fit items-center rounded-lg bg-accent px-4 type-small font-semibold! text-accent-foreground">
       {children}
     </span>
   );

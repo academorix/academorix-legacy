@@ -51,7 +51,7 @@ export function EmbedLibraryGroup({
   return (
     <section aria-labelledby="library-embed" className="flex flex-col gap-2">
       <h3
-        className="type-caption font-semibold tracking-wide text-muted uppercase"
+        className="type-caption font-semibold! tracking-wide text-muted uppercase"
         id="library-embed"
       >
         {t("console.website.embed.group")}

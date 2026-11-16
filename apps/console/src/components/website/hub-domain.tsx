@@ -91,7 +91,7 @@ export function HubAddress({ view }: { view: OrgHubSettingsWire }) {
       <ul className="grid divide-y divide-separator">
         <li className={row}>
           <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className="type-small break-all font-mono" dir="ltr">
+            <span className="type-small break-all font-mono!" dir="ltr">
               {free}
             </span>
             <span className="type-caption text-muted">
@@ -244,7 +244,7 @@ function AddHubDomainDrawer({
       >
         <div className="grid gap-6">
           <TextField isInvalid={!!problem} name="hostname" value={host} onChange={setHost}>
-            <Label className="type-small font-semibold">
+            <Label className="type-small font-semibold!">
               {t("console.website.hubDomain.domain")}
             </Label>
             <Input
@@ -261,7 +261,7 @@ function AddHubDomainDrawer({
             )}
           </TextField>
           <fieldset className="grid gap-2">
-            <legend className="type-small mb-1 font-semibold">
+            <legend className="type-small mb-1 font-semibold!">
               {t("console.website.hubDomain.useFor")}
             </legend>
             <Checkbox isDisabled isSelected>
@@ -427,7 +427,7 @@ function HubDomainCard({
     >
       <header className="flex flex-wrap items-start gap-3">
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <b className="type-small break-all font-mono" dir="ltr">
+          <b className="type-small break-all font-mono!" dir="ltr">
             {d.hostname}
           </b>
           <span className="type-caption text-muted">
@@ -476,12 +476,12 @@ function HubDomainCard({
 
       {d.stage === "added" ? (
         <div className="grid gap-3">
-          <b className="type-small font-semibold">{t("console.website.hubDomain.addRecords")}</b>
+          <b className="type-small font-semibold!">{t("console.website.hubDomain.addRecords")}</b>
           <ul className="grid divide-y divide-separator">
             {d.records.map((r) => (
               <li key={`${r.type}:${r.name}`} className="grid gap-2 py-3">
                 <span className="flex items-center gap-3">
-                  <code className="type-caption rounded-md bg-default px-2 py-1 font-semibold">
+                  <code className="type-caption rounded-md bg-default px-2 py-1 font-semibold!">
                     {r.type}
                   </code>
                   <span className="grid min-w-0 flex-1 gap-0.5">

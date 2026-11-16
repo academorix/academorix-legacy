@@ -120,7 +120,7 @@ export function TopBar({
     <span className="flex min-w-0 items-center gap-2">
       {Crest && !compact ? <Crest size={24} /> : null}
       <span className="flex min-w-0 flex-col">
-        <h1 className="type-small truncate font-semibold">{t("console.website.title")}</h1>
+        <h1 className="type-small truncate font-semibold!">{t("console.website.title")}</h1>
         <span className="type-caption truncate text-muted">{academyName}</span>
       </span>
     </span>
@@ -327,7 +327,7 @@ function PublishSplit({
             </Dropdown.Section>
             <Separator />
             <Dropdown.Section>
-              <Header className="type-caption px-3 py-1.5 font-semibold text-muted">
+              <Header className="type-caption px-3 py-1.5 font-semibold! text-muted">
                 {t("console.website.stepUp.asks")}
               </Header>
               <Dropdown.Item id="offline" textValue={t("console.website.settings.offline")}>

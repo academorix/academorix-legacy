@@ -350,7 +350,7 @@ function ChoiceEditor({
                 <span className="flex min-w-0 items-center gap-2">
                   {internal?.start}
                   <span className="grid min-w-0 gap-0.5">
-                    <span className="type-small truncate font-semibold">
+                    <span className="type-small truncate font-semibold!">
                       <bdi dir="auto">{title}</bdi>
                     </span>
                     {internal ? (
@@ -553,7 +553,7 @@ function ChooseDrawer({
         {groups.map((g) => (
           <section key={g.title ?? "all"} aria-label={g.title ?? undefined} className="grid gap-2">
             {g.title ? (
-              <h3 className="type-caption font-semibold tracking-wide text-muted uppercase">
+              <h3 className="type-caption font-semibold! tracking-wide text-muted uppercase">
                 {t("console.website.live.group", { group: g.title, count: g.items.length })}
               </h3>
             ) : null}
@@ -582,7 +582,7 @@ function ChooseDrawer({
                         {o.start}
                         <span className="grid min-w-0 flex-1 gap-0.5">
                           <span className="flex flex-wrap items-center gap-2">
-                            <Label className="type-small font-semibold">
+                            <Label className="type-small font-semibold!">
                               <bdi dir="auto">{o.name}</bdi>
                             </Label>
                             {onSite(o.id) ? (
@@ -631,7 +631,7 @@ function ChooseDrawer({
         ))}
         {orphans.length && !query.isPending ? (
           <section aria-label={t("console.website.live.notListed")} className="grid gap-2">
-            <h3 className="type-caption font-semibold tracking-wide text-muted uppercase">
+            <h3 className="type-caption font-semibold! tracking-wide text-muted uppercase">
               {t("console.website.live.notListed")}
             </h3>
             <ul className="grid gap-1 rounded-surface border border-separator bg-surface-secondary p-1.5">
@@ -642,7 +642,7 @@ function ChooseDrawer({
                       <Checkbox.Control className="mt-0.5">
                         <Checkbox.Indicator />
                       </Checkbox.Control>
-                      <Label className="type-small font-semibold">
+                      <Label className="type-small font-semibold!">
                         <bdi dir="auto">
                           {c.label[lang] ||
                             c.label[defaultLocale] ||

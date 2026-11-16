@@ -67,7 +67,7 @@ export function SavedWidgetsTab() {
             header: w("console.website.widgets.list.col.name"),
             cell: (s) => (
               <span className="flex flex-col gap-0.5">
-                <b className="type-small font-semibold">{s.name}</b>
+                <b className="type-small font-semibold!">{s.name}</b>
                 <span className="type-caption text-muted">
                   {w(`console.website.widgets.kind.${s.widget}.name`)}
                 </span>

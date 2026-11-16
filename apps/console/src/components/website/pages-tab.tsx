@@ -4,15 +4,7 @@ import {
   type SiteLocale,
   type SitePageV2,
 } from "@academorix/domain";
-import {
-  Ellipsis,
-  EyeSlash,
-  File,
-  House,
-  LayoutFooter,
-  LayoutHeader,
-  Plus,
-} from "@gravity-ui/icons";
+import { Ellipsis, EyeSlash, File, House, Lock, Plus } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Separator } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode } from "react";
@@ -44,7 +36,7 @@ export type PageAction = "rename" | "up" | "down" | "hide" | "show" | "remove";
 /** A page row's button: name at the start, address at the end (written out, never merged with the
  *  section rows' column layout, whose `justify-center` would win over `justify-between`). */
 const PAGE_PRESS =
-  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-control px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "flex min-h-7 min-w-0 flex-1 flex-row items-center justify-between gap-2 rounded-[4px] px-1 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export function PagesTab({
   doc,
@@ -105,7 +97,7 @@ export function PagesTab({
           id="website-pages"
           title={t("console.website.pagesCount", { count: doc.pages.length })}
         />
-        <ul aria-labelledby="website-pages" className="-mx-1.5 flex flex-col gap-1 p-1.5">
+        <ul aria-labelledby="website-pages" className="-mx-1.5 flex flex-col gap-0.5 p-1.5">
           {doc.pages.map((p, i) => (
             <PageRow
               key={p.id}
@@ -125,7 +117,7 @@ export function PagesTab({
         <section aria-labelledby="website-sections" className="flex flex-col gap-1">
           <SubHead
             action={
-              <span className="type-caption text-muted">
+              <span className="text-xs font-medium text-muted">
                 {t("console.website.sectionsCount", {
                   count: page.sections.length,
                   max: SITE_LIMITS.sectionsPerPage,
@@ -139,7 +131,7 @@ export function PagesTab({
             Marker={Marker}
             bottom={
               <FrameRow
-                icon={<LayoutFooter aria-hidden className="size-4" />}
+                icon={<Lock aria-hidden className="size-4" />}
                 isSelected={isFrame("footer")}
                 label={t("console.website.frame.footer")}
                 summary={t("console.website.frame.footerSummary")}
@@ -151,7 +143,7 @@ export function PagesTab({
             selectedId={selection?.type === "section" ? selection.id : null}
             top={
               <FrameRow
-                icon={<LayoutHeader aria-hidden className="size-4" />}
+                icon={<Lock aria-hidden className="size-4" />}
                 isSelected={isFrame("header") || isFrame("announcement")}
                 label={t("console.website.frame.header")}
                 summary={headerSummary}
@@ -166,7 +158,7 @@ export function PagesTab({
             fullWidth
             isDisabled={page.sections.length >= SITE_LIMITS.sectionsPerPage}
             size="sm"
-            variant="ghost"
+            variant="outline"
             onPress={onAddSection}
           >
             <Plus aria-hidden className="size-4" />
@@ -182,7 +174,10 @@ export function PagesTab({
 function SubHead({ id, title, action }: { id: string; title: string; action: ReactNode }) {
   return (
     <div className="flex min-h-7 items-center justify-between gap-2">
-      <h2 className="type-caption font-semibold tracking-wide text-muted uppercase" id={id}>
+      <h2
+        className="text-xs leading-tight font-semibold tracking-[0.06em] text-muted uppercase rtl:tracking-normal"
+        id={id}
+      >
         {title}
       </h2>
       {action}
@@ -227,10 +222,15 @@ function PageRow({
         type="button"
         onClick={onOpen}
       >
-        <span className={clsx("type-small truncate font-semibold", page.hidden && "opacity-60")}>
+        <span
+          className={clsx(
+            "truncate text-[13.5px] leading-tight font-semibold",
+            page.hidden && "opacity-60",
+          )}
+        >
           {name}
         </span>
-        <span className="type-caption shrink-0 font-mono text-muted" dir="ltr">
+        <span className="shrink-0 font-mono text-[11.5px] text-muted" dir="ltr">
           {page.path}
         </span>
       </button>

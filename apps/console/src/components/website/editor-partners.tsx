@@ -111,7 +111,7 @@ export function PartnersFields({ section: s, onChange, locales, ...lp }: Props) 
                   onClick={() => setSelected(i)}
                 >
                   <span
-                    className={clsx("type-small truncate font-medium", bad.name && "text-muted")}
+                    className={clsx("type-small truncate font-medium!", bad.name && "text-muted")}
                   >
                     <bdi dir="auto">
                       {bad.name ? t("console.website.blocks.partners.unnamed") : nameOf(p, i)}

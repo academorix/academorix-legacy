@@ -160,7 +160,7 @@ export function UsageTab({ query }: { query: Query }) {
                   header: w("console.website.widgets.usage.col.site"),
                   cell: (s) => (
                     <span className="flex flex-col gap-1">
-                      <bdi className="type-small font-mono" dir="ltr">
+                      <bdi className="type-small font-mono!" dir="ltr">
                         {s.host}
                       </bdi>
                       {s.listed ? null : (
@@ -236,7 +236,7 @@ export function UsageTab({ query }: { query: Query }) {
                 {
                   id: "widget",
                   header: w("console.website.widgets.usage.col.widget"),
-                  cell: (r) => <b className="type-small font-semibold">{widgetName(r.widget)}</b>,
+                  cell: (r) => <b className="type-small font-semibold!">{widgetName(r.widget)}</b>,
                 },
                 {
                   id: "views",

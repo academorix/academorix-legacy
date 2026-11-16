@@ -222,7 +222,7 @@ function BrandControls({ b }: { b: BrandDraft }) {
         />
         {/* The contrast check, in words: what was adjusted or can't be read, per mode. */}
         <div>
-          <p className="type-small font-semibold">{t("theming.findings.title")}</p>
+          <p className="type-small font-semibold!">{t("theming.findings.title")}</p>
           {contrast.length ? (
             <FindingList findings={contrast} />
           ) : (
@@ -256,14 +256,14 @@ function BrandSummary({ b }: { b: BrandDraft }) {
           const value = v[c];
           return (
             <div key={c} className="grid gap-1.5">
-              <span className="type-small font-medium">
+              <span className="type-small font-medium!">
                 {c === "primary"
                   ? t("console.website.brand.primary")
                   : t("console.website.brand.accent")}
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 {value ? <ColorSwatch color={value} size="md" /> : null}
-                <span className="type-small min-w-0 flex-1 font-mono uppercase" dir="ltr">
+                <span className="type-small min-w-0 flex-1 font-mono! uppercase" dir="ltr">
                   {value
                     ? value.replace(/^#/, "")
                     : c === "primary"
@@ -348,7 +348,7 @@ export function PublishBrandSummary() {
       className="grid gap-1 rounded-lg border border-separator p-3"
       data-testid="publish-brand-summary"
     >
-      <h3 className="type-small font-semibold" id={id}>
+      <h3 className="type-small font-semibold!" id={id}>
         {t("console.website.brand.publish.title")}
       </h3>
       <p className="type-small">

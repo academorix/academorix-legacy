@@ -66,7 +66,7 @@ export function ShownOnWebsite({
       <StatusChip icon={Globe} label={t("console.website.shownOnWebsite")} tone="accent" />
       {line ? (
         <Link
-          className="type-caption font-medium text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="type-caption font-medium! text-link underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           to="/website"
         >
           {line}

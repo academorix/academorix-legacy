@@ -27,15 +27,15 @@ import { Button, Chip } from "@heroui/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDate } from "@/components/dashboard/format";
-import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
+import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { AppSettings } from "./editor-app";
 import { LangText, NATIVE_LANGUAGE, PlainText, Toggle, dirOf, type LangProps } from "./fields";
 import { useGoingBack } from "./going-back";
@@ -124,23 +124,23 @@ export function SettingsDrawer({
       size={width.size}
       onOpenChange={onOpenChange}
     >
-      <ResourceDrawer
+      <EditorDrawer
         hideCancel
+        bodyClassName={mode === "site" ? "p-0" : "px-6 py-5"}
         headerActions={width.button}
         title={t("console.website.settings.title")}
         toolbar={
-          <div className="flex flex-wrap items-center gap-3 px-1">
-            <ViewSegment<Mode>
+          <div className="flex flex-wrap items-center gap-3">
+            <EditorSegment<Mode>
               ariaLabel={t("console.website.settings.for")}
               options={[
                 { id: "site", label: t("console.website.settings.site") },
                 { id: "page", label: t("console.website.settings.page") },
               ]}
-              size="sm"
               value={mode}
               onChange={setMode}
             />
-            <span className="type-caption ms-auto text-muted">
+            <span className="ms-auto text-xs font-medium text-muted">
               {t("console.website.settings.savedAsYouGo")}
             </span>
           </div>
@@ -174,7 +174,7 @@ export function SettingsDrawer({
             <SeoFields {...lp} seo={page.seo ?? {}} onChange={(seo) => setPageSeo(page.id, seo)} />
           </div>
         ) : null}
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }
@@ -235,7 +235,7 @@ function WholeSite({
       className="grid scroll-mt-4 gap-3"
       data-jump={j}
     >
-      <h3 className="type-body font-semibold" id={`${base}-${j}`}>
+      <h3 className="text-sm leading-snug font-semibold" id={`${base}-${j}`}>
         {title}
       </h3>
       {children}
@@ -243,30 +243,32 @@ function WholeSite({
   );
 
   return (
-    <div className="flex gap-6">
-      <nav
-        aria-label={t("console.website.settings.jump")}
-        className="sticky top-0 hidden w-40 shrink-0 flex-col gap-1 self-start p-1.5 md:flex"
-      >
-        {JUMPS.map((j) => (
-          <Button
-            key={j}
-            aria-current={current === j ? "true" : undefined}
-            className="justify-start data-[current=true]:bg-accent-soft data-[current=true]:font-semibold"
-            data-current={current === j}
-            size="sm"
-            variant="ghost"
-            onPress={() => {
-              setCurrent(j);
-              refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" });
-              refs.current[j]?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
-            }}
-          >
-            {t.dynamic(`console.website.settings.jumpTo.${j}`, j)}
-          </Button>
-        ))}
-      </nav>
-      <div className="grid min-w-0 flex-1 gap-6">
+    <div className="grid min-h-full grid-cols-[176px_minmax(0,1fr)] max-md:grid-cols-1">
+      <div className="border-e border-separator max-md:hidden">
+        <nav
+          aria-label={t("console.website.settings.jump")}
+          className="sticky top-0 flex flex-col gap-0.5 px-3 py-4"
+        >
+          {JUMPS.map((j) => (
+            <Button
+              key={j}
+              aria-current={current === j ? "true" : undefined}
+              className="h-8 min-h-8 justify-start rounded-[4px] px-2.5 text-[13.5px] font-normal text-muted data-[current=true]:bg-default data-[current=true]:font-semibold data-[current=true]:text-foreground"
+              data-current={current === j}
+              size="sm"
+              variant="ghost"
+              onPress={() => {
+                setCurrent(j);
+                refs.current[j]?.scrollIntoView({ behavior: "smooth", block: "start" });
+                refs.current[j]?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+              }}
+            >
+              {t.dynamic(`console.website.settings.jumpTo.${j}`, j)}
+            </Button>
+          ))}
+        </nav>
+      </div>
+      <div className="grid min-w-0 content-start gap-8 px-6 py-5">
         {part(
           "seo",
           t("console.settings.website.seo"),
@@ -396,7 +398,9 @@ function SeoFields({
       {site ? (
         <>
           <div className="grid gap-1.5">
-            <span className="type-small font-medium">{t("console.website.settings.inSearch")}</span>
+            <span className="type-small font-medium!">
+              {t("console.website.settings.inSearch")}
+            </span>
             <div
               aria-label={t("console.website.settings.inSearchLabel")}
               className="grid gap-0.5 rounded-lg border border-separator bg-surface p-3"
@@ -424,7 +428,7 @@ function SeoFields({
             </p>
           </div>
           <div className="grid gap-1.5">
-            <span className="type-small font-medium">{t("console.settings.website.ogImage")}</span>
+            <span className="type-small font-medium!">{t("console.settings.website.ogImage")}</span>
             <div className="flex items-center gap-3">
               <span
                 aria-hidden
@@ -645,7 +649,7 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
         <li className={row}>
           <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className="type-small break-all font-mono" dir="ltr">
+            <span className="type-small break-all font-mono!" dir="ltr">
               {siteHost ?? t("console.website.settings.noDomain")}
             </span>
             <span className="type-caption text-muted">
@@ -666,7 +670,7 @@ function Address({ siteHost, view }: { siteHost: string | null; view: SiteEditor
           <li key={d.id} className={row}>
             <Globe aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="type-small break-all font-mono" dir="ltr">
+              <span className="type-small break-all font-mono!" dir="ltr">
                 {d.hostname}
               </span>
               <span className="type-caption text-muted">

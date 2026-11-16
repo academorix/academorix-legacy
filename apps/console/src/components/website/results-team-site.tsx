@@ -88,7 +88,7 @@ function Switches({ teamId }: { teamId: string }) {
             userId={team.coach.userId}
           />
           <span className="grid min-w-0 gap-0.5">
-            <span className="type-small truncate font-medium">{team.coach.name}</span>
+            <span className="type-small truncate font-medium!">{team.coach.name}</span>
             <span className="type-caption text-muted">
               {t("console.website.results.coachEnters")}
             </span>

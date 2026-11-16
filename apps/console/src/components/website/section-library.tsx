@@ -202,7 +202,7 @@ export function SectionLibrary({
         >
           <Modal.Header className="flex flex-row items-center gap-3 border-b border-separator px-5 py-3">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h2 className="type-body-lg font-semibold">{t("console.website.library.title")}</h2>
+              <h2 className="type-body-lg font-semibold!">{t("console.website.library.title")}</h2>
               <span className="type-caption text-muted">{where}</span>
             </span>
             <SearchField
@@ -241,7 +241,7 @@ export function SectionLibrary({
                 className="flex flex-col gap-2"
               >
                 <h3
-                  className="type-caption font-semibold tracking-wide text-muted uppercase"
+                  className="type-caption font-semibold! tracking-wide text-muted uppercase"
                   id={`library-${g.id}`}
                 >
                   {t.dynamic(`console.website.library.group.${g.id}`, g.id)}

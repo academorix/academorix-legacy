@@ -36,6 +36,7 @@ import {
 import { EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
+import { EditorTabs } from "./editor-bits";
 import { EditorPreviewBar } from "./editor-preview-bar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
 import { DraftDocContext, SectionStatus } from "./panel-bits";
@@ -533,27 +534,16 @@ function EditorBody({
                   )}
                   inert={paused}
                 >
-                  <Tabs
-                    className="flex min-h-0 flex-1 flex-col"
-                    selectedKey={tab}
-                    onSelectionChange={(k) => setTab(k as typeof tab)}
+                  <EditorTabs
+                    ariaLabel={t("console.website.panel.start")}
+                    tabs={[
+                      { id: "pages", label: t("console.website.tab.pages") },
+                      { id: "design", label: t("console.website.tab.design") },
+                      { id: "brand", label: t("console.website.tab.brand") },
+                    ]}
+                    value={tab}
+                    onChange={setTab}
                   >
-                    <Tabs.ListContainer className="shrink-0 px-4">
-                      <Tabs.List aria-label={t("console.website.panel.start")}>
-                        <Tabs.Tab id="pages">
-                          {t("console.website.tab.pages")}
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="design">
-                          {t("console.website.tab.design")}
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="brand">
-                          {t("console.website.tab.brand")}
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      </Tabs.List>
-                    </Tabs.ListContainer>
                     <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto p-4" id="pages">
                       {page ? (
                         <div className="flex flex-col gap-3">
@@ -597,7 +587,7 @@ function EditorBody({
                         />
                       )}
                     </Tabs.Panel>
-                  </Tabs>
+                  </EditorTabs>
                 </aside>
 
                 <div className="flex min-h-0 min-w-0">
@@ -976,7 +966,7 @@ function EndPanel({
             onClick={() => onSelect({ type: "frame", part: "announcement" })}
           >
             <Megaphone aria-hidden className="size-4 shrink-0 text-muted" />
-            <span className="type-small min-w-0 flex-1 truncate font-medium">
+            <span className="type-small min-w-0 flex-1 truncate font-medium!">
               {t("console.website.frame.announcement")}
             </span>
             <span className="type-caption text-muted">
@@ -1020,7 +1010,7 @@ function PanelShell({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-14 shrink-0 items-center gap-2 border-b border-separator px-4 py-2">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="type-small truncate font-semibold">{title}</h2>
+          <h2 className="type-small truncate font-semibold!">{title}</h2>
           <span className="type-caption truncate text-muted">{caption}</span>
         </span>
         {status}

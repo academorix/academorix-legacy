@@ -92,7 +92,7 @@ export function DubaiDateTimeField({
       onChange={(d) => onChange(d ? dubaiInstant(d as CalendarDateTime) : null)}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <Label className="type-small font-medium">{label}</Label>
+        <Label className="type-small font-medium!">{label}</Label>
         {wall ? (
           <Button
             className="-me-2 h-6 min-h-0 px-2"

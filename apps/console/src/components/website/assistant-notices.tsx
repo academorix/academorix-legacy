@@ -29,7 +29,7 @@ export function AiDraftTag({ className }: { className?: string }) {
   return (
     <span
       className={[
-        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full bg-night px-2 type-caption font-semibold whitespace-nowrap text-paper",
+        "inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-full bg-night px-2 type-caption font-semibold! whitespace-nowrap text-paper",
         className ?? "",
       ].join(" ")}
       data-slot="ai-draft-tag"

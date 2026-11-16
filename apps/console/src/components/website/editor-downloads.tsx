@@ -177,12 +177,12 @@ export function DownloadFields({
         onChange={(title) => onChange({ ...s, title })}
       />
       <div className="grid gap-2">
-        <span className="type-small font-medium">{t("console.website.blocks.download.file")}</span>
+        <span className="type-small font-medium!">{t("console.website.blocks.download.file")}</span>
         {s.file ? (
           <div className="flex items-start gap-3 rounded-surface border border-separator bg-surface p-3">
             <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
             <span className="grid min-w-0 flex-1 gap-1">
-              <span className="type-small break-all font-medium" dir="ltr">
+              <span className="type-small break-all font-medium!" dir="ltr">
                 {s.file.name}
               </span>
               <span className="flex flex-wrap items-center gap-2">
@@ -234,7 +234,7 @@ export function DownloadFields({
         </p>
         {refused ? (
           <div className="grid gap-1 rounded-surface border border-danger/40 bg-danger-soft/30 p-3">
-            <span className="type-small break-all font-medium" dir="ltr">
+            <span className="type-small break-all font-medium!" dir="ltr">
               {refused.name}
             </span>
             <span className="type-caption text-muted" dir="ltr">

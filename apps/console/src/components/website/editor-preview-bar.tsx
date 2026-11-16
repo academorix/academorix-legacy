@@ -2,9 +2,9 @@ import type { SiteLocale } from "@academorix/domain";
 import { Display, Smartphone } from "@gravity-ui/icons";
 import type { SVGProps } from "react";
 
-import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { useT } from "@/lib/i18n";
 
+import { EditorSegment } from "./editor-bits";
 import type { Device, PreviewSurface } from "./website-model";
 
 /*
@@ -53,7 +53,7 @@ export function EditorPreviewBar({
   const t = useT();
   return (
     <div className="flex h-13 shrink-0 items-center gap-2 border-b border-separator px-4">
-      <ViewSegment<PreviewSurface>
+      <EditorSegment<PreviewSurface>
         ariaLabel={t("console.website.surface.label")}
         options={SURFACES.map((id) => ({
           id,
@@ -64,7 +64,7 @@ export function EditorPreviewBar({
       />
       <span className="min-w-0 flex-1" />
       {surface === "website" ? (
-        <ViewSegment<Device>
+        <EditorSegment<Device>
           ariaLabel={t("console.website.device.label")}
           options={DEVICES.map((id) => ({
             id,
@@ -77,7 +77,7 @@ export function EditorPreviewBar({
         />
       ) : null}
       {locales.length > 1 ? (
-        <ViewSegment<SiteLocale>
+        <EditorSegment<SiteLocale>
           ariaLabel={t("console.settings.website.language")}
           options={locales.map((id) => ({
             id,

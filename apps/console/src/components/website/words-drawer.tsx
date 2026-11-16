@@ -14,13 +14,15 @@ import { Button, Input, Label, Skeleton, TextArea, TextField } from "@heroui/rea
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { ViewSegment } from "@/components/dashboard/layout";
+import { OverlaySheet } from "@/components/dashboard/drawer";
+import { frameVars } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
+import { EditorDrawer, EditorSegment } from "./editor-bits";
 import { NATIVE_LANGUAGE, dirOf } from "./fields";
+import { useStagedTheme } from "./samples";
 
 /*
  * The Words drawer (canvas EditorWords): the academy's own words for a fixed list of phrases (main
@@ -68,9 +70,14 @@ export function WordsDrawer({
       size={width.size}
       onOpenChange={onOpenChange}
     >
-      <ResourceDrawer
-        cancelLabel={t("console.website.words.cancel")}
+      <EditorDrawer
+        hideCancel
         footerStart={
+          <Button variant="tertiary" onPress={() => onOpenChange(false)}>
+            {t("console.website.words.cancel")}
+          </Button>
+        }
+        footerEnd={
           fixed ? (
             <span className="type-caption text-danger">{t("console.website.words.fixFirst")}</span>
           ) : (
@@ -85,8 +92,8 @@ export function WordsDrawer({
           onPress: () => onOpenChange(false),
           isDisabled: fixed,
         }}
-        subtitle={t("console.website.words.crumb")}
         title={t("console.website.words.title")}
+        trail={t("console.website.words.title")}
       >
         {q.isPending ? (
           <div aria-busy className="grid gap-3">
@@ -103,7 +110,7 @@ export function WordsDrawer({
                 : t("console.website.words.intro")}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <ViewSegment<SiteLocale>
+              <EditorSegment<SiteLocale>
                 ariaLabel={t("console.website.words.language")}
                 options={(["en", "ar", "ru"] as const).map((l) => {
                   const miss = view.missingIn.find((m) => m.locale === l)?.keys.length ?? 0;
@@ -132,12 +139,14 @@ export function WordsDrawer({
                 value={locale}
                 onChange={setLocale}
               />
-              <span className="type-caption text-muted">
-                {t("console.website.words.changedCount", {
+              <StatusChip
+                icon={view.changed[locale] > 0 ? CircleCheck : Globe}
+                label={t("console.website.words.changedCount", {
                   count: view.changed[locale],
                   total: view.phrases.length,
                 })}
-              </span>
+                tone={view.changed[locale] > 0 ? "success" : "default"}
+              />
             </div>
             {view.changed.en + view.changed.ar + view.changed.ru === 0 ? (
               <Notice kind="info">{t("console.website.words.noneYet")}</Notice>
@@ -178,7 +187,7 @@ export function WordsDrawer({
             })}
           </div>
         )}
-      </ResourceDrawer>
+      </EditorDrawer>
     </OverlaySheet>
   );
 }
@@ -285,7 +294,7 @@ function PhraseCard({
 
   const Field = long ? TextArea : Input;
   return (
-    <div className="grid gap-3 rounded-xl border border-separator bg-surface-secondary p-3">
+    <div className="grid gap-2 rounded-[4px] bg-surface-secondary p-3">
       <div className="flex items-start justify-between gap-3">
         <span className="grid min-w-0 gap-0.5">
           <b className="type-small">
@@ -299,8 +308,16 @@ function PhraseCard({
       </div>
       <TextField isInvalid={problems.length > 0} value={value} onChange={onChange}>
         <div className="flex items-baseline justify-between gap-2">
-          <Label className="type-small font-medium">{t("console.website.words.yourWords")}</Label>
-          <span className={clsx("type-caption", tooLong ? "text-danger" : "text-muted")} dir="ltr">
+          <Label className="text-[13px] font-semibold">
+            {t("console.website.words.yourWords")}
+          </Label>
+          <span
+            className={clsx(
+              "text-xs font-medium tabular-nums",
+              tooLong ? "font-semibold text-danger" : "text-muted",
+            )}
+            dir="ltr"
+          >
             {count} / {max}
           </span>
         </div>
@@ -374,7 +391,7 @@ function DefaultText({ text }: { text: string }) {
         return m ? (
           <span
             key={i}
-            className="type-caption mx-0.5 rounded-md bg-default px-1.5 py-0.5 font-medium"
+            className="type-caption mx-0.5 rounded-md bg-default px-1.5 py-0.5 font-medium!"
           >
             {t.dynamic(`console.website.words.placeholder.${m[1]}`, m[1]!)}
           </span>
@@ -399,37 +416,39 @@ function Preview({
   locale: SiteLocale;
 }) {
   const t = useT();
+  const { output } = useStagedTheme("light");
   return (
-    <div className="flex overflow-hidden rounded-lg bg-default/60">
-      <span className="type-caption flex w-16 shrink-0 items-center justify-center px-2 font-semibold text-muted">
+    <div className="flex items-center gap-2.5 rounded-[4px] bg-background px-2.5 py-2 shadow-[inset_0_0_0_1px_var(--separator)]">
+      <span className="shrink-0 text-xs font-semibold text-muted">
         {t("console.website.words.preview")}
       </span>
       <div
-        className="m-1.5 flex min-w-0 flex-1 items-center rounded-md bg-white px-3 py-3 text-neutral-900"
+        className="light flex min-w-0 flex-1 items-center rounded-[2px] bg-background px-3 py-2.5 text-foreground"
         dir={dirOf(locale)}
         lang={locale}
+        style={output ? frameVars(output, "light") : undefined}
       >
         {group === "buttons" ? (
-          <span className="type-small rounded-md bg-accent px-4 py-2 font-semibold text-accent-foreground">
+          <span className="rounded-md bg-accent px-3.5 py-2.5 text-sm leading-none font-semibold text-accent-foreground">
             {text}
           </span>
         ) : group === "eyebrows" ? (
-          <span className="type-caption flex items-center gap-1.5 font-bold tracking-wider text-accent uppercase">
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-accent uppercase">
             <span aria-hidden className="inline-block h-3 w-1 -skew-x-12 bg-accent" />
             {text}
           </span>
         ) : slot === "emailSubject" ? (
           <span className="grid gap-0.5">
-            <b className="type-caption">{t("console.website.words.subject")}</b>
-            <span className="type-small">{text}</span>
+            <b className="text-xs">{t("console.website.words.subject")}</b>
+            <span className="text-sm">{text}</span>
           </span>
         ) : group === "form" ? (
-          <span className="type-small flex items-start gap-2 text-neutral-600">
+          <span className="flex items-start gap-2 text-[12.5px] text-muted">
             <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
             {text}
           </span>
         ) : (
-          <span className="type-small">{text}</span>
+          <span className="text-sm">{text}</span>
         )}
       </div>
     </div>

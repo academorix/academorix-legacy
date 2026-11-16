@@ -106,7 +106,7 @@ function Lead({ children }: { children: ReactNode }) {
 /** A field label above a group (the board's `.flabel`). */
 function GroupLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <span className="type-small font-semibold" id={id}>
+    <span className="type-small font-semibold!" id={id}>
       {children}
     </span>
   );
@@ -122,7 +122,7 @@ function NotYet({ title, children }: { title: string; children: ReactNode }) {
     <div className="flex items-start gap-3 rounded-lg border border-dashed border-separator bg-surface-secondary p-4">
       <Hourglass aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="flex min-w-0 flex-col gap-1">
-        <b className="type-small font-semibold">{title}</b>
+        <b className="type-small font-semibold!">{title}</b>
         <div className="type-small text-muted">{children}</div>
       </div>
     </div>
@@ -377,7 +377,7 @@ export function ShowsStep({
           value={draft.branch && branchKeyOf(view.branchKeys, draft.branch) ? draft.branch : "all"}
           onChange={(v) => set({ branch: v === "all" ? null : v })}
         >
-          <Label className="type-small font-semibold" id="widget-branch-label">
+          <Label className="type-small font-semibold!" id="widget-branch-label">
             {w("console.website.widgets.shows.branch")}
           </Label>
           <Radio value="all">
@@ -426,7 +426,7 @@ export function ShowsStep({
               <li
                 key={s.key}
                 className={clsx(
-                  "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 type-caption font-medium",
+                  "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 type-caption font-medium!",
                   s.shown
                     ? "border-mark bg-accent-soft text-accent-soft-foreground"
                     : "border-separator text-muted",
@@ -501,7 +501,7 @@ export function ShowsStep({
                         tone="warning"
                       />
                       <Link
-                        className="type-caption inline-flex items-center gap-1 font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                        className="type-caption inline-flex items-center gap-1 font-semibold! text-link hover:underline focus-visible:outline-2 focus-visible:outline-focus"
                         to="/website"
                       >
                         {w("console.website.widgets.shows.addInEditor")}
@@ -696,7 +696,7 @@ export function SitesStep({ draft, set }: { draft: WidgetDraft; set: Set }) {
               return (
                 <li key={s.site} className="flex items-center gap-3 rounded-md px-2.5 py-2">
                   <span className="flex min-w-0 grow flex-col gap-0.5">
-                    <bdi className="type-small truncate font-mono" dir="ltr">
+                    <bdi className="type-small truncate font-mono!" dir="ltr">
                       {s.site}
                     </bdi>
                     <span className="type-caption text-muted">{seenLine(w, s.lastSeenAt)}</span>
@@ -840,7 +840,7 @@ export function CodeStep({
               className="flex min-h-9 min-w-0 flex-1 items-center rounded-(--field-radius) border border-separator bg-surface-secondary px-3"
               role="group"
             >
-              <bdi className="type-small truncate font-mono" dir="ltr" translate="no">
+              <bdi className="type-small truncate font-mono!" dir="ltr" translate="no">
                 {key.key}
               </bdi>
             </div>
@@ -876,7 +876,7 @@ export function CodeStep({
               : w("console.website.widgets.code.keyNone")}
           </Hint>
           <Link
-            className="type-caption shrink-0 font-semibold text-link"
+            className="type-caption shrink-0 font-semibold! text-link"
             to="/website/widgets?tab=keys"
           >
             {w("console.website.widgets.tab.keys")}
@@ -904,7 +904,7 @@ export function CodeStep({
                     {w(`console.website.widgets.code.paste.${draft.mode}`)}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span aria-hidden className="type-caption font-medium">
+                    <span aria-hidden className="type-caption font-medium!">
                       {w("console.website.widgets.code.copy")}
                     </span>
                     <CodeBlock.CopyButton
@@ -915,7 +915,7 @@ export function CodeStep({
                 </CodeBlock.Header>
                 <pre
                   aria-label={w("console.website.widgets.code.label")}
-                  className="m-0 overflow-x-auto rounded-md bg-surface-secondary px-3.5 py-3 type-caption font-mono leading-relaxed whitespace-pre text-foreground"
+                  className="m-0 overflow-x-auto rounded-md bg-surface-secondary px-3.5 py-3 type-caption font-mono! leading-relaxed whitespace-pre text-foreground"
                   dir="ltr"
                   tabIndex={0}
                   translate="no"
@@ -996,7 +996,7 @@ export function TestStep({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <b className="type-small font-semibold">{w("console.website.widgets.test.page.title")}</b>
+        <b className="type-small font-semibold!">{w("console.website.widgets.test.page.title")}</b>
         <p className="type-small text-muted">{w("console.website.widgets.test.page.body")}</p>
         <span className="flex">
           {href ? (
@@ -1074,7 +1074,7 @@ function CheckMySite() {
         );
   return (
     <section className="flex flex-col gap-2">
-      <b className="type-small font-semibold">{w("console.website.widgets.test.check.title")}</b>
+      <b className="type-small font-semibold!">{w("console.website.widgets.test.check.title")}</b>
       <p className="type-small text-muted">{w("console.website.widgets.test.check.body")}</p>
       <form
         onSubmit={(e) => {
@@ -1108,7 +1108,7 @@ function CheckMySite() {
             <li key={r.url} className="flex flex-col gap-1.5 rounded-md px-3 py-2.5">
               <span className="flex flex-wrap items-center gap-2">
                 {chip(r)}
-                <bdi className="type-small min-w-0 truncate font-mono" dir="ltr">
+                <bdi className="type-small min-w-0 truncate font-mono!" dir="ltr">
                   {r.url.replace(/^https:\/\//, "")}
                 </bdi>
               </span>

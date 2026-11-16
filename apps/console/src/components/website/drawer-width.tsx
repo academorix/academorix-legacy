@@ -1,4 +1,4 @@
-import { ArrowsExpandHorizontal } from "@gravity-ui/icons";
+import { LayoutColumns } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 import type { ReactNode } from "react";
 
@@ -43,7 +43,7 @@ export function useDrawerWidth(
           variant="ghost"
           onPress={() => setFlipped(!flipped)}
         >
-          <ArrowsExpandHorizontal aria-hidden className="size-4" />
+          <LayoutColumns aria-hidden className="size-4" />
         </Button>
         <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
       </Tooltip>

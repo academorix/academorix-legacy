@@ -323,7 +323,7 @@ function VersionList({
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
           <b className="type-small truncate">{title}</b>
-          <span className="type-caption truncate font-normal text-muted">{line}</span>
+          <span className="type-caption truncate font-normal! text-muted">{line}</span>
         </span>
         {chip}
         {isOn(p) ? <CircleCheck aria-hidden className="size-4 shrink-0 text-mark" /> : null}
@@ -332,7 +332,7 @@ function VersionList({
   );
   return (
     <nav aria-label={t("console.website.history.versions")} className="grid content-start gap-2">
-      <span className="type-caption font-semibold uppercase tracking-wide text-muted">
+      <span className="type-caption font-semibold! uppercase tracking-wide text-muted">
         {t("console.website.history.versions")}
       </span>
       <ul className="grid gap-1 rounded-lg border border-separator bg-surface p-1.5">
@@ -476,7 +476,7 @@ function Compare({
     <div className="grid gap-3">
       <div className="flex flex-wrap items-start gap-3">
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <h3 className="type-body font-semibold">{heading}</h3>
+          <h3 className="type-body font-semibold!">{heading}</h3>
           <span className="type-caption text-muted">
             {meta
               ? t("console.website.history.meta", {
@@ -511,7 +511,7 @@ function Compare({
               header: t("console.website.history.what"),
               cell: (l) =>
                 l.type === "group" ? (
-                  <span className="type-caption font-semibold text-muted">
+                  <span className="type-caption font-semibold! text-muted">
                     {groupName(l.group)}
                   </span>
                 ) : (

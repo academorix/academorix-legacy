@@ -302,7 +302,7 @@ function AskGuardianBody({ onDone }: { onDone: () => void }) {
   return (
     <Modal.Dialog aria-label={t("console.website.quotes.askTitle")}>
       <Modal.Header>
-        <Modal.Heading className="type-body-lg font-semibold">
+        <Modal.Heading className="type-body-lg font-semibold!">
           {t("console.website.quotes.askTitle")}
         </Modal.Heading>
       </Modal.Header>

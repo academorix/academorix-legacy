@@ -139,7 +139,7 @@ function TeamCell({ row }: { row: SiteTeamRowView }) {
   return (
     <span className="grid gap-0.5">
       <span className="flex flex-wrap items-center gap-2">
-        <b className="type-small font-semibold">{row.name}</b>
+        <b className="type-small font-semibold!">{row.name}</b>
         <span className="sr-only">{sport(row.sportKey).name}</span>
         {row.changed ? (
           <StatusChip icon={Clock} label={t("console.website.teams.changed")} tone="warning" />
@@ -208,7 +208,7 @@ function CoachCell({ row }: { row: SiteTeamRowView }) {
         userId={row.coach.userId}
       />
       <span className="grid min-w-0 gap-0.5">
-        <span className="type-small font-medium">{row.coach.name}</span>
+        <span className="type-small font-medium!">{row.coach.name}</span>
         <span className="type-caption flex items-center gap-1 text-muted">
           {off ? (
             <>

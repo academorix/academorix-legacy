@@ -155,7 +155,7 @@ export function DesignTab({
       {readOnly ? null : <TypePairingPicker design={design} onChange={onChange} />}
       {onChangeTemplate ? (
         <section aria-labelledby="design-template" className="grid gap-2">
-          <h3 className="type-small font-medium" id="design-template">
+          <h3 className="type-small font-medium!" id="design-template">
             {t("console.website.design.template")}
           </h3>
           <div className="grid gap-2 rounded-surface border border-separator bg-surface-secondary p-3">
@@ -163,7 +163,7 @@ export function DesignTab({
               <>
                 <span className="flex items-center gap-2">
                   <LayoutHeaderCellsLarge aria-hidden className="size-4 shrink-0" />
-                  <span className="type-small min-w-0 flex-1 font-semibold">{template.name}</span>
+                  <span className="type-small min-w-0 flex-1 font-semibold!">{template.name}</span>
                   {template.suggested ? (
                     <StatusChip
                       icon={CircleInfo}

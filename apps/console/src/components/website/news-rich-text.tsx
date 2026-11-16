@@ -169,7 +169,7 @@ export function NewsRichText({
 
   return (
     <div className="grid gap-2">
-      <span className="type-small font-medium" id={labelId}>
+      <span className="type-small font-medium!" id={labelId}>
         {t("console.website.news.field.post")}
       </span>
       <RichTextEditor.Root

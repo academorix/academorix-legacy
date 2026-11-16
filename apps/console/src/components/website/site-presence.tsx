@@ -105,7 +105,7 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
       : t("console.website.coedit.editingSection", { names, count: on.length });
   return (
     <span
-      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-default ps-0.5 pe-2 type-caption font-semibold text-default-foreground ring-1 ring-border"
+      className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-default ps-0.5 pe-2 type-caption font-semibold! text-default-foreground ring-1 ring-border"
       data-testid="site-section-editing"
       title={sentence}
     >
@@ -113,7 +113,7 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
         {on.slice(0, SHOWN).map((p) => (
           <span
             key={p.userId}
-            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold text-accent-foreground ring-2 ring-default"
+            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold! text-accent-foreground ring-2 ring-default"
             style={{ background: participantColour(p.colour) }}
           >
             {initials(p.name)}

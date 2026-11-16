@@ -88,7 +88,7 @@ export function OpenDayFields({ section: s, onChange, locales: _l, ...lp }: Prop
       />
 
       <fieldset className="grid gap-3">
-        <legend className="type-small mb-2 font-medium">
+        <legend className="type-small mb-2 font-medium!">
           {t("console.website.openDay.when", { offset: DUBAI_OFFSET })}
         </legend>
         <DayField

@@ -4,29 +4,18 @@ import type {
   AccessReach,
   AccessRole,
   AccessView,
-  ExtraRole,
-  OfficialRole,
   OversightSession,
 } from "@academorix/oversight-api";
 import {
   useAccess,
-  useInviteOfficial,
+  useAuthorityPrincipal,
   useRemindOfficial,
   useRemoveOfficial,
+  useUpdateOfficial,
 } from "@academorix/oversight-api/react";
 import { isApiError } from "@academorix/oversight-api";
 import { Check, Ellipsis, Lock, Minus, PersonPlus } from "@gravity-ui/icons";
-import {
-  Button,
-  Chip,
-  Description,
-  Dropdown,
-  FieldError,
-  Input,
-  Label,
-  Switch,
-  TextField,
-} from "@heroui/react";
+import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import { useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
@@ -35,21 +24,22 @@ import { PersonAvatar, QueryState } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
-import { Picker } from "@/components/picker";
+import { OverlayConfirm } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
+import { EditOfficialSheet, InviteSheet } from "@/components/settings/official-sheets";
 import {
   Block,
   Ltr,
   SettingsPage,
   StateChip,
-  SubSheet,
   useFail,
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
+import { useWriteFail } from "@/components/settings/write-fail";
 import { useFmt, sameDay } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { hasActions, rowActions } from "@/lib/members";
 import { useNames } from "@/lib/names";
 import { notify } from "@/lib/notify";
 import { settingsHref } from "@/lib/settings-window";
@@ -81,151 +71,6 @@ function useReachText() {
         return t("oversight.access.reach.readOnly", { authority });
     }
   };
-}
-
-function InviteSheet({ view, session }: { view: AccessView; session: OversightSession }) {
-  const { t, td, text } = useI18n();
-  const { n } = useFmt();
-  const names = useNames();
-  const roleName = useRoleName();
-  const { hide } = useSettingsStack();
-  const invite = useInviteOfficial();
-  const fail = useFail("oversight.access.error.");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<string | null>(null);
-  const [reach, setReach] = useState<string | null>(null);
-  const [extra, setExtra] = useState<readonly ExtraRole[]>([]);
-  const [errors, setErrors] = useState<readonly string[]>([]);
-  const domain = view.invite.emailDomains[0] ?? "";
-  const office = view.invite.offices.find((o) => o.officeId === reach);
-  const dirty = email !== "" || role !== null || reach !== null || extra.length > 0;
-
-  const send = () => {
-    setErrors([]);
-    invite.mutate(
-      {
-        email,
-        role: (role ?? "") as OfficialRole,
-        // The sample offers the whole authority or one office; administration is never asked for here.
-        admin: false,
-        reach:
-          reach === "all"
-            ? { allReach: true, officeIds: [], areaIds: [], sports: null }
-            : { allReach: false, officeIds: reach ? [reach] : [], areaIds: [], sports: null },
-        extraRoles: extra,
-      },
-      {
-        onSuccess: () => {
-          notify.success(t("oversight.access.invite.done", { approver: text(view.approver.name) }));
-          hide();
-        },
-        onError: (error) => {
-          if (isApiError(error, "invalid_argument") && error.details.length)
-            setErrors(error.details.map((d) => d.field));
-          else fail(error);
-        },
-      },
-    );
-  };
-
-  return (
-    <SubSheet
-      dirty={dirty}
-      footer={
-        <>
-          <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
-          <Button isPending={invite.isPending} size="sm" variant="primary" onPress={send}>
-            {t("oversight.access.invite.send")}
-          </Button>
-        </>
-      }
-      kicker={t("oversight.settings.nav.officials")}
-      title={t("oversight.access.invite.title")}
-    >
-      <TextField
-        isRequired
-        className="w-full"
-        isInvalid={errors.includes("email")}
-        type="email"
-        value={email}
-        onChange={setEmail}
-      >
-        <Label>{t("oversight.access.invite.email")}</Label>
-        <Input className="text-base sm:text-sm" dir="ltr" placeholder={`name@${domain}`} />
-        <Description>{t("oversight.access.invite.emailHint", { domain })}</Description>
-        <FieldError>{t("oversight.access.invite.emailError", { domain })}</FieldError>
-      </TextField>
-      <Picker
-        isRequired
-        description={
-          role ? td(`oversight.access.roleHint.${role}`, "") : t("oversight.access.invite.roleHint")
-        }
-        errorMessage={errors.includes("role") ? t("oversight.access.invite.roleError") : undefined}
-        isInvalid={errors.includes("role")}
-        label={t("oversight.access.invite.role")}
-        options={view.invite.roles.map((r) => ({ id: r, label: roleName(r) }))}
-        value={role}
-        onChange={setRole}
-      />
-      <Picker
-        isRequired
-        description={
-          office
-            ? t("oversight.access.invite.reachOffice", {
-                count: office.academies,
-                n: n(office.academies),
-              })
-            : t("oversight.access.invite.reachHint")
-        }
-        errorMessage={
-          errors.includes("reach") ? t("oversight.access.invite.reachError") : undefined
-        }
-        isInvalid={errors.includes("reach")}
-        label={t("oversight.access.invite.reach")}
-        options={[
-          {
-            id: "all",
-            label: t("oversight.access.reach.all", { authority: session.authority.shortName }),
-          },
-          ...view.invite.offices.map((o) => ({ id: o.officeId, label: names.office(o.officeId) })),
-        ]}
-        value={reach}
-        onChange={setReach}
-      />
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("oversight.access.invite.extra")}</legend>
-        {(["reviewer", "approver"] as const).map((r) => (
-          <Switch
-            key={r}
-            className="w-full"
-            isSelected={extra.includes(r)}
-            onChange={(on: boolean) =>
-              setExtra((prev) => (on ? [...prev, r] : prev.filter((x) => x !== r)))
-            }
-          >
-            <Switch.Content className="flex w-full items-center justify-between gap-4">
-              <span className="min-w-0">
-                <Label className="block text-sm font-medium">{roleName(r)}</Label>
-                <span className="block text-xs text-muted">
-                  {t(`oversight.access.roleHint.${r}`)}
-                </span>
-              </span>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-            </Switch.Content>
-          </Switch>
-        ))}
-      </fieldset>
-      <Notice title={t("oversight.access.invite.note", { days: n(view.invite.validDays) })} />
-      <p className="text-xs text-muted">
-        {t("oversight.access.invite.by", {
-          name: text(session.official.name),
-          approver: text(view.approver.name),
-        })}
-      </p>
-    </SubSheet>
-  );
 }
 
 function Cell({ cell }: { cell: AccessCell }) {
@@ -264,7 +109,14 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
   const access = useAccess();
   const remind = useRemindOfficial();
   const remove = useRemoveOfficial();
+  const update = useUpdateOfficial();
   const fail = useFail("oversight.access.error.");
+  const failWrite = useWriteFail("oversight.access.error.");
+  // Only an administrator changes a member: the identity service's answer for the caller.
+  const administrator = useAuthorityPrincipal().data?.authority.admin === true;
+  const [suspending, setSuspending] = useState<{ official: AccessOfficial; lift: boolean } | null>(
+    null,
+  );
   const [removing, setRemoving] = useState<AccessOfficial | null>(null);
   const [lastHolder, setLastHolder] = useState<AccessOfficial | null>(null);
   const authority = session.authority.shortName;
@@ -309,6 +161,11 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                     <Chip.Label>{roleName(r)}</Chip.Label>
                   </Chip>
                 ))}
+                {o.admin ? (
+                  <Chip size="sm" variant="soft">
+                    <Chip.Label>{t("oversight.access.admin.chip")}</Chip.Label>
+                  </Chip>
+                ) : null}
               </span>
             ),
           },
@@ -362,8 +219,10 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             id: "actions",
             header: t("oversight.access.col.actions"),
             align: "end",
-            cell: (o) =>
-              o.can.remove || o.can.remind ? (
+            cell: (o) => {
+              const can = rowActions(o, administrator);
+              if (!hasActions(can)) return null;
+              return (
                 <MenuButton
                   label={t("oversight.access.more", { name: text(o.official.name) })}
                   renderTrigger={(open) => (
@@ -375,7 +234,17 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                     </IconButton>
                   )}
                   onAction={(key) => {
-                    if (key === "remove") setRemoving(o);
+                    if (key === "edit")
+                      stack.show(
+                        <EditOfficialSheet
+                          administrator={administrator}
+                          authority={authority}
+                          officialId={o.official.id}
+                        />,
+                      );
+                    if (key === "suspend") setSuspending({ official: o, lift: false });
+                    if (key === "lift") setSuspending({ official: o, lift: true });
+                    if (key === "remove" || key === "withdraw") setRemoving(o);
                     if (key === "remind")
                       remind.mutate(
                         { officialId: o.official.id },
@@ -386,32 +255,47 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                       );
                   }}
                 >
-                  {o.can.remind ? (
+                  {can.edit ? (
+                    <Dropdown.Item id="edit" textValue={t("oversight.access.edit.action")}>
+                      <Label>{t("oversight.access.edit.action")}</Label>
+                    </Dropdown.Item>
+                  ) : null}
+                  {can.suspend ? (
+                    <Dropdown.Item id="suspend" textValue={t("oversight.access.suspend.action")}>
+                      <Label>{t("oversight.access.suspend.action")}</Label>
+                    </Dropdown.Item>
+                  ) : null}
+                  {can.lift ? (
+                    <Dropdown.Item id="lift" textValue={t("oversight.access.suspend.lift")}>
+                      <Label>{t("oversight.access.suspend.lift")}</Label>
+                    </Dropdown.Item>
+                  ) : null}
+                  {can.remind ? (
                     <Dropdown.Item id="remind" textValue={t("oversight.access.remind.action")}>
                       <Label>{t("oversight.access.remind.action")}</Label>
                     </Dropdown.Item>
                   ) : null}
-                  {o.can.remove ? (
+                  {can.remove ? (
                     <Dropdown.Item
                       id="remove"
-                      textValue={t(
-                        o.status === "waiting_approval"
-                          ? "oversight.access.remove.withdraw"
-                          : "oversight.access.remove.action",
-                      )}
+                      textValue={t("oversight.access.remove.action")}
                       variant="danger"
                     >
-                      <Label>
-                        {t(
-                          o.status === "waiting_approval"
-                            ? "oversight.access.remove.withdraw"
-                            : "oversight.access.remove.action",
-                        )}
-                      </Label>
+                      <Label>{t("oversight.access.remove.action")}</Label>
+                    </Dropdown.Item>
+                  ) : null}
+                  {can.withdraw ? (
+                    <Dropdown.Item
+                      id="withdraw"
+                      textValue={t("oversight.access.remove.withdraw")}
+                      variant="danger"
+                    >
+                      <Label>{t("oversight.access.remove.withdraw")}</Label>
                     </Dropdown.Item>
                   ) : null}
                 </MenuButton>
-              ) : null,
+              );
+            },
           },
         ];
 
@@ -489,7 +373,11 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                   <Button
                     size="sm"
                     variant="primary"
-                    onPress={() => stack.show(<InviteSheet session={session} view={view} />)}
+                    onPress={() =>
+                      stack.show(
+                        <InviteSheet administrator={administrator} session={session} view={view} />,
+                      )
+                    }
                   >
                     <PersonPlus aria-hidden className="size-4" />
                     {t("oversight.access.invite.title")}
@@ -503,6 +391,9 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             })}
             title={t("oversight.settings.nav.officials")}
           >
+            <Notice title={t("oversight.access.directoryRule")}>
+              {t("oversight.access.directoryRuleWhy")}
+            </Notice>
             {attention ? (
               <Notice
                 kind="warning"
@@ -564,6 +455,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                   </ActionLink>
                 ) : null}
               </p>
+              <p className="text-xs text-muted">{t("oversight.access.resendUnavailable")}</p>
             </Block>
 
             <Block
@@ -635,7 +527,58 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
                         error.reason === "last_holder"
                       )
                         setLastHolder(target);
-                      else fail(error);
+                      else failWrite(error);
+                    },
+                  },
+                );
+              }}
+            />
+            <OverlayConfirm
+              body={
+                suspending
+                  ? t(
+                      suspending.lift
+                        ? "oversight.access.suspend.liftBody"
+                        : "oversight.access.suspend.body",
+                      { name: text(suspending.official.official.name) },
+                    )
+                  : undefined
+              }
+              confirmLabel={t(
+                suspending?.lift
+                  ? "oversight.access.suspend.lift"
+                  : "oversight.access.suspend.action",
+              )}
+              isOpen={suspending !== null}
+              isPending={update.isPending}
+              title={t(
+                suspending?.lift
+                  ? "oversight.access.suspend.liftTitle"
+                  : "oversight.access.suspend.title",
+                { name: suspending ? text(suspending.official.official.name) : "" },
+              )}
+              tone={suspending?.lift ? "default" : "danger"}
+              onCancel={() => setSuspending(null)}
+              onConfirm={() => {
+                if (!suspending) return;
+                const target = suspending;
+                update.mutate(
+                  { officialId: target.official.official.id, suspended: !target.lift },
+                  {
+                    onSuccess: () => {
+                      notify.success(
+                        t(
+                          target.lift
+                            ? "oversight.access.suspend.lifted"
+                            : "oversight.access.suspend.done",
+                          { name: text(target.official.official.name) },
+                        ),
+                      );
+                      setSuspending(null);
+                    },
+                    onError: (error) => {
+                      setSuspending(null);
+                      failWrite(error);
                     },
                   },
                 );
@@ -658,7 +601,9 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
               onCancel={() => setLastHolder(null)}
               onConfirm={() => {
                 setLastHolder(null);
-                stack.show(<InviteSheet session={session} view={view} />);
+                stack.show(
+                  <InviteSheet administrator={administrator} session={session} view={view} />,
+                );
               }}
             />
           </SettingsPage>

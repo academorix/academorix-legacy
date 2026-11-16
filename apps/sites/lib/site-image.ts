@@ -76,7 +76,7 @@ export const AUDIENCE_HEADER = "x-site-image-audience";
 
 /**
  * Whether the route may follow the API's redirect: an https URL, or (local development only)
- * the API's own http origin. Anything else (another scheme, a relative URL, a userinfo trick)
+ * the API's own http origin, or another loopback port when the API itself is on loopback. Anything else (another scheme, a relative URL, a userinfo trick)
  * is refused.
  */
 export function followableLocation(location: string | null, apiOrigin: string): URL | null {
@@ -91,11 +91,19 @@ export function followableLocation(location: string | null, apiOrigin: string): 
   if (u.protocol === "https:") return u;
   try {
     const api = new URL(apiOrigin);
-    return api.protocol === "http:" && u.origin === api.origin ? u : null;
+    if (api.protocol !== "http:") return null;
+    if (u.origin === api.origin) return u;
+    // Local development only: the API runs on this machine, and so does its object store (Encore's
+    // bucket emulator answers on another loopback port). Never another host, never a real network.
+    return u.protocol === "http:" && LOOPBACK.has(api.hostname) && LOOPBACK.has(u.hostname)
+      ? u
+      : null;
   } catch {
     return null;
   }
 }
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 /** The image types a website picture is served as (the derived widths are WebP). */
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);

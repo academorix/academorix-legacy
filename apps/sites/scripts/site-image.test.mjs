@@ -97,6 +97,12 @@ test("only an https redirect (or the local API's own origin) is followed", () =>
   // Local development: the dev API serves its own fixtures over http.
   assert.ok(followableLocation("http://127.0.0.1:3161/~photos/a.webp", "http://127.0.0.1:3161"));
   assert.equal(followableLocation("http://10.0.0.1/a", "http://127.0.0.1:3161"), null);
+  // ... and its object store on another loopback port (Encore's bucket emulator), never anywhere else.
+  assert.ok(followableLocation("http://127.0.0.1:9800/bucket/a.webp", "http://127.0.0.1:3161"));
+  assert.ok(followableLocation("http://localhost:9800/bucket/a.webp", "http://127.0.0.1:3161"));
+  assert.equal(followableLocation("http://10.0.0.1:9800/a", "http://127.0.0.1:3161"), null);
+  assert.equal(followableLocation("http://127.0.0.1:9800/a", "http://api.example:3161"), null);
+  assert.equal(followableLocation("http://127.0.0.1:9800/a", "https://api.academorix.com"), null);
 });
 
 test("the answer: public CDN caching only when the API says so; type and length only", () => {

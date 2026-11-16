@@ -1,0 +1,49 @@
+{
+  "name": "@academorix/venue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Venue in 3D: the venue shape model, its checks and plan drawing (root, no 3D), and the scene engine on three.js (./scene, loaded only when 3D opens). No React.",
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./scene": {
+      "academorix-source": "./src/scene/index.ts",
+      "types": "./dist/scene/index.d.mts",
+      "default": "./dist/scene/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "format": "oxfmt -c ../../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
+  "peerDependencies": {
+    "three": "0.170.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "three": "0.170.0",
+    "tsdown": "0.15.12",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

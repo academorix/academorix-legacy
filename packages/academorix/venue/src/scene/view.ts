@@ -1,0 +1,609 @@
+// The 3D view: mounts a canvas on a host element, builds a venue from its model, and gives the page what
+// it needs: pick, hover, select with a camera flight, levels that lift apart, the time of day, quality
+// steps with a frame-rate guard (G10), label anchors, and the bench's checks (click test, frame rate).
+// No React: a thin wrapper mounts it. Returns null when the device offers no WebGL (G11: show the Plan).
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+import { choosableSpaces, type VenueModel } from "../model";
+import {
+  buildVenueScene,
+  sceneCounts,
+  sharedAssets,
+  type SceneCounts,
+  type VenueScene,
+} from "./build";
+import { createLighting, type Place } from "./lighting";
+import { createMaterials } from "./materials";
+import { browserPainter, type Painter } from "./textures";
+import { THREE } from "./three";
+
+export type Quality = "high" | "medium" | "low";
+const QUALITY: Record<Quality, { shadow: number; pr: number; shadows: boolean }> = {
+  high: { shadow: 4096, pr: 2, shadows: true },
+  medium: { shadow: 2048, pr: 1.5, shadows: true },
+  low: { shadow: 1024, pr: 1, shadows: false },
+};
+const ORDER: Quality[] = ["high", "medium", "low"];
+
+export interface ViewOptions {
+  painter?: Painter;
+  /** Start at this step; "auto" starts high and steps down when the frame rate stays under 30. */
+  quality?: Quality | "auto";
+  reducedMotion?: boolean;
+  onSelect?: (spaceId: string | null) => void;
+  onHover?: (spaceId: string | null) => void;
+  /** Called once per frame after rendering (labels, meters). */
+  onFrame?: (view: VenueView) => void;
+  /** Which spaces have their lights on at an hour (default: from dusk to 22:00, every lit space). */
+  lightsOn?: (spaceId: string, hour: number, dark: number) => boolean;
+}
+
+export interface LabelAnchor {
+  id: string;
+  x: number;
+  y: number;
+  /** In front of the camera and on a visible level. */
+  visible: boolean;
+}
+
+export interface VenueView {
+  readonly canvas: HTMLCanvasElement;
+  setModel(model: VenueModel): { buildMs: number; counts: SceneCounts };
+  setPlace(place: Partial<Place>): void;
+  setTime(hour: number): void;
+  select(spaceId: string | null, opts?: { fly?: boolean }): void;
+  hover(spaceId: string | null): void;
+  /** Lift the levels of every building apart (or stack them), or show one level alone. */
+  setLevels(mode: { explode: boolean; isolate: number | null }): void;
+  fitAll(): void;
+  zoomBy(factor: number): void;
+  resetNorth(): void;
+  setQuality(q: Quality | "auto"): void;
+  readonly quality: Quality;
+  readonly autoQuality: boolean;
+  fps(): number;
+  /** Measure the frame rate for `ms` (default 4 s): the median and the worst second. */
+  measureFps(ms?: number): Promise<{ median: number; worst: number; frames: number }>;
+  /** Click every choosable space through the camera at its on-screen centre (T4, as a person would). */
+  clickTest(): { tested: number; found: number; missed: string[] };
+  anchors(): LabelAnchor[];
+  counts(): SceneCounts | null;
+  readonly selected: string | null;
+  dispose(): void;
+}
+
+const ACCENT = new THREE.Color("#d4ff3a");
+const WHITE = new THREE.Color("#ffffff");
+
+export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): VenueView | null {
+  const canvas = document.createElement("canvas");
+  canvas.style.display = "block";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.touchAction = "none";
+  canvas.setAttribute("aria-hidden", "true");
+  host.appendChild(canvas);
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true,
+    });
+    if (!renderer.getContext()) throw new Error("no context");
+  } catch {
+    canvas.remove();
+    return null;
+  }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const painter = opts.painter ?? browserPainter();
+  const M = createMaterials(painter, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const shared = sharedAssets(painter);
+  const scene = new THREE.Scene();
+  const lighting = createLighting(scene, renderer);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.3, 6000);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.085;
+  controls.rotateSpeed = 0.6;
+  controls.maxPolarAngle = Math.PI / 2 - 0.045;
+  controls.screenSpacePanning = false;
+  controls.minDistance = 6;
+  controls.maxDistance = 900;
+  const reduce = opts.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let venue: VenueScene | null = null;
+  let counts: SceneCounts | null = null;
+  let hour = 17;
+  let place: Place = { pin: null, bearingDeg: 0, date: "2026-11-12", utcOffset: 4 };
+  let selected: string | null = null;
+  let hovered: string | null = null;
+  let levelMode = { explode: false, isolate: null as number | null };
+  let quality: Quality = opts.quality && opts.quality !== "auto" ? opts.quality : "high";
+  let auto = !opts.quality || opts.quality === "auto";
+  let timeDirty = true;
+  let disposed = false;
+  let frameId = 0;
+  let tween: {
+    t: number;
+    dur: number;
+    from: { target: THREE.Vector3; pos: THREE.Vector3 };
+    to: { target: THREE.Vector3; pos: THREE.Vector3 };
+  } | null = null;
+  const guard = { fps: 60, low: 0, grace: 3 };
+  const samples: number[] = [];
+  let measuring: {
+    until: number;
+    frames: number;
+    perSecond: number[];
+    secStart: number;
+    secFrames: number;
+    resolve: (v: { median: number; worst: number; frames: number }) => void;
+  } | null = null;
+
+  function applyQuality(q: Quality) {
+    quality = q;
+    const Q = QUALITY[q];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
+    renderer.shadowMap.enabled = Q.shadows;
+    lighting.setShadowSize(Q.shadow);
+    guard.grace = 3;
+    guard.low = 0;
+    resize();
+  }
+
+  function resize() {
+    const w = Math.max(1, host.clientWidth);
+    const h = Math.max(1, host.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+
+  // ---- camera poses -------------------------------------------------------------------------------
+  function poseFor(box: THREE.Box3, azimuth: number, polar: number) {
+    const centre = box.getCenter(new THREE.Vector3());
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const fov = (camera.fov * Math.PI) / 180;
+    const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * camera.aspect));
+    const dist = Math.max(14, (sphere.radius / Math.sin(fit / 2)) * 0.92);
+    const pos = new THREE.Vector3(
+      centre.x + dist * Math.sin(polar) * Math.sin(azimuth),
+      centre.y + dist * Math.cos(polar),
+      centre.z + dist * Math.sin(polar) * Math.cos(azimuth),
+    );
+    return { target: centre, pos };
+  }
+  function flyTo(p: { target: THREE.Vector3; pos: THREE.Vector3 }, dur = 1) {
+    if (reduce || dur <= 0) {
+      controls.target.copy(p.target);
+      camera.position.copy(p.pos);
+      tween = null;
+      return;
+    }
+    tween = {
+      t: 0,
+      dur,
+      from: { target: controls.target.clone(), pos: camera.position.clone() },
+      to: p,
+    };
+  }
+  const currentAzimuth = () =>
+    Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  function venueBox() {
+    if (!venue) return new THREE.Box3(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 6, 50));
+    const { x, z } = venue.half;
+    return new THREE.Box3(new THREE.Vector3(-x, 0, -z), new THREE.Vector3(x, 6, z));
+  }
+  function spaceBox(id: string) {
+    const r = venue?.spaces.get(id);
+    if (!r) return null;
+    const pad = 1.5;
+    const b = new THREE.Box3();
+    for (const h of r.hits) b.union(new THREE.Box3().setFromObject(h));
+    if (b.isEmpty())
+      b.set(new THREE.Vector3(r.rect.x0, 0, r.rect.z0), new THREE.Vector3(r.rect.x1, 4, r.rect.z1));
+    return b.expandByVector(new THREE.Vector3(pad, 0, pad));
+  }
+
+  // ---- levels and outlines ------------------------------------------------------------------------
+  const GAP = 8;
+  function applyLevels() {
+    if (!venue) return;
+    const sel = selected ? venue.spaces.get(selected) : null;
+    for (const rec of venue.buildings.values()) {
+      const cap =
+        sel && sel.building === rec && !levelMode.explode ? Math.max(...sel.levels) : null;
+      rec.levels.forEach((L, k) => {
+        L.target = levelMode.explode ? k * GAP : 0;
+        const solid =
+          levelMode.isolate != null ? k === levelMode.isolate : cap != null ? k <= cap : true;
+        L.solid = solid;
+        L.group.visible = solid;
+        if (L.ghost) L.ghost.visible = !solid;
+      });
+    }
+    for (const r of venue.spaces.values())
+      for (const h of r.hits) {
+        const lv = h.userData.level as number | null;
+        h.userData.enabled = lv == null || !r.building ? true : r.building.levels[lv]!.solid;
+      }
+  }
+  function styleOutlines(dt: number) {
+    if (!venue) return;
+    const k = Math.min(1, dt * 12);
+    for (const r of venue.spaces.values()) {
+      if (!r.choosable) continue;
+      const o = r.outline;
+      const sel = selected === r.id;
+      const hov = hovered === r.id;
+      const onLevel = !r.building || r.levels.some((lv) => r.building!.levels[lv]!.solid);
+      const want = !onLevel
+        ? [0, 0, 0]
+        : sel
+          ? [1, 0.9, 0.12]
+          : hov
+            ? [0.9, 0.55, 0.06]
+            : [0, 0, 0];
+      o.op += (want[0]! - o.op) * k;
+      o.glowOp += (want[1]! - o.glowOp) * k;
+      o.fillOp += (want[2]! - o.fillOp) * k;
+      const col = sel ? ACCENT : WHITE;
+      o.matCore.color.copy(col);
+      o.matGlow.color.copy(col).multiplyScalar(0.8);
+      o.matFill.color.copy(col);
+      o.matCore.opacity = o.op;
+      o.matGlow.opacity = o.glowOp;
+      o.matFill.opacity = o.fillOp;
+      o.core.visible = o.op > 0.01;
+      o.glow.visible = o.glowOp > 0.01;
+      o.fill.visible = o.fillOp > 0.01;
+    }
+  }
+
+  // ---- picking --------------------------------------------------------------------------------------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function pickAt(clientX: number, clientY: number): string | null {
+    if (!venue) return null;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const res = ray.intersectObjects(
+      venue.hits.filter((h) => h.userData.enabled),
+      false,
+    );
+    return (res[0]?.object.userData.spaceId as string | undefined) ?? null;
+  }
+  let down: { x: number; y: number } | null = null;
+  let moved = false;
+  const onDown = (e: PointerEvent) => {
+    down = { x: e.clientX, y: e.clientY };
+    moved = false;
+  };
+  const onMove = (e: PointerEvent) => {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) moved = true;
+    if (e.buttons === 0 && e.pointerType !== "touch") {
+      const id = pickAt(e.clientX, e.clientY);
+      if (id !== hovered) {
+        hovered = id;
+        opts.onHover?.(id);
+      }
+      canvas.style.cursor = id ? "pointer" : "";
+    }
+  };
+  const onLeave = () => {
+    if (hovered) {
+      hovered = null;
+      opts.onHover?.(null);
+    }
+    canvas.style.cursor = "";
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!down) return;
+    const was = moved;
+    down = null;
+    if (was || e.button !== 0) return;
+    const id = pickAt(e.clientX, e.clientY);
+    view.select(id);
+    opts.onSelect?.(id);
+  };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerleave", onLeave);
+  canvas.addEventListener("pointerup", onUp);
+  controls.addEventListener("start", () => {
+    tween = null;
+  });
+
+  // ---- the loop -------------------------------------------------------------------------------------
+  const lightsOn =
+    opts.lightsOn ?? ((_id: string, h: number, dark: number) => dark > 0.2 && h < 22);
+  let last = performance.now();
+  let elapsed = 0;
+  function frame(now: number) {
+    if (disposed) return;
+    frameId = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    elapsed += dt;
+    if (!venue) return;
+    if (tween) {
+      tween.t = Math.min(1, tween.t + dt / tween.dur);
+      const t = tween.t;
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      controls.target.lerpVectors(tween.from.target, tween.to.target, e);
+      camera.position.lerpVectors(tween.from.pos, tween.to.pos, e);
+      if (t >= 1) tween = null;
+    }
+    controls.update();
+    const dist = camera.position.distanceTo(controls.target);
+    const near = Math.min(4, Math.max(0.25, dist * 0.02));
+    if (Math.abs(near - camera.near) > 0.01) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+    const L = timeDirty ? lighting.update(hour, place) : lighting.state;
+    timeDirty = false;
+    shared.uniforms.time.value = elapsed;
+    for (const l of venue.lamps) {
+      const want = lightsOn(l.spaceId, hour, L.lampDark) ? 1 : 0;
+      l.level += (want - l.level) * Math.min(1, dt * 3.5);
+      if (Math.abs(want - l.level) < 0.004) l.level = want;
+      l.mat.emissiveIntensity = l.level * 9;
+      l.spot.intensity = l.level * l.power;
+      l.spot.visible = l.level > 0.01 && quality !== "low";
+      (l.sprite.material as THREE.SpriteMaterial).opacity = l.level * (0.25 + 0.75 * L.dark);
+      l.sprite.visible = l.level > 0.01;
+    }
+    for (const rec of venue.buildings.values()) {
+      for (const Lv of rec.levels) {
+        Lv.offset += (Lv.target - Lv.offset) * (reduce ? 1 : Math.min(1, dt * 4.5));
+        if (Math.abs(Lv.target - Lv.offset) < 0.003) Lv.offset = Lv.target;
+        Lv.root.position.y = Lv.offset;
+      }
+      if (rec.roof) {
+        const open =
+          levelMode.explode ||
+          levelMode.isolate != null ||
+          (selected != null && venue.spaces.get(selected)?.building === rec);
+        const tgt = open ? 0 : 1;
+        rec.roof.opacity += (tgt - rec.roof.opacity) * (reduce ? 1 : Math.min(1, dt * 5));
+        if (Math.abs(tgt - rec.roof.opacity) < 0.005) rec.roof.opacity = tgt;
+        for (const m of rec.roof.mats) {
+          m.opacity = rec.roof.opacity;
+          m.transparent = rec.roof.opacity < 0.999;
+          m.depthWrite = rec.roof.opacity > 0.6;
+        }
+        for (const m of rec.roof.meshes) m.visible = rec.roof.opacity > 0.02;
+      }
+    }
+    M.setGlow(0.34 + 0.66 * L.dark);
+    M.setEnv(0.5 + 0.35 * L.dark);
+    if (venue.waterMat)
+      (venue.waterMat as THREE.MeshPhysicalMaterial).emissiveIntensity = 0.42 + 1.1 * L.dark;
+    shared.mats.bollard.emissiveIntensity = L.lampDark * 3.5;
+    shared.mats.bollardGlow.opacity = L.lampDark * 0.55;
+    shared.mats.contact.opacity = 0.34 + 0.2 * (1 - L.dark);
+    for (const s of venue.signs) s.emissiveIntensity = L.lampDark * 0.8;
+    styleOutlines(dt);
+    renderer.render(scene, camera);
+    // frame rate: a smoothed figure, the measure in progress, and the guard that steps quality down
+    if (dt > 0 && dt < 0.5) {
+      const fps = 1 / dt;
+      guard.fps += (fps - guard.fps) * 0.08;
+      samples.push(fps);
+      if (samples.length > 240) samples.shift();
+      if (guard.grace > 0) guard.grace -= dt;
+      else if (auto && !document.hidden) {
+        guard.low = guard.fps < 30 ? guard.low + dt : Math.max(0, guard.low - dt * 2);
+        if (guard.low > 2) {
+          const i = ORDER.indexOf(quality);
+          if (i < ORDER.length - 1) applyQuality(ORDER[i + 1]!);
+          guard.low = 0;
+        }
+      }
+    }
+    if (measuring) {
+      measuring.frames++;
+      measuring.secFrames++;
+      if (now - measuring.secStart >= 1000) {
+        measuring.perSecond.push((measuring.secFrames * 1000) / (now - measuring.secStart));
+        measuring.secStart = now;
+        measuring.secFrames = 0;
+      }
+      if (now >= measuring.until) {
+        const per = [...measuring.perSecond].sort((a, b) => a - b);
+        const med = per.length ? per[Math.floor(per.length / 2)]! : 0;
+        measuring.resolve({
+          median: Math.round(med),
+          worst: Math.round(per[0] ?? 0),
+          frames: measuring.frames,
+        });
+        measuring = null;
+      }
+    }
+    opts.onFrame?.(view);
+  }
+
+  const tmp = new THREE.Vector3();
+  const project = (v: THREE.Vector3) => {
+    tmp.copy(v).project(camera);
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    return {
+      x: (tmp.x * 0.5 + 0.5) * w,
+      y: (-tmp.y * 0.5 + 0.5) * h,
+      front: tmp.z > -1 && tmp.z < 1,
+    };
+  };
+
+  const view: VenueView = {
+    canvas,
+    setModel(model) {
+      venue?.dispose();
+      if (venue) scene.remove(venue.root);
+      selected = null;
+      hovered = null;
+      const t0 = performance.now();
+      venue = buildVenueScene(model, { painter, materials: M, shared });
+      const buildMs = performance.now() - t0;
+      scene.add(venue.root);
+      venue.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) m.receiveShadow = m.receiveShadow || false;
+      });
+      lighting.state.shadowRadius = Math.hypot(model.plot.size[0], model.plot.size[1]) / 2 + 12;
+      place = { ...place, pin: model.plot.pin, bearingDeg: model.plot.bearingDeg };
+      timeDirty = true;
+      lighting.update(hour, place, true);
+      counts = sceneCounts(venue);
+      applyLevels();
+      flyTo(poseFor(venueBox(), (-22 * Math.PI) / 180, (58 * Math.PI) / 180), 0);
+      guard.grace = 3;
+      return { buildMs, counts };
+    },
+    setPlace(p) {
+      place = { ...place, ...p };
+      timeDirty = true;
+    },
+    setTime(h) {
+      hour = Math.min(23.99, Math.max(0, h));
+      timeDirty = true;
+    },
+    select(id, o = {}) {
+      if (id && !venue?.spaces.get(id)?.choosable) id = null;
+      selected = id;
+      applyLevels();
+      if (o.fly === false) return;
+      const box = id ? spaceBox(id) : null;
+      if (box) flyTo(poseFor(box, currentAzimuth(), (52 * Math.PI) / 180), 1);
+      else flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 1);
+    },
+    hover(id) {
+      hovered = id;
+    },
+    setLevels(mode) {
+      levelMode = mode;
+      applyLevels();
+    },
+    fitAll() {
+      flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 0.9);
+    },
+    zoomBy(f) {
+      const off = camera.position.clone().sub(controls.target).multiplyScalar(f);
+      flyTo({ target: controls.target.clone(), pos: controls.target.clone().add(off) }, 0.35);
+    },
+    resetNorth() {
+      const off = camera.position.clone().sub(controls.target);
+      const d = off.length();
+      const polar = Math.acos(Math.min(1, Math.max(-1, off.y / d)));
+      flyTo(
+        {
+          target: controls.target.clone(),
+          pos: controls.target
+            .clone()
+            .add(new THREE.Vector3(0, d * Math.cos(polar), d * Math.sin(polar))),
+        },
+        0.6,
+      );
+    },
+    setQuality(q) {
+      auto = q === "auto";
+      applyQuality(q === "auto" ? "high" : q);
+    },
+    get quality() {
+      return quality;
+    },
+    get autoQuality() {
+      return auto;
+    },
+    get selected() {
+      return selected;
+    },
+    fps: () => Math.round(guard.fps),
+    measureFps(ms = 4000) {
+      return new Promise((resolve) => {
+        const now = performance.now();
+        measuring = {
+          until: now + ms,
+          frames: 0,
+          perSecond: [],
+          secStart: now,
+          secFrames: 0,
+          resolve,
+        };
+      });
+    },
+    clickTest() {
+      if (!venue) return { tested: 0, found: 0, missed: [] };
+      camera.updateMatrixWorld();
+      const r = canvas.getBoundingClientRect();
+      const missed: string[] = [];
+      let tested = 0;
+      for (const s of choosableSpaces(venue.model)) {
+        const rec = venue.spaces.get(s.id);
+        if (!rec) continue;
+        const onLevel = !rec.building || rec.levels.some((lv) => rec.building!.levels[lv]!.solid);
+        if (!onLevel) continue;
+        tested++;
+        const c = rec.hits[0]
+          ? new THREE.Box3().setFromObject(rec.hits[0]).getCenter(new THREE.Vector3())
+          : new THREE.Vector3(rec.rect.cx, 0.5, rec.rect.cz);
+        const p = project(c);
+        if (!p.front || p.x < 0 || p.y < 0 || p.x > r.width || p.y > r.height) {
+          missed.push(`${s.name} (off screen)`);
+          continue;
+        }
+        if (pickAt(r.left + p.x, r.top + p.y) !== s.id) missed.push(s.name);
+      }
+      return { tested, found: tested - missed.length, missed };
+    },
+    anchors() {
+      if (!venue) return [];
+      const out: LabelAnchor[] = [];
+      for (const r of venue.spaces.values()) {
+        if (!r.choosable) continue;
+        const onLevel = !r.building || r.levels.some((lv) => r.building!.levels[lv]!.solid);
+        const cut =
+          r.building &&
+          (levelMode.explode ||
+            levelMode.isolate != null ||
+            (selected != null && venue.spaces.get(selected)?.building === r.building));
+        const base = cut ? r.anchorLevel : r.anchorTop;
+        const lift = r.building
+          ? r.building.levels[cut ? r.levels[0]! : r.building.levels.length - 1]!.offset
+          : 0;
+        const p = project(new THREE.Vector3(base.x, base.y + lift, base.z));
+        out.push({ id: r.id, x: p.x, y: p.y, visible: onLevel && p.front });
+      }
+      return out;
+    },
+    counts: () => counts,
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      ro.disconnect();
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerup", onUp);
+      controls.dispose();
+      venue?.dispose();
+      M.dispose();
+      lighting.dispose();
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+
+  applyQuality(quality);
+  frameId = requestAnimationFrame(frame);
+  return view;
+}

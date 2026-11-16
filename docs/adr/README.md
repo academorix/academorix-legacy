@@ -52,3 +52,4 @@ Decision, Consequences, Revival trigger.
 | [0047](0047-apps-built-in-add-on-connection-pack.md) | Apps: built in, add-on, connection, pack; one catalogue, one entitlement gate (vocabulary and never-gated list decided; catalogue index and gate not built) | Proposed |
 | [0048](0048-modules-thin-services-logic-in-packages.md) | Modules: thin services, logic in packages; `@academorix/domain` split by folder behind re-exports (amends ADR 0010) | Proposed |
 | [0049](0049-add-on-boundary-and-manifest.md) | Add-on boundary and manifest: the core never imports an add-on; own service, RLS, entitlement, downgrade and erase declared | Proposed |
+| [0058](0058-venue-shape-model-and-3d-engine.md) | Venue shape model (one JSON document per venue, draft and published versions in facilities) and the 3D engine `@academorix/venue` on three.js, loaded only when 3D opens | Proposed |

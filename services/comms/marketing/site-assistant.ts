@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import {
   SITE_ASSISTANT_LIMITS,
   SITE_LOCALES,
+  SITE_LOCALE_INFO,
   isSiteTextPath,
   siteDraftField,
   siteTextAt,
@@ -64,10 +65,32 @@ const TRANSLATION_TOOL = "propose_site_translation";
 const MEMBER_LIMIT = { bucket: "site-assistant-member", max: 30, windowMs: 600_000 };
 const TENANT_LIMIT = { bucket: "site-assistant-tenant", max: 200, windowMs: 3_600_000 };
 
-const LANGUAGE: Readonly<Record<SiteLocale, string>> = {
-  en: "English",
-  ar: "Arabic",
-  ru: "Russian",
+/** The language's name in English for a prompt (the metadata table's, "Simplified Chinese" for Chinese). */
+const LANGUAGE: Readonly<Record<SiteLocale, string>> = Object.fromEntries(
+  SITE_LOCALES.map((l) => [l, l === "zh-Hans" ? "Simplified Chinese" : SITE_LOCALE_INFO[l].name]),
+) as Record<SiteLocale, string>;
+
+/**
+ * How to write each language (the translation wave's voice, glossary draft 1): the person to
+ * address, the script, the loanwords, the punctuation. Digits are Latin in every language.
+ */
+export const LANGUAGE_VOICE: Readonly<Record<SiteLocale, string>> = {
+  en: "Write clear international English.",
+  ar: "Write Modern Standard Arabic in Arabic script; never transliterate.",
+  hi: "Write plain everyday Hindi in Devanagari, addressing the reader as आप; keep common English loanwords in Devanagari (कोच, टीम, सेशन). Latin digits.",
+  ur: "Write plain everyday Urdu in Urdu script with Urdu letters (ٹ ڈ ڑ ں ے), addressing the reader as آپ; keep common English loanwords in Urdu script (کوچ، ٹیم، سیشن). Latin digits.",
+  bn: "Write plain standard Bengali in Bengali script, addressing the reader as আপনি; keep common English loanwords in Bengali script. Latin digits.",
+  ml: "Write plain standard Malayalam in Malayalam script, addressing the reader as നിങ്ങൾ; keep common English loanwords in Malayalam script. Latin digits.",
+  fil: 'Write standard Filipino as apps write it: short and friendly, with English loanwords where Filipinos use them (coach, team, invoice). No "po" in buttons.',
+  fa: "Write plain standard Persian in Persian letters, addressing the reader as شما, with the half-space where it belongs (می‌شود، ثبت‌نام). Latin digits.",
+  ru: "Write Russian in Cyrillic; never transliterate.",
+  "zh-Hans":
+    "Write concise Simplified Chinese as apps write it, addressing the reader as 您; no space between Chinese words; full-width punctuation. Latin digits.",
+  fr: "Write clear international French, addressing the reader as vous; a space before : ; ! ? and guillemets « ».",
+  es: "Write clear neutral Spanish that reads well in Spain and Latin America, addressing the reader as tú; opening ¿ and ¡.",
+  "pt-BR": "Write Brazilian Portuguese, addressing the reader as você.",
+  de: "Write clear standard German, addressing the reader as Sie; people as neutral forms where one exists (Mitarbeitende, Erziehungsberechtigte), otherwise with a colon (Trainer:in).",
+  tr: "Write clear standard Turkish, addressing the reader as siz.",
 };
 
 const DRAFT_ID = /^sad_[A-Za-z0-9_-]{12}$/;
@@ -261,7 +284,7 @@ export function sectionSystemPrompt(locale: SiteLocale): string {
     "Never name, describe or picture a child. Never write about health, injuries or safeguarding.",
     "Plain words, sentence case, short sentences. No em dashes, no emoji, no exclamation marks, no headings.",
     "At most two short paragraphs, separated by one blank line.",
-    `Write in ${LANGUAGE[locale]}.`,
+    `Write in ${LANGUAGE[locale]}. ${LANGUAGE_VOICE[locale]}`,
   ].join("\n");
 }
 
@@ -270,11 +293,8 @@ export function translationSystemPrompt(from: SiteLocale, to: SiteLocale): strin
     "You are Academorix AI, translating a youth sports academy's public website. A native speaker reviews every draft before it goes live.",
     `Translate each text from ${LANGUAGE[from]} into ${LANGUAGE[to]}. Answer ONLY by calling ${TRANSLATION_TOOL} with every item's number and its translation.`,
     "Keep the meaning, the tone and any numbers, times and prices exactly. Do not add or leave out anything. Plain words, no em dashes, no emoji, no exclamation marks.",
-    to === "ar"
-      ? "Write Modern Standard Arabic in Arabic script; never transliterate."
-      : to === "ru"
-        ? "Write Russian in Cyrillic; never transliterate."
-        : "Write clear international English.",
+    LANGUAGE_VOICE[to],
+    "Names of the academy, people and places, product names (Academorix) and currency codes stay as written.",
   ].join("\n");
 }
 

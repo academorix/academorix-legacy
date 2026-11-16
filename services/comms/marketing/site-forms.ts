@@ -18,6 +18,9 @@ import {
   SITE_FORM_RESEND_SECONDS,
   SITE_FORM_TRIES,
   SITE_LIVE_KINDS,
+  SITE_LOCALES,
+  SITE_LOCALE_INFO,
+  fillWord,
   formatMoney,
   validateFormDetails,
   type SiteChoice,
@@ -38,6 +41,8 @@ import {
   type SiteLiveItem,
   type SiteTrialTerms,
   type SiteSectionV2,
+  type SiteLocale,
+  type SiteWordText,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -68,6 +73,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
 import { publishedAtOf, siteExtrasFor } from "./site-words";
+import { liveCatalogue } from "./site-words-store";
 import { countWidgetEvent } from "./site-widget-keys";
 import { tid } from "./tenant-sql";
 
@@ -342,7 +348,7 @@ interface Row {
   id: string;
   kind: SiteFormKind;
   status: "pending" | "sent" | "expired";
-  locale: "en" | "ar" | "ru";
+  locale: SiteLocale;
   channel: SiteFormChannel;
   details:
     | (SiteFormDetails & { forWhom?: string | null; answers?: { id: string; value: string }[] })
@@ -430,7 +436,33 @@ const step = (
   view: o.view ?? null,
 });
 
+/**
+ * The text message that carries a code, in the form's language (pure; exported for tests): the
+ * catalogue's `email.smsCode` for that language, English where the language has none yet. Null
+ * when the catalogue has no such phrase (the notifications service then writes its own words).
+ */
+export function smsCodeText(
+  phrase: SiteWordText | undefined,
+  locale: SiteLocale,
+  vars: { code: string; academy: string; minutes: number },
+): string | null {
+  const t = phrase?.[locale]?.trim() || phrase?.en?.trim();
+  if (!t) return null;
+  const out = fillWord(t, vars);
+  return out.includes(vars.code) ? out : null;
+}
+
 async function sendCode(site: Site, r: Row, to: string, code: string): Promise<boolean> {
+  const smsText =
+    r.channel === "sms"
+      ? smsCodeText(
+          await liveCatalogue()
+            .then((c) => c.words["email.smsCode"])
+            .catch(() => undefined),
+          r.locale,
+          { code, academy: site.name, minutes: SITE_FORM_CODE_MINUTES },
+        )
+      : null;
   const res = await notifications
     .siteFormCode({
       tenantId: site.tenantId,
@@ -439,6 +471,7 @@ async function sendCode(site: Site, r: Row, to: string, code: string): Promise<b
       code,
       minutes: SITE_FORM_CODE_MINUTES,
       locale: r.locale,
+      ...(smsText ? { smsText } : {}),
       key: `${r.id}:${r.sends}`,
     })
     .catch(() => ({ status: "failed" as const }));
@@ -632,7 +665,7 @@ export const startSiteForm = api(
       if (!authorised(req.workerToken)) refuse();
       const k = key();
       const kind = (["trial", "register", "enquiry"] as const).find((x) => x === req.kind);
-      const locale = (["en", "ar", "ru"] as const).find((x) => x === req.locale) ?? "en";
+      const locale = SITE_LOCALES.find((x) => x === req.locale) ?? "en";
       const channel = (["email", "sms"] as const).find((x) => x === req.channel);
       if (!k || !kind || !channel || !KEY_RE.test(req.idempotencyKey ?? "")) return step("invalid");
       const ip = visitorIp(req.forwardedFor);
@@ -778,7 +811,7 @@ export const startSiteForm = api(
 
 // --- the family's copy (SiteTrialDone, SiteTrialInstant "The booking email") ----------------------
 
-type CopyLocale = "en" | "ar" | "ru";
+type CopyLocale = SiteLocale;
 
 const fillIn = (t: string, v: Record<string, string>) =>
   t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
@@ -791,6 +824,14 @@ function textIn(
 ): string | null {
   if (!t) return null;
   return t[locale] || t[fallback] || Object.values(t).find(Boolean) || null;
+}
+
+/** The language's words with English under them: a phrase still to be translated reads in English. */
+export function familyWords(
+  words: Partial<Record<SiteLocale, Record<string, string>>> | undefined,
+  locale: SiteLocale,
+): Record<string, string> {
+  return { ...words?.en, ...words?.[locale] };
 }
 
 /**
@@ -823,7 +864,7 @@ export function familyCopy(
   const keep = (...xs: (string | null)[]): string[] => xs.filter((x): x is string => !!x);
   const ref = w("reference", { ref: o.reference });
   if (o.outcome === "booked" && o.startsAt) {
-    const when = new Intl.DateTimeFormat(locale, {
+    const when = new Intl.DateTimeFormat(SITE_LOCALE_INFO[locale].intlTag, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -1027,7 +1068,8 @@ export const confirmSiteForm = api(
         site.tenantId,
         (await publishedAtOf(site.tenantId)) ?? new Date(),
       ).catch(() => null);
-      const copy = familyCopy(r.locale, served?.words.words[r.locale] ?? {}, {
+      // The family's language, English where the catalogue has no words in it yet (a mail is never empty).
+      const copy = familyCopy(r.locale, familyWords(served?.words.words, r.locale), {
         trial: served?.terms.trial ?? null,
         kind: r.kind,
         outcome: lead.outcome,

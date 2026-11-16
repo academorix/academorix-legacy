@@ -1,6 +1,12 @@
 import { randomBytes } from "node:crypto";
 
-import { notificationIntent, staffIntents, type NotificationIntent } from "@academorix/domain";
+import {
+  SITE_LOCALES,
+  notificationIntent,
+  staffIntents,
+  type NotificationIntent,
+  type SiteLocale,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
@@ -76,7 +82,7 @@ export type QuoteAskStatus = "asked" | "yes" | "no" | "withdrawn";
 export type QuoteNameAs = "full" | "short" | "role";
 const NAME_AS: readonly QuoteNameAs[] = ["full", "short", "role"];
 
-type SiteText = Partial<Record<"en" | "ar" | "ru", string>>;
+type SiteText = Partial<Record<SiteLocale, string>>;
 
 const editor = (): Caller => {
   const a = me();
@@ -453,11 +459,37 @@ export interface MyQuoteAskWire {
   host: string | null;
 }
 
-const GUARDIAN_WORD: Record<"en" | "ar" | "ru", string> = {
+/**
+ * How a guardian is named on the website, per language (glossary draft 1; English "guardian", Arabic
+ * "وليّ أمر", Russian "родитель" are the shipped ones). The comma is the language's own.
+ */
+const GUARDIAN_WORD: Record<SiteLocale, string> = {
   en: "guardian",
   ar: "وليّ أمر",
+  hi: "अभिभावक",
+  ur: "سرپرست",
+  bn: "অভিভাবক",
+  ml: "രക്ഷിതാവ്",
+  fil: "tagapag-alaga",
+  fa: "سرپرست",
   ru: "родитель",
+  "zh-Hans": "家长",
+  fr: "responsable légal",
+  es: "tutor legal",
+  "pt-BR": "responsável",
+  de: "Erziehungsberechtigte:r",
+  tr: "veli",
 };
+/** The role shown without a name ("A guardian"): English has an article, the others do not. */
+const GUARDIAN_ROLE: Partial<Record<SiteLocale, string>> = { en: "A guardian" };
+/** What joins a name and a role: the language's comma and a space (Chinese: the full-width comma alone). */
+const SEP: Partial<Record<SiteLocale, string>> = {
+  ar: "، ",
+  ur: "، ",
+  fa: "، ",
+  "zh-Hans": "，",
+};
+const upper = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** How a guardian is named on the website, in each language (pure; exported for tests). */
 export function attributionOf(
@@ -467,23 +499,20 @@ export function attributionOf(
   const first = names.firstName.trim();
   const last = names.surname.trim();
   const team = names.team?.trim() || null;
+  const each = (f: (l: SiteLocale, sep: string) => string): SiteText =>
+    Object.fromEntries(SITE_LOCALES.map((l) => [l, f(l, SEP[l] ?? ", ")])) as SiteText;
   if (nameAs === "role" || !first)
-    return {
-      en: team ? `A guardian, ${team}` : "A guardian",
-      ar: team ? `وليّ أمر، ${team}` : "وليّ أمر",
-      ru: team ? `Родитель, ${team}` : "Родитель",
-    };
+    return each((l, sep) => {
+      const role = GUARDIAN_ROLE[l] ?? upper(GUARDIAN_WORD[l]);
+      return team ? `${role}${sep}${team}` : role;
+    });
   const name =
     nameAs === "full"
       ? [first, last].filter(Boolean).join(" ")
       : last
         ? `${first} ${last[0]}.`
         : first;
-  return {
-    en: `${name}, ${GUARDIAN_WORD.en}`,
-    ar: `${name}، ${GUARDIAN_WORD.ar}`,
-    ru: `${name}, ${GUARDIAN_WORD.ru}`,
-  };
+  return each((l, sep) => `${name}${sep}${GUARDIAN_WORD[l]}`);
 }
 
 const permissionOf = (r: QuoteRow): QuotePermissionWire | null =>

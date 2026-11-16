@@ -34,6 +34,7 @@ import type {
   SiteChanges,
   SiteDocument,
   SiteDocumentV2,
+  SiteLanguageReadiness,
   SiteText,
   SmsProviderId,
   UtmParams,
@@ -546,6 +547,12 @@ export interface SiteEditorV2View {
    * (canvas EditorEmbedBlocks "When the post is gone"; the daily check). Absent = none.
    */
   gonePosts?: readonly string[];
+  /**
+   * Publish readiness per language of the DRAFT (default language first): how many of its texts each
+   * language has, which are missing, whether a Beta language has been confirmed by the academy. A
+   * language with gaps may still be published (the site shows the default language's words there).
+   */
+  languages: readonly SiteLanguageReadiness[];
 }
 
 export interface SaveSiteV2Input extends Idempotent {

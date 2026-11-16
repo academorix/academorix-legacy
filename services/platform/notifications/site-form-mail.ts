@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { withTenant } from "@academorix/db";
+import type { SiteLocale } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -38,14 +39,37 @@ import { emailSuppressed } from "./suppressions";
  * address, a number, a code or a body.
  */
 
-type Locale = "en" | "ar" | "ru";
+/** Any of the fifteen site languages. The frame of the mail (and the text below) is written in English, Arabic and Russian; a family in another language gets the words marketing sends, in their language, in that frame. */
+type Locale = SiteLocale;
 type Result = { status: "sent" | "failed" | "bounced" | "skipped" };
 
-const SMS_TEXT: Record<Locale, (academy: string, code: string, minutes: number) => string> = {
+/**
+ * The text that carries a code when marketing sends none (it sends the catalogue's words in the
+ * form's language, `smsText`): the three languages the service always had, English for the rest.
+ */
+const SMS_TEXT: Record<
+  "en" | "ar" | "ru",
+  (academy: string, code: string, minutes: number) => string
+> = {
   en: (a, c, m) => `${c} is your code for ${a}. It works for ${m} minutes. Never share it.`,
   ar: (a, c, m) => `${c} هو رمزك لدى ${a}. يعمل لمدة ${m} دقائق. لا تشاركه مع أحد.`,
   ru: (a, c, m) => `${c} — ваш код для ${a}. Он действует ${m} минут. Никому его не сообщайте.`,
 };
+
+/** The code's text message (pure; exported for tests): marketing's words when sent, else the service's own. */
+export function smsBody(
+  locale: Locale,
+  sent: string | undefined,
+  academy: string,
+  code: string,
+  minutes: number,
+): string {
+  const t = sent?.trim();
+  if (t && t.includes(code)) return t.slice(0, 300);
+  const own =
+    (SMS_TEXT as Record<string, (typeof SMS_TEXT)["en"] | undefined>)[locale] ?? SMS_TEXT.en;
+  return own(academy, code, minutes);
+}
 
 async function held(tenantId: string): Promise<boolean> {
   const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
@@ -133,6 +157,12 @@ export const siteFormCode = api(
     code: string;
     minutes: number;
     locale: Locale;
+    /**
+     * The text message, already in the visitor's language with the code, the academy and the minutes
+     * filled in (marketing reads it from the word catalogue, `email.smsCode`). Absent: the service's
+     * own English, Arabic or Russian words.
+     */
+    smsText?: string;
     /** Dedupes provider retries of the same send (request id + send number). */
     key: string;
   }): Promise<Result> =>
@@ -144,7 +174,7 @@ export const siteFormCode = api(
         return familyText(
           req.tenantId,
           req.to,
-          SMS_TEXT[req.locale](academy.name, req.code, req.minutes),
+          smsBody(req.locale, req.smsText, academy.name, req.code, req.minutes),
           `site-form-code:${req.key}`,
         );
       const mail = await renderEmail("one-time-code", {

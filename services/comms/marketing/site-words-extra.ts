@@ -1,22 +1,28 @@
 import type { SiteWordText } from "@academorix/domain";
 
+/** English, Arabic and Russian are written here; the twelve other languages come with the translation wave. */
+type CoreWords = Pick<Required<SiteWordText>, "en" | "ar" | "ru"> & SiteWordText;
+
 /*
  * Phrases the platform catalogue holds that no file of the sites app ever had: the words of the
  * family emails (sites revamp wave 3g; they lived in `site-forms.ts` COPY) and the trial price rows.
  * They join the seed file's phrases when the catalogue is first filled (site-words.ts). Placeholders:
  * `{academy}` the academy's name, `{group}` / `{when}` / `{place}` the booked session, `{ref}` the
  * reference, `{price}` the trial's price as the academy set it. Arabic and Russian are drafts for a
- * native read.
+ * native read; the twelve other languages are added to `seed/site-words.json` by the translation wave
+ * and a family in such a language gets these words in English until then. The translation wave puts
+ * those under the same key in the seed file (an entry holding only the new language keys); the
+ * catalogue joins the two (`catalogueSeed`).
  */
 export interface ExtraWord {
   key: string;
-  text: Required<SiteWordText>;
+  text: CoreWords;
   usedIn: string[];
   /** The characters English may use (Arabic the same, Russian a quarter more). */
   limit: number;
 }
 
-const email = (key: string, limit: number, text: Required<SiteWordText>): ExtraWord => ({
+const email = (key: string, limit: number, text: CoreWords): ExtraWord => ({
   key: `email.${key}`,
   text,
   usedIn: ["email/family"],
@@ -93,5 +99,12 @@ export const EXTRA_WORDS: readonly ExtraWord[] = [
     en: "Price: free",
     ar: "السعر: مجاني",
     ru: "Цена: бесплатно",
+  }),
+  // The text message that carries the sign-in code of a website form (the code, the academy and
+  // how long it works): read from the catalogue by the form's language, so it exists in every one.
+  email("smsCode", 160, {
+    en: "{code} is your code for {academy}. It works for {minutes} minutes. Never share it.",
+    ar: "{code} هو رمزك لدى {academy}. يعمل لمدة {minutes} دقائق. لا تشاركه مع أحد.",
+    ru: "{code} — ваш код для {academy}. Он действует {minutes} минут. Никому его не сообщайте.",
   }),
 ];

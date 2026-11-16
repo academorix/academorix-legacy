@@ -19,6 +19,7 @@ export const OPS_WEBSITE_ROUTES: HttpRoutes = {
           ...(q?.q ? { q: q.q } : {}),
           ...(q?.kind ? { kind: q.kind } : {}),
           ...(q?.missing ? { missing: true } : {}),
+          ...(q?.missingIn ? { missingIn: q.missingIn } : {}),
           ...(q?.changed ? { changed: true } : {}),
           ...(q?.offset ? { offset: q.offset } : {}),
           ...(q?.limit ? { limit: q.limit } : {}),

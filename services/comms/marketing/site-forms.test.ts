@@ -19,11 +19,13 @@ import { getOrm } from "./orm";
 import {
   checkStamp,
   familyCopy,
+  familyWords,
   handleFor,
   makeStamp,
   noticeLists,
   setChallengeVerifierForTests,
   setSiteFormCodeForTests,
+  smsCodeText,
   workerAuthorised,
 } from "./site-forms";
 import { publicKey } from "./site-v2";
@@ -208,6 +210,56 @@ describe("site forms: pure rules", () => {
     );
     expect(l.team).toEqual([{ userId: "usr_a", name: "Dalia Haddad" }]);
     expect(l.people.map((p) => p.name)).toEqual(["Dalia Haddad", "Mariam Saleh"]);
+  });
+
+  it("the text message of a code is the catalogue's, in the form's language, English where it has none", () => {
+    const phrase = catalogueSeed().find((e) => e.key === "email.smsCode")!.text;
+    const vars = { code: "481973", academy: "Elite", minutes: 10 };
+    expect(smsCodeText(phrase, "en", vars)).toBe(
+      "481973 is your code for Elite. It works for 10 minutes. Never share it.",
+    );
+    expect(smsCodeText(phrase, "ar", vars)).toContain("481973");
+    expect(smsCodeText(phrase, "ru", vars)).toContain("Elite");
+    // Hindi has no text yet: English, so a family always gets a code.
+    expect(smsCodeText({ ...phrase, hi: undefined }, "hi", vars)).toBe(
+      smsCodeText(phrase, "en", vars),
+    );
+    expect(
+      smsCodeText({ ...phrase, hi: "आपका कोड {code} है, {academy}। {minutes} मिनट।" }, "hi", vars),
+    ).toBe("आपका कोड 481973 है, Elite। 10 मिनट।");
+    // A text without the code would send nothing useful: refused, the service writes its own.
+    expect(smsCodeText({ en: "Your code is ready for {academy}" }, "en", vars)).toBeNull();
+    expect(smsCodeText(undefined, "en", vars)).toBeNull();
+  });
+
+  it("the family's words are the language's over English's, so a mail is never empty", () => {
+    const w = familyWords(
+      { en: { "email.booked": "Booked", "email.trial": "Trial" }, hi: { "email.booked": "बुक" } },
+      "hi",
+    );
+    expect(w).toEqual({ "email.booked": "बुक", "email.trial": "Trial" });
+    expect(familyWords(undefined, "fr")).toEqual({});
+  });
+
+  it("the family's copy in the new languages: Latin digits, the Gregorian calendar, English under what is not translated", () => {
+    const base = {
+      kind: "trial" as const,
+      outcome: "booked" as const,
+      academy: "Elite Sports Academy",
+      group: "U10",
+      place: "Downtown Sports Park",
+      startsAt: "2026-11-23T16:30",
+      reference: "TR-4822",
+    };
+    const words = wordsOf(false);
+    for (const l of ["hi", "ur", "bn", "ml", "fa", "zh-Hans", "de"] as const) {
+      const c = familyCopy(l, familyWords(words, l), base);
+      expect(c.title, l).toBeTruthy();
+      expect(c.lines[0], l).not.toMatch(/[٠-٩۰-۹০-৯०-९൦-൯]/);
+      expect(c.lines[0], l).toMatch(/16:30|١٦|4:30/);
+    }
+    // Persian would otherwise print the solar year.
+    expect(familyCopy("fa", familyWords(words, "fa"), base).lines[0]).not.toMatch(/1405/);
   });
 
   it("the family's copy: in their language, session words and the reference, never a name", () => {

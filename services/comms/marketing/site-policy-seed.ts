@@ -1,4 +1,11 @@
-import type { SitePolicyContent, SitePolicyRecordKind } from "@academorix/domain";
+import {
+  SITE_LOCALES,
+  type SitePolicyContent,
+  type SitePolicyRecordKind,
+  type SiteWordLocale,
+} from "@academorix/domain";
+
+import POLICY_LANGUAGES from "./seed/site-policy-templates.json";
 
 /*
  * Version 1 of the platform's policy templates (sites revamp wave 3g; board SitePolicies): the text
@@ -271,3 +278,68 @@ export const POLICY_TEMPLATE_SEED: Record<SitePolicyRecordKind, SitePolicyConten
     ],
   },
 };
+
+// --- the twelve other languages (seed/site-policy-templates.json) ---------------------------------------------
+
+interface LanguageFile {
+  title?: Record<string, unknown>;
+  sections?: Record<
+    string,
+    { heading?: Record<string, unknown>; paragraphs?: Record<string, unknown> }
+  >;
+}
+
+const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+/**
+ * A template with the seed file's languages it lacks added (pure; exported for tests). Only a
+ * language with no words in a place is filled: what `content` already says is never replaced. A
+ * section the file names but the template does not have is ignored (the file adds languages, never
+ * structure). `changed` is false when nothing was added.
+ */
+export function withPolicyLanguages(
+  content: SitePolicyContent,
+  extra: LanguageFile | undefined,
+): { content: SitePolicyContent; changed: boolean } {
+  let changed = false;
+  const fill = (
+    have: Partial<Record<SiteWordLocale, string>>,
+    want: Record<string, unknown> | undefined,
+  ) => {
+    const out = { ...have };
+    for (const l of SITE_LOCALES)
+      if (!out[l]?.trim() && text(want?.[l])) {
+        out[l] = text(want?.[l]);
+        changed = true;
+      }
+    return out;
+  };
+  const out: SitePolicyContent = {
+    title: fill(content.title, extra?.title),
+    sections: content.sections.map((s) => {
+      const x = extra?.sections?.[s.id];
+      const paragraphs = { ...s.paragraphs };
+      for (const l of SITE_LOCALES) {
+        const want = x?.paragraphs?.[l];
+        if (
+          !(paragraphs[l] ?? []).some((p) => p.trim()) &&
+          Array.isArray(want) &&
+          want.some((p) => text(p))
+        ) {
+          paragraphs[l] = want.map(text).filter(Boolean);
+          changed = true;
+        }
+      }
+      return { ...s, heading: fill(s.heading, x?.heading), paragraphs };
+    }),
+  };
+  return { content: out, changed };
+}
+
+/** The seed file's languages for one kind of policy. */
+export const policyLanguagesFor = (kind: SitePolicyRecordKind): LanguageFile | undefined =>
+  (POLICY_LANGUAGES as unknown as Record<string, LanguageFile | undefined>)[kind];
+
+/** Version 1 of a template: the code's three languages plus the file's others. */
+export const policySeedContent = (kind: SitePolicyRecordKind): SitePolicyContent =>
+  withPolicyLanguages(POLICY_TEMPLATE_SEED[kind], policyLanguagesFor(kind)).content;

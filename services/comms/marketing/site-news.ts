@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import {
   NEWS_ID,
   NEWS_SLUG,
+  SITE_LOCALES,
   SITE_NEWS_LIMITS,
   isSiteNewsTopic,
   newsBodyImageKeys,
@@ -233,7 +234,7 @@ async function siteLocale(em: EntityManager): Promise<SiteLocale> {
     [tid(em)],
   );
   const l = r?.locale;
-  return l === "ar" || l === "ru" || l === "en" ? l : "en";
+  return SITE_LOCALES.find((x) => x === l) ?? "en";
 }
 
 async function timeZoneOf(tenantId: string): Promise<string> {

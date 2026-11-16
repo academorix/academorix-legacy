@@ -12,7 +12,8 @@ import {
   writeSite,
 } from "@academorix/collaboration";
 import {
-  emptySite,
+  SITE_LOCALES,
+  emptySiteV2,
   isSiteV2,
   siteSafetyProblems,
   upgradeSite,
@@ -263,9 +264,8 @@ export const siteLiveDocument = api(
       if (!exists && readOnly) throw readOnlyError();
       if (!exists) {
         const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
-        const locale =
-          (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
-        fallback = upgradeSite(emptySite(academy?.name ?? "", locale));
+        const locale = SITE_LOCALES.find((l) => l === academy?.defaultLocale) ?? "en";
+        fallback = emptySiteV2(academy?.name ?? "", locale);
       }
       return inTenant(a, async (em) => {
         await lock(em, a.tenantID);

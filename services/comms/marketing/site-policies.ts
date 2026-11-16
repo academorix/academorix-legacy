@@ -1,4 +1,5 @@
 import {
+  SITE_CORE_LOCALES,
   SITE_LOCALES,
   SITE_POLICY_PATHS,
   SITE_POLICY_RECORD_KINDS,
@@ -7,6 +8,7 @@ import {
   fillWord,
   isSiteV2,
   isSitePolicyRecordKind,
+  policyLocalesToCheck,
   policyNeedsReview,
   policyProblems,
   policyReview,
@@ -34,7 +36,7 @@ import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { opsGuard, trailWebsiteAction, websiteOperator } from "./site-ops-auth";
-import { POLICY_TEMPLATE_SEED } from "./site-policy-seed";
+import { policyLanguagesFor, policySeedContent, withPolicyLanguages } from "./site-policy-seed";
 import { dropWordsExtras } from "./site-words-cache";
 import { tid } from "./tenant-sql";
 
@@ -90,7 +92,19 @@ interface TemplateRow {
   published_at: Date;
 }
 
-/** Version 1 of each template, added once when none exists (the seed). */
+let toppedUp = false;
+
+/** Test hook: look for new seed languages again. */
+export const resetPolicyTopUp = (): void => {
+  toppedUp = false;
+};
+
+/**
+ * Version 1 of each template, added once when none exists (the seed). When the seed file gained
+ * languages the newest version lacks, they are published as the next version, made by the platform
+ * ("New languages"): an academy that started from the template is asked to review it, as for any
+ * template change. Once per process; nothing is replaced.
+ */
 async function ensureTemplates(em: EntityManager): Promise<void> {
   await em.execute(`SELECT pg_advisory_xact_lock(hashtext('marketing.site_policy_templates'))`);
   for (const kind of SITE_POLICY_RECORD_KINDS) {
@@ -102,9 +116,25 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
     await em.execute(
       `INSERT INTO site_policy_templates (kind, version, content, note, published_name, published_at)
        VALUES (?, 1, ?::jsonb, 'First version', 'Academorix', now())`,
-      [kind, JSON.stringify(POLICY_TEMPLATE_SEED[kind])],
+      [kind, JSON.stringify(policySeedContent(kind))],
     );
   }
+  if (toppedUp) return;
+  for (const kind of SITE_POLICY_RECORD_KINDS) {
+    const [latest] = await em.execute<{ version: number; content: SitePolicyContent }[]>(
+      `SELECT version, content FROM site_policy_templates WHERE kind = ? ORDER BY version DESC LIMIT 1`,
+      [kind],
+    );
+    if (!latest) continue;
+    const up = withPolicyLanguages(latest.content, policyLanguagesFor(kind));
+    if (!up.changed) continue;
+    await em.execute(
+      `INSERT INTO site_policy_templates (kind, version, content, note, published_name, published_at)
+       VALUES (?, ?, ?::jsonb, 'New languages', 'Academorix', now())`,
+      [kind, latest.version + 1, JSON.stringify(up.content)],
+    );
+  }
+  toppedUp = true;
 }
 
 async function templateVersions(kind?: SitePolicyRecordKind): Promise<TemplateRow[]> {
@@ -207,6 +237,23 @@ async function siteLocales(em: EntityManager): Promise<SiteLocale[]> {
   const list = isSiteV2(d) ? d.locales : [d.defaultLocale];
   const ok = list.filter((l): l is SiteLocale => (ALL as readonly string[]).includes(l));
   return ok.length ? ok : ["en"];
+}
+
+/**
+ * The languages a policy of this academy must be written in: its default language and the shipped
+ * ones (English, Arabic, Russian) it publishes in. The twelve other languages are optional.
+ */
+async function siteRequiredLocales(em: EntityManager): Promise<SiteLocale[]> {
+  const [r] = await em.execute<{ draft: SiteDocument | SiteDocumentV2 | null }[]>(
+    `SELECT draft FROM site_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  const d = r?.draft;
+  if (!d) return ["en"];
+  const core = SITE_CORE_LOCALES as readonly string[];
+  const list = isSiteV2(d) ? d.locales : [d.defaultLocale];
+  const need = new Set<SiteLocale>([d.defaultLocale, ...list.filter((l) => core.includes(l))]);
+  return SITE_LOCALES.filter((l) => need.has(l));
 }
 
 // --- the trial and VAT words ----------------------------------------------------------------------------------
@@ -447,8 +494,13 @@ export interface SitePolicyDetail {
   versions: SitePolicyVersionView[];
   /** Live against the newest template, section by section (only the sections that differ). */
   review: SitePolicyReviewRow[];
-  /** The languages the academy's site is written in: a publish needs all of them. */
+  /** The languages the academy's site is written in. */
   locales: SiteLocale[];
+  /**
+   * The languages a publish needs: the site's default and its English, Arabic and Russian, plus any
+   * other language the draft has started. A language with no words shows the default's policy.
+   */
+  required: SiteLocale[];
 }
 
 const kindOf = (v: unknown): SitePolicyRecordKind => {
@@ -464,9 +516,10 @@ export const sitePolicyDetail = api(
       const a = editor();
       const kind = kindOf(req.kind);
       const templates = await templateVersions(kind);
-      const [rows, locales] = await Promise.all([
+      const [rows, locales, requiredBase] = await Promise.all([
         inTenant(a, (em) => policyRows(em, kind)),
         inTenant(a, siteLocales),
+        inTenant(a, siteRequiredLocales),
       ]);
       const names = await namesOf(rows.flatMap((r) => [r.author_id, r.published_by]));
       const live = rows.find((r) => r.status === "published") ?? null;
@@ -489,6 +542,10 @@ export const sitePolicyDetail = api(
             ).rows.filter((r) => r.state !== "same")
           : [],
         locales,
+        required: policyLocalesToCheck(
+          draft?.content ?? live?.content ?? latest.content,
+          requiredBase,
+        ),
       };
     }),
 );
@@ -622,9 +679,8 @@ export const saveSitePolicy = api(
           // link that is not https, mailto, tel or a page of the site: it is never stored).
           const bad = [
             ...policyProblems(content, []),
-            ...policyProblems(content, ["en", "ar", "ru"]).filter(
-              (p) => p.problem === "link_unsafe",
-            ),
+            // A link is checked in every language, written or not (a link is never stored unsafe).
+            ...policyProblems(content, ALL).filter((p) => p.problem === "link_unsafe"),
           ].find(
             (p) =>
               p.problem === "link_unsafe" ||
@@ -676,7 +732,10 @@ export const publishSitePolicy = api(
                 "marketing_policy_no_draft",
                 "there is no draft of this policy to publish",
               );
-            const problems = policyProblems(draft.content, await siteLocales(em));
+            const problems = policyProblems(
+              draft.content,
+              policyLocalesToCheck(draft.content, await siteRequiredLocales(em)),
+            );
             if (problems.length)
               throw coded.invalidArgument(
                 "marketing_policy_invalid",
@@ -964,11 +1023,13 @@ export const opsPublishPolicyTemplate = api(
       const content = cleanPolicy(req.content);
       if (!content)
         throw coded.invalidArgument("marketing_policy_invalid", "this is not a policy text");
-      const problems = policyProblems(content, ALL);
+      // English, Arabic and Russian are always there; any other language is optional, but one that is
+      // started is finished (a template is never half written in a language).
+      const problems = policyProblems(content, policyLocalesToCheck(content, SITE_CORE_LOCALES));
       if (problems.length)
         throw coded.invalidArgument(
           "marketing_policy_invalid",
-          `a template is written in all three languages: ${problems[0]!.problem}`,
+          `a template is written in English, Arabic and Russian, and in every language it starts: ${problems[0]!.problem}`,
         );
       const note = (req.note ?? "").trim().slice(0, 500) || null;
       return idempotent(

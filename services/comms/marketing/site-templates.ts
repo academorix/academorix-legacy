@@ -10,6 +10,7 @@ import {
   buildStarterDocument,
   isSiteTemplateColour,
   parseTemplateExport,
+  siteLimitFor,
   starterPages,
   starterReadiness,
   starterSectionKinds,
@@ -46,6 +47,8 @@ import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { opsGuard, trailWebsiteAction, websiteOperator } from "./site-ops-auth";
 import { tid } from "./tenant-sql";
+
+import TEMPLATE_SEED from "./seed/site-templates.json";
 
 /*
  * The starter template catalogue (sites revamp wave 3g; boards OpsStarterTemplates, EditorStart).
@@ -160,6 +163,117 @@ const SEED_TEMPLATES: SeedTemplate[] = [
   },
 ];
 
+// --- the twelve other languages of the seeded templates (seed/site-templates.json) ----------------------------
+
+interface TemplateSeedFile {
+  words?: Partial<Record<StarterWordName, SiteText>>;
+  templates?: Record<string, { name?: SiteText; description?: SiteText }>;
+}
+
+const seedFile = (): TemplateSeedFile => TEMPLATE_SEED as unknown as TemplateSeedFile;
+
+/** A text in the fifteen languages only, each trimmed and non-empty (pure). */
+function cleanSeedText(t: unknown): SiteText {
+  const out: SiteText = {};
+  if (!t || typeof t !== "object") return out;
+  for (const l of SITE_LOCALES) {
+    const v = (t as Record<string, unknown>)[l];
+    if (typeof v === "string" && v.trim()) out[l] = v.trim();
+  }
+  return out;
+}
+
+/** `base` with the languages it lacks taken from `extra`; what `base` has is never replaced (pure). */
+export function joinTexts(base: SiteText, extra: SiteText | undefined): SiteText {
+  return { ...cleanSeedText(extra), ...cleanSeedText(base) };
+}
+
+/** The seeded words of every language: the code's English, Arabic and Russian plus the seed file's others. */
+export function seedStarterWords(): StarterWords {
+  const file = seedFile().words ?? {};
+  return Object.fromEntries(
+    STARTER_WORD_NAMES.map((n) => [n, joinTexts(SEED_WORDS[n], file[n])]),
+  ) as StarterWords;
+}
+
+/** The seeded name and description of a template, every language. */
+export function seedTemplateTexts(key: string): { name: SiteText; description: SiteText } {
+  const t = SEED_TEMPLATES.find((x) => x.key === key);
+  const f = seedFile().templates?.[key];
+  return {
+    name: joinTexts(t?.name ?? {}, f?.name),
+    description: joinTexts(t?.description ?? {}, f?.description),
+  };
+}
+
+/**
+ * A stored version topped up with the seed's languages it lacks (pure; exported for tests): only a
+ * language with no text is filled, so words an operator wrote or cleared to a different text stay.
+ * `changed` is false when nothing was missing.
+ */
+export function topUpVersion(
+  row: { name: SiteText; description: SiteText; words: Partial<StarterWords> },
+  seed: { name: SiteText; description: SiteText; words: StarterWords },
+): { changed: boolean; name: SiteText; description: SiteText; words: Partial<StarterWords> } {
+  let changed = false;
+  const fill = (have: SiteText | undefined, want: SiteText | undefined): SiteText => {
+    const out: SiteText = { ...have };
+    for (const l of SITE_LOCALES)
+      if (!out[l]?.trim() && want?.[l]?.trim()) {
+        out[l] = want[l];
+        changed = true;
+      }
+    return out;
+  };
+  const words: Partial<StarterWords> = { ...row.words };
+  for (const n of STARTER_WORD_NAMES) words[n] = fill(row.words[n], seed.words[n]);
+  return {
+    name: fill(row.name, seed.name),
+    description: fill(row.description, seed.description),
+    words,
+    changed,
+  };
+}
+
+let toppedUp = false;
+
+/** Once per process: the seeded templates' own versions gain the seed file's languages they lack. */
+async function topUpSeededTemplates(em: EntityManager): Promise<void> {
+  if (toppedUp) return;
+  const words = seedStarterWords();
+  for (const t of SEED_TEMPLATES) {
+    const texts = seedTemplateTexts(t.key);
+    const rows = await em.execute<
+      { version: number; name: SiteText; description: SiteText; words: Partial<StarterWords> }[]
+    >(
+      `SELECT version, name, description, words FROM site_template_versions
+        WHERE key = ? AND author_name = 'Academorix'`,
+      [t.key],
+    );
+    for (const r of rows) {
+      const up = topUpVersion(r, { ...texts, words });
+      if (!up.changed) continue;
+      await em.execute(
+        `UPDATE site_template_versions SET name = ?::jsonb, description = ?::jsonb, words = ?::jsonb
+          WHERE key = ? AND version = ?`,
+        [
+          JSON.stringify(up.name),
+          JSON.stringify(up.description),
+          JSON.stringify(up.words),
+          t.key,
+          r.version,
+        ],
+      );
+    }
+  }
+  toppedUp = true;
+}
+
+/** Test hook: top the seeded templates up again. */
+export const resetTemplateTopUp = (): void => {
+  toppedUp = false;
+};
+
 // --- rows ---------------------------------------------------------------------------------------------------------
 
 interface TemplateRow {
@@ -198,8 +312,13 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
   const [have] = await em.execute<{ n: string }[]>(
     `SELECT count(*)::text AS n FROM site_templates`,
   );
-  if (Number(have?.n ?? 0) > 0) return;
+  if (Number(have?.n ?? 0) > 0) {
+    await topUpSeededTemplates(em);
+    return;
+  }
+  const seedWords = seedStarterWords();
   for (const t of SEED_TEMPLATES) {
+    const texts = seedTemplateTexts(t.key);
     await em.execute(
       `INSERT INTO site_templates (key, status, created_at) VALUES (?, 'live', now())`,
       [t.key],
@@ -212,13 +331,13 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
                'Academorix', now(), now(), 'Academorix', now())`,
       [
         t.key,
-        JSON.stringify(t.name),
-        JSON.stringify(t.description),
+        JSON.stringify(texts.name),
+        JSON.stringify(texts.description),
         pgArray(t.suits),
         t.key,
         t.needs ? JSON.stringify(t.needs) : null,
         SITE_TEMPLATE_DEFAULT_COLOURS[t.key],
-        JSON.stringify(SEED_WORDS),
+        JSON.stringify(seedWords),
       ],
     );
   }
@@ -444,14 +563,19 @@ const slug = (s: string): string =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 28);
 
-function cleanText(v: unknown, max: number): SiteText | null {
+/**
+ * An untrusted text per language, cleaned (pure; exported for tests): only the fifteen languages,
+ * each trimmed and cut at its own limit (`max` is English's; Chinese gets half, Malayalam 1.4 times).
+ */
+export function cleanText(v: unknown, max: number): SiteText | null {
   if (!v || typeof v !== "object") return null;
   const out: SiteText = {};
   for (const l of ALL) {
     const t = (v as Record<string, unknown>)[l];
     if (t === undefined) continue;
-    if (typeof t !== "string" || t.length > max * 3) return null;
-    out[l] = t.trim().slice(0, max);
+    const limit = siteLimitFor(max, l);
+    if (typeof t !== "string" || t.length > limit * 3) return null;
+    out[l] = [...t.trim()].slice(0, limit).join("");
   }
   return out;
 }
@@ -566,7 +690,7 @@ export const opsCreateSiteTemplate = api(
               layout: base?.layout ?? req.layout ?? "one",
               needs: base?.needs ?? null,
               colour: req.colour ?? base?.colour ?? "green",
-              words: base?.words ?? SEED_WORDS,
+              words: base?.words ?? seedStarterWords(),
             });
             return k;
           });
@@ -961,7 +1085,7 @@ export const opsImportSiteTemplate = api(
               layout: f.layout,
               needs: f.needs,
               colour: f.colour,
-              words: { ...SEED_WORDS, ...f.words },
+              words: { ...seedStarterWords(), ...f.words },
             });
             return k;
           });
@@ -1140,7 +1264,7 @@ export const useSiteTemplate = api(
 
 export interface PreviewTemplateRequest {
   key: Query<string>;
-  defaultLocale: Query<"en" | "ar" | "ru">;
+  defaultLocale: Query<SiteLocale>;
   /** The site's languages, comma separated (`en,ar`); includes the default. */
   locales: Query<string>;
   preset?: Query<"bold" | "clean" | "night">;
@@ -1149,6 +1273,8 @@ export interface PreviewTemplateRequest {
   eyebrowEn?: Query<string>;
   eyebrowAr?: Query<string>;
   eyebrowRu?: Query<string>;
+  /** The small line in the other languages, as JSON (`{"hi":"…"}`), at most 2000 characters. */
+  eyebrows?: Query<string>;
   /** The branches (`scp_…`), comma separated. */
   branches?: Query<string>;
   email?: Query<string>;
@@ -1178,6 +1304,7 @@ export const previewSiteTemplate = api(
         ["ru", req.eyebrowRu],
       ] as const)
         if (v) eyebrow[l] = v;
+      Object.assign(eyebrow, parseEyebrows(req.eyebrows), eyebrow);
       const input = cleanStarterInput({
         defaultLocale: req.defaultLocale as SiteLocale,
         locales: list(req.locales) as SiteLocale[],
@@ -1197,6 +1324,16 @@ export const previewSiteTemplate = api(
       };
     }),
 );
+
+/** The preview's `eyebrows` query: a JSON object of language code to text (bad input is ignored; pure). */
+export function parseEyebrows(raw: string | undefined): SiteText {
+  if (!raw || raw.length > 2000) return {};
+  try {
+    return cleanSeedText(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
 
 /** The language-ready percentage of a version, for tests and callers that hold a row. */
 export const versionReadiness = (v: Pick<VersionRow, "name" | "description" | "words">) =>

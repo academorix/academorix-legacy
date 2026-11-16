@@ -12,6 +12,14 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { asOperator } from "../../platform/settings/test-fixtures";
+import {
+  cleanText,
+  joinTexts,
+  parseEyebrows,
+  seedStarterWords,
+  seedTemplateTexts,
+  topUpVersion,
+} from "./site-templates";
 
 /*
  * The starter template catalogue (sites revamp wave 3g, boards OpsStarterTemplates, EditorStart):
@@ -74,7 +82,9 @@ describe("the seeded templates", () => {
       expect(c, key).toBeDefined();
       expect(c).toMatchObject({ status: "live", layout: key });
       expect(c.sections[0]).toBe("hero");
-      expect(c.readiness.percent).toEqual({ en: 100, ar: 100, ru: 100 });
+      expect(c.readiness.percent).toMatchObject({ en: 100, ar: 100, ru: 100 });
+      // Fifteen languages are counted; the twelve others come with seed/site-templates.json.
+      expect(Object.keys(c.readiness.percent)).toHaveLength(15);
       expect(c.live?.version).toBe(1);
     }
     expect(l.counts.all).toBeGreaterThanOrEqual(4);
@@ -212,6 +222,44 @@ describe("using a template", () => {
   });
 });
 
+describe("a template's name in the fifteen languages", () => {
+  it("a copy takes a name per language: English is required, the others optional, a stranger is dropped", async () => {
+    const made = await marketing.opsCreateSiteTemplate(
+      {
+        idempotencyKey: idem(),
+        name: {
+          en: "Swim school",
+          ar: "مدرسة السباحة",
+          hi: "तैराकी स्कूल",
+          "zh-Hans": "游泳学校",
+          "pt-BR": "Escola de natação",
+          xx: "nope",
+        } as never,
+        copyOf: "one",
+      },
+      { authData: op },
+    );
+    const d = await marketing.opsSiteTemplate({ key: made.key }, { authData: op });
+    expect(d.card.name).toEqual({
+      en: "Swim school",
+      ar: "مدرسة السباحة",
+      hi: "तैराकी स्कूल",
+      "zh-Hans": "游泳学校",
+      "pt-BR": "Escola de natação",
+    });
+    // Russian is still missing and is required to publish; Hindi's other texts are optional.
+    expect(d.card.readiness.gaps.ru).toContain("name");
+    expect(
+      await code(
+        marketing.opsCreateSiteTemplate(
+          { idempotencyKey: idem(), name: { ar: "بلا إنجليزية" } },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_template_invalid");
+  });
+});
+
 describe("Ops: a template's life", () => {
   let key = "";
 
@@ -266,7 +314,9 @@ describe("Ops: a template's life", () => {
       { authData: op },
     );
     const edited = await marketing.opsSiteTemplate({ key }, { authData: op });
-    expect(edited.card.readiness.gaps).toEqual({ en: [], ar: [], ru: [] });
+    expect(edited.card.readiness.gaps).toMatchObject({ en: [], ar: [], ru: [] });
+    // The twelve other languages are optional: a gap there does not stop Publish.
+    expect(edited.card.readiness.gaps.hi).toContain("name");
     expect(edited.texts.words.trial).toMatchObject({ en: "Book a trial session" });
     // A word far beyond its limit is refused rather than quietly cut.
     expect(
@@ -422,5 +472,74 @@ describe("Ops: a template's life", () => {
     expect(await code(marketing.opsSiteTemplate({ key: made.key }, { authData: op }))).toBe(
       "marketing_template_not_found",
     );
+  });
+});
+
+describe("the fifteen languages of the seeded templates (pure)", () => {
+  it("joins the seed file's languages under the code's, never over them", () => {
+    expect(
+      joinTexts({ en: "Home", ar: "الرئيسية" }, { en: "x", hi: "मुखपृष्ठ", xx: "no" } as never),
+    ).toEqual({
+      en: "Home",
+      ar: "الرئيسية",
+      hi: "मुखपृष्ठ",
+    });
+    expect(joinTexts({ en: "Home" }, undefined)).toEqual({ en: "Home" });
+  });
+
+  it("seeds every word and every template with English, Arabic and Russian at least", () => {
+    const words = seedStarterWords();
+    for (const n of STARTER_WORD_NAMES) {
+      expect(words[n].en, n).toBeTruthy();
+      expect(words[n].ar, n).toBeTruthy();
+      expect(words[n].ru, n).toBeTruthy();
+    }
+    for (const k of ["one", "branches", "sports", "full"]) {
+      const t = seedTemplateTexts(k);
+      expect(t.name.en && t.name.ar && t.name.ru, k).toBeTruthy();
+      expect(t.description.en && t.description.ar && t.description.ru, k).toBeTruthy();
+    }
+  });
+
+  it("tops a stored version up with the languages it lacks and changes nothing it has", () => {
+    const seed = {
+      name: { en: "One page", hi: "एक पृष्ठ" },
+      description: { en: "d", hi: "वि" },
+      words: { ...seedStarterWords(), home: { en: "Home", ar: "الرئيسية", hi: "मुखपृष्ठ" } },
+    };
+    const row = {
+      name: { en: "One page (edited)" },
+      description: { en: "d" },
+      words: { home: { en: "Home", ar: "الرئيسية" } },
+    };
+    const up = topUpVersion(row, seed);
+    expect(up.changed).toBe(true);
+    expect(up.name).toEqual({ en: "One page (edited)", hi: "एक पृष्ठ" });
+    expect(up.words.home).toEqual({ en: "Home", ar: "الرئيسية", hi: "मुखपृष्ठ" });
+    // A second pass finds nothing to add.
+    expect(topUpVersion(up, seed).changed).toBe(false);
+  });
+
+  it("cuts each language at its own limit and ignores a language that is not one of the fifteen", () => {
+    const t = cleanText(
+      { en: "x".repeat(130), "zh-Hans": "字".repeat(100), ml: "അ".repeat(200), xx: "no" },
+      120,
+    );
+    expect([...t!.en!]).toHaveLength(120);
+    expect([...t!["zh-Hans"]!]).toHaveLength(60);
+    expect([...t!.ml!]).toHaveLength(168);
+    expect(t).not.toHaveProperty("xx");
+    expect(cleanText({ en: "x".repeat(400) }, 120)).toBeNull();
+    expect(cleanText("nope", 120)).toBeNull();
+  });
+
+  it("reads the preview's eyebrows for the other languages and ignores bad input", () => {
+    expect(parseEyebrows('{"hi":"फुटबॉल","en":"Football","xx":"no"}')).toEqual({
+      hi: "फुटबॉल",
+      en: "Football",
+    });
+    expect(parseEyebrows("not json")).toEqual({});
+    expect(parseEyebrows(undefined)).toEqual({});
+    expect(parseEyebrows("{".repeat(2001))).toEqual({});
   });
 });

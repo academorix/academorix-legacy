@@ -279,7 +279,7 @@ describe("Ask a guardian", () => {
       data: { askId: ask.id, answer: "yes" },
     });
     const listed = (await marketing.siteQuoteAsks(as(A.owner))).asks.find((x) => x.id === ask.id)!;
-    expect(listed.attribution).toEqual({
+    expect(listed.attribution).toMatchObject({
       en: "Fatima A., guardian",
       ar: "Fatima A.، وليّ أمر",
       ru: "Fatima A., родитель",
@@ -393,12 +393,27 @@ describe("names and the live filter (pure)", () => {
     const n = { firstName: "Fatima", surname: "Al Zaabi", team: "Boys football, U10" };
     expect(attributionOf("full", n).en).toBe("Fatima Al Zaabi, guardian");
     expect(attributionOf("short", n).en).toBe("Fatima A., guardian");
-    expect(attributionOf("role", n)).toEqual({
+    expect(attributionOf("role", n)).toMatchObject({
       en: "A guardian, Boys football, U10",
       ar: "وليّ أمر، Boys football, U10",
       ru: "Родитель, Boys football, U10",
     });
     expect(attributionOf("role", { ...n, team: null }).en).toBe("A guardian");
+  });
+
+  it("names a guardian in all fifteen languages with the language's own word and comma", () => {
+    const n = { firstName: "Fatima", surname: "Al Zaabi", team: null };
+    const full = attributionOf("full", n);
+    expect(Object.keys(full)).toHaveLength(15);
+    expect(full["zh-Hans"]).toBe("Fatima Al Zaabi，家长");
+    expect(full.ur).toBe("Fatima Al Zaabi، سرپرست");
+    expect(full.hi).toBe("Fatima Al Zaabi, अभिभावक");
+    expect(full.de).toBe("Fatima Al Zaabi, Erziehungsberechtigte:r");
+    const role = attributionOf("role", { ...n, team: "U10" });
+    expect(role.fr).toBe("Responsable légal, U10");
+    expect(role["pt-BR"]).toBe("Responsável, U10");
+    // Never a name in the role form.
+    for (const t of Object.values(role)) expect(t).not.toContain("Fatima");
   });
 
   it("keeps quotes the editor recorded and drops only a revoked one", () => {

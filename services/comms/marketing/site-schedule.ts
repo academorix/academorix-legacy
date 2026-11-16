@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 
 import {
+  isSiteLocale,
   siteChangeCount,
+  siteLocaleDir,
   siteChanges,
   sitePublishProblems,
   siteScheduleProblem,
@@ -536,7 +538,7 @@ async function emailFailure(tenantId: string, out: RunOutcome): Promise<boolean>
     let sent = 0;
     for (const c of contacts) {
       const w = failureEmail(c.locale ?? "en", out.outcome, time);
-      const dir = c.locale === "ar" ? "rtl" : "ltr";
+      const dir = isSiteLocale(c.locale) && siteLocaleDir(c.locale) === "rtl" ? "rtl" : "ltr";
       const r = await notifications.sendTransactionalEmail({
         to: c.email,
         subject: w.subject,

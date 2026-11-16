@@ -2,7 +2,9 @@ import { createHmac, randomBytes } from "node:crypto";
 
 import {
   SITE_LIVE_KINDS,
-  emptySite,
+  SITE_LOCALES,
+  emptySiteV2,
+  siteLanguageReadiness,
   isSiteImageKey,
   isSiteV2,
   sitePublishProblems,
@@ -19,6 +21,7 @@ import {
   type SiteLiveItem,
   type SiteLiveKind,
   type SiteLivePhoto,
+  type SiteLanguageReadiness,
   type SiteLiveSection,
   type SiteSectionV2,
   type SiteText,
@@ -184,6 +187,11 @@ export interface SiteEditorV2Wire {
    * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
    */
   gonePosts?: string[];
+  /**
+   * Publish readiness per language of the draft (default first): the texts each language has, what
+   * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+   */
+  languages: SiteLanguageReadiness[];
 }
 
 /** The live site's branches and their public keys (pure; exported for tests). */
@@ -260,7 +268,17 @@ async function view(
     branchKeys: branchKeysOf(r?.published ?? null, r?.data_salt ?? null),
     brandedApp,
     ...(gone.size ? { gonePosts: [...gone] } : {}),
+    languages: readinessOf(draft),
   };
+}
+
+/** The draft's readiness per language; a draft that cannot be read answers none rather than failing the view. */
+function readinessOf(draft: SiteDocumentV2): SiteLanguageReadiness[] {
+  try {
+    return siteLanguageReadiness(draft);
+  } catch {
+    return [];
+  }
 }
 
 // --- choices are re-checked as the caller (review F6) -----------------------------------------
@@ -432,9 +450,8 @@ export const siteEditorV2 = api(
       const r = await inTenant(a, readRow);
       if (r) return view(r, a);
       const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
-      const locale =
-        (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
-      return view(null, a, upgradeSite(emptySite(academy?.name ?? "", locale)));
+      const locale = SITE_LOCALES.find((l) => l === academy?.defaultLocale) ?? "en";
+      return view(null, a, emptySiteV2(academy?.name ?? "", locale));
     }),
 );
 

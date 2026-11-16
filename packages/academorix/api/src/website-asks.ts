@@ -14,12 +14,12 @@
  * from the session; a member only ever reaches their own answers. Every write carries an
  * idempotency key.
  */
-import type { Iso } from "@academorix/domain";
+import type { Iso, SiteLocale } from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
 import type { CustomDomainView } from "./academy-admin";
 
-type SiteTextView = Partial<Record<"en" | "ar" | "ru", string>>;
+type SiteTextView = Partial<Record<SiteLocale, string>>;
 
 // ───────────────────────────── staff ─────────────────────────────
 

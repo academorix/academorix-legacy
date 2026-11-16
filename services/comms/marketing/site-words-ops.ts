@@ -10,6 +10,7 @@ import {
   type SiteWordKind,
   type SiteWordLocale,
   type SiteWordPlace,
+  type SiteWordUsedPlace,
   type SiteWordText,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
@@ -123,6 +124,12 @@ export interface OpsWordRow {
   /** The editor's group and places when academies may reword the phrase; else null / empty. */
   group: SiteWordGroup | null;
   places: SiteWordPlace[];
+  /**
+   * The place ids the catalogue stores for the phrase ("trial", "sticky", "email": the board's "Used
+   * in" says "Trial booking", "Sticky bar"), a phrase's own finer places first, then those of its
+   * source files. `usedIn` keeps the files.
+   */
+  usedPlaces: SiteWordUsedPlace[];
   overridable: boolean;
   max: Record<SiteWordLocale, number>;
   live: SiteWordText;
@@ -165,7 +172,10 @@ export interface OpsWordCounts {
   form: number;
   email: number;
   other: number;
+  /** Phrases missing in any language of the fifteen. */
   missing: number;
+  /** Phrases missing in each language (the language chooser's counts). */
+  missingByLocale: Record<SiteWordLocale, number>;
   changed: number;
 }
 
@@ -232,6 +242,7 @@ function rowOf(
     usedIn: meta.usedIn,
     group: fixed?.group ?? null,
     places: fixed ? [...fixed.places] : [],
+    usedPlaces: meta.places,
     overridable: !!fixed,
     max: meta.max,
     live,
@@ -250,6 +261,8 @@ export const opsSiteWords = api(
     q?: Query<string>;
     kind?: Query<string>;
     missing?: Query<boolean>;
+    /** Only phrases that lack their words in this language (one of the fifteen codes). */
+    missingIn?: Query<string>;
     changed?: Query<boolean>;
     offset?: Query<number>;
     limit?: Query<number>;
@@ -275,8 +288,12 @@ export const opsSiteWords = api(
         email: 0,
         other: 0,
         missing: all.filter((r) => r.missing.length).length,
+        missingByLocale: Object.fromEntries(
+          SITE_WORD_LOCALES.map((l) => [l, all.filter((r) => r.missing.includes(l)).length]),
+        ) as Record<SiteWordLocale, number>,
         changed: all.filter((r) => r.draft).length,
       };
+      const wantLocale = SITE_WORD_LOCALES.find((l) => l === req.missingIn);
       for (const r of all)
         if ((KIND_CHIPS as readonly string[]).includes(r.kind))
           chip[r.kind as (typeof KIND_CHIPS)[number]] += 1;
@@ -290,6 +307,7 @@ export const opsSiteWords = api(
         )
           return false;
         if (req.missing === true && !r.missing.length) return false;
+        if (wantLocale && !r.missing.includes(wantLocale)) return false;
         if (req.changed === true && !r.draft) return false;
         if (!q) return true;
         const hay = `${r.key} ${SITE_WORD_LOCALES.map((l) => (r.draft ?? r.live)[l] ?? "").join(" ")}`;

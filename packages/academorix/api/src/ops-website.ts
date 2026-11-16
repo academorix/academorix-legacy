@@ -10,6 +10,7 @@
  */
 import type {
   Iso,
+  SiteLocale,
   SiteTemplateColour,
   TemplateChange,
   TemplateCheck,
@@ -18,7 +19,8 @@ import type {
 
 import type { Idempotent } from "./idempotency";
 
-type Locale = "en" | "ar" | "ru";
+/** The fifteen site languages (`SITE_LOCALES`), as the Ops screens list them. */
+type Locale = SiteLocale;
 type Text = Partial<Record<Locale, string>>;
 
 // ───────────────────────────── the word catalogue ─────────────────────────────
@@ -44,10 +46,15 @@ export interface OpsWordCheckView {
     | "placeholder_unknown"
     | "has_link"
     | "has_markup"
-    | "has_line_break";
+    | "has_line_break"
+    | "icu_broken"
+    | "plural_other_missing"
+    | "plural_form_invalid";
   limit?: number;
   length?: number;
   names?: readonly string[];
+  /** `plural_form_invalid`: the forms the language does not have. */
+  forms?: readonly string[];
 }
 
 export interface OpsWordRowView {
@@ -57,6 +64,8 @@ export interface OpsWordRowView {
   usedIn: readonly string[];
   group: string | null;
   places: readonly string[];
+  /** The place ids the phrase is used in ("trial", "sticky", "email"), finer places first; `usedIn` keeps the files. */
+  usedPlaces: readonly string[];
   overridable: boolean;
   max: Record<Locale, number>;
   live: Text;
@@ -137,7 +146,10 @@ export interface OpsWordCountsView {
   form: number;
   email: number;
   other: number;
+  /** Phrases missing in any language of the fifteen. */
   missing: number;
+  /** Phrases missing in each language (the language chooser's counts). */
+  missingByLocale: Record<Locale, number>;
   changed: number;
 }
 
@@ -155,6 +167,8 @@ export interface OpsWordsQuery {
   /** A kind, or `other` for every kind that is not one of the five chips. */
   kind?: string;
   missing?: boolean;
+  /** Only phrases that lack their words in this language (one of the fifteen codes). */
+  missingIn?: string;
   changed?: boolean;
   offset?: number;
   limit?: number;

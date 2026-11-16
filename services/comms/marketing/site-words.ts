@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import {
   OVERRIDABLE_PHRASES,
+  SITE_CORE_LOCALES,
   SITE_WORD_LOCALES,
   checkOverride,
   overridablePhrase,
@@ -280,23 +281,42 @@ export interface SiteWordsView {
   missingIn: { locale: SiteWordLocale; keys: string[] }[];
 }
 
+/**
+ * The languages "missing in …" is told about: the site's own languages and English, Arabic and
+ * Russian (an academy that rewords a phrase in English is reminded of the shipped ones; the
+ * twelve others only once it has turned them on).
+ */
+async function wordLocalesOf(em: EntityManager): Promise<SiteWordLocale[]> {
+  const [r] = await em.execute<{ draft: { locales?: unknown; defaultLocale?: unknown } | null }[]>(
+    `SELECT draft FROM site_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  const own = new Set<string>(SITE_CORE_LOCALES);
+  const d = r?.draft;
+  if (d) {
+    if (Array.isArray(d.locales)) for (const l of d.locales) if (typeof l === "string") own.add(l);
+    if (typeof d.defaultLocale === "string") own.add(d.defaultLocale);
+  }
+  return SITE_WORD_LOCALES.filter((l) => own.has(l));
+}
+
 async function viewFor(a: Caller): Promise<SiteWordsView> {
   const catalogue = await liveCatalogue();
-  const [rows, stored, publishedAt] = await Promise.all([
+  const [rows, stored, publishedAt, wanted] = await Promise.all([
     inTenant(a, overrideRows),
     inTenant(a, readTerms),
     publishedAtOf(a.tenantID),
+    inTenant(a, wordLocalesOf),
   ]);
   const draft = effectiveOverrides(rows, publishedAt, true);
   const live = effectiveOverrides(rows, publishedAt, false);
   const defaults = resolveWordsFor(catalogue.words, {}, stored.trial?.kind === "free");
   const phrases = OVERRIDABLE_PHRASES.map((p): SiteWordPhraseView => {
     const words = draft[p.key] ?? {};
-    const def = {
-      en: defaults.en[p.key] ?? "",
-      ar: defaults.ar[p.key] ?? "",
-      ru: defaults.ru[p.key] ?? "",
-    };
+    // A language with no platform words yet reads the English ones (the catalogue's fallback).
+    const def = Object.fromEntries(
+      SITE_WORD_LOCALES.map((l) => [l, defaults[l][p.key] ?? defaults.en[p.key] ?? ""]),
+    ) as Record<SiteWordLocale, string>;
     return {
       key: p.key,
       group: p.group,
@@ -311,10 +331,13 @@ async function viewFor(a: Caller): Promise<SiteWordsView> {
       ),
     };
   });
-  const changed = { en: 0, ar: 0, ru: 0 };
+  const changed = Object.fromEntries(SITE_WORD_LOCALES.map((l) => [l, 0])) as Record<
+    SiteWordLocale,
+    number
+  >;
   for (const p of phrases) for (const l of SITE_WORD_LOCALES) if (p.words[l]) changed[l] += 1;
   const touched = phrases.filter((p) => SITE_WORD_LOCALES.some((l) => p.words[l]));
-  const missingIn = SITE_WORD_LOCALES.flatMap((l) => {
+  const missingIn = wanted.flatMap((l) => {
     const keys = touched.filter((p) => !p.words[l]).map((p) => p.key);
     return keys.length ? [{ locale: l, keys }] : [];
   });
@@ -336,7 +359,13 @@ export interface SaveSiteWordRequest extends Idem {
   text: string | null;
 }
 
-const PROBLEM_CODE: Record<Exclude<SiteWordProblem, "empty">, ErrorCode> = {
+/** The problems an academy's own words can have (the platform phrase checks add ICU ones). */
+type OverrideProblem = Exclude<
+  SiteWordProblem,
+  "empty" | "icu_broken" | "plural_other_missing" | "plural_form_invalid"
+>;
+
+const PROBLEM_CODE: Record<OverrideProblem, ErrorCode> = {
   too_long: "marketing_word_override_too_long",
   placeholder_missing: "marketing_word_override_placeholder_unknown",
   placeholder_unknown: "marketing_word_override_placeholder_unknown",
@@ -357,7 +386,10 @@ export const saveSiteWord = api(
           "this phrase is not one an academy can change",
         );
       if (!(SITE_WORD_LOCALES as readonly string[]).includes(req.locale))
-        throw coded.invalidArgument("marketing_site_invalid_input", "locale must be en, ar or ru");
+        throw coded.invalidArgument(
+          "marketing_site_invalid_input",
+          "locale must be one of the fifteen site languages",
+        );
       const text = typeof req.text === "string" && req.text.trim() ? req.text : null;
       return idempotent(
         idempotencyStore,
@@ -371,12 +403,12 @@ export const saveSiteWord = api(
               phrase,
               req.locale,
               text,
-              defaults[req.locale][req.key] ?? "",
+              defaults[req.locale][req.key] ?? defaults.en[req.key] ?? "",
             );
             const first = problems[0];
             if (first && first.problem !== "empty")
               throw coded.invalidArgument(
-                PROBLEM_CODE[first.problem],
+                PROBLEM_CODE[first.problem as OverrideProblem],
                 `these words: ${first.problem}`,
               );
           }

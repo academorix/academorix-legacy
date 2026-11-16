@@ -150,6 +150,15 @@ export const WEBSITE_WORDS_ROUTES: HttpRoutes = {
           ...(i.input.eyebrow.en ? { eyebrowEn: i.input.eyebrow.en } : {}),
           ...(i.input.eyebrow.ar ? { eyebrowAr: i.input.eyebrow.ar } : {}),
           ...(i.input.eyebrow.ru ? { eyebrowRu: i.input.eyebrow.ru } : {}),
+          // The other twelve languages travel as one small JSON object (`{"hi":"…"}`).
+          ...(() => {
+            const rest = Object.fromEntries(
+              Object.entries(i.input.eyebrow).filter(
+                ([l, v]) => !["en", "ar", "ru"].includes(l) && typeof v === "string" && v,
+              ),
+            );
+            return Object.keys(rest).length ? { eyebrows: JSON.stringify(rest) } : {};
+          })(),
           ...(i.input.branchRefs.length ? { branches: i.input.branchRefs.join(",") } : {}),
           ...(i.input.email ? { email: i.input.email } : {}),
           ...(i.input.phone ? { phone: i.input.phone } : {}),

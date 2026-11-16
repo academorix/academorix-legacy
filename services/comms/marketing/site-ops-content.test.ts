@@ -16,6 +16,7 @@ import { withRequestId } from "./site-ops-auth";
 import { wordsPurgeRequest } from "./site-purge";
 import { platformExtras } from "./site-words";
 import {
+  limitsFromStored,
   planSeed,
   resetCatalogueMemory,
   type CatalogueEntry,
@@ -154,7 +155,8 @@ describe("the reseed", () => {
     kind: "button",
     area: "content",
     usedIn: ["home"],
-    max: { en: 40, ar: 40, ru: 50 },
+    places: ["home" as const],
+    max: limitsFromStored(40, 40, 50),
   });
   const entry = (key: string, en: string, over: Partial<CatalogueEntry> = {}): CatalogueEntry => ({
     ...meta(key),
@@ -198,7 +200,7 @@ describe("the reseed", () => {
   });
 
   it("does not fill a language an operator cleared, and reports changed facts (pure)", () => {
-    const keys = new Map([["a.one", { ...meta("a.one"), max: { en: 30, ar: 30, ru: 40 } }]]);
+    const keys = new Map([["a.one", { ...meta("a.one"), max: limitsFromStored(30, 30, 40) }]]);
     const live = [{ key: "a.one", locale: "en" as const, text: "One", seeded: true }];
     const plan = planSeed([entry("a.one", "One")], keys, live, new Set(["a.one|ar"]));
     expect(plan.set.map((s) => s.locale)).toEqual(["ru"]);
@@ -309,7 +311,10 @@ describe("the starter templates in Ops", () => {
     const same = await marketing.opsSiteTemplate({ key: "full" }, { authData: lina });
     expect(same.changes).toEqual([]);
     expect(same.ready).toBe(true);
-    expect(same.checks.filter((c) => c.check === "language_ready")).toHaveLength(3);
+    const ready = same.checks.filter((c) => c.check === "language_ready");
+    expect(ready).toHaveLength(15);
+    // English, Arabic and Russian are required; the twelve others show what they lack and never block.
+    expect(ready.filter((c) => c.check === "language_ready" && !c.optional)).toHaveLength(3);
     // The checks a server can make: every picture described, the starting site builds and is safe.
     expect(same.checks.find((c) => c.check === "pictures_described")).toMatchObject({
       ok: true,
@@ -377,7 +382,7 @@ describe("the starter templates in Ops", () => {
       colour: "blue",
       copiedFrom: null,
     });
-    expect(d.card.readiness.percent).toEqual({ en: 100, ar: 100, ru: 100 });
+    expect(d.card.readiness.percent).toMatchObject({ en: 100, ar: 100, ru: 100 });
     // The same name again, and a file that is not a template, are refused.
     expect(
       await code(

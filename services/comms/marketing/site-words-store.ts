@@ -1,13 +1,18 @@
 import {
+  SITE_CORE_LOCALES,
   SITE_FREE_SUFFIX,
   SITE_WORD_LIMITS,
   SITE_WORD_LOCALES,
   classifyWord,
   isSiteWordKey,
+  overridablePhrase,
+  siteLimitFor,
   wordArea,
+  wordPlacesOf,
   type SiteWordKind,
   type SiteWordLocale,
   type SiteWordText,
+  type SiteWordUsedPlace,
 } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -36,7 +41,10 @@ export interface WordMeta {
   key: string;
   kind: SiteWordKind;
   area: string;
+  /** The sites app's source files that show the phrase. */
   usedIn: string[];
+  /** The place ids those files (and the fixed list) stand for: "Trial booking", "Sticky bar". */
+  places: SiteWordUsedPlace[];
   max: Record<SiteWordLocale, number>;
 }
 
@@ -44,14 +52,17 @@ export interface CatalogueEntry extends WordMeta {
   text: SiteWordText;
 }
 
-interface SeedEntry {
+/**
+ * One phrase of the seed file: its key, one text per language code (`en`, `ar`, `ru` and, as the
+ * translation wave lands, `hi`, `ur`, `bn`, `ml`, `fil`, `fa`, `zh-Hans`, `fr`, `es`, `pt-BR`, `de`,
+ * `tr`: a language with no key has no text yet and shows the default's), where it is used and its
+ * English limit.
+ */
+type SeedEntry = {
   key: string;
-  en?: string;
-  ar?: string;
-  ru?: string;
   where?: string[];
   limit?: number;
-}
+} & { [L in SiteWordLocale]?: string };
 
 /** The seed file's phrases, whether it is a list or `{ words: [...] }`. */
 const seedList = (): SeedEntry[] => {
@@ -60,7 +71,33 @@ const seedList = (): SeedEntry[] => {
   return list as SeedEntry[];
 };
 
+/** What a stored phrase may hold: English and Arabic 2000, Russian 2500 (the column's own check). */
 const DB_MAX = { en: 2000, ar: 2000, ru: 2500 } as const;
+/** A phrase's text is never longer than the column allows, in any language. */
+const DB_TEXT_MAX = 2500;
+
+/**
+ * The limits of all fifteen languages from the three that are stored. English, Arabic and Russian
+ * keep their stored limits; each of the twelve others is the English limit times its factor
+ * (`siteLimitFor`), so a limit is never stored per new language and cannot drift from the rule.
+ */
+export function limitsFromStored(
+  en: number,
+  ar: number,
+  ru: number,
+): Record<SiteWordLocale, number> {
+  const out = {} as Record<SiteWordLocale, number>;
+  for (const l of SITE_WORD_LOCALES)
+    out[l] =
+      l === "en"
+        ? en
+        : l === "ar"
+          ? ar
+          : l === "ru"
+            ? ru
+            : Math.min(DB_TEXT_MAX, siteLimitFor(en, l));
+  return out;
+}
 
 function limits(
   kind: SiteWordKind,
@@ -68,13 +105,13 @@ function limits(
   text: SiteWordText,
 ): Record<SiteWordLocale, number> {
   const base = declared ?? SITE_WORD_LIMITS[kind].en;
-  const out = {} as Record<SiteWordLocale, number>;
-  for (const l of SITE_WORD_LOCALES) {
-    const wanted = l === "ru" ? Math.ceil(base * 1.25) : base;
+  const stored = {} as Record<(typeof SITE_CORE_LOCALES)[number], number>;
+  for (const l of SITE_CORE_LOCALES) {
+    const wanted = siteLimitFor(base, l);
     const longest = [...(text[l] ?? "")].length;
-    out[l] = Math.min(DB_MAX[l], Math.max(wanted, longest));
+    stored[l] = Math.min(DB_MAX[l], Math.max(wanted, longest));
   }
-  return out;
+  return limitsFromStored(stored.en, stored.ar, stored.ru);
 }
 
 const clean = (v: unknown): string | undefined =>
@@ -97,6 +134,7 @@ export function catalogueSeed(): CatalogueEntry[] {
       kind,
       area: wordArea(key) ?? "labels",
       usedIn,
+      places: wordPlacesOf(usedIn, overridablePhrase(base)?.places ?? []),
       max: limits(kind, declared, text),
       text,
     });
@@ -111,7 +149,9 @@ export function catalogueSeed(): CatalogueEntry[] {
     add(e.key, original, where, e.limit);
   }
   for (const x of EXTRA_WORDS) {
-    add(x.key, x.text, x.usedIn, x.limit);
+    // The extras write English, Arabic and Russian; the other twelve languages' words for the same
+    // key may sit in the seed file (an entry with only the new language keys): they join here.
+    add(x.key, { ...out.get(x.key)?.text, ...x.text }, x.usedIn, x.limit);
   }
   return [...out.values()];
 }
@@ -237,7 +277,8 @@ export function planSeed(
       have.kind !== e.kind ||
       have.area !== e.area ||
       SITE_WORD_LOCALES.some((l) => have.max[l] !== e.max[l]) ||
-      have.usedIn.join("\u0000") !== e.usedIn.join("\u0000")
+      have.usedIn.join("\u0000") !== e.usedIn.join("\u0000") ||
+      have.places.join("\u0000") !== e.places.join("\u0000")
     )
       plan.facts.push(e);
   }
@@ -251,11 +292,12 @@ async function readPlan(em: EntityManager): Promise<SeedPlan> {
       area: string;
       kind: SiteWordKind;
       used_in: string[];
+      places: SiteWordUsedPlace[];
       max_en: number;
       max_ar: number;
       max_ru: number;
     }[]
-  >(`SELECT key, area, kind, used_in, max_en, max_ar, max_ru FROM site_word_keys`);
+  >(`SELECT key, area, kind, used_in, places, max_en, max_ar, max_ru FROM site_word_keys`);
   const keys = new Map<string, WordMeta>(
     keyRows.map((k) => [
       k.key,
@@ -264,7 +306,8 @@ async function readPlan(em: EntityManager): Promise<SeedPlan> {
         kind: k.kind,
         area: k.area,
         usedIn: k.used_in ?? [],
-        max: { en: k.max_en, ar: k.max_ar, ru: k.max_ru },
+        places: k.places ?? [],
+        max: limitsFromStored(k.max_en, k.max_ar, k.max_ru),
       },
     ]),
   );
@@ -297,9 +340,10 @@ async function applyPlan(
 ): Promise<number | null> {
   for (const e of plan.facts)
     await em.execute(
-      `UPDATE site_word_keys SET area = ?, kind = ?, used_in = ?::text[], max_en = ?, max_ar = ?, max_ru = ?
+      `UPDATE site_word_keys SET area = ?, kind = ?, used_in = ?::text[], places = ?::text[],
+              max_en = ?, max_ar = ?, max_ru = ?
         WHERE key = ?`,
-      [e.area, e.kind, pgArray(e.usedIn), e.max.en, e.max.ar, e.max.ru, e.key],
+      [e.area, e.kind, pgArray(e.usedIn), pgArray(e.places), e.max.en, e.max.ar, e.max.ru, e.key],
     );
   // Retired phrases go with their words (site_words and the key's rows cascade).
   if (update && plan.retire.length)
@@ -320,9 +364,19 @@ async function applyPlan(
   const version = Number(v!.version);
   for (const e of plan.add) {
     await em.execute(
-      `INSERT INTO site_word_keys (key, area, kind, used_in, max_en, max_ar, max_ru, created_version)
-       VALUES (?, ?, ?, ?::text[], ?, ?, ?, ?)`,
-      [e.key, e.area, e.kind, pgArray(e.usedIn), e.max.en, e.max.ar, e.max.ru, version],
+      `INSERT INTO site_word_keys (key, area, kind, used_in, places, max_en, max_ar, max_ru, created_version)
+       VALUES (?, ?, ?, ?::text[], ?::text[], ?, ?, ?, ?)`,
+      [
+        e.key,
+        e.area,
+        e.kind,
+        pgArray(e.usedIn),
+        pgArray(e.places),
+        e.max.en,
+        e.max.ar,
+        e.max.ru,
+        version,
+      ],
     );
   }
   for (const [key, text] of Object.entries(changes))
@@ -432,11 +486,12 @@ export async function liveCatalogue(): Promise<LiveCatalogue> {
           area: string;
           kind: SiteWordKind;
           used_in: string[];
+          places: SiteWordUsedPlace[];
           max_en: number;
           max_ar: number;
           max_ru: number;
         }[]
-      >(`SELECT key, area, kind, used_in, max_en, max_ar, max_ru FROM site_word_keys`);
+      >(`SELECT key, area, kind, used_in, places, max_en, max_ar, max_ru FROM site_word_keys`);
       const rows = await em.execute<{ key: string; locale: SiteWordLocale; text: string }[]>(
         `SELECT key, locale, text FROM site_words`,
       );
@@ -452,7 +507,8 @@ export async function liveCatalogue(): Promise<LiveCatalogue> {
           kind: k.kind,
           area: k.area,
           usedIn: k.used_in ?? [],
-          max: { en: k.max_en, ar: k.max_ar, ru: k.max_ru },
+          places: k.places ?? [],
+          max: limitsFromStored(k.max_en, k.max_ar, k.max_ru),
         },
       ]),
     );

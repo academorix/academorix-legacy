@@ -7,6 +7,7 @@ import {
   errorCodeOf,
   missingLocales,
   wordPlaceholders,
+  type SiteWordLocale,
   type SiteWordText,
 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -21,6 +22,7 @@ import { effectiveOverrides, servedTerms, siteExtrasFor } from "./site-words";
 import {
   RETIRED_WORD_KEYS,
   catalogueSeed,
+  limitsFromStored,
   liveCatalogue,
   planSeed,
   replayVersions,
@@ -44,6 +46,8 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
+const core = (l: string): boolean => l === "en" || l === "ar" || l === "ru";
+
 describe("the seed", () => {
   const seed = catalogueSeed();
   const byKey = new Map(seed.map((e) => [e.key, e]));
@@ -51,10 +55,35 @@ describe("the seed", () => {
   it("holds the sites' words in every language they need, with unique valid keys", () => {
     expect(seed.length).toBeGreaterThan(700);
     expect(byKey.size).toBe(seed.length);
+    // English, Arabic and Russian are complete; the twelve other languages come with the
+    // translation wave (an entry may carry any of the fifteen, a missing one reads in English).
     const incomplete = seed
-      .map((e) => [e.key, missingLocales(e.key, e.text)] as const)
+      .map((e) => [e.key, missingLocales(e.key, e.text).filter((l) => core(l))] as const)
       .filter(([, m]) => m.length);
     expect(incomplete).toEqual([]);
+  });
+
+  it("every phrase has the places it is used in as ids, and limits for all fifteen languages", () => {
+    for (const e of seed) {
+      expect(e.places.length, e.key).toBeGreaterThan(0);
+      expect(Object.keys(e.max), e.key).toHaveLength(15);
+      expect(e.max["zh-Hans"], e.key).toBeLessThanOrEqual(e.max.en);
+      expect(e.max.ml, e.key).toBeGreaterThanOrEqual(e.max.en);
+    }
+    // A fixed-list phrase names its own finer places first, then those of its files.
+    expect(byKey.get("content.bookTrial")!.places.slice(0, 4)).toEqual([
+      "header",
+      "hero",
+      "footer",
+      "sticky",
+    ]);
+    expect(byKey.get("email.smsCode")!.places).toEqual(["email"]);
+  });
+
+  it("the text message of a code is a phrase of the catalogue with its three placeholders", () => {
+    const e = byKey.get("email.smsCode")!;
+    for (const l of ["en", "ar", "ru"] as const)
+      expect(wordPlaceholders(e.text[l]), l).toEqual(["academy", "code", "minutes"]);
   });
 
   it("every fixed-list phrase exists with a default in each language that fits its own limit", () => {
@@ -62,6 +91,8 @@ describe("the seed", () => {
       const e = byKey.get(p.key);
       expect(e, p.key).toBeDefined();
       for (const l of SITE_WORD_LOCALES) {
+        // A language of the translation wave may not have its text yet; what it has must fit.
+        if (!core(l) && !e!.text[l]) continue;
         expect(e!.text[l], `${p.key} ${l}`).toBeTruthy();
         expect(checkOverride(p, l, e!.text[l]!, e!.text[l]!), `${p.key} ${l}`).toEqual([]);
       }
@@ -370,17 +401,28 @@ describe("an academy's own words", () => {
   afterEach(() => vi.restoreAllMocks());
 
   const MAIN = "content.bookTrial";
-  const save = (w: OpsWorld, key: string, locale: "en" | "ar" | "ru", text: string | null) =>
+  const save = (w: OpsWorld, key: string, locale: SiteWordLocale, text: string | null) =>
     marketing.saveSiteWord({ idempotencyKey: idem(), key, locale, text }, { authData: w.owner });
 
   it("lists the fixed list with defaults, limits and nothing changed yet", async () => {
     const v = await marketing.siteWordsView({ authData: A.owner });
     expect(v.phrases).toHaveLength(14);
-    expect(v.changed).toEqual({ en: 0, ar: 0, ru: 0 });
+    expect(Object.values(v.changed)).toEqual(Array.from({ length: 15 }, () => 0));
     const main = v.phrases.find((p) => p.key === MAIN)!;
     expect(main).toMatchObject({ group: "buttons", slot: "mainButton", words: {}, problems: [] });
     expect(main.defaults.en).toBeTruthy();
-    expect(main.max).toEqual({ en: 32, ar: 32, ru: 40 });
+    // The limit is English's times the language's factor, rounded up (Chinese half, Malayalam 1.4).
+    expect(main.max).toMatchObject({
+      en: 32,
+      ar: 32,
+      ru: 40,
+      "zh-Hans": 16,
+      ml: 45,
+      de: 40,
+      fa: 32,
+    });
+    // A language with no platform words yet reads the English ones.
+    expect(main.defaults.hi).toBe(main.defaults.en);
   });
 
   it("saves words per language, counts them, and 'back to default' clears them", async () => {
@@ -415,8 +457,10 @@ describe("an academy's own words", () => {
       "marketing_word_override_placeholder_unknown",
     );
     expect(await code(save(A, "frame.close", "en", "Shut"))).toBe("marketing_word_not_overridable");
-    // A language outside en, ar and ru never gets past the API's own check.
-    expect(await code(save(A, MAIN, "fr" as never, "Réserver"))).toBe("invalid_argument");
+    // A language outside the fifteen never gets past the API's own check; one of them does.
+    expect(await code(save(A, MAIN, "xx" as never, "Réserver"))).toBe("invalid_argument");
+    expect(await code(save(A, MAIN, "fr", "Réserver"))).toBe("ok");
+    await save(A, MAIN, "fr", null);
     // A phrase may drop a placeholder its default has, never add one.
     expect(
       await code(save(A, "forms.formNote", "en", "Only your academy staff see these details.")),
@@ -462,7 +506,7 @@ describe("an academy's own words", () => {
   it("an academy's words are its own: another academy sees none of them (isolation)", async () => {
     await save(A, MAIN, "en", "Only for A");
     const b = await marketing.siteWordsView({ authData: B.owner });
-    expect(b.changed).toEqual({ en: 0, ar: 0, ru: 0 });
+    expect(Object.values(b.changed).every((n) => n === 0)).toBe(true);
     expect(b.phrases.find((p) => p.key === MAIN)!.words).toEqual({});
     dropWordsExtras(B.tenantId);
     const extras = await siteExtrasFor(B.tenantId, null, { draft: true });
@@ -600,7 +644,8 @@ describe("retired phrases", () => {
     kind: "label" as const,
     area: "labels" as const,
     usedIn: [],
-    max: { en: 40, ar: 40, ru: 50 },
+    places: [],
+    max: limitsFromStored(40, 40, 50),
   });
 
   it("names only phrases the seed no longer has", () => {

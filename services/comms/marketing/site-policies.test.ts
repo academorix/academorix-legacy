@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { asOperator } from "../../platform/settings/test-fixtures";
 import { requirePrivacyPolicy, cleanPolicy } from "./site-policies";
+import { POLICY_TEMPLATE_SEED, policySeedContent, withPolicyLanguages } from "./site-policy-seed";
 import { dropWordsExtras } from "./site-words-cache";
 import { siteExtrasFor } from "./site-words";
 
@@ -51,7 +52,7 @@ const summary = async (w: OpsWorld, kind: "privacy" | "refunds" | "terms") =>
   (await marketing.sitePolicies({ authData: w.owner })).policies.find((p) => p.kind === kind)!;
 
 describe("cleaning a policy body (pure)", () => {
-  it("keeps only the three languages as trimmed strings, and refuses what is no policy", () => {
+  it("keeps only the fifteen languages as trimmed strings, and refuses what is no policy", () => {
     expect(cleanPolicy(null)).toBeNull();
     expect(cleanPolicy({ sections: "x" })).toBeNull();
     expect(cleanPolicy({ sections: [null] })).toBeNull();
@@ -61,12 +62,50 @@ describe("cleaning a policy body (pure)", () => {
         { id: "keep", heading: { en: " Keep " }, paragraphs: { en: [" a ", "", 3], xx: ["b"] } },
       ],
     })!;
-    expect(c.title).toEqual({ en: "Privacy" });
+    // `fr` is one of the fifteen; `xx` and a number are not text in a language.
+    expect(c.title).toEqual({ en: "Privacy", fr: "x" });
     expect(c.sections[0]).toEqual({
       id: "keep",
       heading: { en: "Keep" },
       paragraphs: { en: ["a"] },
     });
+  });
+});
+
+describe("the twelve other languages of the platform templates (pure)", () => {
+  const extra = {
+    title: { hi: "गोपनीयता नीति", en: "ignored" },
+    sections: {
+      collect: {
+        heading: { hi: "हम क्या एकत्र करते हैं" },
+        paragraphs: { hi: ["{academy} आपका विवरण रखती है।"] },
+      },
+    },
+  };
+
+  it("adds a language the template lacks, never over one it has, and never a section it does not have", () => {
+    const { content, changed } = withPolicyLanguages(POLICY_TEMPLATE_SEED.privacy, {
+      ...extra,
+      sections: {
+        ...extra.sections,
+        invented: { heading: { hi: "x" }, paragraphs: { hi: ["y"] } },
+      },
+    });
+    expect(changed).toBe(true);
+    expect(content.title.hi).toBe("गोपनीयता नीति");
+    expect(content.title.en).toBe(POLICY_TEMPLATE_SEED.privacy.title.en);
+    const collect = content.sections.find((s) => s.id === "collect")!;
+    expect(collect.heading.hi).toBe("हम क्या एकत्र करते हैं");
+    expect(collect.paragraphs.hi).toEqual(["{academy} आपका विवरण रखती है।"]);
+    expect(content.sections.some((s) => s.id === "invented")).toBe(false);
+    // The second pass over the result adds nothing.
+    expect(withPolicyLanguages(content, extra).changed).toBe(false);
+  });
+
+  it("changes nothing when the file has no entry, so version 1 is the code's three languages", () => {
+    expect(withPolicyLanguages(POLICY_TEMPLATE_SEED.terms, undefined).changed).toBe(false);
+    for (const kind of ["privacy", "refunds", "terms"] as const)
+      expect(policySeedContent(kind).title.en).toBe(POLICY_TEMPLATE_SEED[kind].title.en);
   });
 });
 
@@ -258,7 +297,7 @@ describe("policies", () => {
         ),
       ),
     ).toBe("operator_step_up_required");
-    // A template is written in all three languages.
+    // A template is written in English, Arabic and Russian...
     expect(
       await code(
         marketing.opsPublishPolicyTemplate(
@@ -268,6 +307,31 @@ describe("policies", () => {
             content: { ...content, title: { en: "Refunds" } },
           },
           { authData: op },
+        ),
+      ),
+    ).toBe("marketing_policy_invalid");
+    // ... and any other language it starts is finished: a half-written Hindi never goes out.
+    const halfHindi: SitePolicyContent = { ...content, title: { ...content.title, hi: "वापसी" } };
+    expect(
+      await code(
+        marketing.opsPublishPolicyTemplate(
+          { idempotencyKey: idem(), kind: "refunds", content: halfHindi },
+          { authData: op },
+        ),
+      ),
+    ).toBe("marketing_policy_invalid");
+    // A link that is not safe is refused in every language, a language with no policy text or not.
+    const unsafe: SitePolicyContent = {
+      ...content,
+      sections: content.sections.map((x, i) =>
+        i === 0 ? { ...x, paragraphs: { ...x.paragraphs, tr: ["[bak](javascript:alert(1))"] } } : x,
+      ),
+    };
+    expect(
+      await code(
+        marketing.saveSitePolicy(
+          { idempotencyKey: idem(), kind: "refunds", content: unsafe },
+          { authData: A.owner },
         ),
       ),
     ).toBe("marketing_policy_invalid");

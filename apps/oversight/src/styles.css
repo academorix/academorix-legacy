@@ -144,6 +144,35 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent);
 }
+/* A table that stays a table on a phone (a comparison read across): its first column stays in place
+   with an edge line, and the end that still has columns fades, so the scroll is visible. */
+.data-table--phone-scroll {
+  position: relative;
+}
+.data-table--phone-scroll .table__column:first-child,
+.data-table--phone-scroll .table__cell:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--surface);
+  box-shadow: inset -1px 0 0 var(--separator);
+}
+:dir(rtl) .data-table--phone-scroll .table__column:first-child,
+:dir(rtl) .data-table--phone-scroll .table__cell:first-child {
+  box-shadow: inset 1px 0 0 var(--separator);
+}
+.data-table--phone-scroll::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 24px;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--surface), transparent);
+}
+:dir(rtl) .data-table--phone-scroll::after {
+  background: linear-gradient(to right, var(--surface), transparent);
+}
 /* A tab's label is one line: a bar that is too narrow scrolls (with its arrows), it never wraps one. */
 .tabs__tab.tabs__tab {
   /* HeroUI's tab is `width: 100%`: with no shrink each tab would be a bar wide. Natural width,

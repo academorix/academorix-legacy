@@ -1,5 +1,5 @@
 import { Table } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
 
@@ -47,11 +47,30 @@ export function DataTable<T>({
   rowOpens?: (row: T) => boolean;
 }) {
   const opens = (row: T) => onRowAction !== undefined && (rowOpens?.(row) ?? true);
-  const wide = useIsDesktopTable();
+  const viewportWide = useIsDesktopTable();
+  // The table needs its width: in a box narrower than that (a phone, a tablet, the Assistant
+  // docked beside the page) the rows are cards, never a table cut at the box's edge.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState<number>();
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => setBoxWidth(el.clientWidth));
+    watch.observe(el);
+    setBoxWidth(el.clientWidth);
+    return () => watch.disconnect();
+  }, []);
+  const wide = viewportWide && (boxWidth === undefined || boxWidth >= minWidth);
   // A table no wider than a phone's column stays a table.
   const scroll = wide || phone === "scroll" || minWidth <= 300;
 
-  if (!scroll) {
+  return (
+    <div ref={boxRef} className="min-w-0">
+      {scroll ? tableView() : cardView()}
+    </div>
+  );
+
+  function cardView() {
     const [first, ...rest] = columns;
     const fields = rest.filter((c) => !c.noCard);
     return (
@@ -79,53 +98,55 @@ export function DataTable<T>({
     );
   }
 
-  return (
-    <Table
-      className={!wide ? "data-table--phone-scroll" : undefined}
-      data-slot="data-table"
-      variant="secondary"
-    >
-      <Table.ScrollContainer>
-        <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
-          <Table.Header>
-            {columns.map((c, i) => (
-              <Table.Column
-                key={c.id}
-                className={c.align === "end" ? "text-end" : "text-start"}
-                id={c.id}
-                isRowHeader={i === 0}
-              >
-                {c.header}
-              </Table.Column>
-            ))}
-          </Table.Header>
-          <Table.Body>
-            {rows.map((r) => (
-              <Table.Row
-                key={getRowId(r)}
-                className={opens(r) ? "table__row--action" : undefined}
-                id={getRowId(r)}
-                onAction={opens(r) ? () => onRowAction?.(r) : undefined}
-              >
-                {columns.map((c, i) => (
-                  <Table.Cell
-                    key={c.id}
-                    className={
-                      c.align === "end"
-                        ? "text-end whitespace-nowrap"
-                        : i === 0
-                          ? "font-medium"
-                          : undefined
-                    }
-                  >
-                    {c.render(r)}
-                  </Table.Cell>
-                ))}
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
-  );
+  function tableView() {
+    return (
+      <Table
+        className={!wide ? "data-table--phone-scroll" : undefined}
+        data-slot="data-table"
+        variant="secondary"
+      >
+        <Table.ScrollContainer>
+          <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+            <Table.Header>
+              {columns.map((c, i) => (
+                <Table.Column
+                  key={c.id}
+                  className={c.align === "end" ? "text-end" : "text-start"}
+                  id={c.id}
+                  isRowHeader={i === 0}
+                >
+                  {c.header}
+                </Table.Column>
+              ))}
+            </Table.Header>
+            <Table.Body>
+              {rows.map((r) => (
+                <Table.Row
+                  key={getRowId(r)}
+                  className={opens(r) ? "table__row--action" : undefined}
+                  id={getRowId(r)}
+                  onAction={opens(r) ? () => onRowAction?.(r) : undefined}
+                >
+                  {columns.map((c, i) => (
+                    <Table.Cell
+                      key={c.id}
+                      className={
+                        c.align === "end"
+                          ? "text-end whitespace-nowrap"
+                          : i === 0
+                            ? "font-medium"
+                            : undefined
+                      }
+                    >
+                      {c.render(r)}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+    );
+  }
 }

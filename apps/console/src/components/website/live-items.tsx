@@ -204,6 +204,8 @@ function CoachChoices(props: PanelLiveItemsProps) {
   return (
     <div className="grid gap-3">
       <p className="type-caption text-muted">{t("console.website.coaches.explain")}</p>
+      {/* Marks are never the academy's to set: the server sends them (platform verification). */}
+      <p className="type-caption text-muted">{t("console.website.coaches.marksNote")}</p>
       <ChoiceEditor {...props} options={options} query={q} reference={null} rowChip={chip} />
       <AskMoreStaff />
     </div>

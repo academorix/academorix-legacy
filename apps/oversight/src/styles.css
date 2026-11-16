@@ -795,6 +795,22 @@ body {
     }
   }
 
+  /* A row's quick action (alerts' Acknowledge): quiet until the row is hovered or has focus, so a
+     list of rows does not repeat the same button down the page. It stays in the tab order and
+     shows itself when it takes focus; the row menu and the selection bar offer the same action. */
+  .table__row .row-quick {
+    @media (hover: hover) {
+      opacity: 0;
+      transition: opacity var(--duration-fast, 120ms) ease;
+    }
+  }
+  .table__row:hover .row-quick,
+  .table__row:focus-within .row-quick,
+  .table__row .row-quick:focus-visible,
+  .table__row .row-quick[data-pending="true"] {
+    opacity: 1;
+  }
+
   /* A page in a bar of pages: the open one carries the accent line and the strong weight. */
   .pressable.pressable.pressable.pressable--nav {
     display: inline-flex;

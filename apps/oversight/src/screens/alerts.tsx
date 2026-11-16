@@ -19,6 +19,7 @@ import {
   DismissAlertSheet,
   useAlertsWords,
 } from "@/components/alert-kit";
+import { BulkBar } from "@/components/bulk-bar";
 import { EntityLink } from "@/components/entity-link";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -53,6 +54,9 @@ const LEVELS = ["serious", "warning", "info"] as const;
 const ALERTS_TABLE = RECORD_LISTS.alert;
 const PRIORITY_TABLE = "alerts-priority";
 const rowId = (row: AlertRow) => row.id;
+/** What the row's own flags allow: the server decides, the page only reads. */
+const canAcknowledge = (row: AlertRow) =>
+  row.can.acknowledge && !row.restricted && !row.dismissed && !row.acknowledged;
 
 function Tabs({ tab, counts }: { tab: Tab; counts?: { open: number; mine: number } }) {
   const { t } = useI18n();
@@ -173,8 +177,12 @@ function useColumns(
             {t("oversight.alerts.acknowledgedBy", { name: text(row.acknowledged.by.name) })}
           </span>
         ) : row.can.acknowledge ? (
+          // The row's quick action: it shows on hover and focus of the row (and while it works),
+          // so a list of twenty alerts is not twenty identical buttons. The row menu and the
+          // selection bar offer the same action.
           <Button
             aria-label={t("oversight.alerts.acknowledgeFor", { title: words.title(row) })}
+            className="row-quick"
             isPending={actions.pending === row.id}
             size="sm"
             variant="secondary"
@@ -461,9 +469,9 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
     set({ level: null, signal: null, scope: null, assignee: null, q: null });
   };
 
-  const columns = useColumns(session, {
+  const columnsActions = {
     pending,
-    acknowledge: (row) => {
+    acknowledge: (row: AlertRow) => {
       setPending(row.id);
       acknowledge.mutate(
         { alertId: row.id },
@@ -479,9 +487,46 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
         },
       );
     },
-  });
+  };
+  const columns = useColumns(session, columnsActions);
+
+  // The rows chosen for the selection bar, kept across pages and filters (with what the bar needs
+  // of them). Only an alert the official may acknowledge counts for "Acknowledge".
+  const [picked, setPicked] = useState<ReadonlyMap<string, AlertRow>>(new Map());
+  const [bulkPending, setBulkPending] = useState(false);
+  const acknowledgeable = [...picked.values()].filter(canAcknowledge);
+  const onPick = (next: Set<string>) =>
+    setPicked((prev) => {
+      const kept = new Map<string, AlertRow>();
+      for (const id of next) {
+        const row = list.data?.items.find((r) => r.id === id) ?? prev.get(id);
+        if (row) kept.set(id, row);
+      }
+      return kept;
+    });
+  // A selection belongs to the view it was made in.
+  useEffect(() => setPicked(new Map()), [tab]);
+  const acknowledgeSelected = () => {
+    const rows = acknowledgeable;
+    setBulkPending(true);
+    void Promise.allSettled(rows.map((row) => acknowledge.mutateAsync({ alertId: row.id }))).then(
+      (results) => {
+        const done = results.filter((r) => r.status === "fulfilled").length;
+        if (done > 0) notify.success(t("oversight.alerts.bulk.done", { count: n(done) }));
+        if (done < rows.length) notify.error(t("oversight.alerts.error"));
+        setPicked(new Map());
+        setBulkPending(false);
+      },
+    );
+  };
 
   const rowActions: RowAction<AlertRow>[] = [
+    {
+      id: "acknowledge",
+      label: t("oversight.alerts.acknowledge"),
+      isAvailable: canAcknowledge,
+      onAction: (row) => columnsActions.acknowledge(row),
+    },
     {
       id: "assign",
       label: t("oversight.alerts.assign"),
@@ -569,6 +614,9 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
           rowActions={rowActions}
           rowTitle={(row) => words.title(row)}
           rowOpens={(row) => row.canOpen}
+          selection={
+            tab === "dismissed" ? undefined : { selected: new Set(picked.keys()), onChange: onPick }
+          }
           onRowAction={(row) => drawers.open({ kind: "alert", id: row.id })}
           search={{ value: typed, onChange: setTyped, label: t("oversight.alerts.search") }}
           summary={
@@ -583,6 +631,25 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
           onClearAll={clearAll}
         />
       )}
+
+      <BulkBar
+        count={picked.size}
+        label={t("oversight.alerts.bulk.label")}
+        onClear={() => setPicked(new Map())}
+      >
+        <Button
+          isDisabled={acknowledgeable.length === 0}
+          isPending={bulkPending}
+          size="sm"
+          variant="secondary"
+          onPress={acknowledgeSelected}
+        >
+          {t("oversight.alerts.bulk.acknowledge", { count: n(acknowledgeable.length) })}
+        </Button>
+        {acknowledgeable.length === 0 ? (
+          <span className="text-xs">{t("oversight.alerts.bulk.none")}</span>
+        ) : null}
+      </BulkBar>
 
       {rulesOpen ? <AlertRulesSheet onClose={routeSheet.close} /> : null}
       {dismissing ? (

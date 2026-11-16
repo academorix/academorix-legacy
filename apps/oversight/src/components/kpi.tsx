@@ -30,21 +30,25 @@ export function KpiTiles({
   label,
   children,
   layout = "row",
+  fill = false,
   className,
 }: {
   label: string;
   children: ReactNode;
   /** `row`: one row on wide screens, two columns below. `stack`: one column. `grid`: the caller's columns. */
   layout?: "row" | "stack" | "grid";
+  /** The tiles share the height of the box they sit in (the wall's left column). */
+  fill?: boolean;
   className?: string;
 }) {
   // The columns follow the box's own width (a container query), not the window's: a page with the
   // Assistant docked beside it has far less room than the window says.
   return (
-    <div className="@container">
+    <div className={clsx("@container", fill && "h-full")}>
       <KPIGroup
         aria-label={label}
         className={clsx(
+          fill && "h-full [&>*]:flex-1",
           layout === "row" &&
             "grid grid-cols-2 gap-px bg-separator @min-[1100px]:flex @min-[1100px]:gap-0 @min-[1100px]:divide-x @min-[1100px]:divide-separator @min-[1100px]:bg-surface [&>*:last-child:nth-child(odd)]:col-span-2 @min-[1100px]:[&>*:last-child]:col-auto",
           layout === "stack" && "flex flex-col divide-y divide-separator",

@@ -208,9 +208,10 @@ function FitView({
           [Math.max(...lngs), Math.max(...lats)],
         ],
         {
-          // On the wall the words panel sits over the top of the map: leave it room.
+          // The wall's words sit beside the map (components/map/office-key.tsx): the marks only
+          // need room for their rings and names.
           padding: wall
-            ? { top: 260, bottom: 120, left: 140, right: 140 }
+            ? { top: 100, bottom: 100, left: 140, right: 140 }
             : roomy
               ? room
               : room
@@ -590,6 +591,184 @@ function ringOf(b: BandMix): string {
 const BANDS = ["meets", "improving", "below", "provisional"] as const;
 
 /*
+ * The spacing rule of the marks (design lane, 16 Nov): no two marks share a place on the screen and
+ * no name sits under another mark. A mark is never hidden; what gives way is, in this order:
+ *   1. a ring (an office or an area) that touches a larger ring slides to the nearest free place;
+ *   2. a ring's name that would sit under another ring, or under a name already shown, is hidden;
+ *   3. a pin (an inspection, an alert) that touches a ring, a shown name or another pin slides to
+ *      the nearest free place, a few pixels, never far from where it is;
+ *   4. a name that still touches a pin, and a place name that would sit under any mark or name, is
+ *      hidden. A hidden name comes back while its mark is pointed at or has the keyboard focus
+ *      (styles.css); beside a map the wall's key (`office-key.tsx`) keeps every office's name.
+ * It reads and writes the DOM only (`translate` and `data-label-hidden`): nothing is counted or
+ * re-rendered, and it runs again after the map moves, zooms or resizes.
+ */
+const SPACE = 6;
+type Box = { x: number; y: number; w: number; h: number };
+/** A mark's footprint: a ring is round, a pin or a name is a box. */
+type Shape = { box: Box; round: boolean };
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { x: r.x, y: r.y, w: r.width, h: r.height };
+};
+const shiftBox = (b: Box, dx: number, dy: number): Box => ({ ...b, x: b.x + dx, y: b.y + dy });
+const centreOf = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+/** Whether two footprints touch (closer than `gap`). */
+function clash(a: Shape, b: Shape, gap: number): boolean {
+  const ca = centreOf(a.box);
+  const cb = centreOf(b.box);
+  if (a.round && b.round)
+    return (
+      Math.hypot(ca.x - cb.x, ca.y - cb.y) <
+      Math.max(a.box.w, a.box.h) / 2 + Math.max(b.box.w, b.box.h) / 2 + gap
+    );
+  if (a.round || b.round) {
+    const [round, rect] = a.round ? [a, b] : [b, a];
+    const c = centreOf(round.box);
+    const nx = Math.max(rect.box.x, Math.min(c.x, rect.box.x + rect.box.w));
+    const ny = Math.max(rect.box.y, Math.min(c.y, rect.box.y + rect.box.h));
+    return Math.hypot(c.x - nx, c.y - ny) < Math.max(round.box.w, round.box.h) / 2 + gap;
+  }
+  return (
+    a.box.x < b.box.x + b.box.w + gap &&
+    b.box.x < a.box.x + a.box.w + gap &&
+    a.box.y < b.box.y + b.box.h + gap &&
+    b.box.y < a.box.y + a.box.h + gap
+  );
+}
+
+/** The nearest offset (within `reach` pixels) at which `me` touches none of `others`; none if it already touches nothing or nothing is free. */
+function freeSpot(me: Shape, others: readonly Shape[], reach: number): [number, number] | null {
+  const touches = (dx: number, dy: number) =>
+    others.some((o) => clash({ ...me, box: shiftBox(me.box, dx, dy) }, o, SPACE));
+  if (!touches(0, 0)) return null;
+  for (let r = 6; r <= reach; r += 6) {
+    for (let k = 0; k < 24; k++) {
+      const angle = (k / 24) * Math.PI * 2;
+      const dx = Math.cos(angle) * r;
+      const dy = Math.sin(angle) * r;
+      if (!touches(dx, dy)) return [dx, dy];
+    }
+  }
+  return null;
+}
+
+export function spreadMarks(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>("[data-mark]").forEach((el) => {
+    el.style.translate = "";
+  });
+  root
+    .querySelectorAll("[data-label-hidden]")
+    .forEach((el) => el.removeAttribute("data-label-hidden"));
+  const move = (el: HTMLElement, by: [number, number] | null) => {
+    if (by) el.style.translate = `${by[0]}px ${by[1]}px`;
+  };
+
+  // 1. Rings: the larger stays, the smaller slides.
+  const rings = [...root.querySelectorAll<HTMLElement>('[data-mark="cluster"]')]
+    .map((el) => ({ el, part: el.querySelector<HTMLElement>('[data-mark-part="ring"]') }))
+    .filter((r): r is { el: HTMLElement; part: HTMLElement } => r.part !== null)
+    .sort((a, b) => b.part.offsetWidth - a.part.offsetWidth);
+  const placed: Shape[] = [];
+  for (const r of rings) {
+    const me: Shape = { box: boxOf(r.part), round: true };
+    const by = freeSpot(me, placed, 160);
+    move(r.el, by);
+    placed.push(by ? { ...me, box: shiftBox(me.box, by[0], by[1]) } : me);
+  }
+
+  // 2. A ring's name: hidden under another ring or an earlier name.
+  const shown: Shape[] = [];
+  const names: HTMLElement[] = [];
+  rings.forEach((r, ri) => {
+    const parts = r.el.querySelectorAll<HTMLElement>('[data-mark-part="label"]');
+    for (const el of parts) {
+      const me: Shape = { box: boxOf(el), round: false };
+      if (me.box.w === 0) continue;
+      // A name sits right under its own ring; if that place is taken it tries the place right
+      // above the ring, and only then gives way. Only the other rings and the names shown count.
+      const ring = placed[ri]!.box;
+      const above = shiftBox(me.box, 0, ring.y - me.box.h - SPACE - me.box.y);
+      const free = (box: Box) => {
+        const shape: Shape = { box, round: false };
+        return (
+          !placed.some((o, i) => i !== ri && clash(shape, o, 2)) &&
+          !shown.some((o) => clash(shape, o, 2))
+        );
+      };
+      if (free(me.box)) {
+        shown.push(me);
+        names.push(el);
+      } else if (parts.length === 1 && free(above)) {
+        el.style.translate = `0px ${above.y - me.box.y}px`;
+        shown.push({ box: above, round: false });
+        names.push(el);
+      } else el.setAttribute("data-label-hidden", "true");
+    }
+  });
+
+  // 3. Pins (a place name that cannot be pressed is a name, not a mark): out from under rings,
+  // shown names and each other.
+  const isName = (el: HTMLElement) =>
+    el.dataset.markKind === "label" && el.dataset.markPressable !== "true";
+  const pinEls = [...root.querySelectorAll<HTMLElement>('[data-mark="pin"]')];
+  const pins = pinEls.filter((el) => !isName(el));
+  const marks: Shape[] = [];
+  for (const el of pins) {
+    const me: Shape = { box: boxOf(el), round: false };
+    const by = freeSpot(me, [...placed, ...shown, ...marks], 120);
+    move(el, by);
+    marks.push(by ? { ...me, box: shiftBox(me.box, by[0], by[1]) } : me);
+  }
+
+  // 4. Names that still touch a pin, then place names: hidden when they would sit under a mark or a shown name.
+  const stillShown: Shape[] = [];
+  for (const el of names) {
+    const me: Shape = { box: boxOf(el), round: false };
+    if (marks.some((o) => clash(me, o, 2))) el.setAttribute("data-label-hidden", "true");
+    else stillShown.push(me);
+  }
+  for (const el of pinEls.filter(isName)) {
+    const me: Shape = { box: boxOf(el), round: false };
+    if (me.box.w === 0) continue;
+    if ([...placed, ...marks, ...stillShown].some((o) => clash(me, o, 2)))
+      el.setAttribute("data-label-hidden", "true");
+    else stillShown.push(me);
+  }
+}
+
+/** Runs the spacing rule while the map is on screen: after it moves, zooms or changes size, and when the marks change. */
+function MarkSpacing({ marks }: { marks: string }) {
+  const { map, isLoaded } = useMap();
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    const root = map.getContainer();
+    let frame = 0;
+    const run = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => spreadMarks(root));
+    };
+    // A marker is added to the page a moment after the render that names it.
+    const later = window.setTimeout(run, 120);
+    run();
+    map.on("moveend", run);
+    map.on("zoomend", run);
+    map.on("resize", run);
+    map.on("idle", run);
+    return () => {
+      window.clearTimeout(later);
+      cancelAnimationFrame(frame);
+      map.off("moveend", run);
+      map.off("zoomend", run);
+      map.off("resize", run);
+      map.off("idle", run);
+    };
+  }, [map, isLoaded, marks]);
+  return null;
+}
+
+/*
  * A mark that opens something is a HeroUI Button with nothing of a button's look: the mark
  * inside it is the shape. Pointing at it, pressing it and focusing it each show (ui.md "Every
  * interactive element has every state").
@@ -621,6 +800,7 @@ function Cluster({
   const mix = c.bands ? BANDS.map((k) => `${band(k)} ${n(c.bands![k])}`).join(", ") : "";
   const ring = (
     <span
+      data-mark-part="ring"
       className={clsx(
         "grid place-items-center rounded-full shadow-overlay ring-2 ring-surface",
         // A height and a least width: a whole number sits in a circle, a rate widens it to a pill.
@@ -656,6 +836,7 @@ function Cluster({
   );
   const name = (
     <span
+      data-mark-part="label"
       className={clsx(
         "rounded-control bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-surface",
         wall ? "text-lg" : "text-xs",
@@ -669,6 +850,7 @@ function Cluster({
       {c.notes.map((note) => (
         <span
           key={note}
+          data-mark-part="label"
           className="rounded-control bg-overlay/90 px-1.5 type-caption whitespace-nowrap text-muted shadow-surface"
         >
           {note}
@@ -679,7 +861,7 @@ function Cluster({
   const base = c.label ?? t("oversight.map.cluster", { name: c.name, count: c.count, mix });
   const label = c.notes?.length ? `${base}. ${c.notes.join(". ")}` : base;
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-2" data-mark="cluster">
       {onPress ? (
         <Button
           aria-haspopup="dialog"
@@ -808,8 +990,16 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       document.removeEventListener("keydown", escape);
     };
   }, [pinned]);
+  // What the spacing rule reads (`spreadMarks`): where the mark is, what kind it is, and whether
+  // it can be pressed (a place name that can be pressed is a mark, one that cannot is a label).
+  const spacing = {
+    "data-mark": "pin",
+    "data-mark-kind": pin.kind,
+    "data-mark-pressable": onPress ? "true" : "false",
+  };
   const body = onPress ? (
     <Button
+      {...(pin.card ? {} : spacing)}
       aria-expanded={pin.card ? pinned : undefined}
       aria-haspopup="dialog"
       aria-label={pin.label}
@@ -823,7 +1013,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
       {mark}
     </Button>
   ) : (
-    <span aria-label={pin.label} role="img">
+    <span {...(pin.card ? {} : spacing)} aria-label={pin.label} className="block" role="img">
       {mark}
     </span>
   );
@@ -832,7 +1022,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
   // over the others). It is a picture of what the drawer holds: the mark's own name already says
   // it aloud; once tapped it carries the action that opens the drawer.
   return (
-    <span ref={holder} className="group/pin relative block">
+    <span ref={holder} {...spacing} className="group/pin relative block">
       {body}
       <span
         aria-hidden={pinned ? undefined : true}
@@ -885,8 +1075,7 @@ export function OversightMap({
   className,
   children,
 }: OversightMapProps) {
-  const { dir, band } = useI18n();
-  const { n } = useFmt();
+  const { dir } = useI18n();
   const { mode } = useMode();
   const [zoom, setZoom] = useState(view.zoom);
   // Too far out to tell an office's areas apart: one ring per office. The wall never zooms.
@@ -976,6 +1165,12 @@ export function OversightMap({
           />
         ) : null}
         {draw ? <DrawLayer draw={draw} /> : null}
+        <MarkSpacing
+          marks={`${grouped ? "w" : "a"}|${wall ? "wall" : "map"}|${[
+            ...shown.map((c) => c.id),
+            ...shownPins.map((p) => p.id),
+          ].join(",")}`}
+        />
         {names.map(pinMarker)}
         {shown.map((c) => (
           <Map.Marker key={`${grouped ? "w" : "a"}-${c.id}`} latitude={c.at[1]} longitude={c.at[0]}>
@@ -1010,28 +1205,6 @@ export function OversightMap({
         )}
         {children}
       </Map>
-      {/* Where nobody can point at a ring, each group's band mix is printed in words. */}
-      {wall && grouped ? (
-        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-control bg-overlay/90 p-3 text-lg leading-snug shadow-overlay">
-          {wide.map((c) => (
-            <li key={c.id}>
-              <p className="font-semibold">
-                {c.name} · {n(c.count)}
-              </p>
-              {c.bands ? (
-                <p className="flex flex-wrap gap-x-4 text-muted">
-                  {BANDS.filter((k) => c.bands![k] > 0).map((k) => (
-                    <span key={k} className="flex items-center gap-1.5 whitespace-nowrap">
-                      <BandShape band={k} />
-                      {n(c.bands![k])} {band(k)}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <p
         className={clsx(
           "absolute z-10 rounded-control bg-background/70 px-1.5 py-0.5 text-muted",

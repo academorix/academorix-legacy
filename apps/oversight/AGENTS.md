@@ -119,7 +119,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 - Sign-in is the sample official's button. Of board CcSignIn's states only "We couldn't sign you
   in" exists; a passkey, an expired invitation, a locked account and a second factor need a
   backend.
-- The wall is drawn for 1920 × 1080. Under 1280 px wide it becomes a page that scrolls.
+- The wall is drawn for 1920 × 1080. A screen between 1280 and 1700 px wide (a laptop) shows the same picture 1248 px tall and scrolls; under 1280 px wide it becomes a page that scrolls. The offices' band counts are printed under the map (`components/map/office-key.tsx`), never over it, and every list shows whole rows only. Marks keep clear of each other (`spreadMarks` in `components/map/oversight-map.tsx`: rings and pins slide to the nearest free place, a name that would sit under a mark gives way and comes back on hover or focus); no mark is ever hidden.
 - The register's rows can be selected (a bulk bar: Compare up to four, Plan visits one academy after another through the plan sheet), and "Add an academy" adds a sample applicant for the demo only: it joins the register's list and head, has an overview page and a drawer, and its scorecard, people, facilities and shared records do not exist; the overview, map and national view do not count it.
 - Appeals (`/cases/:caseId/appeal`), the enforcement ladder (`/cases/ladder`), Participation with its
   pathway view (`/participation`), the referral hand-off (`/safeguarding/referral`) and the call

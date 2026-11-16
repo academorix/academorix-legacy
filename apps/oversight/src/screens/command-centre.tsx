@@ -26,6 +26,7 @@ import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
 import { ActionLink } from "@/components/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
+import { OfficeBandKey } from "@/components/map/office-key";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useAddressValue } from "@/lib/address";
 import { useDrawers } from "@/lib/drawer";
@@ -51,7 +52,7 @@ function Counters({ data, wall }: { data: WallView; wall: boolean }) {
   const at = stale ? t("oversight.wall.atTime", { time: time(data.asOf.at) }) : null;
   const liveFrom = at ?? t("oversight.wall.liveFrom", { count: data.live.reportingAcademies });
   return (
-    <KpiTiles label={t("oversight.wall.counters")} layout={wall ? "stack" : "row"}>
+    <KpiTiles fill={wall} label={t("oversight.wall.counters")} layout={wall ? "stack" : "row"}>
       {wall ? (
         // On the wall the two live counters share one tile, under the line that says where they come from.
         <KpiTile wall label={liveFrom}>
@@ -185,6 +186,15 @@ function MapKey({ wall }: { wall: boolean }) {
   );
 }
 
+const PANEL = "min-w-0 rounded-surface bg-surface shadow-surface";
+/** On the wall the two lists share the column five to four and each shows whole rows only. */
+const WALL_PANEL = "flex min-h-0 flex-col overflow-hidden";
+/**
+ * A column that wraps: a row that does not fit moves to a second column outside the box, so the
+ * box shows whole rows and never a cut one.
+ */
+const WALL_ROWS = "flex min-h-0 flex-1 flex-col flex-wrap overflow-hidden";
+
 function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall: boolean }) {
   const { t } = useI18n();
   const { day, time } = useFmt();
@@ -195,7 +205,7 @@ function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall
       className={clsx(
         "relative grid items-center gap-x-3 gap-y-1 border-b border-separator last:border-b-0",
         wall
-          ? "grid-cols-[auto_minmax(0,1fr)_auto] px-5 py-2.5"
+          ? "w-full grid-cols-[auto_minmax(0,1fr)_auto] px-5 py-2.5"
           : "grid-cols-[auto_minmax(0,1fr)_auto] px-4 py-3",
       )}
     >
@@ -247,7 +257,7 @@ function AlertsFeed({
   const { t } = useI18n();
   const { n } = useFmt();
   return (
-    <section className="min-w-0 rounded-surface bg-surface shadow-surface">
+    <section className={clsx(PANEL, wall && WALL_PANEL, wall && "flex-[5_1_0%]")}>
       <header
         className={clsx(
           "flex flex-wrap items-baseline justify-between gap-2",
@@ -273,8 +283,8 @@ function AlertsFeed({
         </p>
       </header>
       {data.alerts.top.length ? (
-        <ul className={wall ? "mt-1" : "mt-2"}>
-          {data.alerts.top.slice(0, wall ? 4 : 5).map((a) => (
+        <ul className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)}>
+          {data.alerts.top.slice(0, wall ? 6 : 5).map((a) => (
             <AlertRow key={a.id} alert={a} now={now} wall={wall} />
           ))}
         </ul>
@@ -292,7 +302,7 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
   const { n } = useFmt();
   const done = data.inspectionsToday.filter((i) => i.status === "done").length;
   return (
-    <section className="min-w-0 rounded-surface bg-surface shadow-surface">
+    <section className={clsx(PANEL, wall && WALL_PANEL, wall && "flex-[4_1_0%]")}>
       <header
         className={clsx(
           "flex flex-wrap items-baseline justify-between gap-2",
@@ -310,12 +320,13 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
         </p>
       </header>
       {data.inspectionsToday.length ? (
-        <ul className={wall ? "mt-1" : "mt-2"}>
+        <ul className={clsx(wall ? "mt-1" : "mt-2", wall && WALL_ROWS)}>
           {data.inspectionsToday.map((i) => (
             <li
               key={i.id}
               className={clsx(
                 "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-separator last:border-b-0",
+                wall && "w-full",
                 wall ? "px-5 py-2.5" : "px-4 py-3",
               )}
             >
@@ -547,8 +558,8 @@ function WallBody({
   const { open } = useDrawers();
   const marks = useMapMarks(data);
   const map = (
-    <div className={clsx("flex min-w-0 flex-col gap-3", wall ? "xl:h-full" : "")}>
-      <div className={wall ? "h-[38rem] xl:h-auto xl:min-h-0 xl:flex-1" : "h-[26rem]"}>
+    <div className={clsx("flex min-w-0 flex-col gap-3", wall ? "xl:h-full xl:min-h-0" : "")}>
+      <div className={wall ? "h-[32rem] xl:h-auto xl:min-h-80 xl:flex-1" : "h-[26rem]"}>
         <LazyOversightMap
           ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
           clusters={marks.clusters}
@@ -564,6 +575,8 @@ function WallBody({
           }}
         />
       </div>
+      {/* Where nobody can point at a ring the offices are printed in words: beside the map, never over it. */}
+      {wall ? <OfficeBandKey offices={marks.wide} /> : null}
       <MapKey wall={wall} />
     </div>
   );
@@ -574,7 +587,7 @@ function WallBody({
         <div className="grid gap-4 xl:min-h-0 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,32rem)]">
           <Counters data={data} wall />
           {map}
-          <div className="flex flex-col gap-4 xl:min-h-0 xl:overflow-hidden">
+          <div className="flex flex-col gap-4 xl:min-h-0">
             <AlertsFeed data={data} now={session.now} wall />
             <InspectionsToday data={data} wall />
           </div>
@@ -617,7 +630,7 @@ export function WallScreen({ session }: { session: OversightSession }) {
   const navigate = useNavigate();
   const wall = useWall();
   return (
-    <div className="wall flex min-h-screen flex-col xl:h-screen xl:min-h-[48rem]">
+    <div className="wall flex min-h-screen flex-col xl:h-screen xl:min-h-[67.5rem] xl:max-[1699px]:min-h-[78rem]">
       {session.environment === "beta" ? <BetaStrip large /> : null}
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5 xl:min-h-0">
         <header className="flex flex-wrap items-center justify-between gap-4">

@@ -1299,3 +1299,21 @@ body {
 [data-required="true"] > .label::after {
   content: none;
 }
+
+/* A name the spacing rule gave way (components/map/oversight-map.tsx `spreadMarks`) comes back
+   while its mark is pointed at or has the keyboard focus, over the marks beside it. */
+.oversight-map [data-label-hidden="true"] {
+  visibility: hidden;
+}
+.oversight-map .maplibregl-marker:has(:hover) [data-label-hidden="true"],
+.oversight-map .maplibregl-marker:has(:focus-visible) [data-label-hidden="true"] {
+  visibility: visible;
+}
+
+/* Wall mode: chips read at 18 px too (the level of an alert, the state of a visit). */
+.wall .chip.chip {
+  min-height: calc(var(--spacing) * 8);
+}
+.wall .chip.chip .chip__label {
+  font-size: 1.125rem;
+}

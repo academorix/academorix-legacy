@@ -26,7 +26,9 @@
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
+    "format:check": "oxfmt -c ../../../.oxfmtrc.json --check .",
+    "pictures": "node scripts/pictures.mjs",
+    "pictures:approve": "node scripts/pictures.mjs --approve"
   },
   "dependencies": {
     "zod": "^4.6.6"
@@ -41,9 +43,12 @@
   },
   "devDependencies": {
     "@types/three": "0.170.0",
+    "playwright": "1.63.0",
+    "sharp": "0.35.5",
     "three": "0.170.0",
     "tsdown": "0.15.12",
     "typescript": "~6.0.3",
+    "vite": "^7.3.7",
     "vitest": "^4.1.11"
   }
 }

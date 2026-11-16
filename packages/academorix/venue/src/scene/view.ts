@@ -34,6 +34,8 @@ export interface ViewOptions {
   onHover?: (spaceId: string | null) => void;
   /** Called once per frame after rendering (labels, meters). */
   onFrame?: (view: VenueView) => void;
+  /** Pictures: water and caustics stand still, so the same model and pose give the same picture (T3). */
+  frozen?: boolean;
   /** Which spaces have their lights on at an hour (default: from dusk to 22:00, every lit space). */
   lightsOn?: (spaceId: string, hour: number, dark: number) => boolean;
 }
@@ -56,6 +58,10 @@ export interface VenueView {
   /** Lift the levels of every building apart (or stack them), or show one level alone. */
   setLevels(mode: { explode: boolean; isolate: number | null }): void;
   fitAll(): void;
+  /** Look at the whole venue from a compass-free pose: azimuth from the plan's down side, polar from straight up. */
+  setPose(azimuthDeg: number, polarDeg: number, target?: string | null): void;
+  /** Frames rendered since the last model was set (pictures wait for a few). */
+  framesSinceModel(): number;
   zoomBy(factor: number): void;
   resetNorth(): void;
   setQuality(q: Quality | "auto"): void;
@@ -128,6 +134,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
   let timeDirty = true;
   let disposed = false;
   let frameId = 0;
+  let framesSinceModel = 0;
   let tween: {
     t: number;
     dur: number;
@@ -172,7 +179,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const fov = (camera.fov * Math.PI) / 180;
     const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * camera.aspect));
-    const dist = Math.max(14, (sphere.radius / Math.sin(fit / 2)) * 0.92);
+    const dist = Math.max(14, (sphere.radius / Math.sin(fit / 2)) * 0.74);
     const pos = new THREE.Vector3(
       centre.x + dist * Math.sin(polar) * Math.sin(azimuth),
       centre.y + dist * Math.cos(polar),
@@ -351,7 +358,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     }
     const L = timeDirty ? lighting.update(hour, place) : lighting.state;
     timeDirty = false;
-    shared.uniforms.time.value = elapsed;
+    shared.uniforms.time.value = opts.frozen ? 0 : elapsed;
     for (const l of venue.lamps) {
       const want = lightsOn(l.spaceId, hour, L.lampDark) ? 1 : 0;
       l.level += (want - l.level) * Math.min(1, dt * 3.5);
@@ -394,6 +401,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     for (const s of venue.signs) s.emissiveIntensity = L.lampDark * 0.8;
     styleOutlines(dt);
     renderer.render(scene, camera);
+    framesSinceModel++;
     // frame rate: a smoothed figure, the measure in progress, and the guard that steps quality down
     if (dt > 0 && dt < 0.5) {
       const fps = 1 / dt;
@@ -467,6 +475,7 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
       applyLevels();
       flyTo(poseFor(venueBox(), (-22 * Math.PI) / 180, (58 * Math.PI) / 180), 0);
       guard.grace = 3;
+      framesSinceModel = 0;
       return { buildMs, counts };
     },
     setPlace(p) {
@@ -496,6 +505,11 @@ export function createVenueView(host: HTMLElement, opts: ViewOptions = {}): Venu
     fitAll() {
       flyTo(poseFor(venueBox(), currentAzimuth(), (58 * Math.PI) / 180), 0.9);
     },
+    setPose(az, polar, target = null) {
+      const box = target ? spaceBox(target) : null;
+      flyTo(poseFor(box ?? venueBox(), (az * Math.PI) / 180, (polar * Math.PI) / 180), 0);
+    },
+    framesSinceModel: () => framesSinceModel,
     zoomBy(f) {
       const off = camera.position.clone().sub(controls.target).multiplyScalar(f);
       flyTo({ target: controls.target.clone(), pos: controls.target.clone().add(off) }, 0.35);

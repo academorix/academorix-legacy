@@ -137,6 +137,15 @@ export const NAV: readonly NavEntry[] = [
         ],
       },
       {
+        id: "venue-bench",
+        label: "Venue bench", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/academy/facilities/venue-bench`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["venue", "3d", "plan", "digital twin", "shape", "developer", "bench", "checks"],
+      },
+      {
         id: "onboarding-funnel",
         label: "Onboarding funnel", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/reports/onboarding`,

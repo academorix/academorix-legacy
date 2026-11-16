@@ -8,6 +8,8 @@
 - Money is commerce's: a member hire is `pending_payment` until commerce confirms; a paid hire
   can't be cancelled here until it's refunded from its order.
 - Blocks are never deleted (`removed_at`).
+- A venue's shape (`venue_models`, `venue_versions`) is validated by `parseVenueModel` from `@academorix/venue` on
+  every write; a published version is never changed (restoring publishes a new one). The model holds places only.
 
 ## PII
 

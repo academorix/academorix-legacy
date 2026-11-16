@@ -29,7 +29,7 @@ function flatShape(outline: Vec2[], holes: MRect[], y: number) {
   return g;
 }
 
-/** A quad strip along a segment (world XZ), facing up. */
+/** A quad strip along a segment (world XZ), facing up whichever way the segment runs. */
 function strip(b: Batch, key: string, a: Vec2, c: Vec2, hw: number, y: number) {
   const dx = c[0] - a[0];
   const dz = c[1] - a[1];
@@ -37,10 +37,17 @@ function strip(b: Batch, key: string, a: Vec2, c: Vec2, hw: number, y: number) {
   const nx = -dz / len;
   const nz = dx / len;
   const p = (q: Vec2, s: number) => [q[0] + nx * hw * s, y, q[1] + nz * hw * s];
-  // order the corners so the face points up
-  const up = dx * nz - dz * nx < 0;
-  if (up) b.quad(key, p(a, 1), p(c, 1), p(c, -1), p(a, -1));
-  else b.quad(key, p(a, -1), p(c, -1), p(c, 1), p(a, 1));
+  const quad = [p(a, 1), p(c, 1), p(c, -1), p(a, -1)];
+  // The first triangle's normal (p1 - p0) x (p2 - p0) must point up (+y); reverse the corners if not.
+  const [p0, p1, p2] = quad as [number[], number[], number[]];
+  const ny = (p1[2]! - p0[2]!) * (p2[0]! - p0[0]!) - (p1[0]! - p0[0]!) * (p2[2]! - p0[2]!);
+  const [q0, q1, q2, q3] = (ny >= 0 ? quad : [...quad].reverse()) as [
+    number[],
+    number[],
+    number[],
+    number[],
+  ];
+  b.quad(key, q0, q1, q2, q3);
 }
 
 function centroid(pts: Vec2[]): Vec2 {

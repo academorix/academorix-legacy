@@ -19,6 +19,18 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    path under `/people/` set in `src/fixture/authorities.ts` only (`world.pictureOf`).
 6. **The demo extension is not the contract.** `api.demo` exists on the fixture adapter only.
 7. **Writes** carry an idempotency key (added by `useOversightWrite`) and replay on the same key.
+   The key belongs to the **intent**, not to the press: a form calls `useIntentKey()` when it opens
+   and passes `mutate(input, { intentKey })`, so a retry after a failure nobody saw replays the first
+   attempt instead of writing twice (the hook renews the key after a success and on `reset()`; a sheet
+   that is closed mounts a new one next time). A caller that passes nothing gets a fresh key per
+   call. A failed write never consumes the key (`docs/specs/oversight-api.md` 7.4).
+7a. **Calls are cancellable and editable records carry a revision.** Every call takes
+   `options?: { signal }` as its second argument (`useOversightRead` passes react-query's signal,
+   `mutate(input, { signal })` passes one to a write); an aborted call rejects with `CancelledError`,
+   which is not an `ApiError`, is never retried and is never shown as a failure. A read of an editable
+   record carries `revision`; its write sends it back and a stale one answers `aborted` with reason
+   `stale_revision` (7.5). Lists that page with a cursor are read with `useOversightInfiniteList`
+   (cursors are opaque: never read or build one).
 8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
 9. No import from `services/`, `apps/` or another package's `src/`.
 

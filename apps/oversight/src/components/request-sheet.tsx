@@ -5,7 +5,12 @@ import type {
   RequestScope,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useAcademies, useCreateRequest, useRequestOptions } from "@academorix/oversight-api/react";
+import {
+  useAcademies,
+  useCreateRequest,
+  useIntentKey,
+  useRequestOptions,
+} from "@academorix/oversight-api/react";
 import { Button, Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -67,6 +72,8 @@ function Form({
   const words = useRequestWords();
   const navigate = useNavigate();
   const create = useCreateRequest();
+  // One key for this form: a press after a failure nobody saw replays the first one, never asks twice.
+  const intent = useIntentKey();
   const academies = useAcademies({ limit: 100 });
 
   const [academyId, setAcademyId] = useState<string | null>(preset);
@@ -118,6 +125,7 @@ function Form({
         approverId: approverId ?? "",
       },
       {
+        intentKey: intent,
         onSuccess: (row) => {
           notify.success(t("oversight.requestNew.done", { id: row.id }));
           // In place of the form's address, so Back from the request does not open the form again.

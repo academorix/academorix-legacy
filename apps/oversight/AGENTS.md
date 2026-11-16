@@ -7,6 +7,12 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 1. **Screens use hooks from `@academorix/oversight-api/react` only.** Never an adapter, never
    `fetch`. Only `src/lib/backend.ts` imports the fixture and HTTP adapters
    (`scripts/check-no-fixtures.mjs`).
+1a. **Writes in a form use the form's intent key.** A sheet or page with a form calls `useIntentKey()`
+    where the form mounts and passes `mutate(input, { intentKey })` (see `components/case-open-sheet.tsx`
+    and `components/request-sheet.tsx`), so a retry after a network failure replays the first attempt
+    instead of duplicating it. An edit of a record that more than one official can change sends the
+    `revision` its read carried and treats `aborted` as "reload and decide again". A cancelled call
+    (`isCancelled`) is never shown as an error.
 2. **Never compute privacy or permission.** Print `Count`, `Rate` and `BandedCount` through
    `CountValue`, `RateValue` and `usePrivacyText`. Hide by `session.can.*` and row flags, never by
    the role name.
@@ -116,6 +122,11 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## Known gaps of the beta
 
+- The package now has cancellation, typed wire errors, intent keys, `revision` tokens on the edit-like
+  writes and cursor paging (`useOversightInfiniteList`), but the screens have not all adopted them yet:
+  only the open-a-case and new-request sheets use an intent key, no sheet sends a `revision` yet (the
+  pack publication sheet handles `aborted` from its own token), and the lists still ask for a bigger
+  `limit` (`useListPaging`, 100 at most) instead of a cursor. Later waves sweep them.
 - Added chains and connections (`components/settings/add-chain-sheet.tsx`, `add-connection-sheet.tsx`) are the demo's: a chain is a list of 2 to 6 steps and the rule that N steps need N different people, kept and shown beside the built-in six; a connection is asked, never answered (the card says Not connected and the day it was asked). No other system is called and no chain is used by a real approval. Alert rules (the Alerts button) and Compare versions (Standards) are read only sheets.
 
 - Every list and figure screen's Export (`components/export-menu.tsx`: register, overview, national view, compare, corrective actions, safeguarding, rulebook, officials and roles, approval chains) records one line in the exports log and one in the audit log through `recordReportExport`, then saves a CSV sample made on the device from what the screen shows (a cut or banded figure stays cut or banded; the safeguarding file is counts and times only). The server makes no file. The overview's Bands chart has its own menu (`components/figure-menu.tsx`: show as table, open the academies, download as CSV recorded as `export_bands`, how it is worked out).

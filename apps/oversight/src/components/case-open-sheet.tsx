@@ -6,7 +6,7 @@ import type {
   StandardKey,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useOpenCase, useOpenCaseOptions } from "@academorix/oversight-api/react";
+import { useIntentKey, useOpenCase, useOpenCaseOptions } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
@@ -56,6 +56,8 @@ function Form({
   const { n } = useFmt();
   const words = useCaseWords();
   const sentence = useTextRef();
+  // One key for this form: a press after a failure nobody saw replays the first one, never opens a second case.
+  const intent = useIntentKey();
 
   const [standardKey, setStandardKey] = useState<StandardKey | null>(null);
   const [origin, setOrigin] = useState<CaseOrigin | null>(null);
@@ -93,6 +95,7 @@ function Form({
         ...(ownerId ? { ownerId } : {}),
       },
       {
+        intentKey: intent,
         onSuccess: onDone,
         onError: (error) => {
           if (isPersonRefusal(error))

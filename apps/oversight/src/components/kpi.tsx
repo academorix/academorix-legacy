@@ -105,7 +105,11 @@ export function KpiTile({
       )}
     >
       <KPI.Header>
-        <KPI.Title className={clsx("min-w-0 text-balance", wall && "text-lg", menu && "pe-7")}>
+        <KPI.Title
+          className={clsx("min-w-0 text-balance", wall && "text-lg", menu && "pe-7")}
+          // The Pro title is a <dt> outside a <dl>: its own role says it is a term (axe dlitem).
+          role="term"
+        >
           {onPress ? (
             <Pressable
               className="after:absolute after:inset-0"

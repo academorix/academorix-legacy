@@ -1073,7 +1073,7 @@ function Pin({ pin, wall, onPress }: { pin: MapPin; wall: boolean; onPress?: () 
     ) : pin.kind === "label" ? (
       <span
         className={clsx(
-          "block rounded-control border border-transparent bg-overlay/85 px-1.5 py-0.5 type-label whitespace-nowrap text-muted",
+          "flex min-h-6 items-center rounded-control border border-transparent bg-overlay/85 px-1.5 type-label whitespace-nowrap text-muted",
           onPress &&
             "group-data-[hovered=true]/mark:border-foreground group-data-[hovered=true]/mark:text-foreground group-data-[pressed=true]/mark:border-mark",
         )}

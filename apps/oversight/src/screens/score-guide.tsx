@@ -312,7 +312,6 @@ export function ScoreGuideBody({
           >
             <Ltr>
               <BarChart
-                aria-label={t("oversight.scoreGuide.history")}
                 data={guide.history.map((m) => ({ month: monthName(m.month), score: m.score }))}
                 height={140}
               >

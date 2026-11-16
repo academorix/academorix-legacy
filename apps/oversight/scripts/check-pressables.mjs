@@ -8,7 +8,8 @@
  *   1. a raw `<button>` or `<a>`;
  *   2. an `onClick` (HeroUI and the shared pressable take `onPress`; a click handler on a `div`,
  *      `span`, `li`, `tr` or `td` is a clickable non-control);
- *   3. `role="button"` or `role="link"`, or a `tabIndex` of 0 or more, on an element of its own;
+ *   3. `role="button"` or `role="link"`, or a `tabIndex` of 0 or more, on an element of its own
+ *      (a named `role="region"` that scrolls may take focus: the keyboard scrolls it);
  *   4. the router's `<Link>` or `<NavLink>` (a link is the shared pressable, so it has the states).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -53,7 +54,15 @@ for (const file of files(join(app, "src"))) {
   const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, (m) => m.replace(/[^\n]/g, " "));
   const lineOf = (index) => code.slice(0, index).split("\n").length;
   for (const [pattern, message] of RULES)
-    for (const m of code.matchAll(pattern)) findings.push(`${rel}:${lineOf(m.index)}: ${message}`);
+    for (const m of code.matchAll(pattern)) {
+      // A box that scrolls takes focus so the keyboard can scroll it (axe scrollable-region-focusable):
+      // a `tabIndex={0}` on an element that is a named `role="region"` is that, not a pressable.
+      if (/tabIndex/.test(m[0])) {
+        const open = code.lastIndexOf("<", m.index);
+        if (/\brole="region"/.test(code.slice(open, m.index + m[0].length + 200))) continue;
+      }
+      findings.push(`${rel}:${lineOf(m.index)}: ${message}`);
+    }
 }
 
 if (findings.length) {

@@ -217,7 +217,6 @@ function History({ card }: { card: ScorecardView }) {
       >
         <div dir="ltr">
           <AreaChart
-            aria-label={t("oversight.scorecard.history")}
             data={card.history.map((m) => ({ month: month(m.month), score: m.score }))}
             height={200}
           >

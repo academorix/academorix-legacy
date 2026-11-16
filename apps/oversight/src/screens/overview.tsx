@@ -417,7 +417,6 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
               >
                 <Ltr>
                   <BarChart
-                    aria-label={t("oversight.overview.histogramLabel", { office })}
                     data={o.histogram.map((count, i) => ({ bin: BINS[i]!, count }))}
                     height={120}
                   >
@@ -692,7 +691,6 @@ function Trend({ data, session }: { data: OverviewView; session: OversightSessio
       >
         <Ltr>
           <AreaChart
-            aria-label={t("oversight.overview.trend")}
             data={data.trend.map((p) => ({ month: month(p.month), median: p.median }))}
             height={200}
           >

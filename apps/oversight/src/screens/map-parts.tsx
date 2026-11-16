@@ -94,8 +94,12 @@ export function FloatPanel({
       </header>
       {open ? (
         <div
+          aria-label={title}
           className="scroll-fade-y min-h-0 flex-1 overflow-y-auto border-t border-separator px-3 pt-3 pb-4"
           id={body}
+          role="region"
+          // A box that scrolls is reachable by keyboard (arrow keys scroll it once it has focus).
+          tabIndex={0}
         >
           {children}
         </div>

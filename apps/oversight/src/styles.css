@@ -770,6 +770,15 @@ body {
     }
   }
 
+  /* Words in a cell or standing alone in a list item: a target of at least 24 px (WCAG 2.5.8).
+     Links inside a sentence stay inline and are exempt. */
+  :is(.table__cell, [role="gridcell"]) .pressable.pressable.pressable.pressable--text,
+  li > .pressable.pressable.pressable.pressable--text {
+    display: inline-flex;
+    min-height: calc(var(--spacing) * 6);
+    align-items: center;
+  }
+
   /* Words in a line or a cell. */
   .pressable.pressable.pressable.pressable--text {
     text-underline-offset: 3px;

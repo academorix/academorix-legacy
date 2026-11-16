@@ -355,7 +355,6 @@ function Trend({ view }: { view: ParticipationView }) {
       >
         <div dir="ltr">
           <AreaChart
-            aria-label={t("oversight.participation.trend.title")}
             data={view.trend.map((p) => ({
               month: month(p.month),
               all: num(p.all),

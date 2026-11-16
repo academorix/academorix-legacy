@@ -185,10 +185,6 @@ export function AlertDrawerBody({ e }: { e: AlertEntity }) {
           >
             <Suspense fallback={<Skeleton className="h-[120px] w-full rounded-control" />}>
               <AlertHistoryChart
-                label={t("oversight.alerts.drawer.historyLabel", {
-                  from: day(d.history[0]!.weekOf),
-                  to: day(d.history[d.history.length - 1]!.weekOf),
-                })}
                 points={d.history.map((h, i) => ({
                   week:
                     i === d.history.length - 1

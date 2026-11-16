@@ -109,7 +109,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 14. **Cross-surface rules of 15 Nov (owner), swept over every screen.**
     - Every code is `components/code-field.tsx` (cells over one input; a code that arrives whole lands
-      one `--motion-instant` (80 ms) per cell, a caret in the next cell, a success wave, one shake on a wrong code, settled under
+      90 ms per cell (the owner's number, not a token; 0 under reduced motion), a caret in the next cell, a success wave, one shake on a wrong code, settled under
       reduced motion). No second code input.
     - A link that leaves the app is an `ActionLink newTab` (the arrow leaving a box after the words,
       mirrored in Arabic, new tab, "(opens in a new tab)" announced). No internal link carries it, and

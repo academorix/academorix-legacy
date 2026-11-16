@@ -11,8 +11,8 @@ import { motionMs } from "@/lib/motion";
  * screens"; brand system 05-motion). A code is a row of cells over ONE real input, so a pasted
  * code, a password manager and the platform's autofill work and a screen reader meets one field.
  *
- *   arrival   a code that comes in whole (pasted, filled in, shown) lands one cell at a time, one
- *             motion-instant (80 ms) apart; a typed character lands at once
+ *   arrival   a code that comes in whole (pasted, filled in, shown) lands one cell at a time, 90 ms
+ *             apart (the owner's number); a typed character lands at once
  *   caret     the cell that takes the next character shows the caret
  *   success   once the code is accepted the cells lift one after the other (a wave), then settle
  *             on the success mark
@@ -24,6 +24,8 @@ import { motionMs } from "@/lib/motion";
  * left to right in every language, so the row is isolated.
  */
 
+/** The owner's own number (15 Nov): digits land 90 ms apart. Not a motion token on purpose. */
+const GAP_MS = 90;
 const CELL = /^[A-Za-z0-9•]*$/;
 
 export type CodeState = "idle" | "success" | "wrong";
@@ -78,8 +80,8 @@ export function CodeField({
   }, [attempt]);
 
   let offset = 0;
-  // The stagger is the instant token (0 ms under reduced motion), never a number of its own.
-  const gap = motionMs("instant");
+  // The owner's 90 ms, except under reduced motion, where the motion tokens are 0 ms.
+  const gap = motionMs("instant") === 0 ? 0 : GAP_MS;
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>

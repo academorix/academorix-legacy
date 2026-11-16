@@ -73,6 +73,9 @@ export async function loadApi(): Promise<OversightApi> {
         basePath: apiUrl,
         fixture: { latencyMs: 120, storage: demoStorage(), idleTimeout: false },
       });
+      // A handle for the developer's console: `__oversightMock.cookies.clear()` ends the session as a
+      // cookie that expired would, `__oversightMock.server.inject(method, error)` makes a call fail.
+      Object.assign(window, { __oversightMock: mock });
       return createHttpOversightApi({ ...httpOptions, fetch: mock });
     }
     return createHttpOversightApi(httpOptions);

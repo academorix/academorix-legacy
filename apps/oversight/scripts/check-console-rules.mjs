@@ -38,7 +38,10 @@ const ALLOWED = {
     ],
   ],
   table: [
-    ["src/components/data-table.tsx", "the shared fixed table (HeroUI Table, cards on a phone)"],
+    [
+      "src/components/kit-console/summary-table.tsx",
+      "SummaryTable, the shared fixed table (HeroUI Table, cards on a phone)",
+    ],
     ["src/components/kit-console/resource-table.tsx", "the shared list table"],
     [
       "src/components/print-sheet.tsx",
@@ -122,7 +125,7 @@ const advice = {
   toggles: "Put X.Control inside X.Content (see scripts/check-toggles.mjs in the console).",
   notices: "Use Notice from @/components/notice.",
   platform:
-    "table -> DataTable / ResourceTable · toast -> notify (@/lib/notify) · hex -> theme tokens · fetch -> hooks of @academorix/oversight-api/react",
+    "table -> SummaryTable / ResourceTable · toast -> notify (@/lib/notify) · hex -> theme tokens · fetch -> hooks of @academorix/oversight-api/react",
 };
 for (const [rule, list] of Object.entries(problems)) {
   const name = `check-${rule}`;

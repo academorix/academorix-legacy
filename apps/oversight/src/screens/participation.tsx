@@ -23,7 +23,7 @@ import { useSearchParams } from "react-router";
 
 import { OfficialLine } from "@/components/case-kit";
 import { ChartFigure } from "@/components/chart-figure";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { KpiTile, KpiTiles } from "@/components/kpi";
@@ -198,19 +198,19 @@ function SportAgeTable({ view }: { view: ParticipationView }) {
       total: table.total,
     },
   ];
-  const columns: Column<TableRow>[] = [
-    { id: "sport", header: t("oversight.participation.table.sport"), render: (r) => r.label },
+  const columns: SummaryColumn<TableRow>[] = [
+    { id: "sport", header: t("oversight.participation.table.sport"), cell: (r) => r.label },
     ...table.bands.map((b, i) => ({
       id: b,
       header: t(`oversight.age.${b}`),
       align: "end" as const,
-      render: (r: TableRow) => <CountValue value={r.cells[i]!} />,
+      cell: (r: TableRow) => <CountValue value={r.cells[i]!} />,
     })),
     {
       id: "total",
       header: t("oversight.participation.table.total"),
       align: "end",
-      render: (r) => <CountValue value={r.total} />,
+      cell: (r) => <CountValue value={r.total} />,
     },
   ];
   const place = view.applied.scope
@@ -229,7 +229,7 @@ function SportAgeTable({ view }: { view: ParticipationView }) {
       }
       title={t("oversight.participation.table.title")}
     >
-      <DataTable
+      <SummaryTable
         caption={t("oversight.participation.table.title")}
         columns={columns}
         getRowId={(r) => r.id}
@@ -406,25 +406,25 @@ function Retention({ view }: { view: ParticipationView }) {
     ...r.rows.map((x) => ({ ...x, id: x.areaId, label: names.area(x.areaId) })),
     { ...r.all, id: "all", label: t("oversight.participation.retention.all") },
   ];
-  const columns: Column<Row>[] = [
-    { id: "region", header: t("oversight.participation.retention.region"), render: (x) => x.label },
+  const columns: SummaryColumn<Row>[] = [
+    { id: "region", header: t("oversight.participation.retention.region"), cell: (x) => x.label },
     {
       id: "joined",
       header: t("oversight.participation.retention.joined"),
       align: "end",
-      render: (x) => <CountValue value={x.joined} />,
+      cell: (x) => <CountValue value={x.joined} />,
     },
     {
       id: "after6",
       header: t("oversight.participation.retention.after6"),
       align: "end",
-      render: (x) => <RateValue value={x.after6} />,
+      cell: (x) => <RateValue value={x.after6} />,
     },
     {
       id: "after12",
       header: t("oversight.participation.retention.after12"),
       align: "end",
-      render: (x) => <RateValue value={x.after12} />,
+      cell: (x) => <RateValue value={x.after12} />,
     },
   ];
   return (
@@ -434,7 +434,7 @@ function Retention({ view }: { view: ParticipationView }) {
           month: format.date(r.cohort, { month: "long", year: "numeric" }),
         })}
       </p>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.participation.retention.title")}
         columns={columns}
         getRowId={(x) => x.id}
@@ -450,31 +450,31 @@ function Exports({ session }: { session: OversightSession }) {
   const { date, time, n } = useFmt();
   const exports = useReportExports();
   type Row = NonNullable<typeof exports.data>["items"][number];
-  const columns: Column<Row>[] = [
+  const columns: SummaryColumn<Row>[] = [
     {
       id: "report",
       header: t("oversight.reports.exports.col.report"),
-      render: (r) => td(`oversight.report.${r.titleKey}.title`, r.titleKey),
+      cell: (r) => td(`oversight.report.${r.titleKey}.title`, r.titleKey),
     },
     {
       id: "when",
       header: t("oversight.reports.exports.col.when"),
-      render: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
+      cell: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
     },
     {
       id: "who",
       header: t("oversight.reports.exports.col.who"),
-      render: (r) => <OfficialLine official={r.by} />,
+      cell: (r) => <OfficialLine official={r.by} />,
     },
     {
       id: "format",
       header: t("oversight.reports.exports.col.format"),
-      render: (r) => r.format.toUpperCase(),
+      cell: (r) => r.format.toUpperCase(),
     },
     {
       id: "suppression",
       header: t("oversight.reports.exports.col.suppression"),
-      render: (r) =>
+      cell: (r) =>
         r.suppression === null
           ? t("oversight.reports.exports.noChildren")
           : r.suppression.underFloor + r.suppression.hidden === 0
@@ -497,7 +497,7 @@ function Exports({ session }: { session: OversightSession }) {
               })}
             </p>
             {mine.length ? (
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.participation.exports.title")}
                 columns={columns}
                 getRowId={(r) => r.id}

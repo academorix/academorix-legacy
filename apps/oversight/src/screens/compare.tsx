@@ -4,7 +4,7 @@ import { useAcademies, useCompare } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleXmark, Xmark } from "@gravity-ui/icons";
 import { useSearchParams } from "react-router";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -98,21 +98,21 @@ function ColumnHead({ c, onRemove }: { c: CompareColumn; onRemove: () => void })
 
 function Group({ title, view, rows }: { title: string; view: CompareView; rows: readonly Row[] }) {
   const { t, text } = useI18n();
-  const columns: Column<Row>[] = [
+  const columns: SummaryColumn<Row>[] = [
     {
       id: "measure",
       header: t("oversight.compare.col.measure"),
-      render: (r) => <span className="text-sm font-medium">{r.label}</span>,
+      cell: (r) => <span className="text-sm font-medium">{r.label}</span>,
     },
-    ...view.columns.map((c): Column<Row> => ({
+    ...view.columns.map((c): SummaryColumn<Row> => ({
       id: c.academy.id,
       header: text(c.academy.name),
-      render: (r) => r.cell(c),
+      cell: (r) => r.cell(c),
     })),
   ];
   return (
     <Panel title={title}>
-      <DataTable
+      <SummaryTable
         caption={title}
         columns={columns}
         getRowId={(r) => r.id}

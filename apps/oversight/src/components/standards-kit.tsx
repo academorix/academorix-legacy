@@ -4,12 +4,13 @@ import type {
   StandardRenewal,
   StandardVerifier,
 } from "@academorix/oversight-api";
-import { CircleCheck, Clock, Eye, Pencil, PencilToSquare, Rocket } from "@gravity-ui/icons";
+import { Eye, PencilToSquare } from "@gravity-ui/icons";
 import { Tabs } from "@heroui/react";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { ToneChip } from "@/components/kit";
+import { LifecycleChip, StatusChip, type Lifecycle } from "@/components/kit-console/status-chip";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useSessionContext } from "@/lib/session";
@@ -20,25 +21,23 @@ import { useSessionContext } from "@/lib/session";
  * tabs that hold the packs and the rulebook as two parts of one section.
  */
 
-type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+const PACK = { foreign: { tone: "default", icon: Eye } } as const;
 
-const PACK: Record<PackStatus, { tone: "success" | "warning" | "accent" | "default"; icon: Icon }> =
-  {
-    in_force: { tone: "success", icon: CircleCheck },
-    draft: { tone: "default", icon: Pencil },
-    awaiting_approval: { tone: "warning", icon: Clock },
-    published: { tone: "accent", icon: Rocket },
-    foreign: { tone: "default", icon: Eye },
-  };
+/** A pack's status as the shared lifecycle chip (draft, active, pending, published); another authority's pack has its own look. */
+const PACK_LIFECYCLE: Record<Exclude<PackStatus, "foreign">, Lifecycle> = {
+  in_force: "active",
+  draft: "draft",
+  awaiting_approval: "pending",
+  published: "published",
+};
 
 export function PackStatusChip({ status }: { status: PackStatus }) {
   const { t } = useI18n();
-  return (
-    <ToneChip
-      icon={PACK[status].icon}
-      label={t(`oversight.standards.status.${status}`)}
-      tone={PACK[status].tone}
-    />
+  const label = t(`oversight.standards.status.${status}`);
+  return status === "foreign" ? (
+    <StatusChip icon={PACK.foreign.icon} label={label} tone={PACK.foreign.tone} />
+  ) : (
+    <LifecycleChip label={label} status={PACK_LIFECYCLE[status]} />
   );
 }
 

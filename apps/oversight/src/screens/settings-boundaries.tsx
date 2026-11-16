@@ -16,7 +16,7 @@ import { Button, Label, Switch } from "@heroui/react";
 import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -370,32 +370,32 @@ function List({ view }: { view: BoundariesView }) {
   const fail = useFail("oversight.settings.error.");
   const stack = useSettingsStack();
   const [removing, setRemoving] = useState<BoundarySet | null>(null);
-  const columns: Column<BoundarySet>[] = [
+  const columns: SummaryColumn<BoundarySet>[] = [
     {
       id: "file",
       header: t("oversight.settings.boundaries.col.file"),
-      render: (s) => <Ltr>{s.fileName}</Ltr>,
+      cell: (s) => <Ltr>{s.fileName}</Ltr>,
     },
     {
       id: "shapes",
       header: t("oversight.settings.boundaries.col.shapes"),
-      render: (s) => n(s.shapes),
+      cell: (s) => n(s.shapes),
     },
     {
       id: "when",
       header: t("oversight.settings.boundaries.col.when"),
-      render: (s) => `${date(s.importedAt)} ${time(s.importedAt)}`,
+      cell: (s) => `${date(s.importedAt)} ${time(s.importedAt)}`,
     },
     {
       id: "by",
       header: t("oversight.settings.boundaries.col.by"),
-      render: (s) => <PersonLine person={s.by} />,
+      cell: (s) => <PersonLine person={s.by} />,
     },
     {
       id: "actions",
       header: t("oversight.settings.boundaries.col.actions"),
       align: "end",
-      render: (s) =>
+      cell: (s) =>
         view.can.import ? (
           <IconButton
             label={t("oversight.settings.boundaries.remove", { name: s.fileName })}
@@ -430,7 +430,7 @@ function List({ view }: { view: BoundariesView }) {
           aside={<span className="text-sm text-muted">{n(view.own.length)}</span>}
           title={t("oversight.settings.boundaries.yours")}
         >
-          <DataTable
+          <SummaryTable
             caption={t("oversight.settings.boundaries.yours")}
             columns={columns}
             getRowId={(s) => s.id}

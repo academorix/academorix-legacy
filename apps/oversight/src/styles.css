@@ -590,7 +590,7 @@ body {
 }
 @layer components {
   :is(:root[data-density="compact"], :root[data-density="dense"]) {
-    /* Table cells and heads: padding and type step (the rows of ResourceTable and DataTable). */
+    /* Table cells and heads: padding and type step (the rows of ResourceTable and SummaryTable). */
     :is(.table__cell, .table__column) {
       padding-block: var(--density-row-py);
       padding-inline: var(--density-cell-px);

@@ -10,7 +10,7 @@ import { CircleCheck, CircleDashed, CircleMinus, Clock } from "@gravity-ui/icons
 
 import { CredentialChip } from "@/components/academy-kit";
 import { Ltr } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { PersonAvatar, QueryState, ToneChip, usePrivacyText } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -64,7 +64,7 @@ const REGISTER = {
   not_required: { tone: "default", icon: CircleDashed },
 } as const;
 
-function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
+function useColumns(page: AcademyPage): SummaryColumn<AcademyStaffMember>[] {
   const { t, td, text } = useI18n();
   const { date } = useFmt();
   const branch = (id: string | undefined) => {
@@ -75,7 +75,7 @@ function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
     {
       id: "member",
       header: t("oversight.people.col.member"),
-      render: (m) => (
+      cell: (m) => (
         <span className="flex min-w-44 items-center gap-2.5">
           <PersonAvatar person={m} />
           <span className="min-w-0">
@@ -95,15 +95,15 @@ function useColumns(page: AcademyPage): Column<AcademyStaffMember>[] {
         </span>
       ),
     },
-    ...CREDENTIALS.map((key): Column<AcademyStaffMember> => ({
+    ...CREDENTIALS.map((key): SummaryColumn<AcademyStaffMember> => ({
       id: key,
       header: t(`oversight.credential.${key}`),
-      render: (m) => <Credential credential={m.credentials[key]} />,
+      cell: (m) => <Credential credential={m.credentials[key]} />,
     })),
     {
       id: "register",
       header: t("oversight.people.col.register"),
-      render: (m) => {
+      cell: (m) => {
         const r = m.coachRegister;
         return (
           <span className="flex flex-col items-start gap-0.5">
@@ -172,7 +172,7 @@ function Staff({ view, page }: { view: AcademyStaffView; page: AcademyPage }) {
       </p>
       {view.items.length ? (
         <>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.academy.tab.people")}
             columns={columns}
             getRowId={(m) => m.id}

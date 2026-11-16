@@ -29,7 +29,7 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
 import { PersonAvatar, QueryState } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -271,11 +271,11 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
   return (
     <QueryState query={access} rows={10}>
       {(view) => {
-        const columns: Column<AccessOfficial>[] = [
+        const columns: SummaryColumn<AccessOfficial>[] = [
           {
             id: "official",
             header: t("oversight.access.col.official"),
-            render: (o) => (
+            cell: (o) => (
               <span className="flex min-w-0 items-center gap-2.5">
                 <PersonAvatar person={o.official} />
                 <span className="min-w-0 leading-tight">
@@ -297,7 +297,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
           {
             id: "roles",
             header: t("oversight.access.col.roles"),
-            render: (o) => (
+            cell: (o) => (
               <span className="flex flex-wrap gap-1">
                 {[o.role, ...o.extraRoles].map((r) => (
                   <Chip key={r} size="sm" variant="soft">
@@ -310,12 +310,12 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
           {
             id: "reach",
             header: t("oversight.access.col.reach"),
-            render: (o) => reachText(o.reach, authority),
+            cell: (o) => reachText(o.reach, authority),
           },
           {
             id: "signIn",
             header: t("oversight.access.col.signIn"),
-            render: (o) =>
+            cell: (o) =>
               o.status === "waiting_approval" ? (
                 <StateChip label={t("oversight.access.status.waiting_approval")} tone="waiting" />
               ) : o.blocked ? (
@@ -338,7 +338,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
           {
             id: "active",
             header: t("oversight.access.col.lastActive"),
-            render: (o) =>
+            cell: (o) =>
               o.status === "removal_waiting" ? (
                 <StateChip label={t("oversight.access.status.removal_waiting")} tone="waiting" />
               ) : o.lastActiveAt === null ? (
@@ -355,7 +355,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             id: "actions",
             header: t("oversight.access.col.actions"),
             align: "end",
-            render: (o) =>
+            cell: (o) =>
               o.can.remove || o.can.remind ? (
                 <MenuButton
                   label={t("oversight.access.more", { name: text(o.official.name) })}
@@ -414,11 +414,11 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
             group: i === 0 ? t(`oversight.access.group.${g.key}`) : null,
           })),
         );
-        const matrix: Column<MatrixRow>[] = [
+        const matrix: SummaryColumn<MatrixRow>[] = [
           {
             id: "ability",
             header: t("oversight.access.matrix.ability"),
-            render: (r) => (
+            cell: (r) => (
               <span className="block min-w-52">
                 {r.group ? (
                   <span className="block text-xs font-semibold text-muted">{r.group}</span>
@@ -430,10 +430,10 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
               </span>
             ),
           },
-          ...view.roles.map(({ role, people }): Column<MatrixRow> => ({
+          ...view.roles.map(({ role, people }): SummaryColumn<MatrixRow> => ({
             id: role,
             header: `${roleName(role)} · ${n(people)}`,
-            render: (r) => <Cell cell={r.cells[role as AccessRole]} />,
+            cell: (r) => <Cell cell={r.cells[role as AccessRole]} />,
           })),
         ];
         const attention = view.attention;
@@ -533,7 +533,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
               aside={<span className="text-sm text-muted">{n(view.officials.length)}</span>}
               title={t("oversight.access.officials")}
             >
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.access.officials")}
                 columns={columns}
                 getRowId={(o) => o.official.id}
@@ -561,7 +561,7 @@ export function OfficialsSection({ session }: { session: OversightSession }) {
               aside={<span className="text-sm text-muted">{n(view.roles.length)}</span>}
               title={t("oversight.access.roles")}
             >
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.access.roles")}
                 columns={matrix}
                 getRowId={(r) => r.ability}

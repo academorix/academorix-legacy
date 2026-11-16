@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
  * preference, never a page's, and every screen works in all three. It is one token set that
  * `styles.css` mirrors as `--density-*` on `<html data-density>` (`density.test.ts` fails when the
  * two drift): spacing between stacked parts, control height, list and menu row height, card padding
- * and the type step, and table cell padding. Tables (`ResourceTable`, `DataTable`), cards, lists,
+ * and the type step, and table cell padding. Tables (`ResourceTable`, `SummaryTable`), cards, lists,
  * menus and drawer bodies read the tokens, so a screen never hard-codes padding that density owns.
  * The choice is kept on this browser only, like light / dark and the language (`public/boot.js`
  * applies it before first paint); it is set in the account menu.

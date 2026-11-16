@@ -16,7 +16,7 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import {
@@ -40,7 +40,7 @@ import { useTextRef } from "@/lib/text-ref";
  * are the pages of those sections, cut to the academy. No row names a child.
  */
 
-function useVisitColumns(): Column<InspectionRow>[] {
+function useVisitColumns(): SummaryColumn<InspectionRow>[] {
   const { t, td, text } = useI18n();
   const { date } = useFmt();
   const findings = useFindingsText();
@@ -48,7 +48,7 @@ function useVisitColumns(): Column<InspectionRow>[] {
     {
       id: "date",
       header: t("oversight.academy.visits.col.date"),
-      render: (row) => (
+      cell: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "inspection", id: row.id }}>
             {date(row.date)} <span dir="ltr">{row.time}</span>
@@ -62,22 +62,22 @@ function useVisitColumns(): Column<InspectionRow>[] {
     {
       id: "kind",
       header: t("oversight.academy.visits.col.kind"),
-      render: (row) => td(`oversight.visit.kind.${row.kind}`, row.kind),
+      cell: (row) => td(`oversight.visit.kind.${row.kind}`, row.kind),
     },
     {
       id: "branch",
       header: t("oversight.academy.visits.col.branch"),
-      render: (row) => text(row.branch.name),
+      cell: (row) => text(row.branch.name),
     },
     {
       id: "inspector",
       header: t("oversight.academy.visits.col.inspector"),
-      render: (row) => <PersonLine person={row.inspector} />,
+      cell: (row) => <PersonLine person={row.inspector} />,
     },
     {
       id: "status",
       header: t("oversight.academy.visits.col.status"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           <VisitChip status={row.status} />
           {row.problem ? (
@@ -96,7 +96,7 @@ function useVisitColumns(): Column<InspectionRow>[] {
     {
       id: "findings",
       header: t("oversight.academy.visits.col.findings"),
-      render: (row) => (row.status === "done" ? findings(row.findings) : null),
+      cell: (row) => (row.status === "done" ? findings(row.findings) : null),
     },
   ];
 }
@@ -123,7 +123,7 @@ export function InspectionsTab({
           title={t("oversight.academy.visits.title")}
         >
           {data.items.length ? (
-            <DataTable
+            <SummaryTable
               caption={t("oversight.academy.visits.title")}
               columns={columns}
               getRowId={(row) => row.id}
@@ -147,7 +147,7 @@ export function InspectionsTab({
   );
 }
 
-function useCaseColumns(): Column<CaseRow>[] {
+function useCaseColumns(): SummaryColumn<CaseRow>[] {
   const { t } = useI18n();
   const { date } = useFmt();
   const words = useCaseWords();
@@ -156,7 +156,7 @@ function useCaseColumns(): Column<CaseRow>[] {
     {
       id: "case",
       header: t("oversight.drawer.case.label"),
-      render: (row) => (
+      cell: (row) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "case", id: row.id }}>
             <Ltr>{row.id}</Ltr>
@@ -171,7 +171,7 @@ function useCaseColumns(): Column<CaseRow>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex min-w-40 flex-col items-start gap-1">
           <span>{words.standard(row.standardKey)}</span>
           {row.gate ? <GateChip /> : null}
@@ -181,7 +181,7 @@ function useCaseColumns(): Column<CaseRow>[] {
     {
       id: "step",
       header: t("oversight.cases.col.step"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           <CaseStepChip step={row.step} />
           {row.measure ? (
@@ -198,7 +198,7 @@ function useCaseColumns(): Column<CaseRow>[] {
     {
       id: "deadline",
       header: t("oversight.cases.col.deadline"),
-      render: (row) => (
+      cell: (row) => (
         <span className="block space-y-0.5">
           {row.nextDeadline ? (
             <DeadlineLine deadline={row.nextDeadline} />
@@ -216,7 +216,7 @@ function useCaseColumns(): Column<CaseRow>[] {
     {
       id: "owner",
       header: t("oversight.cases.col.owner"),
-      render: (row) => <OfficialLine official={row.owner} />,
+      cell: (row) => <OfficialLine official={row.owner} />,
     },
   ];
 }
@@ -234,7 +234,7 @@ export function CasesTab({ page }: { page: AcademyPage }) {
           title={t("oversight.academy.cases.title")}
         >
           {data.items.length ? (
-            <DataTable
+            <SummaryTable
               caption={t("oversight.academy.cases.title")}
               columns={columns}
               getRowId={(row) => row.id}

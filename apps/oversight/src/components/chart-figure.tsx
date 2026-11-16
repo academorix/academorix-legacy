@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { DataTable } from "@/components/data-table";
+import { SummaryTable } from "@/components/kit-console/summary-table";
 import type { ExportTable, useSurfaceExport } from "@/components/export-menu";
 import { FigureMenu } from "@/components/figure-menu";
 import { useI18n } from "@/lib/i18n";
@@ -127,13 +127,13 @@ export function ChartFigure({
     >
       <div id={bodyId}>
         {asTable ? (
-          <DataTable
+          <SummaryTable
             caption={t("oversight.chart.table", { figure: title })}
             columns={table.head.map((header, i) => ({
               id: `c${i}`,
               header,
               align: i === 0 ? ("start" as const) : ("end" as const),
-              render: (row: { cells: readonly string[] }) => (
+              cell: (row: { cells: readonly string[] }) => (
                 <span className={i === 0 ? undefined : "tabular-nums"}>{row.cells[i]}</span>
               ),
             }))}

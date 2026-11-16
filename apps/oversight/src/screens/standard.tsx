@@ -11,7 +11,7 @@ import { useParams } from "react-router";
 
 import { RequirementChip } from "@/components/academy-kit";
 import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import {
   AsOfLine,
@@ -311,11 +311,11 @@ function Versions({ comparison }: { comparison: StandardComparison }) {
   const { date } = useFmt();
   const sentence = useTextRef();
   type Row = StandardComparison["rows"][number];
-  const columns: Column<Row>[] = [
+  const columns: SummaryColumn<Row>[] = [
     {
       id: "field",
       header: t("oversight.standards.versions.field"),
-      render: (r) => td(`oversight.standards.cmpField.${r.field}`, r.field),
+      cell: (r) => td(`oversight.standards.cmpField.${r.field}`, r.field),
     },
     {
       id: "before",
@@ -324,7 +324,7 @@ function Versions({ comparison }: { comparison: StandardComparison }) {
         from: date(comparison.from.inForceFrom),
         to: date(comparison.from.to),
       }),
-      render: (r) => sentence("oversight.standards.", r.before),
+      cell: (r) => sentence("oversight.standards.", r.before),
     },
     {
       id: "after",
@@ -332,12 +332,12 @@ function Versions({ comparison }: { comparison: StandardComparison }) {
         version: comparison.to.version,
         from: date(comparison.to.inForceFrom),
       }),
-      render: (r) => sentence("oversight.standards.", r.after),
+      cell: (r) => sentence("oversight.standards.", r.after),
     },
     {
       id: "change",
       header: t("oversight.standards.versions.change"),
-      render: (r) =>
+      cell: (r) =>
         r.changed ? (
           <ToneChip icon={PencilToSquare} label={t("oversight.standards.changed")} tone="accent" />
         ) : (
@@ -347,7 +347,7 @@ function Versions({ comparison }: { comparison: StandardComparison }) {
   ];
   return (
     <Panel title={t("oversight.standards.versions.title")}>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.standards.versions.title")}
         columns={columns}
         getRowId={(r) => r.field}

@@ -13,7 +13,7 @@ import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { AsOfLine, Loading, Panel, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
@@ -122,7 +122,7 @@ function PackCard({
   );
 }
 
-function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
+function useColumns(view: StandardPackView): SummaryColumn<PackStandardRow>[] {
   const { t } = useI18n();
   const { n } = useFmt();
   const words = useStandardWords();
@@ -135,7 +135,7 @@ function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      render: (row) => (
+      cell: (row) => (
         <span className="flex min-w-56 flex-col items-start gap-0.5">
           {row.canOpen ? (
             <Pressable href={`/standards/${encodeURIComponent(row.id)}`} look="text">
@@ -159,12 +159,12 @@ function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
     {
       id: "evidence",
       header: t("oversight.standards.col.evidence"),
-      render: (row) => words.source(row.source),
+      cell: (row) => words.source(row.source),
     },
     {
       id: "renewal",
       header: t("oversight.standards.col.renewal"),
-      render: (row) => words.renewal(row.renewal),
+      cell: (row) => words.renewal(row.renewal),
     },
     ...(foreign
       ? []
@@ -173,7 +173,7 @@ function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
             id: "points",
             header: t("oversight.standards.col.points"),
             align: "end" as const,
-            render: (row: PackStandardRow) =>
+            cell: (row: PackStandardRow) =>
               row.weight === null ? null : (
                 <span className="tabular-nums">
                   {n(row.weight)}{" "}
@@ -187,7 +187,7 @@ function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
     {
       id: "gate",
       header: t("oversight.standard.gate"),
-      render: (row) =>
+      cell: (row) =>
         row.gate ? (
           <GateChip />
         ) : (
@@ -197,7 +197,7 @@ function useColumns(view: StandardPackView): Column<PackStandardRow>[] {
     {
       id: "verifier",
       header: t("oversight.standards.col.verifier"),
-      render: (row) => words.verifiers(row.verifiers),
+      cell: (row) => words.verifiers(row.verifiers),
     },
   ];
 }
@@ -211,7 +211,7 @@ function PillarGroup({
 }: {
   group: PackGroup;
   rows: readonly PackStandardRow[];
-  columns: readonly Column<PackStandardRow>[];
+  columns: readonly SummaryColumn<PackStandardRow>[];
   isExpanded: boolean;
   onExpandedChange: (open: boolean) => void;
 }) {
@@ -241,7 +241,7 @@ function PillarGroup({
       </Disclosure.Heading>
       <Disclosure.Content>
         <Disclosure.Body className="px-3 pt-0 pb-3">
-          <DataTable
+          <SummaryTable
             caption={t("oversight.scorecard.standardsOf", { pillar: name })}
             columns={columns}
             getRowId={(s) => s.id}
@@ -505,7 +505,7 @@ function PackPanel({ view, onDraft }: { view: StandardPackView; onDraft: () => v
             why={t("oversight.standards.noMatch.why")}
           />
         ) : foreign ? (
-          <DataTable
+          <SummaryTable
             caption={text(pack.name)}
             columns={columns}
             getRowId={(s) => s.id}

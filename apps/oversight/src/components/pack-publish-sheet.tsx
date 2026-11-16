@@ -13,7 +13,7 @@ import { useSearchParams } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
 import { OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, DayField } from "@/components/fields";
 import { AsOfLine, Fact, Facts, Loading, ToneChip } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
@@ -51,11 +51,11 @@ function ChangesTable({ view }: { view: PackPublishView }) {
   const { t } = useI18n();
   const words = useStandardWords();
   const sentence = useTextRef();
-  const columns: Column<PackChange>[] = [
+  const columns: SummaryColumn<PackChange>[] = [
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      render: (c) => (
+      cell: (c) => (
         <span className="block min-w-44">
           {words.title(c)}
           <span className="block font-mono text-xs font-normal text-muted" dir="ltr">
@@ -67,24 +67,22 @@ function ChangesTable({ view }: { view: PackPublishView }) {
     {
       id: "before",
       header: t("oversight.standards.publish.versionCol", { version: view.against }),
-      render: (c) => sentence("oversight.standards.", c.before),
+      cell: (c) => sentence("oversight.standards.", c.before),
     },
     {
       id: "after",
       header: t("oversight.standards.publish.versionCol", { version: view.pack.version }),
-      render: (c) => (
-        <span className="font-medium">{sentence("oversight.standards.", c.after)}</span>
-      ),
+      cell: (c) => <span className="font-medium">{sentence("oversight.standards.", c.after)}</span>,
     },
     {
       id: "effect",
       header: t("oversight.standards.publish.effectCol"),
-      render: (c) => sentence("oversight.standards.", c.effect),
+      cell: (c) => sentence("oversight.standards.", c.effect),
     },
   ];
   return (
     <div className="space-y-3">
-      <DataTable
+      <SummaryTable
         caption={t("oversight.standards.publish.whatChanges")}
         columns={columns}
         getRowId={(c) => `${c.key}-${c.field}`}

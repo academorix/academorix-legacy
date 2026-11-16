@@ -12,7 +12,7 @@ import { Copy, CircleXmark } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { StandardsTabs } from "@/components/standards-kit";
@@ -136,11 +136,11 @@ function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
     l.drawnAs.kind === "areas" && l.drawnAs.level !== undefined
       ? areaWords.level(l.drawnAs.level)
       : t(`oversight.gisRules.drawnAs.${l.drawnAs.kind}`);
-  const columns: Column<GisLayerRule>[] = [
+  const columns: SummaryColumn<GisLayerRule>[] = [
     {
       id: "layer",
       header: t("oversight.gisRules.col.layer"),
-      render: (l) => (
+      cell: (l) => (
         <span className="block space-y-1">
           <span className="block">{t(`oversight.gisRules.layer.${l.id}`)}</span>
           {l.visibleToYou ? null : (
@@ -151,11 +151,11 @@ function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
         </span>
       ),
     },
-    { id: "drawn", header: t("oversight.gisRules.col.drawnAs"), render: drawn },
+    { id: "drawn", header: t("oversight.gisRules.col.drawnAs"), cell: drawn },
     {
       id: "source",
       header: t("oversight.gisRules.col.source"),
-      render: (l) => (
+      cell: (l) => (
         <span className="text-muted">
           {t(`oversight.gisRules.source.${l.source}`, { authority })}
         </span>
@@ -164,22 +164,22 @@ function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
     {
       id: "level",
       header: t("oversight.gisRules.col.level"),
-      render: (l) => <PrivacyLetter level={l.level} />,
+      cell: (l) => <PrivacyLetter level={l.level} />,
     },
     {
       id: "audience",
       header: t("oversight.gisRules.col.audience"),
-      render: (l) => t(`oversight.gisRules.audience.${l.audience}`, { authority }),
+      cell: (l) => t(`oversight.gisRules.audience.${l.audience}`, { authority }),
     },
     {
       id: "refresh",
       header: t("oversight.gisRules.col.refresh"),
-      render: (l) => t(`oversight.gisRules.refresh.${l.refresh}`, { authority }),
+      cell: (l) => t(`oversight.gisRules.refresh.${l.refresh}`, { authority }),
     },
     {
       id: "exchange",
       header: t("oversight.gisRules.col.exchange"),
-      render: (l) => t(`oversight.gisRules.exchange.${l.exchange}`, { authority }),
+      cell: (l) => t(`oversight.gisRules.exchange.${l.exchange}`, { authority }),
     },
   ];
   return (
@@ -187,7 +187,7 @@ function Layers({ rules, authority }: { rules: GisRules; authority: string }) {
       <p className="mb-3 text-sm text-muted">
         {t("oversight.gisRules.layers.count", { count: n(rules.layers.length) })}
       </p>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.gisRules.layers.title")}
         columns={columns}
         getRowId={(l) => l.id}
@@ -266,25 +266,25 @@ function Example({ rules, authority }: { rules: GisRules; authority: string }) {
         return t("oversight.gisRules.example.noHexagon");
     }
   };
-  const columns: Column<GisWorkedCell>[] = [
+  const columns: SummaryColumn<GisWorkedCell>[] = [
     {
       id: "cell",
       header: t("oversight.gisRules.example.col.cell"),
-      render: (c) => <Ltr>{c.cell}</Ltr>,
+      cell: (c) => <Ltr>{c.cell}</Ltr>,
     },
     {
       id: "athletes",
       header: t("oversight.gisRules.example.col.athletes"),
       align: "end",
-      render: (c) => <span className="tabular-nums">{n(c.athletes)}</span>,
+      cell: (c) => <span className="tabular-nums">{n(c.athletes)}</span>,
     },
     {
       id: "living",
       header: t("oversight.gisRules.example.col.living"),
       align: "end",
-      render: (c) => <span className="tabular-nums">{n(c.childrenLiving)}</span>,
+      cell: (c) => <span className="tabular-nums">{n(c.childrenLiving)}</span>,
     },
-    { id: "shows", header: t("oversight.gisRules.example.col.shows"), render: shows },
+    { id: "shows", header: t("oversight.gisRules.example.col.shows"), cell: shows },
   ];
   const under = cell(ex.hiddenBecause.underFloor);
   const hidden = cell(ex.hiddenBecause.hidden);
@@ -292,7 +292,7 @@ function Example({ rules, authority }: { rules: GisRules; authority: string }) {
   return (
     <Panel title={t("oversight.gisRules.example.title", { count: n(ex.cells.length), name: area })}>
       <p className="mb-3 text-xs text-muted">{t("oversight.gisRules.example.sample")}</p>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.gisRules.example.title", { count: n(ex.cells.length), name: area })}
         columns={columns}
         getRowId={(c) => c.cell}
@@ -402,18 +402,18 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
   const { date, list } = useFmt();
   const ex = rules.exchange;
   const out = useMemo(() => ex.out.map((f) => ({ id: f })), [ex.out]);
-  const columns: Column<{ id: GisExchangeFormat }>[] = [
+  const columns: SummaryColumn<{ id: GisExchangeFormat }>[] = [
     {
       id: "format",
       header: t("oversight.gisRules.out.col.format"),
-      render: (f) => (
+      cell: (f) => (
         <span className="whitespace-nowrap">{t(`oversight.gisRules.format.${f.id}`)}</span>
       ),
     },
     {
       id: "carries",
       header: t("oversight.gisRules.out.col.carries"),
-      render: (f) => <span className="font-normal">{t(`oversight.gisRules.carries.${f.id}`)}</span>,
+      cell: (f) => <span className="font-normal">{t(`oversight.gisRules.carries.${f.id}`)}</span>,
     },
   ];
   const sample = ex.geojsonSample;
@@ -444,7 +444,7 @@ function Exchange({ rules, authority }: { rules: GisRules; authority: string }) 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title={t("oversight.gisRules.out.title", { authority })}>
           <div className="space-y-3">
-            <DataTable
+            <SummaryTable
               caption={t("oversight.gisRules.out.title", { authority })}
               columns={columns}
               getRowId={(f) => f.id}

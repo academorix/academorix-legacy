@@ -23,7 +23,7 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards } from "@/components/fields";
 import { Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
@@ -91,11 +91,11 @@ function GroupBlock({
         inReview: n(group.inReview),
       });
 
-  const columns: Column<AcademyRequirementRow>[] = [
+  const columns: SummaryColumn<AcademyRequirementRow>[] = [
     {
       id: "requirement",
       header: t("oversight.academySide.req.col.requirement"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block min-w-0">
           <span className="block font-medium">{line(r.title)}</span>
           {r.detail ? (
@@ -107,7 +107,7 @@ function GroupBlock({
     {
       id: "pillar",
       header: t("oversight.academySide.req.col.pillar"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block">
           {r.pillar ? td(`oversight.pillar.${r.pillar}`, "") : ""}
           <span className="block text-xs text-muted">
@@ -116,11 +116,11 @@ function GroupBlock({
         </span>
       ),
     },
-    { id: "due", header: t("oversight.academySide.req.col.due"), render: (r) => due(r.due) },
+    { id: "due", header: t("oversight.academySide.req.col.due"), cell: (r) => due(r.due) },
     {
       id: "state",
       header: t("oversight.academySide.req.col.status"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block">
           <SideState
             label={td(`oversight.academySide.req.state.${r.state}`, "")}
@@ -144,7 +144,7 @@ function GroupBlock({
       id: "action",
       header: t("oversight.academySide.req.col.action"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         r.action === "none" ? null : r.action === "see_sent" ? (
           <ActionLink href="/academy-side/share">
             {t("oversight.academySide.req.action.seeSent")}
@@ -167,7 +167,7 @@ function GroupBlock({
       title={title}
     >
       {rows.length > 0 ? (
-        <DataTable
+        <SummaryTable
           caption={title}
           columns={columns}
           getRowId={(r) => r.id}

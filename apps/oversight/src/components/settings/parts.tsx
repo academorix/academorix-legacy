@@ -1,9 +1,8 @@
 import { isApiError, type AccessRole } from "@academorix/oversight-api";
-import { CircleCheck, CircleDashed, CircleExclamation, Clock } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 
-import { ToneChip } from "@/components/kit";
+import { LifecycleChip, type Lifecycle } from "@/components/kit-console/status-chip";
 import { OverlaySheet, type OverlayWidth } from "@/components/overlay";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -147,16 +146,15 @@ export type StateTone = "done" | "waiting" | "problem" | "off";
 
 /** A status as a shape and a word, never colour alone. */
 export function StateChip({ tone, label }: { tone: StateTone; label: string }) {
-  return tone === "done" ? (
-    <ToneChip icon={CircleCheck} label={label} tone="success" />
-  ) : tone === "waiting" ? (
-    <ToneChip icon={Clock} label={label} tone="warning" />
-  ) : tone === "problem" ? (
-    <ToneChip icon={CircleExclamation} label={label} tone="danger" />
-  ) : (
-    <ToneChip icon={CircleDashed} label={label} tone="default" />
-  );
+  return <LifecycleChip label={label} status={STATE_LIFECYCLE[tone]} />;
 }
+
+const STATE_LIFECYCLE: Record<StateTone, Lifecycle> = {
+  done: "active",
+  waiting: "pending",
+  problem: "failed",
+  off: "inactive",
+};
 
 /**
  * How a refused write is said: the catalogue message for the server's reason

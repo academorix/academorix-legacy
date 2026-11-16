@@ -91,6 +91,10 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - A page in the rail opens with `PageShell` (`list`, or `document` for a form or a text to
       read) and one `PageHeader`; a page with no place in the rail (an academy, a case, a
       request, a shared record, the minister's report) opens with `SubPageHeader`.
+    - A fixed, read-only table (a few rows of a figure, a comparison, a chart's "Show as table") is
+      `SummaryTable` (the console's name and props: `columns` of `{ id, header, cell, align }`; local copy
+      in `kit-console/summary-table.tsx`, with the row action and phone-scroll additions). Never a raw
+      `<table>` or a hand-built HeroUI `Table` (`scripts/check-console-rules.mjs`).
     - A list of records is `ResourceTable`: the page owns search, filters, sort and the page
       size (`useListPaging(tableId)`), because every list is paged, filtered and sorted by the
       server. A header is `sortable` only when the call can order by it; never sort rows in a

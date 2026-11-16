@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { SideState, useAcademyLine, useAcademySideContext } from "@/components/academy-side-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { SeverityChip, useFieldWords } from "@/components/field-kit";
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit";
@@ -104,11 +104,11 @@ export function AcademySideFindingsScreen() {
   const { date, n } = useFmt();
   const words = useFieldWords();
   const findings = useAcademyFindings();
-  const columns: Column<AcademyFindingRow>[] = [
+  const columns: SummaryColumn<AcademyFindingRow>[] = [
     {
       id: "finding",
       header: t("oversight.academySide.findings.col.finding"),
-      render: (f) => (
+      cell: (f) => (
         <Pressable
           className="block min-w-0 text-start font-medium"
           href={`/academy-side/findings/${f.id}`}
@@ -124,12 +124,12 @@ export function AcademySideFindingsScreen() {
     {
       id: "severity",
       header: t("oversight.academySide.findings.col.severity"),
-      render: (f) => <SeverityChip severity={f.severity} />,
+      cell: (f) => <SeverityChip severity={f.severity} />,
     },
     {
       id: "by",
       header: t("oversight.academySide.findings.col.replyBy"),
-      render: (f) => (
+      cell: (f) => (
         <span className="block">
           {date(f.replyBy)}
           {f.state === "needs_reply" ? (
@@ -143,7 +143,7 @@ export function AcademySideFindingsScreen() {
     {
       id: "state",
       header: t("oversight.academySide.findings.col.status"),
-      render: (f) => <StateChip row={f} />,
+      cell: (f) => <StateChip row={f} />,
     },
   ];
   return (
@@ -163,7 +163,7 @@ export function AcademySideFindingsScreen() {
               />
             ) : (
               <Panel title={t("oversight.academySide.findings.list")}>
-                <DataTable
+                <SummaryTable
                   caption={t("oversight.academySide.findings.list")}
                   columns={columns}
                   getRowId={(f) => f.id}

@@ -16,7 +16,7 @@ import { Button, Chip, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText, DayField } from "@/components/fields";
 import { PersonAvatar, PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -283,12 +283,12 @@ function Entry({ entry }: { entry: AuditEntry }) {
   const roleName = useRoleName();
   const words = useAdminText("oversight.audit.text.");
   const [isOpen, setOpen] = useState(false);
-  const changeColumns: Column<AuditChange>[] = [
-    { id: "field", header: t("oversight.audit.entry.field"), render: (c) => words(c.field) },
+  const changeColumns: SummaryColumn<AuditChange>[] = [
+    { id: "field", header: t("oversight.audit.entry.field"), cell: (c) => words(c.field) },
     {
       id: "before",
       header: t("oversight.audit.entry.before"),
-      render: (c) => (
+      cell: (c) => (
         <span className="text-muted">
           {c.before ? words(c.before) : t("oversight.audit.entry.notSet")}
         </span>
@@ -297,7 +297,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
     {
       id: "after",
       header: t("oversight.audit.entry.after"),
-      render: (c) => (
+      cell: (c) => (
         <span className="font-medium">
           {c.after ? words(c.after) : t("oversight.audit.entry.notSet")}
         </span>
@@ -385,7 +385,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
       {isOpen ? (
         <div className="mt-2 ms-[4rem] space-y-2 rounded-control bg-surface-secondary p-3 text-sm">
           {entry.changes?.length ? (
-            <DataTable
+            <SummaryTable
               caption={t("oversight.audit.entry.changes")}
               columns={changeColumns}
               getRowId={(c) => c.field.key}

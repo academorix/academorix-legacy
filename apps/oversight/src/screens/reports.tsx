@@ -19,7 +19,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, QueryState, ToneChip } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { MenuButton } from "@/components/menu-button";
@@ -186,11 +186,11 @@ function Scheduled({
   const words = useReportWords();
   const editions = useEditionNames();
   const when = (iso: string) => t("oversight.reports.when", { date: day(iso), time: time(iso) });
-  const columns: Column<ScheduledReport>[] = [
+  const columns: SummaryColumn<ScheduledReport>[] = [
     {
       id: "report",
       header: t("oversight.reports.scheduled.col.report"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <span className="font-semibold">{words.title(r.titleKey)}</span>
           <span className="block text-xs font-normal text-muted">
@@ -215,7 +215,7 @@ function Scheduled({
     {
       id: "often",
       header: t("oversight.reports.scheduled.col.often"),
-      render: (r) =>
+      cell: (r) =>
         r.schedule.every === "month"
           ? t("oversight.reports.scheduled.monthly", {
               day: n(r.schedule.dayOfMonth),
@@ -229,7 +229,7 @@ function Scheduled({
     {
       id: "to",
       header: t("oversight.reports.scheduled.col.to"),
-      render: (r) => (
+      cell: (r) => (
         <span className="flex flex-col items-start gap-1">
           {r.recipients.map((o) => (
             <OfficialLine key={o.id} official={o} />
@@ -240,17 +240,17 @@ function Scheduled({
     {
       id: "format",
       header: t("oversight.reports.scheduled.col.format"),
-      render: (r) => r.format.toUpperCase(),
+      cell: (r) => r.format.toUpperCase(),
     },
     {
       id: "next",
       header: t("oversight.reports.scheduled.col.next"),
-      render: (r) => when(r.nextSend),
+      cell: (r) => when(r.nextSend),
     },
     {
       id: "last",
       header: t("oversight.reports.scheduled.col.last"),
-      render: (r) => {
+      cell: (r) => {
         if (!r.lastSend) return t("oversight.reports.scheduled.notSent");
         const retried = r.lastSend.retried;
         return retried ? (
@@ -284,7 +284,7 @@ function Scheduled({
       id: "actions",
       header: t("oversight.reports.scheduled.col.actions"),
       align: "end",
-      render: (r) => {
+      cell: (r) => {
         const title = words.title(r.titleKey);
         const open = reportTarget(r.reportId);
         return open || r.canRemove ? (
@@ -328,7 +328,7 @@ function Scheduled({
       title={t("oversight.reports.scheduled.title")}
     >
       {rows.length ? (
-        <DataTable
+        <SummaryTable
           caption={t("oversight.reports.scheduled.title")}
           columns={columns}
           getRowId={(r) => r.id}
@@ -463,26 +463,26 @@ function Exports() {
   const { n, date, time } = useFmt();
   const words = useReportWords();
   const exports = useReportExports();
-  const columns: Column<ReportExport>[] = [
+  const columns: SummaryColumn<ReportExport>[] = [
     {
       id: "when",
       header: t("oversight.reports.exports.col.when"),
-      render: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
+      cell: (r) => t("oversight.reports.when", { date: date(r.at), time: time(r.at) }),
     },
     {
       id: "who",
       header: t("oversight.reports.exports.col.who"),
-      render: (r) => <OfficialLine official={r.by} />,
+      cell: (r) => <OfficialLine official={r.by} />,
     },
     {
       id: "report",
       header: t("oversight.reports.exports.col.report"),
-      render: (r) => words.title(r.titleKey),
+      cell: (r) => words.title(r.titleKey),
     },
     {
       id: "suppression",
       header: t("oversight.reports.exports.col.suppression"),
-      render: (r) =>
+      cell: (r) =>
         r.suppression === null
           ? t("oversight.reports.exports.noChildren")
           : r.suppression.underFloor + r.suppression.hidden === 0
@@ -495,7 +495,7 @@ function Exports() {
     {
       id: "format",
       header: t("oversight.reports.exports.col.format"),
-      render: (r) => r.format.toUpperCase(),
+      cell: (r) => r.format.toUpperCase(),
     },
   ];
   return (
@@ -513,7 +513,7 @@ function Exports() {
           title={t("oversight.reports.exports.title")}
         >
           {d.items.length ? (
-            <DataTable
+            <SummaryTable
               caption={t("oversight.reports.exports.title")}
               columns={columns}
               getRowId={(r) => r.id}

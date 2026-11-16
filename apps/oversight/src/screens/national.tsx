@@ -10,7 +10,7 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -69,7 +69,7 @@ function useDifferenceText() {
   };
 }
 
-function useColumns(authority: string): Column<Row>[] {
+function useColumns(authority: string): SummaryColumn<Row>[] {
   const { t, list } = { ...useI18n(), list: useFmt().list };
   const { n } = useFmt();
   const names = useNames();
@@ -78,7 +78,7 @@ function useColumns(authority: string): Column<Row>[] {
     {
       id: "unit",
       header: t("oversight.national.col.unit"),
-      render: (r) =>
+      cell: (r) =>
         r.officeId === "all" ? (
           <span className="font-semibold">{t("oversight.national.all", { authority })}</span>
         ) : (
@@ -96,18 +96,18 @@ function useColumns(authority: string): Column<Row>[] {
       id: "academies",
       header: t("oversight.national.col.academies"),
       align: "end",
-      render: (r) => <span className="tabular-nums">{n(r.academies)}</span>,
+      cell: (r) => <span className="tabular-nums">{n(r.academies)}</span>,
     },
     {
       id: "median",
       header: t("oversight.national.col.median"),
       align: "end",
-      render: (r) => <span className="tabular-nums">{n(r.median)}</span>,
+      cell: (r) => <span className="tabular-nums">{n(r.median)}</span>,
     },
     {
       id: "bands",
       header: t("oversight.national.col.bands"),
-      render: (r) => (
+      cell: (r) => (
         <div className="w-40" aria-label="">
           <BandsBar compact mix={r.bands} />
         </div>
@@ -117,25 +117,25 @@ function useColumns(authority: string): Column<Row>[] {
       id: "late",
       header: t("oversight.national.col.late"),
       align: "end",
-      render: (r) => <span className="tabular-nums">{n(r.lateReports)}</span>,
+      cell: (r) => <span className="tabular-nums">{n(r.lateReports)}</span>,
     },
     {
       id: "overdue",
       header: t("oversight.national.col.overdue"),
       align: "end",
-      render: (r) => <span className="tabular-nums">{n(r.correctiveOverdue)}</span>,
+      cell: (r) => <span className="tabular-nums">{n(r.correctiveOverdue)}</span>,
     },
     {
       id: "cases",
       header: t("oversight.national.col.cases"),
       align: "end",
-      render: (r) => <span className="tabular-nums">{n(r.openCases)}</span>,
+      cell: (r) => <span className="tabular-nums">{n(r.openCases)}</span>,
     },
     {
       id: "open",
       header: t("oversight.national.col.actions"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         r.officeId === "all" ? null : (
           <Button
             aria-label={t("oversight.national.openFor", { name: names.office(r.officeId) })}
@@ -156,7 +156,7 @@ function Offices({ data, session }: { data: NationalView; session: OversightSess
   const rows: Row[] = [...data.offices, { ...data.total, officeId: "all", areaIds: [] }];
   return (
     <Panel title={t("oversight.national.offices")}>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.national.offices")}
         columns={columns}
         getRowId={(r) => r.officeId}

@@ -22,7 +22,7 @@ import { Segment } from "@heroui-pro/react/segment";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards } from "@/components/fields";
 import { QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -210,11 +210,11 @@ function AddressBlock({ settings }: { settings: BrandSettings }) {
   const fail = useFail("oversight.settings.error.");
   const a = settings.address;
   const live = a.steps.every((s) => s.state === "done");
-  const records: Column<BrandSettings["address"]["records"][number]>[] = [
+  const records: SummaryColumn<BrandSettings["address"]["records"][number]>[] = [
     {
       id: "record",
       header: t("oversight.settings.brand.address.record"),
-      render: (r) => (
+      cell: (r) => (
         <span>
           {r.type} · <Ltr>{r.name}</Ltr>
         </span>
@@ -223,12 +223,12 @@ function AddressBlock({ settings }: { settings: BrandSettings }) {
     {
       id: "value",
       header: t("oversight.settings.brand.address.value"),
-      render: (r) => <Ltr>{r.value}</Ltr>,
+      cell: (r) => <Ltr>{r.value}</Ltr>,
     },
     {
       id: "found",
       header: t("oversight.settings.brand.address.found"),
-      render: (r) => (
+      cell: (r) => (
         <StateChip
           label={t(
             r.found
@@ -267,7 +267,7 @@ function AddressBlock({ settings }: { settings: BrandSettings }) {
           </li>
         ))}
       </ol>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.settings.brand.address.records")}
         columns={records}
         getRowId={(r) => `${r.type}-${r.name}`}

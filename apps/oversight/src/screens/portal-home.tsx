@@ -6,7 +6,7 @@ import type { ComponentType, SVGProps } from "react";
 import { useNavigate } from "react-router";
 
 import { PremisesChip } from "@/components/academy-kit";
-import { DataTable } from "@/components/data-table";
+import { SummaryTable } from "@/components/kit-console/summary-table";
 import {
   AsOfLine,
   BandChip,
@@ -148,13 +148,13 @@ function Requirements({ home }: { home: PortalHome }) {
           <KpiTile label={t("oversight.portal.status.in_review")} value={n(r.inReview)} />
           <KpiTile label={t("oversight.portal.status.self_declared")} value={n(r.selfDeclared)} />
         </KpiTiles>
-        <DataTable
+        <SummaryTable
           caption={t("oversight.portal.requirements.title", { authority: words.authority })}
           columns={[
             {
               id: "requirement",
               header: t("oversight.portal.requirements.col.requirement"),
-              render: (item) => (
+              cell: (item) => (
                 <span className="block min-w-40">
                   <span className="block font-medium">{nameOf(item)}</span>
                   <span className="block text-xs font-normal text-muted">
@@ -166,12 +166,12 @@ function Requirements({ home }: { home: PortalHome }) {
             {
               id: "status",
               header: t("oversight.portal.requirements.col.status"),
-              render: (item) => <StatusChip status={item.status} />,
+              cell: (item) => <StatusChip status={item.status} />,
             },
             {
               id: "needs",
               header: t("oversight.portal.requirements.col.needs"),
-              render: (item) => {
+              cell: (item) => {
                 const action = item.action
                   ? td(`oversight.portal.action.${item.action}`, item.action)
                   : null;

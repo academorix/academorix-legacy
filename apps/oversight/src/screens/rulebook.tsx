@@ -20,7 +20,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Ltr, OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
 import { AsOfLine, Fact, Facts, Loading, Panel, QueryState, ToneChip } from "@/components/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
@@ -216,24 +216,24 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
     );
 
   type Office = RuleDraft["impact"]["byOffice"][number];
-  const columns: Column<Office>[] = [
+  const columns: SummaryColumn<Office>[] = [
     {
       id: "office",
       header: t("oversight.scope.label"),
-      render: (o) => names.office(o.officeId),
+      cell: (o) => names.office(o.officeId),
     },
     {
       id: "academies",
       header: t("oversight.nav.academies"),
       align: "end",
-      render: (o) =>
+      cell: (o) =>
         t("oversight.rulebook.draft.of", { count: n(o.academies), total: n(o.ofAcademies) }),
     },
     {
       id: "sessions",
       header: t("oversight.rulebook.draft.sessions"),
       align: "end",
-      render: (o) =>
+      cell: (o) =>
         t("oversight.rulebook.draft.of", { count: n(o.sessions), total: n(o.ofSessions) }),
     },
   ];
@@ -312,7 +312,7 @@ function DraftPage({ rule, onBack }: { rule: RuleView; onBack: () => void }) {
             </ul>
           </Panel>
           <Panel title={t("oversight.rulebook.draft.byOffice")}>
-            <DataTable
+            <SummaryTable
               caption={t("oversight.rulebook.draft.byOffice")}
               columns={columns}
               getRowId={(o) => o.officeId}
@@ -474,11 +474,11 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
       })
     : null;
 
-  const columns: Column<RuleRow>[] = [
+  const columns: SummaryColumn<RuleRow>[] = [
     {
       id: "rule",
       header: t("oversight.rulebook.col.rule"),
-      render: (r) => (
+      cell: (r) => (
         <Pressable
           isSelected={r.id === ruleId}
           label={t("oversight.rulebook.open", {
@@ -495,7 +495,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
     {
       id: "title",
       header: t("oversight.rulebook.col.title"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block min-w-0 sm:min-w-52">
           <span className="font-medium">
             {td(`oversight.rulebook.title.${r.titleKey}`, r.titleKey)}
@@ -509,12 +509,12 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
     {
       id: "version",
       header: t("oversight.rulebook.col.version"),
-      render: (r) => <Ltr>{t("oversight.rulebook.v", { version: r.version })}</Ltr>,
+      cell: (r) => <Ltr>{t("oversight.rulebook.v", { version: r.version })}</Ltr>,
     },
     {
       id: "applies",
       header: t("oversight.rulebook.col.applies"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block">
           {t("oversight.standards.academiesWord", { academies: r.appliesTo.academies })}
           <span className="block text-xs text-muted">{ruleText(r.appliesTo.scope)}</span>
@@ -524,7 +524,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
     {
       id: "status",
       header: t("oversight.rulebook.col.status"),
-      render: (r) =>
+      cell: (r) =>
         r.status === "draft" ? (
           <Pressable
             label={t("oversight.rulebook.openDraft", { version: r.draftVersion ?? 0 })}
@@ -566,7 +566,7 @@ export function RulebookScreen({ session }: { session: OversightSession }) {
             >
               <Panel title={t("oversight.rulebook.rules")}>
                 <div className="space-y-3">
-                  <DataTable
+                  <SummaryTable
                     caption={t("oversight.rulebook.rules")}
                     columns={columns}
                     getRowId={(r) => r.id}

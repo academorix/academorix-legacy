@@ -3,7 +3,7 @@ import { useReferralHandoff } from "@academorix/oversight-api/react";
 import { ArrowRight, Check, CircleXmark } from "@gravity-ui/icons";
 
 import { Ltr } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { Panel, QueryState, SafetyValue } from "@/components/kit";
@@ -160,17 +160,17 @@ function Seen({ view, session }: { view: ReferralHandoff; session: OversightSess
   const names = useNames();
   const authority = text(session.authority.name);
   type Row = ReferralHandoff["byOffice"][number];
-  const columns: Column<Row>[] = [
+  const columns: SummaryColumn<Row>[] = [
     {
       id: "office",
       header: t("oversight.referral.seen.office"),
-      render: (r) => names.office(r.officeId),
+      cell: (r) => names.office(r.officeId),
     },
     {
       id: "referrals",
       header: t("oversight.referral.seen.referrals"),
       align: "end",
-      render: (r) => <SafetyValue value={r.referrals30Days} />,
+      cell: (r) => <SafetyValue value={r.referrals30Days} />,
     },
   ];
   return (
@@ -185,7 +185,7 @@ function Seen({ view, session }: { view: ReferralHandoff; session: OversightSess
         </p>
       </div>
       {view.byOffice.length ? (
-        <DataTable
+        <SummaryTable
           caption={t("oversight.referral.seen", { authority })}
           columns={columns}
           getRowId={(r) => r.officeId}
@@ -202,26 +202,26 @@ function Seen({ view, session }: { view: ReferralHandoff; session: OversightSess
 
 function Clocks({ view, session }: { view: ReferralHandoff; session: OversightSession }) {
   const { t, text } = useI18n();
-  const columns: Column<ReferralClock>[] = [
+  const columns: SummaryColumn<ReferralClock>[] = [
     {
       id: "severity",
       header: t("oversight.referral.clocks.severity"),
-      render: (c) => t(`oversight.safeguarding.severity.${c.severity}`),
+      cell: (c) => t(`oversight.safeguarding.severity.${c.severity}`),
     },
     {
       id: "triage",
       header: t("oversight.referral.clocks.triage"),
-      render: (c) => t("oversight.referral.clocks.hours", { hours: c.triageHours }),
+      cell: (c) => t("oversight.referral.clocks.hours", { hours: c.triageHours }),
     },
     {
       id: "report",
       header: t("oversight.referral.clocks.report"),
-      render: (c) => t("oversight.referral.clocks.afterTriage", { hours: c.referralHours }),
+      cell: (c) => t("oversight.referral.clocks.afterTriage", { hours: c.referralHours }),
     },
   ];
   return (
     <Panel title={t("oversight.referral.clocks")}>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.referral.clocks")}
         columns={columns}
         getRowId={(c) => c.severity}

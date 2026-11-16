@@ -35,7 +35,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
 import { OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { CountedText } from "@/components/fields";
 import { CountValue, Loading, LoadError, RateValue, SafetyValue, ToneChip } from "@/components/kit";
@@ -165,25 +165,25 @@ type TableRow = TableBlock["rows"][number] & { id: string };
 function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; caption: string }) {
   const { t, td } = useI18n();
   const say = useSay();
-  const columnsOf = (block: TableBlock): Column<TableRow>[] => {
+  const columnsOf = (block: TableBlock): SummaryColumn<TableRow>[] => {
     // A row with more cells than columns keeps its last cells together ("207 of 214").
     const valueColumns = block.columnKeys.slice(1);
     return [
       {
         id: "label",
         header: td(`oversight.assistantColumn.${block.columnKeys[0] ?? ""}`, ""),
-        render: (row) => (
+        cell: (row) => (
           <>
             <RowLabel label={row.label} />
             <Marks ids={row.sourceIds} />
           </>
         ),
       },
-      ...valueColumns.map((key, i): Column<TableRow> => ({
+      ...valueColumns.map((key, i): SummaryColumn<TableRow> => ({
         id: key,
         header: td(`oversight.assistantColumn.${key}`, key),
         align: "end",
-        render: (row) => {
+        cell: (row) => {
           const last = i === valueColumns.length - 1;
           const cells = last ? row.cells.slice(i) : row.cells.slice(i, i + 1);
           const [first, second] = cells;
@@ -211,7 +211,7 @@ function Blocks({ blocks, caption }: { blocks: readonly AssistantBlock[]; captio
             <Marks ids={block.sourceIds} />
           </p>
         ) : (
-          <DataTable
+          <SummaryTable
             key={i}
             caption={caption}
             columns={columnsOf(block)}

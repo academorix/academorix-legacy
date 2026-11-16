@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { DocStatusChip } from "@/screens/academy-licence";
 import { Ltr } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -389,21 +389,21 @@ function Automatic({ data }: { data: AcademyShared }) {
   const { t, td } = useI18n();
   const { n, time } = useFmt();
   const figure = useFigureText();
-  const columns: Column<SharedFigure>[] = [
+  const columns: SummaryColumn<SharedFigure>[] = [
     {
       id: "figure",
       header: t("oversight.record.shared.col.figure"),
-      render: (f) => td(`oversight.record.shared.figure.${f.key}`, f.key),
+      cell: (f) => td(`oversight.record.shared.figure.${f.key}`, f.key),
     },
     {
       id: "last",
       header: t("oversight.record.shared.col.last"),
-      render: (f) => <span className="text-sm">{figure(f)}</span>,
+      cell: (f) => <span className="text-sm">{figure(f)}</span>,
     },
     {
       id: "sent",
       header: t("oversight.record.shared.col.sent"),
-      render: (f) => (
+      cell: (f) => (
         <span className="whitespace-nowrap text-sm">
           {t("oversight.record.shared.today", { time: time(f.sentAt) })}
         </span>
@@ -412,9 +412,7 @@ function Automatic({ data }: { data: AcademyShared }) {
     {
       id: "often",
       header: t("oversight.record.shared.col.often"),
-      render: (f) => (
-        <span className="text-sm">{t(`oversight.record.shared.every.${f.every}`)}</span>
-      ),
+      cell: (f) => <span className="text-sm">{t(`oversight.record.shared.every.${f.every}`)}</span>,
     },
   ];
   return (
@@ -430,7 +428,7 @@ function Automatic({ data }: { data: AcademyShared }) {
     >
       {data.automatic.rows.length ? (
         <>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.record.shared.automatic")}
             columns={columns}
             getRowId={(f) => f.key}
@@ -459,11 +457,11 @@ function Openings({ data }: { data: AcademyShared }) {
   const { n, date, time } = useFmt();
   const sentence = useTextRef();
   const authority = useSession().data?.authority.shortName ?? "";
-  const columns: Column<SharedOpening>[] = [
+  const columns: SummaryColumn<SharedOpening>[] = [
     {
       id: "official",
       header: t("oversight.record.shared.col.official"),
-      render: (o) => (
+      cell: (o) => (
         <span className="block space-y-0.5">
           <PersonLine person={o.by} />
           <span className="block text-xs font-normal text-muted">
@@ -475,7 +473,7 @@ function Openings({ data }: { data: AcademyShared }) {
     {
       id: "when",
       header: t("oversight.record.shared.col.when"),
-      render: (o) => (
+      cell: (o) => (
         <span className="whitespace-nowrap text-sm">
           {date(o.at)} <span dir="ltr">{time(o.at)}</span>
         </span>
@@ -484,7 +482,7 @@ function Openings({ data }: { data: AcademyShared }) {
     {
       id: "what",
       header: t("oversight.record.shared.col.what"),
-      render: (o) => (
+      cell: (o) => (
         <span className="block space-y-0.5 text-sm">
           <span className="block">
             {sentence("oversight.openingWhat.", o.what)}
@@ -501,7 +499,7 @@ function Openings({ data }: { data: AcademyShared }) {
     {
       id: "reason",
       header: t("oversight.record.shared.col.reason"),
-      render: (o) => (
+      cell: (o) => (
         <span className="text-sm">{sentence("oversight.openingReason.", o.reason)}</span>
       ),
     },
@@ -514,7 +512,7 @@ function Openings({ data }: { data: AcademyShared }) {
       <p className="mb-3 text-xs text-muted">{t("oversight.record.shared.openingsNote")}</p>
       {data.openings.latest.length ? (
         <>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.record.shared.openings", { authority })}
             columns={columns}
             getRowId={(o) => o.id}

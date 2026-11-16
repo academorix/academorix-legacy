@@ -15,7 +15,7 @@ import { CircleCheck, CircleDashed, CircleQuestion, Lock, Plus } from "@gravity-
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ChoiceCards, CountedText } from "@/components/fields";
 import { PersonLine, QueryState, ToneChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -214,22 +214,22 @@ function Body({ workspace, session }: { workspace: AuditWorkspace; session: Over
   const left = access.days - access.day;
   const area = (a: AuditReadArea) => t(`oversight.auditor.area.${a}`);
   const sample = workspace.sample;
-  const columns: Column<AuditWorkspace["sample"]["rows"][number]>[] = [
+  const columns: SummaryColumn<AuditWorkspace["sample"]["rows"][number]>[] = [
     {
       id: "case",
       header: t("oversight.auditor.sample.case"),
-      render: (r) => <Code>{r.caseId}</Code>,
+      cell: (r) => <Code>{r.caseId}</Code>,
     },
     {
       id: "academy",
       header: t("oversight.auditor.sample.academy"),
-      render: (r) => text(r.academy.name),
+      cell: (r) => text(r.academy.name),
     },
-    { id: "step", header: t("oversight.auditor.sample.step"), render: (r) => words(r.step) },
+    { id: "step", header: t("oversight.auditor.sample.step"), cell: (r) => words(r.step) },
     {
       id: "result",
       header: t("oversight.auditor.sample.result"),
-      render: (r) => <ResultChip result={r.result} />,
+      cell: (r) => <ResultChip result={r.result} />,
     },
   ];
   return (
@@ -340,7 +340,7 @@ function Body({ workspace, session }: { workspace: AuditWorkspace; session: Over
         }
         title={t("oversight.auditor.sample.title", { size: n(sample.size) })}
       >
-        <DataTable
+        <SummaryTable
           caption={t("oversight.auditor.sample.title", { size: n(sample.size) })}
           columns={columns}
           getRowId={(r) => r.caseId}

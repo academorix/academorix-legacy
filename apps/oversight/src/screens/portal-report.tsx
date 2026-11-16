@@ -28,7 +28,7 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { DataTable } from "@/components/data-table";
+import { SummaryTable } from "@/components/kit-console/summary-table";
 import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { Ltr } from "@/components/public-layout";
@@ -179,31 +179,31 @@ function Done({
           </p>
         </Panel>
         <Panel title={t("oversight.portal.report.done.sees.title", { authority })}>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.portal.report.done.sees.title", { authority })}
             columns={[
               {
                 id: "age",
                 header: t("oversight.portal.report.done.sees.age"),
-                render: (r: Row) => r.label,
+                cell: (r: Row) => r.label,
               },
               {
                 id: "girls",
                 header: t("oversight.portal.report.athletes.girls"),
                 align: "end",
-                render: (r: Row) => <CountValue value={r.girls} />,
+                cell: (r: Row) => <CountValue value={r.girls} />,
               },
               {
                 id: "boys",
                 header: t("oversight.portal.report.athletes.boys"),
                 align: "end",
-                render: (r: Row) => <CountValue value={r.boys} />,
+                cell: (r: Row) => <CountValue value={r.boys} />,
               },
               {
                 id: "total",
                 header: t("oversight.portal.report.athletes.total"),
                 align: "end",
-                render: (r: Row) => <CountValue value={r.total} />,
+                cell: (r: Row) => <CountValue value={r.total} />,
               },
             ]}
             getRowId={(r) => r.id}

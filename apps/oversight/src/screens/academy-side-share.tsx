@@ -26,7 +26,7 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, PersonLine, QueryState } from "@/components/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
@@ -139,16 +139,16 @@ function FiguresTable({ share }: { share: WhatWeShare }) {
   const line = useAcademyLine();
   const { n } = useFmt();
   if (share.figures.shown.length === 0) return null;
-  const columns: Column<ShareFigure>[] = [
+  const columns: SummaryColumn<ShareFigure>[] = [
     {
       id: "figure",
       header: t("oversight.academySide.share.col.figure"),
-      render: (f) => td(`oversight.academySide.share.figure.${f.key}`, ""),
+      cell: (f) => td(`oversight.academySide.share.figure.${f.key}`, ""),
     },
     {
       id: "value",
       header: t("oversight.academySide.share.col.value"),
-      render: (f) => (
+      cell: (f) => (
         <span>
           {line(f.value)}
           {f.children ? (
@@ -160,7 +160,7 @@ function FiguresTable({ share }: { share: WhatWeShare }) {
     {
       id: "sent",
       header: t("oversight.academySide.share.col.sent"),
-      render: (f) => t("oversight.academySide.share.sentAt", { time: f.sentAt }),
+      cell: (f) => t("oversight.academySide.share.sentAt", { time: f.sentAt }),
     },
   ];
   return (
@@ -175,7 +175,7 @@ function FiguresTable({ share }: { share: WhatWeShare }) {
       }
       title={t("oversight.academySide.share.figures", { count: n(share.figures.total) })}
     >
-      <DataTable
+      <SummaryTable
         caption={t("oversight.academySide.share.figures", { count: n(share.figures.total) })}
         columns={columns}
         getRowId={(f) => f.key}
@@ -192,16 +192,16 @@ function DocumentsTable({ share }: { share: WhatWeShare }) {
   const line = useAcademyLine();
   const { date, n } = useFmt();
   if (share.documents.shown.length === 0) return null;
-  const columns: Column<ShareDocument>[] = [
+  const columns: SummaryColumn<ShareDocument>[] = [
     {
       id: "document",
       header: t("oversight.academySide.share.col.document"),
-      render: (d) => line(d.title),
+      cell: (d) => line(d.title),
     },
     {
       id: "sent",
       header: t("oversight.academySide.share.col.sentBy"),
-      render: (d) => (
+      cell: (d) => (
         <span>
           {date(d.on)} · {text(d.by.name)}
         </span>
@@ -210,7 +210,7 @@ function DocumentsTable({ share }: { share: WhatWeShare }) {
     {
       id: "state",
       header: t("oversight.academySide.share.col.state"),
-      render: (d) => (
+      cell: (d) => (
         <SideState
           label={
             d.state === "expiring"
@@ -234,7 +234,7 @@ function DocumentsTable({ share }: { share: WhatWeShare }) {
       }
       title={t("oversight.academySide.share.documents", { count: n(share.documents.total) })}
     >
-      <DataTable
+      <SummaryTable
         caption={t("oversight.academySide.share.documents", { count: n(share.documents.total) })}
         columns={columns}
         getRowId={(d) => d.id}
@@ -354,11 +354,11 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
   const { date, time, n } = useFmt();
   if (share.openings.shown.length === 0) return null;
   const when = (o: ShareOpening) => `${date(o.at)} ${time(o.at)}`;
-  const columns: Column<ShareOpening>[] = [
+  const columns: SummaryColumn<ShareOpening>[] = [
     {
       id: "official",
       header: t("oversight.academySide.share.col.official"),
-      render: (o) => (
+      cell: (o) => (
         <span className="block min-w-0">
           <PersonLine person={o.official} />
           <span className="block text-xs font-normal text-muted">
@@ -368,16 +368,16 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
         </span>
       ),
     },
-    { id: "when", header: t("oversight.academySide.share.col.when"), render: (o) => when(o) },
+    { id: "when", header: t("oversight.academySide.share.col.when"), cell: (o) => when(o) },
     {
       id: "what",
       header: t("oversight.academySide.share.col.what"),
-      render: (o) => line(o.what),
+      cell: (o) => line(o.what),
     },
     {
       id: "reason",
       header: t("oversight.academySide.share.col.reason"),
-      render: (o) => line(o.reason),
+      cell: (o) => line(o.reason),
     },
   ];
   return (
@@ -404,7 +404,7 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
       }
       title={t("oversight.academySide.share.openings", { count: n(share.openings.total) })}
     >
-      <DataTable
+      <SummaryTable
         caption={t("oversight.academySide.share.openings", { count: n(share.openings.total) })}
         columns={columns}
         getRowId={(o) => o.id}

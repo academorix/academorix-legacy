@@ -8,7 +8,7 @@ import type {
 } from "@academorix/oversight-api";
 import { Button, Disclosure } from "@heroui/react";
 
-import { type Column, DataTable } from "@/components/data-table";
+import { type SummaryColumn, SummaryTable } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components/kit";
 import { Stat } from "@/components/kpi";
@@ -335,11 +335,11 @@ function useAreaColumns() {
   const { t } = useI18n();
   const names = useNames();
   const figure = useFigure();
-  return (areas: HeatmapView): Column<HeatAreaRow>[] => [
+  return (areas: HeatmapView): SummaryColumn<HeatAreaRow>[] => [
     {
       id: "area",
       header: t("oversight.heat.col.area"),
-      render: (row) => (
+      cell: (row) => (
         <EntityLink entity={{ kind: "area", id: row.areaId }}>{names.area(row.areaId)}</EntityLink>
       ),
     },
@@ -349,8 +349,7 @@ function useAreaColumns() {
             id: "concerns",
             header: t("oversight.wall.concerns"),
             align: "end" as const,
-            render: (row: HeatAreaRow) =>
-              row.concerns ? <SafetyValue value={row.concerns} /> : "",
+            cell: (row: HeatAreaRow) => (row.concerns ? <SafetyValue value={row.concerns} /> : ""),
           },
         ]
       : [
@@ -360,7 +359,7 @@ function useAreaColumns() {
                   id: "incidents",
                   header: t("oversight.overview.incidents"),
                   align: "end" as const,
-                  render: (row: HeatAreaRow) =>
+                  cell: (row: HeatAreaRow) =>
                     row.incidents ? <CountValue value={row.incidents} /> : "",
                 },
               ]
@@ -369,13 +368,13 @@ function useAreaColumns() {
             id: "athletes",
             header: t("oversight.overview.kpi.athletes"),
             align: "end" as const,
-            render: (row: HeatAreaRow) => (row.athletes ? <CountValue value={row.athletes} /> : ""),
+            cell: (row: HeatAreaRow) => (row.athletes ? <CountValue value={row.athletes} /> : ""),
           },
           {
             id: "value",
             header: t(`oversight.heat.unit.${areas.unit}`),
             align: "end" as const,
-            render: (row: HeatAreaRow) =>
+            cell: (row: HeatAreaRow) =>
               row.state === "value" && row.value !== undefined
                 ? figure(row.value, areas.unit)
                 : t("oversight.privacy.hidden"),
@@ -508,7 +507,7 @@ export function HeatFigures({
         {(areas) =>
           areas.areas.length ? (
             <Block title={t("oversight.heat.byArea")}>
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.heat.byArea")}
                 columns={areaColumns(areas)}
                 getRowId={(row) => row.areaId}

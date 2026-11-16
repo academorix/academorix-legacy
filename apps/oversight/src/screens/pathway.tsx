@@ -7,7 +7,7 @@ import type {
 import { usePathway } from "@academorix/oversight-api/react";
 
 import { EntityLink } from "@/components/entity-link";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit";
 import { Notice } from "@/components/notice";
@@ -79,29 +79,29 @@ function Stages({ view }: { view: PathwayView }) {
 function Squads({ view }: { view: PathwayView }) {
   const { t } = useI18n();
   type Row = PathwayView["squads"][number];
-  const columns: Column<Row>[] = [
+  const columns: SummaryColumn<Row>[] = [
     {
       id: "stage",
       header: t("oversight.pathway.squads.stage"),
-      render: (r) => t(`oversight.pathway.stage.${r.stage}`),
+      cell: (r) => t(`oversight.pathway.stage.${r.stage}`),
     },
     ...view.squadBands.map((b, i) => ({
       id: b,
       header: t(`oversight.age.${b}`),
       align: "end" as const,
-      render: (r: Row) => <CountValue value={r.cells[i]!} />,
+      cell: (r: Row) => <CountValue value={r.cells[i]!} />,
     })),
     {
       id: "total",
       header: t("oversight.participation.table.total"),
       align: "end",
-      render: (r) => <CountValue value={r.total} />,
+      cell: (r) => <CountValue value={r.total} />,
     },
   ];
   return (
     <Panel title={t("oversight.pathway.squads.title")}>
       <p className="mb-3 text-xs text-muted">{t("oversight.pathway.squads.sub")}</p>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.pathway.squads.title")}
         columns={columns}
         getRowId={(r) => r.stage}
@@ -221,11 +221,11 @@ function Academies({ view }: { view: PathwayView }) {
 function Nominations({ view }: { view: PathwayView }) {
   const { t, text } = useI18n();
   const { date, n } = useFmt();
-  const columns: Column<PathwayNomination>[] = [
+  const columns: SummaryColumn<PathwayNomination>[] = [
     {
       id: "nomination",
       header: t("oversight.pathway.nominations.col.nomination"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <Code>{r.id}</Code>
           <span className="block text-xs font-normal text-muted">
@@ -237,22 +237,22 @@ function Nominations({ view }: { view: PathwayView }) {
     {
       id: "academy",
       header: t("oversight.pathway.nominations.col.academy"),
-      render: (r) => text(r.academy.name),
+      cell: (r) => text(r.academy.name),
     },
     {
       id: "age",
       header: t("oversight.pathway.nominations.col.age"),
-      render: (r) => t(`oversight.age.${r.ageBand}`),
+      cell: (r) => t(`oversight.age.${r.ageBand}`),
     },
     {
       id: "consent",
       header: t("oversight.pathway.nominations.col.consent"),
-      render: (r) => t("oversight.pathway.nominations.consent", { date: date(r.consent.on) }),
+      cell: (r) => t("oversight.pathway.nominations.consent", { date: date(r.consent.on) }),
     },
     {
       id: "registration",
       header: t("oversight.pathway.nominations.col.registration"),
-      render: (r) =>
+      cell: (r) =>
         r.registration.status === "registered"
           ? t("oversight.pathway.nominations.registered", { date: date(r.registration.on) })
           : t("oversight.pathway.nominations.waiting"),
@@ -260,7 +260,7 @@ function Nominations({ view }: { view: PathwayView }) {
     {
       id: "action",
       header: t("oversight.pathway.nominations.col.action"),
-      render: (r) =>
+      cell: (r) =>
         r.registration.status === "registered" ? (
           <ActionLink newTab href={view.registrationUrl}>
             {t("oversight.pathway.nominations.open")}
@@ -284,7 +284,7 @@ function Nominations({ view }: { view: PathwayView }) {
       <p className="mb-3 text-xs text-muted">
         {t("oversight.pathway.nominations.sub", { term: t("oversight.pathway.nominations.term") })}
       </p>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.pathway.nominations.title")}
         columns={columns}
         getRowId={(r) => r.id}

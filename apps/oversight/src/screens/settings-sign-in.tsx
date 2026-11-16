@@ -17,7 +17,7 @@ import { Segment } from "@heroui-pro/react/segment";
 import { Stepper } from "@heroui-pro/react/stepper";
 import { useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { QueryState } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Notice } from "@/components/notice";
@@ -301,11 +301,11 @@ export function SignInSection({ session }: { session: OversightSession }) {
           view.steps.find((s) => s.state === "current")?.step ??
           view.steps.find((s) => s.state === "to_finish")?.step ??
           null;
-        const attributes: Column<SignInSettings["attributes"][number]>[] = [
+        const attributes: SummaryColumn<SignInSettings["attributes"][number]>[] = [
           {
             id: "field",
             header: t("oversight.settings.signIn.attr.field"),
-            render: (a) => (
+            cell: (a) => (
               <span>
                 {t(`oversight.settings.signIn.field.${a.field}`)}
                 {a.optional ? (
@@ -320,24 +320,24 @@ export function SignInSection({ session }: { session: OversightSession }) {
           {
             id: "attribute",
             header: t("oversight.settings.signIn.attr.from"),
-            render: (a) => <Ltr>{a.attribute}</Ltr>,
+            cell: (a) => <Ltr>{a.attribute}</Ltr>,
           },
           {
             id: "last",
             header: t("oversight.settings.signIn.attr.last"),
-            render: (a) => <Ltr mono={false}>{a.lastTest}</Ltr>,
+            cell: (a) => <Ltr mono={false}>{a.lastTest}</Ltr>,
           },
         ];
-        const groups: Column<DirectoryGroup>[] = [
+        const groups: SummaryColumn<DirectoryGroup>[] = [
           {
             id: "group",
             header: t("oversight.settings.signIn.groups.group"),
-            render: (g) => <Ltr>{g.group}</Ltr>,
+            cell: (g) => <Ltr>{g.group}</Ltr>,
           },
           {
             id: "role",
             header: t("oversight.settings.signIn.groups.role"),
-            render: (g) => (
+            cell: (g) => (
               <span className="flex flex-wrap items-center gap-1.5">
                 {roleName(g.role)}
                 {g.twoAdministrators ? (
@@ -351,13 +351,13 @@ export function SignInSection({ session }: { session: OversightSession }) {
           {
             id: "reach",
             header: t("oversight.settings.signIn.groups.reach"),
-            render: (g) => reachText(g.reach),
+            cell: (g) => reachText(g.reach),
           },
           {
             id: "people",
             header: t("oversight.settings.signIn.groups.people"),
             align: "end",
-            render: (g) =>
+            cell: (g) =>
               g.people === 0 ? (
                 <span className="text-muted">{t("oversight.settings.signIn.groups.noone")}</span>
               ) : (
@@ -517,7 +517,7 @@ export function SignInSection({ session }: { session: OversightSession }) {
             </Block>
 
             <Block title={t("oversight.settings.signIn.attr.title")}>
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.settings.signIn.attr.title")}
                 columns={attributes}
                 getRowId={(a) => a.field}
@@ -565,7 +565,7 @@ export function SignInSection({ session }: { session: OversightSession }) {
               aside={<span className="text-sm text-muted">{n(view.groups.length)}</span>}
               title={t("oversight.settings.signIn.groups.title")}
             >
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.settings.signIn.groups.title")}
                 columns={groups}
                 getRowId={(g) => g.group}

@@ -16,7 +16,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Ltr } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel, ToneChip } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
@@ -180,16 +180,16 @@ function Body({ record }: { record: SharedRecord }) {
 
   if (record.kind === "session_register") {
     const r = record;
-    const columns: Column<Athlete>[] = [
+    const columns: SummaryColumn<Athlete>[] = [
       {
         id: "athlete",
         header: t("oversight.requestView.col.athlete"),
-        render: (a) => <AthleteRef athlete={a} />,
+        cell: (a) => <AthleteRef athlete={a} />,
       },
       {
         id: "attendance",
         header: t("oversight.requestView.col.attendance"),
-        render: (a) =>
+        cell: (a) =>
           a.present ? (
             <ToneChip icon={Check} label={t("oversight.requestView.present")} tone="success" />
           ) : (
@@ -217,7 +217,7 @@ function Body({ record }: { record: SharedRecord }) {
           </Fact>
           <Fact label={t("oversight.requestView.atTheTime")}>{ratio(r.atTheTime)}</Fact>
         </Facts>
-        <DataTable
+        <SummaryTable
           caption={t("oversight.requestView.register")}
           columns={columns}
           getRowId={(a) => a.athleteRef}

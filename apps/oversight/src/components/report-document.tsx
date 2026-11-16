@@ -7,7 +7,7 @@ import type {
 import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { OrgTile, PersonAvatar } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { useReportCell, useReportLabel } from "@/components/report-cells";
@@ -33,11 +33,11 @@ function Section({ section }: { section: ReportSection }) {
   const { n } = useFmt();
   const label = useReportLabel();
   const cell = useReportCell();
-  const columns: Column<ReportRow>[] = section.columns.map((c, i) => ({
+  const columns: SummaryColumn<ReportRow>[] = section.columns.map((c, i) => ({
     id: c.id,
     header: label(c.labelKey),
     align: i === 0 ? "start" : "end",
-    render: (r) => {
+    cell: (r) => {
       const content = cell(r.cells[i]!);
       return r.total ? <span className="font-semibold">{content}</span> : content;
     },
@@ -46,7 +46,7 @@ function Section({ section }: { section: ReportSection }) {
   return (
     <section className="space-y-2.5">
       <h2 className="text-base font-semibold">{label(section.titleKey)}</h2>
-      <DataTable
+      <SummaryTable
         caption={label(section.titleKey)}
         columns={columns}
         getRowId={(r) => `${section.id}-${r.id}`}

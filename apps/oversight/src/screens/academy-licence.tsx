@@ -20,7 +20,7 @@ import { useState } from "react";
 
 import { PremisesChip } from "@/components/academy-kit";
 import { Ltr, useCaseWords } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import {
@@ -120,11 +120,11 @@ function Documents({ page }: { page: AcademyPage }) {
       : text(page.branches.find((b) => b.id === id)?.name ?? { en: "" });
   const authority = session.data?.authority.shortName ?? "";
 
-  const columns: Column<AcademyDocument>[] = [
+  const columns: SummaryColumn<AcademyDocument>[] = [
     {
       id: "document",
       header: t("oversight.record.documents.col.document"),
-      render: (d) => (
+      cell: (d) => (
         <span className="block space-y-0.5">
           <span className="block font-medium">{words.title(d)}</span>
           <span className="block text-xs font-normal text-muted">
@@ -136,22 +136,22 @@ function Documents({ page }: { page: AcademyPage }) {
     {
       id: "for",
       header: t("oversight.record.documents.col.for"),
-      render: (d) => <span className="text-sm">{words.pillar(d.pillar)}</span>,
+      cell: (d) => <span className="text-sm">{words.pillar(d.pillar)}</span>,
     },
     {
       id: "branch",
       header: t("oversight.record.documents.col.branch"),
-      render: (d) => <span className="text-sm">{branch(d.branchId)}</span>,
+      cell: (d) => <span className="text-sm">{branch(d.branchId)}</span>,
     },
     {
       id: "status",
       header: t("oversight.record.documents.col.status"),
-      render: (d) => <DocStatusChip status={d.status} />,
+      cell: (d) => <DocStatusChip status={d.status} />,
     },
     {
       id: "validTo",
       header: t("oversight.record.documents.col.validTo"),
-      render: (d) => (
+      cell: (d) => (
         <span className="block space-y-0.5 text-sm">
           <span className="block whitespace-nowrap">
             {d.validTo
@@ -173,13 +173,13 @@ function Documents({ page }: { page: AcademyPage }) {
     {
       id: "sent",
       header: t("oversight.record.documents.col.sent"),
-      render: (d) => <SentBy by={d.sentBy} date={d.sentOn} />,
+      cell: (d) => <SentBy by={d.sentBy} date={d.sentOn} />,
     },
     {
       id: "open",
       header: t("oversight.record.documents.col.open"),
       align: "end",
-      render: (d) =>
+      cell: (d) =>
         d.canOpen ? (
           <Button
             aria-label={t("oversight.record.documents.openFor", { title: words.title(d) })}
@@ -255,7 +255,7 @@ function Documents({ page }: { page: AcademyPage }) {
         {(data) =>
           data.items.length ? (
             <>
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.record.documents.title")}
                 columns={columns}
                 getRowId={(d) => d.id}

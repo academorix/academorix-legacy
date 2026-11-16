@@ -1,7 +1,7 @@
 import type { ImportErrorExample, PortalApiGuide } from "@academorix/oversight-api";
 import { usePortalApiGuide } from "@academorix/oversight-api/react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, QueryState } from "@/components/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
@@ -84,11 +84,11 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
     daysLate: n(guide.late.daysLate),
     since: date(guide.late.figuresFrom),
   };
-  const errorColumns: Column<ImportErrorExample>[] = [
+  const errorColumns: SummaryColumn<ImportErrorExample>[] = [
     {
       id: "code",
       header: t("oversight.portalApi.errors.code"),
-      render: (e) => (
+      cell: (e) => (
         <bdi className="font-mono" dir="ltr">
           {e.code}
         </bdi>
@@ -97,7 +97,7 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
     {
       id: "http",
       header: t("oversight.portalApi.errors.http"),
-      render: (e) => (
+      cell: (e) => (
         <bdi className="font-mono" dir="ltr">
           {e.http}
         </bdi>
@@ -106,7 +106,7 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
     {
       id: "says",
       header: t("oversight.portalApi.errors.says"),
-      render: (e) =>
+      cell: (e) =>
         td(`oversight.portalApi.error.${e.code}`, e.code, {
           ...values,
           ...Object.fromEntries(
@@ -172,7 +172,7 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
       </Panel>
 
       <Panel title={t("oversight.portalApi.errors.title")}>
-        <DataTable
+        <SummaryTable
           caption={t("oversight.portalApi.errors.title")}
           columns={errorColumns}
           getRowId={(e) => e.code}
@@ -229,13 +229,13 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
       </Panel>
 
       <Panel title={t("oversight.portalApi.vendors.title", { authority })}>
-        <DataTable
+        <SummaryTable
           caption={t("oversight.portalApi.vendors.title", { authority })}
           columns={[
             {
               id: "name",
               header: t("oversight.portalApi.vendors.software"),
-              render: (v) => (
+              cell: (v) => (
                 <span className="block">
                   {text(v.name)}
                   <span className="block text-xs font-normal text-muted">
@@ -247,13 +247,13 @@ function Guide({ guide }: { guide: PortalApiGuide }) {
             {
               id: "how",
               header: t("oversight.portalApi.vendors.how"),
-              render: (v) => td(`oversight.portalApi.vendors.how.${v.how}`, ""),
+              cell: (v) => td(`oversight.portalApi.vendors.how.${v.how}`, ""),
             },
             {
               id: "academies",
               header: t("oversight.portalApi.vendors.academies"),
               align: "end" as const,
-              render: (v) => n(v.academies),
+              cell: (v) => n(v.academies),
             },
           ]}
           getRowId={(v) => v.name.en}

@@ -8,7 +8,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
 import { PremisesChip } from "@/components/academy-kit";
-import { DataTable } from "@/components/data-table";
+import { SummaryTable } from "@/components/kit-console/summary-table";
 import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
 import { LazyOversightMap } from "@/components/map";
 import { Notice } from "@/components/notice";
@@ -393,23 +393,23 @@ function Entry({ entry }: { entry: PublicRegisterEntry }) {
 
           <Panel title={t("oversight.public.academy.inspections")}>
             {entry.inspections.length ? (
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.public.academy.inspections")}
                 columns={[
                   {
                     id: "date",
                     header: t("oversight.public.academy.col.date"),
-                    render: (v) => date(v.date),
+                    cell: (v) => date(v.date),
                   },
                   {
                     id: "kind",
                     header: t("oversight.public.academy.col.kind"),
-                    render: (v) => td(`oversight.visit.kind.${v.kind}`, v.kind),
+                    cell: (v) => td(`oversight.visit.kind.${v.kind}`, v.kind),
                   },
                   {
                     id: "result",
                     header: t("oversight.public.academy.col.result"),
-                    render: (v) => td(`oversight.publicResult.${v.result}`, v.result),
+                    cell: (v) => td(`oversight.publicResult.${v.result}`, v.result),
                   },
                 ]}
                 getRowId={(v) => `${v.date}:${v.kind}`}

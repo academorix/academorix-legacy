@@ -34,6 +34,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { useFmt } from "@/lib/format";
 import { ErrorState } from "@/components/kit-console/error-state";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useI18n, useT } from "@/lib/i18n";
 
 /*
@@ -61,11 +62,9 @@ export function ToneChip({
   children?: ReactNode;
 }) {
   return (
-    <Chip color={tone} size={size} title={label} variant="soft">
-      <Glyph aria-hidden className="size-3 shrink-0" />
-      <Chip.Label>{label}</Chip.Label>
+    <StatusChip icon={Glyph} label={label} size={size} tone={tone}>
       {children}
-    </Chip>
+    </StatusChip>
   );
 }
 
@@ -100,17 +99,13 @@ const LEVEL: Record<AlertLevel, { tone: Tone; icon: Icon }> = {
 export function LevelChip({ level, size }: { level: AlertLevel; size?: "sm" | "md" | "lg" }) {
   const t = useT();
   return (
-    <Chip
-      color={LEVEL[level].tone}
+    <StatusChip
+      dimension={level === "serious" ? "attention" : "status"}
+      icon={LEVEL[level].icon}
+      label={t(`oversight.level.${level}`)}
       size={size ?? "sm"}
-      variant={level === "serious" ? "primary" : "soft"}
-    >
-      {(() => {
-        const Glyph = LEVEL[level].icon;
-        return <Glyph aria-hidden className="size-3 shrink-0" />;
-      })()}
-      <Chip.Label>{t(`oversight.level.${level}`)}</Chip.Label>
-    </Chip>
+      tone={LEVEL[level].tone}
+    />
   );
 }
 

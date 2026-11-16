@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { AuthorityMark } from "@/components/authority-mark";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCaseWords } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   BandsBar,
   CountValue,
@@ -186,17 +186,17 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
       academies: r.headline.academies,
     },
   ];
-  const num = (id: keyof OfficeBands & string, header: string): Column<OfficeBands> => ({
+  const num = (id: keyof OfficeBands & string, header: string): SummaryColumn<OfficeBands> => ({
     id,
     header,
     align: "end",
-    render: (o) => n(o[id] as number),
+    cell: (o) => n(o[id] as number),
   });
-  const officeColumns: Column<OfficeBands>[] = [
+  const officeColumns: SummaryColumn<OfficeBands>[] = [
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
-      render: (o) => (o.officeId ? names.office(o.officeId) : t("oversight.minister.all")),
+      cell: (o) => (o.officeId ? names.office(o.officeId) : t("oversight.minister.all")),
     },
     num("meets", band("meets")),
     num("improving", band("improving")),
@@ -207,31 +207,31 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
   ];
 
   type Visit = MinisterReport["inspections"]["onIssueDay"][number];
-  const visitColumns: Column<Visit>[] = [
+  const visitColumns: SummaryColumn<Visit>[] = [
     {
       id: "time",
       header: t("oversight.minister.col.time"),
-      render: (v) => <span dir="ltr">{v.time}</span>,
+      cell: (v) => <span dir="ltr">{v.time}</span>,
     },
     {
       id: "academy",
       header: t("oversight.drawer.academy.label"),
-      render: (v) => text(v.academy.name),
+      cell: (v) => text(v.academy.name),
     },
     {
       id: "kind",
       header: t("oversight.minister.col.kind"),
-      render: (v) => t(`oversight.visit.kind.${v.kind}`),
+      cell: (v) => t(`oversight.visit.kind.${v.kind}`),
     },
     {
       id: "inspector",
       header: t("oversight.minister.col.inspector"),
-      render: (v) => <PersonLine person={v.inspector} />,
+      cell: (v) => <PersonLine person={v.inspector} />,
     },
     {
       id: "status",
       header: t("oversight.minister.col.status"),
-      render: (v) => (
+      cell: (v) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           <VisitChip status={v.status} />
           {v.findings ? <span className="text-xs text-muted">{findings(v.findings)}</span> : null}
@@ -279,7 +279,7 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
         })}
         title={t("oversight.minister.bandsByOffice.title")}
       >
-        <DataTable
+        <SummaryTable
           caption={t("oversight.minister.bandsByOffice.title")}
           columns={officeColumns}
           getRowId={(o) => o.id}
@@ -403,7 +403,7 @@ function PageOne({ r, session }: { r: MinisterReport; session: OversightSession 
           aside={t("oversight.minister.onDayAside", { count: r.inspections.onIssueDay.length })}
           title={t("oversight.minister.onDay", { date: date(r.issuedOn) })}
         >
-          <DataTable
+          <SummaryTable
             caption={t("oversight.minister.onDay", { date: date(r.issuedOn) })}
             columns={visitColumns}
             getRowId={(v) => v.id}
@@ -431,19 +431,19 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
     athletes: Count;
     share: MinisterReport["participation"]["byAge"][number]["share"];
   };
-  const lineColumns = (first: string): Column<Line>[] => [
-    { id: "label", header: first, render: (l) => l.label },
+  const lineColumns = (first: string): SummaryColumn<Line>[] => [
+    { id: "label", header: first, cell: (l) => l.label },
     {
       id: "athletes",
       header: t("oversight.minister.col.athletes"),
       align: "end",
-      render: (l) => <CountValue value={l.athletes} />,
+      cell: (l) => <CountValue value={l.athletes} />,
     },
     {
       id: "share",
       header: t("oversight.minister.col.share"),
       align: "end",
-      render: (l) => <RateValue value={l.share} />,
+      cell: (l) => <RateValue value={l.share} />,
     },
   ];
   const sportLines: Line[] = p.bySport.map((row) => ({
@@ -491,19 +491,19 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
       total: small.total,
     },
   ];
-  const smallColumns: Column<SmallRow>[] = [
-    { id: "sport", header: t("oversight.minister.col.sport"), render: (row) => row.label },
-    ...small.ageBands.map((b, i): Column<SmallRow> => ({
+  const smallColumns: SummaryColumn<SmallRow>[] = [
+    { id: "sport", header: t("oversight.minister.col.sport"), cell: (row) => row.label },
+    ...small.ageBands.map((b, i): SummaryColumn<SmallRow> => ({
       id: b,
       header: td(`oversight.age.${b}`, b),
       align: "end",
-      render: (row) => (row.cells[i] ? <CountValue value={row.cells[i]} /> : null),
+      cell: (row) => (row.cells[i] ? <CountValue value={row.cells[i]} /> : null),
     })),
     {
       id: "total",
       header: t("oversight.overview.girls"),
       align: "end",
-      render: (row) => <CountValue value={row.total} />,
+      cell: (row) => <CountValue value={row.total} />,
     },
   ];
 
@@ -512,7 +512,7 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
     <Sheet page={2} r={r} session={session}>
       <div className="grid gap-6 md:grid-cols-2 print:grid-cols-2">
         <Sec aside={t("oversight.minister.bySportAside")} title={t("oversight.overview.bySport")}>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.overview.bySport")}
             columns={lineColumns(t("oversight.minister.col.sport"))}
             getRowId={(l) => l.id}
@@ -521,7 +521,7 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
           />
         </Sec>
         <Sec title={t("oversight.overview.byAge")}>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.overview.byAge")}
             columns={lineColumns(t("oversight.minister.col.group"))}
             getRowId={(l) => l.id}
@@ -535,7 +535,7 @@ function PageTwo({ r, session }: { r: MinisterReport; session: OversightSession 
         aside={t("oversight.minister.girlsSmall.aside")}
         title={t("oversight.minister.girlsSmall.title")}
       >
-        <DataTable
+        <SummaryTable
           caption={t("oversight.minister.girlsSmall.title")}
           columns={smallColumns}
           getRowId={(row) => row.id}

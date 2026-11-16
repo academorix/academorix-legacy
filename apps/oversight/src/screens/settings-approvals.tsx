@@ -17,7 +17,7 @@ import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
 import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ExportMenu } from "@/components/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
 import { CountedText, DayField } from "@/components/fields";
@@ -270,11 +270,11 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
       ? t(`oversight.access.step.${step}`)
       : roleName(step);
 
-  const chains: Column<ApprovalChain>[] = [
+  const chains: SummaryColumn<ApprovalChain>[] = [
     {
       id: "action",
       header: t("oversight.access.chain.action"),
-      render: (c) => (
+      cell: (c) => (
         <span className="block min-w-44">
           <span className="block font-medium">{t(`oversight.access.chain.${c.action}`)}</span>
           <span className="block text-xs text-muted">
@@ -290,7 +290,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     {
       id: "steps",
       header: t("oversight.access.chain.steps"),
-      render: (c) => (
+      cell: (c) => (
         <span className="flex flex-wrap items-center gap-1.5">
           {c.steps.map((s, i) => (
             <Fragment key={s}>
@@ -308,7 +308,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     {
       id: "rule",
       header: t("oversight.access.chain.rule"),
-      render: (c) => (
+      cell: (c) => (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <Persons aria-hidden className="size-4 text-muted" />
           {t("oversight.access.chain.people", {
@@ -334,16 +334,16 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
   });
 
   // The chains the authority added beside the built-in ones (board CcApprovalChain, "Add a chain").
-  const addedChains: Column<CustomApprovalChain>[] = [
+  const addedChains: SummaryColumn<CustomApprovalChain>[] = [
     {
       id: "name",
       header: t("oversight.access.chain.action"),
-      render: (c) => <span className="block min-w-44 font-medium">{c.name}</span>,
+      cell: (c) => <span className="block min-w-44 font-medium">{c.name}</span>,
     },
     {
       id: "steps",
       header: t("oversight.access.chain.steps"),
-      render: (c) => (
+      cell: (c) => (
         <span className="flex flex-wrap items-center gap-1.5">
           {c.steps.map((s, i) => (
             // A step is its place in the chain: the same role can fill two places.
@@ -363,7 +363,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     {
       id: "rule",
       header: t("oversight.access.chain.rule"),
-      render: (c) => (
+      cell: (c) => (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <Persons aria-hidden className="size-4 text-muted" />
           {t("oversight.access.chain.people", {
@@ -376,7 +376,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     {
       id: "added",
       header: t("oversight.access.addChain.added"),
-      render: (c) => (
+      cell: (c) => (
         <span className="block text-xs whitespace-nowrap text-muted">
           {t("oversight.access.addChain.addedBy", {
             name: text(c.addedBy.name),
@@ -392,22 +392,22 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
       ? d.what.scopes.map((s) => t(`oversight.access.scope.${s}`)).join(" · ")
       : t(`oversight.access.covers.${d.what.kind}`);
 
-  const delegations: Column<Delegation>[] = [
+  const delegations: SummaryColumn<Delegation>[] = [
     {
       id: "delegate",
       header: t("oversight.access.cover.who"),
-      render: (d) => <PersonLine detail={roleName(d.delegateRole)} person={d.delegate} />,
+      cell: (d) => <PersonLine detail={roleName(d.delegateRole)} person={d.delegate} />,
     },
     {
       id: "from",
       header: t("oversight.access.cover.for"),
-      render: (d) => <PersonLine detail={roleName(d.fromRole)} person={d.from} />,
+      cell: (d) => <PersonLine detail={roleName(d.fromRole)} person={d.from} />,
     },
-    { id: "what", header: t("oversight.access.cover.what"), render: delegationWhat },
+    { id: "what", header: t("oversight.access.cover.what"), cell: delegationWhat },
     {
       id: "dates",
       header: t("oversight.access.cover.dates"),
-      render: (d) => (
+      cell: (d) => (
         <span className="whitespace-nowrap">
           {t("oversight.access.range", { from: day(d.starts), to: date(d.ends) })}
         </span>
@@ -416,7 +416,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
     {
       id: "status",
       header: t("oversight.access.cover.status"),
-      render: (d) => (
+      cell: (d) => (
         <StateChip
           label={
             d.status === "upcoming"
@@ -475,7 +475,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
         >
           <Block title={t("oversight.access.chain.title")}>
             <p className="text-sm text-muted">{t("oversight.access.chain.never")}</p>
-            <DataTable
+            <SummaryTable
               caption={t("oversight.access.chain.title")}
               columns={chains}
               getRowId={(c) => c.action}
@@ -489,7 +489,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
                     authority: session.authority.shortName,
                   })}
                 </h3>
-                <DataTable
+                <SummaryTable
                   caption={t("oversight.access.addChain.listTitle", {
                     authority: session.authority.shortName,
                   })}
@@ -563,7 +563,7 @@ export function ApprovalsSection({ session }: { session: OversightSession }) {
           </div>
 
           <Block title={t("oversight.access.cover.title")}>
-            <DataTable
+            <SummaryTable
               caption={t("oversight.access.cover.title")}
               columns={delegations}
               getRowId={(d) => d.id}

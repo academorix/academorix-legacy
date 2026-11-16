@@ -29,7 +29,7 @@ import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { HostingPicker } from "@/components/hosting-picker";
 import { CountValue, Fact, Facts, PersonAvatar, QueryState, ToneChip } from "@/components/kit";
 import { LockedReason } from "@/components/kit-console/inline-help";
@@ -563,11 +563,11 @@ function AcademiesStep({
   const { n } = useFmt();
   const [inviting, setInviting] = useState(false);
   const reminder = useReminder(academies);
-  const columns: Column<PilotAcademyRow>[] = [
+  const columns: SummaryColumn<PilotAcademyRow>[] = [
     {
       id: "academy",
       header: t("oversight.pilot.academies.col.academy"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block min-w-0">
           <span className="block font-medium">{text(r.academy.name)}</span>
           <span className="block text-xs font-normal text-muted">
@@ -585,12 +585,12 @@ function AcademiesStep({
     {
       id: "through",
       header: t("oversight.pilot.academies.col.through"),
-      render: (r) => t(`oversight.pilot.academies.through.${r.reportsThrough}`),
+      cell: (r) => t(`oversight.pilot.academies.through.${r.reportsThrough}`),
     },
     {
       id: "link",
       header: t("oversight.pilot.academies.col.link"),
-      render: (r) => <LinkLine row={r} />,
+      cell: (r) => <LinkLine row={r} />,
     },
   ];
   const rows = [...academies.rows].sort((a, b) => LINK_ORDER[a.link] - LINK_ORDER[b.link]);
@@ -621,7 +621,7 @@ function AcademiesStep({
           value={n(academies.counts.importApi)}
         />
       </KpiTiles>
-      <DataTable
+      <SummaryTable
         caption={t("oversight.pilot.academies.caption")}
         columns={columns}
         getRowId={(r) => r.academy.id}

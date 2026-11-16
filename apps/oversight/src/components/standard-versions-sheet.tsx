@@ -9,7 +9,7 @@ import { Label, Switch } from "@heroui/react";
 import { useState } from "react";
 
 import { GateChip } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { AsOfLine, Panel, QueryState } from "@/components/kit";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ChangedChip, PackStatusChip, useStandardWords } from "@/components/standards-kit";
@@ -72,11 +72,11 @@ function Comparison({ view }: { view: StandardPackComparison }) {
         ? t("oversight.standards.gate.yes")
         : t("oversight.standards.gate.no");
   const rows = changedOnly ? view.rows.filter((r) => r.changed) : view.rows;
-  const columns: Column<StandardVersionRow>[] = [
+  const columns: SummaryColumn<StandardVersionRow>[] = [
     {
       id: "standard",
       header: t("oversight.standards.compare.standard"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block min-w-48">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{words.title(r)}</span>
@@ -93,17 +93,17 @@ function Comparison({ view }: { view: StandardPackComparison }) {
       id: "points",
       header: t("oversight.standards.col.points"),
       align: "end",
-      render: (r) => <Pair pair={r.weight} show={num} />,
+      cell: (r) => <Pair pair={r.weight} show={num} />,
     },
     {
       id: "gate",
       header: t("oversight.standard.gate"),
-      render: (r) => <Pair pair={r.gate} show={gate} />,
+      cell: (r) => <Pair pair={r.gate} show={gate} />,
     },
     {
       id: "renewal",
       header: t("oversight.standards.col.renewal"),
-      render: (r) => (
+      cell: (r) => (
         <Pair
           pair={r.renewal}
           show={(v) => (v === null ? t("oversight.standards.compare.none") : words.renewal(v))}
@@ -137,13 +137,13 @@ function Comparison({ view }: { view: StandardPackComparison }) {
         aside={<AsOfLine at={view.workedOutAt} />}
         title={t("oversight.standards.compare.pillars")}
       >
-        <DataTable
+        <SummaryTable
           caption={t("oversight.standards.compare.pillars")}
           columns={[
             {
               id: "pillar",
               header: t("oversight.standards.compare.pillar"),
-              render: (r) => (
+              cell: (r) => (
                 <span className="flex flex-wrap items-center gap-2">
                   {t(`oversight.pillar.${r.pillar}`)}
                   {r.changed ? <ChangedChip /> : null}
@@ -154,13 +154,13 @@ function Comparison({ view }: { view: StandardPackComparison }) {
               id: "points",
               header: t("oversight.standards.col.points"),
               align: "end",
-              render: (r) => <Pair pair={r.weight} show={num} />,
+              cell: (r) => <Pair pair={r.weight} show={num} />,
             },
             {
               id: "gates",
               header: t("oversight.standards.compare.total.gates"),
               align: "end",
-              render: (r) => <Pair pair={r.gates} show={num} />,
+              cell: (r) => <Pair pair={r.gates} show={num} />,
             },
           ]}
           getRowId={(r) => r.pillar}
@@ -185,7 +185,7 @@ function Comparison({ view }: { view: StandardPackComparison }) {
         </Switch>
       </div>
       {rows.length ? (
-        <DataTable
+        <SummaryTable
           caption={t("oversight.standards.compare.title")}
           columns={columns}
           getRowId={(r) => r.key}

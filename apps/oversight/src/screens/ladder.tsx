@@ -3,7 +3,7 @@ import { useEnforcementLadder } from "@academorix/oversight-api/react";
 import { Check, CircleXmark } from "@gravity-ui/icons";
 
 import { CaseStepChip, Ltr, OfficialLine } from "@/components/case-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
@@ -36,21 +36,21 @@ function useRows(ladder: EnforcementLadder) {
     size: 3,
     authority,
   });
-  const columns: Column<LadderRow>[] = [
+  const columns: SummaryColumn<LadderRow>[] = [
     {
       id: "step",
       header: t("oversight.ladder.col.step"),
-      render: (r) => t(`oversight.ladder.row.${r.key}.name`),
+      cell: (r) => t(`oversight.ladder.row.${r.key}.name`),
     },
     {
       id: "acts",
       header: t("oversight.ladder.col.acts"),
-      render: (r) => t(`oversight.ladder.row.${r.key}.acts`, values(r)),
+      cell: (r) => t(`oversight.ladder.row.${r.key}.acts`, values(r)),
     },
     {
       id: "approves",
       header: t("oversight.ladder.col.approves"),
-      render: (r) =>
+      cell: (r) =>
         r.key === "appeal"
           ? t("oversight.ladder.row.appeal.approves")
           : t(`oversight.ladder.second.${r.second}`, { authority }),
@@ -58,17 +58,17 @@ function useRows(ladder: EnforcementLadder) {
     {
       id: "academy",
       header: t("oversight.ladder.col.academy"),
-      render: (r) => t(`oversight.ladder.row.${r.key}.academy`),
+      cell: (r) => t(`oversight.ladder.row.${r.key}.academy`),
     },
     {
       id: "register",
       header: t("oversight.ladder.col.register"),
-      render: (r) => t(`oversight.ladder.row.${r.key}.register`),
+      cell: (r) => t(`oversight.ladder.row.${r.key}.register`),
     },
     {
       id: "window",
       header: t("oversight.ladder.col.window"),
-      render: (r) =>
+      cell: (r) =>
         t(`oversight.ladder.row.${r.key}.window`, {
           ...values(r),
           // Appeal days of a measure row come from the settings, so a change of the profile moves them.
@@ -83,7 +83,7 @@ function LadderTable({ ladder }: { ladder: EnforcementLadder }) {
   const { t } = useI18n();
   const columns = useRows(ladder);
   return (
-    <DataTable
+    <SummaryTable
       caption={t("oversight.ladder.table")}
       columns={columns}
       getRowId={(r) => r.key}

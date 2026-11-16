@@ -37,7 +37,7 @@ import {
   useAcademyLine,
   useAcademySideContext,
 } from "@/components/academy-side-kit";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CountedText } from "@/components/fields";
 import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
@@ -94,11 +94,11 @@ export function AcademySideRequestsScreen() {
   const words = useRequestWords();
   const query = useAcademyRequests();
   const side = useAcademySideContext();
-  const columns: Column<AcademyRequestRow>[] = [
+  const columns: SummaryColumn<AcademyRequestRow>[] = [
     {
       id: "request",
       header: t("oversight.academySide.requests.col.request"),
-      render: (r) => (
+      cell: (r) => (
         <Pressable
           className="block min-w-0 text-start font-medium"
           href={`/academy-side/requests/${r.id}`}
@@ -112,22 +112,22 @@ export function AcademySideRequestsScreen() {
     {
       id: "from",
       header: t("oversight.academySide.requests.col.from"),
-      render: (r) => <PersonLine person={r.askedBy} />,
+      cell: (r) => <PersonLine person={r.askedBy} />,
     },
     {
       id: "received",
       header: t("oversight.academySide.requests.col.received"),
-      render: (r) => `${date(r.receivedAt)} ${time(r.receivedAt)}`,
+      cell: (r) => `${date(r.receivedAt)} ${time(r.receivedAt)}`,
     },
     {
       id: "by",
       header: t("oversight.academySide.requests.col.answerBy"),
-      render: (r) => (r.answerBy ? date(r.answerBy) : ""),
+      cell: (r) => (r.answerBy ? date(r.answerBy) : ""),
     },
     {
       id: "state",
       header: t("oversight.academySide.requests.col.status"),
-      render: (r) => <RequestChip state={r.state} />,
+      cell: (r) => <RequestChip state={r.state} />,
     },
   ];
   return (
@@ -150,7 +150,7 @@ export function AcademySideRequestsScreen() {
             />
           ) : (
             <Panel title={t("oversight.academySide.requests.list")}>
-              <DataTable
+              <SummaryTable
                 caption={t("oversight.academySide.requests.list")}
                 columns={columns}
                 getRowId={(r) => r.id}
@@ -181,11 +181,11 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
   const preview = asked[0]?.preview;
   const asker = text(request.askedBy.name);
 
-  const table: Column<{ athleteRef: string }>[] = [
+  const table: SummaryColumn<{ athleteRef: string }>[] = [
     {
       id: "athlete",
       header: t("oversight.academySide.requests.preview.athlete"),
-      render: (r) => (
+      cell: (r) => (
         <bdi className="font-mono" dir="ltr">
           {r.athleteRef}
         </bdi>
@@ -194,7 +194,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
     {
       id: "attendance",
       header: t("oversight.academySide.requests.preview.attendance"),
-      render: () => t("oversight.academySide.requests.preview.present"),
+      cell: () => t("oversight.academySide.requests.preview.present"),
     },
   ];
 
@@ -286,7 +286,7 @@ function ShareSheet({ request, onClose }: { request: AcademyRequest; onClose: ()
               adults: preview.adults.map((a) => text(a.name)).join(", "),
             })}
           </p>
-          <DataTable
+          <SummaryTable
             caption={t("oversight.academySide.requests.preview.caption")}
             columns={table}
             getRowId={(r) => r.athleteRef}
@@ -810,21 +810,21 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
   const authority = side.authority.shortName;
   const rowWord = (c: BadgeView["rows"][number]["case"]) =>
     td(`oversight.academySide.badge.case.${c}`, "");
-  const columns: Column<BadgeView["rows"][number]>[] = [
+  const columns: SummaryColumn<BadgeView["rows"][number]>[] = [
     {
       id: "licence",
       header: t("oversight.academySide.badge.col.licence"),
-      render: (r) => td(`oversight.academySide.badge.licence.${r.licence}`, ""),
+      cell: (r) => td(`oversight.academySide.badge.licence.${r.licence}`, ""),
     },
     {
       id: "band",
       header: t("oversight.academySide.badge.col.band"),
-      render: (r) => (r.band ? band(r.band) : t("oversight.academySide.badge.noBand")),
+      cell: (r) => (r.band ? band(r.band) : t("oversight.academySide.badge.noBand")),
     },
     {
       id: "then",
       header: t("oversight.academySide.badge.col.then"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block">
           <SideState
             label={
@@ -951,7 +951,7 @@ function BadgeBody({ badge }: { badge: BadgeView }) {
         <p className="-mt-2 mb-3 text-sm text-muted">
           {t("oversight.academySide.badge.table.hint")}
         </p>
-        <DataTable
+        <SummaryTable
           caption={t("oversight.academySide.badge.table.title")}
           columns={columns}
           getRowId={(r) => r.case}

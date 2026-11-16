@@ -7,7 +7,7 @@ import { Disclosure } from "@heroui/react";
 import { StandardValueText, useSourceLine } from "@/components/academy-kit";
 import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
 import { ChartFigure } from "@/components/chart-figure";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import {
   AsOfLine,
@@ -32,7 +32,7 @@ import { useTextRef } from "@/lib/text-ref";
  * standards carry counts and times only, banded by the server for everyone but its lead.
  */
 
-function useStandardColumns(): Column<ScorecardStandard>[] {
+function useStandardColumns(): SummaryColumn<ScorecardStandard>[] {
   const { t, td } = useI18n();
   const { n } = useFmt();
   const words = useCaseWords();
@@ -44,7 +44,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "standard",
       header: t("oversight.cases.col.standard"),
-      render: (s) => (
+      cell: (s) => (
         <span className="flex min-w-48 flex-col items-start gap-1">
           {seesStandards ? (
             <Pressable href={`/standards/${encodeURIComponent(s.key)}`} look="text">
@@ -67,7 +67,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "value",
       header: t("oversight.scorecard.col.value"),
-      render: (s) => (
+      cell: (s) => (
         <span className="block space-y-0.5">
           <span className="block">
             <StandardValueText value={s.value} />
@@ -88,13 +88,13 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "source",
       header: t("oversight.scorecard.col.source"),
-      render: (s) => <span className="text-muted">{sourceLine(s.source, s.verifiedOn)}</span>,
+      cell: (s) => <span className="text-muted">{sourceLine(s.source, s.verifiedOn)}</span>,
     },
     {
       id: "points",
       header: t("oversight.scorecard.col.points"),
       align: "end",
-      render: (s) => (
+      cell: (s) => (
         <>
           <b className="font-semibold">{n(s.points)}</b>{" "}
           <span className="text-muted">
@@ -106,7 +106,7 @@ function useStandardColumns(): Column<ScorecardStandard>[] {
     {
       id: "raise",
       header: t("oversight.scorecard.col.raise"),
-      render: (s) =>
+      cell: (s) =>
         s.whatWouldRaise ? (
           s.gateFailed ? (
             t("oversight.scorecard.endsGate", { points: n(s.whatWouldRaise.points) })
@@ -149,7 +149,7 @@ function Pillar({
       </Disclosure.Heading>
       <Disclosure.Content>
         <Disclosure.Body className="space-y-3 px-3 pt-0 pb-3">
-          <DataTable
+          <SummaryTable
             caption={t("oversight.scorecard.standardsOf", { pillar: name })}
             columns={columns}
             getRowId={(s) => s.key}

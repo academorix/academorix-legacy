@@ -18,7 +18,7 @@ import { Button } from "@heroui/react";
 import { Segment } from "@heroui-pro/react/segment";
 import { useState } from "react";
 
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { QueryState } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { Notice } from "@/components/notice";
@@ -87,11 +87,11 @@ function useLastLine() {
 function CheckLog({ checks }: { checks: readonly ConnectionCheck[] }) {
   const { t } = useI18n();
   const { n, day, time } = useFmt();
-  const columns: Column<ConnectionCheck>[] = [
+  const columns: SummaryColumn<ConnectionCheck>[] = [
     {
       id: "when",
       header: t("oversight.settings.connections.log.when"),
-      render: (c) => (
+      cell: (c) => (
         <span className="whitespace-nowrap tabular-nums">
           {day(c.at)} {time(c.at)}
         </span>
@@ -100,12 +100,12 @@ function CheckLog({ checks }: { checks: readonly ConnectionCheck[] }) {
     {
       id: "checked",
       header: t("oversight.settings.connections.log.checked"),
-      render: (c) => n(c.checked),
+      cell: (c) => n(c.checked),
     },
     {
       id: "result",
       header: t("oversight.settings.connections.log.result"),
-      render: (c) =>
+      cell: (c) =>
         c.result
           ? t("oversight.settings.connections.log.valid", {
               valid: n(c.result.valid),
@@ -116,7 +116,7 @@ function CheckLog({ checks }: { checks: readonly ConnectionCheck[] }) {
     {
       id: "status",
       header: t("oversight.settings.connections.log.status"),
-      render: (c) =>
+      cell: (c) =>
         c.status === "done" ? (
           <StateChip label={t("oversight.settings.connections.log.done")} tone="done" />
         ) : (
@@ -132,7 +132,7 @@ function CheckLog({ checks }: { checks: readonly ConnectionCheck[] }) {
     },
   ];
   return (
-    <DataTable
+    <SummaryTable
       caption={t("oversight.settings.connections.log.title")}
       columns={columns}
       getRowId={(c) => c.at}

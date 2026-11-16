@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { GateChip, Ltr, useCaseWords } from "@/components/case-kit";
 import { ChartFigure } from "@/components/chart-figure";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit";
@@ -24,11 +24,11 @@ function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string })
   const { t } = useI18n();
   const { n, date } = useFmt();
   const words = useCaseWords();
-  const columns: Column<ScoreGuidePillar>[] = [
+  const columns: SummaryColumn<ScoreGuidePillar>[] = [
     {
       id: "pillar",
       header: t("oversight.scoreGuide.col.pillar"),
-      render: (p) => (
+      cell: (p) => (
         <span className="block space-y-0.5">
           <span className="block font-medium">{t(`oversight.pillar.${p.key}`)}</span>
           <span className="block text-xs font-normal text-muted">
@@ -41,12 +41,12 @@ function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string })
       id: "weight",
       header: t("oversight.scoreGuide.col.weight"),
       align: "end",
-      render: (p) => <span className="tabular-nums">{n(p.weight)}</span>,
+      cell: (p) => <span className="tabular-nums">{n(p.weight)}</span>,
     },
     {
       id: "standards",
       header: t("oversight.scoreGuide.col.standards"),
-      render: (p) => (
+      cell: (p) => (
         <span className="block space-y-1">
           <span className="block text-xs text-muted">
             {t("oversight.scoreGuide.standardsCount", { count: p.standards.length })}
@@ -66,7 +66,7 @@ function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string })
       id: "points",
       header: t("oversight.scoreGuide.col.points"),
       align: "end",
-      render: (p) =>
+      cell: (p) =>
         p.points === null ? (
           <span className="text-muted">{t("oversight.scoreGuide.notScored")}</span>
         ) : (
@@ -94,7 +94,7 @@ function Pillars({ guide, authority }: { guide: ScoreGuide; authority: string })
       }
       title={t("oversight.scoreGuide.pillars")}
     >
-      <DataTable
+      <SummaryTable
         caption={t("oversight.scoreGuide.pillars")}
         columns={columns}
         getRowId={(p) => p.key}

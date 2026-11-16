@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { DataTable, type Column } from "@/components/data-table";
+import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
 import { ExportMenu } from "@/components/export-menu";
 import { LeadContactSheet } from "@/components/lead-contact-sheet";
@@ -206,11 +206,11 @@ function ByOffice({ view }: { view: SafeguardingView }) {
   if (rows.length > 1)
     rows.push({ ...view.kpis, id: "all", officeId: null, academies: view.kpis.namedLead.of });
   const shared = view.triageTimes === "shared";
-  const every: (Column<OfficeLine> & { triage?: boolean })[] = [
+  const every: (SummaryColumn<OfficeLine> & { triage?: boolean })[] = [
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           {r.officeId ? (
             <EntityLink className="font-semibold" entity={{ kind: "office", id: r.officeId }}>
@@ -229,14 +229,14 @@ function ByOffice({ view }: { view: SafeguardingView }) {
       id: "concerns",
       header: t("oversight.safeguarding.col.concerns"),
       align: "end",
-      render: (r) => <SafetyValue value={r.concernsRaised30Days} />,
+      cell: (r) => <SafetyValue value={r.concernsRaised30Days} />,
     },
     {
       id: "triage",
       triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         r.triage ? (
           <>
             <RateValue value={r.triage.rate} />{" "}
@@ -251,34 +251,34 @@ function ByOffice({ view }: { view: SafeguardingView }) {
       triage: true,
       header: t("oversight.safeguarding.col.overdue"),
       align: "end",
-      render: (r) => (r.triageOverdueNow ? <SafetyValue value={r.triageOverdueNow} /> : null),
+      cell: (r) => (r.triageOverdueNow ? <SafetyValue value={r.triageOverdueNow} /> : null),
     },
     {
       id: "referrals",
       header: t("oversight.safeguarding.col.referrals"),
       align: "end",
-      render: (r) => <SafetyValue value={r.referrals30Days} />,
+      cell: (r) => <SafetyValue value={r.referrals30Days} />,
     },
     {
       id: "lead",
       header: t("oversight.safeguarding.col.lead"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         t("oversight.safeguarding.xOfY", { x: n(r.namedLead.withLead), y: n(r.namedLead.of) }),
     },
     {
       id: "training",
       header: t("oversight.safeguarding.col.training"),
       align: "end",
-      render: (r) => pct(r.training.pct),
+      cell: (r) => pct(r.training.pct),
     },
   ];
   // Where triage times are not shared there is no column for them, not an empty one.
-  const columns: Column<OfficeLine>[] = every.filter((c) => shared || !c.triage);
+  const columns: SummaryColumn<OfficeLine>[] = every.filter((c) => shared || !c.triage);
   return (
     <Panel aside={<AsOfLine at={view.asOf.at} />} title={t("oversight.safeguarding.byOffice")}>
       {rows.length ? (
-        <DataTable
+        <SummaryTable
           caption={t("oversight.safeguarding.byOffice")}
           columns={columns}
           getRowId={(r) => r.id}
@@ -343,11 +343,11 @@ function ByAcademyTable({
             ? b.concerns30Days - a.concerns30Days
             : (a.trainingPct ?? 101) - (b.trainingPct ?? 101),
         );
-  const every: (Column<SafeguardingAcademyRow> & { triage?: boolean })[] = [
+  const every: (SummaryColumn<SafeguardingAcademyRow> & { triage?: boolean })[] = [
     {
       id: "academy",
       header: t("oversight.safeguarding.col.academy"),
-      render: (r) => (
+      cell: (r) => (
         <span className="block space-y-0.5">
           <EntityLink className="font-semibold" entity={{ kind: "academy", id: r.academy.id }}>
             {text(r.academy.name)}
@@ -364,14 +364,14 @@ function ByAcademyTable({
       id: "concerns",
       header: t("oversight.safeguarding.col.concerns"),
       align: "end",
-      render: (r) => n(r.concerns30Days),
+      cell: (r) => n(r.concerns30Days),
     },
     {
       id: "triage",
       triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         !r.triage12Months ? null : r.triage12Months.of === 0 ? (
           <span className="text-muted">{t("oversight.safeguarding.row.noBase")}</span>
         ) : (
@@ -385,7 +385,7 @@ function ByAcademyTable({
       id: "overdue",
       triage: true,
       header: t("oversight.safeguarding.col.overdue"),
-      render: (r) =>
+      cell: (r) =>
         r.overdueNow === null ? null : r.overdueNow > 0 ? (
           <span className="flex flex-col items-start gap-1">
             <ToneChip
@@ -410,12 +410,12 @@ function ByAcademyTable({
       id: "referrals",
       header: t("oversight.safeguarding.col.referrals"),
       align: "end",
-      render: (r) => n(r.referrals30Days),
+      cell: (r) => n(r.referrals30Days),
     },
     {
       id: "lead",
       header: t("oversight.safeguarding.col.lead"),
-      render: (r) => (
+      cell: (r) => (
         <ToneChip
           icon={LEAD[r.lead].icon}
           label={t(`oversight.safeguarding.lead.${r.lead}`)}
@@ -427,7 +427,7 @@ function ByAcademyTable({
       id: "training",
       header: t("oversight.safeguarding.col.training"),
       align: "end",
-      render: (r) =>
+      cell: (r) =>
         r.trainingPct === null ? (
           <span className="text-muted">{t("oversight.safeguarding.noStaff")}</span>
         ) : (
@@ -435,7 +435,7 @@ function ByAcademyTable({
         ),
     },
   ];
-  const columns: Column<SafeguardingAcademyRow>[] = every.filter((c) => shared || !c.triage);
+  const columns: SummaryColumn<SafeguardingAcademyRow>[] = every.filter((c) => shared || !c.triage);
   return (
     <div className="space-y-3">
       <Picker
@@ -445,7 +445,7 @@ function ByAcademyTable({
         value={sort}
         onChange={(id) => setSort(sorts.find((s) => s === id) ?? null)}
       />
-      <DataTable
+      <SummaryTable
         caption={t("oversight.safeguarding.byAcademy")}
         columns={columns}
         getRowId={(r) => r.academy.id}

@@ -97,14 +97,28 @@ describe("templatePublishChecks", () => {
   it("passes a complete version", () => {
     const checks = templatePublishChecks(facts());
     expect(checks.map((c) => c.check)).toEqual([
-      "language_ready",
-      "language_ready",
-      "language_ready",
+      ...Array.from({ length: 15 }, () => "language_ready"),
       "limits",
       "pictures_described",
       "preview",
     ]);
     expect(templateChecksPass(checks)).toBe(true);
+    // English, Arabic and Russian are required; the other twelve only show what they lack.
+    const ready = checks.filter((c) => c.check === "language_ready");
+    expect(
+      ready.filter((c) => c.check === "language_ready" && !c.optional).map((c) => c.locale),
+    ).toEqual(["en", "ar", "ru"]);
+    expect(
+      ready.filter((c) => c.ok).map((c) => (c.check === "language_ready" ? c.locale : "")),
+    ).toEqual(["en", "ar", "ru"]);
+  });
+
+  it("a gap in an optional language never stops publishing, a gap in Russian does", () => {
+    const f = facts();
+    const partial = facts({ name: { ...f.name, hi: "हिन्दी" } });
+    expect(templateChecksPass(templatePublishChecks(partial))).toBe(true);
+    const noRu = facts({ name: { en: f.name.en, ar: f.name.ar } });
+    expect(templateChecksPass(templatePublishChecks(noRu))).toBe(false);
   });
 
   it("every layout builds a starting site that passes the safety check and has a Home page", () => {

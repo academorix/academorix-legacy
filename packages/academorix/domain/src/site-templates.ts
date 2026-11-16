@@ -1,5 +1,6 @@
 import type { SiteLink, SiteLocale, SitePolicyKind, SiteText } from "./site";
 import { SITE_LOCALES } from "./site";
+import { SITE_CORE_LOCALES } from "./site-locales";
 import type { SiteDesign, SiteDocumentV2, SitePageV2, SitePreset, SiteSectionV2 } from "./site-v2";
 
 /*
@@ -407,8 +408,14 @@ export interface StarterReadiness {
 }
 
 export function starterReadiness(t: StarterTexts): StarterReadiness {
-  const percent = { en: 100, ar: 100, ru: 100 } as Record<SiteLocale, number>;
-  const gaps = { en: [], ar: [], ru: [] } as Record<SiteLocale, string[]>;
+  const percent = Object.fromEntries(SITE_LOCALES.map((l) => [l, 100])) as Record<
+    SiteLocale,
+    number
+  >;
+  const gaps = Object.fromEntries(SITE_LOCALES.map((l) => [l, [] as string[]])) as Record<
+    SiteLocale,
+    string[]
+  >;
   for (const l of SITE_LOCALES) {
     const checks: [string, string | undefined][] = [
       ["name", t.name[l]],
@@ -421,9 +428,13 @@ export function starterReadiness(t: StarterTexts): StarterReadiness {
   return { percent, gaps };
 }
 
-/** Whether a template version can be published: every language complete. */
+/**
+ * Whether a template version can be published: English, Arabic and Russian complete. The other
+ * twelve languages are optional: a language with gaps is shown as a percentage and its site falls
+ * back to the default language's words.
+ */
 export const starterReady = (r: StarterReadiness): boolean =>
-  SITE_LOCALES.every((l) => r.gaps[l].length === 0);
+  SITE_CORE_LOCALES.every((l) => r.gaps[l].length === 0);
 
 export const STARTER_TEXT_MAX = 120;
 export const STARTER_DESCRIPTION_MAX = 240;

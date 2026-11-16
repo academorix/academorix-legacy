@@ -22,6 +22,7 @@
 import {
   SITE_EVENT_KINDS,
   SITE_LIMITS,
+  CLASSIC_SITE_LOCALES,
   SITE_LOCALES,
   isSiteEventTime,
   isSitePictogram,
@@ -863,7 +864,7 @@ export const isSiteV2 = (
 function v1Locales(doc: SiteDocument): SiteLocale[] {
   const seen = new Set<SiteLocale>([doc.defaultLocale]);
   for (const p of doc.pages ?? [])
-    for (const l of SITE_LOCALES) if (p.title?.[l]?.trim()) seen.add(l);
+    for (const l of CLASSIC_SITE_LOCALES) if (p.title?.[l]?.trim()) seen.add(l);
   return [...seen];
 }
 

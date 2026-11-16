@@ -1,4 +1,5 @@
 import { SITE_LOCALES, type SiteLocale, type SitePolicyKind } from "./site";
+import { SITE_LOCALE_INFO, siteLimitsFor, type SitePluralCategory } from "./site-locales";
 
 /*
  * The platform word catalogue (sites revamp wave 3g, CONTENT-CONTROL.md; boards OpsWordCatalogue,
@@ -98,20 +99,21 @@ export type SiteWordKind =
   | "state";
 
 /**
- * The product limit of a phrase by kind, in characters per language. Russian runs about a
- * quarter longer than English and Arabic. These are the ceilings the server enforces on every
+ * The product limit of a phrase by kind, in characters per language: the English limit times the
+ * language's factor (`SITE_LOCALE_INFO[l].limitFactor`: Russian a quarter longer, Chinese half,
+ * Malayalam 40% longer), rounded up. These are the ceilings the server enforces on every
  * catalogue edit; a fixed-list phrase an academy may reword has its own, tighter, limit below.
  */
 export const SITE_WORD_LIMITS: Record<SiteWordKind, Record<SiteWordLocale, number>> = {
-  button: { en: 40, ar: 40, ru: 50 },
-  eyebrow: { en: 40, ar: 40, ru: 50 },
-  sticky: { en: 60, ar: 60, ru: 75 },
-  form: { en: 420, ar: 420, ru: 525 },
-  email: { en: 320, ar: 320, ru: 400 },
-  heading: { en: 120, ar: 120, ru: 150 },
-  text: { en: 600, ar: 600, ru: 750 },
-  label: { en: 220, ar: 220, ru: 275 },
-  state: { en: 320, ar: 320, ru: 400 },
+  button: siteLimitsFor(40),
+  eyebrow: siteLimitsFor(40),
+  sticky: siteLimitsFor(60),
+  form: siteLimitsFor(420),
+  email: siteLimitsFor(320),
+  heading: siteLimitsFor(120),
+  text: siteLimitsFor(600),
+  label: siteLimitsFor(220),
+  state: siteLimitsFor(320),
 };
 
 /** Where an academy sees a fixed-list phrase (the editor's "Used in" and the panel's hints). */
@@ -163,12 +165,8 @@ export interface OverridablePhrase {
   max: Record<SiteWordLocale, number>;
 }
 
-/** `ru` runs a quarter longer (rounded up) wherever a limit is given once. */
-const lim = (n: number): Record<SiteWordLocale, number> => ({
-  en: n,
-  ar: n,
-  ru: Math.ceil(n * 1.25),
-});
+/** A limit given once (English) becomes one per language by the language's factor. */
+const lim = (n: number): Record<SiteWordLocale, number> => siteLimitsFor(n);
 
 /**
  * The fixed list (14 phrases, board EditorWords: 3 buttons, 3 eyebrows, 2 sticky-bar lines, 3
@@ -367,7 +365,7 @@ export const isPluralWord = (key: string): boolean => pluralForm(key) !== undefi
 export function wordNeeds(key: string, locale: SiteWordLocale): boolean {
   const form = pluralForm(key);
   if (!form) return true;
-  return new Intl.PluralRules(locale).resolvedOptions().pluralCategories.includes(form as never);
+  return SITE_LOCALE_INFO[locale].pluralRequired.includes(form as SitePluralCategory);
 }
 
 /** The languages that still lack their text for `key` in `text`. */
@@ -490,7 +488,10 @@ export function resolveWordsFor(
   overrides: Readonly<Record<string, SiteWordText>>,
   trialFree: boolean,
 ): Record<SiteWordLocale, Record<string, string>> {
-  const out: Record<SiteWordLocale, Record<string, string>> = { en: {}, ar: {}, ru: {} };
+  const out = Object.fromEntries(SITE_WORD_LOCALES.map((l) => [l, {}])) as Record<
+    SiteWordLocale,
+    Record<string, string>
+  >;
   for (const [key, text] of Object.entries(catalogue)) {
     if (key.endsWith(SITE_FREE_SUFFIX)) continue;
     const free = catalogue[`${key}${SITE_FREE_SUFFIX}`];

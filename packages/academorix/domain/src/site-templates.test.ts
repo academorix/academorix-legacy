@@ -98,7 +98,12 @@ describe("the card's facts", () => {
       words,
     };
     const ok = starterReadiness(texts);
-    expect(ok.percent).toEqual({ en: 100, ar: 100, ru: 100 });
+    expect(ok.percent.en).toBe(100);
+    expect(ok.percent.ar).toBe(100);
+    expect(ok.percent.ru).toBe(100);
+    // The twelve other languages are optional: nothing written is 0 percent and does not block.
+    expect(ok.percent.hi).toBe(0);
+    expect(Object.keys(ok.percent)).toHaveLength(15);
     expect(starterReady(ok)).toBe(true);
     const gap = starterReadiness({
       ...texts,
@@ -108,5 +113,13 @@ describe("the card's facts", () => {
     expect(gap.percent.ru).toBeLessThan(100);
     expect(gap.percent.en).toBe(100);
     expect(starterReady(gap)).toBe(false);
+    // A complete optional language counts, an incomplete one is only shown as a percentage.
+    const hi = starterReadiness({
+      ...texts,
+      name: { ...texts.name, hi: "ए" },
+    });
+    expect(hi.percent.hi).toBeGreaterThan(0);
+    expect(hi.percent.hi).toBeLessThan(100);
+    expect(starterReady(hi)).toBe(true);
   });
 });

@@ -19,8 +19,14 @@ import {
   trialTermsProblem,
   wordNeeds,
   wordPlaceholders,
+  SITE_WORD_LOCALES,
   type SitePolicyContent,
+  type SiteWordCheck,
 } from "./site-words";
+
+/** The three languages that shipped before the fifteen; a language with no text yet is `empty`. */
+const core = (c: SiteWordCheck[]): SiteWordCheck[] =>
+  c.filter((p) => ["en", "ar", "ru"].includes(p.locale));
 
 describe("word keys and placeholders", () => {
   it("accepts <area>.<path> keys only", () => {
@@ -48,7 +54,18 @@ describe("plural forms", () => {
     expect(wordNeeds("live.groupsTwo", "ar")).toBe(true);
     expect(wordNeeds("frame.close", "en")).toBe(true);
     expect(missingLocales("org.title.few", { ar: "x", ru: "y" })).toEqual([]);
-    expect(missingLocales("frame.close", { en: "Close", ar: " " })).toEqual(["ar", "ru"]);
+    expect(missingLocales("frame.close", { en: "Close", ar: " " })).toEqual(
+      SITE_WORD_LOCALES.filter((l) => l !== "en"),
+    );
+    // The fifteen: the plural forms each language's rules can pick (CLDR), none for Chinese but other.
+    expect(wordNeeds("org.title.few", "fr")).toBe(false);
+    expect(wordNeeds("org.title.many", "fr")).toBe(false);
+    expect(wordNeeds("org.title.many", "ru")).toBe(true);
+    expect(wordNeeds("org.title.one", "zh-Hans")).toBe(false);
+    expect(wordNeeds("org.title.other", "zh-Hans")).toBe(true);
+    expect(wordNeeds("org.title.one", "hi")).toBe(true);
+    expect(wordNeeds("live.groupsFew", "pt-BR")).toBe(false);
+    expect(missingLocales("org.title.few", { ar: "x", ru: "y" })).toEqual([]);
   });
 });
 
@@ -62,7 +79,7 @@ describe("plural forms keep their own placeholders", () => {
         ar: "{count} فروع",
         ru: "{count} филиала",
       }),
-    ).toEqual([{ locale: "en", problem: "empty" }].slice(1));
+    ).toEqual([]);
   });
 });
 
@@ -101,27 +118,48 @@ describe("the fixed list of phrases an academy may reword", () => {
 
 describe("a platform phrase in Ops", () => {
   it("keeps English's placeholders in every language and the kind's limit", () => {
-    expect(
+    const done = checkPlatformWord("forms.x", "label", {
+      en: "Hi {name}",
+      ar: "مرحبا {name}",
+      ru: "Привет {name}",
+    });
+    expect(core(done)).toEqual([]);
+    // The twelve other languages have no text yet: a warning each, never blocking.
+    expect(done.map((p) => `${p.locale}:${p.problem}`)).toEqual(
+      SITE_WORD_LOCALES.filter((l) => !["en", "ar", "ru"].includes(l)).map((l) => `${l}:empty`),
+    );
+    expect(done.filter(blockingWordProblem)).toEqual([]);
+    const c = core(
       checkPlatformWord("forms.x", "label", {
         en: "Hi {name}",
-        ar: "مرحبا {name}",
-        ru: "Привет {name}",
+        ar: "مرحبا",
+        ru: "Привет {x}",
       }),
-    ).toEqual([]);
-    const c = checkPlatformWord("forms.x", "label", {
-      en: "Hi {name}",
-      ar: "مرحبا",
-      ru: "Привет {x}",
-    });
+    );
     expect(c.map((p) => `${p.locale}:${p.problem}`)).toEqual([
       "ar:placeholder_missing",
       "ru:placeholder_missing",
       "ru:placeholder_unknown",
     ]);
-    const e = checkPlatformWord("frame.x", "button", { en: "x".repeat(41), ar: "a", ru: "" });
+    const e = core(checkPlatformWord("frame.x", "button", { en: "x".repeat(41), ar: "a", ru: "" }));
     expect(e.map((p) => `${p.locale}:${p.problem}`)).toEqual(["en:too_long", "ru:empty"]);
     // An empty Arabic or Russian is a warning the draft can still be sent with; English is not.
     expect(e.filter(blockingWordProblem).map((p) => p.problem)).toEqual(["too_long"]);
+    // A new language's text is held to its own limit (Chinese half, Malayalam 40% more) and to
+    // English's placeholders.
+    const zh = checkPlatformWord("frame.x", "button", { en: "x", "zh-Hans": "字".repeat(21) });
+    expect(zh.find((p) => p.locale === "zh-Hans")).toEqual({
+      locale: "zh-Hans",
+      problem: "too_long",
+      limit: 20,
+      length: 21,
+    });
+    const ml = (n: number) =>
+      checkPlatformWord("frame.x", "button", { en: "x", ml: "അ".repeat(n) }).find(
+        (p) => p.locale === "ml",
+      );
+    expect(ml(56)).toBeUndefined();
+    expect(ml(57)).toEqual({ locale: "ml", problem: "too_long", limit: 56, length: 57 });
     expect(checkPlatformWord("a.b", "label", { ar: "a", ru: "b" })[0]).toEqual({
       locale: "en",
       problem: "empty",

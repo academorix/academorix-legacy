@@ -1,4 +1,5 @@
 import { SITE_LOCALES, type SiteLocale, type SiteText } from "./site";
+import { SITE_CORE_LOCALES } from "./site-locales";
 import type { SiteImage } from "./site-image";
 import { siteSafetyProblems, type SiteDocumentV2 } from "./site-v2";
 import {
@@ -174,6 +175,11 @@ export type TemplateCheck =
       check: "language_ready";
       locale: SiteLocale;
       ok: boolean;
+      /**
+       * An optional language (any of the twelve beyond English, Arabic and Russian): a gap there
+       * does not stop publishing, the site falls back to the default language's words.
+       */
+      optional: boolean;
       /** Words missing (of the 19), and whether the name and the description are. */
       missingWords: number;
       missingTitles: number;
@@ -194,14 +200,18 @@ export type TemplateCheck =
    */
   | { check: "preview"; ok: boolean; problems: string[] };
 
+const isCore = (l: SiteLocale): boolean => (SITE_CORE_LOCALES as readonly string[]).includes(l);
+
 const over = (t: SiteText | undefined, max: number): boolean =>
   SITE_LOCALES.some((l) => [...(t?.[l] ?? "")].length > max);
 
 /** The starting site a version builds, as the editor would for an academy of two branches (pure). */
 export function templateStartingSite(v: TemplateVersionFacts): SiteDocumentV2 {
+  const r = starterReadiness({ name: v.name, description: v.description, words: v.words });
   return buildStarterDocument(v.layout, v.words as StarterWords, {
     defaultLocale: "en",
-    locales: SITE_LOCALES,
+    // English, Arabic and Russian always; any other language only once its text is complete.
+    locales: SITE_LOCALES.filter((l) => isCore(l) || r.gaps[l].length === 0),
     preset: "clean",
     mode: "system",
     headline: "Sample headline",
@@ -243,7 +253,7 @@ export function documentPictures(doc: SiteDocumentV2): { section: string; image:
 /** Pictures with no description in a language the site is written in (pure). */
 export function undescribedPictures(
   doc: SiteDocumentV2,
-  locales: readonly SiteLocale[] = SITE_LOCALES,
+  locales: readonly SiteLocale[] = doc.locales?.length ? doc.locales : SITE_CORE_LOCALES,
 ): { section: string; locale: SiteLocale }[] {
   const out: { section: string; locale: SiteLocale }[] = [];
   for (const { section, image } of documentPictures(doc))
@@ -260,6 +270,7 @@ export function templatePublishChecks(v: TemplateVersionFacts): TemplateCheck[] 
       check: "language_ready" as const,
       locale,
       ok: gaps.length === 0,
+      optional: !isCore(locale),
       missingWords: gaps.length - missingTitles,
       missingTitles,
     };
@@ -270,7 +281,7 @@ export function templatePublishChecks(v: TemplateVersionFacts): TemplateCheck[] 
   for (const n of STARTER_WORD_NAMES) if (over(v.words[n], STARTER_TEXT_MAX)) tooLong.push(n);
   out.push({ check: "limits", ok: tooLong.length === 0, names: tooLong });
   const site = templateStartingSite(v);
-  const missing = undescribedPictures(site);
+  const missing = undescribedPictures(site, SITE_CORE_LOCALES);
   out.push({ check: "pictures_described", ok: missing.length === 0, missing });
   const problems = siteSafetyProblems(site);
   const home = site.pages.find((p) => p.path === "/");
@@ -280,8 +291,9 @@ export function templatePublishChecks(v: TemplateVersionFacts): TemplateCheck[] 
   return out;
 }
 
+/** Publish is open while every check is ok; a gap in an optional language is only shown. */
 export const templateChecksPass = (checks: readonly TemplateCheck[]): boolean =>
-  checks.every((c) => c.ok);
+  checks.every((c) => c.ok || (c.check === "language_ready" && c.optional));
 
 // --- export and import ------------------------------------------------------------------------------------------
 

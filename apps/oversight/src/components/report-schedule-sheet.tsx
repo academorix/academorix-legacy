@@ -356,9 +356,7 @@ export function ReportScheduleSheet({
     >
       {done !== null ? (
         <SuccessState
-          links={[
-            { label: t("oversight.reportSchedule.seeList"), href: "/reports?view=scheduled" },
-          ]}
+          links={[{ label: t("oversight.reportSchedule.seeList"), href: "/reports" }]}
           next={t("oversight.reportSchedule.doneNext", { when: done.firstSend })}
           title={done.sentence}
           onFinish={onClose}

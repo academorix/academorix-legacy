@@ -13,7 +13,6 @@ import {
   useSetReportStarred,
 } from "@academorix/oversight-api/react";
 import { Calendar, Ellipsis, Lock, Star, StarFill, TriangleExclamation } from "@gravity-ui/icons";
-import { Segment } from "@heroui-pro/react/segment";
 import { Button, Chip, Dropdown, Label, SearchField } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -29,6 +28,7 @@ import { OverlayConfirm } from "@/components/overlay";
 import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useEditionNames, useReportWords } from "@/components/report-words";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
@@ -329,6 +329,10 @@ function Scheduled({
           getRowId={(r) => r.id}
           minWidth={1040}
           rows={rows}
+          onRowAction={(r) => {
+            const target = reportTarget(r.reportId);
+            if (target) void navigate(target);
+          }}
         />
       ) : (
         <p className="text-sm text-muted">{t("oversight.reports.scheduled.empty")}</p>
@@ -345,17 +349,15 @@ const GROUPS: readonly ReportGroupKey[] = [
   "inspections_cases",
 ];
 
-type View = "catalogue" | "starred" | "scheduled" | "exports";
+type View = "catalogue" | "exports";
 
 function Catalogue({
   data,
   session,
-  view,
   onRemove,
 }: {
   data: ReportsCatalogue;
   session: OversightSession;
-  view: Exclude<View, "exports">;
   onRemove: (row: ScheduledReport) => void;
 }) {
   const { t } = useI18n();
@@ -377,13 +379,6 @@ function Catalogue({
       title={t("oversight.reports.foot", { authority: session.authority.shortName })}
     />
   );
-  if (view === "scheduled")
-    return (
-      <>
-        <Scheduled rows={data.scheduled} onRemove={onRemove} />
-        {foot}
-      </>
-    );
   return (
     <>
       <KpiTiles label={t("oversight.reports.figures")}>
@@ -433,27 +428,23 @@ function Catalogue({
             hint={t("oversight.reports.starred.hint")}
             title={t("oversight.reports.starred.title")}
           />
-          {view === "starred"
-            ? null
-            : GROUPS.map((key) => (
-                <Group
-                  key={key}
-                  cards={(data.groups.find((g) => g.group === key)?.reports ?? []).filter(fits)}
-                  hint={t(`oversight.reports.group.${key}.hint`)}
-                  title={t(`oversight.reports.group.${key}.title`)}
-                />
-              ))}
-          {view === "starred" ? null : (
+          {GROUPS.map((key) => (
             <Group
-              cards={data.composed.filter(fits)}
-              hint={t("oversight.reports.group.composed.hint")}
-              title={t("oversight.reports.group.composed.title")}
+              key={key}
+              cards={(data.groups.find((g) => g.group === key)?.reports ?? []).filter(fits)}
+              hint={t(`oversight.reports.group.${key}.hint`)}
+              title={t(`oversight.reports.group.${key}.title`)}
             />
-          )}
+          ))}
+          <Group
+            cards={data.composed.filter(fits)}
+            hint={t("oversight.reports.group.composed.hint")}
+            title={t("oversight.reports.group.composed.title")}
+          />
         </>
       )}
 
-      {view === "starred" ? null : <Scheduled rows={data.scheduled} onRemove={onRemove} />}
+      <Scheduled rows={data.scheduled} onRemove={onRemove} />
       {foot}
     </>
   );
@@ -533,66 +524,54 @@ function Exports() {
 
 export function ReportsScreen({ session }: { session: OversightSession }) {
   const { t } = useI18n();
-  const { n } = useFmt();
   const [params, setParams] = useSearchParams();
-  const view: View =
-    (["starred", "scheduled", "exports"] as const).find((v) => v === params.get("view")) ??
-    "catalogue";
+  const view: View = params.get("view") === "exports" ? "exports" : "catalogue";
   const reports = useReports();
   const remove = useRemoveReportSchedule();
   const routeSheet = useRouteSheet();
   const scheduling = routeSheet.sheet?.name === "report-schedule";
   const [removing, setRemoving] = useState<ScheduledReport | null>(null);
-  const counts = reports.data?.counts;
-  const tab = (id: View, count: number | undefined) => {
-    const label = t(`oversight.reports.view.${id}`);
-    return count === undefined
-      ? label
-      : t("oversight.reports.view.counted", { label, count: n(count) });
-  };
   const words = useReportWords();
   return (
     <PageShell variant="list">
-      <PageHeader
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Segment
-              aria-label={t("oversight.reports.view.label")}
-              selectedKey={view}
-              size="sm"
-              onSelectionChange={(key) =>
-                setParams(key === "catalogue" ? {} : { view: String(key) }, { replace: true })
-              }
-            >
-              <Segment.Item id="catalogue">{tab("catalogue", counts?.reports)}</Segment.Item>
-              <Segment.Item id="starred">{tab("starred", counts?.starred)}</Segment.Item>
-              <Segment.Item id="scheduled">{tab("scheduled", counts?.scheduled)}</Segment.Item>
-              <Segment.Item id="exports">{tab("exports", counts?.exportsThisMonth)}</Segment.Item>
-            </Segment>
-            {session.can.exportReports ? (
+      {view === "exports" ? (
+        <SubPageHeader fallback="/reports" title={t("oversight.reports.view.exports")} />
+      ) : (
+        <PageHeader
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
-                variant="primary"
-                onPress={() => routeSheet.open("report-schedule")}
+                variant="ghost"
+                onPress={() => setParams({ view: "exports" }, { replace: false })}
               >
-                <Calendar aria-hidden className="size-4" />
-                {t("oversight.reports.schedule")}
+                {t("oversight.reports.view.exports")}
               </Button>
-            ) : null}
-          </div>
-        }
-        description={
-          <p className="max-w-3xl text-sm text-muted">
-            {t("oversight.reports.subtitle", { authority: session.authority.shortName })}
-          </p>
-        }
-        title={t("oversight.nav.reports")}
-      />
+              {session.can.exportReports ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onPress={() => routeSheet.open("report-schedule")}
+                >
+                  <Calendar aria-hidden className="size-4" />
+                  {t("oversight.reports.schedule")}
+                </Button>
+              ) : null}
+            </div>
+          }
+          description={
+            <p className="max-w-3xl text-sm text-muted">
+              {t("oversight.reports.subtitle", { authority: session.authority.shortName })}
+            </p>
+          }
+          title={t("oversight.nav.reports")}
+        />
+      )}
       {view === "exports" ? (
         <Exports />
       ) : (
         <QueryState query={reports} rows={8}>
-          {(d) => <Catalogue data={d} session={session} view={view} onRemove={setRemoving} />}
+          {(d) => <Catalogue data={d} session={session} onRemove={setRemoving} />}
         </QueryState>
       )}
       {scheduling ? (

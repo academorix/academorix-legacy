@@ -5,7 +5,7 @@ import {
   useWidgetConnectPreview,
 } from "@academorix/api/react";
 import type { WidgetConnectPreviewWire } from "@academorix/domain";
-import { CircleCheck, CircleXmark, Clock, Lock, Magnifier } from "@gravity-ui/icons";
+import { Check, CircleCheck, CircleXmark, Clock, Lock, Magnifier, Xmark } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -41,8 +41,8 @@ import { useWidgetT } from "./strings";
  *   Allow    adds the shop's address to the allowed sites of a new key (audited)
  *   Cancel   the plugin reads "declined"
  *
- * The board's look: the signed-in person (official photo), the question, three lines, Cancel and
- * Allow, then the note on removing it.
+ * The board's look: the signed-in person (official photo), the question, three lines (a plain tick,
+ * a plain cross), Cancel (outlined) and Allow, then the note on removing it.
  */
 
 export function ConnectApprovalRoute() {
@@ -198,18 +198,13 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
 
   const lines = [
     {
-      icon: CircleCheck,
+      icon: Check,
       key: preview.alreadyConnected
         ? "console.website.widgets.connect.ask.addsExisting"
         : "console.website.widgets.connect.ask.adds",
-      tone: "text-success",
     },
-    {
-      icon: CircleCheck,
-      key: "console.website.widgets.connect.ask.shows",
-      tone: "text-success",
-    },
-    { icon: CircleXmark, key: "console.website.widgets.connect.ask.reads", tone: "text-muted" },
+    { icon: Check, key: "console.website.widgets.connect.ask.shows" },
+    { icon: Xmark, key: "console.website.widgets.connect.ask.reads" },
   ] as const;
 
   return (
@@ -240,7 +235,7 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
       <ul className="type-small flex flex-col gap-2">
         {lines.map((l) => (
           <li key={l.key} className="flex items-start gap-2">
-            <l.icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${l.tone}`} />
+            <l.icon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>{w(l.key, { shop: host, key: preview.keyName })}</span>
           </li>
         ))}
@@ -264,7 +259,7 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
         <Button
           isDisabled={busy}
           size="sm"
-          variant="ghost"
+          variant="outline"
           onPress={() => decline.mutate({ code }, { onError: (e) => notify.apiError(e) })}
         >
           {w("console.website.widgets.connect.ask.cancel")}

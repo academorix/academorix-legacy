@@ -76,10 +76,10 @@ export function SiteAddress({ origin }: { origin: string | null }) {
       <div className="flex items-center gap-2">
         <div
           aria-label={w("console.website.widgets.code.shopify.site")}
-          className="flex min-h-10 min-w-0 flex-1 items-center rounded-(--field-radius) border border-field-border bg-field-background px-3"
+          className="flex min-h-10 min-w-0 flex-1 items-center rounded-(--field-radius) border border-field-border bg-field-background px-3 py-1.5"
           role="group"
         >
-          <bdi className="type-small truncate font-mono!" dir="ltr" translate="no">
+          <bdi className="type-small font-mono! break-all" dir="ltr" translate="no">
             {origin}
           </bdi>
         </div>

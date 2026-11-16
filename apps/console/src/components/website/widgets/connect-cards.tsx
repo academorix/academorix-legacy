@@ -114,7 +114,7 @@ function PlatformCard({
             aria-label={w("console.website.widgets.connect.installA11y", { name: title })}
             className="self-start"
             size="sm"
-            variant="ghost"
+            variant="outline"
             onPress={() => onInstall(platform)}
           >
             <PlugConnection aria-hidden className="size-4" />
@@ -134,7 +134,7 @@ function PlatformCard({
             <Button
               aria-label={w("console.website.widgets.connect.stepsLinkA11y", { name: title })}
               size="sm"
-              variant="ghost"
+              variant="outline"
               onPress={() => onInstall(platform)}
             >
               {w("console.website.widgets.connect.stepsLink")}

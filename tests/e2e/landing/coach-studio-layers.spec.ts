@@ -36,7 +36,7 @@ async function scrubTo(page: Page, f: number) {
   await page.locator(".csl-scrub").evaluate((el, f) => {
     const pin = el.querySelector<HTMLElement>("[data-scrub-pin]")!;
     const stick = parseFloat(getComputedStyle(pin).top) || 0;
-    const run = el.offsetHeight - pin.offsetHeight;
+    const run = (el as HTMLElement).offsetHeight - pin.offsetHeight;
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - stick + run * f);
   }, f);
   await expect.poll(() => progress(page), { timeout: 5000 }).toBeCloseTo(f, 1);
@@ -154,7 +154,9 @@ test.describe("the hero on a phone", () => {
   }) => {
     await open(page);
     const track = await page.locator(".csl-scrub").evaluate((el) => ({
-      run: el.offsetHeight - (el.querySelector("[data-scrub-pin]") as HTMLElement).offsetHeight,
+      run:
+        (el as HTMLElement).offsetHeight -
+        (el.querySelector("[data-scrub-pin]") as HTMLElement).offsetHeight,
     }));
     // shorter than the desktop's 130 % of the window
     expect(track.run).toBeLessThan(844 * 0.9);
@@ -185,7 +187,8 @@ test.describe("reduced motion", () => {
       .locator(".csl-scrub")
       .evaluate(
         (el) =>
-          el.offsetHeight - (el.querySelector("[data-scrub-pin]") as HTMLElement).offsetHeight,
+          (el as HTMLElement).offsetHeight -
+          (el.querySelector("[data-scrub-pin]") as HTMLElement).offsetHeight,
       );
     expect(grown).toBeLessThan(2);
   });

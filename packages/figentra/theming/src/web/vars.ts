@@ -25,11 +25,19 @@ export const MANAGED_VARS: readonly `--${string}`[] = [
   "--font-arabic-display",
 ];
 
+/**
+ * Tokens css/roles.css owns in the console and Ops, so the run time must not write them: an inline
+ * value would beat the stylesheet. The field fill is the card's own colour there (`var(--surface)`),
+ * which follows an academy's surface by itself. The three edge colours are still written. The name
+ * stays in `MANAGED_VARS`, so an inline fill left by an older session is removed on the next apply.
+ */
+const ROLES_OWN: ReadonlySet<string> = new Set(["field-background"]);
+
 /** The variables for a mode. The baseline sets none: the stylesheet already is the baseline. */
 export function cssVariables(output: ThemeOutput, mode: ColorMode): CssVars {
   if (output.isBaseline) return {};
   const vars: CssVars = {};
-  for (const n of TOKEN_NAMES) vars[`--${n}`] = output[mode][n];
+  for (const n of TOKEN_NAMES) if (!ROLES_OWN.has(n)) vars[`--${n}`] = output[mode][n];
   vars["--font-sans"] = output.fonts.sans;
   vars["--font-display"] = output.fonts.display;
   vars["--font-arabic"] = output.fonts.arabic;

@@ -15,8 +15,8 @@
  * the page and the fill). Where `field-border-width` is 0 px (css/theme.css and css/native.css:
  * the landing, the academy sites, the app) the edge draws nothing and the fill is visibly distinct
  * from both the page (`background`) and a card (`surface`), ΔL ≥ 0.06. css/roles.css (console and
- * Ops only) sets the width to 1 px and the fill to the card's own value (FIELD_LOOK_FILL), so
- * there the edge does the work. Radius roles live below (RADIUS_ROLES): see
+ * Ops only) sets the width to 1 px and the fill to `var(--surface)` (FIELD_LOOK), so there the
+ * edge does the work and an academy's field follows its own surface. Radius roles live below (RADIUS_ROLES): see
  * docs/plans/radius-and-field-unification.md.
  */
 
@@ -60,8 +60,16 @@ export const RADIUS_ROLES = {
 /** Where an avatar keeps its own shape: a rounded square at 27 percent (ui.md, "Avatars"). */
 export const AVATAR_RADIUS = "27%";
 
-/** The one field look of css/roles.css: a 1 px edge on every field, both modes. */
-export const FIELD_LOOK = { "field-border-width": "1px" } as const;
+/**
+ * The one field look of css/roles.css, both modes: a 1 px edge, and the fill is the card's own
+ * colour (`--surface`: white in light, the dark surface in dark; an academy's tinted surface in
+ * its own look). The run time never writes `field-background` (src/web/vars.ts), so this wins;
+ * the edge colours are still written by the run time.
+ */
+export const FIELD_LOOK = {
+  "field-border-width": "1px",
+  "field-background": "var(--surface)",
+} as const;
 
 /** Every semantic token, per mode. Derived tokens not listed here come from `completeDerived`. */
 export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName, string>>> = {
@@ -162,16 +170,6 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "danger-soft-foreground": P.chalk,
     backdrop: "oklch(0.08 0.004 125 / 0.6)",
   },
-};
-
-/**
- * The fill of a field where the edge is 1 px (css/roles.css): the card's own colour, so the edge
- * carries the field, in both modes (the boards draw it so). Light is white = `surface`; dark is
- * today's dark `surface` (0.19) until the surfaces are lifted.
- */
-export const FIELD_LOOK_FILL: Record<ColorMode, string> = {
-  light: P.white,
-  dark: "oklch(0.19 0.006 125)",
 };
 
 /** Non-colour variables every web/native theme block also carries (0 px edge: css/theme.css, css/native.css). */

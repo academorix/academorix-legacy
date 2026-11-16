@@ -12,11 +12,13 @@ import {
 import { renderWebRolesCss } from "../src/build/theme-css";
 import { AVATAR_RADIUS, RADIUS_ROLES } from "../src";
 import {
+  installedStylesheets,
   isNeutralRadius,
   normaliseSelector,
   parseRules,
   radiusDeclarations,
   splitSelectors,
+  tailwindNode,
 } from "./css-rules";
 
 /*
@@ -99,12 +101,27 @@ describe("css/roles.css as written", () => {
   });
 });
 
-describe("the built stylesheet", () => {
+// The compile needs the console's own pipeline: HeroUI, licensed HeroUI Pro and Tailwind. A
+// checkout without one of them skips this half and names the file; with all three it runs.
+const sheets = installedStylesheets();
+const tailwind = tailwindNode();
+const probeMissing = !sheets.heroui.ok
+  ? sheets.heroui.missing
+  : !sheets.pro.ok
+    ? sheets.pro.missing
+    : !tailwind.ok
+      ? tailwind.missing
+      : null;
+if (probeMissing)
+  console.warn(`roles-probe: built-stylesheet probe skipped, not installed: ${probeMissing}`);
+
+describe("the built stylesheet (skips when HeroUI Pro or @tailwindcss/node is not installed; the warning names the file)", () => {
   let final: Map<string, string>;
   let utilities: string;
   let rootVars: string;
 
   beforeAll(async () => {
+    if (probeMissing !== null) return;
     const { compile, optimize } = createRequire(consoleRequire.resolve("@tailwindcss/vite"))(
       "@tailwindcss/node",
     ) as TailwindNode;
@@ -144,17 +161,20 @@ describe("the built stylesheet", () => {
       .join(";");
   }, 60_000);
 
-  it(".button resolves to the control token, .card to the surface token, .chip to the pill", () => {
-    expect(final.get(".button|radius")).toBe("var(--radius)");
-    expect(final.get(".card|radius")).toBe("var(--radius-surface-size)");
-    expect(final.get(".chip|radius")).toBe("var(--radius-pill)");
-    expect(final.get(".checkbox__control|radius")).toBe("var(--radius-mark)");
-    expect(final.get(".avatar|radius")).toBe(AVATAR_RADIUS);
-    expect(final.get(".sidebar__menu-item-content|radius")).toBe("var(--radius)");
-    expect(final.get(".kpi|radius")).toBe("var(--radius-surface-size)");
-  });
+  it.skipIf(probeMissing !== null)(
+    ".button resolves to the control token, .card to the surface token, .chip to the pill",
+    () => {
+      expect(final.get(".button|radius")).toBe("var(--radius)");
+      expect(final.get(".card|radius")).toBe("var(--radius-surface-size)");
+      expect(final.get(".chip|radius")).toBe("var(--radius-pill)");
+      expect(final.get(".checkbox__control|radius")).toBe("var(--radius-mark)");
+      expect(final.get(".avatar|radius")).toBe(AVATAR_RADIUS);
+      expect(final.get(".sidebar__menu-item-content|radius")).toBe("var(--radius)");
+      expect(final.get(".kpi|radius")).toBe("var(--radius-surface-size)");
+    },
+  );
 
-  it("every part in the map ends up with its role's corner", () => {
+  it.skipIf(probeMissing !== null)("every part in the map ends up with its role's corner", () => {
     const wrong: string[] = [];
     for (const [role, corners, selector] of [...HEROUI_RADIUS_RULES, ...HEROUI_PRO_RADIUS_RULES]) {
       const want = VALUE[role];
@@ -167,40 +187,46 @@ describe("the built stylesheet", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("no corner is left as HeroUI baked it, except the parts the map names (field, shipped)", () => {
-    const named = new Set(
-      [...HEROUI_RADIUS_RULES, ...HEROUI_PRO_RADIUS_RULES]
-        .filter(([role]) => role === "field" || role === "shipped")
-        .map(([, , selector]) => normaliseSelector(selector)),
-    );
-    const baked = [...final].filter(
-      ([key, value]) =>
-        !isNeutralRadius(value) &&
-        !named.has(key.split("|")[0]!) &&
-        /calc\(var\(--radius\) \*|min\(32px|var\(--radius-(xs|sm|md|lg|xl|2xl|3xl|4xl|full)\b/.test(
-          value,
-        ),
-    );
-    expect(baked.map(([k, v]) => `${k} = ${v}`)).toEqual([]);
-    // The field parts take the corner from the token, which is the control radius.
-    const fieldValues = [...final]
-      .filter(
-        ([key, value]) => named.has(key.split("|")[0]!) && value.startsWith("var(--field-radius"),
-      )
-      .map(([, value]) => value);
-    expect(fieldValues.length).toBeGreaterThan(0);
-    expect(fieldValues.every((v) => v.includes("calc(var(--radius) * 1.5)"))).toBe(true);
-  });
+  it.skipIf(probeMissing !== null)(
+    "no corner is left as HeroUI baked it, except the parts the map names (field, shipped)",
+    () => {
+      const named = new Set(
+        [...HEROUI_RADIUS_RULES, ...HEROUI_PRO_RADIUS_RULES]
+          .filter(([role]) => role === "field" || role === "shipped")
+          .map(([, , selector]) => normaliseSelector(selector)),
+      );
+      const baked = [...final].filter(
+        ([key, value]) =>
+          !isNeutralRadius(value) &&
+          !named.has(key.split("|")[0]!) &&
+          /calc\(var\(--radius\) \*|min\(32px|var\(--radius-(xs|sm|md|lg|xl|2xl|3xl|4xl|full)\b/.test(
+            value,
+          ),
+      );
+      expect(baked.map(([k, v]) => `${k} = ${v}`)).toEqual([]);
+      // The field parts take the corner from the token, which is the control radius.
+      const fieldValues = [...final]
+        .filter(
+          ([key, value]) => named.has(key.split("|")[0]!) && value.startsWith("var(--field-radius"),
+        )
+        .map(([, value]) => value);
+      expect(fieldValues.length).toBeGreaterThan(0);
+      expect(fieldValues.every((v) => v.includes("calc(var(--radius) * 1.5)"))).toBe(true);
+    },
+  );
 
-  it("the screen utilities exist and the steps fold onto the roles", () => {
-    // The minifier merges equal rules, so look at the selector list a value belongs to.
-    const bodyOf = (cls: string) =>
-      new RegExp(`(?:^|\\n)[^{}]*\\.${cls}[,{][^}]*?border-radius:([^;}]+)`).exec(utilities)?.[1];
-    expect(bodyOf("rounded-control")).toBe("var(--radius)");
-    expect(bodyOf("rounded-surface")).toBe("var(--radius-surface-size)");
-    expect(bodyOf("rounded-md")).toBe("var(--radius-surface-size)");
-    expect(bodyOf("rounded-3xl")).toBe("var(--radius-surface-size)");
-    // HeroUI's own `min(32px, var(--radius-3xl))` reads the folded value too.
-    expect(rootVars).toContain("--radius-3xl:var(--radius-surface-size)");
-  });
+  it.skipIf(probeMissing !== null)(
+    "the screen utilities exist and the steps fold onto the roles",
+    () => {
+      // The minifier merges equal rules, so look at the selector list a value belongs to.
+      const bodyOf = (cls: string) =>
+        new RegExp(`(?:^|\\n)[^{}]*\\.${cls}[,{][^}]*?border-radius:([^;}]+)`).exec(utilities)?.[1];
+      expect(bodyOf("rounded-control")).toBe("var(--radius)");
+      expect(bodyOf("rounded-surface")).toBe("var(--radius-surface-size)");
+      expect(bodyOf("rounded-md")).toBe("var(--radius-surface-size)");
+      expect(bodyOf("rounded-3xl")).toBe("var(--radius-surface-size)");
+      // HeroUI's own `min(32px, var(--radius-3xl))` reads the folded value too.
+      expect(rootVars).toContain("--radius-3xl:var(--radius-surface-size)");
+    },
+  );
 });

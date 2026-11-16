@@ -19,7 +19,6 @@ import {
   BASE_RADIUS,
   FIELD_CHROME,
   FIELD_LOOK,
-  FIELD_LOOK_FILL,
   RADIUS_ROLES,
 } from "../core/semantic";
 import { TOKEN_NAMES, type ColorMode } from "../core/tokens";
@@ -140,8 +139,9 @@ const PADDED_FIELD_PARTS = [".input", ".textarea", ".select__trigger", ".autocom
 
 /**
  * css/roles.css: for the console and Ops, three blocks in this order.
- *   1. Tokens: the corner roles, the field edge width and the field fill (the edge colours come
- *      from css/theme.css, which carries them in both modes).
+ *   1. Tokens: the corner roles, the field edge width and the field fill, which is the card's own
+ *      colour (`var(--surface)`, so an academy's field follows its own surface). The edge colours
+ *      come from css/theme.css and the run time.
  *   2. The scale: HeroUI's eight Tailwind steps folded onto the roles by nearest value (2, 4 and 6
  *      stay, 8 to 32 become 6), and `rounded-control` / `rounded-surface` for screens.
  *   3. The component layer: each HeroUI and HeroUI Pro part's corner by role, and the two
@@ -158,14 +158,6 @@ export function renderWebRolesCss(): string {
     `  --radius-surface-size: ${RADIUS_ROLES.surface};`,
     `  --radius-pill: ${RADIUS_ROLES.pill};`,
     ...Object.entries(FIELD_LOOK).map(([k, v]) => `  --${k}: ${v};`),
-    `}`,
-    ``,
-    `${WEB_SELECTORS.light} {`,
-    `  --field-background: ${FIELD_LOOK_FILL.light};`,
-    `}`,
-    ``,
-    `${WEB_SELECTORS.dark} {`,
-    `  --field-background: ${FIELD_LOOK_FILL.dark};`,
     `}`,
   ].join("\n");
 

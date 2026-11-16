@@ -8,11 +8,11 @@ import {
   computeTheme,
   contrastRatio,
   FIELD_LOOK,
-  FIELD_LOOK_FILL,
   toOklch,
   VENDORED_PRESETS,
   type ColorMode,
 } from "../src";
+import { cssVariables, MANAGED_VARS } from "../src/web";
 import { defs, randomInput, rng } from "./fixtures";
 
 /*
@@ -20,8 +20,9 @@ import { defs, randomInput, rng } from "./fixtures";
  * here from apps/console/scripts/dark-field-borders.test.mjs). In the console and Ops every field
  * has a 1 px edge (css/roles.css); the edge must hold 3:1 against the page and against the fill, in
  * both modes, on the baseline, on every preset and on branded academies. The fill in play is the
- * roles file's (no inline value) and, for a branded academy or a preset, the computed one the
- * runtime writes inline; both are checked.
+ * card's own colour (roles.css: `--field-background: var(--surface)`; the run time never writes
+ * `field-background`), so the edge is checked against the computed SURFACE of each theme. The
+ * computed `field-background` (what the landing and the app fill with, at 0 px) is checked too.
  */
 
 const MIN = 3;
@@ -29,25 +30,29 @@ const MODES: readonly ColorMode[] = ["light", "dark"];
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const roles = readFileSync(at("../css/roles.css"), "utf8");
 
-/** The `--field-background` the roles file sets for a mode. */
-function rolesFill(mode: ColorMode): string {
-  const selector =
-    mode === "light" ? ':root,\n.light,\n[data-theme="light"]' : '.dark,\n[data-theme="dark"]';
-  const block = roles.slice(roles.indexOf(`${selector} {`));
-  return /--field-background:\s*([^;]+);/.exec(block)![1]!;
-}
-
 describe("roles.css: the one field", () => {
   it("every field has a 1 px edge, in both themes", () => {
     expect(FIELD_LOOK["field-border-width"]).toBe("1px");
     expect(roles).toContain("--field-border-width: 1px;");
   });
 
-  it("the fill is the card's own: white in light, the dark surface in dark", () => {
+  it("the fill is the card's own colour, in both modes (white in light, the surface in dark)", () => {
+    expect(FIELD_LOOK["field-background"]).toBe("var(--surface)");
+    expect(roles).toContain("--field-background: var(--surface);");
+    // One definition for both modes: no per-mode fill block that could drift from the surface.
+    expect(roles.match(/--field-background:/g)).toHaveLength(1);
+  });
+
+  it("the run time never writes the fill, so an academy's own surface carries it", () => {
+    const out = computeTheme({ ...randomInput(rng(3)), primary: "#1d4ed8" }, null, defs);
     for (const mode of MODES) {
-      expect(rolesFill(mode)).toBe(FIELD_LOOK_FILL[mode]);
-      expect(toOklch(rolesFill(mode)).l).toBeCloseTo(toOklch(baselineTokens(mode).surface).l, 6);
+      const v = cssVariables(out, mode);
+      expect(v["--field-background"]).toBeUndefined();
+      expect(v["--surface"]).toBe(out[mode].surface);
+      for (const n of ["field-border", "field-border-hover", "field-border-focus"])
+        expect(v[`--${n}`], n).toBeDefined();
     }
+    expect(MANAGED_VARS).toContain("--field-background");
   });
 
   it("css/theme.css keeps the edge at 0 px for the landing and the app", () => {
@@ -58,7 +63,7 @@ describe("roles.css: the one field", () => {
   });
 });
 
-describe("the edge is visible (3:1 on the page and on the fill)", () => {
+describe("the edge is visible (3:1 on the page and on the card it fills with)", () => {
   const r = rng(91);
   const themes = [
     { name: "baseline", out: computeTheme(null, null, defs) },
@@ -81,7 +86,8 @@ describe("the edge is visible (3:1 on the page and on the fill)", () => {
       it(`${name} · ${mode}`, () => {
         const t = out[mode];
         const page = toOklch(t.background);
-        const fills = [toOklch(rolesFill(mode)), toOklch(t["field-background"])];
+        // The fill in the console and Ops is the surface; the computed fill is what 0 px edges sit on.
+        const fills = [toOklch(t.surface), toOklch(t["field-background"])];
         for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const) {
           const edge = toOklch(t[n]);
           expect(edge.alpha, `${n} is a real colour`).toBe(1);
@@ -89,6 +95,11 @@ describe("the edge is visible (3:1 on the page and on the fill)", () => {
           for (const fill of fills)
             expect(contrastRatio(edge, fill, page), `${n} on the fill`).toBeGreaterThanOrEqual(MIN);
         }
+        // Text and the ring hold on the surface the field is drawn with.
+        for (const n of ["field-foreground", "field-placeholder"] as const)
+          expect(contrastRatio(toOklch(t[n]), toOklch(t.surface), page), n).toBeGreaterThanOrEqual(
+            4.5,
+          );
         // The edge on focus is the focus colour that came out, the one on hover the foreground.
         expect(t["field-border-focus"]).toBe(t.focus);
         expect(t["field-border-hover"]).toBe(t.foreground);

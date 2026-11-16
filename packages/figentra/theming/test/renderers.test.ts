@@ -307,6 +307,8 @@ describe("cssVariables", () => {
     expect(v["--radius"]).toBeUndefined();
     expect(v["--field-radius"]).toBeUndefined();
     expect(v["--accent"]).toBe(out.light.accent);
+    // The fill is the card's own colour from roles.css; an inline value would beat it.
+    expect(v["--field-background"]).toBeUndefined();
     // The edge is a real colour, not a transparent one (the console draws it at 1 px).
     for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
       expect(toOklch(v[`--${n}`]!).alpha, n).toBe(1);
@@ -315,6 +317,7 @@ describe("cssVariables", () => {
   it("still cleans a radius an older session left inline (both names stay managed)", () => {
     expect(MANAGED_VARS).toContain("--radius");
     expect(MANAGED_VARS).toContain("--field-radius");
+    expect(MANAGED_VARS).toContain("--field-background");
   });
 
   it("the stored record is version 2; a version 1 record is ignored (storage and pre-paint)", () => {

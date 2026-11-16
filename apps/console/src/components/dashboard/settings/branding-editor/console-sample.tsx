@@ -64,7 +64,7 @@ export function ConsoleSample({
           </div>
           <div
             className="divide-y divide-separator border border-border bg-surface"
-            style={{ borderRadius: "calc(var(--radius) * 1.5)" }}
+            style={{ borderRadius: "var(--radius-surface-size)" }}
           >
             {rows.map((r, i) => (
               <div key={i} className="flex items-center justify-between gap-2 px-2 py-1.5">

@@ -37,6 +37,12 @@ export const PAIRS: readonly ContrastPair[] = [
   // (`separateFieldFill`).
   p("field-border", "background", 3),
   p("field-border", "field-background", 3),
+  // In the console and Ops the fill is the card (`surface`), not `field-background`: the edge, the
+  // text and the focus colour must hold on it too.
+  p("field-border", "surface", 3),
+  p("field-foreground", "surface"),
+  p("field-placeholder", "surface"),
+  p("focus", "surface", 3),
   p("accent-foreground", "accent"),
   p("accent-soft-foreground", "accent-soft"),
   p("academy-accent-foreground", "academy-accent"),

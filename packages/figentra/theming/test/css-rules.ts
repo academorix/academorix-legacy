@@ -18,21 +18,64 @@ export interface CssRule {
   readonly body: string;
 }
 
-/** Where the installed stylesheets are. */
+export interface InstalledSheet {
+  readonly path: string;
+  readonly css: string;
+}
+
+/** What `installedStylesheets` found: a sheet, or the file that is missing (named, for a skip message). */
+export type Found =
+  | { readonly ok: true; readonly sheet: InstalledSheet }
+  | { readonly ok: false; readonly missing: string };
+
+function find(resolveFrom: () => string, relative: string, label: string): Found {
+  let base: string;
+  try {
+    base = resolveFrom();
+  } catch {
+    return { ok: false, missing: label };
+  }
+  const path = join(dirname(base), relative);
+  try {
+    return { ok: true, sheet: { path, css: readFileSync(path, "utf8") } };
+  } catch {
+    return { ok: false, missing: path };
+  }
+}
+
+/**
+ * Where the installed stylesheets are. HeroUI Pro is licensed and arrives through a private
+ * registry's payload, so a checkout without it reports the file that is missing instead of
+ * throwing; the tests that need it skip with that name. The theming package does not depend on
+ * either package: they are found from `apps/console`.
+ */
 export function installedStylesheets() {
-  const heroui = join(
-    dirname(consoleRequire.resolve("@heroui/styles/package.json")),
-    "dist/heroui.min.css",
-  );
-  // `@heroui-pro/react/css` is dist/css/index.css; the compiled whole sits beside the css folder.
-  const pro = join(
-    dirname(consoleRequire.resolve("@heroui-pro/react/css")),
-    "../heroui-pro.min.css",
-  );
   return {
-    heroui: { path: heroui, css: readFileSync(heroui, "utf8") },
-    pro: { path: pro, css: readFileSync(pro, "utf8") },
+    heroui: find(
+      () => consoleRequire.resolve("@heroui/styles/package.json"),
+      "dist/heroui.min.css",
+      "@heroui/styles/dist/heroui.min.css",
+    ),
+    // `@heroui-pro/react/css` is dist/css/index.css; the compiled whole sits beside the css folder.
+    pro: find(
+      () => consoleRequire.resolve("@heroui-pro/react/css"),
+      "../heroui-pro.min.css",
+      "@heroui-pro/react/dist/heroui-pro.min.css",
+    ),
   };
+}
+
+/** `@tailwindcss/node` (the console's Tailwind), or the name of what is missing. */
+export function tailwindNode(): { ok: true; path: string } | { ok: false; missing: string } {
+  try {
+    const viteEntry = consoleRequire.resolve("@tailwindcss/vite");
+    return { ok: true, path: createRequire(viteEntry).resolve("@tailwindcss/node") };
+  } catch {
+    return {
+      ok: false,
+      missing: "@tailwindcss/node (a dependency of @tailwindcss/vite in apps/console)",
+    };
+  }
 }
 
 export function versionOf(pkg: string): string {

@@ -37,28 +37,43 @@ function settingRadius(css: string) {
 }
 
 describe("every selector that sets a corner has a role", () => {
-  const cases = [
-    ["@heroui/styles", sheets.heroui.css, HEROUI_RADIUS_RULES],
-    ["@heroui-pro/react", sheets.pro.css, HEROUI_PRO_RADIUS_RULES],
-  ] as const;
+  // HeroUI Pro is licensed and comes from a private registry: without it, the title says which
+  // file is missing and that half skips. With it installed the half runs.
+  const cases = (
+    [
+      ["@heroui/styles", sheets.heroui, HEROUI_RADIUS_RULES],
+      ["@heroui-pro/react", sheets.pro, HEROUI_PRO_RADIUS_RULES],
+    ] as const
+  ).map(([name, found, map]) => {
+    if (!found.ok)
+      console.warn(`radius-role-map: ${name} half skipped, not installed: ${found.missing}`);
+    return {
+      title: found.ok
+        ? `${name} ${versionOf(name)}`
+        : `${name} (skipped, not installed: ${found.missing})`,
+      css: found.ok ? found.sheet.css : "",
+      installed: found.ok,
+      map,
+    };
+  });
 
-  for (const [name, css, map] of cases) {
-    it(`${name} ${versionOf(name)}: nothing sets a corner outside the map`, () => {
+  describe.each(cases)("$title", ({ css, installed, map }) => {
+    it.skipIf(!installed)("nothing sets a corner outside the map", () => {
       const known = keysOfMap(map);
-      const missing = [...new Set(settingRadius(css))].filter((k) => !known.has(k));
-      expect(missing, `add these to src/build/radius-role-map.ts:\n${missing.join("\n")}`).toEqual(
+      const absent = [...new Set(settingRadius(css))].filter((k) => !known.has(k));
+      expect(absent, `add these to src/build/radius-role-map.ts:\n${absent.join("\n")}`).toEqual(
         [],
       );
     });
 
-    it(`${name}: the map holds no selector the stylesheet no longer has`, () => {
+    it.skipIf(!installed)("the map holds no selector the stylesheet no longer has", () => {
       const present = new Set(settingRadius(css));
       const stale = [...keysOfMap(map)].filter((k) => !present.has(k));
       expect(stale, `remove these from src/build/radius-role-map.ts:\n${stale.join("\n")}`).toEqual(
         [],
       );
     });
-  }
+  });
 
   it("each rule names a known role and non-empty corners", () => {
     for (const [role, corners, selector] of [...HEROUI_RADIUS_RULES, ...HEROUI_PRO_RADIUS_RULES]) {

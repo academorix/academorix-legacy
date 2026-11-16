@@ -13,17 +13,7 @@
   --radius-surface-size: 6px;
   --radius-pill: 9999px;
   --field-border-width: 1px;
-}
-
-:root,
-.light,
-[data-theme="light"] {
-  --field-background: oklch(1 0 0);
-}
-
-.dark,
-[data-theme="dark"] {
-  --field-background: oklch(0.19 0.006 125);
+  --field-background: var(--surface);
 }
 
 @theme inline {
@@ -525,8 +515,12 @@
   .emoji-picker__skin-tone-picker {
     border-radius: var(--radius);
   }
-  .emoji-picker__skin-tone-option,
-  .empty-state__media[data-variant=icon],
+  .emoji-picker__skin-tone-option {
+    border-radius: var(--radius-pill);
+  }
+  .empty-state__media[data-variant=icon] {
+    border-radius: var(--radius);
+  }
   .emoji-reaction-button {
     border-radius: var(--radius-pill);
   }
@@ -599,16 +593,14 @@
   }
   .navbar__item,
   .navbar__menu-toggle,
-  .navbar__menu-item {
-    border-radius: var(--radius);
-  }
+  .navbar__menu-item,
   .number-stepper__group,
   .number-stepper__decrement-button,
   .number-stepper__increment-button,
   .number-stepper__group--sm,
   .number-stepper__group--md,
   .number-stepper__group--lg {
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius);
   }
   .item-card {
     border-radius: var(--radius-surface-size);

@@ -2184,6 +2184,7 @@
   "oversight.drawer.sports": "Sports",
   "oversight.drawer.staff": "Staff",
   "oversight.drawer.staffLine": "{total} work with children · {verified} fully verified",
+  "oversight.drawer.unavailable.title": "Not available",
   "oversight.drawer.where": "Where",
   "oversight.drawer.work": "Open work",
   "oversight.evidence.activities.athletics_trail": "Athletics and trail running, training and races, ages {from} to {to}",

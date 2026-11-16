@@ -2184,6 +2184,7 @@
   "oversight.drawer.sports": "الرياضات",
   "oversight.drawer.staff": "العاملون",
   "oversight.drawer.staffLine": "{total} يعملون مع الأطفال · {verified} مكتملو التحقق",
+  "oversight.drawer.unavailable.title": "غير متاح",
   "oversight.drawer.where": "المكان",
   "oversight.drawer.work": "الأعمال المفتوحة",
   "oversight.evidence.activities.athletics_trail": "ألعاب القوى والجري الجبلي، تدريبًا وسباقات، الأعمار من {from} إلى {to}",

@@ -532,7 +532,7 @@ function useTitle() {
           kicker: `${t("oversight.drawer.requirement.label")} · ${text(e.academy.name)}`,
         };
       default:
-        return { title: t("oversight.drawer.notFound.title"), kicker: "" };
+        return { title: t("oversight.drawer.unavailable.title"), kicker: "" };
     }
   };
 }
@@ -665,11 +665,13 @@ function Layer({ depth }: { depth: number }) {
         </>
       }
       // The title follows what the read did: the record's own title, then (after a failed read)
-      // the error's, never "Loading" over an answer that is not coming.
+      // the error's, never "Loading" over an answer that is not coming. A record the official may
+      // not see (or that is not there) is "Not available" for both, so the title tells nothing of
+      // whether it exists; its body says "Nothing to show here".
       title={
         head?.title ??
         (missing
-          ? t("oversight.drawer.notFound.title")
+          ? t("oversight.drawer.unavailable.title")
           : entity.isError
             ? t("oversight.state.error.title")
             : t("oversight.drawer.loading"))

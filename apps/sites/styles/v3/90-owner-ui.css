@@ -2,8 +2,14 @@
    field) lives in styles/v3/code. */
 
 /* 1 · the external mark: after the words, 14 px, mirrored right to left (the icon carries `dir`) */
-.ax .st-xm {
+.ax .ic.st-xm {
+  width: 14px;
+  height: 14px;
   flex: none;
+}
+.ax a.st-badge {
+  align-items: center;
+  gap: 6px;
 }
 .ax .st-ilink .st-xm {
   margin-inline-start: 4px;
@@ -94,4 +100,16 @@
 .ax [lang="ar"] .st-price:not(.st-sm) b {
   font-style: normal;
   font-weight: 700;
+}
+
+/* 8 · a language with longer words (Russian) never lets the navigation run under the tools: it takes the
+   room between the logo and the tools and wraps onto a second line when it must */
+.ax .st-head .st-nav {
+  flex: 1 1 0;
+  flex-wrap: wrap;
+}
+
+/* 6 · amounts in tables and sentences: Barlow with tabular figures */
+.ax {
+  font-variant-numeric: tabular-nums;
 }

@@ -861,7 +861,8 @@ html.ax{scroll-padding-top:16px}
 .ax .st-mth .st-menu-h{padding:0}
 @media (hover: hover){.ax .st-seg>button:hover:not([aria-checked="true"]),.ax .st-seg-m>button:hover:not([aria-checked="true"]){background:color-mix(in oklab,var(--foreground) 12%,transparent);color:var(--foreground)}}
 @media (min-width: 768px){.ax .st-foot-sw .st-foot-top{grid-template-columns:minmax(0,2.6fr) repeat(3,minmax(0,1fr))}.ax .st-foot-sw .st-langs{gap:4px 14px}}
-.ax .st-xm{flex:none}
+.ax .ic.st-xm{width:14px;height:14px;flex:none}
+.ax a.st-badge{align-items:center;gap:6px}
 .ax .st-ilink .st-xm{margin-inline-start:4px;vertical-align:-2px}
 .ax a.st-link:has(.ic.dir){gap:8px}
 .ax a.st-link .ic.dir{margin-block-start:2px;transition:translate 140ms ease}
@@ -877,3 +878,5 @@ html.ax{scroll-padding-top:16px}
 .ax .st-stickybar[data-st-hide]{visibility:hidden;transform:translateY(110%)}
 .ax .st-num-v,.ax .st-price:not(.st-sm) b{font-family:var(--font-display);font-style:italic;font-weight:900;font-variant-numeric:tabular-nums;text-transform:none}
 .ax [lang="ar"] .st-num-v,.ax [lang="ar"] .st-price:not(.st-sm) b{font-style:normal;font-weight:700}
+.ax .st-head .st-nav{flex:1 1 0;flex-wrap:wrap}
+.ax{font-variant-numeric:tabular-nums}

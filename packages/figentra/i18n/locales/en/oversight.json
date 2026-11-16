@@ -5066,7 +5066,7 @@
   "oversight.reports.when": "{date} {time}",
   "oversight.request.approve": "Approve request",
   "oversight.request.approveHint": "The academy gets the request and answers in its console.",
-  "oversight.request.approved": "Request {id} was approved.",
+  "oversight.request.approved": "Request {id} was approved and sent to the academy to answer.",
   "oversight.request.askedLine": "Asked {when} by {name}",
   "oversight.request.back": "Requests",
   "oversight.request.decision": "Your decision",

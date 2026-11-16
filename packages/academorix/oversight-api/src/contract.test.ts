@@ -64,6 +64,20 @@ const key = (() => {
   return () => `test-${(n += 1)}`;
 })();
 
+/**
+ * The academy answers a request the authority approved: its owner signs in on the academy side
+ * and shares the record the request names (the academy side's own call, not a shortcut).
+ */
+async function shareAsAcademy(api: OversightApi, requestId: string, academyId: string) {
+  await api.demo!.signInAsAcademy({ academyId, role: "owner", idempotencyKey: key() });
+  const detail = await api.getAcademyRequest({ requestId });
+  return api.shareRequest({
+    requestId,
+    recordIds: [detail.askedRecordId],
+    idempotencyKey: key(),
+  });
+}
+
 /** Every value in an answer, with its path. */
 function walk(value: unknown, path = "$"): { path: string; value: unknown }[] {
   if (value === null || typeof value !== "object") return [{ path, value }];
@@ -2926,9 +2940,11 @@ for (const adapter of ADAPTERS) {
         const approved = await t.api.approveRequest({ requestId: waiting.id, idempotencyKey });
         expect(approved.approver.id).toBe(chairman);
         expect(approved.approvedAt).toBeTruthy();
-        // The demo's shortcut: the academy shares it at once, so the view opens in one sitting.
-        expect(approved.status).toBe("shared");
-        expect(approved.can.openView).toBe(true);
+        // The authority's approval asks the academy: nothing is shared until the academy answers.
+        expect(approved.status).toBe("awaiting_academy");
+        expect(approved.answerBy).toBeTruthy();
+        expect(approved.shared).toBeUndefined();
+        expect(approved.can.openView).toBe(false);
         expect(await t.api.approveRequest({ requestId: waiting.id, idempotencyKey })).toEqual(
           approved,
         );
@@ -2937,7 +2953,22 @@ for (const adapter of ADAPTERS) {
         ).rejects.toSatisfy(
           (e) => isApiError(e, "failed_precondition") && e.reason === "not_awaiting_approval",
         );
+        expect(await tabs(t.api)).toMatchObject({ all: 11, open: 2, shared: 1 });
+        // Not shared yet: there is still nothing to read, for the asker and the approver alike.
+        await expect(t.api.getRequestView({ requestId: waiting.id })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+        // The academy's owner shares it in the academy's own console (the academy side's call).
+        const shared = await shareAsAcademy(t.api, waiting.id, waiting.academy.id);
+        expect(shared.state).toBe("shared");
+        expect((await t.api.listRequests({ tab: "shared" })).items.map((r) => r.id)).toContain(
+          waiting.id,
+        );
         expect(await tabs(t.api)).toMatchObject({ all: 11, open: 1, shared: 2 });
+        expect(
+          (await t.api.listRequests({ tab: "shared" })).items.find((r) => r.id === waiting.id)!.can
+            .openView,
+        ).toBe(true);
 
         // Both officials of the request can read it; it names an adult and no child.
         const view = await t.api.getRequestView({ requestId: waiting.id });
@@ -4060,8 +4091,10 @@ describe("switches and the HTTP stub", () => {
       idempotencyKey: key(),
     });
     const options = await first.getRequestOptions();
+    // An academy that has an academy side, so that it can answer the request.
+    const viewers = new Set((await first.demo!.listAcademyViewers()).map((v) => v.academyId));
     const academy = (await first.listAcademies({ limit: 100 })).items.find(
-      (a) => a.licence.status === "licensed",
+      (a) => a.licence.status === "licensed" && viewers.has(a.academy.id),
     )!;
     const made = await first.createRequest({
       academyId: academy.academy.id,
@@ -4077,6 +4110,7 @@ describe("switches and the HTTP stub", () => {
     });
     await signInAs(first, "chairman");
     await first.approveRequest({ requestId: made.id, idempotencyKey: key() });
+    await shareAsAcademy(first, made.id, academy.academy.id);
     const view = await first.getRequestView({ requestId: made.id });
     // Identity in scope, approved by the senior approver: still a reference and no name.
     if (view.record.kind !== "incident_report") throw new Error("expected an incident report");

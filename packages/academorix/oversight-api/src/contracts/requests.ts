@@ -301,6 +301,13 @@ export interface RequestsApi {
   listRequests(query?: RequestsQuery): Promise<RequestsPage>;
   getRequestOptions(): Promise<RequestOptions>;
   createRequest(input: CreateRequestInput): Promise<RequestRow>;
+  /**
+   * The second official approves. The request becomes `awaiting_academy` (the day the academy
+   * must answer by is in `answerBy`); **nothing is shared yet** and `can.openView` stays false. Only
+   * the academy's own answer (`shareRequest`, `refuseRequest` of the academy side) moves it to
+   * `shared` or `refused`. `failed_precondition` with reason `own_request`,
+   * `senior_approver_required` (identity in scope) or `not_awaiting_approval`.
+   */
   approveRequest(input: RequestDecisionInput): Promise<RequestRow>;
   declineRequest(input: RequestDecisionInput): Promise<RequestRow>;
   /**

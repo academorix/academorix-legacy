@@ -37,8 +37,10 @@ import type { World } from "./world";
  * or for a role without the requests section, it is `not_found`. The shared record is answered
  * to the request's asker and approver only, and every answer is an opening that is kept.
  *
- * A demo shortcut, not the contract: the academy answers in its own console, which the demo does
- * not have, so a request approved in the demo is marked shared by the academy's owner at once.
+ * The contract's own order: the authority's approval moves a request to `awaiting_academy`, and
+ * only the academy's answer (`shareRequest` / `refuseRequest` in the academy side's domain) moves it
+ * to `shared` or `refused`. The demo has no shortcut: to read a record just approved, the academy
+ * side is signed in as that academy's owner (the demo menu) and shares it.
  */
 
 const KINDS: readonly {
@@ -112,11 +114,10 @@ function standing(state: Stored, base: RequestSeed | StoredRequest): Req {
       r.status = "declined";
       r.declined = { at: decision.at, by, note: decision.note ?? "" };
     } else {
-      // The demo shortcut: the academy's owner shares it the moment it is approved.
+      // Approved: the academy is asked, and answers in its own console.
       r.approver = by;
       r.approvedAt = decision.at;
-      r.status = "shared";
-      r.shared = { at: decision.at, familyTold: aboutChild(r.kind) };
+      r.status = "awaiting_academy";
     }
   }
   const closure = state.requestClosures?.[r.serial];

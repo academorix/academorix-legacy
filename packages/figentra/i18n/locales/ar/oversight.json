@@ -5066,7 +5066,7 @@
   "oversight.reports.when": "{date} {time}",
   "oversight.request.approve": "الموافقة على الطلب",
   "oversight.request.approveHint": "يصل الطلب إلى الأكاديمية وتجيب عنه في لوحتها.",
-  "oversight.request.approved": "تمت الموافقة على الطلب {id}.",
+  "oversight.request.approved": "تمت الموافقة على الطلب {id} وأُرسل إلى الأكاديمية لتجيب عنه.",
   "oversight.request.askedLine": "طُلب {when} من {name}",
   "oversight.request.back": "الطلبات",
   "oversight.request.decision": "قرارك",

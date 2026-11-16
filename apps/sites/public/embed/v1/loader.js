@@ -1,7 +1,7 @@
-/* Academorix widgets loader 1.1.0 */
+/* Academorix widgets loader 1.2.0 */
 (function () {
   "use strict";
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const me = document.currentScript;
   if (!me || !me.src || !window.customElements || !window.URL) return;
   const ORIGIN = new URL(me.src).origin;
@@ -94,13 +94,37 @@
       .toLowerCase();
     return allowed.indexOf(v) >= 0 ? v : dflt;
   }
+  const LANGS = [
+    "en",
+    "ar",
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "ru",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ];
+  const RTL = ["ar", "ur", "fa"];
+  function known(tag) {
+    const t = String(tag || "")
+      .trim()
+      .toLowerCase();
+    const base = t.split("-")[0];
+    if (base === "zh") return /^zh-(hant|tw|hk|mo)/.test(t) ? "" : "zh-Hans";
+    if (base === "pt") return "pt-BR";
+    if (base === "tl") return "fil";
+    for (let i = 0; i < LANGS.length; i++) if (LANGS[i].toLowerCase() === base) return LANGS[i];
+    return "";
+  }
   function langOf(el) {
-    const asked = pick(el.getAttribute("lang"), ["en", "ar", "ru", "auto"], "auto");
-    if (asked !== "auto") return asked;
-    const page = String(document.documentElement.lang || "")
-      .toLowerCase()
-      .split("-")[0];
-    return ["en", "ar", "ru"].indexOf(page) >= 0 ? page : "";
+    return known(el.getAttribute("lang")) || known(document.documentElement.lang);
   }
   function frameUrl(widget, el, lang, id, inDialog) {
     const q =
@@ -230,17 +254,15 @@
     const lang = langOf(el);
     const state = { el: el, widget: widget, lang: lang, words: null, say: null, dress: null };
     states.set(el, state);
-    loadWords(lang || pick(document.documentElement.lang, ["en", "ar", "ru"], "")).then(
-      function (words) {
-        if (!words) return;
-        state.words = words;
-        if (state.say) state.say(words);
-        if (state.dress) state.dress(words);
-        if (state.iframe && !state.iframe.getAttribute("title") && words.title)
-          state.iframe.setAttribute("title", fallbackText(state.el) || words.title[widget]);
-      },
-    );
-    if (lang === "ar" && !el.hasAttribute("dir")) el.setAttribute("dir", "rtl");
+    loadWords(lang).then(function (words) {
+      if (!words) return;
+      state.words = words;
+      if (state.say) state.say(words);
+      if (state.dress) state.dress(words);
+      if (state.iframe && !state.iframe.getAttribute("title") && words.title)
+        state.iframe.setAttribute("title", fallbackText(state.el) || words.title[widget]);
+    });
+    if (RTL.indexOf(lang) >= 0 && !el.hasAttribute("dir")) el.setAttribute("dir", "rtl");
     const style = make("style");
     style.textContent = CSS;
     root.appendChild(style);

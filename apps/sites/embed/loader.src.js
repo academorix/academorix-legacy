@@ -11,12 +11,15 @@
  * iframe in a closed shadow root; messages only from that frame and origin (ready, resize); only
  * theme is posted back. No cookies or storage. Its one request of its own is the words of its
  * buttons and panel (GET <academy site>/embed/v1/words, language only): they are the academy
- * site's word catalogue, not code (version 1.1.0; 1.0.0, pinned, carried them inline).
+ * site's word catalogue, not code (version 1.1.0; 1.0.0, pinned, carried them inline). Version 1.2.0
+ * knows the fifteen languages of a site (lang="hi", "zh-Hans", "pt-BR" …, or the host page's own), and
+ * sets dir for the three that read right to left; nothing else changed, so a 1.0 or 1.1 snippet keeps
+ * working and a site that offers fewer languages answers a frame in the asked one with its default.
  */
 (function () {
   "use strict";
   /* = public/embed/versions.json `latest`; a change of behaviour is a new version. */
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const me = document.currentScript;
   if (!me || !me.src || !window.customElements || !window.URL) return;
   const ORIGIN = new URL(me.src).origin;
@@ -120,14 +123,42 @@
     return allowed.indexOf(v) >= 0 ? v : dflt;
   }
 
+  /* The fifteen languages of a site, as the frame's address spells them; the first three read right to left. */
+  const LANGS = [
+    "en",
+    "ar",
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "ru",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ];
+  const RTL = ["ar", "ur", "fa"];
+
+  /* A language tag as one of ours ("pt-br", "pt-PT" are pt-BR, "zh-CN" is zh-Hans, "tl" is fil), else "". */
+  function known(tag) {
+    const t = String(tag || "")
+      .trim()
+      .toLowerCase();
+    const base = t.split("-")[0];
+    if (base === "zh") return /^zh-(hant|tw|hk|mo)/.test(t) ? "" : "zh-Hans";
+    if (base === "pt") return "pt-BR";
+    if (base === "tl") return "fil";
+    for (let i = 0; i < LANGS.length; i++) if (LANGS[i].toLowerCase() === base) return LANGS[i];
+    return "";
+  }
+
   /* The widget's language: the attribute, or the host page's own when "auto"; "" = the site's. */
   function langOf(el) {
-    const asked = pick(el.getAttribute("lang"), ["en", "ar", "ru", "auto"], "auto");
-    if (asked !== "auto") return asked;
-    const page = String(document.documentElement.lang || "")
-      .toLowerCase()
-      .split("-")[0];
-    return ["en", "ar", "ru"].indexOf(page) >= 0 ? page : "";
+    return known(el.getAttribute("lang")) || known(document.documentElement.lang);
   }
 
   function frameUrl(widget, el, lang, id, inDialog) {
@@ -268,17 +299,15 @@
     const state = { el: el, widget: widget, lang: lang, words: null, say: null, dress: null };
     states.set(el, state);
     /* The words arrive once, then fill whatever is on screen (the panel, the button, the names). */
-    loadWords(lang || pick(document.documentElement.lang, ["en", "ar", "ru"], "")).then(
-      function (words) {
-        if (!words) return;
-        state.words = words;
-        if (state.say) state.say(words);
-        if (state.dress) state.dress(words);
-        if (state.iframe && !state.iframe.getAttribute("title") && words.title)
-          state.iframe.setAttribute("title", fallbackText(state.el) || words.title[widget]);
-      },
-    );
-    if (lang === "ar" && !el.hasAttribute("dir")) el.setAttribute("dir", "rtl");
+    loadWords(lang).then(function (words) {
+      if (!words) return;
+      state.words = words;
+      if (state.say) state.say(words);
+      if (state.dress) state.dress(words);
+      if (state.iframe && !state.iframe.getAttribute("title") && words.title)
+        state.iframe.setAttribute("title", fallbackText(state.el) || words.title[widget]);
+    });
+    if (RTL.indexOf(lang) >= 0 && !el.hasAttribute("dir")) el.setAttribute("dir", "rtl");
     const style = make("style");
     style.textContent = CSS;
     root.appendChild(style);

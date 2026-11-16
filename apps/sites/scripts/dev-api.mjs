@@ -15,6 +15,13 @@
 // the editor's preview (`/sites/preview`) always goes there, and a site the local academy has
 // published wins over the sample. Only the host and the preview token header are passed on.
 //
+// Languages (16 Nov 2026): the word catalogue is served in all fifteen (`LOCALE_CODES`) as the API
+// serves it: a phrase the seed holds in a language is sent in it, a phrase it lacks is simply absent
+// (the app reads English there). Elite offers all fifteen, Dunes ar / en / ur / fa, Ace en / de / fr / tr.
+// With DEV_SAMPLE_TEXT=on, the twelve languages the seed has no text for get plain sample sentences in
+// their own script (scripts/fixtures/sample-text.mjs) for every platform phrase and every text of the
+// sample documents, so a page can be looked at in Hindi or Malayalam before the translations land.
+//
 //   node apps/sites/scripts/dev-api.mjs [port]   (default 3161)
 //   ACADEMORIX_API_URL=http://127.0.0.1:3161 next dev --port 3160
 import { readFileSync, statSync } from "node:fs";
@@ -22,6 +29,9 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { LOCALE_CODES } from "../locale-codes.mjs";
+import { sampleText, withSampleText } from "./fixtures/sample-text.mjs";
 
 const PORT = Number(process.argv[2] ?? process.env.DEV_API_PORT ?? 3161);
 
@@ -58,21 +68,27 @@ function seedEntries() {
   }
   return seedWords;
 }
+const SAMPLE_TEXT = process.env.DEV_SAMPLE_TEXT === "on";
 export function wordsFor({ free }) {
   const entries = seedEntries();
   const hit = wordsCache.get(!!free);
   if (hit) return hit;
   const by = new Map(entries.map((e) => [e.key, e]));
-  const words = { en: {}, ar: {}, ru: {} };
+  const words = Object.fromEntries(LOCALE_CODES.map((l) => [l, {}]));
   for (const e of entries) {
     if (e.key.endsWith(".free")) continue;
     const f = free ? by.get(`${e.key}.free`) : undefined;
-    for (const l of ["en", "ar", "ru"]) {
-      const v = f?.[l] ?? e[l];
+    const en = f?.en ?? e.en;
+    for (const l of LOCALE_CODES) {
+      let v = f?.[l] ?? e[l];
+      if (SAMPLE_TEXT && l !== "en" && typeof v !== "string") v = sampleText(l, en);
       if (typeof v === "string" && v !== "") words[l][e.key] = v;
     }
   }
-  const out = { version: `sample.${free ? "free" : "plain"}.${seedAt}`, words };
+  const out = {
+    version: `sample.${free ? "free" : "plain"}${SAMPLE_TEXT ? ".text" : ""}.${seedAt}`,
+    words,
+  };
   wordsCache.set(!!free, out);
   return out;
 }
@@ -176,7 +192,7 @@ const staffPhoto = (key) => ({ key, width: PHOTOS[key][0], height: PHOTOS[key][1
 const ELITE_DOC = {
   schema: 2,
   defaultLocale: "en",
-  locales: ["en", "ar", "ru"],
+  locales: [...LOCALE_CODES],
   design: { preset: "bold", mode: "system" },
   announcement: {
     text: t(
@@ -1551,7 +1567,7 @@ const withoutPhoto = ({ image: _image, imageSide: _side, ...s }) =>
 const DUNES_DOC = {
   ...ELITE_DOC,
   defaultLocale: "ar",
-  locales: ["ar", "en"],
+  locales: ["ar", "en", "ur", "fa"],
   design: { preset: "clean", mode: "light" },
   announcement: null,
   header: {
@@ -2476,7 +2492,7 @@ const SITES = {
 const ACE_DOC = {
   ...DUNES_DOC,
   defaultLocale: "en",
-  locales: ["en", "ar", "ru"],
+  locales: ["en", "de", "fr", "tr"],
   design: { preset: "night", mode: "dark" },
   seo: { title: t("Ace Tennis Club", "نادي إيس للتنس") },
 };
@@ -2487,6 +2503,10 @@ SITES.ace = {
 };
 
 const siteFor = (host) => SITES[(host ?? "").split(".")[0]] ?? null;
+
+/** With DEV_SAMPLE_TEXT=on, a sample site's own texts in every language its document offers. */
+const sampled = (s, value) =>
+  SAMPLE_TEXT ? withSampleText(value, s.doc.locales, LOCALE_CODES) : value;
 
 const UPSTREAM = process.env.DEV_API_UPSTREAM?.replace(/\/+$/, "") ?? "";
 const LOCAL_APEX = "sites.academorix.test";
@@ -2679,12 +2699,12 @@ const server = createServer(async (req, res) => {
       primaryHost: host,
       publishedAt: "2026-11-10T09:00:00.000Z",
       moved: false,
-      site: s.doc,
+      site: sampled(s, s.doc),
       renderer: "v2",
       ...extras(slug),
     };
   } else if (s && u.pathname === "/sites/data") {
-    body = { ...s.data, ...extras(slug) };
+    body = { ...sampled(s, s.data), ...extras(slug) };
   }
   res.writeHead(body ? 200 : 404, {
     "content-type": "application/json",

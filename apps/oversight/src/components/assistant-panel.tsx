@@ -153,7 +153,7 @@ function Marks({ ids }: { ids: readonly number[] }) {
   const { n } = useFmt();
   if (!ids.length) return null;
   return (
-    <sup className="ms-1 text-[0.7em] font-semibold text-muted" dir="ltr">
+    <sup className="ms-1 text-xs font-semibold text-muted" dir="ltr">
       {ids.map((id) => n(id)).join(" ")}
     </sup>
   );
@@ -256,7 +256,7 @@ function Sources({ sources }: { sources: readonly AssistantSource[] }) {
                 {n(s.id)}
               </span>
               <span
-                className="rounded-control border border-border px-1 text-[0.7rem] font-semibold"
+                className="rounded-control border border-border px-1 text-xs font-semibold"
                 title={t("oversight.assistant.level", { level: s.level })}
               >
                 {s.level}

@@ -65,7 +65,7 @@ function AreaDots({ context }: { context: SignInContext }) {
     }));
   }, [context.profile.areas, text]);
   return (
-    <div aria-hidden className="w-full max-w-xs opacity-80" dir="ltr">
+    <div aria-hidden className="w-full max-w-sm opacity-80" dir="ltr">
       <svg className="h-auto w-full" viewBox="0 0 220 120">
         {dots.map((d) => (
           <g key={d.id}>
